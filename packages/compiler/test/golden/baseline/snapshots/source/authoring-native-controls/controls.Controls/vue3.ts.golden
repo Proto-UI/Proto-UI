@@ -1,7 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, finishAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindInputView } from "@proto.ui/compiler/support/elements";
 import { createFilePicker, createImageView, createTextControl } from "@proto.ui/compiler/support/native-controls";
-import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
@@ -484,8 +484,8 @@ const Countdown = defineComponent({
       $tv.status = "waiting";
       const operand = duration;
       $tv.$publication = 0;
-      const arg = operand;
-      return $task.await($sig => ownedDelay(arg, $sig), ($nv, $nt, result) => {
+      const arg: number = operand;
+      return $task.await($signal => ownedDelay(arg, $signal), ($nv, $nt, result) => {
           $tv = $nv;
           $task = $nt;
           switch (result.kind) {

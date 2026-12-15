@@ -17,7 +17,6 @@ import {
   type ElementView,
   type Expr,
   type InputBinding,
-  type SourceSpan,
   type ValueType,
 } from '../ir.ts';
 import {
@@ -38,14 +37,14 @@ import {
   trivialPureValue,
   type LoweredUnit,
 } from '../middle.ts';
-import { requireExternBinding, type ReactExternBindings } from '../targets/extern-bindings.ts';
+import type { ReactExternBindings } from '../targets/extern-bindings.ts';
+import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { validateReactProps } from '../targets/host-props.ts';
 import { lowerInputRead } from './typescript-input.ts';
 import { moduleValueReader } from './typescript-data.ts';
-import { reject, unsupportedHostName } from '../targets/validate.ts';
+import { reject } from '../targets/validate.ts';
 import {
   CodeWriter,
-  IDENT_RE,
   ImportBag,
   NameAllocator,
   memberAccessExpr as mem,
@@ -159,7 +158,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
 
   const names = new NameAllocator();
   const reservedNames =
-    'Error RangeError Object Number String Symbol Promise ReturnType HTMLElement performance $props $ref $inputs $self $owner $handle $view $task $tasks $signal $effects $before $after $bindInputs $run $retireTasks $geometry $overlay $window $presence $material $preferences $nativeControl $focusTarget $triggerRoute $labelParticipant $portalOwner $setPortalOwner $refresh $revision $windowRequest $publishView $updateNativeControl $sample $facts'.split(
+    'Error RangeError Object Number String Symbol Promise ReturnType HTMLElement performance $props $ref $inputs $self $owner $handle $tasks $signal $effects $before $after $bindInputs $run $retireTasks $geometry $overlay $window $presence $material $preferences $nativeControl $focusTarget $triggerRoute $labelParticipant $portalOwner $setPortalOwner $refresh $revision $windowRequest $publishView $updateNativeControl $sample $facts'.split(
       ' '
     );
   for (const r of reservedNames) names.take(r);
@@ -181,16 +180,31 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         )
       : useMod(n === 'useCreatedActions' ? 'react/retained' : 'react', n, t);
 
-  const claimed = new Map<string, string>();
-  const claim = (n: string, owner: string, src: SourceSpan) => {
-    const prev = claimed.get(n);
-    if (prev !== undefined)
-      unsupportedHostName('react', n, src, 'Two native exports require this module binding.', [
-        prev,
-        owner,
-      ]);
-    claimed.set(n, owner);
-  };
+  const claim = moduleExports(unit);
+
+  const compNames = new Map(
+    bodies.map((b) => {
+      const pub = b === ir && options.componentName ? options.componentName : b.name;
+      const propMap = validateReactProps(b.props);
+      checkSignalEventCollisions('react', b.signals, propMap);
+      const facts = bodyFacts(b, triggerBodies);
+      claim(pub, b.id, b.source);
+      claim(`${pub}Props`, b.id, b.source);
+      if (b.projections.length) claim(`${pub}Projection`, b.id, b.source);
+      if (facts.hasHandle) claim(`${pub}Handle`, b.id, b.source);
+      return [
+        b.id,
+        {
+          pub,
+          local: names.take(pub),
+          facts,
+          propsT: names.take(`${pub}Props`),
+          projT: b.projections.length ? names.take(`${pub}Projection`) : '',
+          handleT: facts.hasHandle ? names.take(`${pub}Handle`) : '',
+        },
+      ] as const;
+    })
+  );
 
   const dataUsage = allocDataUsage(ir, names);
 
@@ -200,55 +214,16 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
   const keys = new Map<string, { key: ComponentIR['keys'][number]; name: string }>();
   for (const k of ir.keys) {
     if (k.exportName === undefined && !usedKeys.has(k.binding.id)) continue;
-    if (k.exportName !== undefined) claim(k.exportName, k.binding.id, k.binding.source);
     keys.set(k.binding.id, { key: k, name: names.take(k.exportName ?? k.binding.name) });
   }
 
   const families = buildAnatomyFamilies(ir, names);
 
-  const externs = new Map<
-    string,
-    { extern: ComponentIR['externs'][number]; local: string; result: string; localResult: string }
-  >();
-  for (const { extern, source, callPath } of unit.reachedExterns) {
-    const b = requireExternBinding(extern, 'react', options.bindings, source, callPath);
-    if (!IDENT_RE.test(b.export) || !b.module.trim() || /[\u0000-\u001f\u007f]/u.test(b.module)) {
-      unsupportedHostName(
-        'react',
-        extern.name,
-        source,
-        'Use a nonempty module specifier and a native export identifier.',
-        [...callPath]
-      );
-    }
-    const local = imports.add(b.module, b.export, `${extern.binding.name}Extern`);
-    const result = `${cap1(extern.binding.name)}Result`;
-    claim(result, extern.binding.id, extern.binding.source);
-    externs.set(extern.binding.id, { extern, local, result, localResult: names.take(result) });
-  }
-
-  const compNames = new Map(
-    bodies.map((b) => {
-      const pub = b === ir && options.componentName ? options.componentName : b.name;
-      const propMap = validateReactProps(b.props);
-      checkSignalEventCollisions('react', b.signals, propMap);
-      const hasHandle =
-        b.projections.length > 0 ||
-        b.actions.length > 0 ||
-        Boolean(capabilityOf(b.capabilities, 'focus')?.meta?.command) ||
-        Boolean(capabilityOf(b.capabilities, 'file-picker')?.meta?.reset);
-      claim(pub, b.id, b.source);
-      claim(`${pub}Props`, b.id, b.source);
-      if (b.projections.length) claim(`${pub}Projection`, b.id, b.source);
-      if (hasHandle) claim(`${pub}Handle`, b.id, b.source);
-      return [b.id, { pub, local: names.take(pub) }] as const;
-    })
-  );
-
   const tsCtx = moduleTsContext(unit, names, imports, dataUsage, null as never, {
     trustedHostTypes: trusted,
-    bindings: options.bindings,
   });
+  const externs = bindTaskExterns(unit, tsCtx, names, imports, options.bindings, claim, true);
+
   const tsType = (t: ValueType) => emitTsType(tsCtx, t);
   const eqExpr = (t: ValueType | undefined, a: string, b: string, same = false) =>
     emitEquality(tsCtx, t, a, b, same);
@@ -282,14 +257,10 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
   // Emit each component body in the compilation unit.
   for (const body of bodies) {
     const info = unit.bodies.get(body.id)!,
-      { pub, local } = compNames.get(body.id)!;
-    const propsT = names.take(`${pub}Props`),
-      projT = names.take(`${pub}Projection`),
-      handleT = names.take(`${pub}Handle`);
-
+      { pub, local, propsT, projT, handleT, facts: component } = compNames.get(body.id)!;
     const cap = <K extends CapabilityKind>(k: K) => capabilityOf(body.capabilities, k);
     const { hasPres, nativeCap, loneBtn, conns, focusCmd, resetCmd, hasHandle, composesTrigger } =
-      bodyFacts(body, triggerBodies);
+      component;
     const focusCap = cap('focus'),
       accCap = cap('accessible'),
       trigCap = cap('trigger');
@@ -781,16 +752,8 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         task: {
           plan: info.behaviors.get(t.fn)!.task!,
           view: '$view',
-          discard: '_',
           joinTypes: () => [tk.viewT, ctrlT, exitT],
-          command: (st) => {
-            const args = () => [...st.args.map((a) => emitExpr(a, tH)), '$signal'].join(', ');
-            if (ir.externs.find((e) => e.binding.id === st.extern)!.intrinsic === 'delay')
-              return `($signal) => ${useMod('owned-tasks', 'ownedDelay')}(${args()})`;
-            const ext = externs.get(st.extern)!,
-              raw = `${ext.local}(${args()})`;
-            return `($signal) => ${useSup('checkTaskResult')}(${raw}, ($v) => ${readVal(ext.extern.binding.type, '$v', q(ext.extern.name))})`;
-          },
+          command: externs.command(),
         },
       });
       w.block(`function ${tk.fnName}(${ps.join(', ')}): ${exitT} {`, () =>
@@ -1246,17 +1209,15 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           obs.some((o) => o.watched.some((x) => info.behaviors.get(x)?.readsInputs));
 
         const emitInner = () => {
-          const staged = new Map<string, string>(),
-            fMap = new Map(lFld);
+          const staged = new Map<string, string>();
           if (stage)
             for (const wid of f.writes) {
               const v = sc.take(`w_${fields.get(wid)!.binding.name}`);
               staged.set(wid, v);
-              fMap.set(wid, v);
               w.line(`let ${v} = ${lFld.get(wid)!};`);
             }
-          const aH: ExprHooks = { ...makeHooks('pub', '$inputs', fMap), locals },
-            pH: ExprHooks = { ...lH, locals };
+          const pH: ExprHooks = { ...lH, locals },
+            aH: ExprHooks = stage ? { ...pH, field: (id) => staged.get(id) ?? lH.field(id) } : pH;
           const completion = actionCompletion(w, carriesValue, useSup);
           const ops = stmtOps(aH, {
             set: (target, value, scope) =>
@@ -1268,22 +1229,16 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
                   ]
                 : writeNodes(target, value, scope),
             commit: (boundary, scope) => {
-              if (stage && boundary.fields.length)
-                emitObserve(
-                  boundary.fields,
-                  pH,
-                  pH,
-                  () => {
+              if (boundary.fields.length) {
+                const publish = () => {
+                  if (stage)
                     for (const field of boundary.fields)
                       emitWrite(field, staged.get(field)!, scope);
-                    if (hasPres) w.line('$publishView();');
-                    if (nativeCap) w.line('$updateNativeControl();');
-                  },
-                  scope
-                );
-              if (!stage && boundary.fields.length) {
-                if (hasPres) w.line('$publishView();');
-                if (nativeCap) w.line('$updateNativeControl();');
+                  if (hasPres) w.line('$publishView();');
+                  if (nativeCap) w.line('$updateNativeControl();');
+                };
+                if (stage) emitObserve(boundary.fields, pH, pH, publish, scope);
+                else publish();
               }
               const effects = commitEffects(boundary.effects, aH, scope);
               completion.commit(
@@ -1574,13 +1529,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
   // Emit extern result aliases, anatomy part aliases, runtime host-value readers, and NaN constants.
   const headW = new CodeWriter(),
     constW = new CodeWriter();
-  for (const { extern, result, localResult } of externs.values()) {
-    headW.line(
-      localResult === result
-        ? `export type ${result} = ${tsType(extern.binding.type)};`
-        : `type ${localResult} = ${tsType(extern.binding.type)}; export type { ${localResult} as ${result} };`
-    );
-  }
+  for (const node of externs.declarations) headW.line(printNode(node));
   emitPartAliases(ir, dataUsage, families, headW);
   for (const [hex, c] of nans)
     constW.line(

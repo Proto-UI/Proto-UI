@@ -4,6 +4,7 @@ import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
 import { numberBits } from '../src/ir.ts';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -24,7 +25,7 @@ const behavior = (id, type, phase, body) => ({
   body,
 });
 
-function program() {
+function program(capturedName) {
   const stateNames = { a: '$publication', b: '$deliver', c: '$owner', d: '$in' };
   const fields = Object.keys(stateNames);
   return {
@@ -56,7 +57,7 @@ function program() {
     tasks: [{ fn: 'worker', policy: 'latest', source }],
     externs: [
       {
-        binding: binding('pause', 'text'),
+        binding: { ...binding('pause', 'text'), name: 'TaskFieldsProjection' },
         name: 'fixture.pause',
         params: [],
         effect: 'after-state-commit',
@@ -87,13 +88,19 @@ function program() {
         { kind: 'call', fn: 'worker', args: [], effect: 'start', source },
       ]),
       behavior('worker', 'unit', 'task', [
+        {
+          kind: 'let',
+          binding: { ...binding('completion', 'text'), name: capturedName },
+          value: text('done'),
+          source,
+        },
         { kind: 'await', extern: 'pause', args: [], source },
         { kind: 'set', target: 'a', value: number(7), source },
         { kind: 'set', target: 'c', value: number(3), source },
         { kind: 'await', extern: 'pause', args: [], source },
         { kind: 'set', target: 'b', value: number(9), source },
         { kind: 'set', target: 'd', value: { kind: 'prop', id: 'tick' }, source },
-        { kind: 'emit', target: 'finished', value: text('done'), source },
+        { kind: 'emit', target: 'finished', value: { kind: 'ref', id: 'completion' }, source },
         { kind: 'return', source },
       ]),
     ],
@@ -168,9 +175,25 @@ test('task publication reads and notifies only observers of fields committed in 
       };
       const Vue =
         target === 'vue2' ? require('vue2') : target === 'vue3' ? require('vue') : undefined;
-      const code = emit(program(), {
+      // An ignored resume must not hide an authored value that survives both awaits.
+      const captured = target === 'react' ? '_' : target === 'web-components' ? '$_' : '_r';
+      const code = emit(program(captured), {
         bindings: { 'fixture.pause': { module: './pause', export: 'pause' } },
       });
+      if (target === 'web-components') {
+        typecheckNativeModule(
+          [
+            code,
+            `import type { TaskFieldsProjection } from './native-web-components-0.generated.ts';
+          declare const result: TaskFieldsProjection;
+          const value: number = result.a;`,
+          ],
+          target,
+          {
+            pause: 'export function pause(signal: AbortSignal): Promise<string>;',
+          }
+        );
+      }
       const { TaskFields, ReadA, ReadB } = load(code, {
         ...(Vue ? { vue: Vue } : {}),
         './pause': { pause: () => new Promise((resolve) => pending.push(resolve)) },

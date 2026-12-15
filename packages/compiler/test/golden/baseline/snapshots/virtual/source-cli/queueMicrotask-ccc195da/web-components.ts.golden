@@ -30,10 +30,10 @@ interface queueMicrotaskInputs {
   readonly disabled: boolean;
   readonly appearance?: ((projection: queueMicrotaskProjection) => Partial<CSSStyleDeclaration>);
 }
-function checkFixedqueueMicrotask_3($b: queueMicrotaskInputs, $a: queueMicrotaskInputs): void {
+function checkFixedqueueMicrotask_2($b: queueMicrotaskInputs, $a: queueMicrotaskInputs): void {
   if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "queueMicrotask.active");
 }
-class queueMicrotask_3 extends HTMLElement {
+class queueMicrotask_2 extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["active", "defaultActive", "disabled", "appearance"]); }
   #p: boolean | undefined;
   #p_2: boolean | undefined;
@@ -43,7 +43,7 @@ class queueMicrotask_3 extends HTMLElement {
   #_in: queueMicrotaskInputs | undefined;
   #_with<T>(v: queueMicrotaskInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
   #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<queueMicrotaskInputs>(acceptedInputs(() => this.#_read(), checkFixedqueueMicrotask_3)); }
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<queueMicrotaskInputs>(acceptedInputs(() => this.#_read(), checkFixedqueueMicrotask_2)); }
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #m(): boolean {
@@ -83,7 +83,7 @@ class queueMicrotask_3 extends HTMLElement {
         this.#_create();
         const before = this.#s;
         let pending = before;
-        const active_2 = (): boolean => {
+        const active = (): boolean => {
           const input = this.#_in!.active;
           return input.kind === "present" ? input.value : pending;
         };
@@ -93,7 +93,7 @@ class queueMicrotask_3 extends HTMLElement {
         if (this.#_in!.disabled) {
             return committed;
         }
-        const next = !active_2();
+        const next = !active();
         if (this.#_in!.active.kind === "omitted") {
             pending = next;
         }
@@ -163,16 +163,16 @@ class queueMicrotask_3 extends HTMLElement {
     });
   }
 }
-interface queueMicrotask_3Events {
+interface queueMicrotask_2Events {
   readonly activeChange: globalThis.CustomEvent<Data1>;
 }
-type queueMicrotask_3Key = keyof queueMicrotask_3Events | keyof globalThis.HTMLElementEventMap;
-interface queueMicrotask_3 {
-  addEventListener<K extends queueMicrotask_3Key>(type: K, listener: ((this: queueMicrotask_3, event: (K extends keyof queueMicrotask_3Events ? queueMicrotask_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof queueMicrotask_3Events ? queueMicrotask_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends queueMicrotask_3Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+type queueMicrotask_2Key = keyof queueMicrotask_2Events | keyof globalThis.HTMLElementEventMap;
+interface queueMicrotask_2 {
+  addEventListener<K extends queueMicrotask_2Key>(type: K, listener: ((this: queueMicrotask_2, event: (K extends keyof queueMicrotask_2Events ? queueMicrotask_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof queueMicrotask_2Events ? queueMicrotask_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends queueMicrotask_2Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
   addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends queueMicrotask_3Key>(type: K, listener: ((this: queueMicrotask_3, event: (K extends keyof queueMicrotask_3Events ? queueMicrotask_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof queueMicrotask_3Events ? queueMicrotask_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends queueMicrotask_3Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends queueMicrotask_2Key>(type: K, listener: ((this: queueMicrotask_2, event: (K extends keyof queueMicrotask_2Events ? queueMicrotask_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof queueMicrotask_2Events ? queueMicrotask_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends queueMicrotask_2Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
   removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
-export { queueMicrotask_3 as queueMicrotask };
+export { queueMicrotask_2 as queueMicrotask };

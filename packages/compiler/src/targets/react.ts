@@ -25,6 +25,8 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
     checkSignalEventCollisions('react', unit.ir.signals, validateReactProps(unit.ir.props));
   const native = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, earlier), {
     publicName: options.componentName,
+    bindings: options.bindings,
+    identifierExports: true,
     trustedHostTypes: options.trustedHostTypes,
   });
   return native ? printFile(native) : emitReactModule(unit, options);

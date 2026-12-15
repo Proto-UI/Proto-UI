@@ -1,7 +1,8 @@
 import { fixtureContextTurn as waitTurnExtern } from "./externs";
-import { OwnedTaskGroup, type TaskControl, type TaskExit } from "@proto.ui/compiler/support/owned-tasks";
-import { type ActionDispatch, type ContextValue, checkTaskResult, createNativeContext, dispatchAction, finishAction, observeNativeAction, observeNativeTask, readCallback, readText, sendSignals, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, type ContextValue, createNativeContext, dispatchAction, finishAction, observeNativeAction, observeNativeTask, readCallback, readText, sendSignals, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { readText as readText_2 } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 
 export type WaitTurnResult = string;
@@ -54,7 +55,8 @@ function task_check($view: LevelTaskCheckView, $task: TaskControl<LevelTaskCheck
   const before = $view.$v0;
   const operand = before;
   $view.$publication = 0;
-  return $task.await($signal => checkTaskResult(waitTurnExtern(operand, $signal), $v => readText($v, "fixture.context-turn")), ($view, $task, turn) => {
+  const arg: string = operand;
+  return $task.await($signal_2 => checkTaskResult(waitTurnExtern(arg, $signal_2), $value => readText_2($value, "fixture.context-turn")), ($view, $task, turn) => {
       $view.task_log = before + ">" + $view.$v0 + "=" + turn;
       $view.$publication = 1;
       return $task.complete(undefined);

@@ -95,19 +95,19 @@ export class Ledger extends HTMLElement {
         let pending = before;
         const before_2 = this.#s_2;
         let pending_2 = before_2;
-        const currentCount_2 = (): number => {
+        const currentCount = (): number => {
           return pending_2;
         };
-        const currentValue_2 = (): string => {
+        const currentValue = (): string => {
           return pending;
         };
         let pendingEffect: [
             string
         ] | undefined;
         pending = this.#_in!.next;
-        pending_2 = currentCount_2() + 1;
+        pending_2 = currentCount() + 1;
         if (this.#_in!.next === this.#_in!.allowed) {
-            pendingEffect = [currentValue_2()];
+            pendingEffect = [currentValue()];
             const $previous0 = before;
             const $previous1 = before_2;
             this.#s = pending;
@@ -133,11 +133,11 @@ export class Ledger extends HTMLElement {
         let pending = before;
         const before_2 = this.#s_2;
         let pending_2 = before_2;
-        const currentCount_2 = (): number => {
+        const currentCount = (): number => {
           return pending_2;
         };
         pending = this.#_in!.next;
-        pending_2 = currentCount_2() + 1;
+        pending_2 = currentCount() + 1;
         const operand = pending;
         const $previous0 = before;
         const $previous1 = before_2;
@@ -239,10 +239,10 @@ export class Ledger extends HTMLElement {
         let pending = before;
         const before_2 = this.#s_2;
         let pending_2 = before_2;
-        const currentCount_2 = (): number => {
+        const currentCount = (): number => {
           return pending_2;
         };
-        const currentValue_2 = (): string => {
+        const currentValue = (): string => {
           return pending;
         };
         let pendingEffect: [
@@ -252,9 +252,9 @@ export class Ledger extends HTMLElement {
             number
         ] | undefined;
         pending = this.#_in!.next;
-        pending_2 = currentCount_2() + 1;
+        pending_2 = currentCount() + 1;
         if (this.#_in!.next === this.#_in!.allowed) {
-            pendingEffect = [currentValue_2()];
+            pendingEffect = [currentValue()];
             pendingEffect_2 = [pending_2];
             const $previous0 = before;
             const $previous1 = before_2;

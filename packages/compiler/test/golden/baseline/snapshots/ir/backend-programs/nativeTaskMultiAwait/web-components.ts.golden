@@ -54,13 +54,15 @@ export class NativeTaskMultiAwait extends HTMLElement {
     this.#_tasks.t_2.start((cb) => cb(), ($view, $task) => {
       let $tv = $view;
       $tv.$publication = 0;
-      return $task.await($signal => ownedDelay(0, $signal), ($nv, $nt, $_) => {
+      const arg: number = 0;
+      return $task.await($signal => ownedDelay(arg, $signal), ($nv, $nt) => {
           $tv = $nv;
           $task = $nt;
           $tv.s = "first";
           $tv.$publication = 1;
           $tv.$deliver = () => sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("finished", { detail: 7, bubbles: true, cancelable: true })); });
-          return $task.await($signal => ownedDelay(0, $signal), ($nv, $nt, $_) => {
+          const arg_2: number = 0;
+          return $task.await($signal_2 => ownedDelay(arg_2, $signal_2), ($nv, $nt) => {
               $tv = $nv;
               $task = $nt;
               $tv.s = "done";

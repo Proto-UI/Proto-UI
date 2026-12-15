@@ -475,7 +475,6 @@ test('emitted TypeScript from ts-common executes analyzed behaviors and tagged m
 
   const unit = analyzeComponent(ir, 'react');
   const ctx = createTsEmitContext(unit, unit.ir, {
-    target: 'react',
     readProp: (p) => `props[${JSON.stringify(p.name)}]`,
     readState: (f) => `state[${JSON.stringify(f.binding.id)}]`,
     readCapture: (f) => `state[${JSON.stringify(f.binding.id)}]`,
@@ -488,7 +487,6 @@ test('emitted TypeScript from ts-common executes analyzed behaviors and tagged m
     emitSignal: () => '',
     startTask: () => '',
     cancelTask: () => '',
-    awaitExtern: () => '',
   });
   const viewBindings = {
     read: (id) => `${ctx.fnNames.get(id) ?? id}()`,

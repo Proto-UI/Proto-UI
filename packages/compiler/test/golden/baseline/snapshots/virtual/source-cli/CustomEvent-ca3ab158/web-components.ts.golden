@@ -30,10 +30,10 @@ interface CustomEventInputs {
   readonly disabled: boolean;
   readonly appearance?: ((projection: CustomEventProjection) => Partial<CSSStyleDeclaration>);
 }
-function checkFixedCustomEvent_3($b: CustomEventInputs, $a: CustomEventInputs): void {
+function checkFixedCustomEvent_2($b: CustomEventInputs, $a: CustomEventInputs): void {
   if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "CustomEvent.active");
 }
-class CustomEvent_3 extends HTMLElement {
+class CustomEvent_2 extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["active", "defaultActive", "disabled", "appearance"]); }
   #p: boolean | undefined;
   #p_2: boolean | undefined;
@@ -43,7 +43,7 @@ class CustomEvent_3 extends HTMLElement {
   #_in: CustomEventInputs | undefined;
   #_with<T>(v: CustomEventInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
   #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<CustomEventInputs>(acceptedInputs(() => this.#_read(), checkFixedCustomEvent_3)); }
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<CustomEventInputs>(acceptedInputs(() => this.#_read(), checkFixedCustomEvent_2)); }
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #m(): boolean {
@@ -83,7 +83,7 @@ class CustomEvent_3 extends HTMLElement {
         this.#_create();
         const before = this.#s;
         let pending = before;
-        const active_2 = (): boolean => {
+        const active = (): boolean => {
           const input = this.#_in!.active;
           return input.kind === "present" ? input.value : pending;
         };
@@ -93,7 +93,7 @@ class CustomEvent_3 extends HTMLElement {
         if (this.#_in!.disabled) {
             return committed;
         }
-        const next = !active_2();
+        const next = !active();
         if (this.#_in!.active.kind === "omitted") {
             pending = next;
         }
@@ -163,16 +163,16 @@ class CustomEvent_3 extends HTMLElement {
     });
   }
 }
-interface CustomEvent_3Events {
+interface CustomEvent_2Events {
   readonly activeChange: globalThis.CustomEvent<Data1>;
 }
-type CustomEvent_3Key = keyof CustomEvent_3Events | keyof globalThis.HTMLElementEventMap;
-interface CustomEvent_3 {
-  addEventListener<K extends CustomEvent_3Key>(type: K, listener: ((this: CustomEvent_3, event: (K extends keyof CustomEvent_3Events ? CustomEvent_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof CustomEvent_3Events ? CustomEvent_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends CustomEvent_3Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+type CustomEvent_2Key = keyof CustomEvent_2Events | keyof globalThis.HTMLElementEventMap;
+interface CustomEvent_2 {
+  addEventListener<K extends CustomEvent_2Key>(type: K, listener: ((this: CustomEvent_2, event: (K extends keyof CustomEvent_2Events ? CustomEvent_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof CustomEvent_2Events ? CustomEvent_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends CustomEvent_2Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
   addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends CustomEvent_3Key>(type: K, listener: ((this: CustomEvent_3, event: (K extends keyof CustomEvent_3Events ? CustomEvent_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof CustomEvent_3Events ? CustomEvent_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends CustomEvent_3Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends CustomEvent_2Key>(type: K, listener: ((this: CustomEvent_2, event: (K extends keyof CustomEvent_2Events ? CustomEvent_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof CustomEvent_2Events ? CustomEvent_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends CustomEvent_2Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
   removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
-export { CustomEvent_3 as CustomEvent };
+export { CustomEvent_2 as CustomEvent };

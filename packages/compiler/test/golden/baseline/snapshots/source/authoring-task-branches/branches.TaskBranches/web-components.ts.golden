@@ -108,7 +108,8 @@ export class TaskBranches extends HTMLElement {
       if (duration > 0) {
           const operand = duration;
           $tv.$publication = 0;
-          return $task.await($signal => ownedDelay(operand, $signal), ($nv, $nt, result) => {
+          const arg: number = operand;
+          return $task.await($signal => ownedDelay(arg, $signal), ($nv, $nt, result) => {
               $tv = $nv;
               $task = $nt;
               switch (result.kind) {
@@ -133,7 +134,8 @@ export class TaskBranches extends HTMLElement {
       let $tv = $view;
       const operand = duration;
       $tv.$publication = 0;
-      return $task.await($signal => ownedDelay(operand, $signal), ($nv, $nt, first) => {
+      const arg: number = operand;
+      return $task.await($signal => ownedDelay(arg, $signal), ($nv, $nt, first) => {
           $tv = $nv;
           $task = $nt;
           const cont = ($nv: TaskBranchesTaskView_2, $nt: TaskControl<TaskBranchesTaskView_2, any>) => {
@@ -148,7 +150,8 @@ export class TaskBranches extends HTMLElement {
                   $tv.s = first.error;
                   const operand_2 = duration;
                   $tv.$publication = 1;
-                  return $task.await($signal => ownedDelay(operand_2, $signal), ($nv, $nt, $_) => {
+                  const arg_2: number = operand_2;
+                  return $task.await($signal_2 => ownedDelay(arg_2, $signal_2), ($nv, $nt) => {
                       $tv = $nv;
                       $task = $nt;
                       return cont($tv, $task);
@@ -176,7 +179,8 @@ export class TaskBranches extends HTMLElement {
           if (duration > 10) {
               const operand = duration;
               $tv.$publication = 0;
-              return $task.await($signal => ownedDelay(operand, $signal), ($nv, $nt, $_) => {
+              const arg: number = operand;
+              return $task.await($signal => ownedDelay(arg, $signal), ($nv, $nt) => {
                   $tv = $nv;
                   $task = $nt;
                   return cont($tv, $task);

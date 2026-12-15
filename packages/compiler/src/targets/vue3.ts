@@ -19,6 +19,7 @@ export function emitVue3(authored: ComponentIR, options: EmitVueOptions = {}): s
   }
   const native = lowerLocalModule(unit, vue3LocalBinding, {
     localName: options.componentName,
+    bindings: options.bindings,
     trustedHostTypes: options.trustedHostTypes,
   });
   return native ? printFile(native) : emitVueModule(unit, 'vue3', options);

@@ -22,7 +22,7 @@ interface HTMLDivElementInputs {
   readonly seed: string;
   readonly appearance?: ((projection: HTMLDivElementProjection) => Partial<CSSStyleDeclaration>);
 }
-class HTMLDivElement_3 extends HTMLElement {
+class HTMLDivElement_2 extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["seed", "appearance"]); }
   #p: string | undefined;
   #_app: ((projection: HTMLDivElementProjection) => Partial<CSSStyleDeclaration>) | undefined;
@@ -146,16 +146,16 @@ class HTMLDivElement_3 extends HTMLElement {
     });
   }
 }
-interface HTMLDivElement_3Events {
+interface HTMLDivElement_2Events {
   readonly ready: globalThis.CustomEvent<Data0>;
 }
-type HTMLDivElement_3Key = keyof HTMLDivElement_3Events | keyof globalThis.HTMLElementEventMap;
-interface HTMLDivElement_3 {
-  addEventListener<K extends HTMLDivElement_3Key>(type: K, listener: ((this: HTMLDivElement_3, event: (K extends keyof HTMLDivElement_3Events ? HTMLDivElement_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof HTMLDivElement_3Events ? HTMLDivElement_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends HTMLDivElement_3Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+type HTMLDivElement_2Key = keyof HTMLDivElement_2Events | keyof globalThis.HTMLElementEventMap;
+interface HTMLDivElement_2 {
+  addEventListener<K extends HTMLDivElement_2Key>(type: K, listener: ((this: HTMLDivElement_2, event: (K extends keyof HTMLDivElement_2Events ? HTMLDivElement_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof HTMLDivElement_2Events ? HTMLDivElement_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends HTMLDivElement_2Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
   addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends HTMLDivElement_3Key>(type: K, listener: ((this: HTMLDivElement_3, event: (K extends keyof HTMLDivElement_3Events ? HTMLDivElement_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof HTMLDivElement_3Events ? HTMLDivElement_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends HTMLDivElement_3Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends HTMLDivElement_2Key>(type: K, listener: ((this: HTMLDivElement_2, event: (K extends keyof HTMLDivElement_2Events ? HTMLDivElement_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof HTMLDivElement_2Events ? HTMLDivElement_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends HTMLDivElement_2Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
   removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
-export { HTMLDivElement_3 as HTMLDivElement };
+export { HTMLDivElement_2 as HTMLDivElement };

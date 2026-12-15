@@ -42,6 +42,10 @@ export type FlutterExternBindings = BindingTable<'flutter'>;
 export type ExternBindingTarget = keyof TargetBindingMap;
 export type ExternBindingDocument = { readonly [T in ExternBindingTarget]?: BindingTable<T> };
 
+export function isEsmTarget(target: ExternBindingTarget): target is EsmTarget {
+  return REQUIRED_FIELDS[target] === ESM_FIELDS;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }

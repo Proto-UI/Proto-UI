@@ -1,4 +1,4 @@
-import { type ActionDispatch, LiveInputs, committed, dispatchAction, dispatchViewCleanup, disposed as disposed_2, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 
 export class Panel extends HTMLElement {
@@ -8,13 +8,13 @@ export class Panel extends HTMLElement {
   #_bind = bindViewEpoch((root, signal) => {
   }, () => { observeCallback(this.#a_2()); });
   #a(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed_2;
+    if (!this.#_owner.active()) return disposed;
     return dispatchAction(this.#_owner, ($inputs) => {
       return committed;
     });
   }
   #a_2(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed_2;
+    if (!this.#_owner.active()) return disposed;
     return dispatchViewCleanup(this.#_owner, ($inputs) => {
       return committed;
     });

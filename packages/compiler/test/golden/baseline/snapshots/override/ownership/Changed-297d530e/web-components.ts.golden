@@ -408,20 +408,20 @@ export class Changed extends HTMLElement {
       const $pv = this.#cv_c; this.#cv_c = read();
       this.#c = read; this.#_inv();
       if ($init && this.#_owner.active()) observeCallback(dispatchAction(this.#_owner, () => {
-        const levelShape_2 = (): Data3 => {
+        const levelShape = (): Data3 => {
           return Object.freeze({ quiet: $pv! === 0 });
         };
-        const obs_0_6 = (): Data3 => {
-          return levelShape_2();
+        const obs_0 = (): Data3 => {
+          return levelShape();
         };
-        const $prev = this.#_with(this.#_owner.read(), () => [obs_0_6()] as const);
-        const levelShape_3 = (): Data3 => {
+        const $prev = this.#_with(this.#_owner.read(), () => [obs_0()] as const);
+        const levelShape_2 = (): Data3 => {
           return Object.freeze({ quiet: read() === 0 });
         };
-        const obs_0_7 = (): Data3 => {
-          return levelShape_3();
+        const obs_0_2 = (): Data3 => {
+          return levelShape_2();
         };
-        const $next = this.#_with(this.#_owner.read(), () => [obs_0_7()] as const);
+        const $next = this.#_with(this.#_owner.read(), () => [obs_0_2()] as const);
         const $ch0 = !sameData3($prev[0], $next[0]);
         if ($ch0) observeCallback(this.#a_8());
       }));

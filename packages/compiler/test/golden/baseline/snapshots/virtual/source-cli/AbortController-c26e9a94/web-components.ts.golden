@@ -30,10 +30,10 @@ interface AbortControllerInputs {
   readonly disabled: boolean;
   readonly appearance?: ((projection: AbortControllerProjection) => Partial<CSSStyleDeclaration>);
 }
-function checkFixedAbortController_3($b: AbortControllerInputs, $a: AbortControllerInputs): void {
+function checkFixedAbortController_2($b: AbortControllerInputs, $a: AbortControllerInputs): void {
   if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "AbortController.active");
 }
-class AbortController_3 extends HTMLElement {
+class AbortController_2 extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["active", "defaultActive", "disabled", "appearance"]); }
   #p: boolean | undefined;
   #p_2: boolean | undefined;
@@ -43,7 +43,7 @@ class AbortController_3 extends HTMLElement {
   #_in: AbortControllerInputs | undefined;
   #_with<T>(v: AbortControllerInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
   #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<AbortControllerInputs>(acceptedInputs(() => this.#_read(), checkFixedAbortController_3)); }
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<AbortControllerInputs>(acceptedInputs(() => this.#_read(), checkFixedAbortController_2)); }
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
   #m(): boolean {
@@ -83,7 +83,7 @@ class AbortController_3 extends HTMLElement {
         this.#_create();
         const before = this.#s;
         let pending = before;
-        const active_2 = (): boolean => {
+        const active = (): boolean => {
           const input = this.#_in!.active;
           return input.kind === "present" ? input.value : pending;
         };
@@ -93,7 +93,7 @@ class AbortController_3 extends HTMLElement {
         if (this.#_in!.disabled) {
             return committed;
         }
-        const next = !active_2();
+        const next = !active();
         if (this.#_in!.active.kind === "omitted") {
             pending = next;
         }
@@ -163,16 +163,16 @@ class AbortController_3 extends HTMLElement {
     });
   }
 }
-interface AbortController_3Events {
+interface AbortController_2Events {
   readonly activeChange: globalThis.CustomEvent<Data1>;
 }
-type AbortController_3Key = keyof AbortController_3Events | keyof globalThis.HTMLElementEventMap;
-interface AbortController_3 {
-  addEventListener<K extends AbortController_3Key>(type: K, listener: ((this: AbortController_3, event: (K extends keyof AbortController_3Events ? AbortController_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof AbortController_3Events ? AbortController_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends AbortController_3Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+type AbortController_2Key = keyof AbortController_2Events | keyof globalThis.HTMLElementEventMap;
+interface AbortController_2 {
+  addEventListener<K extends AbortController_2Key>(type: K, listener: ((this: AbortController_2, event: (K extends keyof AbortController_2Events ? AbortController_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof AbortController_2Events ? AbortController_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends AbortController_2Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
   addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends AbortController_3Key>(type: K, listener: ((this: AbortController_3, event: (K extends keyof AbortController_3Events ? AbortController_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof AbortController_3Events ? AbortController_3Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends AbortController_3Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends AbortController_2Key>(type: K, listener: ((this: AbortController_2, event: (K extends keyof AbortController_2Events ? AbortController_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof AbortController_2Events ? AbortController_2Events[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends AbortController_2Key ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
   removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
-export { AbortController_3 as AbortController };
+export { AbortController_2 as AbortController };

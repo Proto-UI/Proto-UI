@@ -24,10 +24,8 @@ import {
   type CommitEffect,
   type ContextRead,
   type DataRef,
-  type DataType,
   type EventConnection,
   type Expr,
-  type ExternIR,
   type HtmlView,
   type InitialField,
   type InputBinding,
@@ -41,7 +39,7 @@ import {
 } from '../ir.ts';
 import type { BodyAnalysis, LoweredUnit, TaskPlan } from '../middle.ts';
 import type { ReservedHostProp } from '../target-description.ts';
-import { lowerTsStatements, tsVariable, tsParam } from './typescript-flow.ts';
+import { lowerTsStatements, tsParam, type TsTaskNodes } from './typescript-flow.ts';
 import {
   allocDataUsage,
   emitTsType,
@@ -54,12 +52,8 @@ import {
 import { lowerReadValue, inputShape } from './typescript-input.ts';
 export { SCALAR_READ } from './typescript-input.ts';
 export { allocDataUsage, emitTsType, lowerEquality } from './typescript-data.ts';
-import {
-  requireExternBinding,
-  type EsmExternBindings,
-  type EsmTarget,
-} from '../targets/extern-bindings.ts';
-import { reject, unsupportedHostName, type ReachedExtern } from '../targets/validate.ts';
+import type { EsmExternBindings, EsmTarget } from '../targets/extern-bindings.ts';
+import { reject, unsupportedHostName } from '../targets/validate.ts';
 import {
   call,
   factory as tsFactory,
@@ -122,7 +116,6 @@ export function emitTaskPublication(
 }
 
 export interface HostHooks {
-  target: EsmTarget;
   readProp: (prop: InputBinding) => string;
   readState: (field: InitialField) => string;
   readCapture: (field: InitialField) => string;
@@ -131,7 +124,6 @@ export interface HostHooks {
   emitSignal: (signal: Binding, valueExpr: string) => string;
   startTask: (id: string, args: readonly string[]) => string;
   cancelTask: (id: string) => string;
-  awaitExtern: (extern: ExternIR, args: readonly string[]) => string;
   callCapOp?: (cap: string, op: string, args: readonly string[], isStmt: boolean) => string;
   anatomyPart?: (familyId: string) => string;
 }
@@ -150,12 +142,10 @@ export interface TsEmitContext {
   names: NameAllocator;
   imports: ImportBag;
   trustedHostTypes: boolean;
-  bindings?: EsmExternBindings;
   propsById: ReadonlyMap<string, InputBinding>;
   fieldsById: ReadonlyMap<string, InitialField>;
   signalsById: ReadonlyMap<string, Binding>;
   contextsById: ReadonlyMap<string, ContextRead>;
-  externsById: ReadonlyMap<string, ExternIR>;
   fnNames: Map<string, string>;
   localNames: Map<string, string>;
   dataUsage: Map<DataRef, DataUsage>;
@@ -186,6 +176,9 @@ export function moduleTsContext(
   hooks: HostHooks,
   options: TsEmitOptions = {}
 ): TsEmitContext {
+  // Legacy rebind callbacks receive the new view and control under fixed parameter names.
+  for (const name of ['$view', '$task', '$tv', '$nv', '$nt'])
+    if (!names.has(name)) names.take(name);
   return {
     unit,
     ir: unit.ir,
@@ -195,12 +188,10 @@ export function moduleTsContext(
     names,
     imports,
     trustedHostTypes: options.trustedHostTypes ?? false,
-    bindings: options.bindings,
     propsById: new Map(),
     fieldsById: new Map(),
     signalsById: new Map(),
     contextsById: new Map(),
-    externsById: new Map(unit.ir.externs.map((ext) => [ext.binding.id, ext])),
     fnNames: new Map(),
     localNames: new Map(),
     dataUsage,
@@ -392,8 +383,6 @@ export interface ObserveDiffHooks {
   next?: (i: number) => string;
   /** The statement that fires observer function `fn`. */
   fire: (fn: string) => string;
-  /** Old values are `let` and advance to the new ones after each diff, for a commit that runs again. */
-  roll?: boolean;
   /** The printer already holds the old values, so no snapshot is printed. */
   held?: boolean;
 }
@@ -413,7 +402,7 @@ export function observeDiff(
   const ids = [...new Set(obs.flatMap((o) => o.watched))];
   const old = ids.map((id, i) => {
     const o = h.name(false, fns.get(id)!, i);
-    if (!h.held) w.line(`${h.roll ? 'let' : 'const'} ${o} = ${h.read(id, false, i)};`);
+    if (!h.held) w.line(`const ${o} = ${h.read(id, false, i)};`);
     return o;
   });
   return () => {
@@ -423,7 +412,7 @@ export function observeDiff(
         n = h.next?.(i),
         v = h.read(id, true, i);
       w.line(
-        `const ${n ? `${n} = ${v}, ` : ''}${c} = !${emitEquality(ctx, f.binding.type, old[i]!, n ?? v, true)};${h.roll ? ` ${old[i]} = ${n};` : ''}`
+        `const ${n ? `${n} = ${v}, ` : ''}${c} = !${emitEquality(ctx, f.binding.type, old[i]!, n ?? v, true)};`
       );
       return c;
     });
@@ -586,11 +575,7 @@ export const emitExpr = (ctx: TsEmitContext, expr: Expr): string =>
   printExpression(emitExprNode(ctx, expr));
 
 /** Native leaf syntax. Only host-specific operation spellings use the expression bridge. */
-export function lowerTsLeaf(
-  ctx: TsEmitContext,
-  stmt: LeafStmt,
-  scope: NameAllocator
-): readonly ts.Statement[] {
+export function lowerTsLeaf(ctx: TsEmitContext, stmt: LeafStmt): readonly ts.Statement[] {
   const host = (text: string) => {
     if (!text.trim()) reject('host-lowering', stmt.source, 'A statement has no host realization.');
     return hostExpression(text);
@@ -604,18 +589,9 @@ export function lowerTsLeaf(
     return effect(
       host(ctx.hooks.emitSignal(ctx.signalsById.get(stmt.target)!, emitExpr(ctx, stmt.value)))
     );
-  if (stmt.kind !== 'call' && stmt.kind !== 'await')
+  if (stmt.kind !== 'call')
     reject('ir-shape', stmt.source, 'Unexpected statement at TypeScript leaf boundary.');
   const args = stmt.args.map((value) => emitExprNode(ctx, value));
-  if (stmt.kind === 'await') {
-    const awaitValue = tsFactory.createAwaitExpression(
-      host(ctx.hooks.awaitExtern(ctx.externsById.get(stmt.extern)!, args.map(printExpression)))
-    );
-    if (!stmt.binding) return effect(awaitValue);
-    const name = scope.take(stmt.binding.name);
-    ctx.localNames.set(stmt.binding.id, name);
-    return [tsVariable(name, awaitValue)];
-  }
   if (stmt.effect === 'start')
     return effect(host(ctx.hooks.startTask(stmt.fn, args.map(printExpression))));
   if (stmt.effect === 'cancel') return effect(host(ctx.hooks.cancelTask(stmt.fn)));
@@ -736,28 +712,6 @@ export function emitPropsInterface(
         );
     extra.forEach((line) => writer.line(line));
   });
-}
-
-export function emitExternImports(
-  ctx: TsEmitContext,
-  reached: readonly ReachedExtern[]
-): Map<string, string> {
-  const locals = new Map<string, string>();
-  for (const item of reached) {
-    if (item.extern.intrinsic) continue;
-    const binding = requireExternBinding(
-      item.extern,
-      ctx.hooks.target,
-      ctx.bindings,
-      item.source,
-      item.callPath
-    );
-    locals.set(
-      item.extern.binding.id,
-      ctx.imports.add(binding.module, binding.export, item.extern.binding.name)
-    );
-  }
-  return locals;
 }
 
 export function emitProjectionInterface(
@@ -1509,9 +1463,8 @@ export function checkChildParentTopology(
   }
 }
 
-type AwaitStmt = Extract<Stmt, { kind: 'await' }>;
-/** Statements a printer prints itself in {@link emitStmtList}; `await` only outside a task. */
-export type LeafStmt = Extract<Stmt, { kind: 'set' | 'emit' | 'call' | 'await' }>;
+/** Host operations at an ordinary statement boundary. */
+export type LeafStmt = Extract<Stmt, { kind: 'set' | 'emit' | 'call' }>;
 
 /** One printer's spelling of an owned task's continuations in {@link emitStmtList}. */
 export interface TaskCps {
@@ -1521,14 +1474,11 @@ export interface TaskCps {
   readonly view: string;
   /** Continuations take `($nv, $nt)` and open with `<view> = $nv; $task = $nt;`. */
   readonly rebind?: boolean;
-  /** The await callback parameter for an unbound result. */
-  readonly discard: string;
   /** The value a tail list completes with when it falls off its end, `undefined` by default. */
   readonly done?: string;
   /** SDK type spellings for a join, requested only when one is emitted. */
   readonly joinTypes: () => readonly [view: string, control: string, result?: string];
-  /** `(<signal>) => <operation>` for `$task.await`; it may print hoisted operands first. */
-  readonly command: (st: AwaitStmt, sc: NameAllocator) => string;
+  readonly command: TsTaskNodes['command'];
 }
 
 /** What a printer prints itself in {@link emitStmtList}. */
@@ -1537,7 +1487,7 @@ export interface StmtOps {
   bindLocal?: (binding: Binding, name: string) => void;
   /** The middle end's explicit publication and ordered-effect boundary. */
   readonly commit?: (st: Extract<Stmt, { kind: 'commit' }>, sc: NameAllocator) => void;
-  /** A set, emit or call, or an await outside a task; {@link lowerTsLeaf} by default. */
+  /** A set, emit or call; {@link lowerTsLeaf} by default. */
   readonly leaf?: (st: LeafStmt, sc: NameAllocator) => readonly ts.Statement[] | void;
   /** A return outside a task; inside one the walker completes the task. */
   readonly ret?: (value: Expr | undefined) => void;
@@ -1663,8 +1613,8 @@ export function emitStmtList(
                 ])
               ),
             ];
-      if (s.kind === 'set' || s.kind === 'emit' || s.kind === 'call' || s.kind === 'await')
-        return ops.leaf ? capture(() => ops.leaf!(s, sc)) : lowerTsLeaf(ctx, s, sc);
+      if (s.kind === 'set' || s.kind === 'emit' || s.kind === 'call')
+        return ops.leaf ? capture(() => ops.leaf!(s, sc)) : lowerTsLeaf(ctx, s);
       reject('ir-shape', s.source, `Unexpected ${s.kind} in TypeScript leaf emission.`);
     },
     ...(ops.ret
@@ -1682,7 +1632,6 @@ export function emitStmtList(
             view: t.view,
             control: '$task',
             rebind: t.rebind,
-            discard: t.discard,
             ...(t.done ? { done: hostExpression(t.done) } : {}),
             joinSignature: () => {
               const [view, control, type] = t.joinTypes();
@@ -1694,13 +1643,7 @@ export function emitStmtList(
                 ...(type ? { type: hostType(type) } : {}),
               };
             },
-            command: (s, sc) => {
-              let raw = '';
-              const before = capture(() => {
-                raw = t.command(s, sc);
-              });
-              return { before, operation: hostExpression(raw) };
-            },
+            command: t.command,
           },
         }
       : {}),

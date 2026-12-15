@@ -30,11 +30,13 @@ const NativeTaskMultiAwait = forwardRef<NativeTaskMultiAwaitHandle, NativeTaskMu
     const [status, set_status] = useState<string>(() => "idle");
     const statusRef = useRef(status);
     function load($view: loadView, $task: TaskControl<loadView, number>, amount: number): TaskExit<loadView, number> {
-        return $task.await(($signal: AbortSignal) => ownedDelay(0, $signal), ($view, $task, $discard) => {
+        const arg: number = 0;
+        return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task) => {
             $view.status = "first";
             set_status(statusRef.current = $view.status);
             $view.$outcome = sendSignals($owner, $inputs => $inputs.$signal_finished?.(7));
-            return $task.await(($signal: AbortSignal) => ownedDelay(0, $signal), ($view, $task, $discard) => {
+            const arg_2: number = 0;
+            return $task.await($signal_3 => ownedDelay(arg_2, $signal_3), ($view, $task) => {
                 $view.status = "done";
                 set_status(statusRef.current = $view.status);
                 $view.$outcome = sendSignals($owner, $inputs => $inputs.$signal_finished?.(8));

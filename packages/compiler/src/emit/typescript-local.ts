@@ -1,7 +1,6 @@
 /** Complete native TypeScript modules for the checked local component slice. */
 import ts from 'typescript';
 import {
-  componentBodies,
   hasSlot,
   viewNodes,
   lookupDataType,
@@ -13,11 +12,14 @@ import {
   type ViewNode,
   type ValueType,
 } from '../ir.ts';
-import { trivialPureValue, type LoweredUnit, type TaskPlan } from '../middle.ts';
+import { trivialPureValue, type LoweredUnit } from '../middle.ts';
+import type { EsmExternBindings } from '../targets/extern-bindings.ts';
+import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { ImportBag, NameAllocator, IDENT_RE } from './code-writer.ts';
 import {
   lowerTsStatements,
+  type TsTaskNodes,
   tsVariable as variable,
   tsParam as param,
   tsBlock as block,
@@ -180,10 +182,9 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
     info = unit.bodies.get(ir.id)!;
   if (
     unit.description.language !== 'typescript' ||
-    componentBodies(ir).length !== 1 ||
+    ir.components.length !== 0 ||
     ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
     ir.families?.length ||
-    unit.reachedExterns.length ||
     [...info.behaviors.values()].some((facts) => facts.capOps.size)
   )
     return false;
@@ -220,9 +221,8 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
         [...facts.awaits].every((key) => {
           const extern = ir.externs.find((ext) => ext.binding.id === key)!;
           return (
-            extern.intrinsic === 'delay' &&
-            extern.params.length === 1 &&
-            extern.targets.includes(unit.target)
+            extern.targets.includes(unit.target) &&
+            (!extern.intrinsic || (extern.intrinsic === 'delay' && extern.params.length === 1))
           );
         })
       );
@@ -243,6 +243,8 @@ export function lowerLocalModule(
   unit: LoweredUnit,
   bindHost: LocalHostBinding,
   options: {
+    bindings?: EsmExternBindings;
+    identifierExports?: boolean;
     publicName?: string;
     localName?: string;
     trustedHostTypes?: boolean;
@@ -318,23 +320,24 @@ export function lowerLocalModule(
   const support = (name: string) =>
     id(imports.add('@proto.ui/compiler/support/values', name, name));
   const readValue = moduleValueReader(data, support);
+  const claim = moduleExports(unit);
+  const externs = bindTaskExterns(
+    unit,
+    data,
+    names,
+    imports,
+    options.bindings,
+    claim,
+    options.identifierExports
+  );
+  claim(publicName, ir.id, ir.source);
+  if (host.inputAbsence === 'own-property') claim(propsName, ir.id, ir.source);
+  if (hasHandle) {
+    claim(handleTypeName, ir.id, ir.source);
+    claim(projectionName, ir.id, ir.source);
+  }
   const contextKeys = new Map<string, ts.Expression>();
   for (const key of ir.keys) {
-    const name = key.exportName;
-    if (
-      name &&
-      (name === publicName ||
-        name === handleTypeName ||
-        name === projectionName ||
-        (host.inputAbsence === 'own-property' && name === propsName))
-    )
-      unsupportedHostName(
-        unit.target,
-        name,
-        ir.source,
-        'Two native exports require this module binding.',
-        [key.binding.id, ir.id]
-      );
     const raw = id('$contextValue'),
       left = id('$contextLeft'),
       right = id('$contextRight'),
@@ -567,20 +570,7 @@ export function lowerLocalModule(
         statement: Extract<Stmt, { kind: 'commit' }>,
         scope: NameAllocator
       ) => readonly ts.Statement[];
-      task?: {
-        plan: TaskPlan;
-        view: string;
-        control: string;
-        discard: string;
-        joinSignature: () => {
-          parameters: readonly ts.ParameterDeclaration[];
-          type?: ts.TypeNode;
-        };
-        command: (
-          statement: Extract<Stmt, { kind: 'await' }>,
-          scope: NameAllocator
-        ) => { before: readonly ts.Statement[]; operation: ts.Expression };
-      };
+      task?: TsTaskNodes;
     } = {}
   ): ts.Statement[] => {
     const ex = (value: Expr) => expression(value, environment, locals);
@@ -928,21 +918,8 @@ export function lowerLocalModule(
             plan,
             view,
             control,
-            discard: scope.take('$discard'),
             joinSignature: () => ({ parameters: params, type: exitType }),
-            command(statement) {
-              const op = call(taskSupport('ownedDelay'), [
-                ...statement.args.map((value) => expression(value, environment, locals)),
-                id(signal),
-              ]);
-              return {
-                before: [],
-                operation: functionArrow(
-                  [param(signal, f.createTypeReferenceNode('AbortSignal'))],
-                  op
-                ),
-              };
-            },
+            command: externs.command(),
           },
         }
       );
@@ -1008,7 +985,7 @@ export function lowerLocalModule(
       );
       return readonlyField(name, type);
     });
-    if (ir.projections.length || ir.actions.length)
+    if (hasHandle)
       declarations.push(
         f.createInterfaceDeclaration(
           exported,
@@ -1184,7 +1161,7 @@ export function lowerLocalModule(
         )
       );
     }
-    if (ir.projections.length || ir.actions.length) {
+    if (hasHandle) {
       declarations.push(
         f.createInterfaceDeclaration(
           exported,
@@ -1375,6 +1352,7 @@ export function lowerLocalModule(
       ...imports.declarations(),
       ...hostDeclarations,
       ...lowerDataDeclarations(data),
+      ...externs.declarations,
       ...declarations,
       ...components,
       exports,

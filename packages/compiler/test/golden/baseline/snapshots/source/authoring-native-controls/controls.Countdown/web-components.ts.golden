@@ -84,7 +84,8 @@ export class Countdown extends HTMLElement {
       $tv.s_2 = "waiting";
       const operand = duration;
       $tv.$publication = 0;
-      return $task.await($signal => ownedDelay(operand, $signal), ($nv, $nt, result) => {
+      const arg: number = operand;
+      return $task.await($signal => ownedDelay(arg, $signal), ($nv, $nt, result) => {
           $tv = $nv;
           $task = $nt;
           switch (result.kind) {

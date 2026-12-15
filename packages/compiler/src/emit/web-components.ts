@@ -4,7 +4,8 @@
  * with pay-only-for-what-you-use runtime glue.
  */
 import ts from 'typescript';
-import { identifier, member } from './typescript-ast.ts';
+import { identifier, member, printNode } from './typescript-ast.ts';
+import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { capabilityReservedProps, capabilityTag, svgAttributeName } from '../capabilities.ts';
 import {
   capabilityActionIds,
@@ -24,7 +25,14 @@ import {
 } from '../ir.ts';
 import { affectedObservers, analyzeComponent, propPublication } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
-import { CodeWriter, NameAllocator, memberAccessExpr, propKey, quoteStr } from './code-writer.ts';
+import {
+  CodeWriter,
+  ImportBag,
+  NameAllocator,
+  memberAccessExpr,
+  propKey,
+  quoteStr,
+} from './code-writer.ts';
 import {
   TRAIT_PROP_TYPES,
   actionCompletion,
@@ -37,7 +45,8 @@ import {
   collectTraitPropTypes,
   collectWindowRenderers,
   bodyTsContext,
-  createTsEmitContext,
+  allocDataUsage,
+  moduleTsContext,
   emitAnatomyClaimAttachments,
   emitAnatomyInterfaces,
   emitDataDecls,
@@ -46,7 +55,6 @@ import {
   emitEquality,
   emitCommitEffects,
   emitExpr,
-  emitExternImports,
   emitPartAliases,
   emitPresentationAttachments,
   emitProjectionInterface,
@@ -130,8 +138,9 @@ export function emitWebComponentsModule(
   const unit = analyzeComponent(authored, 'web-components');
   const { ir } = unit;
   const bodies = [...ir.components, ir];
-  const shared = createTsEmitContext(unit, ir, { target: 'web-components' } as HostHooks, options);
-  const { names, imports, dataUsage } = shared;
+  const names = new NameAllocator(),
+    imports = new ImportBag(names);
+  const triggerBodies = triggerBodyIds(bodies);
 
   const useSupport = (sub: string, exported: string, typeOnly = false) =>
     imports.add(`${SUPPORT}${sub}`, exported, exported, typeOnly);
@@ -143,25 +152,34 @@ export function emitWebComponentsModule(
     'HTMLElement SVGElement Element Node Text Event CustomEvent EventTarget HTMLElementEventMap AddEventListenerOptions EventListenerOptions EventListener EventListenerOrEventListenerObject CSSStyleDeclaration HTMLButtonElement HTMLDivElement HTMLSpanElement HTMLInputElement HTMLImageElement HTMLTextAreaElement Document Window AbortController AbortSignal MutationObserver ResizeObserver Partial Record Object Array String Number Boolean Symbol Reflect Promise Map Set Error RangeError TypeError globalThis document window customElements queueMicrotask setTimeout clearTimeout console'.split(
       ' '
     );
-  const NATIVE_GLOBAL_SET = new Set(NATIVE_GLOBALS);
   NATIVE_GLOBALS.forEach((g) => names.take(g));
 
-  const pubCompNames = new Map(
-    bodies.map((b) => [b.id, b === ir ? (options.componentName ?? b.name) : b.name])
-  );
+  const claim = moduleExports(unit);
   const compNames = new Map(
-    bodies.map((b) => {
-      const pub = pubCompNames.get(b.id)!;
-      return [b.id, b === ir && !NATIVE_GLOBAL_SET.has(pub) ? pub : names.take(pub)];
+    bodies.map((body) => {
+      const pubClassName = body === ir ? (options.componentName ?? body.name) : body.name;
+      claim(pubClassName, body.id, body.source);
+      const projType = body.projections.length ? `${pubClassName}Projection` : '';
+      if (projType) claim(projType, body.id, body.source);
+      return [
+        body.id,
+        {
+          pubClassName,
+          className: names.take(pubClassName),
+          projType: projType && names.take(projType),
+        },
+      ] as const;
     })
   );
+  const dataUsage = allocDataUsage(ir, names);
+  const shared = moduleTsContext(unit, names, imports, dataUsage, {} as HostHooks, options);
   const keyNames = new Map(
     ir.keys.map((key) => [key.binding.id, names.take(key.exportName ?? key.binding.name)])
   );
   const families = buildAnatomyFamilies(ir, names);
   const bodyById = new Map(bodies.map((b) => [b.id, b]));
   const windowRenderers = collectWindowRenderers(bodies);
-  const externs = emitExternImports(shared, unit.reachedExterns);
+  const externs = bindTaskExterns(unit, shared, names, imports, options.bindings, claim);
   const upgradeName = names.take('upgradeProperties');
   let hasUpgrade = false;
 
@@ -247,11 +265,9 @@ export function emitWebComponentsModule(
     validateSurface(body, byId);
 
     const analysis = unit.bodies.get(body.id)!;
-    const className = compNames.get(body.id)!;
-    const pubClassName = pubCompNames.get(body.id)!;
+    const { className, pubClassName, projType } = compNames.get(body.id)!;
     const isDirectExport = className === pubClassName;
     const cap = <K extends CapabilityKind>(kind: K) => capabilityOf(caps, kind);
-    const triggerBodies = triggerBodyIds(bodies);
     const {
       hasPres,
       nativeCap,
@@ -369,7 +385,6 @@ export function emitWebComponentsModule(
 
     // HostHooks connect ts-common.ts expression/statement lowering to element private fields.
     const hooks: HostHooks = {
-      target: 'web-components',
       readProp: (p) => memberAccessExpr('this.#_in!', p.name),
       readState: (f) => `this.#${idOf(f.binding.id, 's')}`,
       readCapture: (f) => `this.#${idOf(f.binding.id, 's')}`,
@@ -393,10 +408,6 @@ export function emitWebComponentsModule(
         return call;
       },
       anatomyPart: (famId) => `this.#${families.get(famId)!.slot}`,
-      awaitExtern: (ext, args) =>
-        ext.intrinsic === 'delay'
-          ? `${useSupport('owned-tasks', 'ownedDelay')}(${args[0]!}, $signal)`
-          : `${externs.get(ext.binding.id)!}(${[...args, '$signal'].join(', ')})`,
       callCapOp: (c, op, cArgs, isStmt) =>
         isStmt && c === 'anatomy'
           ? (() => {
@@ -426,13 +437,12 @@ export function emitWebComponentsModule(
     const callFn = (id: string) => `${fnNames.get(id) ?? id}()`;
     const obsFire = (fn: string) => `${useActions('observeCallback')}(${fnNames.get(fn)!}())`;
     /** Observer diffing on `$o`/`$oc`/`$n` temporaries. */
-    const obsDiff = (obs: ReturnType<typeof affectedObservers>, roll?: boolean) =>
+    const obsDiff = (obs: ReturnType<typeof affectedObservers>) =>
       observeDiff(out, ctx, byId, obs, {
         name: (c, _, i) => `$o${c ? 'c' : ''}${i}`,
         next: (i) => `$n${i}`,
         read: callFn,
         fire: obsFire,
-        roll,
       });
     /** Observer diffing on the `$prev`/`$next` value tuples the caller printed. */
     const tupleDiff = (obs: ReturnType<typeof affectedObservers>) =>
@@ -450,7 +460,6 @@ export function emitWebComponentsModule(
       const dt = lookupDataType(ir.types, p.type);
       return emitType(dt?.kind === 'presence' ? dt.value : p.type);
     };
-    const projType = projections.length ? names.take(`${pubClassName}Projection`) : '';
     const inputsType = hasSnap ? names.take(`${pubClassName}Inputs`) : 'undefined';
     const checkFixed = fixedProps.length ? names.take(`checkFixed${className}`) : '';
     const appType = projections.length
@@ -632,7 +641,7 @@ export function emitWebComponentsModule(
             const vars: string[] = [];
             while (i < node.children.length && node.children[i]!.kind === 'child') {
               const c = node.children[i++] as ChildView;
-              const childCls = compNames.get(c.component)!;
+              const childCls = compNames.get(c.component)!.className;
               let group = groups.get(c.component);
               if (!group) {
                 group = priv.take('k');
@@ -975,21 +984,11 @@ export function emitWebComponentsModule(
                       plan: facts.task!,
                       view: '$tv',
                       rebind: true,
-                      discard: '$_',
                       joinTypes: () => [
                         taskViewTypes.get(t.fn)!,
                         `${useSupport('owned-tasks', 'TaskControl', true)}<${taskViewTypes.get(t.fn)!}, any>`,
                       ],
-                      command: (statement) => {
-                        const external = ctx.externsById.get(statement.extern)!;
-                        const raw = ctx.hooks.awaitExtern(
-                          external,
-                          statement.args.map((arg) => emitExpr(ctx, arg))
-                        );
-                        return external.intrinsic === 'delay'
-                          ? `($signal) => ${raw}`
-                          : `($signal) => ${useSupport('owned-tasks', 'checkTaskResult')}(${raw}, ($v) => ${readHostValue(external.binding.type, '$v', `${ctx.body.name}.${external.binding.name}`)})`;
-                      },
+                      command: externs.command(ctx.body.name),
                     },
                   });
                 } finally {
@@ -1340,7 +1339,6 @@ export function emitWebComponentsModule(
           ? 'void'
           : `${useActions('ActionDispatch', true)}${carriesValue ? `<${emitType(fn.binding.type)}>` : ''}`;
         const written = [...facts.writes];
-        const obsAff = affectedObservers(analysis.observers, written);
         const reenter = facts.execution.reenter;
 
         out.block(
@@ -1754,13 +1752,7 @@ export function emitWebComponentsModule(
   }
 
   const bodyOut = new CodeWriter();
-  for (const item of unit.reachedExterns) {
-    if (item.extern.intrinsic) continue;
-    const nm = item.extern.binding.name;
-    bodyOut.line(
-      `export type ${nm[0]!.toUpperCase()}${nm.slice(1)}Result = ${emitTsType(shared, item.extern.binding.type)};`
-    );
-  }
+  for (const node of externs.declarations) bodyOut.line(printNode(node));
   for (const key of ir.keys) {
     const loc = keyNames.get(key.binding.id)!;
     const decl = `${key.exportName === loc ? 'export ' : ''}const ${loc} = ${useElements('createElementContext')}<${emitTsType(shared, key.binding.type)}>(${quoteStr(key.debugName)});`;

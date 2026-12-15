@@ -1,8 +1,9 @@
 import { authoringLoadTab as loadTabExtern } from "./externs";
-import { OwnedTaskGroup, type TaskControl, type TaskExit } from "@proto.ui/compiler/support/owned-tasks";
-import { type ActionDispatch, type ContextValue, checkTaskResult, createNativeContext, dispatchAction, finishAction, observeNativeAction, observeNativeTask, ownMember, readCallback, readEnum, readObject, readText, sendSignals, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, type ContextValue, createNativeContext, dispatchAction, finishAction, observeNativeAction, observeNativeTask, ownMember, readCallback, readObject, readText, sendSignals, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { ownMember as ownMember_2, readEnum, readObject as readObject_2, readText as readText_2 } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 
 type Data0 = {
@@ -37,7 +38,7 @@ type Data5 = {
     readonly message: string;
 };
 function readData5($v: unknown, $o: string): Data5 {
-    return (o => Object.freeze({ kind: readEnum(ownMember(o, "kind", $o), ["unavailable"], $o + ".kind"), message: readText(ownMember(o, "message", $o), $o + ".message") }))(readObject($v, $o));
+    return (o => Object.freeze({ kind: readEnum(ownMember_2(o, "kind", $o), ["unavailable"], $o + ".kind"), message: readText_2(ownMember_2(o, "message", $o), $o + ".message") }))(readObject_2($v, $o));
 }
 function sameData5(a: Data5, b: Data5): boolean {
     return a.kind === b.kind && a.message === b.message;
@@ -100,11 +101,11 @@ type Data10 = {
 };
 function readData10($v: unknown, $o: string): Data10 {
     return (o => {
-        switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) {
-            case "err": return Object.freeze({ kind: "err" as const, error: readData5(ownMember(o, "error", $o), $o + ".error") });
-            case "ok": return Object.freeze({ kind: "ok" as const, value: readText(ownMember(o, "value", $o), $o + ".value") });
+        switch (readEnum(ownMember_2(o, "kind", $o), ["err", "ok"], $o)) {
+            case "err": return Object.freeze({ kind: "err" as const, error: readData5(ownMember_2(o, "error", $o), $o + ".error") });
+            case "ok": return Object.freeze({ kind: "ok" as const, value: readText_2(ownMember_2(o, "value", $o), $o + ".value") });
         }
-    })(readObject($v, $o));
+    })(readObject_2($v, $o));
 }
 export type LoadTabResult = Data10;
 
@@ -209,7 +210,8 @@ function task_load($view: AsyncTabPanelLoadView, $task: TaskControl<AsyncTabPane
   const requested = $view.$v0.value;
   $view.task_panel = Object.freeze({ kind: "loading" as const, requested: requested });
   const operand = requested;
-  return $task.await($signal => checkTaskResult(loadTabExtern(operand, $signal), $v => readData10($v, "authoring.load-tab")), ($view, $task, result) => {
+  const arg: string = operand;
+  return $task.await($signal_2 => checkTaskResult(loadTabExtern(arg, $signal_2), $value => readData10($value, "authoring.load-tab")), ($view, $task, result) => {
       const current = $view.$v0.value;
       if (!(current === requested)) {
           $view.task_panel = Object.freeze({ kind: "stale" as const, requested: requested, current: current });

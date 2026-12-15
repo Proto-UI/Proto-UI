@@ -53,7 +53,8 @@ const TaskBranches = Vue.extend({
             if (duration > 0) {
                 const operand = duration;
                 status.value = $view["st_status:1"];
-                return $task.await(($signal: AbortSignal) => ownedDelay(operand, $signal), ($view, $task, result) => {
+                const arg: number = operand;
+                return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task, result) => {
                     switch (result.kind) {
                         case "err": {
                             break;
@@ -80,7 +81,8 @@ const TaskBranches = Vue.extend({
         })));
         function retried($view_2: retriedView, $task_2: TaskControl<retriedView, void>, duration: number): TaskExit<retriedView, void> {
             const operand = duration;
-            return $task_2.await(($signal: AbortSignal) => ownedDelay(operand, $signal), ($view_2, $task_2, first) => {
+            const arg: number = operand;
+            return $task_2.await($signal_2 => ownedDelay(arg, $signal_2), ($view_2, $task_2, first) => {
                 const cont = ($view_2: retriedView, $task_2: TaskControl<retriedView, void>): TaskExit<retriedView, void> => {
                     $view_2["st_status:1"] = "done";
                     status.value = $view_2["st_status:1"];
@@ -91,7 +93,8 @@ const TaskBranches = Vue.extend({
                         $view_2["st_status:1"] = first.error;
                         const operand_2 = duration;
                         status.value = $view_2["st_status:1"];
-                        return $task_2.await(($signal: AbortSignal) => ownedDelay(operand_2, $signal), ($view_2, $task_2, $discard) => {
+                        const arg_2: number = operand_2;
+                        return $task_2.await($signal_3 => ownedDelay(arg_2, $signal_3), ($view_2, $task_2) => {
                             return cont($view_2, $task_2);
                         });
                     }
@@ -118,7 +121,8 @@ const TaskBranches = Vue.extend({
             if (duration > 0) {
                 if (duration > 10) {
                     const operand = duration;
-                    return $task_3.await(($signal: AbortSignal) => ownedDelay(operand, $signal), ($view_3, $task_3, $discard) => {
+                    const arg: number = operand;
+                    return $task_3.await($signal_2 => ownedDelay(arg, $signal_2), ($view_3, $task_3) => {
                         return cont($view_3, $task_3);
                     });
                 }

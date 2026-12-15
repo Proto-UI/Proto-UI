@@ -30,7 +30,8 @@ const NativeTaskResult = forwardRef<NativeTaskResultHandle, NativeTaskResultProp
     const [status, set_status] = useState<string>(() => "idle");
     const statusRef = useRef(status);
     function load($view: loadView, $task: TaskControl<loadView, number>, amount: number): TaskExit<loadView, number> {
-        return $task.await(($signal: AbortSignal) => ownedDelay(0, $signal), ($view, $task, $discard) => {
+        const arg: number = 0;
+        return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task) => {
             $view.status = "done";
             const operand = amount;
             const operand_2 = amount;

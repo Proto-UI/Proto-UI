@@ -15,6 +15,7 @@ export function emitVue2(authored: ComponentIR, options: EmitVueOptions = {}): s
   if (supportsLocalModule(unit)) validateVueProps(unit.ir.props, 'vue2');
   const native = lowerLocalModule(unit, vue2LocalBinding, {
     localName: options.componentName,
+    bindings: options.bindings,
     trustedHostTypes: options.trustedHostTypes,
   });
   return native ? printFile(native) : emitVueModule(unit, 'vue2', options);

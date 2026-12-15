@@ -6,7 +6,7 @@ import ts from 'typescript';
 const require = createRequire(import.meta.url);
 
 /** Check the generated modules and consumer expressions against the installed SDK. */
-export function typecheckNativeModule(generated, target) {
+export function typecheckNativeModule(generated, target, declarations = {}) {
   const files = new Map(
     [generated]
       .flat()
@@ -15,6 +15,8 @@ export function typecheckNativeModule(generated, target) {
         source,
       ])
   );
+  for (const [module, source] of Object.entries(declarations))
+    files.set(fileURLToPath(new URL(`../${module}.d.ts`, import.meta.url)), source);
   const options = {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,
@@ -26,7 +28,9 @@ export function typecheckNativeModule(generated, target) {
     ...(target === 'vue2' && { paths: { vue: [require.resolve('vue2/types/index.d.ts')] } }),
   };
   const host = ts.createCompilerHost(options),
-    getSourceFile = host.getSourceFile;
+    getSourceFile = host.getSourceFile,
+    fileExists = host.fileExists;
+  host.fileExists = (name) => files.has(name) || fileExists(name);
   host.getSourceFile = (name, ...args) =>
     files.has(name)
       ? ts.createSourceFile(name, files.get(name), args[0], true)

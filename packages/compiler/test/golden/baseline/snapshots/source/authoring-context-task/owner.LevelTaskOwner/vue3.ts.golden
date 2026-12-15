@@ -38,8 +38,8 @@ const LevelTask = defineComponent({
       const before = ctx_level();
       const operand = before;
       $tv.$publication = 0;
-      const arg = operand;
-      return $task.await($sig => checkTaskResult(waitTurn(arg, $sig), $v => readText($v, "fixture.context-turn")), ($nv, $nt, turn) => {
+      const arg: string = operand;
+      return $task.await($signal => checkTaskResult(waitTurn(arg, $signal), $value => readText($value, "fixture.context-turn")), ($nv, $nt, turn) => {
           $tv = $nv;
           $task = $nt;
           $tv.log = before + ">" + ctx_level() + "=" + turn;

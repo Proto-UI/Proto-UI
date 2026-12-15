@@ -47,11 +47,11 @@ export class Panel extends HTMLElement {
   #_stale = false; #_ver = 0; #_created = false; #_ret = false;
   #_root: HTMLElement | undefined;
   #t: Text | undefined;
-  #m(text_2: string): Data2 {
-    if (text_2 === "") {
+  #m(text: string): Data2 {
+    if (text === "") {
         return Object.freeze({ kind: "none" as const });
     }
-    return Object.freeze({ kind: "some" as const, value: text_2 });
+    return Object.freeze({ kind: "some" as const, value: text });
   }
   #m_2(): Data2 {
     return this.#m(this.#_in!.pick);

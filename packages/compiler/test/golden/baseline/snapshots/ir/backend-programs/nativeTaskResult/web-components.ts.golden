@@ -54,7 +54,8 @@ export class NativeTaskResult extends HTMLElement {
     this.#_tasks.t_2.start((cb) => cb(), ($view, $task) => {
       let $tv = $view;
       $tv.$publication = 0;
-      return $task.await($signal => ownedDelay(0, $signal), ($nv, $nt, $_) => {
+      const arg: number = 0;
+      return $task.await($signal => ownedDelay(arg, $signal), ($nv, $nt) => {
           $tv = $nv;
           $task = $nt;
           $tv.s = "done";

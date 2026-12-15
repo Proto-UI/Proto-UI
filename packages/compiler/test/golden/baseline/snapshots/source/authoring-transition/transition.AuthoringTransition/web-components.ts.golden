@@ -65,7 +65,9 @@ export class AuthoringTransition extends HTMLElement {
       const operand = expectedGeneration;
       const operand_2 = kind;
       $tv.$publication = 0;
-      return $task.await($signal => checkTaskResult(waitTransitionTimer(operand, operand_2, $signal), $v => readText($v, "AuthoringTransition.waitTransitionTimer")), ($nv, $nt, $_) => {
+      const arg: number = operand;
+      const arg_2: string = operand_2;
+      return $task.await($signal => checkTaskResult(waitTransitionTimer(arg, arg_2, $signal), $value => readText($value, "AuthoringTransition.waitTransitionTimer")), ($nv, $nt) => {
           $tv = $nv;
           $task = $nt;
           if (!(this.#s_2 === expectedGeneration)) {

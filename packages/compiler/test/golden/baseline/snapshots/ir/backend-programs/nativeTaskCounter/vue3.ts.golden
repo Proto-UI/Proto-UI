@@ -31,7 +31,8 @@ const NativeTaskCounter = defineComponent({
         }));
         const status = shallowRef<string>("idle");
         function load($view: loadView, $task: TaskControl<loadView, void>): TaskExit<loadView, void> {
-            return $task.await(($signal: AbortSignal) => ownedDelay(0, $signal), ($view, $task, $discard) => {
+            const arg: number = 0;
+            return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task) => {
                 $view.status = "done";
                 status.value = $view.status;
                 $view.$outcome = sendSignals($owner, $inputs => $inputs.$signal_finished?.("done"));

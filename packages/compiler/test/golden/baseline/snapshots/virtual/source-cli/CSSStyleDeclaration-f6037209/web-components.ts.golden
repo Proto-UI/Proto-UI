@@ -20,7 +20,7 @@ interface CSSStyleDeclarationInputs {
   readonly tone: string;
   readonly appearance?: ((projection: CSSStyleDeclarationProjection) => Partial<CSSStyleDeclaration>);
 }
-class CSSStyleDeclaration_3 extends HTMLElement {
+class CSSStyleDeclaration_2 extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["label", "tone", "appearance"]); }
   #p: string | undefined;
   #p_2: string | undefined;
@@ -125,4 +125,4 @@ class CSSStyleDeclaration_3 extends HTMLElement {
     });
   }
 }
-export { CSSStyleDeclaration_3 as CSSStyleDeclaration };
+export { CSSStyleDeclaration_2 as CSSStyleDeclaration };

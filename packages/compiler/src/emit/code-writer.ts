@@ -18,29 +18,35 @@ export const memberAccessExpr = (obj: string, prop: string) =>
 export class NameAllocator {
   readonly #used: Set<string>;
   #nextSuffix = new Map<string, number>();
+  #module: NameAllocator = this;
+  #locals?: Set<string>;
   constructor(reserved: Iterable<string> = RESERVED_WORDS) {
     this.#used = new Set(reserved);
   }
 
-  take(hint: string): string {
+  // A lazy import must also be visible from scopes allocated before its first use.
+  take(hint: string, forImport = false): string {
+    const locals = forImport ? this.#module.#locals : undefined;
     const base = hint.replace(/[^A-Za-z0-9_$]+/g, '_').replace(/^(\d)/, '_$1') || '_v';
     let name = base;
-    if (this.#used.has(base)) {
+    if (this.has(base) || locals?.has(base)) {
       // Used names never leave this scope. Earlier suffixes cannot become free.
       let suffix = this.#nextSuffix.get(base) ?? 2;
       do name = `${base}_${suffix++}`;
-      while (this.#used.has(name));
+      while (this.has(name) || locals?.has(name));
       this.#nextSuffix.set(base, suffix);
     }
     this.#used.add(name);
+    if (this !== this.#module) (this.#module.#locals ??= new Set()).add(name);
     return name;
   }
 
   has(name: string): boolean {
-    return this.#used.has(name);
+    return this.#used.has(name) || (this !== this.#module && this.#module.#used.has(name));
   }
   scope(): NameAllocator {
     const child = new NameAllocator(this.#used);
+    child.#module = this.#module;
     child.#nextSuffix = new Map(this.#nextSuffix);
     return child;
   }
@@ -137,7 +143,7 @@ export class ImportBag {
       if (!typeOnly) existing.typeOnly = false;
       return existing.local;
     }
-    const local = this.#names.take(hint);
+    const local = this.#names.take(hint, true);
     entry.named.set(exported, { local, typeOnly });
     return local;
   }
@@ -149,7 +155,7 @@ export class ImportBag {
       return entry.defaultName;
     }
     entry.defaultTypeOnly = typeOnly;
-    return (entry.defaultName = this.#names.take(hint));
+    return (entry.defaultName = this.#names.take(hint, true));
   }
 
   declarations(): ts.ImportDeclaration[] {

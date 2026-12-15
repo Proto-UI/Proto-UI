@@ -1,7 +1,7 @@
 import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ElementProvider, KeyedChildren, createChild, createElementContext, placeChildren, requestContext } from "@proto.ui/compiler/support/elements";
-import { readCallback, readText as readText_2 } from "@proto.ui/compiler/support/values";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
 
 function upgradeProperties(host: object, props: readonly string[]): void {
   for (const name of props) {
@@ -192,7 +192,7 @@ export class LevelOwner extends HTMLElement {
   }
   select(next: string): ActionDispatch {
     if (!this.#_owner.active()) return disposed;
-    const nextV = readText_2(next, "LevelOwner.select.next");
+    const nextV = readText(next, "LevelOwner.select.next");
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         this.#_create();
@@ -210,7 +210,7 @@ export class LevelOwner extends HTMLElement {
   }
   #_read(): LevelOwnerInputs {
     return {
-      seed: this.#p === undefined ? "first" : readText_2(this.#p, "LevelOwner.seed"),
+      seed: this.#p === undefined ? "first" : readText(this.#p, "LevelOwner.seed"),
       appearance: readCallback(this.#_app, "LevelOwner.appearance"),
     };
   }

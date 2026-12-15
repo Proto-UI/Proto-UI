@@ -38,7 +38,6 @@ export interface TsTaskNodes {
   readonly view: string;
   readonly control: string;
   readonly rebind?: boolean;
-  readonly discard: string;
   readonly done?: ts.Expression;
   readonly joinSignature: () => {
     parameters: readonly ts.ParameterDeclaration[];
@@ -46,7 +45,8 @@ export interface TsTaskNodes {
   };
   readonly command: (
     statement: FlowAwait,
-    scope: NameAllocator
+    scope: NameAllocator,
+    expression: TsFlowBindings['expression']
   ) => {
     readonly before: readonly ts.Statement[];
     readonly operation: ts.Expression;
@@ -224,16 +224,19 @@ export function lowerTsStatements(
                 return name;
               },
               suspend: (s, _next, ctx, _join, body) => {
-                const { before, operation } = task.command(s, ctx.scope);
+                const { before, operation } = task.command(s, ctx.scope, ex);
                 ctx.nodes.push(...before);
-                const name = s.binding ? ctx.scope.take(s.binding.name) : task.discard;
-                if (s.binding) bindings.bind(s.binding, name);
+                const params = (task.rebind ? ['$nv', '$nt'] : [task.view, task.control]).map((n) =>
+                  tsParam(n)
+                );
+                if (s.binding) {
+                  const name = ctx.scope.take(s.binding.name);
+                  bindings.bind(s.binding, name);
+                  params.push(tsParam(name));
+                }
                 const inner = { nodes: [], scope: ctx.scope };
                 rebind(inner);
                 body(inner);
-                const params = (
-                  task.rebind ? ['$nv', '$nt', name] : [task.view, task.control, name]
-                ).map((n) => tsParam(n));
                 ctx.nodes.push(
                   f.createReturnStatement(
                     call(member(id(task!.control), 'await'), [

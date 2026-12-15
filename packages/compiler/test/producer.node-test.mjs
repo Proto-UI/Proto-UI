@@ -28,7 +28,6 @@ function emitStage1TestModule(component) {
   const body = unit.ir;
   const cw = new CodeWriter();
   const ctx = createTsEmitContext(unit, body, {
-    target: 'react',
     readProp: (p) => {
       const dt = lookupDataType(body.types, p.type);
       if (dt?.kind === 'presence')
@@ -47,7 +46,6 @@ function emitStage1TestModule(component) {
     emitSignal: () => 'undefined',
     startTask: () => 'undefined',
     cancelTask: () => 'undefined',
-    awaitExtern: () => 'Promise.resolve(undefined as never)',
   });
   const viewBindings = {
     read: (id) => `${ctx.fnNames.get(id) ?? id}()`,

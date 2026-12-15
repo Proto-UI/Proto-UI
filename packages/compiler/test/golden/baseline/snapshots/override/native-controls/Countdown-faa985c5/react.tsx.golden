@@ -29,7 +29,8 @@ function task_timer($view: CountdownTimerView, $task: TaskControl<CountdownTimer
   $view.task_status = "waiting";
   const operand = duration;
   $view.$publication = 0;
-  return $task.await($signal => ownedDelay(operand, $signal), ($view, $task, result) => {
+  const arg: number = operand;
+  return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task, result) => {
       switch (result.kind) {
           case "err": {
               $view.task_status = result.error;

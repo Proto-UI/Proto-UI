@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, dispatchAction, finishAction, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
-import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 
@@ -48,8 +48,8 @@ const Countdown = Vue.extend({
       $tv.status = "waiting";
       const operand = duration;
       $tv.$publication = 0;
-      const arg = operand;
-      return $task.await($sig => ownedDelay(arg, $sig), ($nv, $nt, result) => {
+      const arg: number = operand;
+      return $task.await($signal => ownedDelay(arg, $signal), ($nv, $nt, result) => {
           $tv = $nv;
           $task = $nt;
           switch (result.kind) {

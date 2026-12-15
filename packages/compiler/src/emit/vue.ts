@@ -19,12 +19,14 @@ import {
 } from '../ir.ts';
 import { affectedObservers, runReadsInputs, type TaskPlan, type LoweredUnit } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
+import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import {
   factory as tsFactory,
   identifier,
   member,
   hostExpression,
   printExpression,
+  printNode,
 } from './typescript-ast.ts';
 import { lowerInputRead } from './typescript-input.ts';
 import { vueProp, VUE2_RES, validateVueProps } from '../targets/host-props.ts';
@@ -59,7 +61,6 @@ import {
   emitEquality,
   emitCommitEffects,
   emitExpr,
-  emitExternImports,
   emitHandleInterface,
   emitLiteral,
   emitPartAliases,
@@ -138,12 +139,14 @@ function emitComponent(
   families: ReadonlyMap<string, FamilyEmit>,
   childNames: ReadonlyMap<string, string>,
   winKids: ReadonlySet<string>,
-  externs: ReadonlyMap<string, string>,
+  externs: ReturnType<typeof bindTaskExterns>,
+  claim: ReturnType<typeof moduleExports>,
   w: CodeWriter
 ): void {
   const { body, analysis } = ctx;
   const isVue3 = target === 'vue3';
   const localOnly = analysis.localOnly;
+  const localVue2 = localOnly && !isVue3;
   const vue = (exp: string, typeOnly = false) => ctx.imports.add('vue', exp, exp, typeOnly);
   const sup = (mod: string, exp: string, typeOnly = false) =>
     ctx.imports.add(`${SUP}${mod}`, exp, exp, typeOnly);
@@ -203,6 +206,9 @@ function emitComponent(
     hasHandle,
     composesTrigger: hasTriggerChild,
   } = bodyFacts(body, triggerBodies);
+  claim(body.name, body.id, body.source);
+  if (body.projections.length) claim(`${body.name}Projection`, body.id, body.source);
+  if (hasHandle) claim(`${body.name}Handle`, body.id, body.source);
   const traitProps = collectTraitPropTypes(body.capabilities, target, sup);
   const hasInputs = body.props.length > 0 || body.projections.length > 0 || traitProps.length > 0;
   const readIn = hasInputs ? '$inputs = $owner.read(); ' : '';
@@ -304,12 +310,7 @@ function emitComponent(
     !cellByField.has(fid) &&
     analysis.writtenFields.has(fid) &&
     ctx.fieldsById.get(fid)!.binding.type === 'number';
-  const hasReactive =
-    !localOnly &&
-    (cells.length > 0 ||
-      body.fields.some(
-        (f) => !cellByField.has(f.binding.id) && analysis.writtenFields.has(f.binding.id)
-      ));
+  const hasReactive = !localOnly && analysis.writtenFields.size > 0;
   const simpleAlive = !needsOwner && hasHandle;
   const watchTraits = !isVue3 && Boolean(prefCap || matCap || labelCap);
   const hasMount = needsInputView || body.created.length > 0;
@@ -329,24 +330,15 @@ function emitComponent(
     const c = cellByField.get(fid);
     if (c) return mem(cellExpr(c), fieldKeys.get(fid)!);
     const m = fieldMembers.get(fid)!;
-    if (localOnly && !isVue3) return m;
-    if (!analysis.writtenFields.has(fid)) return m;
+    if (localVue2 || !analysis.writtenFields.has(fid)) return m;
     return isVue3 ? `${m}.value` : numCell(fid) ? `$st.${m}.value` : `$st.${m}`;
   };
   const writeField = (fid: string, val: string, sc: NameAllocator): void => {
-    const m = fieldMembers.get(fid)!;
-    if (localOnly && !isVue3) {
-      w.line(`${m} = ${val};`);
-      return;
-    }
-    if (isVue3) {
-      w.line(`${m}.value = ${val};`);
-      return;
-    }
     if (!numCell(fid)) {
-      w.line(`$st.${m} = ${val};`);
+      w.line(`${readField(fid)} = ${val};`);
       return;
     }
+    const m = fieldMembers.get(fid)!;
     const nv = sc.take('nextNum');
     w.line(
       `const ${nv} = ${val}; if (!Object.is($st.${m}.value, ${nv})) $st.${m} = Object.freeze({ value: ${nv} });`
@@ -679,7 +671,7 @@ function emitComponent(
     for (const f of body.fields) {
       const ft = tsType(f.binding.type),
         initFn = behaviors.get(f.init)!;
-      const localMutable = localOnly && !isVue3 && analysis.writtenFields.has(f.binding.id);
+      const localMutable = localVue2 && analysis.writtenFields.has(f.binding.id);
       const lv =
         localMutable ||
         (!cellByField.has(f.binding.id) && !analysis.writtenFields.has(f.binding.id))
@@ -790,7 +782,6 @@ function emitComponent(
       const OTG = sup('owned-tasks', 'OwnedTaskGroup'),
         da = sup('actions', 'dispatchAction'),
         fa = sup('actions', 'finishAction');
-      const chk = sup('owned-tasks', 'checkTaskResult');
       const taskDecls: {
         key: string;
         policy: string;
@@ -871,22 +862,9 @@ function emitComponent(
                     plan: f.task!,
                     view: '$tv',
                     rebind: true,
-                    discard: '_r',
                     done: `undefined as unknown as ${ret}`,
                     joinTypes: () => [vt, `${TC}<${vt}, ${ret}>`, `${TE}<${vt}, ${ret}>`],
-                    command: (st, s) => {
-                      const ext = ctx.externsById.get(st.extern)!;
-                      const avs = st.args.map((arg) => {
-                        const v = s.take('arg');
-                        w.line(`const ${v} = ${emitExpr(ctx, arg)};`);
-                        return v;
-                      });
-                      return `($sig) => ${
-                        ext.intrinsic === 'delay'
-                          ? `${sup('owned-tasks', 'ownedDelay')}(${avs[0]!}, $sig)`
-                          : `${chk}(${externs.get(ext.binding.id)!}(${[...avs, '$sig'].join(', ')}), ($v) => ${emitReadValue(ctx, ext.binding.type, '$v', q(ext.name))})`
-                      }`;
-                    },
+                    command: externs.command(),
                   },
                 })
               );
@@ -930,11 +908,11 @@ function emitComponent(
     for (const fn of body.behaviors) {
       if (fn.phase !== 'action' || !analysis.reachedBehaviors.has(fn.binding.id)) continue;
       const sc = ctx.names.scope();
-      const facts = analysis.behaviors.get(fn.binding.id);
+      const facts = analysis.behaviors.get(fn.binding.id)!;
       const isCln = body.unmounted?.includes(fn.binding.id) ?? false;
-      const written = body.fields.map((f) => f.binding.id).filter((id) => facts?.writes.has(id));
-      const staged = facts!.execution.stageWrites;
-      const reenter = facts!.execution.reenter;
+      const written = body.fields.map((f) => f.binding.id).filter((id) => facts.writes.has(id));
+      const staged = facts.execution.stageWrites;
+      const reenter = facts.execution.reenter;
       const carriesValue = !localOnly && fn.binding.type !== 'unit';
       const pNames = fn.params.map((p) => {
         const n = sc.take(p.name);
@@ -977,7 +955,7 @@ function emitComponent(
               const previous = new Map<string, string>();
               // Vue 2's reactive number setter collapses signed zero. Keep proven local
               // scalars in the closure and ask Vue to render once after the commit.
-              if (localOnly && !isVue3)
+              if (localVue2)
                 for (const field of written) {
                   const before = sc.take(`before_${ctx.fieldsById.get(field)!.binding.name}`);
                   previous.set(field, before);
@@ -1005,7 +983,7 @@ function emitComponent(
                         [{ field: statement.target, value: emitExpr(ctx, statement.value) }],
                         scope
                       );
-                    else return lowerTsLeaf(ctx, statement, scope);
+                    else return lowerTsLeaf(ctx, statement);
                   },
                   fail: (statement) =>
                     w.line(
@@ -1020,7 +998,7 @@ function emitComponent(
                         scope
                       );
                     const effects = emitCommitEffects(ctx, boundary.effects, scope, commitBindings);
-                    if (localOnly && !isVue3 && boundary.fields.length)
+                    if (localVue2 && boundary.fields.length)
                       w.line(
                         `if (${boundary.fields.map((field) => `!Object.is(${previous.get(field)!}, ${readField(field)})`).join(' || ')}) $vm.$forceUpdate();`
                       );
@@ -1731,15 +1709,9 @@ export function emitVueModule(
   const names = new NameAllocator();
   const imports = new ImportBag(names);
   const dataUsage = allocDataUsage(unit.ir, names);
-  const baseCtx = moduleTsContext(
-    unit,
-    names,
-    imports,
-    dataUsage,
-    { target } as HostHooks,
-    options
-  );
-  const externs = emitExternImports(baseCtx, unit.reachedExterns);
+  const baseCtx = moduleTsContext(unit, names, imports, dataUsage, {} as HostHooks, options);
+  const claim = moduleExports(unit);
+  const externs = bindTaskExterns(unit, baseCtx, names, imports, options.bindings, claim);
   const keys = new Map(
     unit.ir.keys.map((k) => [k.binding.id, names.take(k.exportName ?? k.binding.name)])
   );
@@ -1765,6 +1737,7 @@ export function emitVueModule(
       childNames,
       winKids,
       externs,
+      claim,
       bodyWriter
     );
     baseCtx.needTextFold ||= ctx.needTextFold;
@@ -1799,13 +1772,7 @@ export function emitVueModule(
         : `const ${channel} = Symbol(${q(family.debugName)});`
     );
   }
-  for (const item of unit.reachedExterns) {
-    if (item.extern.intrinsic) continue;
-    const nm = item.extern.binding.name;
-    keyWriter.line(
-      `export type ${nm[0]!.toUpperCase()}${nm.slice(1)}Result = ${emitTsType(baseCtx, item.extern.binding.type)};`
-    );
-  }
+  for (const node of externs.declarations) keyWriter.line(printNode(node));
 
   const out = new CodeWriter();
   imports.emit(out);

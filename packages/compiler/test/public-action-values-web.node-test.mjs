@@ -23,6 +23,7 @@ import {
   nativeTaskResult,
   latchedVersion,
   localCounter,
+  resumedFailure,
 } from './fixtures/backend-programs.ts';
 
 function multiInputLatchedVersion() {
@@ -108,7 +109,7 @@ const targets = {
   'web-components': emitWebComponents,
 };
 const modernTargets = {
-  react: (ir) => emitReact(ir, { minimumReact: '19.2' }),
+  react: (ir, options) => emitReact(ir, { minimumReact: '19.2', ...options }),
   vue2: emitVue2,
   vue3: emitVue3,
 };
@@ -180,12 +181,14 @@ const mount = {
 
 const client = `import { ReturnedValues } from 'generated:ReturnedValues';
   window.exerciseReturnedValues = async () => {
-    const events = []; let queued, queuedAbort;
+    const events = []; let queued, queuedAbort, nested, sibling;
     const instance = mount(old => {
       events.push({ old, current: instance.handle.current });
-      if (events.length !== 1) return;
-      queued = instance.handle.increment(10);
-      queuedAbort = instance.handle.abort();
+      if (events.length === 1) {
+        queued = instance.handle.announce(10);
+        queuedAbort = instance.handle.abort();
+        sibling = instance.handle.increment(100);
+      } else if (events.length === 2) nested = instance.handle.increment(1000);
     });
     const handle = instance.handle;
     try {
@@ -207,14 +210,14 @@ const client = `import { ReturnedValues } from 'generated:ReturnedValues';
       const initial = handle.increment(1);
       const detailed = handle.snapshot(true), brief = handle.snapshot(false), text = handle.echo('hello');
       const announced = handle.announce(2);
-      if (queued?.status !== 'queued' || queuedAbort?.status !== 'queued') throw new Error('Nested public actions did not queue.');
-      const completed = await queued.completion, aborted = await queuedAbort.completion;
+      if (![queued, queuedAbort, sibling, nested].every(item => item?.status === 'queued')) throw new Error('Nested public actions did not queue.');
+      const [completed, aborted, third, fourth] = await Promise.all([queued, queuedAbort, sibling, nested].map(item => item.completion));
       const afterQueue = handle.current;
       const failed = handle.abort(), current = handle.current, idle = handle.idle();
       instance.dispose(); await new Promise(resolve => setTimeout(resolve, 0));
       const retired = handle.increment('bad');
       return {
-        domain, initial, detailed, brief, text, announced, completed, events, afterQueue, current,
+        domain, initial, detailed, brief, text, announced, completed, third, fourth, events, afterQueue, current,
         aborted: { ...aborted, hasValue: Object.hasOwn(aborted, 'value') },
         failed: { ...failed, hasValue: Object.hasOwn(failed, 'value') },
         idle: { status: idle.status, hasValue: Object.hasOwn(idle, 'value') },
@@ -529,7 +532,7 @@ const multiTaskClient = `import { NativeTaskMultiAwait } from 'generated:NativeT
     finally { instance.dispose(); } };
 `;
 
-async function bundleGenerated(target, generated, { mount, client, namespace }) {
+async function bundleGenerated(target, generated, { mount, client, namespace, keyedLoader }) {
   return build({
     stdin: { contents: mount[target] + client, resolveDir: compiler },
     bundle: true,
@@ -548,6 +551,11 @@ async function bundleGenerated(target, generated, { mount, client, namespace }) 
             path,
             namespace,
           }));
+          if (keyedLoader) {
+            const filter = /^\.\/keyed-loader$/;
+            builder.onResolve({ filter }, ({ path }) => ({ path, namespace }));
+            builder.onLoad({ filter, namespace }, () => ({ contents: keyedLoader }));
+          }
           builder.onLoad({ filter: /.*/, namespace }, () => ({
             contents: generated,
             loader: 'ts',
@@ -666,9 +674,14 @@ test('public Web actions preserve typed immediate and queued values after commit
           text: { status: 'committed', value: 'hello' },
           announced: { status: 'committed', value: 3 },
           completed: { status: 'committed', value: 13 },
-          events: [{ old: 1, current: 3 }],
-          afterQueue: 13,
-          current: 13,
+          third: { status: 'committed', value: 113 },
+          fourth: { status: 'committed', value: 1113 },
+          events: [
+            { old: 1, current: 3 },
+            { old: 3, current: 13 },
+          ],
+          afterQueue: 1113,
+          current: 1113,
           aborted: { status: 'failed', reason: 'aborted', source, hasValue: false },
           failed: { status: 'failed', reason: 'aborted', source, hasValue: false },
           idle: { status: 'committed', hasValue: false },
@@ -1249,17 +1262,19 @@ test('native task continuation publishes and retires with its owner', async (t) 
 
 test('native task continuations carry typed parameters and results', async (t) => {
   const ir = nativeTaskResult(),
-    unsupported = nativeTaskResult(),
+    unbound = nativeTaskResult(),
     browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
-  // A real external binding is outside the built-in delay mechanism.
-  delete unsupported.externs[0].intrinsic;
+  delete unbound.externs[0].intrinsic;
   t.after(() => browser.close());
   forbidEarlierReactCodeWriter(t);
   for (const runtime of Object.keys(modernTargets))
     await t.test(runtime, async () => {
       const generated = modernTargets[runtime](ir);
       assert.equal(supportsLocalModule(analyzeComponent(ir, runtime)), true);
-      assert.equal(supportsLocalModule(analyzeComponent(unsupported, runtime)), false);
+      assert.throws(() => modernTargets[runtime](unbound), {
+        code: 'extern-unbound',
+        message: /Register extern "native\.delay"/,
+      });
       typecheckNativeModule(generated, runtime);
       const bundle = await bundleGenerated(runtime, generated, {
           mount: typedTaskMount,
@@ -1749,6 +1764,171 @@ const contextTaskMount = {
 const contextTaskClient = `import { NativeTaskCounter, LEVEL } from 'generated:NativeTaskCounter';
   const events = [], instance = mount(value => events.push(value));
   window.probe = { ...instance, handle: instance.current(), events };`;
+
+test('serial task externs validate completions, advance the queue and abort on disposal', async (t) => {
+  const fixture = resumedFailure();
+  // The host result reader is imported lazily, after this parameter has entered scope.
+  fixture.behaviors.find((fn) => fn.phase === 'task').params[0].name = 'checkTaskResult';
+  const ir = {
+      ...fixture,
+      externs: fixture.externs.map((external) => ({
+        ...external,
+        targets: [...external.targets, 'vue2', 'vue3'],
+      })),
+    },
+    bindings = { 'fixture.load-keyed-item': { module: './keyed-loader', export: 'loadKeyedItem' } },
+    browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  forbidEarlierReactCodeWriter(t);
+  const client = `import { FailureReader as NativeTaskCounter, EXPECTED_DOCUMENT as LEVEL } from 'generated:FailureReader';
+    import { HostValueError } from '@proto.ui/compiler/support/values';
+    const failures = [];
+    window.addEventListener('error', event => {
+      if (event.error instanceof HostValueError) {
+        failures.push(event.error.code);
+        event.preventDefault();
+      }
+    });
+    window.probe = { mount, failures, requests: [] };`;
+  const keyedLoader = `export function loadKeyedItem(key, signal) {
+    const { requests, handle } = window.probe, { promise, resolve } = Promise.withResolvers();
+    requests.push({ key, signal, resolve, stage: handle.stage });
+    if (requests.length === 1) window.probe.nested = [handle.begin('nested'), handle.startAndFail('discarded')];
+    return promise;
+  }`;
+  for (const [target, emit] of Object.entries(modernTargets))
+    await t.test(target, async () => {
+      const generated = emit(ir, { bindings });
+      typecheckNativeModule(
+        generated +
+          `
+        declare const result: ReadDocumentResult;
+        const textResult: string = result;
+        // @ts-expect-error the checked extern returns text
+        const numberResult: number = result;
+      `,
+        target,
+        {
+          'keyed-loader':
+            'export function loadKeyedItem(key: string, signal: AbortSignal): Promise<string>;',
+        }
+      );
+      const conflict = structuredClone(ir);
+      conflict.keys[0].exportName = 'ReadDocumentResult';
+      assert.throws(
+        () => emit(conflict, { bindings }),
+        (error) =>
+          /Two native exports/.test(error.message) &&
+          error.bindings.includes('readDocument') &&
+          error.bindings.includes('documentKey')
+      );
+      async function exercise(source) {
+        const bundle = await bundleGenerated(target, source, {
+          mount: contextTaskMount,
+          client,
+          keyedLoader,
+          namespace: `serial-extern-${target}`,
+        });
+        const page = await browser.newPage(),
+          errors = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        try {
+          await page.addScriptTag({ content: bundle.outputFiles[0].text });
+          const trace = await page.evaluate(async () => {
+            const { mount, requests, failures } = window.probe,
+              instance = mount(),
+              handle = instance.current(),
+              read = (reader) => [reader.stage, reader.accepted],
+              turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+            window.probe.handle = handle;
+            const starts = [handle.begin('bad'), handle.begin('next')];
+            const nested = window.probe.nested.map((item) => item.status);
+            const finished = await Promise.all(window.probe.nested.map((item) => item.completion));
+            const pending = [requests.length, ...read(handle)];
+            requests[0].resolve(42);
+            await turn();
+            const rejected = [requests.length, ...read(handle)];
+            requests[1].resolve('first');
+            await turn();
+            const advancing = [requests.length, ...read(handle)];
+            requests[2].resolve('first');
+            await turn();
+            const committed = read(handle);
+            handle.begin('late');
+            const { signal, resolve } = requests[3];
+            instance.dispose();
+            const replacement = mount();
+            await turn();
+            const abort = [signal.aborted, signal.reason?.status];
+            const freshHandle = (window.probe.handle = replacement.current());
+            freshHandle.begin('late');
+            resolve('first');
+            await turn();
+            const isolated = [
+              freshHandle !== handle,
+              !requests[4].signal.aborted,
+              ...read(freshHandle),
+            ];
+            requests[4].resolve('first');
+            await turn();
+            const fresh = read(freshHandle);
+            replacement.dispose();
+            return {
+              starts,
+              nested,
+              finished,
+              pending,
+              rejected,
+              advancing,
+              failures,
+              committed,
+              abort,
+              isolated,
+              fresh,
+              signals: new Set(requests.map(({ signal }) => signal)).size,
+              issued: requests.map(({ key, stage }) => [key, stage]),
+            };
+          });
+          assert.deepEqual(errors, []);
+          return trace;
+        } finally {
+          await page.close();
+        }
+      }
+      const expected = {
+        starts: [{ status: 'committed' }, { status: 'committed' }],
+        nested: ['queued', 'queued'],
+        finished: [
+          { status: 'committed' },
+          { status: 'failed', reason: 'start-refused', source: ir.source },
+        ],
+        pending: [1, 'checking@first', 0],
+        rejected: [2, 'checking@first', 0],
+        failures: ['invalid-host-value'],
+        advancing: [3, 'checking@first', 1],
+        committed: ['first', 2],
+        abort: [true, 'owner-ended'],
+        isolated: [true, true, 'checking@first', 0],
+        fresh: ['first', 1],
+        signals: 5,
+        issued: ['bad', 'nested', 'next', 'late', 'late'].map((key) => [key, 'checking@first']),
+      };
+      assert.deepEqual(await exercise(generated), expected);
+      assert.deepEqual(await exercise(emit(ir, { bindings, trustedHostTypes: true })), expected);
+      const wrongKey = generated.replace(/readDocument\w*\((\w+), (\$signal\w*)\)/, (call) =>
+        call.replace(/\(\w+,/, '("wrong",')
+      );
+      assert.notEqual(wrongKey, generated);
+      assert.deepEqual(
+        (await exercise(wrongKey)).issued,
+        expected.issued.map(([, stage]) => ['wrong', stage])
+      );
+      // Leave the SDK and IR intact and remove only the generated group retirement.
+      const leaked = generated.replace(/[\w$]+Tasks\.dispose\(\);/, '');
+      assert.notEqual(leaked, generated);
+      assert.deepEqual(await exercise(leaked), { ...expected, abort: [false, undefined] });
+    });
+});
 
 async function contextTaskTrace(run, advance) {
   const read = ({ handle }) => [handle.status, handle.level, handle.readLevel()],

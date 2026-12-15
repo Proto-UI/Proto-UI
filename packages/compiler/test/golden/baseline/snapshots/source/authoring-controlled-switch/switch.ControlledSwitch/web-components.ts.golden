@@ -83,7 +83,7 @@ export class ControlledSwitch extends HTMLElement {
         this.#_create();
         const before = this.#s;
         let pending = before;
-        const active_2 = (): boolean => {
+        const active = (): boolean => {
           const input = this.#_in!.active;
           return input.kind === "present" ? input.value : pending;
         };
@@ -93,7 +93,7 @@ export class ControlledSwitch extends HTMLElement {
         if (this.#_in!.disabled) {
             return committed;
         }
-        const next = !active_2();
+        const next = !active();
         if (this.#_in!.active.kind === "omitted") {
             pending = next;
         }

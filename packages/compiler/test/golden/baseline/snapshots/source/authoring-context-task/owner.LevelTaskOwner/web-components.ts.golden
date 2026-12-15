@@ -62,7 +62,8 @@ export class LevelTask extends HTMLElement {
       const before = this.#c();
       const operand = before;
       $tv.$publication = 0;
-      return $task.await($signal => checkTaskResult(waitTurn(operand, $signal), $v => readText($v, "LevelTask.waitTurn")), ($nv, $nt, turn) => {
+      const arg: string = operand;
+      return $task.await($signal => checkTaskResult(waitTurn(arg, $signal), $value => readText($value, "LevelTask.waitTurn")), ($nv, $nt, turn) => {
           $tv = $nv;
           $task = $nt;
           $tv.s = before + ">" + this.#c() + "=" + turn;

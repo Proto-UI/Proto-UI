@@ -20,7 +20,7 @@ interface PartialInputs {
   readonly tone: string;
   readonly appearance?: ((projection: PartialProjection) => Partial<CSSStyleDeclaration>);
 }
-class Partial_3 extends HTMLElement {
+class Partial_2 extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["label", "tone", "appearance"]); }
   #p: string | undefined;
   #p_2: string | undefined;
@@ -125,4 +125,4 @@ class Partial_3 extends HTMLElement {
     });
   }
 }
-export { Partial_3 as Partial };
+export { Partial_2 as Partial };

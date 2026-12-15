@@ -1,8 +1,9 @@
 import { fixtureLoadKeyedItem as loadItemExtern } from "./externs";
-import { OwnedTaskGroup, type TaskControl, type TaskExit } from "@proto.ui/compiler/support/owned-tasks";
-import { type ActionDispatch, type ContextValue, checkTaskResult, createNativeContext, dispatchAction, finishAction, observeNativeAction, observeNativeTask, readCallback, readText, sendSignals, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, type ContextValue, createNativeContext, dispatchAction, finishAction, observeNativeAction, observeNativeTask, readCallback, readText, sendSignals, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { readText as readText_2 } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 
 export type LoadItemResult = string;
@@ -51,7 +52,8 @@ function task_load($view: KeyedTaskItemLoadView, $task: TaskControl<KeyedTaskIte
   const startedIn = $view.$v0;
   const operand = id;
   $view.$publication = 0;
-  return $task.await($signal => checkTaskResult(loadItemExtern(operand, $signal), $v => readText($v, "fixture.load-keyed-item")), ($view, $task, text_2) => {
+  const arg: string = operand;
+  return $task.await($signal_2 => checkTaskResult(loadItemExtern(arg, $signal_2), $value => readText_2($value, "fixture.load-keyed-item")), ($view, $task, text_2) => {
       $view.task_answer = text_2 + "@" + startedIn + ">" + $view.$v0;
       $view.$publication = 1;
       return $task.complete(undefined);

@@ -20,7 +20,7 @@ interface TextInputs {
   readonly tone: string;
   readonly appearance?: ((projection: TextProjection) => Partial<CSSStyleDeclaration>);
 }
-class Text_3 extends HTMLElement {
+class Text_2 extends HTMLElement {
   constructor() { super(); upgradeProperties(this, ["label", "tone", "appearance"]); }
   #p: string | undefined;
   #p_2: string | undefined;
@@ -125,4 +125,4 @@ class Text_3 extends HTMLElement {
     });
   }
 }
-export { Text_3 as Text };
+export { Text_2 as Text };

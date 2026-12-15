@@ -300,7 +300,7 @@ export class CompositeProbe extends HTMLElement {
         let pending = before;
         const before_2 = this.#s_2;
         let pending_2 = before_2;
-        const summary_2 = (): Data12 => {
+        const summary = (): Data12 => {
           const held = pending;
           const outcome = pending_2;
           const phase = outcome.kind === "err" ? Object.freeze({ status: "failed" as const, reason: outcome.error }) : held.kind === "some" ? Object.freeze({ status: "ready" as const, count: 1 }) : Object.freeze({ status: "idle" as const });
@@ -328,7 +328,7 @@ export class CompositeProbe extends HTMLElement {
                 break;
             }
         }
-        pendingEffect = [summary_2()];
+        pendingEffect = [summary()];
         const $previous0 = before;
         const $previous1 = before_2;
         this.#s = pending;

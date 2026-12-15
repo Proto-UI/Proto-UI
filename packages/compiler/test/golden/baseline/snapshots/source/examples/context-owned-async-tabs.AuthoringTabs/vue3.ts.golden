@@ -30,6 +30,9 @@ type Data5 = {
     readonly kind: Data4;
     readonly message: string;
 };
+function readData5($v: unknown, $o: string): Data5 {
+    return (o => Object.freeze({ kind: readEnum(ownMember(o, "kind", $o), ["unavailable"], $o + ".kind"), message: readText(ownMember(o, "message", $o), $o + ".message") }))(readObject($v, $o));
+}
 function sameData5(a: Data5, b: Data5): boolean {
     return a.kind === b.kind && a.message === b.message;
 }
@@ -89,6 +92,14 @@ type Data10 = {
     readonly kind: "ok";
     readonly value: string;
 };
+function readData10($v: unknown, $o: string): Data10 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) {
+            case "err": return Object.freeze({ kind: "err" as const, error: readData5(ownMember(o, "error", $o), $o + ".error") });
+            case "ok": return Object.freeze({ kind: "ok" as const, value: readText(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
 
 const TAB_SELECTION: InjectionKey<() => Data0> = Symbol("authoring-tab-selection");
 export { TAB_SELECTION };
@@ -154,13 +165,8 @@ const AsyncTabPanel = defineComponent({
       const requested = ctx_authoring_tab_selection().value;
       $tv.panel = Object.freeze({ kind: "loading" as const, requested: requested });
       const operand = requested;
-      const arg = operand;
-      return $task.await($sig => checkTaskResult(loadTab(arg, $sig), $v => (o => {
-          switch (readEnum(ownMember(o, "kind", "authoring.load-tab"), ["err", "ok"], "authoring.load-tab")) {
-              case "err": return Object.freeze({ kind: "err" as const, error: (o => Object.freeze({ kind: readEnum(ownMember(o, "kind", "authoring.load-tab" + ".error"), ["unavailable"], "authoring.load-tab" + ".error" + ".kind"), message: readText(ownMember(o, "message", "authoring.load-tab" + ".error"), "authoring.load-tab" + ".error" + ".message") }))(readObject(ownMember(o, "error", "authoring.load-tab"), "authoring.load-tab" + ".error")) });
-              case "ok": return Object.freeze({ kind: "ok" as const, value: readText(ownMember(o, "value", "authoring.load-tab"), "authoring.load-tab" + ".value") });
-          }
-      })(readObject($v, "authoring.load-tab"))), ($nv, $nt, result) => {
+      const arg: string = operand;
+      return $task.await($signal => checkTaskResult(loadTab(arg, $signal), $value => readData10($value, "authoring.load-tab")), ($nv, $nt, result) => {
           $tv = $nv;
           $task = $nt;
           const current = ctx_authoring_tab_selection().value;
