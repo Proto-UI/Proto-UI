@@ -28,12 +28,20 @@ function multiInputLatchedVersion() {
   const ir = latchedVersion(),
     source = ir.source;
   ir.props = [...ir.props, { id: 'marker', name: 'marker', type: 'text', source }];
+  ir.actions = [...ir.actions, { name: 'readMarker', fn: 'readMarker' }];
   ir.projections = [...ir.projections, { name: 'marker', fn: 'currentMarker' }];
   ir.behaviors = [
     ...ir.behaviors,
     {
       binding: { id: 'currentMarker', name: 'currentMarker', type: 'text', source },
       phase: 'pure',
+      params: [],
+      dependencies: ['marker'],
+      body: [{ kind: 'return', value: { kind: 'prop', id: 'marker' }, source }],
+    },
+    {
+      binding: { id: 'readMarker', name: 'readMarker', type: 'text', source },
+      phase: 'action',
       params: [],
       dependencies: ['marker'],
       body: [{ kind: 'return', value: { kind: 'prop', id: 'marker' }, source }],
@@ -394,11 +402,12 @@ const multiInputClient = `import { LatchedVersion } from 'generated:LatchedVersi
   window.exerciseMultiInput = async () => {
     const instance = mount(), handle = instance.handle;
     try {
-      const before = handle.marker;
+      const before = handle.marker, beforeAction = handle.readMarker();
       await instance.update('second');
-      const after = handle.marker, count = handle.count, accepted = handle.verify(2);
+      const after = handle.marker, afterAction = handle.readMarker(), count = handle.count, accepted = handle.verify(2);
       instance.dispose();
-      return { before, after, count, accepted };
+      const retired = handle.readMarker();
+      return { before, beforeAction, after, afterAction, count, accepted, retired };
     } finally { instance.dispose(); }
   };
 `;
@@ -861,9 +870,12 @@ test('native public transactions retain the newest accepted multi-input props', 
         await page.addScriptTag({ content: bundle.outputFiles[0].text });
         assert.deepEqual(await page.evaluate(() => window.exerciseMultiInput()), {
           before: 'first',
+          beforeAction: { status: 'committed', value: 'first' },
           after: 'second',
+          afterAction: { status: 'committed', value: 'second' },
           count: 2,
           accepted: { status: 'committed' },
+          retired: { status: 'disposed' },
         });
         assert.deepEqual(errors, []);
       } finally {
