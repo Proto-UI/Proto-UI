@@ -239,6 +239,58 @@ test('task segment storage stops at suspension and retains unpublished writes on
   assert.deepEqual(plan.segmentFields.get(last), ['last']);
 });
 
+test('analysis reaches both branches of a call graph and their shared helper once', () => {
+  const ir = capturedPair();
+  const read = ir.behaviors.find((fn) => fn.binding.id === 'readFirst');
+  const call = (fn) => ({ kind: 'call', fn, args: [] });
+  const helper = (id, value) => ({
+    ...read,
+    binding: { ...read.binding, id, name: id },
+    body: [{ kind: 'return', value, source: ir.source }],
+  });
+  ir.behaviors.push(
+    helper('unused', call('shared')),
+    helper('shared', { kind: 'state', id: 'first' }),
+    helper('tail', call('shared')),
+    helper('head', call('shared'))
+  );
+  read.body[0].value = { kind: 'bin', op: 'concat', left: call('head'), right: call('tail') };
+
+  const body = analyzeComponent(ir, 'gpui').bodies.get(ir.id);
+  const ids = ['begin', 'readFirst', 'readSecond', 'empty', 'capture', 'head', 'tail', 'shared'];
+  assert.deepEqual([...body.reachedBehaviors], ids);
+  assert.deepEqual([...body.behaviors.keys()], ids);
+  assert.deepEqual([...body.behaviors.get('readFirst').reads], ['first']);
+});
+
+test('synchronous publication can reenter on one projected write and stages repeated writes', () => {
+  const ir = capturedPair();
+  ir.tasks = [];
+  ir.externs = [];
+  ir.behaviors = ir.behaviors.filter((fn) => fn.phase !== 'task');
+  ir.projections = ir.projections.filter((p) => p.fn === 'readFirst');
+  const begin = ir.behaviors.find((fn) => fn.binding.id === 'begin');
+
+  for (const target of ['vue2', 'vue3', 'react']) {
+    for (const field of ['first', 'second']) {
+      for (const count of [1, 2]) {
+        begin.body = ['left', 'right'].slice(0, count).map((id) => ({
+          kind: 'set',
+          target: field,
+          value: { kind: 'ref', id },
+          source: ir.source,
+        }));
+        const body = analyzeComponent(ir, target).bodies.get(ir.id);
+        const { stageWrites, reenter } = body.behaviors.get('begin').execution;
+        const visible = target !== 'react' && field === 'first';
+        const label = `${target} ${field} x${count}`;
+        assert.equal(reenter, visible, label);
+        assert.equal(stageWrites, visible && count === 2, label);
+      }
+    }
+  }
+});
+
 test('analysis distinguishes successful publication from failed-only writes', () => {
   const ir = capturedPair();
   const task = ir.behaviors.find((behavior) => behavior.binding.id === 'capture');
