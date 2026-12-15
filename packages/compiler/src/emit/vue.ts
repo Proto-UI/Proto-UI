@@ -1614,8 +1614,25 @@ export function emitVueModule(
   options: EmitVueOptions = {}
 ): string {
   const names = new NameAllocator();
-  if (!host.composition) names.take('Symbol');
-  for (const name of ['Array', 'Number', 'String', 'performance']) names.take(name);
+  // Module bindings must not shadow names referenced by the emitted host code.
+  for (const name of [
+    'Error',
+    'RangeError',
+    'Object',
+    'Array',
+    'Boolean',
+    'Number',
+    'String',
+    'Symbol',
+    'Promise',
+    'ReturnType',
+    'HTMLElement',
+    'SVGElement',
+    'AbortSignal',
+    'globalThis',
+    'performance',
+  ])
+    names.take(name);
   const imports = new ImportBag(names);
   const dataUsage = allocDataUsage(unit.ir, names);
   const baseCtx = moduleTsContext(unit, names, imports, dataUsage, {} as HostHooks, options);
