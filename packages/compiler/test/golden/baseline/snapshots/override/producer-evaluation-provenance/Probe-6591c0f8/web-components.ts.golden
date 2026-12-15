@@ -86,7 +86,7 @@ export class Probe extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
       this.append(_root);

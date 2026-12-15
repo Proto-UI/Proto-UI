@@ -215,23 +215,56 @@ async function elementRenderer(page) {
     assert.equal((await logs(page, 'window')).at(-1).available, valid);
   }
 }
-async function presence(page) {
+async function presence(page, host) {
   await page.clock.install();
   const patch = (p) => page.evaluate((v) => window.trace.update(v), p),
     step = () => page.clock.runFor(32);
+  if (host === 'web-components') {
+    await page.evaluate(() => {
+      const frame = document.createElement('iframe');
+      document.body.append(frame);
+      const quiet = document.querySelector('trace-quiet');
+      window.quietMove = { frame, quiet, child: quiet.querySelector('i') };
+      frame.contentDocument.body.append(quiet);
+    });
+  }
   await patch({ ms: 300, shown: false });
   await step();
   assert.equal((await logs(page, 'presence')).at(-1).phase, 'unmounting');
   assert.equal(await page.locator('#fade section input').count(), 1);
-  assert.equal(await page.locator('#quiet section i').count(), 1);
+  const quietChild =
+    host === 'web-components'
+      ? page.frameLocator('iframe').locator('trace-quiet section i')
+      : page.locator('#quiet section i');
+  assert.equal(await quietChild.count(), 1);
   await patch({ noise: 1 });
   await step();
   await page.clock.runFor(360);
   assert.equal((await logs(page, 'presence')).at(-1).phase, 'absent');
   assert.equal(await page.locator('#fade section input').count(), 0);
-  assert.equal(await page.locator('#quiet section i').count(), 0);
+  assert.equal(await quietChild.count(), 0);
+  if (host === 'web-components') {
+    assert.equal(
+      await page.evaluate(() => {
+        const { frame, child } = window.quietMove;
+        return child.parentNode instanceof frame.contentWindow.DocumentFragment;
+      }),
+      true
+    );
+  }
   await patch({ shown: true });
   await step();
+  if (host === 'web-components') {
+    assert.equal(
+      await page.evaluate(() => {
+        const { frame, quiet, child } = window.quietMove;
+        document.getElementById('quiet').append(quiet);
+        frame.remove();
+        return quiet.querySelector('i') === child;
+      }),
+      true
+    );
+  }
   await patch({ shown: false });
   await step();
   await patch({ shown: true });
@@ -310,7 +343,7 @@ test('四个 Web 目标提交几何、手势、键控行与结构过渡', async 
         await gestures(page);
         await windows(page);
         if (host === 'web-components') await elementRenderer(page);
-        await presence(page);
+        await presence(page, host);
         assert.deepEqual(errors, []);
       } finally {
         await page.close();

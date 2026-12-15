@@ -103,7 +103,7 @@ export class Toggle extends HTMLElement {
         const $c0 = !($previous0 === this.#s);
         if ($c0)
             this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new CustomEvent("activeChange", { detail: prepared[0], bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activeChange", { detail: prepared[0], bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -132,11 +132,11 @@ export class Toggle extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
       _root.addEventListener("click", () => { if (this.#_root !== _root) return; observeNativeAction(this.#a()); });
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {

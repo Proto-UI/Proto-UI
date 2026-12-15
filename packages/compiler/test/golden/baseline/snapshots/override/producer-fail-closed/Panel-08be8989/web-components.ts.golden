@@ -4,7 +4,7 @@ export class Panel extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
       this.append(_root);

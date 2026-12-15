@@ -73,9 +73,9 @@ export class Fixed extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const _root = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
       this.#_root = _root;
-      const n = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const n = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
       this.#n = n;
       _root.append(n);
       this.append(_root);

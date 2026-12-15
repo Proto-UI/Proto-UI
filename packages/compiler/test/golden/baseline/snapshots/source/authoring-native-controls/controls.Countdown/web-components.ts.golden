@@ -219,7 +219,7 @@ export class Countdown extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = this.#s_3;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("elapsed", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("elapsed", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -245,9 +245,9 @@ export class Countdown extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("span");
+      const _root = this.ownerDocument.createElement("span");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {

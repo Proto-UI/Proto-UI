@@ -27,7 +27,7 @@ export class SharedReaders extends HTMLElement {
     });
     if (this.#u_c === undefined) this.#c = missingProvider("shared", "SharedReaders.shared");
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
       this.append(_root);
       this.#_render();

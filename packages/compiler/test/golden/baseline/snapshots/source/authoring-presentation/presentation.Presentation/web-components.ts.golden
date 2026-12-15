@@ -113,7 +113,7 @@ export class Exact extends HTMLElement {
       const $c0 = !Object.is($previous0, this.#s_2);
       if ($c0)
           this.#_pubView();
-      return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("sampled", { detail: operand, bubbles: true, cancelable: true })); });
+      return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sampled", { detail: operand, bubbles: true, cancelable: true })); });
     });
   }
   #_create(): void {
@@ -130,9 +130,9 @@ export class Exact extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_inv();
     } else if (!(this.#_stale)) {
@@ -232,7 +232,7 @@ export class Later extends HTMLElement {
       const $c0 = !Object.is($previous0, this.#s_2);
       if ($c0)
           this.#_pubView();
-      return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("sampled", { detail: operand, bubbles: true, cancelable: true })); });
+      return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sampled", { detail: operand, bubbles: true, cancelable: true })); });
     });
   }
   #_create(): void {
@@ -249,9 +249,9 @@ export class Later extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_inv();
     } else if (!(this.#_stale)) {
@@ -331,7 +331,7 @@ export class Axis extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = sV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("dragged", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("dragged", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -347,7 +347,7 @@ export class Axis extends HTMLElement {
       this.#_owner = this.#_newOwner();
     }
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
       this.append(_root);
       this.#_inv();
@@ -453,7 +453,7 @@ export class Rows extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = sV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("scrolled", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("scrolled", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -463,7 +463,7 @@ export class Rows extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = sV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("windowed", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("windowed", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -481,9 +481,9 @@ export class Rows extends HTMLElement {
       this.#_owner = this.#_newOwner();
     }
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      const _track = document.createElement("div"); this.#_track = _track; _root.append(_track);
+      const _track = this.ownerDocument.createElement("div"); this.#_track = _track; _root.append(_track);
       this.append(_root);
       this.#_inv();
     } else if (!(this.#_stale)) {
@@ -551,10 +551,10 @@ export class Anchored extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      const t = document.createTextNode(""); _root.append(t);
-      const t_2 = document.createTextNode(""); _root.append(t_2);
+      const t = this.ownerDocument.createTextNode(""); _root.append(t);
+      const t_2 = this.ownerDocument.createTextNode(""); _root.append(t_2);
       this.append(_root);
       this.#u = bindContentSlot(this, _root, t, t_2);
       this.#_inv();
@@ -606,7 +606,7 @@ export class Fade extends HTMLElement {
   #_geo = new ViewGeometry();
   #_root: HTMLElement | undefined;
   #u: (() => void) | undefined;
-  #_park = document.createDocumentFragment(); #_shown = true;
+  #_park: DocumentFragment | undefined;
   #_bind = bindInputView((root, signal) => {
     const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
     this.#_pres.attach($g, signal, "transition", () => this.#_with(this.#_owner.read(), () => ({ present: this.#m_2(), duration: this.#m_3() })), () => this.#_inv(), (f) => { observeNativeAction(this.#a(f)); });
@@ -632,7 +632,7 @@ export class Fade extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = sV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("changed", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -649,11 +649,11 @@ export class Fade extends HTMLElement {
       this.#_owner = this.#_newOwner();
     }
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      const n = document.createElement("span");
-      const t = document.createTextNode(""); n.append(t);
-      const t_2 = document.createTextNode(""); n.append(t_2);
+      const n = this.ownerDocument.createElement("span");
+      const t = this.ownerDocument.createTextNode(""); n.append(t);
+      const t_2 = this.ownerDocument.createTextNode(""); n.append(t_2);
       _root.append(n);
       this.append(_root);
       this.#u = bindContentSlot(this, _root, t, t_2);
@@ -674,7 +674,8 @@ export class Fade extends HTMLElement {
       this.#u?.();
       this.#_root = undefined;
       this.#u = undefined;
-      this.#_park.replaceChildren(); this.#_shown = true;
+      this.#_park?.replaceChildren();
+      this.#_park = undefined;
       this.#_stale = false;
       root?.remove();
     });
@@ -689,7 +690,7 @@ export class Fade extends HTMLElement {
   #_render(): void {
     this.#_with(this.#_owner.read(), () => {
       const $rev = this.#m();
-      { const $k = this.#_pres.keepsContent(this.#m_2()); if ($k) { if (!this.#_shown) { this.#_root!.append(this.#_park); this.#_shown = true; }  } else if (this.#_shown) { this.#_park.append(...this.#_root!.childNodes); this.#_shown = false; } }
+      { if (this.#_pres.keepsContent(this.#m_2())) { if (this.#_park) { this.#_root!.append(this.#_park); this.#_park = undefined; }  } else if (!this.#_park) { this.#_park = this.ownerDocument.createDocumentFragment(); this.#_park.append(...this.#_root!.childNodes); } }
       this.#_geo.commit($rev);
     });
   }
@@ -721,7 +722,7 @@ export class Quiet extends HTMLElement {
   #_pres = new StructuralPresence();
   #_geo = new ViewGeometry();
   #_root: HTMLElement | undefined;
-  #_park = document.createDocumentFragment(); #_shown = true;
+  #_park: DocumentFragment | undefined;
   #_bind = bindInputView((root, signal) => {
     const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
     this.#_pres.attach($g, signal, "transition", () => this.#_with(this.#_read(), () => ({ present: this.#m(), duration: this.#m_2() })), () => this.#_inv(), undefined);
@@ -745,9 +746,9 @@ export class Quiet extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      const n = document.createElement("i");
+      const n = this.ownerDocument.createElement("i");
       _root.append(n);
       this.append(_root);
       this.#_inv();
@@ -764,7 +765,8 @@ export class Quiet extends HTMLElement {
       this.#_bind(null); if (this.isConnected) return;
       const root = this.#_root;
       this.#_root = undefined;
-      this.#_park.replaceChildren(); this.#_shown = true;
+      this.#_park?.replaceChildren();
+      this.#_park = undefined;
       this.#_stale = false;
       root?.remove();
     });
@@ -779,7 +781,7 @@ export class Quiet extends HTMLElement {
   #_render(): void {
     this.#_with(this.#_read(), () => {
       const $rev = this.#_geo.revisionFor(this.#m(), this.#m_2());
-      { const $k = this.#_pres.keepsContent(this.#m()); if ($k) { if (!this.#_shown) { this.#_root!.append(this.#_park); this.#_shown = true; }  } else if (this.#_shown) { this.#_park.append(...this.#_root!.childNodes); this.#_shown = false; } }
+      { if (this.#_pres.keepsContent(this.#m())) { if (this.#_park) { this.#_root!.append(this.#_park); this.#_park = undefined; }  } else if (!this.#_park) { this.#_park = this.ownerDocument.createDocumentFragment(); this.#_park.append(...this.#_root!.childNodes); } }
       this.#_geo.commit($rev);
     });
   }
@@ -841,7 +843,7 @@ export class Presentation extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
       this.#k = new KeyedChildren(() => createChild(Exact, "Exact"));
       this.#k_2 = new KeyedChildren(() => createChild(Later, "Later"));

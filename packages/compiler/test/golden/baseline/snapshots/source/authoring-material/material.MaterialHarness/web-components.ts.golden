@@ -230,7 +230,7 @@ export class GlassButton extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = this.#s;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("motion", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("motion", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -316,7 +316,7 @@ export class GlassButton extends HTMLElement {
             this.#_inv();
         if ($c0)
             this.#_pubView();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("sample", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -347,10 +347,10 @@ export class GlassButton extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_inv();
     } else if (!(this.#_stale)) {
@@ -466,7 +466,7 @@ export class BlurPanel extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = valueV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("sample", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -483,9 +483,9 @@ export class BlurPanel extends HTMLElement {
       this.#_owner = this.#_newOwner();
     }
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_inv();
     } else if (!(this.#_stale)) {
@@ -595,7 +595,7 @@ export class SceneSurface extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = valueV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("sample", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -611,9 +611,9 @@ export class SceneSurface extends HTMLElement {
       this.#_owner = this.#_newOwner();
     }
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_inv();
     } else if (!(this.#_stale)) {
@@ -682,7 +682,7 @@ export class MaterialHarness extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
       this.#k = new KeyedChildren(() => createChild(GlassButton, "GlassButton"));
       this.#k_2 = new KeyedChildren(() => createChild(BlurPanel, "BlurPanel"));

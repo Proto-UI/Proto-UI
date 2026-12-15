@@ -56,7 +56,7 @@ export class SharedTypes extends HTMLElement {
       this.#_owner = this.#_newOwner();
     }
     if (!this.#_root) {
-      const _root = document.createElement("span");
+      const _root = this.ownerDocument.createElement("span");
       this.#_root = _root;
       this.append(_root);
       this.#_render();

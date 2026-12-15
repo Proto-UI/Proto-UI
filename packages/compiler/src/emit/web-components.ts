@@ -4,7 +4,7 @@
  * with pay-only-for-what-you-use runtime glue.
  */
 import ts from 'typescript';
-import { identifier, member, printNode } from './typescript-ast.ts';
+import { call, identifier, member, printNode } from './typescript-ast.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { capabilityTag, svgAttributeName } from '../capabilities.ts';
 import {
@@ -83,7 +83,17 @@ import {
 } from './ts-common.ts';
 
 const SUPPORT = '@proto.ui/compiler/support/';
-const SVG_NS = '"http://www.w3.org/2000/svg"';
+const svgNamespace = ts.factory.createStringLiteral('http://www.w3.org/2000/svg');
+const element = (tag: string, svg = false) => {
+  const name = ts.factory.createStringLiteral(tag);
+  const doc = member(ts.factory.createThis(), 'ownerDocument');
+  return printNode(
+    call(
+      member(doc, svg ? 'createElementNS' : 'createElement'),
+      svg ? [svgNamespace, name] : [name]
+    )
+  );
+};
 
 /** Declarative capability support-object fields initialized on custom element instances. */
 const CAP_FIELDS: readonly [CapabilityKind, string, string, string][] = [
@@ -390,8 +400,7 @@ export function emitWebComponentsModule(
         ),
       emitSignal: (sig, valueExpr) => {
         const detail = sig.type === 'unit' ? 'null' : valueExpr;
-        const dispatch = `this.dispatchEvent(new CustomEvent(${quoteStr(sig.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
-        return dispatch;
+        return `this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)(${quoteStr(sig.name)}, { detail: ${detail}, bubbles: true, cancelable: true }))`;
       },
       startTask: (id, args) => {
         const call = `this.#_st_${idOf(id, 't')}(${args.join(', ')})`;
@@ -518,7 +527,7 @@ export function emitWebComponentsModule(
       const name = priv.take('t');
       if (keep) retain(name, 'Text');
       build.push(
-        `${keep ? `this.#${name} = ` : `const ${name} = `}document.createTextNode(""); ${parent}.append(${keep ? `this.#${name}` : name});`
+        `${keep ? `this.#${name} = ` : `const ${name} = `}this.ownerDocument.createTextNode(""); ${parent}.append(${keep ? `this.#${name}` : name});`
       );
       return name;
     };
@@ -538,7 +547,7 @@ export function emitWebComponentsModule(
         .map((a) => setAttr(lv, svgAttributeName(a.name), `String(${callFn(a.fn)})`))
         .join(' ');
       const append = shape.children.length ? `${lv}.append(${kids(shape.children)});` : '';
-      return `(() => { const ${lv} = document.createElementNS(${SVG_NS}, ${quoteStr(shape.tag)}); ${attrs} ${append} return ${lv}; })()`;
+      return `(() => { const ${lv} = ${element(shape.tag, true)}; ${attrs} ${append} return ${lv}; })()`;
     };
 
     const transparent = view.kind === 'slot';
@@ -553,9 +562,7 @@ export function emitWebComponentsModule(
         const ref = `this.#${loc}!`;
         const patchStart = patch.length;
         const tag = !isSvg && node.tag === 'native-control' ? capabilityTag(nativeCap!) : node.tag;
-        build.push(
-          `const ${loc} = ${isSvg ? `document.createElementNS(${SVG_NS}, ${quoteStr(node.tag)})` : `document.createElement(${quoteStr(tag)})`};`
-        );
+        build.push(`const ${loc} = ${element(tag, isSvg)};`);
         if (!isSvg && node.tag === 'button') build.push(`${loc}.type = "button";`);
         if (isSvg)
           node.attributes.forEach((a) =>
@@ -671,7 +678,7 @@ export function emitWebComponentsModule(
             const s = addTextMarker(loc);
             const e = addTextMarker(loc);
             patch.push(
-              `{ const $s = ${svgExpr(ch)}, $r = document.createRange(); $r.setStartAfter(this.#${s}!); $r.setEndBefore(this.#${e}!); $r.deleteContents(); this.#${e}!.before(...$s); }`
+              `{ const $s = ${svgExpr(ch)}, $r = this.ownerDocument.createRange(); $r.setStartAfter(this.#${s}!); $r.setEndBefore(this.#${e}!); $r.deleteContents(); this.#${e}!.before(...$s); }`
             );
           } else if (ch.kind === 'element' || ch.kind === 'svg') {
             visit(ch, loc);
@@ -682,7 +689,7 @@ export function emitWebComponentsModule(
         if (isRoot && cap('window')) {
           retain('_track', 'HTMLDivElement');
           build.push(
-            `const _track = document.createElement("div"); this.#_track = _track; ${loc}.append(_track);`
+            `const _track = ${element('div')}; this.#_track = _track; ${loc}.append(_track);`
           );
         }
         groups.forEach((g) => patch.push(`this.#${g}!.settle();`));
@@ -693,7 +700,7 @@ export function emitWebComponentsModule(
           const ke = overlayKeepsExpr(cap('overlay'), cap('presence'), 'this.#_pres', callFn);
           const kidPatches = patch.splice(childrenPatchStart).join(' ');
           patch.push(
-            `{ const $k = ${ke}; if ($k) { if (!this.#_shown) { this.#_root!.append(this.#_park); this.#_shown = true; } ${kidPatches} } else if (this.#_shown) { this.#_park.append(...this.#_root!.childNodes); this.#_shown = false; } }`
+            `{ if (${ke}) { if (this.#_park) { this.#_root!.append(this.#_park); this.#_park = undefined; } ${kidPatches} } else if (!this.#_park) { this.#_park = this.ownerDocument.createDocumentFragment(); this.#_park.append(...this.#_root!.childNodes); } }`
           );
         }
         build.push(`${parent ?? 'this'}.append(${loc});`);
@@ -708,8 +715,8 @@ export function emitWebComponentsModule(
         release.unshift(`this.#${unslot}?.();`);
       }
       if (gatePres) {
-        decls.push('#_park = document.createDocumentFragment(); #_shown = true;');
-        release.push('this.#_park.replaceChildren(); this.#_shown = true;');
+        release.push('this.#_park?.replaceChildren();');
+        retain('_park', 'DocumentFragment');
       }
     }
 

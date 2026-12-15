@@ -244,10 +244,10 @@ export class Group extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      const t = document.createTextNode(""); _root.append(t);
-      const t_2 = document.createTextNode(""); _root.append(t_2);
+      const t = this.ownerDocument.createTextNode(""); _root.append(t);
+      const t_2 = this.ownerDocument.createTextNode(""); _root.append(t_2);
       this.append(_root);
       this.#u = bindContentSlot(this, _root, t, t_2);
       this.#_render();
@@ -514,10 +514,10 @@ export class Choice extends HTMLElement {
     this.#u_part_fam_0 = requestContext(this, SelectorDomain, (read) => { this.#part_fam_0.bind(read()); });
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale && this.#_act)) {
@@ -582,9 +582,9 @@ export class Indicator extends HTMLElement {
     this.#u_part_fam_0?.();
     this.#u_part_fam_0 = requestContext(this, SelectorDomain, (read) => { this.#part_fam_0.bind(read()); });
     if (!this.#_root) {
-      const _root = document.createElement("span");
+      const _root = this.ownerDocument.createElement("span");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {
@@ -631,7 +631,7 @@ export class Selector extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
       this.#k = new KeyedChildren(() => createChild(Group, "Group"));
       this.#k_2 = new KeyedChildren(() => createChild(Choice, "Choice"));

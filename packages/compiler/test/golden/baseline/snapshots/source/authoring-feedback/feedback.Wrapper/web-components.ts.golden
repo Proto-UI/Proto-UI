@@ -80,14 +80,14 @@ export class Wrapper extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
-      const n = document.createElement("div");
-      const t_2 = document.createTextNode(""); n.append(t_2);
-      const t_3 = document.createTextNode(""); n.append(t_3);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      const n = this.ownerDocument.createElement("div");
+      const t_2 = this.ownerDocument.createTextNode(""); n.append(t_2);
+      const t_3 = this.ownerDocument.createTextNode(""); n.append(t_3);
       _root.append(n);
-      this.#t_4 = document.createTextNode(""); _root.append(this.#t_4);
+      this.#t_4 = this.ownerDocument.createTextNode(""); _root.append(this.#t_4);
       this.append(_root);
       this.#u = bindContentSlot(this, _root, t_2, t_3);
       this.#_render();

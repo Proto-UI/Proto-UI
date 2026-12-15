@@ -337,7 +337,7 @@ export class CompositeProbe extends HTMLElement {
         const $c1 = !sameData8($previous1, this.#s_2);
         if ($c0 || $c1)
             this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new CustomEvent("changed", { detail: prepared[0], bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: prepared[0], bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -368,9 +368,9 @@ export class CompositeProbe extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("span");
+      const _root = this.ownerDocument.createElement("span");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {

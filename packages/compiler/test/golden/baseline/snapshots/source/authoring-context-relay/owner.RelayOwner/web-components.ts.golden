@@ -22,9 +22,9 @@ export class LabelReader extends HTMLElement {
     });
     if (this.#u_c === undefined) this.#c = missingProvider("label", "LabelReader.label");
     if (!this.#_root) {
-      const _root = document.createElement("span");
+      const _root = this.ownerDocument.createElement("span");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {
@@ -80,7 +80,7 @@ export class LevelRelay extends HTMLElement {
     });
     if (this.#u_c_2 === undefined) this.#c_2 = missingProvider("level", "LevelRelay.level");
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
       this.#k = new KeyedChildren(() => createChild(LabelReader, "LabelReader"));
       this.append(_root);
@@ -156,7 +156,7 @@ export class RelayOwner extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
       this.#k = new KeyedChildren(() => createChild(LevelRelay, "LevelRelay"));
       this.append(_root);

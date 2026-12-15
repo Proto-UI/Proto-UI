@@ -140,7 +140,7 @@ export class ActionArity extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
       this.append(_root);
       this.#_render();

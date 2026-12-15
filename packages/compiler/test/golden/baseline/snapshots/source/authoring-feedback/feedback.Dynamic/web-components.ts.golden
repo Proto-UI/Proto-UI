@@ -77,10 +77,10 @@ export class Dynamic extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const _root = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
-      this.#t_2 = document.createTextNode(""); _root.append(this.#t_2);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {
@@ -111,7 +111,7 @@ export class Dynamic extends HTMLElement {
       this.#_root!.setAttribute("fill", String(this.#m_6()));
       this.#_root!.setAttribute("stroke-linecap", String(this.#m_7()));
       this.#_root!.setAttribute("stroke-linejoin", String(this.#m_8()));
-      { const $s = (() => { switch (this.#m_9()) { case "curve": return [(() => { const g = document.createElementNS("http://www.w3.org/2000/svg", "path"); g.setAttribute("d", String(this.#m_10()));  return g; })()]; case "ring": return [(() => { const g_2 = document.createElementNS("http://www.w3.org/2000/svg", "g"); g_2.setAttribute("transform", String(this.#m_11())); g_2.append((() => { const g_3 = document.createElementNS("http://www.w3.org/2000/svg", "circle"); g_3.setAttribute("cx", String(this.#m_12())); g_3.setAttribute("cy", String(this.#m_13())); g_3.setAttribute("r", String(this.#m_14()));  return g_3; })(), (() => { const g_4 = document.createElementNS("http://www.w3.org/2000/svg", "path"); g_4.setAttribute("d", String(this.#m_15()));  return g_4; })()); return g_2; })()]; default: return []; } })(), $r = document.createRange(); $r.setStartAfter(this.#t!); $r.setEndBefore(this.#t_2!); $r.deleteContents(); this.#t_2!.before(...$s); }
+      { const $s = (() => { switch (this.#m_9()) { case "curve": return [(() => { const g = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path"); g.setAttribute("d", String(this.#m_10()));  return g; })()]; case "ring": return [(() => { const g_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "g"); g_2.setAttribute("transform", String(this.#m_11())); g_2.append((() => { const g_3 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "circle"); g_3.setAttribute("cx", String(this.#m_12())); g_3.setAttribute("cy", String(this.#m_13())); g_3.setAttribute("r", String(this.#m_14()));  return g_3; })(), (() => { const g_4 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path"); g_4.setAttribute("d", String(this.#m_15()));  return g_4; })()); return g_2; })()]; default: return []; } })(), $r = this.ownerDocument.createRange(); $r.setStartAfter(this.#t!); $r.setEndBefore(this.#t_2!); $r.deleteContents(); this.#t_2!.before(...$s); }
     });
   }
 }

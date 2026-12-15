@@ -12,14 +12,14 @@ export class Panel extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      const n = document.createElement("button");
+      const n = this.ownerDocument.createElement("button");
       n.type = "button";
-      this.#t = document.createTextNode(""); n.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); n.append(this.#t);
       _root.append(n);
-      const n_2 = document.createElement("span");
-      this.#t_2 = document.createTextNode(""); n_2.append(this.#t_2);
+      const n_2 = this.ownerDocument.createElement("span");
+      this.#t_2 = this.ownerDocument.createTextNode(""); n_2.append(this.#t_2);
       _root.append(n_2);
       this.append(_root);
       this.#_render();

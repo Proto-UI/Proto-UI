@@ -37,7 +37,7 @@ export class Fade extends HTMLElement {
   #_geo = new ViewGeometry();
   #_root: HTMLElement | undefined;
   #u: (() => void) | undefined;
-  #_park = document.createDocumentFragment(); #_shown = true;
+  #_park: DocumentFragment | undefined;
   #_bind = bindInputView((root, signal) => {
     const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
     this.#_pres.attach($g, signal, "transition", () => this.#_with(this.#_owner.read(), () => ({ present: this.#m_2(), duration: this.#m_3() })), () => this.#_inv(), (f) => { observeNativeAction(this.#a(f)); });
@@ -63,7 +63,7 @@ export class Fade extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = sV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("changed", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -80,11 +80,11 @@ export class Fade extends HTMLElement {
       this.#_owner = this.#_newOwner();
     }
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      const n = document.createElement("span");
-      const t = document.createTextNode(""); n.append(t);
-      const t_2 = document.createTextNode(""); n.append(t_2);
+      const n = this.ownerDocument.createElement("span");
+      const t = this.ownerDocument.createTextNode(""); n.append(t);
+      const t_2 = this.ownerDocument.createTextNode(""); n.append(t_2);
       _root.append(n);
       this.append(_root);
       this.#u = bindContentSlot(this, _root, t, t_2);
@@ -105,7 +105,8 @@ export class Fade extends HTMLElement {
       this.#u?.();
       this.#_root = undefined;
       this.#u = undefined;
-      this.#_park.replaceChildren(); this.#_shown = true;
+      this.#_park?.replaceChildren();
+      this.#_park = undefined;
       this.#_stale = false;
       root?.remove();
     });
@@ -120,7 +121,7 @@ export class Fade extends HTMLElement {
   #_render(): void {
     this.#_with(this.#_owner.read(), () => {
       const $rev = this.#m();
-      { const $k = this.#_pres.keepsContent(this.#m_2()); if ($k) { if (!this.#_shown) { this.#_root!.append(this.#_park); this.#_shown = true; }  } else if (this.#_shown) { this.#_park.append(...this.#_root!.childNodes); this.#_shown = false; } }
+      { if (this.#_pres.keepsContent(this.#m_2())) { if (this.#_park) { this.#_root!.append(this.#_park); this.#_park = undefined; }  } else if (!this.#_park) { this.#_park = this.ownerDocument.createDocumentFragment(); this.#_park.append(...this.#_root!.childNodes); } }
       this.#_geo.commit($rev);
     });
   }

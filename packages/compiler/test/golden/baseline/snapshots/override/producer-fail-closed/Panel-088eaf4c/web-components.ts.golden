@@ -111,7 +111,7 @@ export class Panel extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       _root.setAttribute("role", "heading");
       _root.setAttribute("data-pui-a11y-actions", "activate");
       this.#_root = _root;

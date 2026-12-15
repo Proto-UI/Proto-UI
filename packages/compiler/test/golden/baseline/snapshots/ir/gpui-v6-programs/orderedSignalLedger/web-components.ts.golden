@@ -120,7 +120,7 @@ export class Ledger extends HTMLElement {
         const $c1 = !Object.is($previous1, this.#s_2);
         if ($c0 || $c1)
             this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new CustomEvent("changed", { detail: prepared[0], bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: prepared[0], bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -147,7 +147,7 @@ export class Ledger extends HTMLElement {
         const $c1 = !Object.is($previous1, this.#s_2);
         if ($c1)
             this.#_inv();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("changed", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -204,7 +204,7 @@ export class Ledger extends HTMLElement {
         const $c0 = !($previous0 === this.#s);
         if ($c0)
             this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new CustomEvent("changed", { detail: prepared[0], bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: prepared[0], bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -268,7 +268,7 @@ export class Ledger extends HTMLElement {
         const $c1 = !Object.is($previous1, this.#s_2);
         if ($c0 || $c1)
             this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new CustomEvent("changed", { detail: prepared[0], bubbles: true, cancelable: true })); }, pendingEffect_2 === undefined ? undefined : () => { const prepared_2 = pendingEffect_2!; pendingEffect_2 = undefined; this.dispatchEvent(new CustomEvent("audit", { detail: prepared_2[0], bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: prepared[0], bubbles: true, cancelable: true })); }, pendingEffect_2 === undefined ? undefined : () => { const prepared_2 = pendingEffect_2!; pendingEffect_2 = undefined; this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("audit", { detail: prepared_2[0], bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -299,11 +299,11 @@ export class Ledger extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
       _root.addEventListener("click", () => { this.#_with(this.#_owner.read(), () => { if (this.#_root !== _root) return; if (this.#m_8()) return; observeNativeAction(this.guarded()); }); });
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {

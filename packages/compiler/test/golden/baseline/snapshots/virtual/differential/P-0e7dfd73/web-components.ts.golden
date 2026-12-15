@@ -65,11 +65,11 @@ export class P extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
-      const n = document.createElement("span");
-      this.#t_2 = document.createTextNode(""); n.append(this.#t_2);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      const n = this.ownerDocument.createElement("span");
+      this.#t_2 = this.ownerDocument.createTextNode(""); n.append(this.#t_2);
       _root.append(n);
       this.append(_root);
       this.#_render();

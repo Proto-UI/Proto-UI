@@ -66,7 +66,7 @@ export class SynchronousCreated extends HTMLElement {
         const $c0 = !($previous0 === this.#s);
         if ($c0)
             this.#_inv();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("ready", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("ready", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -85,7 +85,7 @@ export class SynchronousCreated extends HTMLElement {
         const $c0 = !($previous0 === this.#s);
         if ($c0)
             this.#_inv();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("ready", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("ready", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -111,9 +111,9 @@ export class SynchronousCreated extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale && this.#_act)) {

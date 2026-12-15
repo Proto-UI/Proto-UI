@@ -46,7 +46,7 @@ export class Toggle extends HTMLElement {
       return this.#_with($inputs, () => {
         const active = this.#_in!.active;
         const operand = Object.freeze({ active: active.kind === "present" ? !active.value : true });
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("activeChange", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activeChange", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -62,11 +62,11 @@ export class Toggle extends HTMLElement {
     }
     if (!this.#_root) {
       this.#_owner.read();
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
       _root.addEventListener("click", () => { if (this.#_root !== _root) return; observeNativeAction(this.activate()); });
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {

@@ -24,9 +24,9 @@ export class Kid extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElement("i");
+      const _root = this.ownerDocument.createElement("i");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {
@@ -163,20 +163,20 @@ export class Panel extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("span");
+      const _root = this.ownerDocument.createElement("span");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.#k = new KeyedChildren(() => createChild(Kid, "Kid"));
-      this.#t_2 = document.createTextNode(""); _root.append(this.#t_2);
-      const n = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
+      const n = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
       this.#n = n;
-      const n_2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const n_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
       this.#n_2 = n_2;
       n.append(n_2);
       _root.append(n);
-      const n_3 = document.createElement("span");
+      const n_3 = this.ownerDocument.createElement("span");
       this.#n_3 = n_3;
-      this.#t_3 = document.createTextNode(""); n_3.append(this.#t_3);
+      this.#t_3 = this.ownerDocument.createTextNode(""); n_3.append(this.#t_3);
       _root.append(n_3);
       this.append(_root);
       this.#_inv();

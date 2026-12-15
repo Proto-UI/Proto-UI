@@ -95,7 +95,7 @@ export class SceneSurface extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = valueV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("sample", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -111,9 +111,9 @@ export class SceneSurface extends HTMLElement {
       this.#_owner = this.#_newOwner();
     }
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_inv();
     } else if (!(this.#_stale)) {

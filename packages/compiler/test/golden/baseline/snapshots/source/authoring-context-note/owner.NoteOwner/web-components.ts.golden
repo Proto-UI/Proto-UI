@@ -53,11 +53,11 @@ export class NoteReader extends HTMLElement {
     if (this.#u_c === undefined) this.#c = missingProvider("span", "NoteReader.span");
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
       _root.addEventListener("click", () => { if (this.#_root !== _root) return; observeNativeAction(this.#a()); });
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {
@@ -139,7 +139,7 @@ export class NoteOwner extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
       this.#k = new KeyedChildren(() => createChild(NoteReader, "NoteReader"));
       this.append(_root);

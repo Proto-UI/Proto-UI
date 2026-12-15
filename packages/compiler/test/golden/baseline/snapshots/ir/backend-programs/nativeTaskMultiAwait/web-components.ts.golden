@@ -60,14 +60,14 @@ export class NativeTaskMultiAwait extends HTMLElement {
           $task = $nt;
           $tv.s = "first";
           $tv.$publication = 1;
-          $tv.$deliver = () => sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("finished", { detail: 7, bubbles: true, cancelable: true })); });
+          $tv.$deliver = () => sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("finished", { detail: 7, bubbles: true, cancelable: true })); });
           const arg_2: number = 0;
           return $task.await($signal_2 => ownedDelay(arg_2, $signal_2), ($nv, $nt) => {
               $tv = $nv;
               $task = $nt;
               $tv.s = "done";
               $tv.$publication = 1;
-              $tv.$deliver = () => sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("finished", { detail: 8, bubbles: true, cancelable: true })); });
+              $tv.$deliver = () => sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("finished", { detail: 8, bubbles: true, cancelable: true })); });
               return $task.complete(8);
           });
       });
@@ -119,11 +119,11 @@ export class NativeTaskMultiAwait extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
       _root.addEventListener("click", () => { if (this.#_root !== _root) return; observeNativeAction(this.begin()); });
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {

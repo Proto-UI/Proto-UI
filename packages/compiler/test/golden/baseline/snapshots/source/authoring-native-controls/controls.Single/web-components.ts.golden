@@ -195,7 +195,7 @@ export class Single extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = factsV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("edited", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("edited", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -226,7 +226,7 @@ export class Single extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("input");
+      const _root = this.ownerDocument.createElement("input");
       this.#_root = _root;
       this.append(_root);
       this.#_render();

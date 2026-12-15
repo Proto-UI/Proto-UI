@@ -84,7 +84,7 @@ export class StateEditor extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("input");
+      const _root = this.ownerDocument.createElement("input");
       this.#_root = _root;
       this.append(_root);
       this.#_render();

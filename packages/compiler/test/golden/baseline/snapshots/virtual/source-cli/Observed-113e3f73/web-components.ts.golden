@@ -38,14 +38,14 @@ export class Observed extends HTMLElement {
       const $c0 = !($previous0 === this.#s);
       if ($c0)
           this.#pv.publish();
-      return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("changed", { detail: true, bubbles: true, cancelable: true })); });
+      return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: true, bubbles: true, cancelable: true })); });
     });
   }
   #a(): ActionDispatch {
     if (!this.#_owner.active()) return disposed;
     return dispatchAction(this.#_owner, ($inputs) => {
       this.#_create();
-      return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("ready", { detail: "settled", bubbles: true, cancelable: true })); });
+      return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("ready", { detail: "settled", bubbles: true, cancelable: true })); });
     });
   }
   #_create(): void {
@@ -62,10 +62,10 @@ export class Observed extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale && this.#_act)) {

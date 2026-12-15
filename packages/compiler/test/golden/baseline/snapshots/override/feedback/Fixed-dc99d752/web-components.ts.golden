@@ -123,23 +123,23 @@ export class Fixed extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const _root = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
       this.#_root = _root;
-      const n = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      const n = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "g");
       this.#n = n;
-      const n_2 = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      const n_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "rect");
       this.#n_2 = n_2;
       n.append(n_2);
-      const n_3 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      const n_3 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "line");
       this.#n_3 = n_3;
       n.append(n_3);
-      const n_4 = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+      const n_4 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "polyline");
       this.#n_4 = n_4;
       n.append(n_4);
-      const n_5 = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+      const n_5 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "ellipse");
       this.#n_5 = n_5;
       n.append(n_5);
-      const n_6 = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+      const n_6 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "polygon");
       this.#n_6 = n_6;
       n.append(n_6);
       _root.append(n);

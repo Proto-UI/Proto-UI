@@ -28,12 +28,12 @@ export class P extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
-      const n = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      const n = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
       this.#n = n;
-      const n_2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const n_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
       this.#n_2 = n_2;
       n.append(n_2);
       _root.append(n);

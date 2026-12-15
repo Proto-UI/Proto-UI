@@ -62,7 +62,7 @@ export class NativeTaskResult extends HTMLElement {
           const operand = amount;
           const operand_2 = amount;
           $tv.$publication = 1;
-          $tv.$deliver = () => sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("finished", { detail: operand, bubbles: true, cancelable: true })); });
+          $tv.$deliver = () => sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("finished", { detail: operand, bubbles: true, cancelable: true })); });
           return $task.complete(operand_2);
       });
     }, observeNativeTask);
@@ -113,11 +113,11 @@ export class NativeTaskResult extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
       _root.addEventListener("click", () => { if (this.#_root !== _root) return; observeNativeAction(this.begin()); });
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {

@@ -169,7 +169,7 @@ export class Pressable extends HTMLElement {
         const $c1 = !($previous1 === this.#s_2);
         if ($c0 || $c1)
             this.#_inv();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("left", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("left", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -309,10 +309,10 @@ export class Pressable extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {

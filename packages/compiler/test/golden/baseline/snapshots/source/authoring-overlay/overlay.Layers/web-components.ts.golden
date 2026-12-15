@@ -96,10 +96,10 @@ export class Trigger extends HTMLElement {
     this.#u_part_fam_0?.();
     this.#u_part_fam_0 = requestContext(this, Floating_partsDomain, (read) => { this.#part_fam_0.bind(read()); });
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {
@@ -243,16 +243,16 @@ export class Group extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
-      const n = document.createElement("span");
+      const n = this.ownerDocument.createElement("span");
       this.#n = n;
-      this.#t = document.createTextNode(""); n.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); n.append(this.#t);
       _root.append(n);
       this.#k = new KeyedChildren(() => createChild(Trigger, "Trigger"));
-      this.#t_2 = document.createTextNode(""); _root.append(this.#t_2);
-      const t_3 = document.createTextNode(""); _root.append(t_3);
-      const t_4 = document.createTextNode(""); _root.append(t_4);
+      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
+      const t_3 = this.ownerDocument.createTextNode(""); _root.append(t_3);
+      const t_4 = this.ownerDocument.createTextNode(""); _root.append(t_4);
       this.append(_root);
       this.#u = bindContentSlot(this, _root, t_3, t_4);
       this.#_render();
@@ -309,9 +309,9 @@ export class Label extends HTMLElement {
     });
     if (this.#u_c === undefined) this.#c = missingProvider("caption", "Label.caption");
     if (!this.#_root) {
-      const _root = document.createElement("i");
+      const _root = this.ownerDocument.createElement("i");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {
@@ -359,7 +359,7 @@ export class Panel extends HTMLElement {
   #k: KeyedChildren<Label> | undefined;
   #t: Text | undefined;
   #u: (() => void) | undefined;
-  #_park = document.createDocumentFragment(); #_shown = true;
+  #_park: DocumentFragment | undefined;
   #_bind = bindInputView((root, signal) => {
     const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
     bridgePortal(root, this, signal);
@@ -436,7 +436,7 @@ export class Panel extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = sV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("positioned", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("positioned", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -459,12 +459,12 @@ export class Panel extends HTMLElement {
     this.#u_part_fam_0?.();
     this.#u_part_fam_0 = requestContext(this, Floating_partsDomain, (read) => { this.#part_fam_0.bind(read()); });
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
       this.#k = new KeyedChildren(() => createChild(Label, "Label"));
-      this.#t = document.createTextNode(""); _root.append(this.#t);
-      const t_2 = document.createTextNode(""); _root.append(t_2);
-      const t_3 = document.createTextNode(""); _root.append(t_3);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      const t_2 = this.ownerDocument.createTextNode(""); _root.append(t_2);
+      const t_3 = this.ownerDocument.createTextNode(""); _root.append(t_3);
       this.append(_root);
       this.#u = bindContentSlot(this, _root, t_2, t_3);
       this.#_inv();
@@ -487,7 +487,8 @@ export class Panel extends HTMLElement {
       this.#k = undefined;
       this.#t = undefined;
       this.#u = undefined;
-      this.#_park.replaceChildren(); this.#_shown = true;
+      this.#_park?.replaceChildren();
+      this.#_park = undefined;
       this.#_stale = false;
       root?.remove();
     });
@@ -503,7 +504,7 @@ export class Panel extends HTMLElement {
     this.#_with(this.#_owner.read(), () => {
       const $rev = this.#_geo.revisionFor(this.#m(), this.#m_2(), this.#m_3(), this.#m_4(), this.#m_5(), this.#m_6(), this.#m_7(), this.#m_8(), this.#m_9(), this.#m_10(), this.#m_11(), this.#m_12(), this.#m_13(), this.#m_14());
       this.#_root!.className = this.#m_16().join(" ");
-      { const $k = (this.#m() || this.#_pres.keepsContent(this.#m_4())); if ($k) { if (!this.#_shown) { this.#_root!.append(this.#_park); this.#_shown = true; } const c = this.#k!.claim(this.#m_15()); this.#k!.settle(); placeChildren(this.#_root!, this.#t!, [c]); } else if (this.#_shown) { this.#_park.append(...this.#_root!.childNodes); this.#_shown = false; } }
+      { if ((this.#m() || this.#_pres.keepsContent(this.#m_4()))) { if (this.#_park) { this.#_root!.append(this.#_park); this.#_park = undefined; } const c = this.#k!.claim(this.#m_15()); this.#k!.settle(); placeChildren(this.#_root!, this.#t!, [c]); } else if (!this.#_park) { this.#_park = this.ownerDocument.createDocumentFragment(); this.#_park.append(...this.#_root!.childNodes); } }
       this.#_ov.project();
       this.#_geo.commit($rev);
     });
@@ -546,7 +547,7 @@ export class Dialog extends HTMLElement {
   #k: KeyedChildren<Label> | undefined;
   #t: Text | undefined;
   #u: (() => void) | undefined;
-  #_park = document.createDocumentFragment(); #_shown = true;
+  #_park: DocumentFragment | undefined;
   #_bind = bindInputView((root, signal) => {
     const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
     bridgePortal(root, this, signal);
@@ -627,12 +628,12 @@ export class Dialog extends HTMLElement {
     this.#u_part_fam_0?.();
     this.#u_part_fam_0 = requestContext(this, Floating_partsDomain, (read) => { this.#part_fam_0.bind(read()); });
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
       this.#k = new KeyedChildren(() => createChild(Label, "Label"));
-      this.#t = document.createTextNode(""); _root.append(this.#t);
-      const t_2 = document.createTextNode(""); _root.append(t_2);
-      const t_3 = document.createTextNode(""); _root.append(t_3);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      const t_2 = this.ownerDocument.createTextNode(""); _root.append(t_2);
+      const t_3 = this.ownerDocument.createTextNode(""); _root.append(t_3);
       this.append(_root);
       this.#u = bindContentSlot(this, _root, t_2, t_3);
       this.#_inv();
@@ -655,7 +656,8 @@ export class Dialog extends HTMLElement {
       this.#k = undefined;
       this.#t = undefined;
       this.#u = undefined;
-      this.#_park.replaceChildren(); this.#_shown = true;
+      this.#_park?.replaceChildren();
+      this.#_park = undefined;
       this.#_stale = false;
       root?.remove();
     });
@@ -671,7 +673,7 @@ export class Dialog extends HTMLElement {
     this.#_with(this.#_owner.read(), () => {
       const $rev = this.#_geo.revisionFor(this.#m(), this.#m_2(), this.#m_3(), this.#m_4(), this.#m_5(), this.#m_6(), this.#m_7(), this.#m_8(), this.#m_9(), this.#m_10());
       this.#_root!.className = this.#m_12().join(" ");
-      { const $k = (this.#m() || this.#_pres.keepsContent(this.#m_4())); if ($k) { if (!this.#_shown) { this.#_root!.append(this.#_park); this.#_shown = true; } const c = this.#k!.claim(this.#m_11()); this.#k!.settle(); placeChildren(this.#_root!, this.#t!, [c]); } else if (this.#_shown) { this.#_park.append(...this.#_root!.childNodes); this.#_shown = false; } }
+      { if ((this.#m() || this.#_pres.keepsContent(this.#m_4()))) { if (this.#_park) { this.#_root!.append(this.#_park); this.#_park = undefined; } const c = this.#k!.claim(this.#m_11()); this.#k!.settle(); placeChildren(this.#_root!, this.#t!, [c]); } else if (!this.#_park) { this.#_park = this.ownerDocument.createDocumentFragment(); this.#_park.append(...this.#_root!.childNodes); } }
       this.#_ov.project();
       this.#_geo.commit($rev);
     });
@@ -716,9 +718,9 @@ export class Search extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElement("span");
+      const _root = this.ownerDocument.createElement("span");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {
@@ -768,7 +770,7 @@ export class Layers extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
       this.#k = new KeyedChildren(() => createChild(Group, "Group"));
       this.#k_2 = new KeyedChildren(() => createChild(Panel, "Panel"));

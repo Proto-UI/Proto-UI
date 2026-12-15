@@ -99,7 +99,7 @@ export class ReturnedValues extends HTMLElement {
         const $c0 = !Object.is($previous0, this.#s);
         if ($c0)
             this.#_inv();
-        const outcome = sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("changed", { detail: operand, bubbles: true, cancelable: true })); });
+        const outcome = sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: operand, bubbles: true, cancelable: true })); });
         return actionValue(outcome, operand_2);
       });
     });
@@ -146,9 +146,9 @@ export class ReturnedValues extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("span");
+      const _root = this.ownerDocument.createElement("span");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {

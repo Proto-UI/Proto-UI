@@ -28,14 +28,14 @@ export class Panel extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElement("span");
+      const _root = this.ownerDocument.createElement("span");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
-      this.#t_2 = document.createTextNode(""); _root.append(this.#t_2);
-      this.#t_3 = document.createTextNode(""); _root.append(this.#t_3);
-      this.#t_4 = document.createTextNode(""); _root.append(this.#t_4);
-      this.#t_5 = document.createTextNode(""); _root.append(this.#t_5);
-      this.#t_6 = document.createTextNode(""); _root.append(this.#t_6);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
+      this.#t_3 = this.ownerDocument.createTextNode(""); _root.append(this.#t_3);
+      this.#t_4 = this.ownerDocument.createTextNode(""); _root.append(this.#t_4);
+      this.#t_5 = this.ownerDocument.createTextNode(""); _root.append(this.#t_5);
+      this.#t_6 = this.ownerDocument.createTextNode(""); _root.append(this.#t_6);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {

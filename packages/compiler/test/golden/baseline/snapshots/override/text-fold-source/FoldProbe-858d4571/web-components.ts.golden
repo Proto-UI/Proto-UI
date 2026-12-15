@@ -48,11 +48,11 @@ export class FoldProbe extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElement("span");
+      const _root = this.ownerDocument.createElement("span");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
-      this.#t_2 = document.createTextNode(""); _root.append(this.#t_2);
-      this.#t_3 = document.createTextNode(""); _root.append(this.#t_3);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
+      this.#t_3 = this.ownerDocument.createTextNode(""); _root.append(this.#t_3);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {

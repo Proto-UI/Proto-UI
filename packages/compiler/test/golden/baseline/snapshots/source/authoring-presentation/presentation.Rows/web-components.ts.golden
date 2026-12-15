@@ -88,7 +88,7 @@ export class Rows extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = sV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("scrolled", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("scrolled", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -98,7 +98,7 @@ export class Rows extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         const operand = sV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("windowed", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("windowed", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -116,9 +116,9 @@ export class Rows extends HTMLElement {
       this.#_owner = this.#_newOwner();
     }
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      const _track = document.createElement("div"); this.#_track = _track; _root.append(_track);
+      const _track = this.ownerDocument.createElement("div"); this.#_track = _track; _root.append(_track);
       this.append(_root);
       this.#_inv();
     } else if (!(this.#_stale)) {

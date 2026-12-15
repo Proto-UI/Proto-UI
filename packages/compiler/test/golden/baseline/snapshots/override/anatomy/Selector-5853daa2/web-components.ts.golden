@@ -33,7 +33,7 @@ export class Selector extends HTMLElement {
     this.#u_part_fam_1?.();
     this.#u_part_fam_1 = requestContext(this, SameDomain_2, (read) => { this.#part_fam_1.bind(read()); });
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
       this.append(_root);
       this.#_render();

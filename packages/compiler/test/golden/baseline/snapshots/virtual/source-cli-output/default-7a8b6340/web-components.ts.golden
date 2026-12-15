@@ -92,12 +92,12 @@ export class Linked extends HTMLElement {
       this.#_ret = false;
     }
     if (!this.#_root) {
-      const _root = document.createElement("span");
+      const _root = this.ownerDocument.createElement("span");
       this.#_root = _root;
-      const n = document.createElement("i");
+      const n = this.ownerDocument.createElement("i");
       this.#n = n;
       _root.append(n);
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {

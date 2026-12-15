@@ -67,7 +67,7 @@ export class Exact extends HTMLElement {
       const $c0 = !Object.is($previous0, this.#s_2);
       if ($c0)
           this.#_pubView();
-      return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("sampled", { detail: operand, bubbles: true, cancelable: true })); });
+      return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sampled", { detail: operand, bubbles: true, cancelable: true })); });
     });
   }
   #_create(): void {
@@ -84,9 +84,9 @@ export class Exact extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_inv();
     } else if (!(this.#_stale)) {

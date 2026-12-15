@@ -88,12 +88,12 @@ export class Tally extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
       _root.addEventListener("click", () => { if (this.#_root !== _root) return; observeNativeAction(this.#a()); });
-      this.#t = document.createTextNode(""); _root.append(this.#t);
-      this.#t_2 = document.createTextNode(""); _root.append(this.#t_2);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {
@@ -213,14 +213,14 @@ export class Shelf extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
       _root.addEventListener("click", ($ev) => { if (this.#_root !== _root) return; if (!ownsInput(this, $ev)) return; observeNativeAction(this.#a()); });
       this.#k = new KeyedChildren(() => createChild(Tally, "Tally"));
-      this.#t = document.createTextNode(""); _root.append(this.#t);
-      const n = document.createElement("span");
-      this.#t_2 = document.createTextNode(""); n.append(this.#t_2);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      const n = this.ownerDocument.createElement("span");
+      this.#t_2 = this.ownerDocument.createTextNode(""); n.append(this.#t_2);
       _root.append(n);
       this.append(_root);
       this.#_render();

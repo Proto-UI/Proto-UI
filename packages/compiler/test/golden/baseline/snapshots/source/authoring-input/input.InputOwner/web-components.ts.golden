@@ -148,7 +148,7 @@ export class InputOwner extends HTMLElement {
             this.#_inv();
         if ($c0)
             this.#pv.publish();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("entry", { detail: operand, bubbles: true, cancelable: true })); }, () => { this.dispatchEvent(new CustomEvent("entry", { detail: "tail", bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand, bubbles: true, cancelable: true })); }, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "tail", bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -168,7 +168,7 @@ export class InputOwner extends HTMLElement {
             this.#_inv();
         if ($c0)
             this.#pv.publish();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("entry", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -181,7 +181,7 @@ export class InputOwner extends HTMLElement {
         const label = this.#s ? "key-enabled" : "key-disabled";
         const operand = factsV;
         const operand_2 = label;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("keys", { detail: operand, bubbles: true, cancelable: true })); }, () => { this.dispatchEvent(new CustomEvent("entry", { detail: operand_2, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("keys", { detail: operand, bubbles: true, cancelable: true })); }, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand_2, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -192,7 +192,7 @@ export class InputOwner extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = factsV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("keys", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("keys", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -201,7 +201,7 @@ export class InputOwner extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         this.#_create();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("entry", { detail: "root-up", bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "root-up", bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -210,7 +210,7 @@ export class InputOwner extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         this.#_create();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("entry", { detail: "root-down", bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "root-down", bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -221,7 +221,7 @@ export class InputOwner extends HTMLElement {
       return this.#_with($inputs, () => {
         this.#_create();
         const operand = factsV;
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("point", { detail: operand, bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("point", { detail: operand, bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -230,7 +230,7 @@ export class InputOwner extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         this.#_create();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("entry", { detail: "start", bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "start", bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -239,7 +239,7 @@ export class InputOwner extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         this.#_create();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("entry", { detail: "end", bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "end", bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -248,7 +248,7 @@ export class InputOwner extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         this.#_create();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("entry", { detail: "cancel", bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "cancel", bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -257,7 +257,7 @@ export class InputOwner extends HTMLElement {
     return dispatchAction(this.#_owner, ($inputs) => {
       return this.#_with($inputs, () => {
         this.#_create();
-        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("entry", { detail: "commit", bubbles: true, cancelable: true })); });
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "commit", bubbles: true, cancelable: true })); });
       });
     });
   }
@@ -285,10 +285,10 @@ export class InputOwner extends HTMLElement {
     if (this.#u_c === undefined) this.#c = missingProvider("sample", "InputOwner.sample");
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("button");
+      const _root = this.ownerDocument.createElement("button");
       _root.type = "button";
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {

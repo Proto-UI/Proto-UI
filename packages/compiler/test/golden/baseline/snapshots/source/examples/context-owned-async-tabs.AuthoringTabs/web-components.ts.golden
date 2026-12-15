@@ -285,9 +285,9 @@ export class AsyncTabPanel extends HTMLElement {
     if (this.#u_c === undefined) this.#c = missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection");
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale && this.#_act)) {
@@ -413,9 +413,9 @@ export class AuthoringTabs extends HTMLElement {
     }
     this.#_create();
     if (!this.#_root) {
-      const _root = document.createElement("div");
+      const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
-      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
       this.#k = new KeyedChildren(() => createChild(AsyncTabPanel, "AsyncTabPanel"));
       this.append(_root);
       this.#_render();

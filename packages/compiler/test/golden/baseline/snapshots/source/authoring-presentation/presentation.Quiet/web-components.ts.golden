@@ -27,7 +27,7 @@ export class Quiet extends HTMLElement {
   #_pres = new StructuralPresence();
   #_geo = new ViewGeometry();
   #_root: HTMLElement | undefined;
-  #_park = document.createDocumentFragment(); #_shown = true;
+  #_park: DocumentFragment | undefined;
   #_bind = bindInputView((root, signal) => {
     const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
     this.#_pres.attach($g, signal, "transition", () => this.#_with(this.#_read(), () => ({ present: this.#m(), duration: this.#m_2() })), () => this.#_inv(), undefined);
@@ -51,9 +51,9 @@ export class Quiet extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     if (!this.#_root) {
-      const _root = document.createElement("section");
+      const _root = this.ownerDocument.createElement("section");
       this.#_root = _root;
-      const n = document.createElement("i");
+      const n = this.ownerDocument.createElement("i");
       _root.append(n);
       this.append(_root);
       this.#_inv();
@@ -70,7 +70,8 @@ export class Quiet extends HTMLElement {
       this.#_bind(null); if (this.isConnected) return;
       const root = this.#_root;
       this.#_root = undefined;
-      this.#_park.replaceChildren(); this.#_shown = true;
+      this.#_park?.replaceChildren();
+      this.#_park = undefined;
       this.#_stale = false;
       root?.remove();
     });
@@ -85,7 +86,7 @@ export class Quiet extends HTMLElement {
   #_render(): void {
     this.#_with(this.#_read(), () => {
       const $rev = this.#_geo.revisionFor(this.#m(), this.#m_2());
-      { const $k = this.#_pres.keepsContent(this.#m()); if ($k) { if (!this.#_shown) { this.#_root!.append(this.#_park); this.#_shown = true; }  } else if (this.#_shown) { this.#_park.append(...this.#_root!.childNodes); this.#_shown = false; } }
+      { if (this.#_pres.keepsContent(this.#m())) { if (this.#_park) { this.#_root!.append(this.#_park); this.#_park = undefined; }  } else if (!this.#_park) { this.#_park = this.ownerDocument.createDocumentFragment(); this.#_park.append(...this.#_root!.childNodes); } }
       this.#_geo.commit($rev);
     });
   }

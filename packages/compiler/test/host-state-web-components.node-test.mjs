@@ -473,6 +473,21 @@ test('Web Components print resolved segments on private fields and observe the s
   });
 
   await t.test(
+    'adopted elements build fresh views in the current document and retain moved views',
+    async () => {
+      assert.deepEqual(await page.evaluate(() => window.ledgerTrace.toggleAdoption()), {
+        initial: { button: true, text: true },
+        moved: { same: true, text: 'On' },
+        rebuilt: { fresh: true, button: true, text: true, active: false },
+        changes: [true, true],
+        events: [true, true],
+        reconnected: { button: true, text: true, label: 'On' },
+      });
+      assert.deepEqual(errors, []);
+    }
+  );
+
+  await t.test(
     'Web Components retain a synchronous move and retire only the current disconnect',
     async () => {
       assert.deepEqual(await page.evaluate(() => window.ledgerTrace.toggleLifetime()), {
