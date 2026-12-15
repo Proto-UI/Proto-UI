@@ -36,7 +36,7 @@ function author(body, prelude = '') {
     } });`;
 }
 
-async function mount(t, result, clock = performance, { bindings, modules = {} } = {}) {
+async function mount(t, result, clock = performance, { bindings, modules = {}, source } = {}) {
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   const window = new Window({ url: 'http://localhost/' });
   const names = [
@@ -66,7 +66,7 @@ async function mount(t, result, clock = performance, { bindings, modules = {} } 
   });
   const { act, createElement, createRef } = require('react');
   const { createRoot } = require('react-dom/client');
-  const output = ts.transpileModule(emitReact(result.component, { bindings }), {
+  const output = ts.transpileModule(source ?? emitReact(result.component, { bindings }), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const module = { exports: {} };
@@ -260,6 +260,45 @@ test('bound lookups, short circuiting and conditional arguments preserve the Jav
     assert.deepEqual(ref.current.exercise(enabled), { status: 'committed', value });
     assert.equal(reads, expectedReads);
   }
+});
+
+test('the JavaScript trace detects swapped clock reads even when the sum is unchanged', async (t) => {
+  const body = `(run) => {
+    const first = run.now();
+    const second = run.now();
+    return { first, second, sum: first + second };
+  }`;
+  let reads = 0;
+  const expected = ordinaryAction(body, '')({ now: () => ++reads });
+  assert.deepEqual(expected, { first: 1, second: 2, sum: 3 });
+  const result = produce(author(body));
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const source = emitReact(result.component);
+
+  async function exercise(t, source) {
+    let count = 0;
+    const { ref } = await mount(t, result, { now: () => ++count }, { source });
+    const outcome = ref.current.exercise();
+    assert.equal(outcome.status, 'committed');
+    assert.equal(count, reads);
+    assert.equal(outcome.value.sum, expected.sum);
+    return outcome.value;
+  }
+
+  const checkTrace = (value) => assert.deepEqual(value, expected);
+  await t.test('original output', async (t) => {
+    checkTrace(await exercise(t, source));
+  });
+  await t.test('reordered output', async (t) => {
+    // Move entire declarations so each clock read stays attached to its original binding.
+    const read = /const\s+[\w$]+\s*=\s*performance\.now\(\);/;
+    const pair = new RegExp(`(${read.source})(\\s+)(${read.source})`);
+    const swapped = source.replace(pair, '$3$2$1');
+    assert.notEqual(swapped, source);
+    const value = await exercise(t, swapped);
+    assert.deepEqual(value, { first: 2, second: 1, sum: 3 });
+    assert.throws(() => checkTrace(value), assert.AssertionError);
+  });
 });
 
 const tokenHelper = `const KEY: string = 'n';
