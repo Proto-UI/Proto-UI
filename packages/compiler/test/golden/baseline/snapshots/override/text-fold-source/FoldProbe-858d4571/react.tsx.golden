@@ -10,9 +10,7 @@ function text_3(value_2: string): string {
     return folded(value_2);
 }
 function FoldProbe(props: FoldProbeProps) {
-    return (() => {
-        const value = Object.hasOwn(props, "value") ? readText(props.value, "FoldProbe.value") : "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3";
-        return createElement("span", null, "a|b|ei|ffi a|\u03BF\u03C2", " / ", text_3(value));
-    })();
+    const value = Object.hasOwn(props, "value") ? readText(props.value, "FoldProbe.value") : "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3";
+    return createElement("span", null, "a|b|ei|ffi a|\u03BF\u03C2", " / ", text_3(value));
 }
 export { FoldProbe };

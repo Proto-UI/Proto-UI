@@ -121,7 +121,7 @@ export interface NativeLifecycle {
 }
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
-  signal(spec: NativeSignal, origin: string): ts.Expression;
+  signal(spec: NativeSignal, component: string): ts.Expression | undefined;
   contextKey(
     key: ContextKeyIR,
     type: ts.TypeNode,
@@ -226,16 +226,13 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
     return false;
   if (!ownsInstance(ir))
     return (
-      Boolean(ir.props.length || ir.consumes.length || ir.provides.length) &&
-      !ir.fields.length &&
-      !ir.signals.length &&
       ![...viewNodes(ir.view)].some(
         (node) => node.kind === 'child' || (node.kind === 'element' && node.activate)
       ) &&
       ir.behaviors.every(
-        (fn) => !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure'
-      ) &&
-      ![...info.behaviors.values()].some((facts) => facts.mayFail || facts.writes.size)
+        (fn) =>
+          !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
+      )
     );
   return (
     ir.view.kind === 'element' &&
@@ -333,10 +330,7 @@ export function lowerLocalModule(
     trustedHostTypes: options.trustedHostTypes ?? false,
   });
   const publicOwner = isPublicModule ? host.publicOwner : undefined;
-  const captureInRender =
-    !publicOwner &&
-    !info.localOnly &&
-    (!ir.provides.length || host.inputAbsence === 'defined-value');
+  const captureInRender = !publicOwner && host.inputAbsence === 'defined-value';
   const data: DataContext = {
     ir,
     dataUsage: allocDataUsage(ir, names),
@@ -469,17 +463,23 @@ export function lowerLocalModule(
     controlled.map(({ signal, prop }) => [signal, controlledNames.get(prop)!])
   );
   const signals = new Map<string, { key: string; unit: boolean }>();
-  const listeners = ir.signals.map(({ id, name, type }) => {
+  const listeners: ts.PropertyAssignment[] = [];
+  for (const { id, name, type } of ir.signals) {
     const unit = type === 'unit';
     const callback = host.signal(
       { name, type: typeOf(type), unit, model: models.get(id) },
-      `${publicName}.${name}`
+      publicName
     );
+    if (!callback) continue;
+    if (!publicOwner) {
+      inputs.push(exprStmt(callback));
+      continue;
+    }
     let key = names.take(`$signal_${name}`);
     while (ir.props.some((p) => p.name === key)) key = names.take(`$signal_${name}`);
     signals.set(id, { key, unit });
-    return property(key, callback);
-  });
+    listeners.push(property(key, callback));
+  }
   const contexts = ir.consumes.map((item) => item.binding);
   const bindings: readonly Binding[] = [
     ...ir.props,
@@ -676,7 +676,13 @@ export function lowerLocalModule(
     );
   }
   const body: ts.Statement[] = contextReads;
-  if (!captureInRender && !liveHostInputs) body.push(...inputs);
+  // Vue setup precedes the render closure. Initializers capture one ordered
+  // read here, while every render still validates the current inputs.
+  if (
+    !liveHostInputs &&
+    (!captureInRender || ir.fields.some(({ init }) => info.behaviors.get(init)!.readsInputs))
+  )
+    body.push(...inputs);
   const initial = liveHostInputs ? names.take('$initialInputs') : '';
   const reader = joined ? id(names.take('$readInputs')) : undefined;
   if (publicOwner) {

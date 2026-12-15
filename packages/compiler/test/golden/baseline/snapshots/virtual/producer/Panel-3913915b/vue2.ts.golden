@@ -1,37 +1,40 @@
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-
+function decorate(text_2: string): string {
+    return "first " + text_2;
+}
+function text(value_2: string): string {
+    return decorate(value_2);
+}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
         readonly render: (h: CreateElement) => VNode;
     };
 })[PanelKey];
-
-interface PanelInputs {
-  readonly value: string;
-}
 const Panel = Vue.extend({
-  name: "Panel",
-  props: {
-    value: { type: String as unknown as PropType<string>, default: "" },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): PanelInputs => ({ value: ($vm.value as unknown === undefined ? "" : readText($vm.value, "Panel.value")) });
-    const $published = $read; let $inputs!: PanelInputs;
-    const st_count: number = 0;
-    const fn_decorate = (text: string): string => ("first " + text);
-    const fn_text = (): string => fn_decorate($inputs.value);
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("span", {  }, [fn_text()]);
-    };
-    Object.defineProperty($vm, PanelKey, { value: { render: $render } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readPanelOwner(this).render(h);
-  },
+    name: "Panel",
+    props: {
+        value: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        }
+    },
+    data() {
+        const $vm = this;
+        const count: number = 0;
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const value = $vm.value as unknown === undefined ? "" : readText($vm.value, "Panel.value");
+                    return h("span", {}, [text(value)]);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    }
 });
 export { Panel };

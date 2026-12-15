@@ -3,7 +3,7 @@ import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface HookProbeProps {
-    readonly onEmpty?: () => void;
+    readonly onEmpty?: (value: void) => void;
     readonly appearance?: (projection: HookProbeProjection) => CSSProperties;
     readonly ref?: Ref<HookProbeHandle>;
 }
@@ -19,7 +19,7 @@ export interface HookProbeHandle extends HookProbeProjection {
 }
 const HookProbe = forwardRef<HookProbeHandle, HookProbeProps>((_props, ref) => {
     const $owner = useRetainedInputs({
-        $signal_empty: readCallback(_props.onEmpty, "HookProbe.empty")
+        $signal_empty: readCallback(_props.onEmpty, "HookProbe.onEmpty")
     });
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);

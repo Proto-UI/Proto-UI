@@ -1,6 +1,9 @@
-import { readBool } from "@proto.ui/compiler/support/react";
+import { readBool } from "@proto.ui/compiler/support/values";
 import { createElement, useState } from "react";
-
+export interface PanelProps {
+    readonly left?: boolean;
+    readonly right?: boolean;
+}
 type Data0 = {
     readonly value: string;
 };
@@ -14,54 +17,46 @@ type Data2 = {
     readonly kind: "ok";
     readonly value: string;
 };
-
-export interface PanelProps {
-  readonly left?: boolean;
-  readonly right?: boolean;
+function init_first(left_2: boolean): Data2 {
+    return left_2 ? Object.freeze({ kind: "ok" as const, value: "left-ok" }) : Object.freeze({ kind: "err" as const, error: "left-error/" });
 }
-function readPanelInputs($props: PanelProps) {
-  return { left: (Object.hasOwn($props, "left") ? readBool($props.left, "Panel.left") : false), right: (Object.hasOwn($props, "right") ? readBool($props.right, "Panel.right") : false) };
+function init_second(right_2: boolean): Data2 {
+    return right_2 ? Object.freeze({ kind: "ok" as const, value: "right-ok" }) : Object.freeze({ kind: "err" as const, error: "right-error" });
 }
-type PanelInputs = ReturnType<typeof readPanelInputs>;
-function init_first(left: boolean): Data2 {
-  return left ? Object.freeze({ kind: "ok" as const, value: "left-ok" }) : Object.freeze({ kind: "err" as const, error: "left-error/" });
+function describe(first_2: Data2, second_2: Data2): string {
+    const tag = first_2.kind;
+    switch (first_2.kind) {
+        case "err": {
+            const other = second_2.kind;
+            switch (second_2.kind) {
+                case "err": {
+                    return first_2.error + second_2.error;
+                    break;
+                }
+                case "ok": {
+                    return first_2.error + second_2.value;
+                    break;
+                }
+            }
+            break;
+        }
+        case "ok": {
+            break;
+        }
+    }
+    return first_2.value;
 }
-function init_second(right: boolean): Data2 {
-  return right ? Object.freeze({ kind: "ok" as const, value: "right-ok" }) : Object.freeze({ kind: "err" as const, error: "right-error" });
+function label(first_2: Data2, second_2: Data2): string {
+    return describe(first_2, second_2);
 }
-function describe(first: Data2, second: Data2): string {
-  const tag = first.kind;
-  switch (first.kind) {
-      case "err": {
-          const other = second.kind;
-          switch (second.kind) {
-              case "err": {
-                  return first.error + second.error;
-                  break;
-              }
-              case "ok": {
-                  return first.error + second.value;
-                  break;
-              }
-          }
-          break;
-      }
-      case "ok": {
-          break;
-      }
-  }
-  return first.value;
+function text(first_2: Data2, second_2: Data2): string {
+    return label(first_2, second_2);
 }
-function label(first: Data2, second: Data2): string {
-  return describe(first, second);
-}
-function text(first: Data2, second: Data2): string {
-  return label(first, second);
-}
-function Panel($props: PanelProps) {
-  const $inputs = readPanelInputs($props);
-  const [first] = useState<Data2>(() => init_first($inputs.left));
-  const [second] = useState<Data2>(() => init_second($inputs.right));
-  return createElement("span", null, text(first, second));
+function Panel(props: PanelProps) {
+    const left = Object.hasOwn(props, "left") ? readBool(props.left, "Panel.left") : false;
+    const right = Object.hasOwn(props, "right") ? readBool(props.right, "Panel.right") : false;
+    const [first] = useState<Data2>(() => init_first(left));
+    const [second] = useState<Data2>(() => init_second(right));
+    return createElement("span", null, text(first, second));
 }
 export { Panel };

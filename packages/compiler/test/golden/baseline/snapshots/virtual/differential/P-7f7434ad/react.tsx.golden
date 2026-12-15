@@ -13,9 +13,7 @@ function text(n_2: number): string {
     return d(n_2);
 }
 function P(props: PProps) {
-    return (() => {
-        const n = Object.hasOwn(props, "n") ? readNumber(props.n, "P.n") : 1;
-        return createElement("span", null, text(n));
-    })();
+    const n = Object.hasOwn(props, "n") ? readNumber(props.n, "P.n") : 1;
+    return createElement("span", null, text(n));
 }
 export { P };

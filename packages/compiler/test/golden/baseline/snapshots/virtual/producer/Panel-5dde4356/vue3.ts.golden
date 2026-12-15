@@ -1,26 +1,25 @@
-import { type CSSProperties, defineComponent, h } from "vue";
-
+import { defineComponent, h } from "vue";
+function depth(n: number): number {
+    if (n <= 0) {
+        return 0;
+    }
+    const rest = depth(n - 1);
+    return rest + 1;
+}
+function depthOf(n: number): number {
+    return depth(n);
+}
+function text(): string {
+    return depthOf(3) > 2 ? "deep" : "shallow";
+}
 const Panel = defineComponent({
-  name: "Panel",
-  emits: {
-    first: (_v: string) => true,
-  },
-  setup(_props, { emit: $emit }) {
-    const emit_first = (v: string) => $emit("first", v);
-    const st_a: number = 1;
-    const fn_depth = (n: number): number => {
-      if (n <= 0) {
-          return 0;
-      }
-      const rest = fn_depth(n - 1);
-      return rest + 1;
-    };
-    const fn_depthOf = (n: number): number => fn_depth(n);
-    const fn_text = (): string => (fn_depthOf(3) > 2 ? "deep" : "shallow");
-    const $render = () => {
-      return h("i", null, [fn_text()]);
-    };
-    return $render;
-  },
+    name: "Panel",
+    emits: {
+        first: (_v: string) => true
+    },
+    setup(_props) {
+        const a: number = 1;
+        return () => h("i", null, [text()]);
+    }
 });
 export { Panel };

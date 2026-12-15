@@ -13,7 +13,7 @@ export interface BadgeHandle extends BadgeProjection {
 }
 const Badge = forwardRef<BadgeHandle, BadgeProps>((_props, ref) => {
     const $owner = useRetainedInputs({
-        $signal_changed: readCallback(_props.onChanged, "Badge.changed")
+        $signal_changed: readCallback(_props.onChanged, "Badge.onChanged")
     });
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);

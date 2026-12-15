@@ -40,7 +40,7 @@ import type { ReactExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { validateReactProps } from '../targets/host-props.ts';
 import { controlledInputs, inputSelector, lowerInputRead } from './typescript-input.ts';
-import { reactInputState } from '../hosts/react.ts';
+import { reactCallback, reactInputState } from '../hosts/react.ts';
 import { moduleValueReader } from './typescript-data.ts';
 import { reject } from '../targets/validate.ts';
 import {
@@ -497,6 +497,15 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       },
     });
 
+    const callback = (name: string) =>
+      printExpression(
+        reactCallback(
+          '$props',
+          name,
+          `${pub}.${name}`,
+          trusted ? undefined : support('readCallback')
+        )
+      );
     const readProp = (p: InputBinding): string => {
       const props = identifier('$props');
       const raw = member(props, p.name);
@@ -558,16 +567,13 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         const items = [
           ...body.props.map((p) => `${pk(p.name)}: ${readProp(p)}`),
           ...body.signals.map((s) => {
-            const cb = eventPropName(s.name, 'onCamelCase'),
-              raw = mem('$props', cb);
-            return `${pk(cb)}: ${trusted ? raw : `${useSup('readCallback')}(${raw}, ${q(`${pub}.${cb}`)})`}`;
+            const cb = eventPropName(s.name, 'onCamelCase');
+            return `${pk(cb)}: ${callback(cb)}`;
           }),
           ...traitProps.map(([k]) => `${pk(k)}: ${mem('$props', k)}`),
           ...claims.map((c) => `${pk(c.family.slot)}: $${c.family.slot}`),
           ...(fixedProps.length && body.projections.length
-            ? [
-                `appearance: ${trusted ? '$props.appearance' : `${useSup('readCallback')}($props.appearance, ${q(`${pub}.appearance`)})`}`,
-              ]
+            ? [`appearance: ${callback('appearance')}`]
             : []),
         ];
         w.line(`return { ${items.join(', ')} };`);
@@ -1418,11 +1424,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           }
           if (isRoot && needsInputView) a.push('ref: $bindInputs');
           if (isRoot && body.projections.length) {
-            const cb = fixedProps.length
-              ? '$inputs.appearance'
-              : trusted
-                ? '$props.appearance'
-                : `${useSup('readCallback')}($props.appearance, ${q(`${pub}.appearance`)})`;
+            const cb = fixedProps.length ? '$inputs.appearance' : callback('appearance');
             a.push(
               `style: ${cb}?.(Object.freeze({ ${body.projections.map(({ name, fn }) => `${pk(name)}: ${callPure(fn, rH)}`).join(', ')} }))`
             );

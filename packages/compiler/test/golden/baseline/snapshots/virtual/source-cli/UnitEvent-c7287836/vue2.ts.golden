@@ -1,25 +1,23 @@
 import Vue, { type CreateElement, type VNode } from "vue";
-
 const UnitEventKey = Symbol();
 const readUnitEventOwner = (vm: object) => (vm as {
     [UnitEventKey]: {
         readonly render: (h: CreateElement) => VNode;
     };
 })[UnitEventKey];
-
 const UnitEvent = Vue.extend({
-  name: "UnitEvent",
-  data() {
-    const $vm = this;
-    const fn_text = (): string => "unit";
-    const $render = (h: CreateElement): VNode => {
-      return h("span", {  }, [fn_text()]);
-    };
-    Object.defineProperty($vm, UnitEventKey, { value: { render: $render } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readUnitEventOwner(this).render(h);
-  },
+    name: "UnitEvent",
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, UnitEventKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {}, ["unit"])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readUnitEventOwner(this).render(h);
+    }
 });
 export { UnitEvent };

@@ -24,6 +24,7 @@ import {
   nativeTaskResult,
   latchedVersion,
   localCounter,
+  passiveSelection,
   resumedFailure,
 } from './fixtures/backend-programs.ts';
 
@@ -898,6 +899,103 @@ test('native public transactions retain the newest accepted multi-input props', 
       const stale = await exercise(mutated);
       assert.notEqual(stale.after.marker, expected.after.marker);
       assert.deepEqual(stale, { ...expected, after: { ...after, marker: 'first' } });
+    });
+});
+
+test('passive state keeps its initial prop while the view reads live input', async (t) => {
+  const ir = passiveSelection(),
+    [initial, label] = ir.behaviors,
+    selection = { kind: 'prop', id: 'selection' };
+  delete ir.controlled;
+  ir.types = [];
+  delete ir.props[0].controlMode;
+  ir.props[0].type = 'text';
+  initial.dependencies = ['selection'];
+  initial.body[0].value = selection;
+  const concat = (left, right) => ({ kind: 'bin', op: 'concat', left, right });
+  label.dependencies = ['accepted', 'selection'];
+  label.body[0].value = concat(
+    concat(label.body[0].value, { kind: 'lit', value: { kind: 'text', value: ':' } }),
+    selection
+  );
+  const events = [],
+    reference = lowerReference(ir)({
+      props: { selection: 'A' },
+      listeners: { request: (value) => events.push(value) },
+    });
+  const text = [reference.text];
+  reference.updateProps({ selection: 'B' });
+  text.push(reference.text);
+  reference.dispose();
+  assert.deepEqual({ text, events }, { text: ['A:A', 'A:B'], events: [] });
+
+  const mount = {
+    react: `import { createElement } from 'react'; import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
+      function mount(host, request, errors) {
+        const root = createRoot(host, { onUncaughtError: e => errors.push([e.code, e.origin]) });
+        const update = (selection, onRequest = request) => flushSync(() => root.render(createElement(PassiveSelection, { selection, onRequest })));
+        update('A');
+        return { update, invalid() { update('B', 42); update(0, 42); }, dispose: () => root.unmount() };
+      }`,
+    vue2: `import Vue from 'vue';
+      function mount(host, request) {
+        const vm = new Vue({ data: () => ({ selection: 'A' }), render(h) {
+          return h(PassiveSelection, { props: { selection: this.selection }, on: { request } });
+        }}).$mount(); host.append(vm.$el);
+        return { update(value) { vm.selection = value; return vm.$nextTick(); }, dispose: () => vm.$destroy() };
+      }`,
+    vue3: `import { createApp, h, nextTick, ref } from 'vue';
+      function mount(host, onRequest) {
+        const selection = ref('A'), app = createApp({ render: () => h(PassiveSelection, { selection: selection.value, onRequest }) });
+        app.mount(host);
+        return { update(value) { selection.value = value; return nextTick(); }, dispose: () => app.unmount() };
+      }`,
+  };
+  const client = `import { PassiveSelection } from 'generated:PassiveSelection';
+    window.exercise = async () => {
+      const host = document.body.appendChild(document.createElement('main')), events = [], errors = [];
+      const probe = mount(host, value => events.push(value), errors), text = [host.textContent];
+      await probe.update('B'); text.push(host.textContent);
+      probe.invalid?.(); probe.dispose();
+      return { text, events, errors };
+    };`;
+  forbidLegacyWriter(t);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(modernTargets))
+    await t.test(target, async () => {
+      const generated = emit(ir);
+      typecheckNativeModule(generated, target);
+      async function exercise(source) {
+        const bundle = await bundleGenerated(target, source, {
+          mount,
+          client,
+          namespace: 'passive',
+        });
+        const page = await browser.newPage(),
+          pageErrors = [];
+        page.on('pageerror', (error) => pageErrors.push(error.message));
+        try {
+          await page.addScriptTag({ content: bundle.outputFiles[0].text });
+          const trace = await page.evaluate(() => window.exercise());
+          assert.deepEqual(pageErrors, []);
+          return trace;
+        } finally {
+          await page.close();
+        }
+      }
+      const errors =
+        target === 'react'
+          ? [
+              ['invalid-host-value', 'PassiveSelection.onRequest'],
+              ['invalid-host-value', 'PassiveSelection.selection'],
+            ]
+          : [];
+      assert.deepEqual(await exercise(generated), { text, events, errors });
+      // Substitute the captured operand for the live read only in the emitted label.
+      const stale = generated.replace(/(\breturn\s+([\w$]+)\s*\+\s*":"\s*\+\s*)[\w$]+/, '$1$2');
+      assert.notEqual(stale, generated);
+      assert.deepEqual(await exercise(stale), { text: ['A:A', 'A:A'], events, errors });
     });
 });
 

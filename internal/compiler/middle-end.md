@@ -40,7 +40,9 @@ Each language entry owns its source-file form and ownership analysis. `TargetDes
 
 ### TypeScript modules and remaining shells
 
-`emit/typescript-local.ts` builds complete modules for local components, independent readonly inputs and admitted public owners. It uses checked execution, commit, task and storage plans for ordered initializers, retained handles, projections, actions, staged failure, signals, Context and owned tasks with supported externs.
+`emit/typescript-local.ts` builds complete modules for local components, passive fields and signals, and admitted public owners. A passive module can initialize fields from props, then render the captured and current values together. React checks unused listeners after ordinary props on every render. Vue declares native events without requiring an active owner. Only reached behaviors participate in the passive phase check.
+
+The module compiler uses checked execution, commit, task and storage plans for ordered initializers, retained handles, projections, actions, staged failure, signals, Context and owned tasks with supported externs.
 
 `hosts/react.ts` and `hosts/vue.ts` bind storage, public inputs, callbacks, lifecycle and view operations. React selects its compatibility lease through 19.1 and the retained path at the 19.2 floor. `emit/typescript-data.ts` owns type and equality helpers. Native modules use the TypeScript printer directly. General shells still bridge isolated host expressions, types and publication statements.
 

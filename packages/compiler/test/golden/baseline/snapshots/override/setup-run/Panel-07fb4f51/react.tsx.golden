@@ -1,15 +1,10 @@
-import { readCallback } from "@proto.ui/compiler/support/react";
+import { readCallback } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
-
 export interface PanelProps {
-  readonly onAccepted?: (value: string) => void;
+    readonly onAccepted?: (value: string) => void;
 }
-function readPanelInputs($props: PanelProps) {
-  return { onAccepted: readCallback($props.onAccepted, "Panel.onAccepted") };
-}
-type PanelInputs = ReturnType<typeof readPanelInputs>;
-function Panel($props: PanelProps) {
-  const $inputs = readPanelInputs($props);
-  return createElement("div", null);
+function Panel(_props: PanelProps) {
+    readCallback(_props.onAccepted, "Panel.onAccepted");
+    return createElement("div", null);
 }
 export { Panel };

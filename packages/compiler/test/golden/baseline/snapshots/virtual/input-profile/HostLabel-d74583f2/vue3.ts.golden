@@ -1,25 +1,22 @@
 import { readText } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h } from "vue";
-
-interface HostLabelInputs {
-  readonly label: string;
+import { type PropType, defineComponent, h } from "vue";
+function text_2(on_2: boolean): string {
+    return on_2 ? "On" : "Off";
 }
 const HostLabel = defineComponent({
-  name: "HostLabel",
-  props: {
-    label: { type: String as unknown as PropType<string>, default: "" },
-  },
-  setup($props) {
-    const $read = (): HostLabelInputs => ({ label: ($props.label as unknown === undefined ? "" : readText($props.label, "HostLabel.label")) });
-    const $published = $read; let $inputs!: HostLabelInputs;
-    const st_on: boolean = false;
-    const fn_text = (): string => $inputs.label;
-    const fn_text_2 = (): string => (st_on ? "On" : "Off");
-    const $render = () => {
-      $inputs = $published();
-      return h("span", null, [fn_text(), fn_text_2()]);
-    };
-    return $render;
-  },
+    name: "HostLabel",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        }
+    },
+    setup(props) {
+        const on: boolean = false;
+        return () => (() => {
+            const label = props.label as unknown === undefined ? "" : readText(props.label, "HostLabel.label");
+            return h("span", null, [label, text_2(on)]);
+        })();
+    }
 });
 export { HostLabel };

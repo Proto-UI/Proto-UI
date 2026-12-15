@@ -36,8 +36,8 @@ const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
         next: next,
         locked: locked,
         initial: initial,
-        $signal_changed: readCallback(props.onChanged, "Ledger.changed"),
-        $signal_audit: readCallback(props.onAudit, "Ledger.audit")
+        $signal_changed: readCallback(props.onChanged, "Ledger.onChanged"),
+        $signal_audit: readCallback(props.onAudit, "Ledger.onAudit")
     });
     const [value, set_value] = useState<string>(() => initial);
     const valueRef = useRef(value);

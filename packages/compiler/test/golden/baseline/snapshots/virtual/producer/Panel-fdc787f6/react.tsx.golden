@@ -37,12 +37,10 @@ function text_3(leftBrand_2: string, rightBrand_2: string, leftName_2: string, r
     return nestedEq(leftBrand_2, rightBrand_2, leftName_2, rightName_2);
 }
 function Panel(props: PanelProps) {
-    return (() => {
-        const leftBrand = Object.hasOwn(props, "leftBrand") ? readText(props.leftBrand, "Panel.leftBrand") : "ContextKey";
-        const rightBrand = Object.hasOwn(props, "rightBrand") ? readText(props.rightBrand, "Panel.rightBrand") : "ContextKey";
-        const leftName = Object.hasOwn(props, "leftName") ? readText(props.leftName, "Panel.leftName") : "same";
-        const rightName = Object.hasOwn(props, "rightName") ? readText(props.rightName, "Panel.rightName") : "same";
-        return createElement("span", null, text(leftBrand, rightBrand, leftName, rightName), ",", text_3(leftBrand, rightBrand, leftName, rightName));
-    })();
+    const leftBrand = Object.hasOwn(props, "leftBrand") ? readText(props.leftBrand, "Panel.leftBrand") : "ContextKey";
+    const rightBrand = Object.hasOwn(props, "rightBrand") ? readText(props.rightBrand, "Panel.rightBrand") : "ContextKey";
+    const leftName = Object.hasOwn(props, "leftName") ? readText(props.leftName, "Panel.leftName") : "same";
+    const rightName = Object.hasOwn(props, "rightName") ? readText(props.rightName, "Panel.rightName") : "same";
+    return createElement("span", null, text(leftBrand, rightBrand, leftName, rightName), ",", text_3(leftBrand, rightBrand, leftName, rightName));
 }
 export { Panel };

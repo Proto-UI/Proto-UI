@@ -13,6 +13,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { chromium } from 'playwright-core';
 import ts from 'typescript';
 
 const cli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
@@ -272,7 +274,7 @@ test('Web Components protect the native constructor and allocate valid private n
   );
 });
 
-test('Web Components keep declared event names independent of input properties', (t) => {
+test('Web Components keep declared event names independent of input properties', async (t) => {
   const cwd = mkdtempSync(path.join(tmpdir(), 'proto-wc-declared-events-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const entry = 'created.proto.ts';
@@ -309,9 +311,37 @@ test('Web Components keep declared event names independent of input properties',
 
   const native = compile('web-components');
   assert.equal(native.status, 0, native.stderr);
-  assert.match(native.stdout, /get onReady\(/);
-  assert.match(native.stdout, /new CustomEvent\("ready",/);
-  assert.match(native.stdout, /new CustomEvent\("Ready",/);
+  const bundle = await build({
+    stdin: {
+      contents: native.stdout,
+      loader: 'ts',
+      resolveDir: fileURLToPath(new URL('../', import.meta.url)),
+    },
+    bundle: true,
+    write: false,
+    globalName: 'compiled',
+  });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  const trace = await page.evaluate(() => {
+    customElements.define('test-created', window.compiled.Created);
+    const node = document.createElement('test-created'),
+      events = [];
+    node.onReady = 'seed';
+    for (const name of ['ready', 'Ready'])
+      node.addEventListener(name, ({ type, detail }) => events.push([type, detail]));
+    document.body.append(node);
+    return { input: node.onReady, events };
+  });
+  assert.deepEqual(trace, {
+    input: 'seed',
+    events: [
+      ['ready', { before: 'seed', after: 'ready' }],
+      ['Ready', { before: 'ready', after: 'settled' }],
+    ],
+  });
 
   for (const target of ['react', 'vue3']) {
     const result = compile(target);

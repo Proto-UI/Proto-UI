@@ -29,7 +29,7 @@ const Created = forwardRef<CreatedHandle, CreatedProps>((props, ref) => {
     const seed = Object.hasOwn(props, "seed") ? readText(props.seed, "Created.seed") : "unconfigured";
     const $owner = useRetainedInputs({
         seed: seed,
-        $signal_ready: readCallback(props.onReady, "Created.ready")
+        $signal_ready: readCallback(props.onReady, "Created.onReady")
     });
     const [phase, set_phase] = useState<string>(() => seed);
     const phaseRef = useRef(phase);

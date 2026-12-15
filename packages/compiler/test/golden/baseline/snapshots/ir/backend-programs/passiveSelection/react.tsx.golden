@@ -26,7 +26,7 @@ function PassiveSelection(props: PassiveSelectionProps) {
     const selection = props.selection === undefined ? omittedInput : presentInput(readText(props.selection, "PassiveSelection.selection"));
     const $published = {
         selection: selection,
-        $signal_request: readCallback(props.onRequest, "PassiveSelection.request")
+        $signal_request: readCallback(props.onRequest, "PassiveSelection.onRequest")
     };
     const $owner = useRetainedInputs($published);
     const [acceptedCell, accepted] = useInputState($published, () => initialize_accepted(selection), ($before, $after, $local) => $after.selection.kind === "present" && ($before.selection.kind === "omitted" || !($before.selection.value === $after.selection.value)) ? $after.selection.value : $local);

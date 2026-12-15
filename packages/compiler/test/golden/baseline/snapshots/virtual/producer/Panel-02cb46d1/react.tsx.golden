@@ -77,15 +77,13 @@ function text_5(leftNum_2: number, rightNum_2: number, leftText_2: string, ok_2:
     return resEq(leftNum_2, rightNum_2, leftText_2, ok_2);
 }
 function Panel(props: PanelProps) {
-    return (() => {
-        const leftNum = Object.hasOwn(props, "leftNum") ? readNumber(props.leftNum, "Panel.leftNum") : 0;
-        const rightNum = Object.hasOwn(props, "rightNum") ? readNumber(props.rightNum, "Panel.rightNum") : 0;
-        const leftText = Object.hasOwn(props, "leftText") ? readText(props.leftText, "Panel.leftText") : "a";
-        const rightText = Object.hasOwn(props, "rightText") ? readText(props.rightText, "Panel.rightText") : "a";
-        const optA = Object.hasOwn(props, "optA") ? presentInput(readText(props.optA, "Panel.optA")) : omittedInput;
-        const optB = Object.hasOwn(props, "optB") ? presentInput(readText(props.optB, "Panel.optB")) : omittedInput;
-        const ok = Object.hasOwn(props, "ok") ? readBool(props.ok, "Panel.ok") : true;
-        return createElement("span", null, text(leftNum, rightNum, leftText, rightText), ",", text_3(optA, optB), ",", text_5(leftNum, rightNum, leftText, ok));
-    })();
+    const leftNum = Object.hasOwn(props, "leftNum") ? readNumber(props.leftNum, "Panel.leftNum") : 0;
+    const rightNum = Object.hasOwn(props, "rightNum") ? readNumber(props.rightNum, "Panel.rightNum") : 0;
+    const leftText = Object.hasOwn(props, "leftText") ? readText(props.leftText, "Panel.leftText") : "a";
+    const rightText = Object.hasOwn(props, "rightText") ? readText(props.rightText, "Panel.rightText") : "a";
+    const optA = Object.hasOwn(props, "optA") ? presentInput(readText(props.optA, "Panel.optA")) : omittedInput;
+    const optB = Object.hasOwn(props, "optB") ? presentInput(readText(props.optB, "Panel.optB")) : omittedInput;
+    const ok = Object.hasOwn(props, "ok") ? readBool(props.ok, "Panel.ok") : true;
+    return createElement("span", null, text(leftNum, rightNum, leftText, rightText), ",", text_3(optA, optB), ",", text_5(leftNum, rightNum, leftText, ok));
 }
 export { Panel };

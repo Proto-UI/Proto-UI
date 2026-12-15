@@ -230,12 +230,13 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             ])
           );
         if (!legacy) {
-          emit ??= id(names.take('$emit'));
           for (const name of events)
             emits.push(
               property(name, arrow(spec.unit ? [] : [param('_v', spec.type)], f.createTrue()))
             );
         }
+        if (!hasOwner) return;
+        if (!legacy) emit ??= id(names.take('$emit'));
         const dispatches = events.map((name) =>
           call(emit ?? member(vm, '$emit'), [
             f.createStringLiteral(name),
@@ -477,10 +478,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         if (!legacy) {
           const bindings: ts.BindingElement[] = [];
           if (hasChildren) bindings.push(f.createBindingElement(undefined, 'slots', slots));
-          if (emit) {
-            entries.push(property('emits', object(emits)));
-            bindings.push(f.createBindingElement(undefined, 'emit', emit));
-          }
+          if (emits.length) entries.push(property('emits', object(emits)));
+          if (emit) bindings.push(f.createBindingElement(undefined, 'emit', emit));
           const params = [param(props)];
           const setupBody = [...(frame?.setup ?? []), ...activity, ...body, ...hooks];
           if (bind)

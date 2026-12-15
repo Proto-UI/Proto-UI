@@ -25,7 +25,7 @@ const NativeTaskCounter = forwardRef<NativeTaskCounterHandle, NativeTaskCounterP
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
-        $signal_finished: readCallback(_props.onFinished, "NativeTaskCounter.finished")
+        $signal_finished: readCallback(_props.onFinished, "NativeTaskCounter.onFinished")
     });
     const [status, set_status] = useState<string>(() => "idle");
     const statusRef = useRef(status);

@@ -4,21 +4,19 @@ export interface PanelProps {
     readonly kind?: "first" | "second";
 }
 function Panel(props: PanelProps) {
-    return (() => {
-        const kind = Object.hasOwn(props, "kind") ? readEnum(props.kind, ["first", "second"], "Panel.kind") : "first";
-        return createElement("div", null, ...((geometry: string) => {
-            switch (geometry) {
-                case "first": return [createElement("circle", {
-                        cx: 0,
-                        cy: 0,
-                        r: 2
-                    })];
-                case "second": return [createElement("path", {
-                        d: "M0 0"
-                    })];
-                default: return [];
-            }
-        })(kind));
-    })();
+    const kind = Object.hasOwn(props, "kind") ? readEnum(props.kind, ["first", "second"], "Panel.kind") : "first";
+    return createElement("div", null, ...((geometry: string) => {
+        switch (geometry) {
+            case "first": return [createElement("circle", {
+                    cx: 0,
+                    cy: 0,
+                    r: 2
+                })];
+            case "second": return [createElement("path", {
+                    d: "M0 0"
+                })];
+            default: return [];
+        }
+    })(kind));
 }
 export { Panel };

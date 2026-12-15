@@ -29,7 +29,7 @@ function Panel(props: PanelProps) {
     const $published = {
         value: value,
         fallback: fallback,
-        $signal_change: readCallback(props.onChange, "Panel.change")
+        $signal_change: readCallback(props.onChange, "Panel.onChange")
     };
     const $owner = useRetainedInputs($published);
     const [localCell, local] = useInputState($published, () => initialize_local(value, fallback), ($before, $after, $local) => $after.value.kind === "present" && ($before.value.kind === "omitted" || !($before.value.value === $after.value.value)) ? $after.value.value : $local);

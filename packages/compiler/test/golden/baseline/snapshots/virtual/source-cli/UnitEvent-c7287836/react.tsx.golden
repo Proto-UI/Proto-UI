@@ -1,15 +1,10 @@
-import { readCallback } from "@proto.ui/compiler/support/react";
+import { readCallback } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
-
 export interface UnitEventProps {
-  readonly onEmpty?: (value: void) => void;
+    readonly onEmpty?: (value: void) => void;
 }
-function readUnitEventInputs($props: UnitEventProps) {
-  return { onEmpty: readCallback($props.onEmpty, "UnitEvent.onEmpty") };
-}
-type UnitEventInputs = ReturnType<typeof readUnitEventInputs>;
-function UnitEvent($props: UnitEventProps) {
-  const $inputs = readUnitEventInputs($props);
-  return createElement("span", null, "unit");
+function UnitEvent(_props: UnitEventProps) {
+    readCallback(_props.onEmpty, "UnitEvent.onEmpty");
+    return createElement("span", null, "unit");
 }
 export { UnitEvent };

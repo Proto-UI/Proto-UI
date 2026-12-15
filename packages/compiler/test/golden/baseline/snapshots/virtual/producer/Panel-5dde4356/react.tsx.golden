@@ -1,29 +1,24 @@
-import { readCallback } from "@proto.ui/compiler/support/react";
+import { readCallback } from "@proto.ui/compiler/support/values";
 import { createElement, useState } from "react";
-
 export interface PanelProps {
-  readonly onFirst?: (value: string) => void;
+    readonly onFirst?: (value: string) => void;
 }
-function readPanelInputs($props: PanelProps) {
-  return { onFirst: readCallback($props.onFirst, "Panel.onFirst") };
-}
-type PanelInputs = ReturnType<typeof readPanelInputs>;
 function depth(n: number): number {
-  if (n <= 0) {
-      return 0;
-  }
-  const rest = depth(n - 1);
-  return rest + 1;
+    if (n <= 0) {
+        return 0;
+    }
+    const rest = depth(n - 1);
+    return rest + 1;
 }
 function depthOf(n: number): number {
-  return depth(n);
+    return depth(n);
 }
 function text(): string {
-  return depthOf(3) > 2 ? "deep" : "shallow";
+    return depthOf(3) > 2 ? "deep" : "shallow";
 }
-function Panel($props: PanelProps) {
-  const $inputs = readPanelInputs($props);
-  const [a] = useState<number>(() => 1);
-  return createElement("i", null, text());
+function Panel(_props: PanelProps) {
+    readCallback(_props.onFirst, "Panel.onFirst");
+    const [a] = useState<number>(() => 1);
+    return createElement("i", null, text());
 }
 export { Panel };

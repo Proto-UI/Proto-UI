@@ -17,8 +17,8 @@ export interface ListenerErrorsHandle extends ListenerErrorsProjection {
 }
 const ListenerErrors = forwardRef<ListenerErrorsHandle, ListenerErrorsProps>((_props, ref) => {
     const $owner = useRetainedInputs({
-        $signal_first: readCallback(_props.onFirst, "ListenerErrors.first"),
-        $signal_second: readCallback(_props.onSecond, "ListenerErrors.second")
+        $signal_first: readCallback(_props.onFirst, "ListenerErrors.onFirst"),
+        $signal_second: readCallback(_props.onSecond, "ListenerErrors.onSecond")
     });
     const [count, set_count] = useState<number>(() => 0);
     const countRef = useRef(count);

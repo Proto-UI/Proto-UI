@@ -1,25 +1,25 @@
 import { readText } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h } from "vue";
-
-interface PanelInputs {
-  readonly value: string;
+import { type PropType, defineComponent, h } from "vue";
+function decorate(text_2: string): string {
+    return text_2 + " \uD83D\uDE42";
+}
+function text(value_2: string): string {
+    return decorate(value_2);
 }
 const Panel = defineComponent({
-  name: "Panel",
-  props: {
-    value: { type: String as unknown as PropType<string>, default: "" },
-  },
-  setup($props) {
-    const $read = (): PanelInputs => ({ value: ($props.value as unknown === undefined ? "" : readText($props.value, "Panel.value")) });
-    const $published = $read; let $inputs!: PanelInputs;
-    const st_count: number = 0;
-    const fn_decorate = (text: string): string => (text + " \uD83D\uDE42");
-    const fn_text = (): string => fn_decorate($inputs.value);
-    const $render = () => {
-      $inputs = $published();
-      return h("span", null, [fn_text()]);
-    };
-    return $render;
-  },
+    name: "Panel",
+    props: {
+        value: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        }
+    },
+    setup(props) {
+        const count: number = 0;
+        return () => (() => {
+            const value = props.value as unknown === undefined ? "" : readText(props.value, "Panel.value");
+            return h("span", null, [text(value)]);
+        })();
+    }
 });
 export { Panel };

@@ -22,7 +22,7 @@ const SynchronousCreated = forwardRef<SynchronousCreatedHandle, SynchronousCreat
     const seed = Object.hasOwn(props, "seed") ? readText(props.seed, "SynchronousCreated.seed") : "unconfigured";
     const $owner = useRetainedInputs({
         seed: seed,
-        $signal_ready: readCallback(props.onReady, "SynchronousCreated.ready")
+        $signal_ready: readCallback(props.onReady, "SynchronousCreated.onReady")
     });
     const [phase, set_phase] = useState<string>(() => seed);
     const phaseRef = useRef(phase);

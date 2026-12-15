@@ -1,6 +1,8 @@
-import { readCallback } from "@proto.ui/compiler/support/react";
+import { readCallback } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
-
+export interface InputProps {
+    readonly onDone?: (value: Data3) => void;
+}
 type Data0 = {
     readonly value: number;
 };
@@ -20,16 +22,8 @@ type Data3 = {
     readonly kind: "present";
     readonly value: Data2;
 };
-
-export interface InputProps {
-  readonly onDone?: (value: Data3) => void;
-}
-function readInputInputs($props: InputProps) {
-  return { onDone: readCallback($props.onDone, "Input.onDone") };
-}
-type InputInputs = ReturnType<typeof readInputInputs>;
-function Input($props: InputProps) {
-  const $inputs = readInputInputs($props);
-  return createElement("div", null);
+function Input(_props: InputProps) {
+    readCallback(_props.onDone, "Input.onDone");
+    return createElement("div", null);
 }
 export { Input };

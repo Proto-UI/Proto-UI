@@ -1,34 +1,37 @@
 import Vue, { type CreateElement, type VNode } from "vue";
-
+function depth(n: number): number {
+    if (n <= 0) {
+        return 0;
+    }
+    const rest = depth(n - 1);
+    return rest + 1;
+}
+function depthOf(n: number): number {
+    return depth(n);
+}
+function text(): string {
+    return depthOf(3) > 2 ? "deep" : "shallow";
+}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
         readonly render: (h: CreateElement) => VNode;
     };
 })[PanelKey];
-
 const Panel = Vue.extend({
-  name: "Panel",
-  data() {
-    const $vm = this;
-    const st_a: number = 1;
-    const fn_depth = (n: number): number => {
-      if (n <= 0) {
-          return 0;
-      }
-      const rest = fn_depth(n - 1);
-      return rest + 1;
-    };
-    const fn_depthOf = (n: number): number => fn_depth(n);
-    const fn_text = (): string => (fn_depthOf(3) > 2 ? "deep" : "shallow");
-    const $render = (h: CreateElement): VNode => {
-      return h("i", {  }, [fn_text()]);
-    };
-    Object.defineProperty($vm, PanelKey, { value: { render: $render } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readPanelOwner(this).render(h);
-  },
+    name: "Panel",
+    data() {
+        const $vm = this;
+        const a: number = 1;
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("i", {}, [text()])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    }
 });
 export { Panel };

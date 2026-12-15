@@ -32,6 +32,11 @@ const prop = (name: string, type: ts.TypeNode, optional = true) =>
     type
   );
 
+export function reactCallback(props: string, name: string, origin: string, read?: ts.Expression) {
+  const value = member(id(props), name);
+  return read ? call(read, [value, f.createStringLiteral(origin)]) : value;
+}
+
 export function reactInputState(
   hook: ts.Expression,
   cell: string,
@@ -81,10 +86,14 @@ export function reactLocalBinding(
     result: ts.TypeNode
   ) {
     inputProperties.push(prop(name, f.createFunctionTypeNode(undefined, args, result)));
-    const value = member(id(props), name);
-    if (trustedHostTypes) return value;
-    const read = id(imports.add('@proto.ui/compiler/support/values', 'readCallback'));
-    return call(read, [value, f.createStringLiteral(origin)]);
+    return reactCallback(
+      props,
+      name,
+      origin,
+      trustedHostTypes
+        ? undefined
+        : id(imports.add('@proto.ui/compiler/support/values', 'readCallback'))
+    );
   }
   const contextDeclarations: ts.Statement[] = [];
   return {
@@ -96,11 +105,12 @@ export function reactLocalBinding(
       inputProperties.push(prop(spec.name, spec.type, spec.optional));
       return member(id(props), spec.name);
     },
-    signal(spec: NativeSignal, origin) {
+    signal(spec: NativeSignal, component) {
+      const name = eventPropName(spec.name, 'onCamelCase');
       return callback(
-        eventPropName(spec.name, 'onCamelCase'),
-        origin,
-        spec.unit ? [] : [param('value', spec.type)],
+        name,
+        `${component}.${name}`,
+        [param('value', spec.type)],
         f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
       );
     },
