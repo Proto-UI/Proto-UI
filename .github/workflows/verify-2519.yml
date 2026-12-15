@@ -1,0 +1,280 @@
+name: Verify field publication and production Search
+on:
+  push:
+    branches: [verify/2519-after-2609-search-and-regressions]
+permissions:
+  contents: read
+jobs:
+  r4:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/workflows
+          path: driver
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 987a27145f558936e62f646128e0689976dd6a55
+          persist-credentials: false
+          path: work
+      - uses: ./work/.github/actions/setup-pnpm
+        with:
+          ignore-scripts: 'true'
+          activate-corepack: 'false'
+          install: 'false'
+      - name: Bind the feature delta to the reviewed tree
+        working-directory: work
+        run: |
+          set -euo pipefail
+          test '${{ runner.environment }}' = github-hosted
+          test "$(git rev-parse HEAD)" = 987a27145f558936e62f646128e0689976dd6a55
+          test "$(git rev-parse 'HEAD^{tree}')" = f5452045b3b49f85d99f797faff1b6f1083feb18
+          git apply ../driver/.github/workflows/2519-r4.patch
+          sha256sum --check - <<'SHA'
+          b684f340c0a4a6384472a958db26ae4b8c0d37dcad5bea29060b3510b55de288  packages/compiler/src/emit/typescript-local.ts
+          1236f342d3450acf3809e76facfa3934fdf8517fae8eb1080a440c8f4736f731  packages/compiler/src/emit/ts-common.ts
+          dd1b2382e91093e476ae652277773b0922fb0432d757d10f12c6e2351e2405ea  packages/compiler/src/emit/typescript-flow.ts
+          a6ff112dcf8534e7c184e3e6d0951df815073bdb27d079d4f9cf18b7c0a0e2cc  packages/compiler/test/input-entry.node-test.mjs
+          cb140f7b23809f1bb5060163abe0038835570e2f47502fd543128be038a90d77  packages/compiler/test/observer-publication-order.node-test.mjs
+          SHA
+          corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
+          echo "PUI_CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          google-chrome --version
+          node --version
+      - name: Compiler gates with normal package dependencies
+        id: gates
+        working-directory: work
+        run: corepack pnpm@10.32.1 -s check:compiler-gates
+      - name: Verify entry order, native hosts, selective task publications and generated mutations
+        if: always() && steps.gates.outcome != 'skipped'
+        working-directory: work
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=1 --test-reporter=spec packages/compiler/test/{observer-publication-order,task-publication-fields,vue-staged-observers,input-entry,publication-cells-vue,target-representation,local-only-web,local-only-react,native-action-observation-property,ownership,public-action-values-web,typescript-ast,react-ast,feedback,emit-data-dependencies}.node-test.mjs
+      - name: Rebuild snapshots and identify exact migrated consumers
+        id: snapshots
+        if: always() && steps.gates.outcome != 'skipped'
+        working-directory: work
+        run: |
+          set -euo pipefail
+          node packages/compiler/test/golden/capture.mjs --update
+          git diff --binary -- packages/compiler/test/golden/baseline > "$RUNNER_TEMP/golden.patch"
+          git ls-files -omd --exclude-standard -z -- packages/compiler/test/golden/baseline | sort -zu > "$RUNNER_TEMP/names"
+          tar -czf "$RUNNER_TEMP/generated.tar.gz" --null --files-from="$RUNNER_TEMP/names"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {writeFileSync} from 'node:fs';
+          import {readBaseline,baselineBytes,canonicalBytes,MAX_BASELINE_BYTES,MAX_BASELINE_STORAGE_BYTES} from './packages/compiler/test/golden/harness.mjs';
+          import {analyzeComponent} from './packages/compiler/src/middle.ts';
+          import {supportsLocalModule} from './packages/compiler/src/emit/typescript-local.ts';
+          const snapshot=readBaseline(),counts={},changed=[],legacy=[];
+          assert.equal(snapshot.size,2261);
+          for(const [key,source] of snapshot){
+           const host=key.endsWith('/react.tsx.golden')?'react':key.endsWith('/vue3.ts.golden')?'vue3':key.endsWith('/vue2.ts.golden')?'vue2':undefined;
+           if(!host) continue;
+           const prefix=key.slice(0,key.lastIndexOf('/')),raw=snapshot.get(prefix+'/ir.json.golden');
+           const ir=JSON.parse(raw);const plan=analyzeComponent(ir,host);const native=supportsLocalModule(plan);
+           const row=counts[host]??={native:0,legacy:0};row[native?'native':'legacy']++;
+           if(!native)legacy.push(key);
+           if(native&&ir.observers?.length)changed.push(key);
+          }
+          const result={total:snapshot.size,counts,changed,legacy,bytes:baselineBytes(),canonical:canonicalBytes()};
+          console.log('R4 route totals',counts,'native with observers',changed);writeFileSync(process.env.RUNNER_TEMP+'/routes.json',JSON.stringify(result,null,2));
+          assert.deepEqual(counts,{react:{native:247,legacy:69},vue2:{native:239,legacy:68},vue3:{native:239,legacy:68}});assert.equal(changed.length,9);
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.snapshots.outcome != 'skipped'
+        with:
+          name: r4-snapshots-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/generated.tar.gz
+            ${{ runner.temp }}/golden.patch
+            ${{ runner.temp }}/routes.json
+      - name: Verify full golden corpus and storage budgets
+        if: always() && steps.snapshots.outcome != 'skipped'
+        working-directory: work
+        run: node --test --test-concurrency=1 packages/compiler/test/{golden-snapshot,golden-storage}.node-test.mjs
+  search:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: baseline
+            sha: 639117f8d8fe8f460e6b2e42866475e96c36200b
+          - label: candidate
+            sha: 04b408540c79805c20307fa7f27b5d659baca2d0
+    env:
+      CANDIDATE_SHA: ${{ matrix.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          path: work
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Bind exact Search and production runner bytes
+        working-directory: work
+        run: |
+          set -euo pipefail
+          test '${{ runner.environment }}' = github-hosted
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
+          test -z "$(git status --porcelain --untracked-files=all)"
+          ln -s "$PWD/node_modules" ../node_modules
+          echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          google-chrome --version
+          node --version
+          sha256sum --check - <<'SUM'
+          9369e4c19b511ce924bcb7bbf123582b8548d3a5c365b0dd9e77bdcb18a1178a  apps/www/test/docs/site-search-production.browser.test.ts
+          eed2d112f7f1d83756b6954ac9958a097d9982dfc10b8b6cba0ec1ec2bc50699  apps/www/scripts/run-search-production-evidence.mjs
+          SUM
+          python3 - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          import json
+          suite = Path('apps/www/test/docs/site-search-production.browser.test.ts').read_text()
+          for before, after in json.loads(r'''[
+           [
+            "let stage = 'navigate';",
+            "const measured = { family, at: performance.now(), epoch: Date.now(), phase: [], headings: [], events: [], sha: source.sha, dirty: source.dirty, attempt: process.env.SEARCH_OBSERVATION };\n      const mark = (point: string, detail: object = {}) => measured.phase.push({ point, ms: performance.now() - measured.at, ...detail });\n      const when = (point: string) => measured.events.push({ point, ms: performance.now() - measured.at, url: page.url() });\n      page.on('framenavigated', frame => { if (frame===page.mainFrame()) when('main-frame'); });\n      page.on('domcontentloaded', () => when('DOMContentLoaded'));\n      page.on('load', () => when('load'));\n      page.on('response', response => { if(response.request().isNavigationRequest() && response.request().frame() === page.mainFrame()) mark('response',{url:response.url(),status:response.status()}); });\n      const readHeading = () => {\n        const sample = { calledMs:performance.now()-measured.at, url:page.url() }; measured.headings.push(sample);\n        const request = page.locator('h1').first().textContent();\n        request.then(value => Object.assign(sample, {value, ms:performance.now()-measured.at}), error => Object.assign(sample,{error:String(error).slice(0,200), ms:performance.now()-measured.at}));\n        return request;\n      };\n      const storeObservation = async (outcome:string,error?:unknown) => {\n        mark(outcome);\n        const location = await page.evaluate(() => {\n          const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;\n          return { url: location.href, title:document.title, ready:document.readyState,\n            h1s:Array.from(document.querySelectorAll('h1'), h => ({ text:h.textContent, id:h.id, hidden:h.hidden })),\n            now: performance.now(), origin: performance.timeOrigin,\n            navigation:nav&&{name:nav.name,type:nav.type, fetchStart:nav.fetchStart,responseStart:nav.responseStart,responseEnd:nav.responseEnd,domInteractive:nav.domInteractive,domContentLoadedEventStart:nav.domContentLoadedEventStart,domContentLoadedEventEnd:nav.domContentLoadedEventEnd,domComplete:nav.domComplete,loadEventStart:nav.loadEventStart,loadEventEnd:nav.loadEventEnd}};\n        }).catch(reason=>({observationError:String(reason).slice(0,300)}));\n        await writeFile(path.join(process.env.RUNNER_TEMP!, 'observation-'+family+'.json'), JSON.stringify({...measured,stage, outcome, errors, navigations,location, failure:error===undefined ? null : String(error).slice(0,410)},null,2),{flag:'wx'});\n      };\n      let stage = 'navigate'; mark('navigate');"
+           ],
+           [
+            "stage = 'async-selection';",
+            "stage = 'async-selection'; mark(stage);"
+           ],
+           [
+            "stage = 'native-composition-partial';",
+            "stage = 'native-composition-partial'; mark(stage);"
+           ],
+           [
+            "stage = 'native-composition-commit';",
+            "stage = 'native-composition-commit'; mark(stage);"
+           ],
+           [
+            "stage = 'real-empty-result';",
+            "stage = 'real-empty-result'; mark(stage);"
+           ],
+           [
+            "stage = 'escape-reopen';",
+            "stage = 'escape-reopen'; mark(stage);"
+           ],
+           [
+            "stage = 'keyboard-current-result';",
+            "stage = 'keyboard-current-result'; mark(stage);"
+           ],
+           [
+            "const target = new URL(href!);",
+            "const target = new URL(href!); mark('enter', {href,sourceUrl});"
+           ],
+           [
+            "expect(navigation.value.ok()).toBe(true);",
+            "expect(navigation.value.ok()).toBe(true); mark('settled',{url:navigation.value.url(),status:navigation.value.status()});"
+           ],
+           [
+            "expect(page.url()).not.toBe(sourceUrl);",
+            "expect(page.url()).not.toBe(sourceUrl); mark('url-verified',{url:page.url(),hash:new URL(page.url()).hash});"
+           ],
+           [
+            "await expect.poll(() => page.locator('h1').first().textContent()).toMatch(/Button/i);",
+            "mark('heading-start'); await expect.poll(readHeading).toMatch(/Button/i); mark('heading-passed');"
+           ],
+           [
+            "expect(errors).toEqual([]);",
+            "expect(errors).toEqual([]); await storeObservation('passed');"
+           ],
+           [
+            "originalFailure = true;",
+            "originalFailure = true; await storeObservation('failed',error).catch(diag=>console.warn('observation failed',String(diag)));"
+           ]
+          ]'''):
+              index = suite.rindex(before)
+              suite = suite[:index] + after + suite[index+len(before):]
+          assert sha256(suite.encode()).hexdigest() == '1537c6ad5ee2d768f0bc9a948f5c7e1f23e9f821a2876ee37461b11cd71a5ecf'
+          Path('../observed.ts').write_text(suite)
+          PY
+          cat > ../observe.config.mts <<'CONFIG'
+          import original from './work/vitest.config.ts';
+          import path from 'node:path';
+          import {readFileSync, realpathSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const target = realpathSync(path.resolve(process.cwd(), 'apps/www/test/docs/site-search-production.browser.test.ts'));
+          const observation = readFileSync(path.resolve(process.env.SEARCH_PROBE_ROOT!, 'observed.ts'), 'utf8');
+          const sha = (txt: string) => createHash('sha256').update(txt).digest('hex');
+          if (sha(readFileSync(target,'utf8')) !== '9369e4c19b511ce924bcb7bbf123582b8548d3a5c365b0dd9e77bdcb18a1178a' || sha(observation) !== '1537c6ad5ee2d768f0bc9a948f5c7e1f23e9f821a2876ee37461b11cd71a5ecf') throw Error('unexpected test bytes');
+          export default {...original,plugins:[{name:'search-observation-only',enforce:'pre',load(id:string){if(id===target){console.log('[read-only-observation]',sha(observation));return observation;}}},...original.plugins!]};
+          CONFIG
+          cat > ../replay.mjs <<'REPLAY'
+          import {pathToFileURL} from 'node:url';
+          import {registerHooks} from 'node:module';
+          import {resolve} from 'node:path';
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import assert from 'node:assert/strict';
+          const study=process.env.SEARCH_PROBE_ROOT;
+          const base=pathToFileURL(resolve('apps/www/scripts/run-search-production-evidence.mjs')).href;
+          const code=readFileSync(new URL(base),'utf8');
+          assert.equal(createHash('sha256').update(code).digest('hex'),'eed2d112f7f1d83756b6954ac9958a097d9982dfc10b8b6cba0ec1ec2bc50699');
+          const build=code.indexOf("    const build = start('search-production-build'");
+          const complete=code.indexOf('    remaining();',build);
+          assert.ok(build>0 && complete>build && code.slice(build,complete).includes('await successful(build);'));
+          const marker="        'vitest',\n        'run',";
+          assert.equal(code.split(marker).length,2);
+          const replay=(code.slice(0,build)+code.slice(complete)).replace(marker, marker+"\n        '--config', "+JSON.stringify(resolve(study,'observe.config.mts'))+",");
+          registerHooks({load(url,context,next) {return url===base ? {format:'module',shortCircuit:true,source:replay} : next(url,context);}});
+          const {runSearchProductionEvidence}=await import(base);
+          console.log('[observation] diagnostic replay using pre-built site',process.env.CANDIDATE_SHA,process.env.SEARCH_OBSERVATION);
+          await runSearchProductionEvidence();
+          REPLAY
+      - name: Original production job with untouched test file
+        id: original
+        working-directory: work
+        run: |
+          set -euo pipefail
+          export RUNNER_TEMP="$GITHUB_WORKSPACE/results/original"
+          mkdir -p "$RUNNER_TEMP"
+          export PROTO_UI_SEARCH_PRODUCTION_REPORT="$RUNNER_TEMP/report.json"
+          node apps/www/scripts/run-search-production-evidence.mjs
+      - name: Observe three fresh managed Chrome sessions against the same output
+        if: always() && steps.original.outcome != 'skipped'
+        working-directory: work
+        run: |
+          set -euo pipefail
+          export SEARCH_PROBE_ROOT="$GITHUB_WORKSPACE"
+          test -s apps/www/dist/pagefind/pagefind.js
+          find apps/www/dist -type f -print0 | sort -z | xargs -0 sha256sum > ../dist.sha256
+          rc=0
+          for attempt in 1 2 3; do
+            export SEARCH_OBSERVATION=${{ matrix.label }}-$attempt
+            export RUNNER_TEMP="$GITHUB_WORKSPACE/results/$attempt"
+            mkdir -p "$RUNNER_TEMP"
+            export PROTO_UI_SEARCH_PRODUCTION_REPORT="$RUNNER_TEMP/report.json"
+            result=0
+            node ../replay.mjs || result=$?
+            printf '%s\n' "$result" > "$RUNNER_TEMP/outcome.txt"
+            if [ "$result" != 0 ]; then rc=1; fi
+            for family in brutalist shadcn; do
+              receipt="$RUNNER_TEMP/observation-$family.json"
+              test -s "$receipt"
+              jq -c '{sha,dirty,family,outcome,stage,phase,headings,events,location,failure}' "$receipt"
+            done
+            sha256sum --check --status ../dist.sha256
+          done
+          exit "$rc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-search-${{ matrix.label }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            results/*/report.json
+            results/*/observation-*.json
+            results/*/outcome.txt
