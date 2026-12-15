@@ -1,0 +1,21 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+function label(value: boolean): string {
+    return "live";
+}
+function text(flag_2: boolean): string {
+    return label(flag_2);
+}
+const Reachable = Vue.extend({
+    name: "Reachable",
+    data() {
+        const $vm = this;
+        const flag: boolean = true;
+        return {
+            puiRender: (h: CreateElement): VNode => h("span", {}, [text(flag)])
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Reachable };

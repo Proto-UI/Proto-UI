@@ -1,0 +1,45 @@
+import { dispatchAction, observeCallback, omittedInput, presentInput, readCallback, readText, useInputPublication } from "@proto.ui/compiler/support/react";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createElement, useState } from "react";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+
+export interface PanelProps {
+  readonly value?: string;
+  readonly fallback?: string;
+  readonly onChange?: (value: string) => void;
+}
+function readPanelInputs($props: PanelProps) {
+  return { value: ($props.value === undefined ? omittedInput : presentInput(readText($props.value, "Panel.value"))), fallback: (Object.hasOwn($props, "fallback") ? readText($props.fallback, "Panel.fallback") : "init"), onChange: readCallback($props.onChange, "Panel.onChange") };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+function initialize_local(value: Data0, fallback: string): string {
+  const matched = value;
+  if (matched.kind === "present") {
+      const accepted = matched.value;
+      return accepted;
+  }
+  else {
+      return fallback;
+  }
+}
+function Panel($props: PanelProps) {
+  const $inputs = readPanelInputs($props);
+  const $owner = usePublishedInputs($inputs);
+  const [local, setLocal] = useState<string>(() => initialize_local($inputs.value, $inputs.fallback));
+  const [$self] = useState(() => ({ local }));
+  useInputPublication($inputs, ($before, $after) => observeCallback(dispatchAction($owner, () => {
+    if ($after.value.kind === "present") {
+      const next = $after.value.value;
+      $self.local = next;
+      setLocal(next);
+    }
+  })), [($inputs.value.kind === "present" ? $inputs.value.value : undefined)]);
+  return createElement("span", null, local);
+}
+export { Panel };

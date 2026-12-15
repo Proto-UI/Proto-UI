@@ -1,0 +1,5 @@
+{
+  "code": "extern-unbound",
+  "category": "extern-unbound",
+  "message": "packages/compiler/test/fixtures/backend-programs.ts:0-0: Extern fixture.load-keyed-item does not declare target flutter."
+}

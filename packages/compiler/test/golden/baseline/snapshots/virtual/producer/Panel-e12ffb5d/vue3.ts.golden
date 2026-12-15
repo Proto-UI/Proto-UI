@@ -1,0 +1,43 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h } from "vue";
+
+type Data0 = {
+    readonly left: string;
+    readonly right: string;
+};
+function equalData0(a: Data0, b: Data0): boolean {
+    return a.left === b.left && a.right === b.right;
+}
+
+interface PanelInputs {
+  readonly a: string;
+  readonly b: string;
+}
+const Panel = defineComponent({
+  name: "Panel",
+  props: {
+    a: { type: null as unknown as PropType<string>, default: "x" },
+    b: { type: null as unknown as PropType<string>, default: "x" },
+  },
+  setup($props) {
+    const $read = (): PanelInputs => ({ a: ($props.a as unknown === undefined ? "x" : readText($props.a, "Panel.a")), b: ($props.b as unknown === undefined ? "x" : readText($props.b, "Panel.b")) });
+    const $published = $read; let $inputs!: PanelInputs;
+    $inputs = $published();
+    const st_first: Data0 = Object.freeze({ left: $inputs.a, right: "r" });
+    const st_second: Data0 = Object.freeze({ left: $inputs.b, right: "r" });
+    const fn_describe = (same: boolean): string => {
+      if (same) {
+          return "same";
+      }
+      return "different";
+    };
+    const fn_label = (): string => fn_describe(equalData0(st_first, st_second));
+    const fn_text = (): string => fn_label();
+    const $render = () => {
+      $inputs = $published();
+      return h("span", null, [fn_text()]);
+    };
+    return $render;
+  },
+});
+export { Panel };

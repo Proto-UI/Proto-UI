@@ -1,0 +1,24 @@
+import { createElement } from "react";
+export interface PanelProps {
+}
+function label(): string {
+    const switchValue: string = "primary";
+    if (switchValue === "primary") {
+        return "First";
+    }
+    else {
+        if (switchValue === "secondary") {
+            return "Second";
+        }
+        else {
+            return "Other";
+        }
+    }
+}
+function text(): string {
+    return label();
+}
+function Panel(_props: PanelProps) {
+    return createElement("div", null, text());
+}
+export { Panel };

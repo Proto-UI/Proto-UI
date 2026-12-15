@@ -1,0 +1,1496 @@
+{
+  "version": 6,
+  "id": "AuthoringTabs",
+  "name": "AuthoringTabs",
+  "prototypeName": "authoring-tabs-owner",
+  "source": {
+    "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+    "start": 3563,
+    "end": 4311
+  },
+  "props": [
+    {
+      "id": "prop:defaultValue",
+      "name": "defaultValue",
+      "type": "text",
+      "source": {
+        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+        "start": 3671,
+        "end": 3721
+      },
+      "default": {
+        "kind": "text",
+        "value": "alpha"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [
+    {
+      "key": "ctxk:0",
+      "fn": "prov_authoring-tab-selection:4",
+      "source": {
+        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+        "start": 3956,
+        "end": 4030
+      }
+    }
+  ],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_value:1",
+        "name": "value",
+        "type": "text",
+        "source": {
+          "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+          "start": 3749,
+          "end": 3849
+        }
+      },
+      "init": "init_value:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_value:2",
+        "name": "init_value",
+        "type": "text",
+        "source": {
+          "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+          "start": 3803,
+          "end": 3841
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:defaultValue"
+          },
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 3813,
+            "end": 3841
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:defaultValue"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_select:3",
+        "name": "select",
+        "type": "unit",
+        "source": {
+          "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+          "start": 3891,
+          "end": 3949
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_next",
+          "name": "next",
+          "type": "text",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 3897,
+            "end": 3909
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_value:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_next"
+          },
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 3922,
+            "end": 3943
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "prov_authoring-tab-selection:4",
+        "name": "provide_authoring-tab-selection",
+        "type": "data:0",
+        "source": {
+          "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+          "start": 3991,
+          "end": 4029
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "record",
+            "type": "data:0",
+            "fields": [
+              {
+                "name": "value",
+                "value": {
+                  "kind": "state",
+                  "id": "st_value:1"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 4001,
+            "end": 4029
+          }
+        }
+      ],
+      "dependencies": [
+        "st_value:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_value:5",
+        "name": "proj_value",
+        "type": "text",
+        "source": {
+          "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+          "start": 4062,
+          "end": 4067
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_value:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_value:1"
+          },
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 4062,
+            "end": 4067
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:6",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+          "start": 4205,
+          "end": 4224
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_value:1"
+          },
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 4205,
+            "end": 4224
+          }
+        }
+      ],
+      "dependencies": [
+        "st_value:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "child_key:7",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+          "start": 4271,
+          "end": 4278
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "panel"
+            }
+          },
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 4271,
+            "end": 4278
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "style:8",
+        "name": "style",
+        "type": "tokens",
+        "source": {
+          "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+          "start": 4171,
+          "end": 4191
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "authoring-tabs"
+              ]
+            }
+          },
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 4171,
+            "end": 4191
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "value",
+      "fn": "proj_value:5"
+    }
+  ],
+  "actions": [
+    {
+      "name": "select",
+      "fn": "act_select:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:6",
+        "source": {
+          "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+          "start": 4205,
+          "end": 4224
+        }
+      },
+      {
+        "kind": "child",
+        "component": "AsyncTabPanel",
+        "key": "child_key:7",
+        "props": [],
+        "source": {
+          "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+          "start": 4234,
+          "end": 4292
+        }
+      }
+    ],
+    "source": {
+      "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+      "start": 4143,
+      "end": 4302
+    },
+    "style": "style:8"
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": "text",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 800,
+            "end": 854
+          }
+        }
+      ],
+      "source": {
+        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+        "start": 800,
+        "end": 854
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [],
+      "source": {
+        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+        "start": 1746,
+        "end": 1836
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "requested",
+          "type": "text",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        }
+      ],
+      "source": {
+        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+        "start": 1746,
+        "end": 1836
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "selected",
+          "type": "text",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        }
+      ],
+      "source": {
+        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+        "start": 1746,
+        "end": 1836
+      }
+    },
+    {
+      "kind": "text-literal",
+      "value": "unavailable",
+      "source": {
+        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+        "start": 1746,
+        "end": 1836
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "data:4",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        }
+      ],
+      "source": {
+        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+        "start": 1746,
+        "end": 1836
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "failure",
+          "type": "data:5",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        },
+        {
+          "name": "selected",
+          "type": "text",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        }
+      ],
+      "source": {
+        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+        "start": 1746,
+        "end": 1836
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "current",
+          "type": "text",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        },
+        {
+          "name": "requested",
+          "type": "text",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        }
+      ],
+      "source": {
+        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+        "start": 1746,
+        "end": 1836
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "cancelled",
+          "payload": "data:1",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        },
+        {
+          "tag": "failed",
+          "payload": "data:6",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        },
+        {
+          "tag": "idle",
+          "payload": "data:1",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        },
+        {
+          "tag": "loading",
+          "payload": "data:2",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        },
+        {
+          "tag": "ready",
+          "payload": "data:3",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        },
+        {
+          "tag": "stale",
+          "payload": "data:7",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1746,
+            "end": 1836
+          }
+        }
+      ],
+      "source": {
+        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+        "start": 1746,
+        "end": 1836
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "error",
+          "type": "data:5",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 953,
+            "end": 1182
+          }
+        }
+      ],
+      "source": {
+        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+        "start": 953,
+        "end": 1182
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "err",
+          "payload": "data:9",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 953,
+            "end": 1182
+          }
+        },
+        {
+          "tag": "ok",
+          "payload": "data:0",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 953,
+            "end": 1182
+          }
+        }
+      ],
+      "source": {
+        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+        "start": 953,
+        "end": 1182
+      }
+    }
+  ],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "TAB_SELECTION",
+        "type": "data:0",
+        "source": {
+          "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+          "start": 800,
+          "end": 854
+        }
+      },
+      "debugName": "authoring-tab-selection",
+      "exportName": "TAB_SELECTION"
+    }
+  ],
+  "externs": [
+    {
+      "binding": {
+        "id": "loadTab",
+        "name": "loadTab",
+        "type": "data:10",
+        "source": {
+          "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+          "start": 953,
+          "end": 1182
+        }
+      },
+      "name": "authoring.load-tab",
+      "params": [
+        {
+          "id": "p0",
+          "name": "selected",
+          "type": "text",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 968,
+            "end": 984
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react",
+        "gpui",
+        "vue2",
+        "vue3",
+        "web-components"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "AsyncTabPanel",
+      "name": "AsyncTabPanel",
+      "prototypeName": "authoring-async-tab-panel",
+      "source": {
+        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+        "start": 1600,
+        "end": 3545
+      },
+      "props": [],
+      "consumes": [
+        {
+          "key": "ctxk:0",
+          "binding": {
+            "id": "ctx_authoring-tab-selection:1",
+            "name": "authoring-tab-selection",
+            "type": "data:0",
+            "source": {
+              "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+              "start": 1692,
+              "end": 1726
+            }
+          }
+        }
+      ],
+      "provides": [],
+      "fields": [
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_panel:2",
+            "name": "panel",
+            "type": "data:8",
+            "source": {
+              "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+              "start": 1746,
+              "end": 1836
+            }
+          },
+          "init": "init_panel:3"
+        }
+      ],
+      "signals": [],
+      "capabilities": [],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "init_panel:3",
+            "name": "init_panel",
+            "type": "data:8",
+            "source": {
+              "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+              "start": 1804,
+              "end": 1828
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "tagged",
+                "type": "data:8",
+                "tag": "idle",
+                "payload": {
+                  "kind": "record",
+                  "type": "data:1",
+                  "fields": []
+                }
+              },
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 1810,
+                "end": 1828
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "fn_panelLabel:5",
+            "name": "panelLabel",
+            "type": "text",
+            "source": {
+              "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+              "start": 1185,
+              "end": 1569
+            }
+          },
+          "phase": "pure",
+          "params": [
+            {
+              "id": "p_0_state",
+              "name": "state",
+              "type": "data:8",
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 1205,
+                "end": 1222
+              }
+            }
+          ],
+          "body": [
+            {
+              "kind": "match",
+              "mode": "tagged",
+              "discriminant": "kind",
+              "value": {
+                "kind": "ref",
+                "id": "p_0_state"
+              },
+              "cases": [
+                {
+                  "tag": "cancelled",
+                  "body": [
+                    {
+                      "kind": "return",
+                      "value": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "Cancelled"
+                        }
+                      },
+                      "source": {
+                        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                        "start": 1544,
+                        "end": 1563
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "failed",
+                  "body": [
+                    {
+                      "kind": "return",
+                      "value": {
+                        "kind": "field",
+                        "value": {
+                          "kind": "field",
+                          "value": {
+                            "kind": "ref",
+                            "id": "p_0_state"
+                          },
+                          "field": "failure"
+                        },
+                        "field": "message"
+                      },
+                      "source": {
+                        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                        "start": 1408,
+                        "end": 1437
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "idle",
+                  "body": [
+                    {
+                      "kind": "return",
+                      "value": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "Idle"
+                        }
+                      },
+                      "source": {
+                        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                        "start": 1281,
+                        "end": 1295
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "loading",
+                  "body": [
+                    {
+                      "kind": "return",
+                      "value": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "Loading"
+                        }
+                      },
+                      "source": {
+                        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                        "start": 1322,
+                        "end": 1339
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "ready",
+                  "body": [
+                    {
+                      "kind": "return",
+                      "value": {
+                        "kind": "field",
+                        "value": {
+                          "kind": "ref",
+                          "id": "p_0_state"
+                        },
+                        "field": "text"
+                      },
+                      "source": {
+                        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                        "start": 1364,
+                        "end": 1382
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "stale",
+                  "body": [
+                    {
+                      "kind": "return",
+                      "value": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "Selection changed; reload requested content"
+                        }
+                      },
+                      "source": {
+                        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                        "start": 1462,
+                        "end": 1515
+                      }
+                    }
+                  ]
+                }
+              ],
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 1236,
+                "end": 1567
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "drv_label:4",
+            "name": "label",
+            "type": "text",
+            "source": {
+              "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+              "start": 1876,
+              "end": 1913
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "call",
+                "fn": "fn_panelLabel:5",
+                "args": [
+                  {
+                    "kind": "state",
+                    "id": "st_panel:2"
+                  }
+                ]
+              },
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 1886,
+                "end": 1913
+              }
+            }
+          ],
+          "dependencies": [
+            "st_panel:2"
+          ]
+        },
+        {
+          "binding": {
+            "id": "tsk_load:6",
+            "name": "load",
+            "type": "unit",
+            "source": {
+              "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+              "start": 1973,
+              "end": 2853
+            }
+          },
+          "phase": "task",
+          "params": [],
+          "body": [
+            {
+              "kind": "let",
+              "binding": {
+                "id": "v_requested:7",
+                "name": "requested",
+                "type": "text",
+                "source": {
+                  "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                  "start": 2003,
+                  "end": 2040
+                }
+              },
+              "value": {
+                "kind": "field",
+                "value": {
+                  "kind": "context",
+                  "id": "ctx_authoring-tab-selection:1"
+                },
+                "field": "value"
+              },
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 1997,
+                "end": 2041
+              }
+            },
+            {
+              "kind": "set",
+              "target": "st_panel:2",
+              "value": {
+                "kind": "tagged",
+                "type": "data:8",
+                "tag": "loading",
+                "payload": {
+                  "kind": "record",
+                  "type": "data:2",
+                  "fields": [
+                    {
+                      "name": "requested",
+                      "value": {
+                        "kind": "ref",
+                        "id": "v_requested:7"
+                      }
+                    }
+                  ]
+                }
+              },
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 2048,
+                "end": 2096
+              }
+            },
+            {
+              "kind": "await",
+              "binding": {
+                "id": "aw_result:8",
+                "name": "result",
+                "type": "data:10",
+                "source": {
+                  "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                  "start": 2254,
+                  "end": 2260
+                }
+              },
+              "extern": "loadTab",
+              "args": [
+                {
+                  "kind": "ref",
+                  "id": "v_requested:7"
+                }
+              ],
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 2263,
+                "end": 2299
+              }
+            },
+            {
+              "kind": "let",
+              "binding": {
+                "id": "v_current:9",
+                "name": "current",
+                "type": "text",
+                "source": {
+                  "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                  "start": 2313,
+                  "end": 2348
+                }
+              },
+              "value": {
+                "kind": "field",
+                "value": {
+                  "kind": "context",
+                  "id": "ctx_authoring-tab-selection:1"
+                },
+                "field": "value"
+              },
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 2307,
+                "end": 2349
+              }
+            },
+            {
+              "kind": "if",
+              "test": {
+                "kind": "bin",
+                "op": "neq",
+                "left": {
+                  "kind": "ref",
+                  "id": "v_current:9"
+                },
+                "right": {
+                  "kind": "ref",
+                  "id": "v_requested:7"
+                },
+                "operandType": "text"
+              },
+              "then": [
+                {
+                  "kind": "set",
+                  "target": "st_panel:2",
+                  "value": {
+                    "kind": "tagged",
+                    "type": "data:8",
+                    "tag": "stale",
+                    "payload": {
+                      "kind": "record",
+                      "type": "data:7",
+                      "fields": [
+                        {
+                          "name": "requested",
+                          "value": {
+                            "kind": "ref",
+                            "id": "v_requested:7"
+                          }
+                        },
+                        {
+                          "name": "current",
+                          "value": {
+                            "kind": "ref",
+                            "id": "v_current:9"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "source": {
+                    "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                    "start": 2473,
+                    "end": 2528
+                  }
+                },
+                {
+                  "kind": "return",
+                  "source": {
+                    "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                    "start": 2537,
+                    "end": 2544
+                  }
+                }
+              ],
+              "else": [],
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 2356,
+                "end": 2552
+              }
+            },
+            {
+              "kind": "match",
+              "mode": "tagged",
+              "discriminant": "kind",
+              "value": {
+                "kind": "ref",
+                "id": "aw_result:8"
+              },
+              "cases": [
+                {
+                  "tag": "err",
+                  "body": [
+                    {
+                      "kind": "set",
+                      "target": "st_panel:2",
+                      "value": {
+                        "kind": "tagged",
+                        "type": "data:8",
+                        "tag": "failed",
+                        "payload": {
+                          "kind": "record",
+                          "type": "data:6",
+                          "fields": [
+                            {
+                              "name": "selected",
+                              "value": {
+                                "kind": "ref",
+                                "id": "v_current:9"
+                              }
+                            },
+                            {
+                              "name": "failure",
+                              "value": {
+                                "kind": "field",
+                                "value": {
+                                  "kind": "ref",
+                                  "id": "aw_result:8"
+                                },
+                                "field": "error"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "source": {
+                        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                        "start": 2664,
+                        "end": 2742
+                      }
+                    },
+                    {
+                      "kind": "return",
+                      "source": {
+                        "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                        "start": 2751,
+                        "end": 2758
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "ok",
+                  "body": []
+                }
+              ],
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 2559,
+                "end": 2766
+              }
+            },
+            {
+              "kind": "set",
+              "target": "st_panel:2",
+              "value": {
+                "kind": "tagged",
+                "type": "data:8",
+                "tag": "ready",
+                "payload": {
+                  "kind": "record",
+                  "type": "data:3",
+                  "fields": [
+                    {
+                      "name": "selected",
+                      "value": {
+                        "kind": "ref",
+                        "id": "v_current:9"
+                      }
+                    },
+                    {
+                      "name": "text",
+                      "value": {
+                        "kind": "field",
+                        "value": {
+                          "kind": "ref",
+                          "id": "aw_result:8"
+                        },
+                        "field": "value"
+                      }
+                    }
+                  ]
+                }
+              },
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 2773,
+                "end": 2847
+              }
+            }
+          ],
+          "dependencies": [
+            "ctx_authoring-tab-selection:1"
+          ]
+        },
+        {
+          "binding": {
+            "id": "act_reload:10",
+            "name": "reload",
+            "type": "unit",
+            "source": {
+              "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+              "start": 2897,
+              "end": 2936
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "call",
+              "fn": "tsk_load:6",
+              "effect": "start",
+              "args": [],
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 2914,
+                "end": 2930
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "act_cancel:11",
+            "name": "cancel",
+            "type": "unit",
+            "source": {
+              "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+              "start": 2979,
+              "end": 3064
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "call",
+              "fn": "tsk_load:6",
+              "effect": "cancel",
+              "args": [],
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 2996,
+                "end": 3013
+              }
+            },
+            {
+              "kind": "set",
+              "target": "st_panel:2",
+              "value": {
+                "kind": "tagged",
+                "type": "data:8",
+                "tag": "cancelled",
+                "payload": {
+                  "kind": "record",
+                  "type": "data:1",
+                  "fields": []
+                }
+              },
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 3020,
+                "end": 3058
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "proj_panel:12",
+            "name": "proj_panel",
+            "type": "data:8",
+            "source": {
+              "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+              "start": 3134,
+              "end": 3139
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_panel:2"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_panel:2"
+              },
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 3134,
+                "end": 3139
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "text:13",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+              "start": 3515,
+              "end": 3534
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "derived",
+                "id": "drv_label:4"
+              },
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 3515,
+                "end": 3534
+              }
+            }
+          ],
+          "dependencies": [
+            "drv_label:4"
+          ]
+        },
+        {
+          "binding": {
+            "id": "style:14",
+            "name": "style",
+            "type": "tokens",
+            "source": {
+              "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+              "start": 3485,
+              "end": 3510
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "authoring-tab-panel"
+                  ]
+                }
+              },
+              "source": {
+                "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                "start": 3485,
+                "end": 3510
+              }
+            }
+          ],
+          "dependencies": []
+        }
+      ],
+      "tasks": [
+        {
+          "fn": "tsk_load:6",
+          "policy": "latest",
+          "source": {
+            "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+            "start": 1934,
+            "end": 2854
+          }
+        }
+      ],
+      "created": [
+        "act_reload:10"
+      ],
+      "projections": [
+        {
+          "name": "panel",
+          "fn": "proj_panel:12"
+        },
+        {
+          "name": "label",
+          "fn": "drv_label:4"
+        }
+      ],
+      "actions": [
+        {
+          "name": "reload",
+          "fn": "act_reload:10"
+        },
+        {
+          "name": "cancel",
+          "fn": "act_cancel:11"
+        }
+      ],
+      "view": {
+        "kind": "element",
+        "tag": "section",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:13",
+            "source": {
+              "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+              "start": 3515,
+              "end": 3534
+            }
+          }
+        ],
+        "source": {
+          "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+          "start": 3453,
+          "end": 3536
+        },
+        "style": "style:14"
+      }
+    }
+  ]
+}

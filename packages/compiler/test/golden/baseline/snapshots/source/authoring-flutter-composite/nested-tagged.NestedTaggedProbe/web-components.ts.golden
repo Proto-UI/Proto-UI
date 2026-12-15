@@ -1,0 +1,174 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { ownMember, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+
+type Data0 = {
+    readonly value: number;
+};
+function sameData0(a: Data0, b: Data0): boolean {
+    return Object.is(a.value, b.value);
+}
+type Data1 = {
+    readonly error: string;
+};
+function sameData1(a: Data1, b: Data1): boolean {
+    return a.error === b.error;
+}
+type Data2 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+function sameData2(a: Data2, b: Data2): boolean {
+    if (a.kind !== b.kind)
+        return false;
+    switch (a.kind) {
+        case "err": return a.error === (b as typeof a).error;
+        case "ok": return Object.is(a.value, (b as typeof a).value);
+    }
+}
+type Data3 = {
+    readonly outcome: Data2;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface NestedTaggedProbeProjection {
+  readonly value: number;
+  readonly error: string;
+  readonly aliasedValue: number;
+  readonly missing: boolean;
+}
+interface NestedTaggedProbeInputs {
+  readonly appearance?: ((projection: NestedTaggedProbeProjection) => Partial<CSSStyleDeclaration>);
+}
+export class NestedTaggedProbe extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: NestedTaggedProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: Data2;
+  #_in: NestedTaggedProbeInputs | undefined;
+  #_with<T>(v: NestedTaggedProbeInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<NestedTaggedProbeInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #m(): Data2 {
+    return Object.freeze({ kind: "ok" as const, value: 7 });
+  }
+  #m_2(): Data3 {
+    return Object.freeze({ outcome: this.#s });
+  }
+  #m_3(): number {
+    const snapshot = this.#m_2();
+    return snapshot.outcome.kind === "ok" ? snapshot.outcome.value : 0;
+  }
+  #m_4(): string {
+    const current = this.#s;
+    return !(current.kind === "ok") ? current.error : "";
+  }
+  #m_5(): number {
+    const current = this.#s;
+    const kind = current.kind;
+    return kind === "ok" ? current.value : 0;
+  }
+  #m_6(): boolean {
+    const current = this.#s;
+    return current.kind as string === "missing";
+  }
+  get appearance(): ((projection: NestedTaggedProbeProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: NestedTaggedProbeProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get value(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_3();
+  }
+  get error(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_4();
+  }
+  get aliasedValue(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_5();
+  }
+  get missing(): boolean {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_6();
+  }
+  apply(next: Data2): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const nextV = (o => {
+    switch (readEnum(ownMember(o, "kind", "NestedTaggedProbe.apply.next"), ["err", "ok"], "NestedTaggedProbe.apply.next")) {
+        case "err": return Object.freeze({ kind: "err" as const, error: readText(ownMember(o, "error", "NestedTaggedProbe.apply.next"), "NestedTaggedProbe.apply.next" + ".error") });
+        case "ok": return Object.freeze({ kind: "ok" as const, value: readNumber(ownMember(o, "value", "NestedTaggedProbe.apply.next"), "NestedTaggedProbe.apply.next" + ".value") });
+    }
+})(readObject(next, "NestedTaggedProbe.apply.next"));
+    const $run = ($inputs: NestedTaggedProbeInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = nextV;
+        const $previous0 = before;
+        const $c0 = !sameData2($previous0, this.#s);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #_read(): NestedTaggedProbeInputs {
+    return {
+      appearance: readCallback(this.#_app, "NestedTaggedProbe.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ value: this.#m_3(), error: this.#m_4(), aliasedValue: this.#m_5(), missing: this.#m_6() })));
+    });
+  }
+}

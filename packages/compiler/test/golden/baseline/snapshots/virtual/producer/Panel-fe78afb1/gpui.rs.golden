@@ -1,0 +1,85 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug, PartialEq)] pub struct PanelData0 {  }
+fn __pui_changed_0(l: &PanelData0, r: &PanelData0) -> bool { false }
+#[derive(Clone, Debug, PartialEq)] pub struct PanelData1 { pub value: String }
+fn __pui_changed_1(l: &PanelData1, r: &PanelData1) -> bool { (l.value != r.value) }
+#[derive(Clone, Debug, PartialEq)] pub enum PanelData2 { Case0(PanelData0), Case1(PanelData1) }
+impl PanelData2 {
+  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "none", Self::Case1(_) => "some" } }
+  pub fn none() -> Self { Self::Case0(PanelData0 {  }) }
+  pub fn as_none(&self) -> Option<&PanelData0> { match self { Self::Case0(p) => Some(p), _ => None } }
+  pub fn some(a0: String) -> Self { Self::Case1(PanelData1 { value: a0 }) }
+  pub fn as_some(&self) -> Option<&PanelData1> { match self { Self::Case1(p) => Some(p), _ => None } }
+}
+fn __pui_changed_2(l: &PanelData2, r: &PanelData2) -> bool { match (l, r) { (PanelData2::Case0(a), PanelData2::Case0(b)) => __pui_changed_0(a, b), (PanelData2::Case1(a), PanelData2::Case1(b)) => __pui_changed_1(a, b), _ => true } }
+#[derive(Clone, Debug)] pub struct PanelProps { pub pick: String }
+impl PanelProps { pub fn new() -> Self { Self { pick: String::from("") } } }
+impl Default for PanelProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct PanelProjection {  }
+impl PanelProjection {  }
+pub struct Panel { props: PanelProps, appearance: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>, field_0: PanelData2, field_1: PanelData2 }
+impl Panel {
+pub fn new(props: PanelProps) -> Self {
+  let field_0 = Self::__pui_fn_1((&props.pick).as_str());
+  let field_1 = Self::__pui_fn_2();
+  Self { props, appearance: None, field_0, field_1 }
+}
+pub fn with_appearance(mut self, s: impl Fn(&PanelProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> PanelProjection { PanelProjection {  } }
+pub fn set_props(&mut self, props: PanelProps, cx: &mut Cx<Self>) {
+  let changed = false; self.props = props;
+  if changed {
+    cx.notify();
+  }
+}
+fn __pui_fn_0(arg_0: &str) -> PanelData2 {
+  if (arg_0 == "") {
+    return PanelData2::Case0(PanelData0 {  });
+  }
+  return PanelData2::Case1(PanelData1 { value: String::from(arg_0) });
+}
+fn __pui_fn_1(p0: &str) -> PanelData2 {
+  return Self::__pui_fn_0(p0);
+}
+fn __pui_fn_2() -> PanelData2 {
+  return PanelData2::Case0(PanelData0 {  });
+}
+fn __pui_fn_3(arg_0: &PanelData2, arg_1: &PanelData2) -> String {
+  if (arg_0 == arg_1) {
+    return String::from("unset");
+  }
+  match arg_0 {
+    PanelData2::Case0(arm_1) => {
+    }
+    PanelData2::Case1(arm_2) => {
+      return String::from((arm_2).value.as_str());
+    }
+  }
+  return String::from("none");
+}
+fn __pui_fn_4(f0: &PanelData2, f1: &PanelData2) -> String {
+  return Self::__pui_fn_3(f0, f1);
+}
+fn __pui_fn_5(f0: &PanelData2, f1: &PanelData2) -> String {
+  return Self::__pui_fn_4(f0, f1);
+}
+}
+impl g::Render for Panel {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_5(&self.field_0, &self.field_1));
+    {
+      let mut node = g::div().flex().flex_row();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.child(g::Text::new(("Panel/1", cx.entity_id()).into(), text_1));
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

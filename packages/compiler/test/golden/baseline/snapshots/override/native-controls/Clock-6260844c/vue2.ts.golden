@@ -1,0 +1,36 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import Vue, { type CreateElement, type VNode } from "vue";
+
+interface ClockHandle {
+  sample(): ActionDispatch;
+}
+const Clock = Vue.extend({
+  name: "Clock",
+  data() {
+    const $vm = this;
+    const $owner = new (LiveInputs)(() => undefined);
+    const init_sample: number = 0;
+    const $st: { st_sample: { readonly value: number } } = { st_sample: Object.freeze({ value: init_sample }) };
+    const act_sample = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_sample = $st.st_sample.value;
+        s_sample = performance.now();
+        const nextNum = s_sample;
+        if (!Object.is($st.st_sample.value, nextNum))
+            $st.st_sample = Object.freeze({ value: nextNum });
+        return committed;
+      });
+    };
+    const $handle: ClockHandle = {
+      sample() { return act_sample(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      return h("span", {  }, []);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): ClockHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Clock, type ClockHandle as ClockHandle };

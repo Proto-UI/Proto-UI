@@ -1,0 +1,1420 @@
+{
+  "version": 6,
+  "id": "AuthoringTransition",
+  "name": "AuthoringTransition",
+  "prototypeName": "authoring-transition",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+    "start": 355,
+    "end": 3623
+  },
+  "props": [
+    {
+      "id": "prop:appear",
+      "name": "appear",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+        "start": 463,
+        "end": 506
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_phase:1",
+        "name": "phase",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 535,
+          "end": 655
+        }
+      },
+      "init": "init_phase:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_generation:3",
+        "name": "generation",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 680,
+          "end": 789
+        }
+      },
+      "init": "init_generation:4"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_beforeEnter:6",
+      "name": "beforeEnter",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+        "start": 902,
+        "end": 957
+      }
+    },
+    {
+      "id": "ev_afterEnter:7",
+      "name": "afterEnter",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+        "start": 982,
+        "end": 1036
+      }
+    },
+    {
+      "id": "ev_beforeLeave:8",
+      "name": "beforeLeave",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+        "start": 1062,
+        "end": 1117
+      }
+    },
+    {
+      "id": "ev_afterLeave:9",
+      "name": "afterLeave",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+        "start": 1142,
+        "end": 1196
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_phase:2",
+        "name": "init_phase",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 589,
+          "end": 647
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "prop",
+              "id": "prop:appear"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "entering"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "closed"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 599,
+            "end": 647
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:appear"
+      ]
+    },
+    {
+      "binding": {
+        "id": "init_generation:4",
+        "name": "init_generation",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 739,
+          "end": 781
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "prop",
+              "id": "prop:appear"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "0000000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 749,
+            "end": 781
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:appear"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_present:5",
+        "name": "present",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 833,
+          "end": 874
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "unary",
+            "op": "not",
+            "value": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "state",
+                "id": "st_phase:1"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "closed"
+                }
+              },
+              "operandType": "text"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 843,
+            "end": 874
+          }
+        }
+      ],
+      "dependencies": [
+        "st_phase:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "tsk_timer:10",
+        "name": "timer",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 1318,
+          "end": 1758
+        }
+      },
+      "phase": "task",
+      "params": [
+        {
+          "id": "p_0_expectedGeneration",
+          "name": "expectedGeneration",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 1331,
+            "end": 1349
+          }
+        },
+        {
+          "id": "p_1_kind",
+          "name": "kind",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 1351,
+            "end": 1355
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "await",
+          "extern": "waitTransitionTimer",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_expectedGeneration"
+            },
+            {
+              "kind": "ref",
+              "id": "p_1_kind"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 1370,
+            "end": 1433
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "unary",
+            "op": "not",
+            "value": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "state",
+                "id": "st_generation:3"
+              },
+              "right": {
+                "kind": "ref",
+                "id": "p_0_expectedGeneration"
+              },
+              "operandType": "number"
+            }
+          },
+          "then": [
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                "start": 1495,
+                "end": 1502
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 1443,
+            "end": 1502
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_1_kind"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "enter"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "if",
+              "test": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "state",
+                  "id": "st_phase:1"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "entering"
+                  }
+                },
+                "operandType": "text"
+              },
+              "then": [
+                {
+                  "kind": "set",
+                  "target": "st_phase:1",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "entered"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                    "start": 1581,
+                    "end": 1608
+                  }
+                }
+              ],
+              "else": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                "start": 1545,
+                "end": 1608
+              }
+            },
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                "start": 1619,
+                "end": 1626
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 1511,
+            "end": 1636
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_1_kind"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "leave"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "if",
+              "test": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "state",
+                  "id": "st_phase:1"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "leaving"
+                  }
+                },
+                "operandType": "text"
+              },
+              "then": [
+                {
+                  "kind": "set",
+                  "target": "st_phase:1",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "closed"
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                    "start": 1714,
+                    "end": 1740
+                  }
+                }
+              ],
+              "else": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                "start": 1679,
+                "end": 1740
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 1645,
+            "end": 1750
+          }
+        }
+      ],
+      "dependencies": [
+        "st_generation:3",
+        "st_phase:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_bootstrap:11",
+        "name": "bootstrap",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 1823,
+          "end": 2008
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "unary",
+            "op": "not",
+            "value": {
+              "kind": "prop",
+              "id": "prop:appear"
+            }
+          },
+          "then": [
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                "start": 1868,
+                "end": 1875
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 1840,
+            "end": 1875
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_gen:12",
+            "name": "gen",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+              "start": 1888,
+              "end": 1913
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_generation:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 1882,
+            "end": 1914
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_beforeEnter:6",
+          "value": {
+            "kind": "record",
+            "type": "data:0",
+            "fields": [
+              {
+                "name": "generation",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_gen:12"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 1921,
+            "end": 1964
+          }
+        },
+        {
+          "kind": "call",
+          "fn": "tsk_timer:10",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "v_gen:12"
+            },
+            {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "enter"
+              }
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 1971,
+            "end": 2002
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:appear",
+        "st_generation:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_enter:13",
+        "name": "enter",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 2060,
+          "end": 2277
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_next:14",
+            "name": "next",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+              "start": 2083,
+              "end": 2113
+            }
+          },
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_generation:3"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2077,
+            "end": 2114
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_generation:3",
+          "value": {
+            "kind": "ref",
+            "id": "v_next:14"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2121,
+            "end": 2147
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_phase:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "entering"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2154,
+            "end": 2181
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_beforeEnter:6",
+          "value": {
+            "kind": "record",
+            "type": "data:0",
+            "fields": [
+              {
+                "name": "generation",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_next:14"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2188,
+            "end": 2232
+          }
+        },
+        {
+          "kind": "call",
+          "fn": "tsk_timer:10",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "v_next:14"
+            },
+            {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "enter"
+              }
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2239,
+            "end": 2271
+          }
+        }
+      ],
+      "dependencies": [
+        "st_generation:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_leave:15",
+        "name": "leave",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 2329,
+          "end": 2592
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "state",
+              "id": "st_phase:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "closed"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                "start": 2379,
+                "end": 2386
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2346,
+            "end": 2386
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_next:16",
+            "name": "next",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+              "start": 2399,
+              "end": 2429
+            }
+          },
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_generation:3"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2393,
+            "end": 2430
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_generation:3",
+          "value": {
+            "kind": "ref",
+            "id": "v_next:16"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2437,
+            "end": 2463
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_phase:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "leaving"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2470,
+            "end": 2496
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_beforeLeave:8",
+          "value": {
+            "kind": "record",
+            "type": "data:0",
+            "fields": [
+              {
+                "name": "generation",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_next:16"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2503,
+            "end": 2547
+          }
+        },
+        {
+          "kind": "call",
+          "fn": "tsk_timer:10",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "v_next:16"
+            },
+            {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "leave"
+              }
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2554,
+            "end": 2586
+          }
+        }
+      ],
+      "dependencies": [
+        "st_phase:1",
+        "st_generation:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_complete:17",
+        "name": "complete",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 2663,
+          "end": 3108
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_token",
+          "name": "token",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2669,
+            "end": 2674
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "unary",
+            "op": "not",
+            "value": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "state",
+                "id": "st_generation:3"
+              },
+              "right": {
+                "kind": "ref",
+                "id": "p_0_token"
+              },
+              "operandType": "number"
+            }
+          },
+          "then": [
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                "start": 2725,
+                "end": 2732
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2687,
+            "end": 2732
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_current:18",
+            "name": "current",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+              "start": 2745,
+              "end": 2769
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2739,
+            "end": 2770
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "v_current:18"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "entering"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "call",
+              "fn": "tsk_timer:10",
+              "effect": "cancel",
+              "args": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                "start": 2815,
+                "end": 2833
+              }
+            },
+            {
+              "kind": "set",
+              "target": "st_phase:1",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "entered"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                "start": 2842,
+                "end": 2868
+              }
+            },
+            {
+              "kind": "emit",
+              "target": "ev_afterEnter:7",
+              "value": {
+                "kind": "record",
+                "type": "data:0",
+                "fields": [
+                  {
+                    "name": "generation",
+                    "value": {
+                      "kind": "ref",
+                      "id": "p_0_token"
+                    }
+                  }
+                ]
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                "start": 2877,
+                "end": 2921
+              }
+            },
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                "start": 2930,
+                "end": 2937
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2777,
+            "end": 2945
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "v_current:18"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "leaving"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "call",
+              "fn": "tsk_timer:10",
+              "effect": "cancel",
+              "args": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                "start": 2989,
+                "end": 3007
+              }
+            },
+            {
+              "kind": "set",
+              "target": "st_phase:1",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "closed"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                "start": 3016,
+                "end": 3041
+              }
+            },
+            {
+              "kind": "emit",
+              "target": "ev_afterLeave:9",
+              "value": {
+                "kind": "record",
+                "type": "data:0",
+                "fields": [
+                  {
+                    "name": "generation",
+                    "value": {
+                      "kind": "ref",
+                      "id": "p_0_token"
+                    }
+                  }
+                ]
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+                "start": 3050,
+                "end": 3094
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 2952,
+            "end": 3102
+          }
+        }
+      ],
+      "dependencies": [
+        "st_generation:3",
+        "st_phase:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_phase:19",
+        "name": "proj_phase",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 3182,
+          "end": 3187
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_phase:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 3182,
+            "end": 3187
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_generation:20",
+        "name": "proj_generation",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 3267,
+          "end": 3277
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_generation:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_generation:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 3267,
+            "end": 3277
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:21",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 3586,
+          "end": 3605
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 3586,
+            "end": 3605
+          }
+        }
+      ],
+      "dependencies": [
+        "st_phase:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "style:22",
+        "name": "style",
+        "type": "tokens",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 3490,
+          "end": 3564
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "derived",
+              "id": "drv_present:5"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "tokens",
+                "values": [
+                  "transition-present"
+                ]
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "tokens",
+                "values": [
+                  "transition-closed"
+                ]
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 3490,
+            "end": 3564
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_present:5"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "fn": "tsk_timer:10",
+      "policy": "latest",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+        "start": 1217,
+        "end": 1764
+      }
+    }
+  ],
+  "created": [
+    "act_bootstrap:11"
+  ],
+  "projections": [
+    {
+      "name": "phase",
+      "fn": "proj_phase:19"
+    },
+    {
+      "name": "present",
+      "fn": "drv_present:5"
+    },
+    {
+      "name": "generation",
+      "fn": "proj_generation:20"
+    }
+  ],
+  "actions": [
+    {
+      "name": "enter",
+      "fn": "act_enter:13"
+    },
+    {
+      "name": "leave",
+      "fn": "act_leave:15"
+    },
+    {
+      "name": "complete",
+      "fn": "act_complete:17"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:21",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 3586,
+          "end": 3605
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+      "start": 3435,
+      "end": 3614
+    },
+    "style": "style:22"
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "generation",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 902,
+            "end": 957
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+        "start": 902,
+        "end": 957
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [
+    {
+      "binding": {
+        "id": "waitTransitionTimer",
+        "name": "waitTransitionTimer",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+          "start": 108,
+          "end": 337
+        }
+      },
+      "name": "fixture.transition-timer",
+      "params": [
+        {
+          "id": "p0",
+          "name": "generation",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 123,
+            "end": 141
+          }
+        },
+        {
+          "id": "p1",
+          "name": "kind",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
+            "start": 143,
+            "end": 155
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react",
+        "gpui",
+        "vue2",
+        "vue3",
+        "web-components"
+      ]
+    }
+  ],
+  "components": []
+}

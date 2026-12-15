@@ -1,0 +1,485 @@
+{
+  "version": 6,
+  "id": "RelayOwner",
+  "name": "RelayOwner",
+  "prototypeName": "relay-owner",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+    "start": 765,
+    "end": 1210
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [
+    {
+      "key": "ctxk:0",
+      "fn": "prov_level:4",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+        "start": 1010,
+        "end": 1063
+      }
+    }
+  ],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_value:1",
+        "name": "value",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+          "start": 839,
+          "end": 903
+        }
+      },
+      "init": "init_value:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_value:2",
+        "name": "init_value",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+          "start": 887,
+          "end": 900
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "first"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+            "start": 893,
+            "end": 900
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_select:3",
+        "name": "select",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+          "start": 945,
+          "end": 1003
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_next",
+          "name": "next",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+            "start": 951,
+            "end": 963
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_value:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_next"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+            "start": 976,
+            "end": 997
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "prov_level:4",
+        "name": "provide_level",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+          "start": 1037,
+          "end": 1062
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_value:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+            "start": 1047,
+            "end": 1062
+          }
+        }
+      ],
+      "dependencies": [
+        "st_value:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "child_key:5",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+          "start": 1177,
+          "end": 1185
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "stable"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+            "start": 1177,
+            "end": 1185
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [
+    {
+      "name": "select",
+      "fn": "act_select:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "child",
+        "component": "LevelRelay",
+        "key": "child_key:5",
+        "props": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+          "start": 1147,
+          "end": 1199
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+      "start": 1127,
+      "end": 1201
+    }
+  },
+  "types": [],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "LEVEL",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+          "start": 100,
+          "end": 133
+        }
+      },
+      "debugName": "level",
+      "exportName": "LEVEL"
+    },
+    {
+      "binding": {
+        "id": "ctxk:1",
+        "name": "LABEL",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+          "start": 156,
+          "end": 189
+        }
+      },
+      "debugName": "label",
+      "exportName": "LABEL"
+    }
+  ],
+  "externs": [],
+  "components": [
+    {
+      "id": "LabelReader",
+      "name": "LabelReader",
+      "prototypeName": "label-reader",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+        "start": 219,
+        "end": 390
+      },
+      "props": [],
+      "consumes": [
+        {
+          "key": "ctxk:1",
+          "binding": {
+            "id": "ctx_label:1",
+            "name": "label",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+              "start": 294,
+              "end": 320
+            }
+          }
+        }
+      ],
+      "provides": [],
+      "fields": [],
+      "signals": [],
+      "capabilities": [],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "text:2",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+              "start": 364,
+              "end": 379
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "context",
+                "id": "ctx_label:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+                "start": 364,
+                "end": 379
+              }
+            }
+          ],
+          "dependencies": [
+            "ctx_label:1"
+          ]
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "projections": [],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "span",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:2",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+              "start": 364,
+              "end": 379
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+          "start": 343,
+          "end": 381
+        }
+      }
+    },
+    {
+      "id": "LevelRelay",
+      "name": "LevelRelay",
+      "prototypeName": "level-relay",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+        "start": 469,
+        "end": 747
+      },
+      "props": [],
+      "consumes": [
+        {
+          "key": "ctxk:0",
+          "binding": {
+            "id": "ctx_level:1",
+            "name": "level",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+              "start": 543,
+              "end": 569
+            }
+          }
+        }
+      ],
+      "provides": [
+        {
+          "key": "ctxk:1",
+          "fn": "prov_label:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+            "start": 575,
+            "end": 640
+          }
+        }
+      ],
+      "fields": [],
+      "signals": [],
+      "capabilities": [],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "prov_label:2",
+            "name": "provide_label",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+              "start": 602,
+              "end": 639
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "["
+                    }
+                  },
+                  "right": {
+                    "kind": "context",
+                    "id": "ctx_level:1"
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "]"
+                  }
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+                "start": 612,
+                "end": 639
+              }
+            }
+          ],
+          "dependencies": [
+            "ctx_level:1"
+          ]
+        },
+        {
+          "binding": {
+            "id": "child_key:3",
+            "name": "child_key",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+              "start": 714,
+              "end": 722
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "stable"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+                "start": 714,
+                "end": 722
+              }
+            }
+          ],
+          "dependencies": []
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "projections": [],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "div",
+        "children": [
+          {
+            "kind": "child",
+            "component": "LabelReader",
+            "key": "child_key:3",
+            "props": [],
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+              "start": 683,
+              "end": 736
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-relay/owner.proto.ts.txt",
+          "start": 663,
+          "end": 738
+        }
+      }
+    }
+  ]
+}

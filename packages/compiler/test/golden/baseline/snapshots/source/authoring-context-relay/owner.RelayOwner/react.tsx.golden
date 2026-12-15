@@ -1,0 +1,64 @@
+import { type ActionDispatch, type ContextValue, createNativeContext, dispatchAction, readText, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useProvidedContext, usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+const LEVELId = Symbol();
+export const LEVEL = createNativeContext<string, typeof LEVELId>(LEVELId, "level", ($v) => readText($v, "Context \"level\""), ($a, $b) => ($a === $b));
+const LABELId = Symbol();
+export const LABEL = createNativeContext<string, typeof LABELId>(LABELId, "label", ($v) => readText($v, "Context \"label\""), ($a, $b) => ($a === $b));
+
+export interface RelayOwnerProps {
+  readonly ref?: Ref<RelayOwnerHandle>;
+}
+export interface RelayOwnerHandle {
+  readonly select: (next: string) => ActionDispatch;
+}
+const RelayOwner = forwardRef<RelayOwnerHandle, RelayOwnerProps>(function RelayOwner($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [value, setValue] = useState<string>(() => "first");
+  const [$self] = useState(() => ({ value }));
+  function select(next: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(next, "RelayOwner.select.next");
+    }
+    return dispatchAction($owner, () => {
+      $self.value = next;
+      setValue(next);
+      return;
+    });
+  }
+  const prov_LEVEL = useProvidedContext(LEVEL, value, () => $self.value);
+  const $view = createElement(LEVEL.Provider, { value: prov_LEVEL }, createElement("div", null, createElement(LevelRelay, { key: "stable" })));
+  const $handle = useRef<RelayOwnerHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    select(next: string) { return select(next); },
+  })), [$owner], $view);
+});
+export { RelayOwner };
+
+export interface LabelReaderProps {
+}
+type LabelReaderInputs = { readonly $c0: ContextValue<string> };
+function LabelReader($props: LabelReaderProps) {
+  const $c0 = useRequiredContext(LABEL, "LabelReader.label");
+  const $v0 = useContextSnapshot($c0);
+  const $inputs: LabelReaderInputs = { $c0 };
+  return createElement("span", null, $v0);
+}
+export { LabelReader };
+
+export interface LevelRelayProps {
+}
+type LevelRelayInputs = { readonly $c0: ContextValue<string> };
+function LABEL_2(level: string): string {
+  return ("[" + level + "]");
+}
+function LevelRelay($props: LevelRelayProps) {
+  const $c0 = useRequiredContext(LEVEL, "LevelRelay.level");
+  const $v0 = useContextSnapshot($c0);
+  const $inputs: LevelRelayInputs = { $c0 };
+  const $owner = usePublishedInputs($inputs);
+  const prov_LABEL = useProvidedContext(LABEL, LABEL_2($v0), () => { const $inputs = $owner.read(); return LABEL_2($inputs.$c0.getSnapshot()); });
+  return createElement(LABEL.Provider, { value: prov_LABEL }, createElement("div", null, createElement(LabelReader, { key: "stable" })));
+}
+export { LevelRelay };

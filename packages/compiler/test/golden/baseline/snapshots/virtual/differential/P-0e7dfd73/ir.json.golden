@@ -1,0 +1,327 @@
+{
+  "version": 6,
+  "id": "P",
+  "name": "P",
+  "prototypeName": "p",
+  "source": {
+    "file": "main.ts",
+    "start": 122,
+    "end": 605
+  },
+  "props": [
+    {
+      "id": "prop:label",
+      "name": "label",
+      "type": "text",
+      "source": {
+        "file": "main.ts",
+        "start": 203,
+        "end": 243
+      },
+      "default": {
+        "kind": "text",
+        "value": "hi"
+      }
+    },
+    {
+      "id": "prop:size",
+      "name": "size",
+      "type": "number",
+      "source": {
+        "file": "main.ts",
+        "start": 245,
+        "end": 281
+      },
+      "default": {
+        "kind": "number",
+        "bits": "3ff0000000000000"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_n:1",
+        "name": "n",
+        "type": "number",
+        "source": {
+          "file": "main.ts",
+          "start": 302,
+          "end": 377
+        }
+      },
+      "init": "init_n:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_n:2",
+        "name": "init_n",
+        "type": "number",
+        "source": {
+          "file": "main.ts",
+          "start": 346,
+          "end": 374
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "prop",
+              "id": "prop:size"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 353,
+            "end": 374
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:size"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_d:3",
+        "name": "d",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 411,
+          "end": 477
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "prop",
+                "id": "prop:label"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": ":"
+                }
+              }
+            },
+            "right": {
+              "kind": "cond",
+              "test": {
+                "kind": "bin",
+                "op": "gt",
+                "left": {
+                  "kind": "state",
+                  "id": "st_n:1"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "4000000000000000"
+                  }
+                }
+              },
+              "then": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "big"
+                }
+              },
+              "else": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "small"
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 418,
+            "end": 477
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:label",
+        "st_n:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:4",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 536,
+          "end": 547
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_d:3"
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 536,
+            "end": 547
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_d:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:5",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "main.ts",
+          "start": 570,
+          "end": 591
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:label"
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 570,
+            "end": 591
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:label"
+      ]
+    },
+    {
+      "binding": {
+        "id": "tabIndex:6",
+        "name": "tabIndex",
+        "type": "number",
+        "source": {
+          "file": "main.ts",
+          "start": 530,
+          "end": 531
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "main.ts",
+            "start": 530,
+            "end": 531
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:4",
+        "source": {
+          "file": "main.ts",
+          "start": 536,
+          "end": 547
+        }
+      },
+      {
+        "kind": "element",
+        "tag": "span",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:5",
+            "source": {
+              "file": "main.ts",
+              "start": 570,
+              "end": 591
+            }
+          }
+        ],
+        "source": {
+          "file": "main.ts",
+          "start": 549,
+          "end": 593
+        }
+      }
+    ],
+    "source": {
+      "file": "main.ts",
+      "start": 503,
+      "end": 595
+    },
+    "tabIndex": "tabIndex:6"
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

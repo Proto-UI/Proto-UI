@@ -1,0 +1,108 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {
+    readonly after: string;
+    readonly before: string;
+};
+type Data1 = {
+    readonly label: string;
+};
+function readData1($v: unknown, $o: string): Data1 {
+    return (o => Object.freeze({ label: readText(ownMember(o, "label", $o), $o + ".label") }))(readObject($v, $o));
+}
+export interface CreatedProjection {
+    readonly phase: string;
+}
+export interface CreatedHandle extends CreatedProjection {
+    rename(input: Data1): ActionDispatch<void>;
+}
+const Created = Vue.extend({
+    name: "Created",
+    props: {
+        seed: {
+            type: null as unknown as PropType<string>,
+            default: "unconfigured"
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: CreatedProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    mounted() {
+        this.puiMount();
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            seed: $vm.seed as unknown === undefined ? "unconfigured" : readText($vm.seed, "Created.seed"),
+            $signal_ready: (value: Data0) => {
+                $vm.$emit("ready", value);
+            }
+        }));
+        const $initialInputs = $owner.read();
+        const phase = Vue.observable({
+            value: $initialInputs.seed as string
+        });
+        function boot(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let phase_2: string = phase.value;
+                const before = phase_2;
+                phase_2 = "ready";
+                const operand = Object.freeze({ before: before, after: phase_2 });
+                phase.value = phase_2;
+                return sendSignals($owner, $inputs => $inputs.$signal_ready?.(operand));
+            });
+        }
+        function settle(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let phase_2: string = phase.value;
+                const before = phase_2;
+                phase_2 = "settled";
+                const operand = Object.freeze({ before: before, after: phase_2 });
+                phase.value = phase_2;
+                return sendSignals($owner, $inputs => $inputs.$signal_ready?.(operand));
+            });
+        }
+        function rename(input: Data1): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            input = readData1(input, "Created.rename.input");
+            return dispatchAction($owner, (): ActionResult<void> => {
+                phase.value = input.label;
+                return committed;
+            });
+        }
+        return {
+            puiRender: (h: CreateElement): VNode => (() => {
+                const $renderInputs = $owner.read();
+                return h("div", {
+                    style: readCallback($vm.appearance, "Created.appearance")?.(Object.freeze({
+                        phase: phase.value
+                    }))
+                }, [phase.value]);
+            })(),
+            handle: Object.freeze({
+                get phase(): string {
+                    $owner.read();
+                    return phase.value;
+                },
+                rename: rename
+            }),
+            puiMount() {
+                observeNativeAction(boot());
+                observeNativeAction(settle());
+            },
+            puiDispose() {
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Created };

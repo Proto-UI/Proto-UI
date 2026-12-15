@@ -1,0 +1,61 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+function suffix(labelArg: string): string {
+    return labelArg + " \u2713";
+}
+function badgeLabel(connected_2: boolean, caption_2: string): string {
+    if (connected_2) {
+        return suffix(caption_2);
+    }
+    else {
+        return "Offline";
+    }
+}
+export interface DeliveryBadgeProjection {
+    readonly available: boolean;
+}
+export interface DeliveryBadgeHandle extends DeliveryBadgeProjection {
+}
+const DeliveryBadge = defineComponent({
+    name: "DeliveryBadge",
+    props: {
+        connected: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        caption: {
+            type: null as unknown as PropType<string>,
+            required: true
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: DeliveryBadgeProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => ({
+            connected: props.connected as unknown === undefined ? missingInput("DeliveryBadge.connected") : readBool(props.connected, "DeliveryBadge.connected"),
+            caption: props.caption as unknown === undefined ? missingInput("DeliveryBadge.caption") : readText(props.caption, "DeliveryBadge.caption")
+        }));
+        const $initialInputs = $owner.read();
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get available(): boolean {
+                const $inputs = $owner.read();
+                return $inputs.connected;
+            }
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("span", {
+                style: readCallback(props.appearance, "DeliveryBadge.appearance")?.(Object.freeze({
+                    available: $renderInputs.connected
+                }))
+            }, [badgeLabel($renderInputs.connected, $renderInputs.caption)]);
+        })();
+    }
+});
+export { DeliveryBadge };

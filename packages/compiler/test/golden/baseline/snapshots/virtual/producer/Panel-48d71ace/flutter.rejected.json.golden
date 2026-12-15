@@ -1,0 +1,5 @@
+{
+  "code": "host-name",
+  "category": "backend-missing",
+  "message": "entry.ts:1212-1233: Flutter cannot expose \"on \". Reserved Widget member."
+}

@@ -1,0 +1,16 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+const Panel = defineComponent({
+  name: "Panel",
+  emits: {
+    accepted: (_v: string) => true,
+  },
+  setup(_props, { emit: $emit }) {
+    const emit_accepted = (v: string) => $emit("accepted", v);
+    const $render = () => {
+      return h("div", null, []);
+    };
+    return $render;
+  },
+});
+export { Panel };

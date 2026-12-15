@@ -1,0 +1,108 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView, pointerFacts } from "@proto.ui/compiler/support/elements";
+import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
+
+type Data0 = {
+    readonly pointerType: string;
+    readonly pointerButtons: string;
+};
+
+interface FlutterGlobalPointerProbeProjection {
+  readonly count: number;
+}
+interface FlutterGlobalPointerProbeHandle extends FlutterGlobalPointerProbeProjection {
+}
+interface FlutterGlobalPointerProbeInputs {
+  readonly appearance?: (p: FlutterGlobalPointerProbeProjection) => CSSProperties;
+}
+const FlutterGlobalPointerProbe = defineComponent({
+  name: "FlutterGlobalPointerProbe",
+  props: {
+    appearance: { type: Function as PropType<(p: FlutterGlobalPointerProbeProjection) => CSSProperties>, default: undefined },
+  },
+  emits: {
+    seen: (_v: string) => true,
+  },
+  setup($props, { emit: $emit, expose: $expose }) {
+    const emit_seen = (v: string) => $emit("seen", v);
+    const $read = (): FlutterGlobalPointerProbeInputs => ({ appearance: readCallback($props.appearance, "FlutterGlobalPointerProbe.appearance") });
+    const $published = $read; let $inputs!: FlutterGlobalPointerProbeInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_count: number = 0;
+    const st_count = shallowRef<number>(init_count);
+    const fn_read_count = (): number => st_count.value;
+    const act_input0 = (facts: Data0): ActionDispatch => {
+      if ($owner.active()) {
+        facts = (o => Object.freeze({ pointerType: readText(ownMember(o, "pointerType", "FlutterGlobalPointerProbe.input0.facts"), "FlutterGlobalPointerProbe.input0.facts" + ".pointerType"), pointerButtons: readText(ownMember(o, "pointerButtons", "FlutterGlobalPointerProbe.input0.facts"), "FlutterGlobalPointerProbe.input0.facts" + ".pointerButtons") }))(readObject(facts, "FlutterGlobalPointerProbe.input0.facts"));
+      }
+      return dispatchAction($owner, () => {
+        let s_count = st_count.value;
+        s_count = s_count + 1;
+        const operand = "pointer.down:" + facts.pointerType + ":" + facts.pointerButtons;
+        st_count.value = s_count;
+        return sendSignals($owner, () => { emit_seen(operand); });
+      });
+    };
+    const act_input1 = (facts: Data0): ActionDispatch => {
+      if ($owner.active()) {
+        facts = (o => Object.freeze({ pointerType: readText(ownMember(o, "pointerType", "FlutterGlobalPointerProbe.input1.facts"), "FlutterGlobalPointerProbe.input1.facts" + ".pointerType"), pointerButtons: readText(ownMember(o, "pointerButtons", "FlutterGlobalPointerProbe.input1.facts"), "FlutterGlobalPointerProbe.input1.facts" + ".pointerButtons") }))(readObject(facts, "FlutterGlobalPointerProbe.input1.facts"));
+      }
+      return dispatchAction($owner, () => {
+        let s_count = st_count.value;
+        s_count = s_count + 1;
+        const operand = "pointer.move:" + facts.pointerType + ":" + facts.pointerButtons;
+        st_count.value = s_count;
+        return sendSignals($owner, () => { emit_seen(operand); });
+      });
+    };
+    const act_input2 = (facts: Data0): ActionDispatch => {
+      if ($owner.active()) {
+        facts = (o => Object.freeze({ pointerType: readText(ownMember(o, "pointerType", "FlutterGlobalPointerProbe.input2.facts"), "FlutterGlobalPointerProbe.input2.facts" + ".pointerType"), pointerButtons: readText(ownMember(o, "pointerButtons", "FlutterGlobalPointerProbe.input2.facts"), "FlutterGlobalPointerProbe.input2.facts" + ".pointerButtons") }))(readObject(facts, "FlutterGlobalPointerProbe.input2.facts"));
+      }
+      return dispatchAction($owner, () => {
+        let s_count = st_count.value;
+        s_count = s_count + 1;
+        const operand = "pointer.up:" + facts.pointerType + ":" + facts.pointerButtons;
+        st_count.value = s_count;
+        return sendSignals($owner, () => { emit_seen(operand); });
+      });
+    };
+    const act_input3 = (facts: Data0): ActionDispatch => {
+      if ($owner.active()) {
+        facts = (o => Object.freeze({ pointerType: readText(ownMember(o, "pointerType", "FlutterGlobalPointerProbe.input3.facts"), "FlutterGlobalPointerProbe.input3.facts" + ".pointerType"), pointerButtons: readText(ownMember(o, "pointerButtons", "FlutterGlobalPointerProbe.input3.facts"), "FlutterGlobalPointerProbe.input3.facts" + ".pointerButtons") }))(readObject(facts, "FlutterGlobalPointerProbe.input3.facts"));
+      }
+      return dispatchAction($owner, () => {
+        let s_count = st_count.value;
+        s_count = s_count + 1;
+        const operand = "pointer.cancel:" + facts.pointerType + ":" + facts.pointerButtons;
+        st_count.value = s_count;
+        return sendSignals($owner, () => { emit_seen(operand); });
+      });
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $root.ownerDocument.defaultView?.addEventListener("pointerdown", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_input0($facts)); }, { signal: $signal });
+      $root.ownerDocument.defaultView?.addEventListener("pointermove", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_input1($facts)); }, { signal: $signal });
+      $root.ownerDocument.defaultView?.addEventListener("pointerup", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_input2($facts)); }, { signal: $signal });
+      $root.ownerDocument.defaultView?.addEventListener("pointercancel", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_input3($facts)); }, { signal: $signal });
+    });
+    const $handle: FlutterGlobalPointerProbeHandle = {
+      get count() {
+        $owner.read();
+        return fn_read_count();
+      },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ count: fn_read_count() })), ref: $inputRoot }, []);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { FlutterGlobalPointerProbe, type FlutterGlobalPointerProbeProjection as FlutterGlobalPointerProbeProjection, type FlutterGlobalPointerProbeHandle as FlutterGlobalPointerProbeHandle };

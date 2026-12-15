@@ -1,0 +1,73 @@
+import { type ActionDispatch, HostValueError, dispatchAction, observeNativeAction, omittedInput, presentInput, readBool, readCallback, sendSignals, useFixedInputs } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: boolean;
+};
+type Data1 = {
+    readonly active: boolean;
+};
+
+export interface CustomEventProjection {
+  readonly active: boolean;
+  readonly disabled: boolean;
+}
+export interface CustomEventProps {
+  readonly active?: boolean;
+  readonly defaultActive?: boolean;
+  readonly disabled?: boolean;
+  readonly onActiveChange?: (value: Data1) => void;
+  readonly appearance?: (projection: CustomEventProjection) => CSSProperties;
+  readonly ref?: Ref<CustomEventHandle>;
+}
+export interface CustomEventHandle extends CustomEventProjection {
+  readonly activate: () => ActionDispatch;
+}
+function readCustomEventInputs($props: CustomEventProps) {
+  return { active: (Object.hasOwn($props, "active") ? presentInput(readBool($props.active, "CustomEvent.active")) : omittedInput), defaultActive: (Object.hasOwn($props, "defaultActive") ? readBool($props.defaultActive, "CustomEvent.defaultActive") : false), disabled: (Object.hasOwn($props, "disabled") ? readBool($props.disabled, "CustomEvent.disabled") : false), onActiveChange: readCallback($props.onActiveChange, "CustomEvent.onActiveChange"), appearance: readCallback($props.appearance, "CustomEvent.appearance") };
+}
+type CustomEventInputs = ReturnType<typeof readCustomEventInputs>;
+function active(active_2: Data0, localActive: boolean): boolean {
+  const input = active_2;
+  return (input.kind === "present" ? input.value : localActive);
+}
+function text(active_2: Data0, localActive: boolean): string {
+  return (active(active_2, localActive) ? "On" : "Off");
+}
+const CustomEvent = forwardRef<CustomEventHandle, CustomEventProps>(function CustomEvent($props, $ref) {
+  const $inputs = useFixedInputs($props, readCustomEventInputs, ($a, $b) => { if ($a.active.kind !== $b.active.kind) throw new HostValueError("the same input presence for this instance", "CustomEvent.active"); });
+  const $owner = useRetainedInputs($inputs);
+  const [localActive, setLocalActive] = useState<boolean>(() => $inputs.defaultActive);
+  const localActiveRef = useRef(localActive);
+  function activate(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      let w_localActive = localActiveRef.current;
+      let pendingEffect: [
+          Data1
+      ] | undefined;
+      if ($inputs.disabled) {
+          return;
+      }
+      const next = !active($inputs.active, w_localActive);
+      if ($inputs.active.kind === "omitted") {
+          w_localActive = next;
+      }
+      pendingEffect = [Object.freeze({ active: next })];
+      localActiveRef.current = w_localActive;
+      setLocalActive(w_localActive);
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: CustomEventInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onActiveChange?.(prepared[0]); });
+    });
+  }
+  const $view = createElement("button", { type: "button", className: "authoring-toggle", onClick: () => { observeNativeAction(activate()); }, style: $inputs.appearance?.(Object.freeze({ active: active($inputs.active, localActive), disabled: $inputs.disabled })) }, text($inputs.active, localActive));
+  const $handle = useRef<CustomEventHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get active() { const $inputs = $owner.read(); return active($inputs.active, localActiveRef.current); },
+    get disabled() { const $inputs = $owner.read(); return $inputs.disabled; },
+    activate() { return activate(); },
+  })), [$owner], $view);
+});
+export { CustomEvent };

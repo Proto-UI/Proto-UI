@@ -1,0 +1,8 @@
+import { defineComponent, h } from "vue";
+const Panel = defineComponent({
+    name: "Panel",
+    setup(_props) {
+        return () => h("span", null, ["visible"]);
+    }
+});
+export { Panel };

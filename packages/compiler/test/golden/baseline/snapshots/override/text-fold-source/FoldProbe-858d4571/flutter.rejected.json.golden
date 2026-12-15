@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/fold-source.proto.ts:85-488: Flutter does not yet bind Unicode NFKD folding and Mark removal."
+}

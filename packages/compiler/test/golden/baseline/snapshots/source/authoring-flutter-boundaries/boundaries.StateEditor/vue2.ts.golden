@@ -1,0 +1,69 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { createTextControl } from "@proto.ui/compiler/support/native-controls";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface StateEditorProjection {
+  readonly initial: string;
+}
+interface StateEditorHandle extends StateEditorProjection {
+  changeInitial(a0: string): ActionDispatch;
+}
+interface StateEditorInputs {
+  readonly appearance?: (p: StateEditorProjection) => Partial<CSSStyleDeclaration>;
+}
+const StateEditor = Vue.extend({
+  name: "StateEditor",
+  props: {
+    appearance: { type: Function as PropType<(p: StateEditorProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): StateEditorInputs => ({ appearance: readCallback($vm.appearance, "StateEditor.appearance") });
+    const $published = $read; let $inputs!: StateEditorInputs;
+    const $owner = new (LiveInputs)($published);
+    const $nativeControl = createTextControl();
+    const init_initial: string = "ready";
+    const $st: { st_initial: string } = { st_initial: init_initial };
+    const fn_text_control_defaultValue = (): string => $st.st_initial;
+    const fn_proj_initial = (): string => $st.st_initial;
+    const $syncNative = (): void => {
+      $inputs = $owner.read();
+      $nativeControl.update({ defaultValue: fn_text_control_defaultValue() });
+    };
+    const act_changeInitial = (next: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(next, "StateEditor.changeInitial.next");
+      }
+      return dispatchAction($owner, () => {
+        $st.st_initial = next;
+        $syncNative();
+        return committed;
+      });
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $nativeControl.attach($root, $signal); $syncNative();
+    });
+    const $handle: StateEditorHandle = {
+      get initial() {
+        $owner.read();
+        return fn_proj_initial();
+      },
+      changeInitial(a0: string) { return act_changeInitial(a0); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("input", { style: $inputs.appearance?.(Object.freeze({ initial: fn_proj_initial() })) }, []);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, sync() { $syncNative(); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+  },
+  computed: { handle(): StateEditorHandle { return this.proto.handle; } },
+  mounted(): void { this.proto.mount(); },
+  updated(): void { this.proto.sync(); },
+  activated(): void { this.proto.act(true); },
+  deactivated(): void { this.proto.act(false); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { StateEditor, type StateEditorProjection as StateEditorProjection, type StateEditorHandle as StateEditorHandle };

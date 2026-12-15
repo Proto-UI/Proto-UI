@@ -1,0 +1,38 @@
+import { missingInput, readBool } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+export interface ParityProps {
+    readonly zero_true: boolean;
+    readonly nan_false: boolean;
+    readonly number_false: boolean;
+    readonly record_true: boolean;
+    readonly list_false: boolean;
+    readonly length_false: boolean;
+    readonly keys_false: boolean;
+    readonly brand_true: boolean;
+    readonly presence_true: boolean;
+    readonly option_false: boolean;
+    readonly result_true: boolean;
+    readonly nan_record_false: boolean;
+    readonly nan_list_false: boolean;
+    readonly null_proto_true: boolean;
+}
+function Parity(props: ParityProps) {
+    return (() => {
+        const zero_true = Object.hasOwn(props, "zero_true") ? readBool(props.zero_true, "Parity.zero_true") : missingInput("Parity.zero_true");
+        const nan_false = Object.hasOwn(props, "nan_false") ? readBool(props.nan_false, "Parity.nan_false") : missingInput("Parity.nan_false");
+        const number_false = Object.hasOwn(props, "number_false") ? readBool(props.number_false, "Parity.number_false") : missingInput("Parity.number_false");
+        const record_true = Object.hasOwn(props, "record_true") ? readBool(props.record_true, "Parity.record_true") : missingInput("Parity.record_true");
+        const list_false = Object.hasOwn(props, "list_false") ? readBool(props.list_false, "Parity.list_false") : missingInput("Parity.list_false");
+        const length_false = Object.hasOwn(props, "length_false") ? readBool(props.length_false, "Parity.length_false") : missingInput("Parity.length_false");
+        const keys_false = Object.hasOwn(props, "keys_false") ? readBool(props.keys_false, "Parity.keys_false") : missingInput("Parity.keys_false");
+        const brand_true = Object.hasOwn(props, "brand_true") ? readBool(props.brand_true, "Parity.brand_true") : missingInput("Parity.brand_true");
+        const presence_true = Object.hasOwn(props, "presence_true") ? readBool(props.presence_true, "Parity.presence_true") : missingInput("Parity.presence_true");
+        const option_false = Object.hasOwn(props, "option_false") ? readBool(props.option_false, "Parity.option_false") : missingInput("Parity.option_false");
+        const result_true = Object.hasOwn(props, "result_true") ? readBool(props.result_true, "Parity.result_true") : missingInput("Parity.result_true");
+        const nan_record_false = Object.hasOwn(props, "nan_record_false") ? readBool(props.nan_record_false, "Parity.nan_record_false") : missingInput("Parity.nan_record_false");
+        const nan_list_false = Object.hasOwn(props, "nan_list_false") ? readBool(props.nan_list_false, "Parity.nan_list_false") : missingInput("Parity.nan_list_false");
+        const null_proto_true = Object.hasOwn(props, "null_proto_true") ? readBool(props.null_proto_true, "Parity.null_proto_true") : missingInput("Parity.null_proto_true");
+        return createElement("div", null);
+    })();
+}
+export { Parity };

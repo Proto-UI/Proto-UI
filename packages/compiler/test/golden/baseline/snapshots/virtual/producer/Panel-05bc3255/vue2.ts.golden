@@ -1,0 +1,31 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+function label(): string {
+    const switchValue: string = "primary";
+    if (switchValue === "primary") {
+        return "First";
+    }
+    else {
+        if (switchValue === "secondary") {
+            return "Second";
+        }
+        else {
+            return "Other";
+        }
+    }
+}
+function text(): string {
+    return label();
+}
+const Panel = Vue.extend({
+    name: "Panel",
+    data() {
+        const $vm = this;
+        return {
+            puiRender: (h: CreateElement): VNode => h("div", {}, [text()])
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Panel };

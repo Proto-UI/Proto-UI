@@ -1,0 +1,25 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+const StaticSvg = Vue.extend({
+    name: "StaticSvg",
+    data() {
+        const $vm = this;
+        return {
+            puiRender: (h: CreateElement): VNode => h("svg", {
+                attrs: {
+                    viewBox: "0 0 16 16",
+                    width: 12,
+                    height: 16,
+                    "stroke-linecap": "round"
+                }
+            }, [h("path", {
+                    attrs: {
+                        d: "M0 0L12 12"
+                    }
+                }, [])])
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { StaticSvg };

@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "entry.ts:2476-2494: gpui does not implement capability scroll. There is no scroll sampling or anchor binding."
+}

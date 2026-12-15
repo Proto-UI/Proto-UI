@@ -1,0 +1,67 @@
+import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface ListenerErrorsProps {
+    readonly onFirst?: (value: number) => void;
+    readonly onSecond?: (value: number) => void;
+    readonly appearance?: (projection: ListenerErrorsProjection) => CSSProperties;
+    readonly ref?: Ref<ListenerErrorsHandle>;
+}
+export interface ListenerErrorsProjection {
+    readonly current: number;
+}
+export interface ListenerErrorsHandle extends ListenerErrorsProjection {
+    increment(amount: number): ActionDispatch<number>;
+    announce(amount: number): ActionDispatch<number>;
+}
+const ListenerErrors = forwardRef<ListenerErrorsHandle, ListenerErrorsProps>((_props, ref) => {
+    const $owner = useRetainedInputs({
+        $signal_first: readCallback(_props.onFirst, "ListenerErrors.first"),
+        $signal_second: readCallback(_props.onSecond, "ListenerErrors.second")
+    });
+    const [count, set_count] = useState<number>(() => 0);
+    const countRef = useRef(count);
+    function increment(amount: number): ActionDispatch<number> {
+        if (!$owner.active())
+            return disposed;
+        readNumber(amount, "ListenerErrors.increment.amount");
+        const $run = (): ActionResult<number> => {
+            set_count(countRef.current = countRef.current + amount);
+            const operand = countRef.current;
+            return actionValue(committed, operand);
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    function announce(amount: number): ActionDispatch<number> {
+        if (!$owner.active())
+            return disposed;
+        readNumber(amount, "ListenerErrors.announce.amount");
+        return dispatchAction($owner, (): ActionResult<number> => {
+            let count_2: number = countRef.current;
+            const before = count_2;
+            count_2 = before + amount;
+            const operand = before;
+            const operand_2 = count_2;
+            const operand_3 = count_2;
+            set_count(countRef.current = count_2);
+            return actionValue(sendSignals($owner, $inputs => $inputs.$signal_first?.(operand), $inputs => $inputs.$signal_second?.(operand_2)), operand_3);
+        });
+    }
+    const $handle = useRef<ListenerErrorsHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get current(): number {
+            $owner.read();
+            return countRef.current;
+        },
+        increment: increment,
+        announce: announce
+    }), [$owner], createElement("span", {
+        style: readCallback(_props.appearance, "ListenerErrors.appearance")?.(Object.freeze({
+            current: count
+        }))
+    }));
+});
+export { ListenerErrors };

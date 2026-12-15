@@ -1,0 +1,49 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import Vue, { type CreateElement, type VNode } from "vue";
+
+type Data0 = {
+    readonly active: boolean;
+};
+
+const ACTIVE = Symbol("active");
+
+interface ObservedHandle {
+  toggle(): ActionDispatch;
+}
+const Observed = Vue.extend({
+  name: "Observed",
+  data() {
+    const $vm = this;
+    const $owner = new (LiveInputs)(() => undefined);
+    const init_active: boolean = false;
+    const $st: { st_active: boolean } = { st_active: init_active };
+    const fn_provide_active = (): Data0 => Object.freeze({ active: $st.st_active });
+    const fn_text = (): string => "Toggle";
+    const act_boot = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        return sendSignals($owner, () => { $vm.$emit("ready", "settled"); });
+      });
+    };
+    const act_toggle = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_active = $st.st_active;
+        s_active = true;
+        $st.st_active = s_active;
+        return sendSignals($owner, () => { $vm.$emit("changed", true); });
+      });
+    };
+    const $handle: ObservedHandle = {
+      toggle() { return act_toggle(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      return h("button", { attrs: { type: "button" } }, [fn_text()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, provide: (): Record<PropertyKey, unknown> => ({ [ACTIVE]: () => fn_provide_active() }), mount() { observeNativeAction(act_boot()); }, dispose() { $owner.release(); } }) };
+  },
+  provide(): Record<PropertyKey, unknown> { return this.proto.provide(); },
+  computed: { handle(): ObservedHandle { return this.proto.handle; } },
+  mounted(): void { this.proto.mount(); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Observed, type ObservedHandle as ObservedHandle };

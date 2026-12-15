@@ -1,0 +1,61 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated } from "vue";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: boolean;
+};
+type Data1 = {
+    readonly active: boolean;
+};
+
+interface ToggleHandle {
+  activate(): ActionDispatch;
+}
+interface ToggleInputs {
+  readonly active: Data0;
+}
+function checkToggleFixed($b: ToggleInputs, $a: ToggleInputs): void {
+  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "Toggle.active");
+}
+const Toggle = defineComponent({
+  name: "Toggle",
+  props: {
+    active: { type: null as unknown as PropType<boolean>, default: undefined },
+  },
+  emits: {
+    activeChange: (_v: Data1) => true,
+  },
+  setup($props, { emit: $emit, expose: $expose }) {
+    const emit_activeChange = (v: Data1) => $emit("activeChange", v);
+    const $read = (): ToggleInputs => ({ active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "Toggle.active"))) });
+    const $published = acceptedInputs($read, checkToggleFixed); let $inputs!: ToggleInputs;
+    const $owner = new (LiveInputs)($published);
+    let $viewActive = true;
+    const fn_text = (): string => "Toggle";
+    const act_activate = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: ToggleInputs) => {
+        $inputs = $in;
+        const active = $inputs.active;
+        const operand = Object.freeze({ active: active.kind === "present" ? !active.value : true });
+        return sendSignals($owner, () => { emit_activeChange(operand); });
+      });
+    };
+    const $handle: ToggleHandle = {
+      activate() { return act_activate(); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("button", { type: "button", onClick: () => { if (!$viewActive || !$owner.active()) return; observeNativeAction(act_activate()); } }, [fn_text()]);
+    };
+    onActivated(() => { $viewActive = true; });
+    onDeactivated(() => { $viewActive = false; });
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Toggle, type ToggleHandle as ToggleHandle };

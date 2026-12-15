@@ -1,0 +1,103 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: boolean;
+};
+type Data1 = {
+    readonly active: boolean;
+};
+
+interface documentProjection {
+  readonly active: boolean;
+  readonly disabled: boolean;
+}
+interface documentHandle extends documentProjection {
+  activate(): ActionDispatch;
+}
+interface documentInputs {
+  readonly active: Data0;
+  readonly defaultActive: boolean;
+  readonly disabled: boolean;
+  readonly appearance?: (p: documentProjection) => CSSProperties;
+}
+function checkdocumentFixed($b: documentInputs, $a: documentInputs): void {
+  if ($b.active.kind !== $a.active.kind) throw new HostValueError("the same input presence for this instance", "document.active");
+}
+const document = defineComponent({
+  name: "document",
+  props: {
+    active: { type: null as unknown as PropType<boolean>, default: undefined },
+    defaultActive: { type: null as unknown as PropType<boolean>, default: false },
+    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    appearance: { type: Function as PropType<(p: documentProjection) => CSSProperties>, default: undefined },
+  },
+  emits: {
+    activeChange: (_v: Data1) => true,
+  },
+  setup($props, { emit: $emit, expose: $expose }) {
+    const emit_activeChange = (v: Data1) => $emit("activeChange", v);
+    const $read = (): documentInputs => ({ active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "document.active"))), defaultActive: ($props.defaultActive as unknown === undefined ? false : readBool($props.defaultActive, "document.defaultActive")), disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "document.disabled")), appearance: readCallback($props.appearance, "document.appearance") });
+    const $published = acceptedInputs($read, checkdocumentFixed); let $inputs!: documentInputs;
+    const $owner = new (LiveInputs)($published);
+    let $viewActive = true;
+    $inputs = $published();
+    const init_localActive: boolean = $inputs.defaultActive;
+    const st_localActive = shallowRef<boolean>(init_localActive);
+    const fn_active = (): boolean => {
+      const input = $inputs.active;
+      return input.kind === "present" ? input.value : st_localActive.value;
+    };
+    const fn_proj_disabled = (): boolean => $inputs.disabled;
+    const fn_text = (): string => (fn_active() ? "On" : "Off");
+    const fn_style = (): readonly string[] => Object.freeze(["authoring-toggle"]);
+    const act_activate = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: documentInputs) => {
+        $inputs = $in;
+        let s_localActive = st_localActive.value;
+        const active = (): boolean => {
+          const input = $inputs.active;
+          return input.kind === "present" ? input.value : s_localActive;
+        };
+        let pendingEffect: [
+            Data1
+        ] | undefined;
+        if ($inputs.disabled) {
+            return committed;
+        }
+        const next = !active();
+        if ($inputs.active.kind === "omitted") {
+            s_localActive = next;
+        }
+        pendingEffect = [Object.freeze({ active: next })];
+        st_localActive.value = s_localActive;
+        return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; emit_activeChange(prepared[0]); });
+      });
+    };
+    const $handle: documentHandle = {
+      get active() {
+        $inputs = $owner.read();
+        return fn_active();
+      },
+      get disabled() {
+        $inputs = $owner.read();
+        return fn_proj_disabled();
+      },
+      activate() { return act_activate(); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("button", { type: "button", class: fn_style(), style: $inputs.appearance?.(Object.freeze({ active: fn_active(), disabled: fn_proj_disabled() })), onClick: () => { if (!$viewActive || !$owner.active()) return; observeNativeAction(act_activate()); } }, [fn_text()]);
+    };
+    onActivated(() => { $viewActive = true; });
+    onDeactivated(() => { $viewActive = false; });
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { document, type documentProjection as documentProjection, type documentHandle as documentHandle };

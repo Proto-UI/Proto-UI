@@ -1,0 +1,39 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+type Data0 = {};
+function item(): Data0 {
+    return Object.freeze({});
+}
+export interface PanelProjection {
+    readonly item: Data0;
+}
+export interface PanelHandle extends PanelProjection {
+}
+const Panel = defineComponent({
+    name: "Panel",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: PanelProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get item(): Data0 {
+                $owner.read();
+                return item();
+            }
+        });
+        return () => h("div", {
+            style: readCallback(_props.appearance, "Panel.appearance")?.(Object.freeze({
+                item: item()
+            }))
+        }, []);
+    }
+});
+export { Panel };

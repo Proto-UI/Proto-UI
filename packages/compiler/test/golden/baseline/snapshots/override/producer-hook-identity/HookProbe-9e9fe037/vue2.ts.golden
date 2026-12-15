@@ -1,0 +1,88 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+export interface HookProbeProjection {
+    readonly current: number;
+    readonly direct: number;
+    readonly aliased: number;
+    readonly nested: number;
+    readonly nestedAgain: number;
+}
+export interface HookProbeHandle extends HookProbeProjection {
+    increment(): ActionDispatch<number>;
+}
+const HookProbe = Vue.extend({
+    name: "HookProbe",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: HookProbeProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            $signal_empty: () => {
+                $vm.$emit("empty");
+            }
+        }));
+        const count = Vue.observable({
+            value: Object.freeze({
+                value: 0 as number
+            })
+        });
+        function increment(): ActionDispatch<number> {
+            return dispatchAction($owner, (): ActionResult<number> => {
+                count.value = Object.freeze({
+                    value: count.value.value + 1
+                });
+                const operand = count.value.value;
+                return actionValue(committed, operand);
+            });
+        }
+        return {
+            puiRender: (h: CreateElement): VNode => h("span", {
+                style: readCallback($vm.appearance, "HookProbe.appearance")?.(Object.freeze({
+                    current: count.value.value,
+                    direct: count.value.value,
+                    aliased: count.value.value,
+                    nested: count.value.value,
+                    nestedAgain: count.value.value
+                }))
+            }, []),
+            handle: Object.freeze({
+                get current(): number {
+                    $owner.read();
+                    return count.value.value;
+                },
+                get direct(): number {
+                    $owner.read();
+                    return count.value.value;
+                },
+                get aliased(): number {
+                    $owner.read();
+                    return count.value.value;
+                },
+                get nested(): number {
+                    $owner.read();
+                    return count.value.value;
+                },
+                get nestedAgain(): number {
+                    $owner.read();
+                    return count.value.value;
+                },
+                increment: increment
+            }),
+            puiDispose() {
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { HookProbe };

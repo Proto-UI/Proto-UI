@@ -1,0 +1,171 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class LevelOwnerContext0 { const LevelOwnerContext0._(); }
+const OTHER = ProtoContextKey<LevelOwnerContext0, String>('level', sameValue);
+
+final class LevelOwnerContext1 { const LevelOwnerContext1._(); }
+const LEVEL = ProtoContextKey<LevelOwnerContext1, String>('level', sameValue);
+
+class LevelOwner extends StatefulWidget {
+  const LevelOwner({super.key, this.seed = 'first'});
+  final String seed;
+  @override State<LevelOwner> createState() => LevelOwnerState();
+}
+
+class LevelOwnerState extends State<LevelOwner> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final LevelOwnerHandle handle = LevelOwnerHandle._(this);
+  late String _value;
+
+  @override
+  void initState() {
+    super.initState();
+    _value = _init_value();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  String _init_value() {
+    return widget.seed;
+  }
+
+  ProtoActionDispatch<void> _select(String next) {
+    return _actions.run<void>(() {
+      _value = next;
+      if (!_viewRetiring) setState(() {});
+      return;
+    });
+  }
+
+  String _provide_level() {
+    return 'other';
+  }
+
+  String _readText() {
+    return _value;
+  }
+
+  String _provide_level_2() {
+    return _readText();
+  }
+
+  String _proj_value() {
+    return _value;
+  }
+
+  String _child_key() {
+    return 'stable';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p0 = _provide_level();
+    final p1 = _provide_level_2();
+    return OTHER.provideValue(sourceToken: this, value: p0, read: () => mounted ? _provide_level() : p0, child: LEVEL.provideValue(sourceToken: this, value: p1, read: () => mounted ? _provide_level_2() : p1, child: LevelReader(key: ValueKey<String>(_child_key()))));
+  }
+}
+
+class LevelOwnerHandle {
+  LevelOwnerHandle._(this._state);
+  final LevelOwnerState _state;
+  String get value { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_value(); }
+  ProtoActionDispatch<void> select(String next) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._select(next); }
+}
+
+class LevelReader extends StatefulWidget {
+  const LevelReader({super.key});
+  @override State<LevelReader> createState() => LevelReaderState();
+}
+
+class LevelReaderState extends State<LevelReader> {
+  late final LevelReaderHandle handle = LevelReaderHandle._(this);
+  late ProtoContextSource<String> _ctx_level;
+  late final String _initial;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctx_level = LEVEL.readOnce(context, 'LevelReader.level');
+    _initial = _init_initial();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ctx_level = LEVEL.depend(context, 'LevelReader.level');
+  }
+
+  String _readText() {
+    return _ctx_level.read();
+  }
+
+  String _init_initial() {
+    return _readText();
+  }
+
+  String _readText_2() {
+    return _ctx_level.read();
+  }
+
+  String _visibleLevel() {
+    return _readText_2();
+  }
+
+  String _proj_initial() {
+    return _initial;
+  }
+
+  String _proj_current() {
+    return _ctx_level.read();
+  }
+
+  String _text() {
+    return _initial;
+  }
+
+  String _text_2() {
+    return ' / ';
+  }
+
+  String _text_3() {
+    return _visibleLevel();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [Text(_text()), Text(_text_2()), Text(_text_3())]);
+  }
+}
+
+class LevelReaderHandle {
+  LevelReaderHandle._(this._state);
+  final LevelReaderState _state;
+  String get initial { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_initial(); }
+  String get current { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_current(); }
+}

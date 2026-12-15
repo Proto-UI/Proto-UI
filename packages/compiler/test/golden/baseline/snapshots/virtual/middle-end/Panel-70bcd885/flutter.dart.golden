@@ -1,0 +1,73 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class PanelData1 {
+  const PanelData1({required this.label});
+  final String label;
+  @override bool operator ==(Object other) => other is PanelData1 && label == other.label;
+  @override int get hashCode => Object.hashAll([PanelData1, label]);
+}
+
+final class PanelData0 {
+  const PanelData0();
+  @override bool operator ==(Object other) => other is PanelData0;
+  @override int get hashCode => Object.hashAll([PanelData0]);
+}
+
+sealed class PanelData2 { const PanelData2(); String get kind; }
+
+final class PanelData2_busy extends PanelData2 {
+  const PanelData2_busy(this.payload);
+  final PanelData1 payload;
+  @override String get kind => 'busy';
+  @override bool operator ==(Object other) => other is PanelData2_busy && payload == other.payload;
+  @override int get hashCode => Object.hash(PanelData2_busy, payload);
+}
+
+final class PanelData2_idle extends PanelData2 {
+  const PanelData2_idle(this.payload);
+  final PanelData0 payload;
+  @override String get kind => 'idle';
+  @override bool operator ==(Object other) => other is PanelData2_idle && payload == other.payload;
+  @override int get hashCode => Object.hash(PanelData2_idle, payload);
+}
+
+class Panel extends StatefulWidget {
+  const Panel({super.key, this.label = '', this.fallback = 'Idle'});
+  final String label;
+  final String fallback;
+  @override State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+
+  String _describe(PanelData2 level, String fallback) {
+    switch (level) {
+      case PanelData2_busy():
+        return level.payload.label;
+      case PanelData2_idle():
+        return fallback;
+    }
+  }
+
+  PanelData2 _levelOf(String label) {
+    return ((label == '') ? PanelData2_idle(PanelData0()) : PanelData2_busy(PanelData1(label: label)));
+  }
+
+  String _text() {
+    return _describe(_levelOf(widget.label), widget.fallback);
+  }
+
+  String _text_2() {
+    return _text();
+  }
+
+  List<String> _style() {
+    return const <String>['chip'];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TokenStyle(tokens: _style(), child: Text(_text_2()));
+  }
+}

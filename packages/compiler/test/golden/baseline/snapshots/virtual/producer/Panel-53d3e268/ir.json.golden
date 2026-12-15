@@ -1,0 +1,611 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "result-pair",
+  "source": {
+    "file": "entry.ts",
+    "start": 511,
+    "end": 1250
+  },
+  "props": [
+    {
+      "id": "prop:left",
+      "name": "left",
+      "type": "bool",
+      "source": {
+        "file": "entry.ts",
+        "start": 610,
+        "end": 651
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "prop:right",
+      "name": "right",
+      "type": "bool",
+      "source": {
+        "file": "entry.ts",
+        "start": 661,
+        "end": 703
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_first:1",
+        "name": "first",
+        "type": "data:2",
+        "source": {
+          "file": "entry.ts",
+          "start": 735,
+          "end": 897
+        }
+      },
+      "init": "init_first:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_second:3",
+        "name": "second",
+        "type": "data:2",
+        "source": {
+          "file": "entry.ts",
+          "start": 920,
+          "end": 1085
+        }
+      },
+      "init": "init_second:4"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_first:2",
+        "name": "init_first",
+        "type": "data:2",
+        "source": {
+          "file": "entry.ts",
+          "start": 783,
+          "end": 894
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "prop",
+              "id": "prop:left"
+            },
+            "then": {
+              "kind": "tagged",
+              "type": "data:2",
+              "tag": "ok",
+              "payload": {
+                "kind": "record",
+                "type": "data:0",
+                "fields": [
+                  {
+                    "name": "value",
+                    "value": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "left-ok"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "else": {
+              "kind": "tagged",
+              "type": "data:2",
+              "tag": "err",
+              "payload": {
+                "kind": "record",
+                "type": "data:1",
+                "fields": [
+                  {
+                    "name": "error",
+                    "value": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "left-error/"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 791,
+            "end": 894
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:left"
+      ]
+    },
+    {
+      "binding": {
+        "id": "init_second:4",
+        "name": "init_second",
+        "type": "data:2",
+        "source": {
+          "file": "entry.ts",
+          "start": 969,
+          "end": 1082
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "prop",
+              "id": "prop:right"
+            },
+            "then": {
+              "kind": "tagged",
+              "type": "data:2",
+              "tag": "ok",
+              "payload": {
+                "kind": "record",
+                "type": "data:0",
+                "fields": [
+                  {
+                    "name": "value",
+                    "value": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "right-ok"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "else": {
+              "kind": "tagged",
+              "type": "data:2",
+              "tag": "err",
+              "payload": {
+                "kind": "record",
+                "type": "data:1",
+                "fields": [
+                  {
+                    "name": "error",
+                    "value": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "right-error"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 977,
+            "end": 1082
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:right"
+      ]
+    },
+    {
+      "binding": {
+        "id": "fn_describe:6",
+        "name": "describe",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 152,
+          "end": 490
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_first",
+          "name": "first",
+          "type": "data:2",
+          "source": {
+            "file": "entry.ts",
+            "start": 170,
+            "end": 183
+          }
+        },
+        {
+          "id": "p_1_second",
+          "name": "second",
+          "type": "data:2",
+          "source": {
+            "file": "entry.ts",
+            "start": 185,
+            "end": 199
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_tag:7",
+            "name": "tag",
+            "type": "text",
+            "source": {
+              "file": "entry.ts",
+              "start": 223,
+              "end": 239
+            }
+          },
+          "value": {
+            "kind": "tag",
+            "value": {
+              "kind": "ref",
+              "id": "p_0_first"
+            },
+            "discriminant": "kind"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 217,
+            "end": 240
+          }
+        },
+        {
+          "kind": "match",
+          "mode": "tagged",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_first"
+          },
+          "cases": [
+            {
+              "tag": "err",
+              "body": [
+                {
+                  "kind": "let",
+                  "binding": {
+                    "id": "v_other:8",
+                    "name": "other",
+                    "type": "text",
+                    "source": {
+                      "file": "entry.ts",
+                      "start": 282,
+                      "end": 301
+                    }
+                  },
+                  "value": {
+                    "kind": "tag",
+                    "value": {
+                      "kind": "ref",
+                      "id": "p_1_second"
+                    },
+                    "discriminant": "kind"
+                  },
+                  "source": {
+                    "file": "entry.ts",
+                    "start": 276,
+                    "end": 302
+                  }
+                },
+                {
+                  "kind": "match",
+                  "mode": "tagged",
+                  "discriminant": "kind",
+                  "value": {
+                    "kind": "ref",
+                    "id": "p_1_second"
+                  },
+                  "cases": [
+                    {
+                      "tag": "err",
+                      "body": [
+                        {
+                          "kind": "return",
+                          "value": {
+                            "kind": "bin",
+                            "op": "concat",
+                            "left": {
+                              "kind": "field",
+                              "value": {
+                                "kind": "ref",
+                                "id": "p_0_first"
+                              },
+                              "field": "error"
+                            },
+                            "right": {
+                              "kind": "field",
+                              "value": {
+                                "kind": "ref",
+                                "id": "p_1_second"
+                              },
+                              "field": "error"
+                            }
+                          },
+                          "source": {
+                            "file": "entry.ts",
+                            "start": 406,
+                            "end": 440
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "ok",
+                      "body": [
+                        {
+                          "kind": "return",
+                          "value": {
+                            "kind": "bin",
+                            "op": "concat",
+                            "left": {
+                              "kind": "field",
+                              "value": {
+                                "kind": "ref",
+                                "id": "p_0_first"
+                              },
+                              "field": "error"
+                            },
+                            "right": {
+                              "kind": "field",
+                              "value": {
+                                "kind": "ref",
+                                "id": "p_1_second"
+                              },
+                              "field": "value"
+                            }
+                          },
+                          "source": {
+                            "file": "entry.ts",
+                            "start": 349,
+                            "end": 383
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "source": {
+                    "file": "entry.ts",
+                    "start": 311,
+                    "end": 450
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "ok",
+              "body": []
+            }
+          ],
+          "source": {
+            "file": "entry.ts",
+            "start": 247,
+            "end": 458
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "ref",
+              "id": "p_0_first"
+            },
+            "field": "value"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 465,
+            "end": 484
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_label:5",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 1127,
+          "end": 1178
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_describe:6",
+            "args": [
+              {
+                "kind": "state",
+                "id": "st_first:1"
+              },
+              {
+                "kind": "state",
+                "id": "st_second:3"
+              }
+            ]
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1135,
+            "end": 1178
+          }
+        }
+      ],
+      "dependencies": [
+        "st_first:1",
+        "st_second:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:9",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 1223,
+          "end": 1238
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_label:5"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1223,
+            "end": 1238
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_label:5"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:9",
+        "source": {
+          "file": "entry.ts",
+          "start": 1223,
+          "end": 1238
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 1202,
+      "end": 1240
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": "text",
+          "source": {
+            "file": "entry.ts",
+            "start": 735,
+            "end": 897
+          }
+        }
+      ],
+      "source": {
+        "file": "entry.ts",
+        "start": 735,
+        "end": 897
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "error",
+          "type": "text",
+          "source": {
+            "file": "entry.ts",
+            "start": 735,
+            "end": 897
+          }
+        }
+      ],
+      "source": {
+        "file": "entry.ts",
+        "start": 735,
+        "end": 897
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "err",
+          "payload": "data:1",
+          "source": {
+            "file": "entry.ts",
+            "start": 735,
+            "end": 897
+          }
+        },
+        {
+          "tag": "ok",
+          "payload": "data:0",
+          "source": {
+            "file": "entry.ts",
+            "start": 735,
+            "end": 897
+          }
+        }
+      ],
+      "source": {
+        "file": "entry.ts",
+        "start": 735,
+        "end": 897
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

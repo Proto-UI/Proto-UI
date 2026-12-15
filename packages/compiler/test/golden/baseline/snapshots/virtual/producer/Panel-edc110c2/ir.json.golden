@@ -1,0 +1,153 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "empty-observable",
+  "source": {
+    "file": "entry.ts",
+    "start": 84,
+    "end": 508
+  },
+  "props": [
+    {
+      "id": "prop:flag",
+      "name": "flag",
+      "type": "bool",
+      "source": {
+        "file": "entry.ts",
+        "start": 180,
+        "end": 221
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_out:1",
+        "name": "out",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 244,
+          "end": 300
+        }
+      },
+      "init": "init_out:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_out:2",
+        "name": "init_out",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 290,
+          "end": 297
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 296,
+            "end": 297
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_act:3",
+        "name": "act",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 338,
+          "end": 415
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "prop",
+            "id": "prop:flag"
+          },
+          "then": [],
+          "else": [],
+          "source": {
+            "file": "entry.ts",
+            "start": 355,
+            "end": 382
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_out:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 391,
+            "end": 407
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:flag"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [
+    {
+      "name": "act",
+      "fn": "act_act:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "entry.ts",
+      "start": 476,
+      "end": 498
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -1,0 +1,79 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "sync-helper",
+  "source": {
+    "file": "entry.ts",
+    "start": 84,
+    "end": 274
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "text:1",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 258,
+          "end": 262
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "ok"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 258,
+            "end": 262
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:1",
+        "source": {
+          "file": "entry.ts",
+          "start": 258,
+          "end": 262
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 237,
+      "end": 264
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

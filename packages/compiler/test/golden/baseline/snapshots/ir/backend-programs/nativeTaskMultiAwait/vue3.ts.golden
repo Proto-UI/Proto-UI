@@ -1,0 +1,103 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
+type loadView = {
+    status: string;
+    $outcome: ActionResult;
+};
+export interface NativeTaskMultiAwaitProjection {
+    readonly status: string;
+}
+export interface NativeTaskMultiAwaitHandle extends NativeTaskMultiAwaitProjection {
+    begin(): ActionDispatch<void>;
+}
+const NativeTaskMultiAwait = defineComponent({
+    name: "NativeTaskMultiAwait",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: NativeTaskMultiAwaitProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    emits: {
+        finished: (_v: number) => true
+    },
+    setup(_props, { emit: $emit, expose: $expose }) {
+        let $viewActive = true;
+        const $owner = new LiveInputs(() => ({
+            $signal_finished: (value: number) => $emit("finished", value)
+        }));
+        const status = shallowRef<string>("idle");
+        function load($view: loadView, $task: TaskControl<loadView, number>, amount: number): TaskExit<loadView, number> {
+            return $task.await(($signal: AbortSignal) => ownedDelay(0, $signal), ($view, $task, $discard) => {
+                $view.status = "first";
+                status.value = $view.status;
+                $view.$outcome = sendSignals($owner, $inputs => $inputs.$signal_finished?.(7));
+                return $task.await(($signal: AbortSignal) => ownedDelay(0, $signal), ($view, $task, $discard) => {
+                    $view.status = "done";
+                    status.value = $view.status;
+                    $view.$outcome = sendSignals($owner, $inputs => $inputs.$signal_finished?.(8));
+                    return $task.complete(8);
+                });
+            });
+        }
+        const $loadTasks = new OwnedTaskGroup<loadView, number>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+            const $view: loadView = {
+                status: status.value,
+                $outcome: committed
+            };
+            $body($view);
+            return $view.$outcome;
+        })), true);
+        function begin(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                return sendSignals($owner, () => $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2, 7), observeNativeTask));
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $loadTasks.bindView($signal);
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewActive = true;
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewActive = false;
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewActive = false;
+            $viewEpoch(null);
+            $owner.release();
+            $loadTasks.dispose();
+        });
+        $expose({
+            get status(): string {
+                $owner.read();
+                return status.value;
+            },
+            begin: begin
+        });
+        return () => h("button", {
+            ref: $bindView,
+            type: "button",
+            style: readCallback(_props.appearance, "NativeTaskMultiAwait.appearance")?.(Object.freeze({
+                status: status.value
+            })),
+            onClick: () => {
+                if (!$viewActive)
+                    return;
+                if (!$owner.active())
+                    return;
+                observeNativeAction(begin());
+            }
+        }, [status.value]);
+    }
+});
+export { NativeTaskMultiAwait };

@@ -1,0 +1,55 @@
+import { type ActionDispatch, type ActionResult, committed, dispatchAction, dispatchViewCleanup, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+export interface CleanupOwnerProps {
+    readonly onNotice?: (value: string) => void;
+    readonly appearance?: (projection: CleanupOwnerProjection) => CSSProperties;
+    readonly ref?: Ref<CleanupOwnerHandle>;
+}
+export interface CleanupOwnerProjection {
+    readonly value: number;
+}
+export interface CleanupOwnerHandle extends CleanupOwnerProjection {
+    increment(): ActionDispatch<void>;
+}
+const CleanupOwner = forwardRef<CleanupOwnerHandle, CleanupOwnerProps>((_props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch(undefined, () => observeNativeActions(cleanupFirst(dispatchViewCleanup), cleanupSecond(dispatchViewCleanup))));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const $owner = useRetainedInputs({
+        $signal_notice: readCallback(_props.onNotice, "CleanupOwner.notice")
+    });
+    const [value, set_value] = useState<number>(() => 0);
+    const valueRef = useRef(value);
+    function cleanupFirst($dispatch = dispatchAction): ActionDispatch<void> {
+        return $dispatch($owner, (): ActionResult<void> => {
+            return sendSignals($owner, $inputs => $inputs.$signal_notice?.("first"));
+        });
+    }
+    function cleanupSecond($dispatch = dispatchAction): ActionDispatch<void> {
+        return $dispatch($owner, (): ActionResult<void> => {
+            return sendSignals($owner, $inputs => $inputs.$signal_notice?.("second"));
+        });
+    }
+    function increment(): ActionDispatch<void> {
+        return dispatchAction($owner, (): ActionResult<void> => {
+            set_value(valueRef.current = valueRef.current + 1);
+            return committed;
+        });
+    }
+    const $handle = useRef<CleanupOwnerHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get value(): number {
+            $owner.read();
+            return valueRef.current;
+        },
+        increment: increment
+    }), [$owner], createElement("span", {
+        ref: $bindView,
+        style: readCallback(_props.appearance, "CleanupOwner.appearance")?.(Object.freeze({
+            value: value
+        }))
+    }, "cleanup"));
+});
+export { CleanupOwner };

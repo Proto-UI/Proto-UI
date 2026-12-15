@@ -1,0 +1,53 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+export interface CreatedProjection {
+    readonly phase: string;
+}
+export interface CreatedHandle extends CreatedProjection {
+    canonical(a0: string, a1: string, a2: string): ActionDispatch<void>;
+    alias1(a0: string, a1: string, a2: string): ActionDispatch<void>;
+    alias2(a0: string, a1: string, a2: string): ActionDispatch<void>;
+}
+const Created = defineComponent({
+    name: "Created",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: CreatedProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const phase = shallowRef<string>("idle");
+        function act(a0: string, a1: string, a2: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(a0, "Created.act.a0");
+            readText(a1, "Created.act.a1");
+            readText(a2, "Created.act.a2");
+            return dispatchAction($owner, (): ActionResult<void> => {
+                phase.value = a0 + "|" + a1 + "|" + a2;
+                return committed;
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get phase(): string {
+                $owner.read();
+                return phase.value;
+            },
+            canonical: act,
+            alias1: act,
+            alias2: act
+        });
+        return () => h("div", {
+            style: readCallback(_props.appearance, "Created.appearance")?.(Object.freeze({
+                phase: phase.value
+            }))
+        }, [phase.value]);
+    }
+});
+export { Created };

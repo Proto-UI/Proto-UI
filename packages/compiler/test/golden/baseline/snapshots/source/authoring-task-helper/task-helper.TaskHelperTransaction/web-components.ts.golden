@@ -1,0 +1,191 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface TaskHelperTransactionProjection {
+  readonly message: string;
+  readonly observed: string;
+}
+interface TaskHelperTransactionInputs {
+  readonly appearance?: ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>);
+}
+interface TaskHelperTransactionTaskView { s: string; s_2: string }
+export class TaskHelperTransaction extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: string;
+  #s_2!: string;
+  #_in: TaskHelperTransactionInputs | undefined;
+  #_with<T>(v: TaskHelperTransactionInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false; #_act = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<TaskHelperTransactionInputs>(() => this.#_read()); }
+  #_tasks = this.#_newTasks();
+  #_newTasks() {
+    const owner = this.#_owner;
+    return {
+      t_4: new OwnedTaskGroup<TaskHelperTransactionTaskView, void>("latest", ($enter) => dispatchAction(owner, ($inputs) => $enter(($body) => {
+        return this.#_with($inputs, () => {
+          const $view: TaskHelperTransactionTaskView = { s: this.#s, s_2: this.#s_2 };
+          $body($view);
+          const $before0 = this.#s;
+          const $before1 = this.#s_2;
+          this.#s = $view.s;
+          this.#s_2 = $view.s_2;
+          const $c0 = !($before0 === this.#s);
+          const $c1 = !($before1 === this.#s_2);
+          if ($c0 || $c1) this.#_inv();
+          return finishAction(owner);
+        });
+      }))),
+    };
+  }
+  #_st_t_4(first: string, last: string, early: boolean): void {
+    this.#_tasks.t_4.start((cb) => cb(), ($view, $task) => {
+      let $tv = $view;
+      helper: {
+          $tv.s = first;
+          if (early) {
+              break helper;
+          }
+          $tv.s = last;
+      }
+      const staged = $tv.s;
+      $tv.s = "published";
+      $tv.s_2 = staged;
+      return $task.complete(undefined);
+    }, observeNativeTask);
+  }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #t_2: Text | undefined;
+  #t_3: Text | undefined;
+  #m(): string {
+    return "waiting";
+  }
+  #m_2(): string {
+    return "unread";
+  }
+  #m_3(): string {
+    return this.#s;
+  }
+  #m_4(): string {
+    return this.#s_2;
+  }
+  #m_5(): string {
+    return this.#s;
+  }
+  #m_6(): string {
+    return " / ";
+  }
+  #m_7(): string {
+    return this.#s_2;
+  }
+  get appearance(): ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get message(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_3();
+  }
+  get observed(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_4();
+  }
+  submit(first: string, last: string, early: boolean): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const firstV = readText(first, "TaskHelperTransaction.submit.first");
+    const lastV = readText(last, "TaskHelperTransaction.submit.last");
+    const earlyV = readBool(early, "TaskHelperTransaction.submit.early");
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = firstV;
+        const operand_2 = lastV;
+        const operand_3 = earlyV;
+        return sendSignals(this.#_owner, () => { this.#_st_t_4(operand, operand_2, operand_3); });
+      });
+    });
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        return sendSignals(this.#_owner, () => { this.#_st_t_4("created", "unreached", true); });
+      });
+    });
+  }
+  #_read(): TaskHelperTransactionInputs {
+    return {
+      appearance: readCallback(this.#_app, "TaskHelperTransaction.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#s_2 = this.#m_2();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+      this.#_tasks = this.#_newTasks();
+      this.#_act = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = document.createTextNode(""); _root.append(this.#t_2);
+      this.#t_3 = document.createTextNode(""); _root.append(this.#t_3);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale && this.#_act)) {
+      this.#_render();
+    }
+    if (!this.#_act && this.isConnected) {
+      this.#_act = true;
+      observeNativeAction(this.#a());
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const $t = this.#_tasks;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_2 = undefined;
+      this.#t_3 = undefined;
+      this.#_stale = false;
+      root?.remove();
+      $t.t_4.dispose();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ message: this.#m_3(), observed: this.#m_4() })));
+      this.#t!.data = this.#m_5();
+      this.#t_2!.data = this.#m_6();
+      this.#t_3!.data = this.#m_7();
+    });
+  }
+}

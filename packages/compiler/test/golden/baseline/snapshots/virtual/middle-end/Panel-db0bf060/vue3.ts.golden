@@ -1,0 +1,59 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+export interface PanelProjection {
+    readonly a: number;
+    readonly b: number;
+}
+export interface PanelHandle extends PanelProjection {
+    bump(): ActionDispatch<void>;
+}
+const Panel = defineComponent({
+    name: "Panel",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: PanelProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const a: number = 0;
+        const b: number = 0;
+        const stateCell = shallowRef<{
+            readonly "st_a:1": number;
+            readonly "st_b:3": number;
+        }>(Object.freeze({ "st_a:1": a, "st_b:3": b }));
+        function bump(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let a_2: number = stateCell.value["st_a:1"];
+                let b_2: number = stateCell.value["st_b:3"];
+                a_2 = a_2 + 1;
+                b_2 = b_2 + 1;
+                stateCell.value = Object.freeze({ "st_a:1": a_2, "st_b:3": b_2 });
+                return committed;
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get a(): number {
+                $owner.read();
+                return stateCell.value["st_a:1"];
+            },
+            get b(): number {
+                $owner.read();
+                return stateCell.value["st_b:3"];
+            },
+            bump: bump
+        });
+        return () => h("span", {
+            style: readCallback(_props.appearance, "Panel.appearance")?.(Object.freeze({
+                a: stateCell.value["st_a:1"],
+                b: stateCell.value["st_b:3"]
+            }))
+        }, ["ok"]);
+    }
+});
+export { Panel };

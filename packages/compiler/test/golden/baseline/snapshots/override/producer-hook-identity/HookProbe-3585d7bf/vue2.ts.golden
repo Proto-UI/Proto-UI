@@ -1,0 +1,14 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+
+const HookProbe = Vue.extend({
+  name: "HookProbe",
+  data() {
+    const $vm = this;
+    const $render = (h: CreateElement): VNode => {
+      return h("span", {  }, []);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { HookProbe };

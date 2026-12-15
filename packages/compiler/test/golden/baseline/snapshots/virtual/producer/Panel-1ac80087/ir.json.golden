@@ -1,0 +1,208 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "complete-domain",
+  "source": {
+    "file": "entry.ts",
+    "start": 116,
+    "end": 515
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_value:1",
+        "name": "value",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 194,
+          "end": 255
+        }
+      },
+      "init": "init_value:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_value:2",
+        "name": "init_value",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 242,
+          "end": 252
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "bff0000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 248,
+            "end": 252
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_change:3",
+        "name": "change",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 323,
+          "end": 358
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_next",
+          "name": "next",
+          "type": "number",
+          "source": {
+            "file": "entry.ts",
+            "start": 329,
+            "end": 333
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_value:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_next"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 338,
+            "end": 358
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_value:4",
+        "name": "proj_value",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 395,
+          "end": 400
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_value:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_value:1"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 395,
+            "end": 400
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:5",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 492,
+          "end": 501
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "visible"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 492,
+            "end": 501
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "value",
+      "fn": "proj_value:4"
+    }
+  ],
+  "actions": [
+    {
+      "name": "change",
+      "fn": "act_change:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:5",
+        "source": {
+          "file": "entry.ts",
+          "start": 492,
+          "end": 501
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 471,
+      "end": 503
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

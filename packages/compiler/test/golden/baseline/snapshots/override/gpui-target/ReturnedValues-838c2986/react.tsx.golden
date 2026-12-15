@@ -1,0 +1,111 @@
+import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface ReturnedValuesProps {
+    readonly onChanged?: (value: number) => void;
+    readonly appearance?: (projection: ReturnedValuesProjection) => CSSProperties;
+    readonly ref?: Ref<ReturnedValuesHandle>;
+}
+type Data0 = {
+    readonly label: string;
+    readonly total: number;
+};
+export interface ReturnedValuesProjection {
+    readonly current: number;
+}
+export interface ReturnedValuesHandle extends ReturnedValuesProjection {
+    increment(delta: number): ActionDispatch<number>;
+    snapshot(detailed: boolean): ActionDispatch<Data0>;
+    announce(delta: number): ActionDispatch<number>;
+    echo(value: string): ActionDispatch<string>;
+    idle(): ActionDispatch<void>;
+}
+const ReturnedValues = forwardRef<ReturnedValuesHandle, ReturnedValuesProps>((_props, ref) => {
+    const $owner = useRetainedInputs({
+        $signal_changed: readCallback(_props.onChanged, "ReturnedValues.changed")
+    });
+    const [count, set_count] = useState<number>(() => 0);
+    const countRef = useRef(count);
+    function increment(delta: number): ActionDispatch<number> {
+        if (!$owner.active())
+            return disposed;
+        readNumber(delta, "ReturnedValues.increment.delta");
+        const $run = (): ActionResult<number> => {
+            set_count(countRef.current = countRef.current + delta);
+            const operand = countRef.current;
+            return actionValue(committed, operand);
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    function snapshot(detailed: boolean): ActionDispatch<Data0> {
+        if (!$owner.active())
+            return disposed;
+        readBool(detailed, "ReturnedValues.snapshot.detailed");
+        const $run = (): ActionResult<Data0> => {
+            if (detailed) {
+                const operand = Object.freeze({ total: countRef.current, label: "detailed" });
+                return actionValue(committed, operand);
+            }
+            const operand = Object.freeze({ total: countRef.current, label: "brief" });
+            return actionValue(committed, operand);
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    function announce(delta: number): ActionDispatch<number> {
+        if (!$owner.active())
+            return disposed;
+        readNumber(delta, "ReturnedValues.announce.delta");
+        return dispatchAction($owner, (): ActionResult<number> => {
+            let count_2: number = countRef.current;
+            const operand = count_2;
+            count_2 = count_2 + delta;
+            const operand_2 = count_2;
+            set_count(countRef.current = count_2);
+            return actionValue(sendSignals($owner, $inputs => $inputs.$signal_changed?.(operand)), operand_2);
+        });
+    }
+    function echo(value: string): ActionDispatch<string> {
+        if (!$owner.active())
+            return disposed;
+        readText(value, "ReturnedValues.echo.value");
+        const $run = (): ActionResult<string> => {
+            const operand = value;
+            return actionValue(committed, operand);
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    function idle(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<ReturnedValuesHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get current(): number {
+            $owner.read();
+            return countRef.current;
+        },
+        increment: increment,
+        snapshot: snapshot,
+        announce: announce,
+        echo: echo,
+        idle: idle
+    }), [$owner], createElement("span", {
+        style: readCallback(_props.appearance, "ReturnedValues.appearance")?.(Object.freeze({
+            current: count
+        }))
+    }, "ready"));
+});
+export { ReturnedValues };

@@ -1,0 +1,32 @@
+import { readNumber, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface PInputs {
+  readonly label: string;
+  readonly size: number;
+}
+const P = Vue.extend({
+  name: "P",
+  props: {
+    label: { type: null as unknown as PropType<string>, default: "hi" },
+    size: { type: null as unknown as PropType<number>, default: 1 },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PInputs => ({ label: ($vm.label as unknown === undefined ? "hi" : readText($vm.label, "P.label")), size: ($vm.size as unknown === undefined ? 1 : readNumber($vm.size, "P.size")) });
+    const $published = $read; let $inputs!: PInputs;
+    $inputs = $published();
+    const st_n: number = ($inputs.size + 1);
+    const fn_d = (): string => ($inputs.label + ":" + (st_n > 2 ? "big" : "small"));
+    const fn_text = (): string => fn_d();
+    const fn_text_2 = (): string => $inputs.label;
+    const fn_tabIndex = (): number => 0;
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("div", { attrs: { tabindex: String(fn_tabIndex()) } }, [fn_text(), h("span", {  }, [fn_text_2()])]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { P };

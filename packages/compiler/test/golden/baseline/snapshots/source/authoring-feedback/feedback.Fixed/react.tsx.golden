@@ -1,0 +1,29 @@
+import { readNumber, readText } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+export interface FixedProps {
+    readonly size?: number;
+    readonly strokeWidth?: number;
+    readonly stroke?: string;
+    readonly fill?: string;
+}
+function Fixed(props: FixedProps) {
+    return (() => {
+        const size = Object.hasOwn(props, "size") ? readNumber(props.size, "Fixed.size") : 24;
+        const strokeWidth = Object.hasOwn(props, "strokeWidth") ? readNumber(props.strokeWidth, "Fixed.strokeWidth") : 2;
+        const stroke = Object.hasOwn(props, "stroke") ? readText(props.stroke, "Fixed.stroke") : "currentColor";
+        const fill = Object.hasOwn(props, "fill") ? readText(props.fill, "Fixed.fill") : "none";
+        return createElement("svg", {
+            viewBox: "0 0 24 24",
+            width: size,
+            height: size,
+            strokeWidth: strokeWidth,
+            stroke: stroke,
+            fill: fill,
+            strokeLinecap: "round",
+            strokeLinejoin: "round"
+        }, createElement("path", {
+            d: "M1 2L9 10"
+        }));
+    })();
+}
+export { Fixed };

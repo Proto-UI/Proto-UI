@@ -1,0 +1,113 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface CreatedProjection {
+  readonly phase: string;
+}
+interface CreatedInputs {
+  readonly appearance?: ((projection: CreatedProjection) => Partial<CSSStyleDeclaration>);
+}
+export class Created extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: CreatedProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: string;
+  #_in: CreatedInputs | undefined;
+  #_with<T>(v: CreatedInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<CreatedInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): string {
+    return "idle";
+  }
+  #m_2(): string {
+    return this.#s;
+  }
+  #m_3(): string {
+    return this.#s;
+  }
+  get appearance(): ((projection: CreatedProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: CreatedProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get phase(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_2();
+  }
+  #a(a0: string): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const a0V = readText(a0, "Created.act.a0");
+    const $run = ($inputs: CreatedInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = a0V;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  canonical(a0: string): ActionDispatch { return this.#a(a0); }
+  alias1(a0: string): ActionDispatch { return this.#a(a0); }
+  #_read(): CreatedInputs {
+    return {
+      appearance: readCallback(this.#_app, "Created.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ phase: this.#m_2() })));
+      this.#t!.data = this.#m_3();
+    });
+  }
+}

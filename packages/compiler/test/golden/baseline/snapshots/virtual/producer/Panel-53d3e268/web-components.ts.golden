@@ -1,0 +1,128 @@
+import { readBool } from "@proto.ui/compiler/support/values";
+
+type Data0 = {
+    readonly value: string;
+};
+type Data1 = {
+    readonly error: string;
+};
+type Data2 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: string;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface PanelInputs {
+  readonly left: boolean;
+  readonly right: boolean;
+}
+export class Panel extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["left", "right"]); }
+  #p: boolean | undefined;
+  #p_2: boolean | undefined;
+  #s!: Data2;
+  #s_2!: Data2;
+  #_in: PanelInputs | undefined;
+  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false; #_ret = false;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): Data2 {
+    return this.#_in!.left ? Object.freeze({ kind: "ok" as const, value: "left-ok" }) : Object.freeze({ kind: "err" as const, error: "left-error/" });
+  }
+  #m_2(): Data2 {
+    return this.#_in!.right ? Object.freeze({ kind: "ok" as const, value: "right-ok" }) : Object.freeze({ kind: "err" as const, error: "right-error" });
+  }
+  #m_3(first: Data2, second: Data2): string {
+    const tag = first.kind;
+    switch (first.kind) {
+        case "err": {
+            const other = second.kind;
+            switch (second.kind) {
+                case "err": {
+                    return first.error + second.error;
+                    break;
+                }
+                case "ok": {
+                    return first.error + second.value;
+                    break;
+                }
+            }
+            break;
+        }
+        case "ok": {
+            break;
+        }
+    }
+    return first.value;
+  }
+  #m_4(): string {
+    return this.#m_3(this.#s, this.#s_2);
+  }
+  #m_5(): string {
+    return this.#m_4();
+  }
+  get left(): boolean | undefined { return this.#p; }
+  set left(value: boolean | undefined) { this.#p = value; this.#_inv(); }
+  get right(): boolean | undefined { return this.#p_2; }
+  set right(value: boolean | undefined) { this.#p_2 = value; this.#_inv(); }
+  #_read(): PanelInputs {
+    return {
+      left: this.#p === undefined ? false : readBool(this.#p, "Panel.left"),
+      right: this.#p_2 === undefined ? false : readBool(this.#p_2, "Panel.right"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#_with(this.#_read(), () => {
+      this.#s = this.#m();
+      this.#s_2 = this.#m_2();
+      this.#_created = true;
+    });
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (this.#_ret) {
+      this.#_ret = false;
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_ret = true;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m_5();
+  }
+}

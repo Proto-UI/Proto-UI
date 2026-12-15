@@ -1,0 +1,209 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface LedgerProps {
+    readonly allowed: string;
+    readonly next: string;
+    readonly locked: boolean;
+    readonly initial: string;
+    readonly onChanged?: (value: string) => void;
+    readonly onAudit?: (value: number) => void;
+    readonly appearance?: (projection: LedgerProjection) => CSSProperties;
+    readonly ref?: Ref<LedgerHandle>;
+}
+export interface LedgerProjection {
+    readonly value: string;
+    readonly count: number;
+}
+export interface LedgerHandle extends LedgerProjection {
+    rename(label: string): ActionDispatch<void>;
+    apply(): ActionDispatch<void>;
+    bump(): ActionDispatch<void>;
+    reset(): ActionDispatch<void>;
+    silent(): ActionDispatch<void>;
+    guarded(): ActionDispatch<void>;
+    ordered(): ActionDispatch<void>;
+}
+const Ledger = forwardRef<LedgerHandle, LedgerProps>((props, ref) => {
+    const allowed = Object.hasOwn(props, "allowed") ? readText(props.allowed, "Ledger.allowed") : missingInput("Ledger.allowed");
+    const next = Object.hasOwn(props, "next") ? readText(props.next, "Ledger.next") : missingInput("Ledger.next");
+    const locked = Object.hasOwn(props, "locked") ? readBool(props.locked, "Ledger.locked") : missingInput("Ledger.locked");
+    const initial = Object.hasOwn(props, "initial") ? readText(props.initial, "Ledger.initial") : missingInput("Ledger.initial");
+    const $owner = useRetainedInputs({
+        allowed: allowed,
+        next: next,
+        locked: locked,
+        initial: initial,
+        $signal_changed: readCallback(props.onChanged, "Ledger.changed"),
+        $signal_audit: readCallback(props.onAudit, "Ledger.audit")
+    });
+    const [value, set_value] = useState<string>(() => initial);
+    const valueRef = useRef(value);
+    const [count, set_count] = useState<number>(() => 0);
+    const countRef = useRef(count);
+    const [shadow, set_shadow] = useState<string>(() => "");
+    const shadowRef = useRef(shadow);
+    const [tone, set_tone] = useState<readonly string[]>(() => Object.freeze(["ledger", "ledger-idle"]));
+    const toneRef = useRef(tone);
+    function rename(label: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(label, "Ledger.rename.label");
+        const $run = (): ActionResult<void> => {
+            set_value(valueRef.current = label);
+            set_tone(toneRef.current = Object.freeze(["ledger", "ledger-renamed"]));
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    function apply(): ActionDispatch<void> {
+        return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            let value_2: string = valueRef.current;
+            let count_2: number = countRef.current;
+            let pendingEffect: [
+                string
+            ] | undefined;
+            value_2 = $inputs.next;
+            count_2 = count_2 + 1;
+            if ($inputs.next === $inputs.allowed) {
+                pendingEffect = [value_2];
+            }
+            else {
+                return { status: "failed", reason: "not-allowed", source: { file: "packages/compiler/test/fixtures/vue-backend-programs.ts", start: 0, end: 0 } };
+            }
+            set_value(valueRef.current = value_2);
+            set_count(countRef.current = count_2);
+            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
+                const prepared = pendingEffect!;
+                pendingEffect = undefined;
+                $inputs.$signal_changed?.(prepared![0]);
+            });
+        });
+    }
+    function bump(): ActionDispatch<void> {
+        return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            let shadow_2: string = shadowRef.current;
+            let count_2: number = countRef.current;
+            shadow_2 = $inputs.next;
+            count_2 = count_2 + 1;
+            const operand = shadow_2;
+            set_shadow(shadowRef.current = shadow_2);
+            set_count(countRef.current = count_2);
+            return sendSignals($owner, $inputs => $inputs.$signal_changed?.(operand));
+        });
+    }
+    function reset(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            let value_2: string = valueRef.current;
+            value_2 = "never";
+            return { status: "failed", reason: "never", source: { file: "packages/compiler/test/fixtures/vue-backend-programs.ts", start: 0, end: 0 } };
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    function silent(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_count(countRef.current = countRef.current + 1);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    function guarded(): ActionDispatch<void> {
+        return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            let value_2: string = valueRef.current;
+            let pendingEffect: [
+                string
+            ] | undefined;
+            if ($inputs.locked) {
+                return committed;
+            }
+            else {
+                value_2 = $inputs.next;
+                pendingEffect = [$inputs.next];
+            }
+            set_value(valueRef.current = value_2);
+            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
+                const prepared = pendingEffect!;
+                pendingEffect = undefined;
+                $inputs.$signal_changed?.(prepared![0]);
+            });
+        });
+    }
+    function ordered(): ActionDispatch<void> {
+        return dispatchAction($owner, ($inputs): ActionResult<void> => {
+            let value_2: string = valueRef.current;
+            let count_2: number = countRef.current;
+            let pendingEffect: [
+                string
+            ] | undefined;
+            let pendingEffect_2: [
+                number
+            ] | undefined;
+            value_2 = $inputs.next;
+            count_2 = count_2 + 1;
+            if ($inputs.next === $inputs.allowed) {
+                pendingEffect = [value_2];
+                pendingEffect_2 = [count_2];
+            }
+            else {
+                return { status: "failed", reason: "not-allowed", source: { file: "packages/compiler/test/fixtures/vue-backend-programs.ts", start: 0, end: 0 } };
+            }
+            set_value(valueRef.current = value_2);
+            set_count(countRef.current = count_2);
+            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
+                const prepared = pendingEffect!;
+                pendingEffect = undefined;
+                $inputs.$signal_changed?.(prepared![0]);
+            }, pendingEffect_2 === undefined ? undefined : $inputs => {
+                const prepared_2 = pendingEffect_2!;
+                pendingEffect_2 = undefined;
+                $inputs.$signal_audit?.(prepared_2![0]);
+            });
+        });
+    }
+    const $handle = useRef<LedgerHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get value(): string {
+            $owner.read();
+            return valueRef.current;
+        },
+        get count(): number {
+            $owner.read();
+            return countRef.current;
+        },
+        rename: rename,
+        apply: apply,
+        bump: bump,
+        reset: reset,
+        silent: silent,
+        guarded: guarded,
+        ordered: ordered
+    }), [$owner], createElement("button", {
+        type: "button",
+        className: tone.join(" "),
+        style: readCallback(props.appearance, "Ledger.appearance")?.(Object.freeze({
+            value: value,
+            count: count
+        })),
+        disabled: locked,
+        onClick: () => {
+            if (!$owner.active())
+                return;
+            const $inputs = $owner.read();
+            if ($inputs.locked)
+                return;
+            observeNativeAction(guarded());
+        }
+    }, value));
+});
+export { Ledger };

@@ -1,0 +1,82 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { requireProvider } from "@proto.ui/compiler/support/context";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, shallowRef } from "vue";
+
+const A: InjectionKey<() => number> = Symbol("a");
+const B: InjectionKey<() => number> = Symbol("b");
+
+interface InputProjection {
+  readonly out: number;
+}
+interface InputHandle extends InputProjection {
+  runDbl(): ActionDispatch;
+  runDrop(): ActionDispatch;
+  runDiff(): ActionDispatch;
+}
+interface InputInputs {
+  readonly appearance?: (p: InputProjection) => CSSProperties;
+}
+const Input = defineComponent({
+  name: "Input",
+  props: {
+    appearance: { type: Function as PropType<(p: InputProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): InputInputs => ({ appearance: readCallback($props.appearance, "Input.appearance") });
+    const $published = $read; let $inputs!: InputInputs;
+    const $owner = new (LiveInputs)($published);
+    const ctx_a = requireProvider(inject(A, undefined), "a", "Input.a");
+    const ctx_b = requireProvider(inject(B, undefined), "b", "Input.b");
+    const init_out: number = 0;
+    const st_out = shallowRef<number>(init_out);
+    const fn_dbl = (x: number): number => (x + x);
+    const fn_drop = (_a: number, b: number): number => b;
+    const fn_diff = (a: number, b: number): number => (b - a);
+    const fn_proj_out = (): number => st_out.value;
+    const act_runDbl = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: InputInputs) => {
+        $inputs = $in;
+        let s_out = st_out.value;
+        s_out = fn_dbl(ctx_a());
+        st_out.value = s_out;
+        return committed;
+      });
+    };
+    const act_runDrop = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: InputInputs) => {
+        $inputs = $in;
+        let s_out = st_out.value;
+        s_out = fn_drop(ctx_a(), 1);
+        st_out.value = s_out;
+        return committed;
+      });
+    };
+    const act_runDiff = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: InputInputs) => {
+        $inputs = $in;
+        let s_out = st_out.value;
+        s_out = fn_diff(ctx_a(), ctx_b());
+        st_out.value = s_out;
+        return committed;
+      });
+    };
+    const $handle: InputHandle = {
+      get out() {
+        $owner.read();
+        return fn_proj_out();
+      },
+      runDbl() { return act_runDbl(); },
+      runDrop() { return act_runDrop(); },
+      runDiff() { return act_runDiff(); },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ out: fn_proj_out() })) }, []);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { Input, type InputProjection as InputProjection, type InputHandle as InputHandle };

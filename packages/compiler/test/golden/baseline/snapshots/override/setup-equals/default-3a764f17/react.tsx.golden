@@ -1,0 +1,18 @@
+import { missingInput, readBool } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+export interface ParityProps {
+    readonly shape0_false: boolean;
+    readonly shape1_false: boolean;
+    readonly shape2_false: boolean;
+    readonly shape3_false: boolean;
+}
+function Parity(props: ParityProps) {
+    return (() => {
+        const shape0_false = Object.hasOwn(props, "shape0_false") ? readBool(props.shape0_false, "Parity.shape0_false") : missingInput("Parity.shape0_false");
+        const shape1_false = Object.hasOwn(props, "shape1_false") ? readBool(props.shape1_false, "Parity.shape1_false") : missingInput("Parity.shape1_false");
+        const shape2_false = Object.hasOwn(props, "shape2_false") ? readBool(props.shape2_false, "Parity.shape2_false") : missingInput("Parity.shape2_false");
+        const shape3_false = Object.hasOwn(props, "shape3_false") ? readBool(props.shape3_false, "Parity.shape3_false") : missingInput("Parity.shape3_false");
+        return createElement("div", null);
+    })();
+}
+export { Parity };

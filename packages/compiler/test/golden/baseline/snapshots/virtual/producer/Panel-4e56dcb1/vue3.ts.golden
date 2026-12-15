@@ -1,0 +1,75 @@
+import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
+
+interface FParts {
+  readonly root: {  };
+  readonly member: {  };
+}
+const FDomain: InjectionKey<PartDomain<FParts> | undefined> = Symbol("f");
+
+interface PanelProjection {
+  readonly ma: number;
+}
+interface PanelHandle extends PanelProjection {
+}
+interface PanelInputs {
+  readonly appearance?: (p: PanelProjection) => CSSProperties;
+}
+const Panel = defineComponent({
+  name: "Panel",
+  props: {
+    appearance: { type: Function as PropType<(p: PanelProjection) => CSSProperties>, default: undefined },
+  },
+  emits: {
+    ns: (_v: string) => true,
+    method: (_v: string) => true,
+    more: (_v: string) => true,
+    hook: (_v: string) => true,
+  },
+  setup($props, { emit: $emit, expose: $expose }) {
+    const emit_ns = (v: string) => $emit("ns", v);
+    const emit_method = (v: string) => $emit("method", v);
+    const emit_more = (v: string) => $emit("more", v);
+    const emit_hook = (v: string) => $emit("hook", v);
+    const $read = (): PanelInputs => ({ appearance: readCallback($props.appearance, "Panel.appearance") });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const $part_fam_0 = new (PartParticipant)<FParts, "root">("root", true);
+    const st_a: number = 1;
+    const fn_m = (): number => (st_a * 2);
+    const fn_depth = (n: number): number => {
+      if (n <= 0) {
+          return 0;
+      }
+      const rest = fn_depth(n - 1);
+      return rest + 1;
+    };
+    const fn_depthOf = (n: number): number => fn_depth(n);
+    const fn_text = (): string => (fn_depthOf(3) > 2 ? "deep" : "shallow");
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $part_fam_0.attach($root, $signal, {  });
+    });
+    const $handle: PanelHandle = {
+      get ma() {
+        $owner.read();
+        return fn_m();
+      },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("i", { style: $inputs.appearance?.(Object.freeze({ ma: fn_m() })), ref: $inputRoot }, [fn_text()]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    provide(FDomain, $part_fam_0.domain);
+    $expose($handle);
+    return $render;
+  },
+});
+export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

@@ -1,0 +1,409 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "ordinary-constants",
+  "source": {
+    "file": "entry.ts",
+    "start": 84,
+    "end": 580
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "text:1",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 404,
+          "end": 446
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "bin",
+                "op": "add",
+                "left": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "bff0000000000000"
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "bff0000000000000"
+                  }
+                }
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "c000000000000000"
+                }
+              },
+              "operandType": "number"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "matched"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "wrong"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 404,
+            "end": 446
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:2",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 448,
+          "end": 470
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "lit",
+              "value": {
+                "kind": "bool",
+                "value": true
+              }
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "on"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "off"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 448,
+            "end": 470
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:3",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 472,
+          "end": 495
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "lit",
+              "value": {
+                "kind": "bool",
+                "value": false
+              }
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "on"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "off"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 472,
+            "end": 495
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:4",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 497,
+          "end": 517
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "lit",
+              "value": {
+                "kind": "bool",
+                "value": true
+              }
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "on"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "off"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 497,
+            "end": 517
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:5",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 519,
+          "end": 541
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "lit",
+              "value": {
+                "kind": "bool",
+                "value": true
+              }
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "on"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "off"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 519,
+            "end": 541
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:6",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 543,
+          "end": 568
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "lit",
+              "value": {
+                "kind": "bool",
+                "value": true
+              }
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "on"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "off"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 543,
+            "end": 568
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:1",
+        "source": {
+          "file": "entry.ts",
+          "start": 404,
+          "end": 446
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:2",
+        "source": {
+          "file": "entry.ts",
+          "start": 448,
+          "end": 470
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:3",
+        "source": {
+          "file": "entry.ts",
+          "start": 472,
+          "end": 495
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:4",
+        "source": {
+          "file": "entry.ts",
+          "start": 497,
+          "end": 517
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:5",
+        "source": {
+          "file": "entry.ts",
+          "start": 519,
+          "end": 541
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:6",
+        "source": {
+          "file": "entry.ts",
+          "start": 543,
+          "end": 568
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 383,
+      "end": 570
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

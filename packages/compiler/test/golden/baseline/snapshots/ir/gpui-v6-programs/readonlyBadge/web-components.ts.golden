@@ -1,0 +1,98 @@
+import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface DeliveryBadgeProjection {
+  readonly available: boolean;
+}
+interface DeliveryBadgeInputs {
+  readonly connected: boolean;
+  readonly caption: string;
+  readonly appearance?: ((projection: DeliveryBadgeProjection) => Partial<CSSStyleDeclaration>);
+}
+export class DeliveryBadge extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["connected", "caption", "appearance"]); }
+  #p: boolean | undefined;
+  #p_2: string | undefined;
+  #_app: ((projection: DeliveryBadgeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #_in: DeliveryBadgeInputs | undefined;
+  #_with<T>(v: DeliveryBadgeInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_ret = false;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): boolean {
+    return this.#_in!.connected;
+  }
+  #m_2(labelArg: string): string {
+    return labelArg + " \u2713";
+  }
+  #m_3(): string {
+    if (this.#m()) {
+        return this.#m_2(this.#_in!.caption);
+    }
+    else {
+        return "Offline";
+    }
+  }
+  get connected(): boolean | undefined { return this.#p; }
+  set connected(value: boolean | undefined) { this.#p = value; this.#_inv(); }
+  get caption(): string | undefined { return this.#p_2; }
+  set caption(value: string | undefined) { this.#p_2 = value; this.#_inv(); }
+  get appearance(): ((projection: DeliveryBadgeProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: DeliveryBadgeProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get available(): boolean {
+    if (this.#_ret) throw new DisposedInstanceError();
+    return this.#_with(this.#_read(), () => this.#m());
+  }
+  #_read(): DeliveryBadgeInputs {
+    return {
+      connected: this.#p === undefined ? missingInput("DeliveryBadge.connected") : readBool(this.#p, "DeliveryBadge.connected"),
+      caption: this.#p_2 === undefined ? missingInput("DeliveryBadge.caption") : readText(this.#p_2, "DeliveryBadge.caption"),
+      appearance: readCallback(this.#_app, "DeliveryBadge.appearance"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (this.#_ret) {
+      this.#_ret = false;
+    }
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_ret = true;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ available: this.#m() })));
+      this.#t!.data = this.#m_3();
+    });
+  }
+}

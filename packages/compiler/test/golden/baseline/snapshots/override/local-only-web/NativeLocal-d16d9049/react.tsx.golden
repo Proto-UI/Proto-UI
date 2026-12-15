@@ -1,0 +1,63 @@
+import { createElement, useRef, useState } from "react";
+export interface NativeLocalProps {
+}
+function disabled(count_2: number): boolean {
+    return count_2 >= 4;
+}
+function label(count_2: number, copied_2: number, value_2: number, active_2: boolean): string {
+    const c = count_2;
+    const n = value_2;
+    const step = c === 0 ? "zero" : c === 1 ? "one" : c === 2 ? "two" : c === 3 ? "three" : "four";
+    const numeric = !(n === n) ? "NaN" : 1 / n === -Number.POSITIVE_INFINITY ? "-0" : "+0";
+    return step + ":" + numeric + ":" + (copied_2 === c ? "copied" : "stale") + ":" + (active_2 ? "active" : "idle");
+}
+function text(count_2: number, copied_2: number, value_2: number, active_2: boolean): string {
+    return label(count_2, copied_2, value_2, active_2);
+}
+function disabled_2(count_2: number): boolean {
+    return disabled(count_2);
+}
+function NativeLocal(_props: NativeLocalProps) {
+    const [count, set_count] = useState<number>(() => 0);
+    const countRef = useRef(count);
+    const [copied, set_copied] = useState<number>(() => 0);
+    const copiedRef = useRef(copied);
+    const [value, set_value] = useState<number>(() => 0);
+    const valueRef = useRef(value);
+    const [active, set_active] = useState<boolean>(() => false);
+    const activeRef = useRef(active);
+    function advance(): number {
+        set_count(countRef.current = countRef.current + 1);
+        set_copied(copiedRef.current = countRef.current);
+        set_active(activeRef.current = true);
+        if (countRef.current === 1) {
+            set_value(valueRef.current = -0);
+            const operand = copiedRef.current;
+            return operand;
+        }
+        if (countRef.current === 2) {
+            set_value(valueRef.current = Number.NaN);
+            const operand = copiedRef.current;
+            return operand;
+        }
+        if (countRef.current === 3) {
+            set_value(valueRef.current = Number.NaN);
+            const operand = copiedRef.current;
+            return operand;
+        }
+        set_value(valueRef.current = 0);
+        set_active(activeRef.current = false);
+        const operand = copiedRef.current;
+        return operand;
+    }
+    return createElement("button", {
+        type: "button",
+        disabled: disabled_2(count),
+        onClick: () => {
+            if (disabled_2(countRef.current))
+                return;
+            advance();
+        }
+    }, text(count, copied, value, active));
+}
+export { NativeLocal };

@@ -1,0 +1,107 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+function disabled(count_2: number): boolean {
+    return count_2 >= 4;
+}
+function label(count_2: number, copied_2: number, value_2: number, active_2: boolean): string {
+    const c = count_2;
+    const n = value_2;
+    const step = c === 0 ? "zero" : c === 1 ? "one" : c === 2 ? "two" : c === 3 ? "three" : "four";
+    const numeric = !(n === n) ? "NaN" : 1 / n === -Number.POSITIVE_INFINITY ? "-0" : "+0";
+    return step + ":" + numeric + ":" + (copied_2 === c ? "copied" : "stale") + ":" + (active_2 ? "active" : "idle");
+}
+function text(count_2: number, copied_2: number, value_2: number, active_2: boolean): string {
+    return label(count_2, copied_2, value_2, active_2);
+}
+function disabled_2(count_2: number): boolean {
+    return disabled(count_2);
+}
+const NativeLocal = Vue.extend({
+    name: "NativeLocal",
+    activated() {
+        this.puiActivate();
+    },
+    deactivated() {
+        this.puiDeactivate();
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        let $viewActive = true;
+        let count: number = 0;
+        let copied: number = 0;
+        let value: number = 0;
+        let active: boolean = false;
+        function advance(): number {
+            const before = count;
+            const before_2 = copied;
+            const before_3 = active;
+            const before_4 = value;
+            count = count + 1;
+            copied = count;
+            active = true;
+            if (count === 1) {
+                value = -0;
+                const operand = copied;
+                if (!Object.is(before, count) || !Object.is(before_2, copied) || !Object.is(before_3, active) || !Object.is(before_4, value)) {
+                    $vm.$forceUpdate();
+                }
+                return operand;
+            }
+            if (count === 2) {
+                value = Number.NaN;
+                const operand = copied;
+                if (!Object.is(before, count) || !Object.is(before_2, copied) || !Object.is(before_3, active) || !Object.is(before_4, value)) {
+                    $vm.$forceUpdate();
+                }
+                return operand;
+            }
+            if (count === 3) {
+                value = Number.NaN;
+                const operand = copied;
+                if (!Object.is(before, count) || !Object.is(before_2, copied) || !Object.is(before_3, active) || !Object.is(before_4, value)) {
+                    $vm.$forceUpdate();
+                }
+                return operand;
+            }
+            value = 0;
+            active = false;
+            const operand = copied;
+            if (!Object.is(before, count) || !Object.is(before_2, copied) || !Object.is(before_3, active) || !Object.is(before_4, value)) {
+                $vm.$forceUpdate();
+            }
+            return operand;
+        }
+        return {
+            puiRender: (h: CreateElement): VNode => h("button", {
+                on: {
+                    click: () => {
+                        if (!$viewActive)
+                            return;
+                        if (disabled_2(count))
+                            return;
+                        advance();
+                    }
+                },
+                attrs: {
+                    type: "button",
+                    disabled: disabled_2(count)
+                }
+            }, [text(count, copied, value, active)]),
+            puiActivate() {
+                $viewActive = true;
+            },
+            puiDeactivate() {
+                $viewActive = false;
+            },
+            puiDispose() {
+                $viewActive = false;
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { NativeLocal };

@@ -1,0 +1,58 @@
+import 'package:flutter/widgets.dart';
+
+class Panel extends StatefulWidget {
+  const Panel({super.key, this.onAnnounced});
+  final ValueChanged<String>? onAnnounced;
+  @override State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+  late final PanelHandle handle = PanelHandle._(this);
+  late final double _count;
+
+  @override
+  void initState() {
+    super.initState();
+    _count = _init_count();
+  }
+
+  double _init_count() {
+    return 0.0;
+  }
+
+  double _proj_count() {
+    return _count;
+  }
+
+  String _child_key() {
+    return 'inner';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Inner(key: ValueKey<String>(_child_key()));
+  }
+}
+
+class PanelHandle {
+  PanelHandle._(this._state);
+  final PanelState _state;
+  double get count { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_count(); }
+}
+
+class Inner extends StatefulWidget {
+  const Inner({super.key});
+  @override State<Inner> createState() => InnerState();
+}
+
+class InnerState extends State<Inner> {
+
+  String _text() {
+    return 'inner';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_text());
+  }
+}

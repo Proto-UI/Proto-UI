@@ -1,0 +1,75 @@
+import { missingInput, readBool } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface ParityInputs {
+  readonly same_true: boolean;
+  readonly equal_true: boolean;
+  readonly different_false: boolean;
+  readonly nested_true: boolean;
+  readonly nested_different_false: boolean;
+}
+export class Parity extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["same_true", "equal_true", "different_false", "nested_true", "nested_different_false"]); }
+  #p: boolean | undefined;
+  #p_2: boolean | undefined;
+  #p_3: boolean | undefined;
+  #p_4: boolean | undefined;
+  #p_5: boolean | undefined;
+  #_in: ParityInputs | undefined;
+  #_with<T>(v: ParityInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  get same_true(): boolean | undefined { return this.#p; }
+  set same_true(value: boolean | undefined) { this.#p = value; this.#_inv(); }
+  get equal_true(): boolean | undefined { return this.#p_2; }
+  set equal_true(value: boolean | undefined) { this.#p_2 = value; this.#_inv(); }
+  get different_false(): boolean | undefined { return this.#p_3; }
+  set different_false(value: boolean | undefined) { this.#p_3 = value; this.#_inv(); }
+  get nested_true(): boolean | undefined { return this.#p_4; }
+  set nested_true(value: boolean | undefined) { this.#p_4 = value; this.#_inv(); }
+  get nested_different_false(): boolean | undefined { return this.#p_5; }
+  set nested_different_false(value: boolean | undefined) { this.#p_5 = value; this.#_inv(); }
+  #_read(): ParityInputs {
+    return {
+      same_true: this.#p === undefined ? missingInput("Parity.same_true") : readBool(this.#p, "Parity.same_true"),
+      equal_true: this.#p_2 === undefined ? missingInput("Parity.equal_true") : readBool(this.#p_2, "Parity.equal_true"),
+      different_false: this.#p_3 === undefined ? missingInput("Parity.different_false") : readBool(this.#p_3, "Parity.different_false"),
+      nested_true: this.#p_4 === undefined ? missingInput("Parity.nested_true") : readBool(this.#p_4, "Parity.nested_true"),
+      nested_different_false: this.#p_5 === undefined ? missingInput("Parity.nested_different_false") : readBool(this.#p_5, "Parity.nested_different_false"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+  }
+}

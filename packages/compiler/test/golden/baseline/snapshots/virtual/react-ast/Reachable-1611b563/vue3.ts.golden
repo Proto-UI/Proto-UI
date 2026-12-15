@@ -1,0 +1,20 @@
+import { defineComponent, h } from "vue";
+function label(value: boolean): string {
+    if (value) {
+        return "live";
+    }
+    else {
+        return "other";
+    }
+}
+function text(flag_2: boolean): string {
+    return label(flag_2);
+}
+const Reachable = defineComponent({
+    name: "Reachable",
+    setup(_props) {
+        const flag: boolean = true;
+        return () => h("span", null, [text(flag)]);
+    }
+});
+export { Reachable };

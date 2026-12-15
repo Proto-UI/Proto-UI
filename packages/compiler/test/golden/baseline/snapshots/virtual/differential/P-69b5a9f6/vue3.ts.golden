@@ -1,0 +1,12 @@
+import { defineComponent, h } from "vue";
+function text(n_2: number): string {
+    return n_2 > 1 ? "big" : "small";
+}
+const P = defineComponent({
+    name: "P",
+    setup(_props) {
+        const n: number = 2;
+        return () => h("i", null, [text(n)]);
+    }
+});
+export { P };

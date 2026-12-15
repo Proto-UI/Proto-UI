@@ -1,0 +1,324 @@
+{
+  "version": 6,
+  "id": "ListenerErrors",
+  "name": "ListenerErrors",
+  "prototypeName": "listener-errors",
+  "source": {
+    "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+    "start": 77,
+    "end": 899
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_count:1",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+          "start": 151,
+          "end": 209
+        }
+      },
+      "init": "init_count:2"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_first:3",
+      "name": "first",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+        "start": 229,
+        "end": 262
+      }
+    },
+    {
+      "id": "ev_second:4",
+      "name": "second",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+        "start": 273,
+        "end": 307
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_count:2",
+        "name": "init_count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+          "start": 199,
+          "end": 206
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+            "start": 205,
+            "end": 206
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_increment:5",
+        "name": "increment",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+          "start": 355,
+          "end": 463
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_amount",
+          "name": "amount",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+            "start": 361,
+            "end": 375
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_count:1",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_count:1"
+            },
+            "right": {
+              "kind": "ref",
+              "id": "p_0_amount"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+            "start": 388,
+            "end": 428
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+            "start": 435,
+            "end": 457
+          }
+        }
+      ],
+      "dependencies": [
+        "st_count:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_announce:6",
+        "name": "announce",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+          "start": 510,
+          "end": 718
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_amount",
+          "name": "amount",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+            "start": 516,
+            "end": 530
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_before:7",
+            "name": "before",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+              "start": 549,
+              "end": 572
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+            "start": 543,
+            "end": 573
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_count:1",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "ref",
+              "id": "v_before:7"
+            },
+            "right": {
+              "kind": "ref",
+              "id": "p_0_amount"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+            "start": 580,
+            "end": 612
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_first:3",
+          "value": {
+            "kind": "ref",
+            "id": "v_before:7"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+            "start": 619,
+            "end": 643
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_second:4",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+            "start": 650,
+            "end": 683
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+            "start": 690,
+            "end": 712
+          }
+        }
+      ],
+      "dependencies": [
+        "st_count:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_current:8",
+        "name": "proj_current",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+          "start": 753,
+          "end": 758
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_count:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+            "start": 753,
+            "end": 758
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "current",
+      "fn": "proj_current:8"
+    }
+  ],
+  "actions": [
+    {
+      "name": "increment",
+      "fn": "act_increment:5"
+    },
+    {
+      "name": "announce",
+      "fn": "act_announce:6"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/listener-errors.proto.ts",
+      "start": 868,
+      "end": 891
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

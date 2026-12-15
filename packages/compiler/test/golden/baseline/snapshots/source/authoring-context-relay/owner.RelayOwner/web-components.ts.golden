@@ -1,0 +1,187 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { ElementProvider, KeyedChildren, createChild, createElementContext, placeChildren, requestContext } from "@proto.ui/compiler/support/elements";
+import { readText } from "@proto.ui/compiler/support/values";
+
+export const LEVEL = createElementContext<string>("level");
+export const LABEL = createElementContext<string>("label");
+
+export class LabelReader extends HTMLElement {
+  #c: () => string = missingProvider("label", "LabelReader.label"); #u_c: (() => void) | undefined;
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): string {
+    return this.#c();
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    this.#u_c?.();
+    this.#u_c = requestContext(this, LABEL, (read) => {
+      this.#c = read; this.#_inv();
+    });
+    if (this.#u_c === undefined) this.#c = missingProvider("label", "LabelReader.label");
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) { this.#u_c?.(); return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#u_c?.(); this.#u_c = undefined; 
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m();
+  }
+}
+
+interface LevelRelayInputs {
+}
+export class LevelRelay extends HTMLElement {
+  #_in: LevelRelayInputs | undefined;
+  #_with<T>(v: LevelRelayInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #c_2: () => string = missingProvider("level", "LevelRelay.level"); #u_c_2: (() => void) | undefined;
+  readonly #pv = new ElementProvider(this, LABEL, () => {
+    return this.#_with(this.#_read(), () => this.#m());
+  });
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  #k: KeyedChildren<LabelReader> | undefined;
+  #m(): string {
+    return "[" + this.#c_2() + "]";
+  }
+  #m_2(): string {
+    return "stable";
+  }
+  #_read(): LevelRelayInputs {
+    return {
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    this.#u_c_2?.();
+    this.#u_c_2 = requestContext(this, LEVEL, (read) => {
+      this.#c_2 = read; this.#_inv(); this.#pv.publish();
+    });
+    if (this.#u_c_2 === undefined) this.#c_2 = missingProvider("level", "LevelRelay.level");
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.#k = new KeyedChildren(() => createChild(LabelReader, "LabelReader"));
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) { this.#u_c_2?.(); return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#u_c_2?.(); this.#u_c_2 = undefined; 
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#k = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    const c = this.#k!.claim(this.#m_2());
+    this.#k!.settle();
+    placeChildren(this.#_root!, null, [c]);
+  }
+}
+
+export class RelayOwner extends HTMLElement {
+  #s!: string;
+  readonly #pv = new ElementProvider(this, LEVEL, () => {
+    this.#_create();
+    return this.#m_2();
+  });
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
+  #_root: HTMLElement | undefined;
+  #k: KeyedChildren<LevelRelay> | undefined;
+  #m(): string {
+    return "first";
+  }
+  #m_2(): string {
+    return this.#s;
+  }
+  #m_3(): string {
+    return "stable";
+  }
+  select(next: string): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const nextV = readText(next, "RelayOwner.select.next");
+    return dispatchAction(this.#_owner, ($inputs) => {
+      this.#_create();
+      const before = this.#s;
+      this.#s = nextV;
+      const $previous0 = before;
+      const $c0 = !($previous0 === this.#s);
+      if ($c0)
+          this.#pv.publish();
+      return committed;
+    });
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.#k = new KeyedChildren(() => createChild(LevelRelay, "LevelRelay"));
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#k = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    const c = this.#k!.claim(this.#m_3());
+    this.#k!.settle();
+    placeChildren(this.#_root!, null, [c]);
+  }
+}

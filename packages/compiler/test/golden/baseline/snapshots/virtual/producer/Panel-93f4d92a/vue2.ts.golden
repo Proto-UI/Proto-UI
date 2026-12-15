@@ -1,0 +1,15 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+const Panel = Vue.extend({
+    name: "Panel",
+    data() {
+        const $vm = this;
+        const a: number = 1;
+        return {
+            puiRender: (h: CreateElement): VNode => h("span", {}, ["hook"])
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Panel };

@@ -1,0 +1,116 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { createTextControl } from "@proto.ui/compiler/support/native-controls";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface StateEditorProjection {
+  readonly initial: string;
+}
+interface StateEditorInputs {
+  readonly appearance?: ((projection: StateEditorProjection) => Partial<CSSStyleDeclaration>);
+}
+export class StateEditor extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: StateEditorProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: string;
+  #_in: StateEditorInputs | undefined;
+  #_with<T>(v: StateEditorInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<StateEditorInputs>(() => this.#_read()); }
+  #_nat = createTextControl(true);
+  #_root: HTMLElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    this.#_nat.attach(root, signal);
+  });
+  #m(): string {
+    return "ready";
+  }
+  #m_2(): string {
+    return this.#s;
+  }
+  #m_3(): string {
+    return this.#s;
+  }
+  get appearance(): ((projection: StateEditorProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: StateEditorProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get initial(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_3();
+  }
+  changeInitial(next: string): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const nextV = readText(next, "StateEditor.changeInitial.next");
+    const $run = ($inputs: StateEditorInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = nextV;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #_read(): StateEditorInputs {
+    return {
+      appearance: readCallback(this.#_app, "StateEditor.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("input");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    this.#_bind(null);
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ initial: this.#m_3() })));
+      this.#_nat.update({ defaultValue: this.#m_2() });
+    });
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "version": 6,
+  "id": "Reader",
+  "name": "Reader",
+  "prototypeName": "ast-context-boundary",
+  "source": {
+    "file": "entry.ts",
+    "start": 155,
+    "end": 362
+  },
+  "props": [],
+  "consumes": [
+    {
+      "key": "ctxk:0",
+      "binding": {
+        "id": "ctx_level:1",
+        "name": "level",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 238,
+          "end": 264
+        }
+      }
+    }
+  ],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "text:2",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 310,
+          "end": 348
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "context",
+                "id": "ctx_level:1"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "3ff0000000000000"
+                }
+              },
+              "operandType": "number"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "one"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "many"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 310,
+            "end": 348
+          }
+        }
+      ],
+      "dependencies": [
+        "ctx_level:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:2",
+        "source": {
+          "file": "entry.ts",
+          "start": 310,
+          "end": 348
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 289,
+      "end": 350
+    }
+  },
+  "types": [],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "LEVEL",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 99,
+          "end": 132
+        }
+      },
+      "debugName": "level",
+      "exportName": "LEVEL"
+    }
+  ],
+  "externs": [],
+  "components": []
+}

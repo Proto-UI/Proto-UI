@@ -1,0 +1,86 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindInputView, keyFacts } from "@proto.ui/compiler/support/elements";
+
+type Data0 = {
+    readonly altKey: boolean;
+    readonly code: string;
+    readonly ctrlKey: boolean;
+    readonly key: string;
+    readonly metaKey: boolean;
+    readonly repeat: boolean;
+    readonly shiftKey: boolean;
+};
+
+export class InputTest extends HTMLElement {
+  #s!: boolean;
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindInputView((root, signal) => {
+    root.ownerDocument.defaultView?.addEventListener("keydown", (sample) => { const snap = this.#s; const facts = keyFacts(sample as any); if (signal.aborted) return; if (((this.#m_2(facts) && snap)) && sample.cancelable) sample.preventDefault(); if (signal.aborted) return; observeNativeAction(this.#a()); }, { signal: signal });
+  });
+  #m(): boolean {
+    return true;
+  }
+  #m_2(facts: Data0): boolean {
+    return facts.key === " ";
+  }
+  #m_3(facts: Data0): boolean {
+    return this.#m_2(facts) && this.#s;
+  }
+  #m_4(): string {
+    return "Test";
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = () => {
+      this.#_create();
+      return committed;
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run() ?? committed;
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("button");
+      _root.type = "button";
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    this.#_bind(null);
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m_4();
+  }
+}

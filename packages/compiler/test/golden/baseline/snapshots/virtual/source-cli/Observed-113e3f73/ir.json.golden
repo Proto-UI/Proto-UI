@@ -1,0 +1,320 @@
+{
+  "version": 6,
+  "id": "Observed",
+  "name": "Observed",
+  "prototypeName": "observed-emit",
+  "source": {
+    "file": "observed.proto.ts",
+    "start": 115,
+    "end": 780
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [
+    {
+      "key": "ctxk:0",
+      "fn": "prov_active:7",
+      "source": {
+        "file": "observed.proto.ts",
+        "start": 567,
+        "end": 634
+      }
+    }
+  ],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_active:1",
+        "name": "active",
+        "type": "bool",
+        "source": {
+          "file": "observed.proto.ts",
+          "start": 190,
+          "end": 245
+        }
+      },
+      "init": "init_active:2"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_changed:3",
+      "name": "changed",
+      "type": "bool",
+      "source": {
+        "file": "observed.proto.ts",
+        "start": 269,
+        "end": 305
+      }
+    },
+    {
+      "id": "ev_ready:4",
+      "name": "ready",
+      "type": "text",
+      "source": {
+        "file": "observed.proto.ts",
+        "start": 327,
+        "end": 360
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_active:2",
+        "name": "init_active",
+        "type": "bool",
+        "source": {
+          "file": "observed.proto.ts",
+          "start": 231,
+          "end": 242
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "observed.proto.ts",
+            "start": 237,
+            "end": 242
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_boot:5",
+        "name": "boot",
+        "type": "unit",
+        "source": {
+          "file": "observed.proto.ts",
+          "start": 400,
+          "end": 433
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_ready:4",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "settled"
+            }
+          },
+          "source": {
+            "file": "observed.proto.ts",
+            "start": 407,
+            "end": 433
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_toggle:6",
+        "name": "toggle",
+        "type": "unit",
+        "source": {
+          "file": "observed.proto.ts",
+          "start": 478,
+          "end": 558
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_active:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "observed.proto.ts",
+            "start": 495,
+            "end": 517
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_changed:3",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "observed.proto.ts",
+            "start": 526,
+            "end": 550
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "prov_active:7",
+        "name": "provide_active",
+        "type": "data:0",
+        "source": {
+          "file": "observed.proto.ts",
+          "start": 595,
+          "end": 633
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "record",
+            "type": "data:0",
+            "fields": [
+              {
+                "name": "active",
+                "value": {
+                  "kind": "state",
+                  "id": "st_active:1"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "observed.proto.ts",
+            "start": 603,
+            "end": 633
+          }
+        }
+      ],
+      "dependencies": [
+        "st_active:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:8",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "observed.proto.ts",
+          "start": 760,
+          "end": 768
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Toggle"
+            }
+          },
+          "source": {
+            "file": "observed.proto.ts",
+            "start": 760,
+            "end": 768
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [
+    "act_boot:5"
+  ],
+  "projections": [],
+  "actions": [
+    {
+      "name": "toggle",
+      "fn": "act_toggle:6"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:8",
+        "source": {
+          "file": "observed.proto.ts",
+          "start": 760,
+          "end": 768
+        }
+      }
+    ],
+    "source": {
+      "file": "observed.proto.ts",
+      "start": 737,
+      "end": 770
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "active",
+          "type": "bool",
+          "source": {
+            "file": "ctx.ts",
+            "start": 87,
+            "end": 143
+          }
+        }
+      ],
+      "source": {
+        "file": "ctx.ts",
+        "start": 87,
+        "end": 143
+      }
+    }
+  ],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "ACTIVE",
+        "type": "data:0",
+        "source": {
+          "file": "ctx.ts",
+          "start": 87,
+          "end": 143
+        }
+      },
+      "debugName": "active"
+    }
+  ],
+  "externs": [],
+  "components": []
+}

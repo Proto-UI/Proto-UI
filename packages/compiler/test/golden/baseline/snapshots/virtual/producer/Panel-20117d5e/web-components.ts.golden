@@ -1,0 +1,118 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface PanelInputs {
+  readonly preferenceSource?: WebPreferenceSource;
+}
+export class Panel extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["preferenceSource"]); }
+  #_t_preferenceSource: WebPreferenceSource | undefined;
+  #s!: string;
+  #s_2!: number;
+  #_in: PanelInputs | undefined;
+  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PanelInputs>(() => this.#_read()); }
+  #_pref = new PreferenceObserver(["preference.contrast"]);
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindInputView((root, signal) => {
+    this.#_pref.attach(root, signal, ($v) => { observeNativeAction(this.#a($v[0]!)); }, this.#_t_preferenceSource);
+  });
+  #m(): number {
+    return 1;
+  }
+  #m_2(n: number): number {
+    if (n <= 0) {
+        return 0;
+    }
+    const rest = this.#m_2(n - 1);
+    return rest + 1;
+  }
+  #m_3(n: number): number {
+    return this.#m_2(n);
+  }
+  #m_4(): string {
+    return this.#m_3(3) > 2 ? "deep" : "shallow";
+  }
+  #m_5(): string {
+    return "unknown";
+  }
+  get preferenceSource(): WebPreferenceSource | undefined { return this.#_t_preferenceSource; }
+  set preferenceSource(value: WebPreferenceSource | undefined) { this.#_t_preferenceSource = value; this.#_pref.update(value);  }
+  #a(value0: string): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const value0V = readText(value0, "Panel.publishPreferences.value0");
+    const $run = ($inputs: PanelInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = value0V;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #_read(): PanelInputs {
+    return {
+      preferenceSource: this.#_t_preferenceSource,
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m_5();
+    this.#s_2 = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("i");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m_4();
+  }
+}

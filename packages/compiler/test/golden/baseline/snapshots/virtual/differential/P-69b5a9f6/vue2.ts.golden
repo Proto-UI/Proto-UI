@@ -1,0 +1,18 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+function text(n_2: number): string {
+    return n_2 > 1 ? "big" : "small";
+}
+const P = Vue.extend({
+    name: "P",
+    data() {
+        const $vm = this;
+        const n: number = 2;
+        return {
+            puiRender: (h: CreateElement): VNode => h("i", {}, [text(n)])
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { P };

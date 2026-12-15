@@ -1,0 +1,274 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "action-helper-guard",
+  "source": {
+    "file": "entry.ts",
+    "start": 318,
+    "end": 788
+  },
+  "props": [
+    {
+      "id": "prop:locked",
+      "name": "locked",
+      "type": "bool",
+      "source": {
+        "file": "entry.ts",
+        "start": 417,
+        "end": 460
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_shown:1",
+        "name": "shown",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 485,
+          "end": 548
+        }
+      },
+      "init": "init_shown:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_shown:2",
+        "name": "init_shown",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 533,
+          "end": 545
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "idle"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 539,
+            "end": 545
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "hlp_maybeWrite:4",
+        "name": "maybeWrite",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 123,
+          "end": 298
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "prop",
+            "id": "prop:locked"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "source": {
+                "file": "entry.ts",
+                "start": 255,
+                "end": 262
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "entry.ts",
+            "start": 234,
+            "end": 262
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_shown:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "done"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 269,
+            "end": 292
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:locked"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_press:3",
+        "name": "press",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 590,
+          "end": 640
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "hlp_maybeWrite:4",
+          "effect": "invoke",
+          "args": [],
+          "source": {
+            "file": "entry.ts",
+            "start": 601,
+            "end": 638
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:locked"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:5",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 757,
+          "end": 776
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_shown:1"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 757,
+            "end": 776
+          }
+        }
+      ],
+      "dependencies": [
+        "st_shown:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "style:6",
+        "name": "style",
+        "type": "tokens",
+        "source": {
+          "file": "entry.ts",
+          "start": 744,
+          "end": 752
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "go"
+              ]
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 744,
+            "end": 752
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "connections": [
+    {
+      "event": "press.commit",
+      "fn": "act_press:3",
+      "source": {
+        "file": "entry.ts",
+        "start": 649,
+        "end": 684
+      }
+    }
+  ],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:5",
+        "source": {
+          "file": "entry.ts",
+          "start": 757,
+          "end": 776
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 713,
+      "end": 778
+    },
+    "style": "style:6"
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -1,0 +1,3014 @@
+{
+  "version": 6,
+  "id": "Selector",
+  "name": "Selector",
+  "prototypeName": "selector-fixture",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+    "start": 5340,
+    "end": 5641
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "child_key:1",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+          "start": 5479,
+          "end": 5486
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "owner"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 5479,
+            "end": 5486
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "child_key:2",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+          "start": 5536,
+          "end": 5544
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "choice"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 5536,
+            "end": 5544
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "child_key:3",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+          "start": 5597,
+          "end": 5608
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "indicator"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 5597,
+            "end": 5608
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "child",
+        "component": "Group",
+        "key": "child_key:1",
+        "props": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+          "start": 5454,
+          "end": 5500
+        }
+      },
+      {
+        "kind": "child",
+        "component": "Choice",
+        "key": "child_key:2",
+        "props": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+          "start": 5510,
+          "end": 5558
+        }
+      },
+      {
+        "kind": "child",
+        "component": "Indicator",
+        "key": "child_key:3",
+        "props": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+          "start": 5568,
+          "end": 5622
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+      "start": 5425,
+      "end": 5632
+    }
+  },
+  "families": [
+    {
+      "id": "fam:0",
+      "debugName": "Selector",
+      "roles": [
+        {
+          "name": "root",
+          "states": [],
+          "actions": [
+            {
+              "name": "reconcile",
+              "params": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 222,
+                "end": 235
+              }
+            },
+            {
+              "name": "navigate",
+              "params": [
+                "text"
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 237,
+                "end": 257
+              }
+            }
+          ],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 203,
+            "end": 261
+          }
+        },
+        {
+          "name": "choice",
+          "states": [
+            {
+              "name": "label",
+              "type": "text",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 293,
+                "end": 308
+              }
+            },
+            {
+              "name": "disabled",
+              "type": "bool",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 310,
+                "end": 329
+              }
+            }
+          ],
+          "actions": [
+            {
+              "name": "mark",
+              "params": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 350,
+                "end": 358
+              }
+            }
+          ],
+          "focusSelf": true,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 267,
+            "end": 390
+          }
+        },
+        {
+          "name": "indicator",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 396,
+            "end": 409
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 154,
+        "end": 418
+      }
+    }
+  ],
+  "types": [
+    {
+      "kind": "parts",
+      "family": "fam:0",
+      "role": "choice",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 942,
+        "end": 985
+      }
+    },
+    {
+      "kind": "part",
+      "family": "fam:0",
+      "role": "choice",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 1188,
+        "end": 1201
+      }
+    },
+    {
+      "kind": "parts",
+      "family": "fam:0",
+      "role": "root",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 1534,
+        "end": 1575
+      }
+    },
+    {
+      "kind": "part",
+      "family": "fam:0",
+      "role": "root",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 1534,
+        "end": 1581
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 2525,
+        "end": 2568
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "altKey",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 4510,
+            "end": 4525
+          }
+        },
+        {
+          "name": "code",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 4510,
+            "end": 4525
+          }
+        },
+        {
+          "name": "ctrlKey",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 4510,
+            "end": 4525
+          }
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 4510,
+            "end": 4525
+          }
+        },
+        {
+          "name": "metaKey",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 4510,
+            "end": 4525
+          }
+        },
+        {
+          "name": "repeat",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 4510,
+            "end": 4525
+          }
+        },
+        {
+          "name": "shiftKey",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 4510,
+            "end": 4525
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 4510,
+        "end": 4525
+      }
+    }
+  ],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "selection",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+          "start": 438,
+          "end": 480
+        }
+      },
+      "debugName": "current choice"
+    }
+  ],
+  "externs": [],
+  "components": [
+    {
+      "id": "Group",
+      "name": "Group",
+      "prototypeName": "selection-owner",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 504,
+        "end": 3162
+      },
+      "props": [
+        {
+          "id": "prop:wrap",
+          "name": "wrap",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 650,
+            "end": 690
+          },
+          "default": {
+            "kind": "bool",
+            "value": true
+          }
+        }
+      ],
+      "consumes": [],
+      "provides": [
+        {
+          "key": "ctxk:0",
+          "fn": "prov_current choice:20",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 3035,
+            "end": 3093
+          }
+        }
+      ],
+      "fields": [
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_active:1",
+            "name": "active",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 714,
+              "end": 774
+            }
+          },
+          "init": "init_active:2"
+        },
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_orderChanges:3",
+            "name": "orderChanges",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 796,
+              "end": 861
+            }
+          },
+          "init": "init_orderChanges:4"
+        }
+      ],
+      "signals": [],
+      "capabilities": [
+        {
+          "kind": "anatomy",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 568,
+            "end": 611
+          },
+          "inputs": [],
+          "meta": {
+            "family": "fam:0",
+            "role": "root",
+            "subscriptions": [
+              {
+                "role": "choice",
+                "fn": "sub_choice:8",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 1363,
+                  "end": 1607
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "init_active:2",
+            "name": "init_active",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 763,
+              "end": 771
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": ""
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 769,
+                "end": 771
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "init_orderChanges:4",
+            "name": "init_orderChanges",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 851,
+              "end": 858
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "0000000000000000"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 857,
+                "end": 858
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "act_reconcile:5",
+            "name": "reconcile",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 909,
+              "end": 1222
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "let",
+              "binding": {
+                "id": "v_choices:6",
+                "name": "choices",
+                "type": "data:0",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 932,
+                  "end": 1010
+                }
+              },
+              "value": {
+                "kind": "capOp",
+                "cap": "anatomy",
+                "op": "where",
+                "args": [
+                  {
+                    "kind": "capOp",
+                    "cap": "anatomy",
+                    "op": "partsOf",
+                    "args": [
+                      {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "fam:0"
+                        }
+                      },
+                      {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "choice"
+                        }
+                      }
+                    ],
+                    "source": {
+                      "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                      "start": 942,
+                      "end": 985
+                    }
+                  },
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "disabled"
+                    }
+                  },
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "bool",
+                      "value": false
+                    }
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 942,
+                  "end": 1010
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 926,
+                "end": 1011
+              }
+            },
+            {
+              "kind": "if",
+              "test": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "capOp",
+                  "cap": "anatomy",
+                  "op": "length",
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "id": "v_choices:6"
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                    "start": 1022,
+                    "end": 1036
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "0000000000000000"
+                  }
+                },
+                "operandType": "number"
+              },
+              "then": [
+                {
+                  "kind": "set",
+                  "target": "st_active:1",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": ""
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                    "start": 1054,
+                    "end": 1074
+                  }
+                },
+                {
+                  "kind": "return",
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                    "start": 1083,
+                    "end": 1090
+                  }
+                }
+              ],
+              "else": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 1018,
+                "end": 1098
+              }
+            },
+            {
+              "kind": "if",
+              "test": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "capOp",
+                  "cap": "anatomy",
+                  "op": "indexOfState",
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "id": "v_choices:6"
+                    },
+                    {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "label"
+                      }
+                    },
+                    {
+                      "kind": "state",
+                      "id": "st_active:1"
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                    "start": 1109,
+                    "end": 1155
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "bff0000000000000"
+                  }
+                },
+                "operandType": "number"
+              },
+              "then": [
+                {
+                  "kind": "set",
+                  "target": "st_active:1",
+                  "value": {
+                    "kind": "capOp",
+                    "cap": "anatomy",
+                    "op": "get",
+                    "args": [
+                      {
+                        "kind": "capOp",
+                        "cap": "anatomy",
+                        "op": "at",
+                        "args": [
+                          {
+                            "kind": "ref",
+                            "id": "v_choices:6"
+                          },
+                          {
+                            "kind": "lit",
+                            "value": {
+                              "kind": "number",
+                              "bits": "0000000000000000"
+                            }
+                          }
+                        ],
+                        "source": {
+                          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                          "start": 1188,
+                          "end": 1201
+                        }
+                      },
+                      {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "label"
+                        }
+                      }
+                    ],
+                    "source": {
+                      "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                      "start": 1188,
+                      "end": 1214
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                    "start": 1172,
+                    "end": 1216
+                  }
+                }
+              ],
+              "else": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 1105,
+                "end": 1216
+              }
+            }
+          ],
+          "dependencies": [
+            "st_active:1"
+          ]
+        },
+        {
+          "binding": {
+            "id": "sub_choice:7",
+            "name": "sub_choice",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 1294,
+              "end": 1332
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "set",
+              "target": "st_orderChanges:3",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "c08f400000000000"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 1309,
+                "end": 1332
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "sub_choice:8",
+            "name": "sub_choice",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 1408,
+              "end": 1606
+            }
+          },
+          "phase": "action",
+          "params": [
+            {
+              "id": "p_0_parts",
+              "name": "parts",
+              "type": "data:0",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 1414,
+                "end": 1419
+              }
+            }
+          ],
+          "body": [
+            {
+              "kind": "set",
+              "target": "st_orderChanges:3",
+              "value": {
+                "kind": "bin",
+                "op": "add",
+                "left": {
+                  "kind": "state",
+                  "id": "st_orderChanges:3"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "3ff0000000000000"
+                  }
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 1432,
+                "end": 1471
+              }
+            },
+            {
+              "kind": "if",
+              "test": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "capOp",
+                  "cap": "anatomy",
+                  "op": "length",
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "id": "p_0_parts"
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                    "start": 1482,
+                    "end": 1494
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "0000000000000000"
+                  }
+                },
+                "operandType": "number"
+              },
+              "then": [
+                {
+                  "kind": "set",
+                  "target": "st_active:1",
+                  "value": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": ""
+                    }
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                    "start": 1502,
+                    "end": 1522
+                  }
+                }
+              ],
+              "else": [
+                {
+                  "kind": "call",
+                  "fn": "anatomy.call",
+                  "effect": "cap",
+                  "cap": "anatomy",
+                  "op": "call",
+                  "args": [
+                    {
+                      "kind": "capOp",
+                      "cap": "anatomy",
+                      "op": "at",
+                      "args": [
+                        {
+                          "kind": "capOp",
+                          "cap": "anatomy",
+                          "op": "partsOf",
+                          "args": [
+                            {
+                              "kind": "lit",
+                              "value": {
+                                "kind": "text",
+                                "value": "fam:0"
+                              }
+                            },
+                            {
+                              "kind": "lit",
+                              "value": {
+                                "kind": "text",
+                                "value": "root"
+                              }
+                            }
+                          ],
+                          "source": {
+                            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                            "start": 1534,
+                            "end": 1575
+                          }
+                        },
+                        {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "number",
+                            "bits": "0000000000000000"
+                          }
+                        }
+                      ],
+                      "source": {
+                        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                        "start": 1534,
+                        "end": 1581
+                      }
+                    },
+                    {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "reconcile"
+                      }
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                    "start": 1534,
+                    "end": 1600
+                  }
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 1478,
+                "end": 1600
+              }
+            }
+          ],
+          "dependencies": [
+            "st_orderChanges:3"
+          ]
+        },
+        {
+          "binding": {
+            "id": "focus_value:15",
+            "name": "focusValue",
+            "type": "data:1",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 2508,
+              "end": 2569
+            }
+          },
+          "phase": "pure",
+          "params": [
+            {
+              "id": "focus_value:15:value:0",
+              "name": "value_0",
+              "type": "data:1",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 2508,
+                "end": 2514
+              }
+            },
+            {
+              "id": "focus_value:15:value:1",
+              "name": "value_1",
+              "type": "data:4",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 2525,
+                "end": 2568
+              }
+            }
+          ],
+          "dependencies": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "ref",
+                "id": "focus_value:15:value:0"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 2508,
+                "end": 2569
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "act_navigate:9",
+            "name": "navigate",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 1693,
+              "end": 2576
+            }
+          },
+          "phase": "action",
+          "params": [
+            {
+              "id": "p_0_key",
+              "name": "key",
+              "type": "text",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 1699,
+                "end": 1710
+              }
+            }
+          ],
+          "body": [
+            {
+              "kind": "let",
+              "binding": {
+                "id": "v_choices:10",
+                "name": "choices",
+                "type": "data:0",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 1729,
+                  "end": 1807
+                }
+              },
+              "value": {
+                "kind": "capOp",
+                "cap": "anatomy",
+                "op": "where",
+                "args": [
+                  {
+                    "kind": "capOp",
+                    "cap": "anatomy",
+                    "op": "partsOf",
+                    "args": [
+                      {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "fam:0"
+                        }
+                      },
+                      {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "choice"
+                        }
+                      }
+                    ],
+                    "source": {
+                      "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                      "start": 1739,
+                      "end": 1782
+                    }
+                  },
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "disabled"
+                    }
+                  },
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "bool",
+                      "value": false
+                    }
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 1739,
+                  "end": 1807
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 1723,
+                "end": 1808
+              }
+            },
+            {
+              "kind": "if",
+              "test": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "capOp",
+                  "cap": "anatomy",
+                  "op": "length",
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "id": "v_choices:10"
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                    "start": 1819,
+                    "end": 1833
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "0000000000000000"
+                  }
+                },
+                "operandType": "number"
+              },
+              "then": [
+                {
+                  "kind": "return",
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                    "start": 1841,
+                    "end": 1848
+                  }
+                }
+              ],
+              "else": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 1815,
+                "end": 1848
+              }
+            },
+            {
+              "kind": "let",
+              "binding": {
+                "id": "v_last:11",
+                "name": "last",
+                "type": "number",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 1861,
+                  "end": 1887
+                }
+              },
+              "value": {
+                "kind": "bin",
+                "op": "add",
+                "left": {
+                  "kind": "capOp",
+                  "cap": "anatomy",
+                  "op": "length",
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "id": "v_choices:10"
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                    "start": 1868,
+                    "end": 1882
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "bff0000000000000"
+                  }
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 1855,
+                "end": 1888
+              }
+            },
+            {
+              "kind": "let",
+              "binding": {
+                "id": "v_current:12",
+                "name": "current",
+                "type": "number",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 1901,
+                  "end": 1957
+                }
+              },
+              "value": {
+                "kind": "capOp",
+                "cap": "anatomy",
+                "op": "indexOfState",
+                "args": [
+                  {
+                    "kind": "ref",
+                    "id": "v_choices:10"
+                  },
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "label"
+                    }
+                  },
+                  {
+                    "kind": "state",
+                    "id": "st_active:1"
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 1911,
+                  "end": 1957
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 1895,
+                "end": 1958
+              }
+            },
+            {
+              "kind": "let",
+              "binding": {
+                "id": "v_index:13",
+                "name": "index",
+                "type": "number",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 1971,
+                  "end": 2389
+                }
+              },
+              "value": {
+                "kind": "cond",
+                "test": {
+                  "kind": "bin",
+                  "op": "eq",
+                  "left": {
+                    "kind": "ref",
+                    "id": "p_0_key"
+                  },
+                  "right": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "Home"
+                    }
+                  },
+                  "operandType": "text"
+                },
+                "then": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "0000000000000000"
+                  }
+                },
+                "else": {
+                  "kind": "cond",
+                  "test": {
+                    "kind": "bin",
+                    "op": "eq",
+                    "left": {
+                      "kind": "ref",
+                      "id": "p_0_key"
+                    },
+                    "right": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "End"
+                      }
+                    },
+                    "operandType": "text"
+                  },
+                  "then": {
+                    "kind": "ref",
+                    "id": "v_last:11"
+                  },
+                  "else": {
+                    "kind": "cond",
+                    "test": {
+                      "kind": "bin",
+                      "op": "eq",
+                      "left": {
+                        "kind": "ref",
+                        "id": "p_0_key"
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "ArrowRight"
+                        }
+                      },
+                      "operandType": "text"
+                    },
+                    "then": {
+                      "kind": "cond",
+                      "test": {
+                        "kind": "bin",
+                        "op": "eq",
+                        "left": {
+                          "kind": "ref",
+                          "id": "v_current:12"
+                        },
+                        "right": {
+                          "kind": "ref",
+                          "id": "v_last:11"
+                        },
+                        "operandType": "number"
+                      },
+                      "then": {
+                        "kind": "cond",
+                        "test": {
+                          "kind": "prop",
+                          "id": "prop:wrap"
+                        },
+                        "then": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "number",
+                            "bits": "0000000000000000"
+                          }
+                        },
+                        "else": {
+                          "kind": "ref",
+                          "id": "v_last:11"
+                        }
+                      },
+                      "else": {
+                        "kind": "bin",
+                        "op": "add",
+                        "left": {
+                          "kind": "ref",
+                          "id": "v_current:12"
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "number",
+                            "bits": "3ff0000000000000"
+                          }
+                        }
+                      }
+                    },
+                    "else": {
+                      "kind": "cond",
+                      "test": {
+                        "kind": "bin",
+                        "op": "eq",
+                        "left": {
+                          "kind": "ref",
+                          "id": "v_current:12"
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "number",
+                            "bits": "0000000000000000"
+                          }
+                        },
+                        "operandType": "number"
+                      },
+                      "then": {
+                        "kind": "cond",
+                        "test": {
+                          "kind": "prop",
+                          "id": "prop:wrap"
+                        },
+                        "then": {
+                          "kind": "ref",
+                          "id": "v_last:11"
+                        },
+                        "else": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "number",
+                            "bits": "0000000000000000"
+                          }
+                        }
+                      },
+                      "else": {
+                        "kind": "bin",
+                        "op": "add",
+                        "left": {
+                          "kind": "ref",
+                          "id": "v_current:12"
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "number",
+                            "bits": "bff0000000000000"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 1965,
+                "end": 2390
+              }
+            },
+            {
+              "kind": "let",
+              "binding": {
+                "id": "v_target:14",
+                "name": "target",
+                "type": "data:1",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 2403,
+                  "end": 2429
+                }
+              },
+              "value": {
+                "kind": "capOp",
+                "cap": "anatomy",
+                "op": "at",
+                "args": [
+                  {
+                    "kind": "ref",
+                    "id": "v_choices:10"
+                  },
+                  {
+                    "kind": "ref",
+                    "id": "v_index:13"
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 2412,
+                  "end": 2429
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 2397,
+                "end": 2430
+              }
+            },
+            {
+              "kind": "set",
+              "target": "st_active:1",
+              "value": {
+                "kind": "capOp",
+                "cap": "anatomy",
+                "op": "get",
+                "args": [
+                  {
+                    "kind": "ref",
+                    "id": "v_target:14"
+                  },
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "label"
+                    }
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 2453,
+                  "end": 2472
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 2437,
+                "end": 2474
+              }
+            },
+            {
+              "kind": "call",
+              "fn": "anatomy.call",
+              "effect": "cap",
+              "cap": "anatomy",
+              "op": "call",
+              "args": [
+                {
+                  "kind": "ref",
+                  "id": "v_target:14"
+                },
+                {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "mark"
+                  }
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 2481,
+                "end": 2501
+              }
+            },
+            {
+              "kind": "call",
+              "fn": "anatomy.focusSelf",
+              "effect": "cap",
+              "cap": "anatomy",
+              "op": "focusSelf",
+              "args": [
+                {
+                  "kind": "call",
+                  "fn": "focus_value:15",
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "id": "v_target:14"
+                    },
+                    {
+                      "kind": "record",
+                      "type": "data:4",
+                      "fields": []
+                    }
+                  ]
+                },
+                {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "{\"reason\":\"keyboard\",\"preventScroll\":true}"
+                  }
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 2508,
+                "end": 2570
+              }
+            }
+          ],
+          "dependencies": [
+            "st_active:1",
+            "prop:wrap"
+          ]
+        },
+        {
+          "binding": {
+            "id": "act_discard:16",
+            "name": "discard",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 2621,
+              "end": 2806
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "let",
+              "binding": {
+                "id": "v_target:17",
+                "name": "target",
+                "type": "data:1",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 2644,
+                  "end": 2702
+                }
+              },
+              "value": {
+                "kind": "capOp",
+                "cap": "anatomy",
+                "op": "at",
+                "args": [
+                  {
+                    "kind": "capOp",
+                    "cap": "anatomy",
+                    "op": "partsOf",
+                    "args": [
+                      {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "fam:0"
+                        }
+                      },
+                      {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "choice"
+                        }
+                      }
+                    ],
+                    "source": {
+                      "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                      "start": 2653,
+                      "end": 2696
+                    }
+                  },
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "number",
+                      "bits": "4000000000000000"
+                    }
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 2653,
+                  "end": 2702
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 2638,
+                "end": 2703
+              }
+            },
+            {
+              "kind": "set",
+              "target": "st_active:1",
+              "value": {
+                "kind": "capOp",
+                "cap": "anatomy",
+                "op": "get",
+                "args": [
+                  {
+                    "kind": "ref",
+                    "id": "v_target:17"
+                  },
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "label"
+                    }
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 2726,
+                  "end": 2745
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 2710,
+                "end": 2747
+              }
+            },
+            {
+              "kind": "call",
+              "fn": "anatomy.call",
+              "effect": "cap",
+              "cap": "anatomy",
+              "op": "call",
+              "args": [
+                {
+                  "kind": "ref",
+                  "id": "v_target:17"
+                },
+                {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "mark"
+                  }
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 2754,
+                "end": 2774
+              }
+            },
+            {
+              "kind": "call",
+              "fn": "anatomy.focusSelf",
+              "effect": "cap",
+              "cap": "anatomy",
+              "op": "focusSelf",
+              "args": [
+                {
+                  "kind": "ref",
+                  "id": "v_target:17"
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 2781,
+                "end": 2800
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "proj_active:18",
+            "name": "proj_active",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 2975,
+              "end": 2981
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_active:1"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_active:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 2975,
+                "end": 2981
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_orderChanges:19",
+            "name": "proj_orderChanges",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 3021,
+              "end": 3028
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_orderChanges:3"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_orderChanges:3"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 3021,
+                "end": 3028
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "prov_current choice:20",
+            "name": "provide_current choice",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 3066,
+              "end": 3092
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_active:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 3076,
+                "end": 3092
+              }
+            }
+          ],
+          "dependencies": [
+            "st_active:1"
+          ]
+        }
+      ],
+      "tasks": [],
+      "created": [
+        "act_reconcile:5"
+      ],
+      "projections": [
+        {
+          "name": "active",
+          "fn": "proj_active:18"
+        },
+        {
+          "name": "orderChanges",
+          "fn": "proj_orderChanges:19"
+        }
+      ],
+      "actions": [
+        {
+          "name": "discard",
+          "fn": "act_discard:16"
+        },
+        {
+          "name": "navigate",
+          "fn": "act_navigate:9"
+        },
+        {
+          "name": "reconcile",
+          "fn": "act_reconcile:5"
+        }
+      ],
+      "view": {
+        "kind": "element",
+        "tag": "section",
+        "children": [
+          {
+            "kind": "slot",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 3140,
+              "end": 3151
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+          "start": 3116,
+          "end": 3153
+        }
+      }
+    },
+    {
+      "id": "Choice",
+      "name": "Choice",
+      "prototypeName": "selectable-row",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 3186,
+        "end": 5060
+      },
+      "props": [
+        {
+          "id": "prop:label",
+          "name": "label",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 3339,
+            "end": 3377
+          },
+          "default": {
+            "kind": "text",
+            "value": ""
+          }
+        },
+        {
+          "id": "prop:disabled",
+          "name": "disabled",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 3385,
+            "end": 3430
+          },
+          "default": {
+            "kind": "bool",
+            "value": false
+          }
+        }
+      ],
+      "consumes": [
+        {
+          "key": "ctxk:0",
+          "binding": {
+            "id": "ctx_current choice:1",
+            "name": "current choice",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 3459,
+              "end": 3489
+            }
+          }
+        }
+      ],
+      "provides": [],
+      "fields": [
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_marks:2",
+            "name": "marks",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 3509,
+              "end": 3567
+            }
+          },
+          "init": "init_marks:3"
+        },
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_index:4",
+            "name": "index",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 3587,
+              "end": 3646
+            }
+          },
+          "init": "init_index:5"
+        }
+      ],
+      "domains": [
+        {
+          "kind": "focus",
+          "focused": {
+            "id": "st_focused:8",
+            "name": "focused",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 3963,
+              "end": 3976
+            }
+          },
+          "focusVisible": {
+            "id": "st_focusVisible:9",
+            "name": "focusVisible",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 3963,
+              "end": 3976
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 3963,
+            "end": 3976
+          }
+        }
+      ],
+      "signals": [],
+      "capabilities": [
+        {
+          "kind": "anatomy",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 3249,
+            "end": 3294
+          },
+          "inputs": [],
+          "meta": {
+            "family": "fam:0",
+            "role": "choice",
+            "subscriptions": [
+              {
+                "role": "choice",
+                "fn": "act_reindex:6",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 3770,
+                  "end": 3823
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "focus",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 3963,
+            "end": 3976
+          },
+          "inputs": [
+            {
+              "name": "disabled",
+              "fn": "focus_disabled:10",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 4010,
+                "end": 4024
+              }
+            }
+          ],
+          "meta": {
+            "command": "focusSelf"
+          }
+        }
+      ],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "init_marks:3",
+            "name": "init_marks",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 3557,
+              "end": 3564
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "0000000000000000"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 3563,
+                "end": 3564
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "init_index:5",
+            "name": "init_index",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 3635,
+              "end": 3643
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "bff0000000000000"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 3641,
+                "end": 3643
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "act_reindex:6",
+            "name": "reindex",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 3690,
+              "end": 3758
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "set",
+              "target": "st_index:4",
+              "value": {
+                "kind": "capOp",
+                "cap": "anatomy",
+                "op": "indexOfSelf",
+                "args": [
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "fam:0"
+                    }
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                  "start": 3720,
+                  "end": 3757
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 3705,
+                "end": 3758
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "act_mark:7",
+            "name": "mark",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 3899,
+              "end": 3942
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "set",
+              "target": "st_marks:2",
+              "value": {
+                "kind": "bin",
+                "op": "add",
+                "left": {
+                  "kind": "state",
+                  "id": "st_marks:2"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "3ff0000000000000"
+                  }
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 3908,
+                "end": 3942
+              }
+            }
+          ],
+          "dependencies": [
+            "st_marks:2"
+          ]
+        },
+        {
+          "binding": {
+            "id": "focus_disabled:10",
+            "name": "focus_disabled",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 4010,
+              "end": 4024
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "prop:disabled"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:disabled"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 4010,
+                "end": 4024
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_marks:11",
+            "name": "proj_marks",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 4149,
+              "end": 4154
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_marks:2"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_marks:2"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 4149,
+                "end": 4154
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_index:12",
+            "name": "proj_index",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 4187,
+              "end": 4192
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_index:4"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_index:4"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 4187,
+                "end": 4192
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_label:13",
+            "name": "proj_label",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 4225,
+              "end": 4236
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "prop:label"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:label"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 4225,
+                "end": 4236
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_disabled:14",
+            "name": "proj_disabled",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 4272,
+              "end": 4286
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "prop:disabled"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:disabled"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 4272,
+                "end": 4286
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "act_update:15",
+            "name": "update",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 4329,
+              "end": 4418
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "call",
+              "fn": "anatomy.call",
+              "effect": "cap",
+              "cap": "anatomy",
+              "op": "call",
+              "args": [
+                {
+                  "kind": "capOp",
+                  "cap": "anatomy",
+                  "op": "at",
+                  "args": [
+                    {
+                      "kind": "capOp",
+                      "cap": "anatomy",
+                      "op": "partsOf",
+                      "args": [
+                        {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "fam:0"
+                          }
+                        },
+                        {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "root"
+                          }
+                        }
+                      ],
+                      "source": {
+                        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                        "start": 4346,
+                        "end": 4387
+                      }
+                    },
+                    {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "number",
+                        "bits": "0000000000000000"
+                      }
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                    "start": 4346,
+                    "end": 4393
+                  }
+                },
+                {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "reconcile"
+                  }
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 4346,
+                "end": 4412
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "obs_0:16",
+            "name": "obs_0",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 4437,
+              "end": 4451
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "prop:disabled"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:disabled"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 4437,
+                "end": 4451
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "act_keydown:17",
+            "name": "keydown",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 4504,
+              "end": 4776
+            }
+          },
+          "phase": "action",
+          "params": [
+            {
+              "id": "p_0_event",
+              "name": "event",
+              "type": "data:5",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 4510,
+                "end": 4525
+              }
+            }
+          ],
+          "body": [
+            {
+              "kind": "if",
+              "test": {
+                "kind": "bin",
+                "op": "or",
+                "left": {
+                  "kind": "bin",
+                  "op": "or",
+                  "left": {
+                    "kind": "bin",
+                    "op": "or",
+                    "left": {
+                      "kind": "bin",
+                      "op": "eq",
+                      "left": {
+                        "kind": "field",
+                        "value": {
+                          "kind": "ref",
+                          "id": "p_0_event"
+                        },
+                        "field": "key"
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "ArrowLeft"
+                        }
+                      },
+                      "operandType": "text"
+                    },
+                    "right": {
+                      "kind": "bin",
+                      "op": "eq",
+                      "left": {
+                        "kind": "field",
+                        "value": {
+                          "kind": "ref",
+                          "id": "p_0_event"
+                        },
+                        "field": "key"
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "ArrowRight"
+                        }
+                      },
+                      "operandType": "text"
+                    }
+                  },
+                  "right": {
+                    "kind": "bin",
+                    "op": "eq",
+                    "left": {
+                      "kind": "field",
+                      "value": {
+                        "kind": "ref",
+                        "id": "p_0_event"
+                      },
+                      "field": "key"
+                    },
+                    "right": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "Home"
+                      }
+                    },
+                    "operandType": "text"
+                  }
+                },
+                "right": {
+                  "kind": "bin",
+                  "op": "eq",
+                  "left": {
+                    "kind": "field",
+                    "value": {
+                      "kind": "ref",
+                      "id": "p_0_event"
+                    },
+                    "field": "key"
+                  },
+                  "right": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "End"
+                    }
+                  },
+                  "operandType": "text"
+                }
+              },
+              "then": [
+                {
+                  "kind": "call",
+                  "fn": "anatomy.call",
+                  "effect": "cap",
+                  "cap": "anatomy",
+                  "op": "call",
+                  "args": [
+                    {
+                      "kind": "capOp",
+                      "cap": "anatomy",
+                      "op": "at",
+                      "args": [
+                        {
+                          "kind": "capOp",
+                          "cap": "anatomy",
+                          "op": "partsOf",
+                          "args": [
+                            {
+                              "kind": "lit",
+                              "value": {
+                                "kind": "text",
+                                "value": "fam:0"
+                              }
+                            },
+                            {
+                              "kind": "lit",
+                              "value": {
+                                "kind": "text",
+                                "value": "root"
+                              }
+                            }
+                          ],
+                          "source": {
+                            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                            "start": 4694,
+                            "end": 4735
+                          }
+                        },
+                        {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "number",
+                            "bits": "0000000000000000"
+                          }
+                        }
+                      ],
+                      "source": {
+                        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                        "start": 4694,
+                        "end": 4741
+                      }
+                    },
+                    {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "navigate"
+                      }
+                    },
+                    {
+                      "kind": "field",
+                      "value": {
+                        "kind": "ref",
+                        "id": "p_0_event"
+                      },
+                      "field": "key"
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                    "start": 4694,
+                    "end": 4770
+                  }
+                }
+              ],
+              "else": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 4538,
+                "end": 4770
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "text:18",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 5021,
+              "end": 5042
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:label"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 5021,
+                "end": 5042
+              }
+            }
+          ],
+          "dependencies": [
+            "prop:label"
+          ]
+        },
+        {
+          "binding": {
+            "id": "disabled:19",
+            "name": "disabled",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 4975,
+              "end": 4999
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:disabled"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 4975,
+                "end": 4999
+              }
+            }
+          ],
+          "dependencies": [
+            "prop:disabled"
+          ]
+        },
+        {
+          "binding": {
+            "id": "tabIndex:20",
+            "name": "tabIndex",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 4902,
+              "end": 4953
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "cond",
+                "test": {
+                  "kind": "bin",
+                  "op": "eq",
+                  "left": {
+                    "kind": "context",
+                    "id": "ctx_current choice:1"
+                  },
+                  "right": {
+                    "kind": "prop",
+                    "id": "prop:label"
+                  },
+                  "operandType": "text"
+                },
+                "then": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "0000000000000000"
+                  }
+                },
+                "else": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "bff0000000000000"
+                  }
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 4902,
+                "end": 4953
+              }
+            }
+          ],
+          "dependencies": [
+            "ctx_current choice:1",
+            "prop:label"
+          ]
+        }
+      ],
+      "tasks": [],
+      "created": [
+        "act_reindex:6"
+      ],
+      "observers": [
+        {
+          "watched": [
+            "obs_0:16"
+          ],
+          "fn": "act_update:15",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 4425,
+            "end": 4460
+          }
+        }
+      ],
+      "connections": [
+        {
+          "event": "key.down",
+          "payload": "data:5",
+          "fn": "act_keydown:17",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 4783,
+            "end": 4816
+          }
+        }
+      ],
+      "projections": [
+        {
+          "name": "marks",
+          "fn": "proj_marks:11"
+        },
+        {
+          "name": "index",
+          "fn": "proj_index:12"
+        },
+        {
+          "name": "label",
+          "fn": "proj_label:13"
+        },
+        {
+          "name": "disabled",
+          "fn": "proj_disabled:14"
+        }
+      ],
+      "actions": [
+        {
+          "name": "mark",
+          "fn": "act_mark:7"
+        }
+      ],
+      "view": {
+        "kind": "element",
+        "tag": "button",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:18",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 5021,
+              "end": 5042
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+          "start": 4845,
+          "end": 5051
+        },
+        "disabled": "disabled:19",
+        "tabIndex": "tabIndex:20"
+      }
+    },
+    {
+      "id": "Indicator",
+      "name": "Indicator",
+      "prototypeName": "current-indicator",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+        "start": 5087,
+        "end": 5323
+      },
+      "props": [],
+      "consumes": [
+        {
+          "key": "ctxk:0",
+          "binding": {
+            "id": "ctx_current choice:1",
+            "name": "current choice",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 5222,
+              "end": 5252
+            }
+          }
+        }
+      ],
+      "provides": [],
+      "fields": [],
+      "signals": [],
+      "capabilities": [
+        {
+          "kind": "anatomy",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+            "start": 5153,
+            "end": 5201
+          },
+          "inputs": [],
+          "meta": {
+            "family": "fam:0",
+            "role": "indicator"
+          }
+        }
+      ],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "text:2",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 5296,
+              "end": 5312
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "context",
+                "id": "ctx_current choice:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 5296,
+                "end": 5312
+              }
+            }
+          ],
+          "dependencies": [
+            "ctx_current choice:1"
+          ]
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "projections": [],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "span",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:2",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 5296,
+              "end": 5312
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+          "start": 5275,
+          "end": 5314
+        }
+      }
+    }
+  ]
+}

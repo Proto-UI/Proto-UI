@@ -1,0 +1,59 @@
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, dispatchAction, observeNativeAction, ownMember, readBool, readCallback, readNumber, readObject, readText, sendSignals } from "@proto.ui/compiler/support/react";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { type ReactNode, createElement, useInsertionEffect, useLayoutEffect, useReducer, useState } from "react";
+
+type Data0 = {
+    readonly generation: number;
+    readonly phase: string;
+    readonly revision: number;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), phase: readText(ownMember(o, "phase", $o), $o + ".phase"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision") }))(readObject($v, $o));
+}
+
+export interface FadeProps {
+  readonly shown?: boolean;
+  readonly ms?: number;
+  readonly noise?: number;
+  readonly onChanged?: (value: Data0) => void;
+  readonly children?: ReactNode;
+}
+function readFadeInputs($props: FadeProps) {
+  return { shown: (Object.hasOwn($props, "shown") ? readBool($props.shown, "Fade.shown") : true), ms: (Object.hasOwn($props, "ms") ? readNumber($props.ms, "Fade.ms") : 80), noise: (Object.hasOwn($props, "noise") ? readNumber($props.noise, "Fade.noise") : 0), onChanged: readCallback($props.onChanged, "Fade.onChanged") };
+}
+type FadeInputs = ReturnType<typeof readFadeInputs>;
+function Fade($props: FadeProps) {
+  const [$geometry] = useState(() => new (ViewGeometry)());
+  const [$presence] = useState(() => new (StructuralPresence)());
+  const [, $refresh] = useReducer((v: number) => v + 1, 0);
+  const $inputs = readFadeInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $geometry.attach($root, $signal, undefined);
+    const $inputs = $owner.read();
+    $geometry.publish($inputs.noise);
+    $presence.attach($geometry, $signal, "transition", () => { const $inputs = $owner.read(); return { present: $inputs.shown, duration: $inputs.ms }; }, $refresh, ($f) => { observeNativeAction(change($f)); });
+  }));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = usePublishedInputs($inputs);
+  function $publishView(): void {
+    const $inputs = $owner.read();
+    $geometry.publish($inputs.noise);
+  }
+  function change(s: Data0): ActionDispatch {
+    if ($owner.active()) {
+      s = readData0(s, "Fade.change.s");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      const operand = s;
+      return sendSignals($owner, ($i: FadeInputs) => { $i.onChanged?.(operand); });
+    });
+  }
+  const $revision = $inputs.noise;
+  useInsertionEffect(() => { $geometry.publish($inputs.noise); });
+  useLayoutEffect(() => { $geometry.commit($revision); });
+  return createElement("section", { ref: $bindInputs }, ...($presence.keepsContent($inputs.shown) ? [createElement("span", null, $props.children)] : []));
+}
+export { Fade };

@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt:312-440: GPUI: Window-global key.down routing is not implemented."
+}

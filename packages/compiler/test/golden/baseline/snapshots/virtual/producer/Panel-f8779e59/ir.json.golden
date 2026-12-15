@@ -1,0 +1,297 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "table",
+  "source": {
+    "file": "entry.ts",
+    "start": 239,
+    "end": 532
+  },
+  "props": [
+    {
+      "id": "prop:kind",
+      "name": "kind",
+      "type": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 327,
+        "end": 397
+      },
+      "default": {
+        "kind": "text",
+        "value": "first"
+      },
+      "options": [
+        "first",
+        "second"
+      ]
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "geo_sel:1",
+        "name": "geo_sel",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 452,
+          "end": 472
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:kind"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 452,
+            "end": 472
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:kind"
+      ]
+    },
+    {
+      "binding": {
+        "id": "svg_cx:2",
+        "name": "svg_cx",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 144,
+          "end": 145
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 144,
+            "end": 145
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_cy:3",
+        "name": "svg_cy",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 151,
+          "end": 152
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 151,
+            "end": 152
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_r:4",
+        "name": "svg_r",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 157,
+          "end": 158
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 157,
+            "end": 158
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "svg_d:5",
+        "name": "svg_d",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 204,
+          "end": 210
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "M0 0"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 204,
+            "end": 210
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "geometry-choice",
+        "selector": "geo_sel:1",
+        "cases": [
+          {
+            "key": "first",
+            "children": [
+              {
+                "kind": "svg",
+                "tag": "circle",
+                "source": {
+                  "file": "entry.ts",
+                  "start": 125,
+                  "end": 161
+                },
+                "attributes": [
+                  {
+                    "name": "cx",
+                    "fn": "svg_cx:2",
+                    "source": {
+                      "file": "entry.ts",
+                      "start": 140,
+                      "end": 145
+                    }
+                  },
+                  {
+                    "name": "cy",
+                    "fn": "svg_cy:3",
+                    "source": {
+                      "file": "entry.ts",
+                      "start": 147,
+                      "end": 152
+                    }
+                  },
+                  {
+                    "name": "r",
+                    "fn": "svg_r:4",
+                    "source": {
+                      "file": "entry.ts",
+                      "start": 154,
+                      "end": 158
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "key": "second",
+            "children": [
+              {
+                "kind": "svg",
+                "tag": "path",
+                "source": {
+                  "file": "entry.ts",
+                  "start": 188,
+                  "end": 213
+                },
+                "attributes": [
+                  {
+                    "name": "d",
+                    "fn": "svg_d:5",
+                    "source": {
+                      "file": "entry.ts",
+                      "start": 201,
+                      "end": 210
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ],
+        "source": {
+          "file": "entry.ts",
+          "start": 502,
+          "end": 514
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 482,
+      "end": 516
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

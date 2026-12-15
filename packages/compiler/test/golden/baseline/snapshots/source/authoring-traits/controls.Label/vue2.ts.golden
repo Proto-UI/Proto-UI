@@ -1,0 +1,40 @@
+import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface LabelInputs {
+  readonly instanceAssociations?: InstanceAssociations;
+}
+const Label = Vue.extend({
+  name: "Label",
+  props: {
+    instanceAssociations: { type: Object as PropType<InstanceAssociations>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): LabelInputs => ({ instanceAssociations: $vm.instanceAssociations });
+    const $published = $read; let $inputs!: LabelInputs;
+    const $owner = new (LiveInputs)($published);
+    const $labelParticipant = createLabelParticipant();
+    const fn_text = (): string => "Enable alerts";
+    const $init = () => {
+      $vm.$watch('instanceAssociations', (v: any) => $labelParticipant.update(v), { immediate: true });
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $labelParticipant.attach($root, $signal, { naming: true, activation: true });
+    });
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", {  }, [fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render, init: $init, mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+  },
+  created(): void { this.proto.init(); },
+  mounted(): void { this.proto.mount(); },
+  activated(): void { this.proto.act(true); },
+  deactivated(): void { this.proto.act(false); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Label };

@@ -1,0 +1,26 @@
+import { readNumber, readText } from "@proto.ui/compiler/support/react";
+import { createElement, useState } from "react";
+
+export interface PProps {
+  readonly label?: string;
+  readonly size?: number;
+}
+function readPInputs($props: PProps) {
+  return { label: (Object.hasOwn($props, "label") ? readText($props.label, "P.label") : "hi"), size: (Object.hasOwn($props, "size") ? readNumber($props.size, "P.size") : 1) };
+}
+type PInputs = ReturnType<typeof readPInputs>;
+function init_n(size: number): number {
+  return (size + 1);
+}
+function d(label: string, n: number): string {
+  return (label + ":" + (n > 2 ? "big" : "small"));
+}
+function text(label: string, n: number): string {
+  return d(label, n);
+}
+function P($props: PProps) {
+  const $inputs = readPInputs($props);
+  const [n] = useState<number>(() => init_n($inputs.size));
+  return createElement("div", { tabIndex: Number(0) }, text($inputs.label, n), createElement("span", null, $inputs.label));
+}
+export { P };

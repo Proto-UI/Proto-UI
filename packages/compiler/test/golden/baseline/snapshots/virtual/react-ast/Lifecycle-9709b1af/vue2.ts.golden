@@ -1,0 +1,55 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, dispatchViewCleanup, observeCallback } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import Vue, { type CreateElement, type VNode } from "vue";
+function text(closed_2: boolean): string {
+    return closed_2 ? "closed" : "open";
+}
+const Lifecycle = Vue.extend({
+    name: "Lifecycle",
+    mounted() {
+        this.puiMount();
+    },
+    activated() {
+        this.puiActivate();
+    },
+    deactivated() {
+        this.puiDeactivate();
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const closed = Vue.observable({
+            value: false as boolean
+        });
+        function close($dispatch = dispatchAction): ActionDispatch<void> {
+            return $dispatch($owner, (): ActionResult<void> => {
+                closed.value = true;
+                return committed;
+            });
+        }
+        const $viewEpoch = bindViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup)));
+        return {
+            puiRender: (h: CreateElement): VNode => h("span", {}, [text(closed.value)]),
+            puiMount() {
+                $viewEpoch($vm.$el);
+            },
+            puiActivate() {
+                $viewEpoch($vm.$el);
+            },
+            puiDeactivate() {
+                $viewEpoch(null);
+            },
+            puiDispose() {
+                $viewEpoch(null);
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Lifecycle };

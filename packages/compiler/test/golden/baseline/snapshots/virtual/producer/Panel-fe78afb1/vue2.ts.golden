@@ -1,0 +1,81 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+type Data0 = {};
+function equalData0(a: Data0, b: Data0): boolean {
+    return true;
+}
+type Data1 = {
+    readonly value: string;
+};
+function equalData1(a: Data1, b: Data1): boolean {
+    return a.value === b.value;
+}
+type Data2 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: string;
+};
+function equalData2(a: Data2, b: Data2): boolean {
+    if (a.kind !== b.kind)
+        return false;
+    switch (a.kind) {
+        case "none": return true;
+        case "some": return a.value === (b as typeof a).value;
+    }
+}
+
+interface PanelInputs {
+  readonly pick: string;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  props: {
+    pick: { type: null as unknown as PropType<string>, default: "" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PanelInputs => ({ pick: ($vm.pick as unknown === undefined ? "" : readText($vm.pick, "Panel.pick")) });
+    const $published = $read; let $inputs!: PanelInputs;
+    $inputs = $published();
+    const i_choose = (text: string): Data2 => {
+      if (text === "") {
+          return Object.freeze({ kind: "none" as const });
+      }
+      return Object.freeze({ kind: "some" as const, value: text });
+    };
+    const st_selected: Data2 = i_choose($inputs.pick);
+    const st_empty: Data2 = Object.freeze({ kind: "none" as const });
+    const fn_choose = (text: string): Data2 => {
+      if (text === "") {
+          return Object.freeze({ kind: "none" as const });
+      }
+      return Object.freeze({ kind: "some" as const, value: text });
+    };
+    const fn_describe = (selected: Data2, empty: Data2): string => {
+      if (equalData2(selected, empty)) {
+          return "unset";
+      }
+      switch (selected.kind) {
+          case "none": {
+              break;
+          }
+          case "some": {
+              return selected.value;
+              break;
+          }
+      }
+      return "none";
+    };
+    const fn_label = (): string => fn_describe(st_selected, st_empty);
+    const fn_text = (): string => fn_label();
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", {  }, [fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel };

@@ -1,0 +1,86 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+function add(value: number, increment_2: number): number {
+    return value + increment_2;
+}
+function init__props(seed_2: number): number {
+    return add(seed_2, 2);
+}
+function label(value: number): string {
+    const saved = value;
+    if (saved >= 10) {
+        return "ten";
+    }
+    if (saved === 7) {
+        return "seven";
+    }
+    return "four";
+}
+function text(_props_3: number): string {
+    return label(_props_3);
+}
+function text_2(reached_2: boolean): string {
+    return reached_2 ? ":yes" : ":no";
+}
+const Counter = Vue.extend({
+    name: "Counter",
+    activated() {
+        this.puiActivate();
+    },
+    deactivated() {
+        this.puiDeactivate();
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        let $viewActive = true;
+        const seed: number = 2;
+        let _props_2: number = init__props(seed);
+        let reached: boolean = false;
+        function increment(): void {
+            const before = _props_2;
+            const before_2 = reached;
+            inline_1_exit: {
+                if (_props_2 === 4) {
+                    _props_2 = add(_props_2, seed);
+                    reached = true;
+                    break inline_1_exit;
+                }
+                _props_2 = add(_props_2, seed);
+            }
+            _props_2 = add(_props_2, 1);
+            if (!Object.is(before, _props_2) || !Object.is(before_2, reached)) {
+                $vm.$forceUpdate();
+            }
+            return;
+        }
+        return {
+            puiRender: (h: CreateElement): VNode => h("button", {
+                on: {
+                    click: () => {
+                        if (!$viewActive)
+                            return;
+                        increment();
+                    }
+                },
+                attrs: {
+                    type: "button"
+                }
+            }, [text(_props_2), text_2(reached)]),
+            puiActivate() {
+                $viewActive = true;
+            },
+            puiDeactivate() {
+                $viewActive = false;
+            },
+            puiDispose() {
+                $viewActive = false;
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Counter };

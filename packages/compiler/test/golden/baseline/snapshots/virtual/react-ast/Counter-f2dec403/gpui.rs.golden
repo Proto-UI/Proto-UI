@@ -1,0 +1,96 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug)] pub struct CounterProps {  }
+impl CounterProps { pub fn new() -> Self { Self {  } } }
+impl Default for CounterProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct CounterProjection {  }
+impl CounterProjection {  }
+pub struct Counter { props: CounterProps, appearance: Option<Box<dyn Fn(&CounterProjection, &mut Sty)>>, field_0: f64, field_1: f64, field_2: bool }
+impl Counter {
+pub fn new(props: CounterProps) -> Self {
+  let field_0 = Self::__pui_fn_0();
+  let field_1 = Self::__pui_fn_2(*(&field_0));
+  let field_2 = Self::__pui_fn_3();
+  Self { props, appearance: None, field_0, field_1, field_2 }
+}
+pub fn with_appearance(mut self, s: impl Fn(&CounterProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> CounterProjection { CounterProjection {  } }
+pub fn set_props(&mut self, props: CounterProps, cx: &mut Cx<Self>) -> ActionOutcome {
+  let changed = false; self.props = props;
+  if changed {
+    cx.notify();
+  }
+  Committed
+}
+fn __pui_action_5(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+  let __prev_1 = self.field_1.clone();
+  let __prev_2 = self.field_2.clone();
+  'scope_1: {
+    if (*(&self.field_1) == f64::from_bits(0x4010000000000000_u64)) {
+      self.field_1 = Self::__pui_fn_1(*(&self.field_1), *(&self.field_0));
+      self.field_2 = true;
+      break 'scope_1;
+    }
+    self.field_1 = Self::__pui_fn_1(*(&self.field_1), *(&self.field_0));
+  }
+  self.field_1 = Self::__pui_fn_1(*(&self.field_1), f64::from_bits(0x3ff0000000000000_u64));
+  let mut changed = false;
+  changed |= p::diff_f64(__prev_1, self.field_1);
+  changed |= (__prev_2 != self.field_2);
+  if changed {
+    if changed { cx.notify(); }
+  }
+  return Committed;
+}
+fn __pui_fn_0() -> f64 {
+  return f64::from_bits(0x4000000000000000_u64);
+}
+fn __pui_fn_1(arg_0: f64, arg_1: f64) -> f64 {
+  return ((arg_0) + (arg_1));
+}
+fn __pui_fn_2(f0: f64) -> f64 {
+  return Self::__pui_fn_1(f0, f64::from_bits(0x4000000000000000_u64));
+}
+fn __pui_fn_3() -> bool {
+  return false;
+}
+fn __pui_fn_6(arg_0: f64) -> String {
+  let local_1: f64 = arg_0;
+  if ((local_1) >= (f64::from_bits(0x4024000000000000_u64))) {
+    return String::from("ten");
+  }
+  if (local_1 == f64::from_bits(0x401c000000000000_u64)) {
+    return String::from("seven");
+  }
+  return String::from("four");
+}
+fn __pui_fn_7(f1: f64) -> String {
+  return Self::__pui_fn_6(f1);
+}
+fn __pui_fn_8(f2: bool) -> String {
+  return (if f2 { String::from(":yes") } else { String::from(":no") });
+}
+}
+impl g::Render for Counter {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_7(*(&self.field_1)));
+    let text_2 = Str::from(Self::__pui_fn_8(*(&self.field_2)));
+    {
+      let mut node = g::div().id(("Counter", cx.entity_id())).role(g::Role::Button);
+      node = node.aria_label([text_1.as_str(), text_2.as_str()].concat());
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.tab_index(0);
+      node = node.on_click(cx.listener(|view, ev: &g::ClickEvent, window, cx| { p::dispatch_action(true, view, cx, move |__pui_v, __pui_c| __pui_v.__pui_action_5(__pui_c), |_, _| {});  }));
+      node = node.child(text_1);
+      node = node.child(text_2);
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

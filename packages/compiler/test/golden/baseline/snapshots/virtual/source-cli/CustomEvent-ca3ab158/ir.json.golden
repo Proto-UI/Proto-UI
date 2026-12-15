@@ -1,0 +1,533 @@
+{
+  "version": 6,
+  "id": "CustomEvent",
+  "name": "CustomEvent",
+  "prototypeName": "authoring-controlled-toggle",
+  "source": {
+    "file": "controlled-toggle.proto.ts.txt",
+    "start": 235,
+    "end": 1782
+  },
+  "props": [
+    {
+      "id": "prop:active",
+      "name": "active",
+      "type": "data:0",
+      "source": {
+        "file": "controlled-toggle.proto.ts.txt",
+        "start": 432,
+        "end": 506
+      },
+      "controlMode": "fixed-instance"
+    },
+    {
+      "id": "prop:defaultActive",
+      "name": "defaultActive",
+      "type": "bool",
+      "source": {
+        "file": "controlled-toggle.proto.ts.txt",
+        "start": 514,
+        "end": 564
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "prop:disabled",
+      "name": "disabled",
+      "type": "bool",
+      "source": {
+        "file": "controlled-toggle.proto.ts.txt",
+        "start": 572,
+        "end": 617
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_localActive:1",
+        "name": "localActive",
+        "type": "bool",
+        "source": {
+          "file": "controlled-toggle.proto.ts.txt",
+          "start": 651,
+          "end": 759
+        }
+      },
+      "init": "init_localActive:2"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_activeChange:5",
+      "name": "activeChange",
+      "type": "data:1",
+      "source": {
+        "file": "controlled-toggle.proto.ts.txt",
+        "start": 967,
+        "end": 1020
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_localActive:2",
+        "name": "init_localActive",
+        "type": "bool",
+        "source": {
+          "file": "controlled-toggle.proto.ts.txt",
+          "start": 712,
+          "end": 751
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:defaultActive"
+          },
+          "source": {
+            "file": "controlled-toggle.proto.ts.txt",
+            "start": 722,
+            "end": 751
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:defaultActive"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_active:3",
+        "name": "active",
+        "type": "bool",
+        "source": {
+          "file": "controlled-toggle.proto.ts.txt",
+          "start": 801,
+          "end": 939
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_input:4",
+            "name": "input",
+            "type": "data:0",
+            "source": {
+              "file": "controlled-toggle.proto.ts.txt",
+              "start": 825,
+              "end": 855
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:active"
+          },
+          "source": {
+            "file": "controlled-toggle.proto.ts.txt",
+            "start": 819,
+            "end": 856
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "tag",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_input:4"
+                },
+                "discriminant": "kind"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "present"
+                }
+              },
+              "operandType": "text"
+            },
+            "then": {
+              "kind": "field",
+              "value": {
+                "kind": "ref",
+                "id": "v_input:4"
+              },
+              "field": "value"
+            },
+            "else": {
+              "kind": "state",
+              "id": "st_localActive:1"
+            }
+          },
+          "source": {
+            "file": "controlled-toggle.proto.ts.txt",
+            "start": 863,
+            "end": 933
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:active",
+        "st_localActive:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_activate:6",
+        "name": "activate",
+        "type": "unit",
+        "source": {
+          "file": "controlled-toggle.proto.ts.txt",
+          "start": 1067,
+          "end": 1369
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "source": {
+                "file": "controlled-toggle.proto.ts.txt",
+                "start": 1113,
+                "end": 1120
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "controlled-toggle.proto.ts.txt",
+            "start": 1084,
+            "end": 1120
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_next:7",
+            "name": "next",
+            "type": "bool",
+            "source": {
+              "file": "controlled-toggle.proto.ts.txt",
+              "start": 1133,
+              "end": 1156
+            }
+          },
+          "value": {
+            "kind": "unary",
+            "op": "not",
+            "value": {
+              "kind": "derived",
+              "id": "drv_active:3"
+            }
+          },
+          "source": {
+            "file": "controlled-toggle.proto.ts.txt",
+            "start": 1127,
+            "end": 1157
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "tag",
+              "value": {
+                "kind": "prop",
+                "id": "prop:active"
+              },
+              "discriminant": "kind"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "omitted"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "set",
+              "target": "st_localActive:1",
+              "value": {
+                "kind": "ref",
+                "id": "v_next:7"
+              },
+              "source": {
+                "file": "controlled-toggle.proto.ts.txt",
+                "start": 1210,
+                "end": 1237
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "controlled-toggle.proto.ts.txt",
+            "start": 1164,
+            "end": 1237
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_activeChange:5",
+          "value": {
+            "kind": "record",
+            "type": "data:1",
+            "fields": [
+              {
+                "name": "active",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_next:7"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "controlled-toggle.proto.ts.txt",
+            "start": 1322,
+            "end": 1363
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:disabled",
+        "drv_active:3",
+        "prop:active"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_disabled:8",
+        "name": "proj_disabled",
+        "type": "bool",
+        "source": {
+          "file": "controlled-toggle.proto.ts.txt",
+          "start": 1446,
+          "end": 1460
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:disabled"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "source": {
+            "file": "controlled-toggle.proto.ts.txt",
+            "start": 1446,
+            "end": 1460
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:9",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "controlled-toggle.proto.ts.txt",
+          "start": 1728,
+          "end": 1763
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "derived",
+              "id": "drv_active:3"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "On"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "Off"
+              }
+            }
+          },
+          "source": {
+            "file": "controlled-toggle.proto.ts.txt",
+            "start": 1728,
+            "end": 1763
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_active:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "style:10",
+        "name": "style",
+        "type": "tokens",
+        "source": {
+          "file": "controlled-toggle.proto.ts.txt",
+          "start": 1692,
+          "end": 1714
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "authoring-toggle"
+              ]
+            }
+          },
+          "source": {
+            "file": "controlled-toggle.proto.ts.txt",
+            "start": 1692,
+            "end": 1714
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "connections": [
+    {
+      "event": "press.commit",
+      "fn": "act_activate:6",
+      "source": {
+        "file": "controlled-toggle.proto.ts.txt",
+        "start": 1589,
+        "end": 1627
+      }
+    }
+  ],
+  "projections": [
+    {
+      "name": "active",
+      "fn": "drv_active:3"
+    },
+    {
+      "name": "disabled",
+      "fn": "proj_disabled:8"
+    }
+  ],
+  "actions": [
+    {
+      "name": "activate",
+      "fn": "act_activate:6"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:9",
+        "source": {
+          "file": "controlled-toggle.proto.ts.txt",
+          "start": 1728,
+          "end": 1763
+        }
+      }
+    ],
+    "source": {
+      "file": "controlled-toggle.proto.ts.txt",
+      "start": 1661,
+      "end": 1773
+    },
+    "style": "style:10"
+  },
+  "types": [
+    {
+      "kind": "presence",
+      "value": "bool",
+      "source": {
+        "file": "controlled-toggle.proto.ts.txt",
+        "start": 432,
+        "end": 506
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "active",
+          "type": "bool",
+          "source": {
+            "file": "controlled-toggle.proto.ts.txt",
+            "start": 967,
+            "end": 1020
+          }
+        }
+      ],
+      "source": {
+        "file": "controlled-toggle.proto.ts.txt",
+        "start": 967,
+        "end": 1020
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

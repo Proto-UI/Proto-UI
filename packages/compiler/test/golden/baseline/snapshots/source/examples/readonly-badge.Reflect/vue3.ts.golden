@@ -1,0 +1,80 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+function badgeStyle(tone_2: string): readonly string[] {
+    if (tone_2 === "online") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-online"]);
+    }
+    if (tone_2 === "connecting") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-connecting"]);
+    }
+    if (tone_2 === "reconnecting") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-reconnecting"]);
+    }
+    if (tone_2 === "local") {
+        return Object.freeze(["shenko-status-chip", "shenko-status-local"]);
+    }
+    return Object.freeze(["shenko-status-chip"]);
+}
+function style(tone_2: string): readonly string[] {
+    return badgeStyle(tone_2);
+}
+function style_3(tone_2: string): readonly string[] {
+    return style(tone_2);
+}
+export interface ReflectProjection {
+    readonly label: string;
+    readonly tone: string;
+}
+export interface ReflectHandle extends ReflectProjection {
+}
+const Reflect = defineComponent({
+    name: "Reflect",
+    props: {
+        label: {
+            type: null as unknown as PropType<string>,
+            default: ""
+        },
+        tone: {
+            type: null as unknown as PropType<string>,
+            default: "offline"
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: ReflectProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => ({
+            label: props.label as unknown === undefined ? "" : readText(props.label, "Reflect.label"),
+            tone: props.tone as unknown === undefined ? "offline" : readText(props.tone, "Reflect.tone")
+        }));
+        const $initialInputs = $owner.read();
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get label(): string {
+                const $inputs = $owner.read();
+                return $inputs.label;
+            },
+            get tone(): string {
+                const $inputs = $owner.read();
+                return $inputs.tone;
+            }
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("span", {
+                class: style_3($renderInputs.tone).join(" "),
+                style: readCallback(props.appearance, "Reflect.appearance")?.(Object.freeze({
+                    label: $renderInputs.label,
+                    tone: $renderInputs.tone
+                }))
+            }, [h("i", {
+                    class: Object.freeze(["shenko-status-dot"]).join(" ")
+                }, []), $renderInputs.label]);
+        })();
+    }
+});
+export { Reflect };

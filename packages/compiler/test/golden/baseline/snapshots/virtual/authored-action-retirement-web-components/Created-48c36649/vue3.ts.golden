@@ -1,0 +1,95 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, onMounted, shallowRef } from "vue";
+type Data0 = {
+    readonly after: string;
+    readonly before: string;
+};
+type Data1 = {
+    readonly label: string;
+};
+function readData1($v: unknown, $o: string): Data1 {
+    return (o => Object.freeze({ label: readText(ownMember(o, "label", $o), $o + ".label") }))(readObject($v, $o));
+}
+export interface CreatedProjection {
+    readonly phase: string;
+}
+export interface CreatedHandle extends CreatedProjection {
+    rename(input: Data1): ActionDispatch<void>;
+}
+const Created = defineComponent({
+    name: "Created",
+    props: {
+        seed: {
+            type: null as unknown as PropType<string>,
+            default: "unconfigured"
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: CreatedProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    emits: {
+        ready: (_v: Data0) => true
+    },
+    setup(props, { emit: $emit, expose: $expose }) {
+        const $owner = new LiveInputs(() => ({
+            seed: props.seed as unknown === undefined ? "unconfigured" : readText(props.seed, "Created.seed"),
+            $signal_ready: (value: Data0) => $emit("ready", value)
+        }));
+        const $initialInputs = $owner.read();
+        const phase = shallowRef<string>($initialInputs.seed);
+        function boot(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let phase_2: string = phase.value;
+                const before = phase_2;
+                phase_2 = "ready";
+                const operand = Object.freeze({ before: before, after: phase_2 });
+                phase.value = phase_2;
+                return sendSignals($owner, $inputs => $inputs.$signal_ready?.(operand));
+            });
+        }
+        function settle(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let phase_2: string = phase.value;
+                const before = phase_2;
+                phase_2 = "settled";
+                const operand = Object.freeze({ before: before, after: phase_2 });
+                phase.value = phase_2;
+                return sendSignals($owner, $inputs => $inputs.$signal_ready?.(operand));
+            });
+        }
+        function rename(input: Data1): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            input = readData1(input, "Created.rename.input");
+            return dispatchAction($owner, (): ActionResult<void> => {
+                phase.value = input.label;
+                return committed;
+            });
+        }
+        onMounted(() => {
+            observeNativeAction(boot());
+            observeNativeAction(settle());
+        });
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get phase(): string {
+                $owner.read();
+                return phase.value;
+            },
+            rename: rename
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("div", {
+                style: readCallback(props.appearance, "Created.appearance")?.(Object.freeze({
+                    phase: phase.value
+                }))
+            }, [phase.value]);
+        })();
+    }
+});
+export { Created };

@@ -1,0 +1,22 @@
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { TriggerRoute } from "@proto.ui/compiler/support/traits";
+import { createElement, useState } from "react";
+
+export interface NativeTriggerProps {
+  readonly puiTriggerParent?: TriggerRoute;
+}
+function readNativeTriggerInputs($props: NativeTriggerProps) {
+  return { puiTriggerParent: $props.puiTriggerParent };
+}
+type NativeTriggerInputs = ReturnType<typeof readNativeTriggerInputs>;
+function NativeTrigger($props: NativeTriggerProps) {
+  const [$triggerRoute] = useState(() => new (TriggerRoute)());
+  const $inputs = readNativeTriggerInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, true, {  });
+  }));
+  const $owner = usePublishedInputs($inputs);
+  return createElement("div", { ref: $bindInputs }, "Trigger");
+}
+export { NativeTrigger };

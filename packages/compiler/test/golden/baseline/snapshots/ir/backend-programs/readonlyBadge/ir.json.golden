@@ -1,0 +1,224 @@
+{
+  "version": 6,
+  "externs": [],
+  "created": [],
+  "tasks": [],
+  "keys": [],
+  "consumes": [],
+  "provides": [],
+  "components": [],
+  "types": [],
+  "capabilities": [],
+  "source": {
+    "file": "packages/compiler/test/fixtures/backend-programs.ts",
+    "start": 0,
+    "end": 0
+  },
+  "id": "delivery-badge",
+  "name": "DeliveryBadge",
+  "props": [
+    {
+      "id": "connected",
+      "name": "connected",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/backend-programs.ts",
+        "start": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": "caption",
+      "name": "caption",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/backend-programs.ts",
+        "start": 0,
+        "end": 0
+      }
+    }
+  ],
+  "fields": [],
+  "signals": [],
+  "actions": [],
+  "projections": [
+    {
+      "name": "available",
+      "fn": "availableValue"
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "availableValue",
+        "name": "availableValue",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "pure",
+      "dependencies": [
+        "connected"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "connected"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    },
+    {
+      "binding": {
+        "id": "suffix",
+        "name": "suffix",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "pure",
+      "dependencies": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "ref",
+              "id": "labelArg"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": " ✓"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": [
+        {
+          "id": "labelArg",
+          "name": "labelArg",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "badgeLabel",
+        "name": "badgeLabel",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "pure",
+      "dependencies": [
+        "connected",
+        "caption"
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "call",
+            "fn": "availableValue",
+            "args": []
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "call",
+                "fn": "suffix",
+                "args": [
+                  {
+                    "kind": "prop",
+                    "id": "caption"
+                  }
+                ]
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/backend-programs.ts",
+                "start": 0,
+                "end": 0
+              }
+            }
+          ],
+          "else": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "Offline"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/backend-programs.ts",
+                "start": 0,
+                "end": 0
+              }
+            }
+          ]
+        }
+      ],
+      "params": []
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "source": {
+      "file": "packages/compiler/test/fixtures/backend-programs.ts",
+      "start": 0,
+      "end": 0
+    },
+    "children": [
+      {
+        "kind": "text",
+        "value": "badgeLabel",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      }
+    ]
+  }
+}

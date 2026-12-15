@@ -1,0 +1,8 @@
+import { defineComponent, h } from "vue";
+const P = defineComponent({
+    name: "P",
+    setup(_props) {
+        return () => h("section", null, ["x"]);
+    }
+});
+export { P };

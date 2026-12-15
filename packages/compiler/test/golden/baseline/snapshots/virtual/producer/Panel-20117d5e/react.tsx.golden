@@ -1,0 +1,54 @@
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { type ActionDispatch, committed, deferAction, disposed, observeNativeAction, readText } from "@proto.ui/compiler/support/react";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createElement, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
+
+export interface PanelProps {
+  readonly preferenceSource?: WebPreferenceSource;
+}
+function readPanelInputs($props: PanelProps) {
+  return { preferenceSource: $props.preferenceSource };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+function depth(n: number): number {
+  if (n <= 0) {
+      return 0;
+  }
+  const rest = depth(n - 1);
+  return (rest + 1);
+}
+function depthOf(n: number): number {
+  return depth(n);
+}
+function text(): string {
+  return (depthOf(3) > 2 ? "deep" : "shallow");
+}
+function Panel($props: PanelProps) {
+  const [$preferences] = useState(() => new (PreferenceObserver)(["preference.contrast"]));
+  useLayoutEffect(() => $preferences.update($props.preferenceSource), [$props.preferenceSource]);
+  const $inputs = readPanelInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $preferences.attach($root, $signal, ($v) => { observeNativeAction(publishPreferences($v[0])); }, $owner.read().preferenceSource);
+  }));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = usePublishedInputs($inputs);
+  const [preference_contrast, setPreference_contrast] = useState<string>(() => "unknown");
+  const preference_contrastRef = useRef(preference_contrast);
+  const [a] = useState<number>(() => 1);
+  function publishPreferences(value0: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(value0, "Panel.publishPreferences.value0");
+    }
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      preference_contrastRef.current = value0;
+      setPreference_contrast(value0);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  return createElement("i", { ref: $bindInputs }, text());
+}
+export { Panel };

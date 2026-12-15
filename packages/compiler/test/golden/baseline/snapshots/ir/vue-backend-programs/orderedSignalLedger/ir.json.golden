@@ -1,0 +1,1024 @@
+{
+  "version": 6,
+  "id": "settled-ledger",
+  "name": "Ledger",
+  "source": {
+    "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+    "start": 0,
+    "end": 0
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": [],
+  "consumes": [],
+  "provides": [],
+  "capabilities": [],
+  "tasks": [],
+  "created": [],
+  "props": [
+    {
+      "id": "allowed",
+      "name": "allowed",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+        "start": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": "next",
+      "name": "next",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+        "start": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": "locked",
+      "name": "locked",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+        "start": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": "initial",
+      "name": "initial",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+        "start": 0,
+        "end": 0
+      }
+    }
+  ],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "value",
+        "name": "value",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "init": "initialValue"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "count",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "init": "zero"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "shadow",
+        "name": "shadow",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "init": "emptyShadow"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "tone",
+        "name": "tone",
+        "type": "tokens",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "init": "idleTone"
+    }
+  ],
+  "signals": [
+    {
+      "id": "changed",
+      "name": "changed",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+        "start": 0,
+        "end": 0
+      }
+    },
+    {
+      "id": "audit",
+      "name": "audit",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+        "start": 0,
+        "end": 0
+      }
+    }
+  ],
+  "projections": [
+    {
+      "name": "value",
+      "fn": "currentValue"
+    },
+    {
+      "name": "count",
+      "fn": "currentCount"
+    }
+  ],
+  "actions": [
+    {
+      "name": "apply",
+      "fn": "apply"
+    },
+    {
+      "name": "bump",
+      "fn": "bump"
+    },
+    {
+      "name": "reset",
+      "fn": "reset"
+    },
+    {
+      "name": "silent",
+      "fn": "silent"
+    },
+    {
+      "name": "guarded",
+      "fn": "guarded"
+    },
+    {
+      "name": "rename",
+      "fn": "rename"
+    },
+    {
+      "name": "ordered",
+      "fn": "ordered"
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "idleTone",
+        "name": "idleTone",
+        "type": "tokens",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "ledger",
+                "ledger-idle"
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "currentTone",
+        "name": "currentTone",
+        "type": "tokens",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "tone"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": [
+        "tone"
+      ]
+    },
+    {
+      "binding": {
+        "id": "rename",
+        "name": "rename",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "label",
+          "name": "label",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "value",
+          "value": {
+            "kind": "ref",
+            "id": "label"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "set",
+          "target": "tone",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "ledger",
+                "ledger-renamed"
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "initialValue",
+        "name": "initialValue",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "initial"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": [
+        "initial"
+      ]
+    },
+    {
+      "binding": {
+        "id": "zero",
+        "name": "zero",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "emptyShadow",
+        "name": "emptyShadow",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "currentValue",
+        "name": "currentValue",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "value"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": [
+        "value"
+      ]
+    },
+    {
+      "binding": {
+        "id": "currentCount",
+        "name": "currentCount",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "count"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": [
+        "count"
+      ]
+    },
+    {
+      "binding": {
+        "id": "isLocked",
+        "name": "isLocked",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "locked"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": [
+        "locked"
+      ]
+    },
+    {
+      "binding": {
+        "id": "apply",
+        "name": "apply",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "value",
+          "value": {
+            "kind": "prop",
+            "id": "next"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "set",
+          "target": "count",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "call",
+              "fn": "currentCount",
+              "args": []
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "prop",
+              "id": "next"
+            },
+            "right": {
+              "kind": "prop",
+              "id": "allowed"
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "emit",
+              "target": "changed",
+              "value": {
+                "kind": "call",
+                "fn": "currentValue",
+                "args": []
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+                "start": 0,
+                "end": 0
+              }
+            }
+          ],
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "not-allowed",
+              "source": {
+                "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+                "start": 0,
+                "end": 0
+              }
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": [
+        "next",
+        "allowed",
+        "value",
+        "count"
+      ]
+    },
+    {
+      "binding": {
+        "id": "note",
+        "name": "note",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "noted",
+          "name": "noted",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "shadow",
+          "value": {
+            "kind": "ref",
+            "id": "noted"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "set",
+          "target": "count",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "call",
+              "fn": "currentCount",
+              "args": []
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": [
+        "count"
+      ]
+    },
+    {
+      "binding": {
+        "id": "bump",
+        "name": "bump",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "note",
+          "effect": "invoke",
+          "args": [
+            {
+              "kind": "prop",
+              "id": "next"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "changed",
+          "value": {
+            "kind": "state",
+            "id": "shadow"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": [
+        "next",
+        "count",
+        "shadow"
+      ]
+    },
+    {
+      "binding": {
+        "id": "reset",
+        "name": "reset",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "value",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "never"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "fail",
+          "reason": "never",
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "silent",
+        "name": "silent",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "count",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "call",
+              "fn": "currentCount",
+              "args": []
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": [
+        "count"
+      ]
+    },
+    {
+      "binding": {
+        "id": "guarded",
+        "name": "guarded",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "call",
+            "fn": "isLocked",
+            "args": []
+          },
+          "then": [
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+                "start": 0,
+                "end": 0
+              }
+            }
+          ],
+          "else": [
+            {
+              "kind": "set",
+              "target": "value",
+              "value": {
+                "kind": "prop",
+                "id": "next"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+                "start": 0,
+                "end": 0
+              }
+            },
+            {
+              "kind": "emit",
+              "target": "changed",
+              "value": {
+                "kind": "prop",
+                "id": "next"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+                "start": 0,
+                "end": 0
+              }
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": [
+        "locked",
+        "next"
+      ]
+    },
+    {
+      "binding": {
+        "id": "ordered",
+        "name": "ordered",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "value",
+          "value": {
+            "kind": "prop",
+            "id": "next"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "set",
+          "target": "count",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "call",
+              "fn": "currentCount",
+              "args": []
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "prop",
+              "id": "next"
+            },
+            "right": {
+              "kind": "prop",
+              "id": "allowed"
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "emit",
+              "target": "changed",
+              "value": {
+                "kind": "call",
+                "fn": "currentValue",
+                "args": []
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+                "start": 0,
+                "end": 0
+              }
+            },
+            {
+              "kind": "emit",
+              "target": "audit",
+              "value": {
+                "kind": "state",
+                "id": "count"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+                "start": 0,
+                "end": 0
+              }
+            }
+          ],
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "not-allowed",
+              "source": {
+                "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+                "start": 0,
+                "end": 0
+              }
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "dependencies": [
+        "next",
+        "allowed",
+        "value",
+        "count"
+      ]
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "source": {
+      "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+      "start": 0,
+      "end": 0
+    },
+    "children": [
+      {
+        "kind": "text",
+        "value": "currentValue",
+        "source": {
+          "file": "packages/compiler/test/fixtures/vue-backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      }
+    ],
+    "style": "currentTone",
+    "disabled": "isLocked",
+    "activate": "guarded"
+  }
+}

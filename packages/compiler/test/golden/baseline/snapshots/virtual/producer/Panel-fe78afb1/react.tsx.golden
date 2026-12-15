@@ -1,0 +1,75 @@
+import { readText } from "@proto.ui/compiler/support/react";
+import { createElement, useState } from "react";
+
+type Data0 = {};
+function equalData0(a: Data0, b: Data0): boolean {
+    return true;
+}
+type Data1 = {
+    readonly value: string;
+};
+function equalData1(a: Data1, b: Data1): boolean {
+    return a.value === b.value;
+}
+type Data2 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: string;
+};
+function equalData2(a: Data2, b: Data2): boolean {
+    if (a.kind !== b.kind)
+        return false;
+    switch (a.kind) {
+        case "none": return true;
+        case "some": return a.value === (b as typeof a).value;
+    }
+}
+
+export interface PanelProps {
+  readonly pick?: string;
+}
+function readPanelInputs($props: PanelProps) {
+  return { pick: (Object.hasOwn($props, "pick") ? readText($props.pick, "Panel.pick") : "") };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+function choose(text_2: string): Data2 {
+  if (text_2 === "") {
+      return Object.freeze({ kind: "none" as const });
+  }
+  return Object.freeze({ kind: "some" as const, value: text_2 });
+}
+function init_selected(pick: string): Data2 {
+  return choose(pick);
+}
+function init_empty(): Data2 {
+  return Object.freeze({ kind: "none" as const });
+}
+function describe(selected: Data2, empty: Data2): string {
+  if (equalData2(selected, empty)) {
+      return "unset";
+  }
+  switch (selected.kind) {
+      case "none": {
+          break;
+      }
+      case "some": {
+          return selected.value;
+          break;
+      }
+  }
+  return "none";
+}
+function label(selected: Data2, empty: Data2): string {
+  return describe(selected, empty);
+}
+function text(selected: Data2, empty: Data2): string {
+  return label(selected, empty);
+}
+function Panel($props: PanelProps) {
+  const $inputs = readPanelInputs($props);
+  const [selected] = useState<Data2>(() => init_selected($inputs.pick));
+  const [empty] = useState<Data2>(() => init_empty());
+  return createElement("span", null, text(selected, empty));
+}
+export { Panel };

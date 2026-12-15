@@ -1,0 +1,87 @@
+import { type ActionDispatch, type ContextValue, createNativeContext, dispatchAction, readCallback, readText, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+const OTHERId = Symbol();
+export const OTHER = createNativeContext<string, typeof OTHERId>(OTHERId, "level", ($v) => readText($v, "Context \"level\""), ($a, $b) => ($a === $b));
+const LEVELId = Symbol();
+export const LEVEL = createNativeContext<string, typeof LEVELId>(LEVELId, "level", ($v) => readText($v, "Context \"level\""), ($a, $b) => ($a === $b));
+
+export interface LevelOwnerProjection {
+  readonly value: string;
+}
+export interface LevelOwnerProps {
+  readonly seed?: string;
+  readonly appearance?: (projection: LevelOwnerProjection) => CSSProperties;
+  readonly ref?: Ref<LevelOwnerHandle>;
+}
+export interface LevelOwnerHandle extends LevelOwnerProjection {
+  readonly select: (next: string) => ActionDispatch;
+}
+function readLevelOwnerInputs($props: LevelOwnerProps) {
+  return { seed: (Object.hasOwn($props, "seed") ? readText($props.seed, "LevelOwner.seed") : "first") };
+}
+type LevelOwnerInputs = ReturnType<typeof readLevelOwnerInputs>;
+function LEVEL_2(value: string): string {
+  return value;
+}
+const LevelOwner = forwardRef<LevelOwnerHandle, LevelOwnerProps>(function LevelOwner($props, $ref) {
+  const $inputs = readLevelOwnerInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const [value, setValue] = useState<string>(() => $inputs.seed);
+  const [$self] = useState(() => ({ value }));
+  function select(next: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(next, "LevelOwner.select.next");
+    }
+    return dispatchAction($owner, () => {
+      $self.value = next;
+      setValue(next);
+      return;
+    });
+  }
+  const prov_OTHER = useProvidedContext(OTHER, "other", () => "other");
+  const prov_LEVEL = useProvidedContext(LEVEL, LEVEL_2(value), () => LEVEL_2($self.value));
+  const $view = createElement(OTHER.Provider, { value: prov_OTHER }, createElement(LEVEL.Provider, { value: prov_LEVEL }, createElement("div", { style: readCallback($props.appearance, "LevelOwner.appearance")?.(Object.freeze({ value: value })) }, createElement(LevelReader, { key: "stable" }))));
+  const $handle = useRef<LevelOwnerHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get value() { $owner.read(); return $self.value; },
+    select(next: string) { return select(next); },
+  })), [$owner], $view);
+});
+export { LevelOwner };
+
+export interface LevelReaderProjection {
+  readonly initial: string;
+  readonly current: string;
+}
+export interface LevelReaderProps {
+  readonly appearance?: (projection: LevelReaderProjection) => CSSProperties;
+  readonly ref?: Ref<LevelReaderHandle>;
+}
+export interface LevelReaderHandle extends LevelReaderProjection {
+}
+type LevelReaderInputs = { readonly $c0: ContextValue<string> };
+function init_initial(level: string): string {
+  return level;
+}
+function visibleLevel(level: string): string {
+  return level;
+}
+function text_3(level: string): string {
+  return visibleLevel(level);
+}
+const LevelReader = forwardRef<LevelReaderHandle, LevelReaderProps>(function LevelReader($props, $ref) {
+  const $c0 = useRequiredContext(LEVEL, "LevelReader.level");
+  const $v0 = useContextSnapshot($c0);
+  const $inputs: LevelReaderInputs = { $c0 };
+  const $owner = useRetainedInputs($inputs);
+  const [initial] = useState<string>(() => init_initial($v0));
+  const $view = createElement("span", { style: readCallback($props.appearance, "LevelReader.appearance")?.(Object.freeze({ initial: initial, current: $v0 })) }, initial, " / ", text_3($v0));
+  const $handle = useRef<LevelReaderHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get initial() { $owner.read(); return initial; },
+    get current() { const $inputs = $owner.read(); return $inputs.$c0.getSnapshot(); },
+  })), [$owner], $view);
+});
+export { LevelReader };

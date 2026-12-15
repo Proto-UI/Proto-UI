@@ -1,0 +1,60 @@
+import { LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
+import { omittedInput, presentInput, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watch } from "vue";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+
+interface PanelInputs {
+  readonly value: Data0;
+  readonly fallback: string;
+}
+const Panel = defineComponent({
+  name: "Panel",
+  props: {
+    value: { type: null as unknown as PropType<string>, default: undefined },
+    fallback: { type: null as unknown as PropType<string>, default: "init" },
+  },
+  emits: {
+    change: (_v: string) => true,
+    "update:value": (_v: string) => true,
+  },
+  setup($props, { emit: $emit }) {
+    const emit_change = (v: string) => { $emit("change", v); $emit("update:value", v); };
+    const $read = (): PanelInputs => ({ value: ($props.value as unknown === undefined ? omittedInput : presentInput(readText($props.value, "Panel.value"))), fallback: ($props.fallback as unknown === undefined ? "init" : readText($props.fallback, "Panel.fallback")) });
+    const $published = $read; let $inputs!: PanelInputs;
+    const $owner = new (LiveInputs)($published);
+    $inputs = $published();
+    const i_init_local = (): string => $inputs.fallback;
+    const init_local: string = (() => {
+      const matched = $inputs.value;
+      if (matched.kind === "present") {
+          const accepted = matched.value;
+          return accepted;
+      }
+      else {
+          return i_init_local();
+      }
+    })();
+    const st_local = shallowRef<string>(init_local);
+    const fn_text = (): string => st_local.value;
+    let $prevIn = $owner.read();
+    watch([() => $props.value], () => {
+      const $before = $prevIn, $after = $owner.read(); $prevIn = $after;
+      observeCallback(dispatchAction($owner, () => {
+        st_local.value = ($after.value.kind === "present" ? $after.value.value : st_local.value);
+      }));
+    });
+    const $render = () => {
+      $inputs = $published();
+      return h("span", null, [fn_text()]);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    return $render;
+  },
+});
+export { Panel };

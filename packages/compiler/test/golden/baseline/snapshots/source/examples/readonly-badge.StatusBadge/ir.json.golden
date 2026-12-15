@@ -1,0 +1,517 @@
+{
+  "version": 6,
+  "id": "StatusBadge",
+  "name": "StatusBadge",
+  "prototypeName": "authoring-readonly-badge",
+  "source": {
+    "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+    "start": 807,
+    "end": 1469
+  },
+  "props": [
+    {
+      "id": "prop:label",
+      "name": "label",
+      "type": "text",
+      "source": {
+        "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+        "start": 919,
+        "end": 957
+      },
+      "default": {
+        "kind": "text",
+        "value": ""
+      }
+    },
+    {
+      "id": "prop:tone",
+      "name": "tone",
+      "type": "text",
+      "source": {
+        "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+        "start": 965,
+        "end": 1009
+      },
+      "default": {
+        "kind": "text",
+        "value": "offline"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "fn_badgeStyle:2",
+        "name": "badgeStyle",
+        "type": "tokens",
+        "source": {
+          "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+          "start": 384,
+          "end": 790
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_tone",
+          "name": "tone",
+          "type": "text",
+          "source": {
+            "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+            "start": 404,
+            "end": 416
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_tone"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "online"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "shenko-status-chip",
+                    "shenko-status-online"
+                  ]
+                }
+              },
+              "source": {
+                "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+                "start": 445,
+                "end": 498
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+            "start": 422,
+            "end": 498
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_tone"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "connecting"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "shenko-status-chip",
+                    "shenko-status-connecting"
+                  ]
+                }
+              },
+              "source": {
+                "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+                "start": 528,
+                "end": 585
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+            "start": 501,
+            "end": 585
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_tone"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "reconnecting"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "shenko-status-chip",
+                    "shenko-status-reconnecting"
+                  ]
+                }
+              },
+              "source": {
+                "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+                "start": 617,
+                "end": 676
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+            "start": 588,
+            "end": 676
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_tone"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "local"
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "shenko-status-chip",
+                    "shenko-status-local"
+                  ]
+                }
+              },
+              "source": {
+                "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+                "start": 701,
+                "end": 753
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+            "start": 679,
+            "end": 753
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "shenko-status-chip"
+              ]
+            }
+          },
+          "source": {
+            "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+            "start": 756,
+            "end": 788
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_style:1",
+        "name": "style",
+        "type": "tokens",
+        "source": {
+          "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+          "start": 1058,
+          "end": 1100
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_badgeStyle:2",
+            "args": [
+              {
+                "kind": "prop",
+                "id": "prop:tone"
+              }
+            ]
+          },
+          "source": {
+            "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+            "start": 1068,
+            "end": 1100
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:tone"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_label:3",
+        "name": "proj_label",
+        "type": "text",
+        "source": {
+          "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+          "start": 1133,
+          "end": 1144
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:label"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:label"
+          },
+          "source": {
+            "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+            "start": 1133,
+            "end": 1144
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_tone:4",
+        "name": "proj_tone",
+        "type": "text",
+        "source": {
+          "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+          "start": 1176,
+          "end": 1186
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:tone"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:tone"
+          },
+          "source": {
+            "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+            "start": 1176,
+            "end": 1186
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "style:5",
+        "name": "style",
+        "type": "tokens",
+        "source": {
+          "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+          "start": 1389,
+          "end": 1412
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "shenko-status-dot"
+              ]
+            }
+          },
+          "source": {
+            "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+            "start": 1389,
+            "end": 1412
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:6",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+          "start": 1425,
+          "end": 1450
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:label"
+          },
+          "source": {
+            "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+            "start": 1425,
+            "end": 1450
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:label"
+      ]
+    },
+    {
+      "binding": {
+        "id": "style:7",
+        "name": "style",
+        "type": "tokens",
+        "source": {
+          "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+          "start": 1330,
+          "end": 1349
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_style:1"
+          },
+          "source": {
+            "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+            "start": 1330,
+            "end": 1349
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_style:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "label",
+      "fn": "proj_label:3"
+    },
+    {
+      "name": "tone",
+      "fn": "proj_tone:4"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "element",
+        "tag": "i",
+        "children": [],
+        "source": {
+          "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+          "start": 1363,
+          "end": 1415
+        },
+        "style": "style:5"
+      },
+      {
+        "kind": "text",
+        "value": "text:6",
+        "source": {
+          "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+          "start": 1425,
+          "end": 1450
+        }
+      }
+    ],
+    "source": {
+      "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
+      "start": 1301,
+      "end": 1460
+    },
+    "style": "style:7"
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

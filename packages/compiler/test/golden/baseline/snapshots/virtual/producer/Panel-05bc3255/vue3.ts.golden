@@ -1,0 +1,25 @@
+import { defineComponent, h } from "vue";
+function label(): string {
+    const switchValue: string = "primary";
+    if (switchValue === "primary") {
+        return "First";
+    }
+    else {
+        if (switchValue === "secondary") {
+            return "Second";
+        }
+        else {
+            return "Other";
+        }
+    }
+}
+function text(): string {
+    return label();
+}
+const Panel = defineComponent({
+    name: "Panel",
+    setup(_props) {
+        return () => h("div", null, [text()]);
+    }
+});
+export { Panel };

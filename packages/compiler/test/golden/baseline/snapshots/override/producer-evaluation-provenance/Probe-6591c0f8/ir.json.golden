@@ -1,0 +1,439 @@
+{
+  "version": 6,
+  "id": "Probe",
+  "name": "Probe",
+  "prototypeName": "focus-evaluation",
+  "source": {
+    "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+    "start": 397,
+    "end": 923
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "domains": [
+    {
+      "kind": "focus",
+      "focused": {
+        "id": "st_focused:1",
+        "name": "focused",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 529,
+          "end": 542
+        }
+      },
+      "focusVisible": {
+        "id": "st_focusVisible:2",
+        "name": "focusVisible",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 529,
+          "end": 542
+        }
+      },
+      "source": {
+        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+        "start": 529,
+        "end": 542
+      }
+    }
+  ],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "anatomy",
+      "source": {
+        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+        "start": 462,
+        "end": 505
+      },
+      "inputs": [],
+      "meta": {
+        "family": "fam:0",
+        "role": "root"
+      }
+    },
+    {
+      "kind": "focus",
+      "source": {
+        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+        "start": 529,
+        "end": 542
+      },
+      "inputs": [],
+      "meta": {
+        "command": "focusSelf"
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "fn_reason:4",
+        "name": "reason",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 310,
+          "end": 375
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_value",
+          "name": "value",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 326,
+            "end": 339
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "keyboard"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 355,
+            "end": 373
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "focus_value:6",
+        "name": "focusValue",
+        "type": "data:3",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 762,
+          "end": 828
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "focus_value:6:value:0",
+          "name": "value_0",
+          "type": "data:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 762,
+            "end": 809
+          }
+        },
+        {
+          "id": "focus_value:6:value:1",
+          "name": "value_1",
+          "type": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 820,
+            "end": 827
+          }
+        }
+      ],
+      "dependencies": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "ref",
+            "id": "focus_value:6:value:0"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 762,
+            "end": 828
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_exercise:3",
+        "name": "exercise",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+          "start": 662,
+          "end": 859
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_options:5",
+            "name": "options",
+            "type": "data:1",
+            "source": {
+              "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+              "start": 693,
+              "end": 754
+            }
+          },
+          "value": {
+            "kind": "record",
+            "type": "data:1",
+            "fields": [
+              {
+                "name": "reason",
+                "value": {
+                  "kind": "call",
+                  "fn": "fn_reason:4",
+                  "args": [
+                    {
+                      "kind": "capOp",
+                      "cap": "clock",
+                      "op": "now",
+                      "args": [],
+                      "source": {
+                        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+                        "start": 720,
+                        "end": 729
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "preventScroll",
+                "value": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "bool",
+                    "value": false
+                  }
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 687,
+            "end": 755
+          }
+        },
+        {
+          "kind": "call",
+          "fn": "anatomy.focusSelf",
+          "effect": "cap",
+          "cap": "anatomy",
+          "op": "focusSelf",
+          "args": [
+            {
+              "kind": "call",
+              "fn": "focus_value:6",
+              "args": [
+                {
+                  "kind": "capOp",
+                  "cap": "anatomy",
+                  "op": "at",
+                  "args": [
+                    {
+                      "kind": "capOp",
+                      "cap": "anatomy",
+                      "op": "partsOf",
+                      "args": [
+                        {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "fam:0"
+                          }
+                        },
+                        {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "root"
+                          }
+                        }
+                      ],
+                      "source": {
+                        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+                        "start": 762,
+                        "end": 803
+                      }
+                    },
+                    {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "number",
+                        "bits": "0000000000000000"
+                      }
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+                    "start": 762,
+                    "end": 809
+                  }
+                },
+                {
+                  "kind": "ref",
+                  "id": "v_options:5"
+                }
+              ]
+            },
+            {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "{\"reason\":\"keyboard\",\"preventScroll\":false}"
+              }
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 762,
+            "end": 829
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "capOp",
+            "cap": "clock",
+            "op": "now",
+            "args": [],
+            "source": {
+              "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+              "start": 843,
+              "end": 852
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 836,
+            "end": 853
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [
+    {
+      "name": "exercise",
+      "fn": "act_exercise:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "button",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+      "start": 886,
+      "end": 911
+    }
+  },
+  "families": [
+    {
+      "id": "fam:0",
+      "debugName": "focus-evaluation",
+      "roles": [
+        {
+          "name": "root",
+          "states": [],
+          "actions": [],
+          "focusSelf": true,
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 166,
+            "end": 191
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+        "start": 115,
+        "end": 196
+      }
+    }
+  ],
+  "types": [
+    {
+      "kind": "text-literal",
+      "value": "keyboard",
+      "source": {
+        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+        "start": 703,
+        "end": 754
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "preventScroll",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 703,
+            "end": 754
+          }
+        },
+        {
+          "name": "reason",
+          "type": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+            "start": 703,
+            "end": 754
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+        "start": 703,
+        "end": 754
+      }
+    },
+    {
+      "kind": "parts",
+      "family": "fam:0",
+      "role": "root",
+      "source": {
+        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+        "start": 762,
+        "end": 803
+      }
+    },
+    {
+      "kind": "part",
+      "family": "fam:0",
+      "role": "root",
+      "source": {
+        "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+        "start": 762,
+        "end": 809
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

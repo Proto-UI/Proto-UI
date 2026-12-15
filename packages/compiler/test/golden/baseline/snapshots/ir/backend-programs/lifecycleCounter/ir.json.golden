@@ -1,0 +1,229 @@
+{
+  "version": 6,
+  "externs": [],
+  "created": [
+    "created"
+  ],
+  "tasks": [],
+  "keys": [],
+  "consumes": [],
+  "provides": [],
+  "components": [],
+  "types": [],
+  "capabilities": [],
+  "source": {
+    "file": "packages/compiler/test/fixtures/backend-programs.ts",
+    "start": 0,
+    "end": 0
+  },
+  "id": "lifecycle-counter",
+  "name": "LifecycleCounter",
+  "props": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "count",
+        "name": "count",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "init": "initialCount"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ended",
+      "name": "ended",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/backend-programs.ts",
+        "start": 0,
+        "end": 0
+      }
+    }
+  ],
+  "projections": [
+    {
+      "name": "count",
+      "fn": "currentCount"
+    }
+  ],
+  "actions": [],
+  "unmounted": [
+    "unmounted"
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "source": {
+      "file": "packages/compiler/test/fixtures/backend-programs.ts",
+      "start": 0,
+      "end": 0
+    },
+    "children": [
+      {
+        "kind": "text",
+        "value": "currentCount",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      }
+    ]
+  },
+  "behaviors": [
+    {
+      "binding": {
+        "id": "initialCount",
+        "name": "initialCount",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "init",
+      "dependencies": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "initial"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    },
+    {
+      "binding": {
+        "id": "currentCount",
+        "name": "currentCount",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "pure",
+      "dependencies": [
+        "count"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "count"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    },
+    {
+      "binding": {
+        "id": "created",
+        "name": "created",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "action",
+      "dependencies": [
+        "count"
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "count",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "mounted"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "return",
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    },
+    {
+      "binding": {
+        "id": "unmounted",
+        "name": "unmounted",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "action",
+      "dependencies": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ended",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "ended"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        },
+        {
+          "kind": "return",
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    }
+  ]
+}

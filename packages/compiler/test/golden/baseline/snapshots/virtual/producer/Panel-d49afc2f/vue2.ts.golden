@@ -1,0 +1,48 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {};
+function item(): Data0 {
+    return Object.freeze({});
+}
+export interface PanelProjection {
+    readonly item: Data0;
+}
+export interface PanelHandle extends PanelProjection {
+}
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: PanelProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        return {
+            puiRender: (h: CreateElement): VNode => h("div", {
+                style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
+                    item: item()
+                }))
+            }, []),
+            handle: Object.freeze({
+                get item(): Data0 {
+                    $owner.read();
+                    return item();
+                }
+            }),
+            puiDispose() {
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Panel };

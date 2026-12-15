@@ -1,0 +1,55 @@
+export class P extends HTMLElement {
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #t_2: Text | undefined;
+  #m(x: string): string {
+    return "a" + x;
+  }
+  #m_2(): string {
+    return this.#m("!");
+  }
+  #m_3(x: string): string {
+    return "b" + x;
+  }
+  #m_4(): string {
+    return this.#m_3("!");
+  }
+  #m_5(): string {
+    return this.#m_2();
+  }
+  #m_6(): string {
+    return this.#m_4();
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = document.createTextNode(""); _root.append(this.#t_2);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_2 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#t!.data = this.#m_5();
+    this.#t_2!.data = this.#m_6();
+  }
+}

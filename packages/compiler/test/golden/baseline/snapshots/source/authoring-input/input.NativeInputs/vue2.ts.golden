@@ -1,0 +1,202 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { bindInputView, bindPress, keyFacts, pointerFacts } from "@proto.ui/compiler/support/elements";
+import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
+
+type Data0 = {
+    readonly pointerButtons: string;
+    readonly pointerType: string;
+};
+type Data1 = {
+    readonly altKey: boolean;
+    readonly code: string;
+    readonly ctrlKey: boolean;
+    readonly key: string;
+    readonly metaKey: boolean;
+    readonly repeat: boolean;
+    readonly shiftKey: boolean;
+};
+
+const SAMPLE = Symbol("sample");
+const ELIGIBLE = Symbol("eligible");
+export { SAMPLE, ELIGIBLE };
+
+interface NativeInputsProjection {
+  readonly eligible: boolean;
+}
+interface NativeInputsHandle extends NativeInputsProjection {
+  enable(): ActionDispatch;
+  disable(): ActionDispatch;
+  sample(): ActionDispatch;
+  sampleOnce(): ActionDispatch;
+}
+interface NativeInputsInputs {
+  readonly appearance?: (p: NativeInputsProjection) => Partial<CSSStyleDeclaration>;
+}
+interface NativeInputsState {
+  readonly eligible: boolean;
+  readonly peer: boolean;
+}
+const NativeInputs = (Vue as VueConstructor<Vue & { readonly ctx_sample: () => string }>).extend({
+  name: "NativeInputs",
+  props: {
+    appearance: { type: Function as PropType<(p: NativeInputsProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  inject: {
+    ctx_sample: { from: SAMPLE, default: () => missingProvider("sample", "NativeInputs.sample") },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): NativeInputsInputs => ({ appearance: readCallback($vm.appearance, "NativeInputs.appearance") });
+    const $published = $read; let $inputs!: NativeInputsInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_eligible: boolean = true;
+    const init_peer: boolean = true;
+    const $st: { stateCell: NativeInputsState } = { stateCell: Object.freeze({ eligible: init_eligible, peer: init_peer }) };
+    const fn_provide_eligible = (): boolean => $st.stateCell.eligible;
+    const fn_proj_eligible = (): boolean => $st.stateCell.eligible;
+    const fn_preventDefault = (facts: Data1): boolean => (facts.key === " " ? $st.stateCell.eligible : facts.key === "Pair" && !($st.stateCell.eligible === $st.stateCell.peer));
+    const fn_text = (): string => "Input";
+    const act_pointer = (facts: Data0): ActionDispatch => {
+      if ($owner.active()) {
+        facts = (o => Object.freeze({ pointerButtons: readText(ownMember(o, "pointerButtons", "NativeInputs.pointer.facts"), "NativeInputs.pointer.facts" + ".pointerButtons"), pointerType: readText(ownMember(o, "pointerType", "NativeInputs.pointer.facts"), "NativeInputs.pointer.facts" + ".pointerType") }))(readObject(facts, "NativeInputs.pointer.facts"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = facts;
+        return sendSignals($owner, () => { $vm.$emit("point", operand); });
+      });
+    };
+    const act_keyDown = (facts: Data1): ActionDispatch => {
+      if ($owner.active()) {
+        facts = (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", "NativeInputs.keyDown.facts"), "NativeInputs.keyDown.facts" + ".altKey"), code: readText(ownMember(o, "code", "NativeInputs.keyDown.facts"), "NativeInputs.keyDown.facts" + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", "NativeInputs.keyDown.facts"), "NativeInputs.keyDown.facts" + ".ctrlKey"), key: readText(ownMember(o, "key", "NativeInputs.keyDown.facts"), "NativeInputs.keyDown.facts" + ".key"), metaKey: readBool(ownMember(o, "metaKey", "NativeInputs.keyDown.facts"), "NativeInputs.keyDown.facts" + ".metaKey"), repeat: readBool(ownMember(o, "repeat", "NativeInputs.keyDown.facts"), "NativeInputs.keyDown.facts" + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", "NativeInputs.keyDown.facts"), "NativeInputs.keyDown.facts" + ".shiftKey") }))(readObject(facts, "NativeInputs.keyDown.facts"));
+      }
+      return dispatchAction($owner, () => {
+        const label = $st.stateCell.eligible ? "key-enabled" : "key-disabled";
+        const operand = facts;
+        const operand_2 = label;
+        return sendSignals($owner, () => { $vm.$emit("keys", operand); }, () => { $vm.$emit("entry", operand_2); });
+      });
+    };
+    const act_keyUp = (facts: Data1): ActionDispatch => {
+      if ($owner.active()) {
+        facts = (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", "NativeInputs.keyUp.facts"), "NativeInputs.keyUp.facts" + ".altKey"), code: readText(ownMember(o, "code", "NativeInputs.keyUp.facts"), "NativeInputs.keyUp.facts" + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", "NativeInputs.keyUp.facts"), "NativeInputs.keyUp.facts" + ".ctrlKey"), key: readText(ownMember(o, "key", "NativeInputs.keyUp.facts"), "NativeInputs.keyUp.facts" + ".key"), metaKey: readBool(ownMember(o, "metaKey", "NativeInputs.keyUp.facts"), "NativeInputs.keyUp.facts" + ".metaKey"), repeat: readBool(ownMember(o, "repeat", "NativeInputs.keyUp.facts"), "NativeInputs.keyUp.facts" + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", "NativeInputs.keyUp.facts"), "NativeInputs.keyUp.facts" + ".shiftKey") }))(readObject(facts, "NativeInputs.keyUp.facts"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = facts;
+        return sendSignals($owner, () => { $vm.$emit("keys", operand); });
+      });
+    };
+    const act_rootUp = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        return sendSignals($owner, () => { $vm.$emit("entry", "root-up"); });
+      });
+    };
+    const act_rootDown = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        return sendSignals($owner, () => { $vm.$emit("entry", "root-down"); });
+      });
+    };
+    const act_start = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        return sendSignals($owner, () => { $vm.$emit("entry", "start"); });
+      });
+    };
+    const act_end = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        return sendSignals($owner, () => { $vm.$emit("entry", "end"); });
+      });
+    };
+    const act_cancel = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        return sendSignals($owner, () => { $vm.$emit("entry", "cancel"); });
+      });
+    };
+    const act_commit = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        return sendSignals($owner, () => { $vm.$emit("entry", "commit"); });
+      });
+    };
+    const act_enable = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_eligible = $st.stateCell.eligible;
+        let s_peer = $st.stateCell.peer;
+        s_eligible = true;
+        s_peer = true;
+        if (!($st.stateCell.eligible === s_eligible) || !($st.stateCell.peer === s_peer))
+            $st.stateCell = Object.freeze({ eligible: s_eligible, peer: s_peer });
+        return committed;
+      });
+    };
+    const act_disable = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_eligible = $st.stateCell.eligible;
+        let s_peer = $st.stateCell.peer;
+        s_eligible = false;
+        s_peer = false;
+        if (!($st.stateCell.eligible === s_eligible) || !($st.stateCell.peer === s_peer))
+            $st.stateCell = Object.freeze({ eligible: s_eligible, peer: s_peer });
+        return committed;
+      });
+    };
+    const act_sample = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: NativeInputsInputs) => {
+        $inputs = $in;
+        let s_eligible = $st.stateCell.eligible;
+        s_eligible = false;
+        const operand = $vm.ctx_sample();
+        if (!($st.stateCell.eligible === s_eligible))
+            $st.stateCell = Object.freeze({ ...$st.stateCell, eligible: s_eligible });
+        return sendSignals($owner, () => { $vm.$emit("entry", operand); }, () => { $vm.$emit("entry", "tail"); });
+      });
+    };
+    const act_sampleOnce = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: NativeInputsInputs) => {
+        $inputs = $in;
+        let s_eligible = $st.stateCell.eligible;
+        s_eligible = false;
+        const operand = $vm.ctx_sample();
+        if (!($st.stateCell.eligible === s_eligible))
+            $st.stateCell = Object.freeze({ ...$st.stateCell, eligible: s_eligible });
+        return sendSignals($owner, () => { $vm.$emit("entry", operand); });
+      });
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $root.ownerDocument.defaultView?.addEventListener("keydown", ($sample: any) => { const snap = $st.stateCell.eligible; const snap_2 = $st.stateCell.peer; const $facts = keyFacts($sample); if ($signal.aborted) return; if ((($facts.key === " " ? snap : $facts.key === "Pair" && !(snap === snap_2))) && $sample.cancelable) $sample.preventDefault(); if ($signal.aborted) return; observeNativeAction(act_keyDown($facts)); }, { signal: $signal });
+      $root.ownerDocument.defaultView?.addEventListener("keyup", ($sample: any) => { const $facts = keyFacts($sample); if ($signal.aborted) return; observeNativeAction(act_keyUp($facts)); }, { signal: $signal });
+      $root.addEventListener("keyup", () => { observeNativeAction(act_rootUp()); }, { signal: $signal });
+      $root.addEventListener("keydown", () => { observeNativeAction(act_rootDown()); }, { signal: $signal });
+      $root.addEventListener("pointerdown", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_pointer($facts)); }, { signal: $signal });
+      $root.addEventListener("pointermove", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_pointer($facts)); }, { signal: $signal });
+      $root.addEventListener("pointerup", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_pointer($facts)); }, { signal: $signal });
+      $root.addEventListener("pointercancel", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_pointer($facts)); }, { signal: $signal });
+      $root.addEventListener("pointerenter", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_pointer($facts)); }, { signal: $signal });
+      $root.addEventListener("pointerleave", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_pointer($facts)); }, { signal: $signal });
+      $root.ownerDocument.defaultView?.addEventListener("pointerenter", ($sample: any) => { const $facts = pointerFacts($sample); if ($signal.aborted) return; observeNativeAction(act_pointer($facts)); }, { signal: $signal, capture: true });
+      bindPress($root, $signal, { start: [() => { observeNativeAction(act_start()); }], end: [() => { observeNativeAction(act_end()); }], cancel: [() => { observeNativeAction(act_cancel()); }], commit: [() => { observeNativeAction(act_commit()); }] });
+    });
+    const $handle: NativeInputsHandle = {
+      get eligible() {
+        $owner.read();
+        return fn_proj_eligible();
+      },
+      enable() { return act_enable(); },
+      disable() { return act_disable(); },
+      sample() { return act_sample(); },
+      sampleOnce() { return act_sampleOnce(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("button", { style: $inputs.appearance?.(Object.freeze({ eligible: fn_proj_eligible() })), attrs: { type: "button" } }, [fn_text()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, provide: (): Record<PropertyKey, unknown> => ({ [ELIGIBLE]: () => fn_provide_eligible() }), mount() { $bindInputs($vm.$el); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+  },
+  provide(): Record<PropertyKey, unknown> { return this.proto.provide(); },
+  computed: { handle(): NativeInputsHandle { return this.proto.handle; } },
+  mounted(): void { this.proto.mount(); },
+  activated(): void { this.proto.act(true); },
+  deactivated(): void { this.proto.act(false); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { NativeInputs, type NativeInputsProjection as NativeInputsProjection, type NativeInputsHandle as NativeInputsHandle };

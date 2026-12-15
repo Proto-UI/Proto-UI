@@ -1,0 +1,60 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import Vue, { type CreateElement, type VNode } from "vue";
+function depth(n: number): number {
+    if (n <= 0) {
+        return 0;
+    }
+    const rest = depth(n - 1);
+    return rest + 1;
+}
+function depthOf(n: number): number {
+    return depth(n);
+}
+function text(): string {
+    return depthOf(3) > 2 ? "deep" : "shallow";
+}
+const Panel = Vue.extend({
+    name: "Panel",
+    mounted() {
+        this.puiMount();
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const a = Vue.observable({
+            value: Object.freeze({
+                value: 1 as number
+            })
+        });
+        function inc(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                a.value = Object.freeze({
+                    value: a.value.value + 1
+                });
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        return {
+            puiRender: (h: CreateElement): VNode => h("i", {}, [text()]),
+            puiMount() {
+                observeNativeAction(inc());
+                observeNativeAction(inc());
+            },
+            puiDispose() {
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Panel };

@@ -1,0 +1,52 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+export interface PairProjection {
+    readonly left: boolean;
+    readonly right: boolean;
+}
+export interface PairHandle extends PairProjection {
+}
+const Pair = Vue.extend({
+    name: "Pair",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: PairProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const left_2: boolean = false;
+        const right_2: boolean = true;
+        return {
+            puiRender: (h: CreateElement): VNode => h("div", {
+                style: readCallback($vm.appearance, "Pair.appearance")?.(Object.freeze({
+                    left: left_2,
+                    right: right_2
+                }))
+            }, []),
+            handle: Object.freeze({
+                get left(): boolean {
+                    $owner.read();
+                    return left_2;
+                },
+                get right(): boolean {
+                    $owner.read();
+                    return right_2;
+                }
+            }),
+            puiDispose() {
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Pair };

@@ -1,0 +1,124 @@
+{
+  "version": 6,
+  "id": "Input",
+  "name": "Input",
+  "prototypeName": "wave5-presence-direct",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+    "start": 112,
+    "end": 310
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [
+    {
+      "id": "ev_done:1",
+      "name": "done",
+      "type": "data:3",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 194,
+        "end": 252
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+      "start": 279,
+      "end": 293
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 194,
+            "end": 252
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 194,
+        "end": 252
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "error",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 194,
+            "end": 252
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 194,
+        "end": 252
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "err",
+          "payload": "data:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 194,
+            "end": 252
+          }
+        },
+        {
+          "tag": "ok",
+          "payload": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 194,
+            "end": 252
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 194,
+        "end": 252
+      }
+    },
+    {
+      "kind": "presence",
+      "value": "data:2",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+        "start": 194,
+        "end": 252
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

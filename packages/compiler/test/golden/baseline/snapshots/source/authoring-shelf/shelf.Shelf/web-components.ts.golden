@@ -1,0 +1,260 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { KeyedChildren, createChild, ownsInput, placeChildren } from "@proto.ui/compiler/support/elements";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface TallyProjection {
+  readonly on: boolean;
+}
+interface TallyInputs {
+  readonly label: string;
+  readonly appearance?: ((projection: TallyProjection) => Partial<CSSStyleDeclaration>);
+}
+export class Tally extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["label", "appearance"]); }
+  #p: string | undefined;
+  #_app: ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: boolean;
+  #_in: TallyInputs | undefined;
+  #_with<T>(v: TallyInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<TallyInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #t_2: Text | undefined;
+  #m(): boolean {
+    return false;
+  }
+  #m_2(): boolean {
+    return this.#s;
+  }
+  #m_3(): string {
+    return this.#_in!.label;
+  }
+  #m_4(): string {
+    return this.#s ? "+" : "-";
+  }
+  get label(): string | undefined { return this.#p; }
+  set label(value: string | undefined) { this.#p = value; this.#_inv(); }
+  get appearance(): ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: TallyProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get on(): boolean {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_2();
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: TallyInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = !this.#s;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #_read(): TallyInputs {
+    return {
+      label: this.#p === undefined ? "" : readText(this.#p, "Tally.label"),
+      appearance: readCallback(this.#_app, "Tally.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("button");
+      _root.type = "button";
+      this.#_root = _root;
+      _root.addEventListener("click", () => { if (this.#_root !== _root) return; observeNativeAction(this.#a()); });
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = document.createTextNode(""); _root.append(this.#t_2);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_2 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ on: this.#m_2() })));
+      this.#t!.data = this.#m_3();
+      this.#t_2!.data = this.#m_4();
+    });
+  }
+}
+
+export interface ShelfProjection {
+  readonly pressed: boolean;
+}
+interface ShelfInputs {
+  readonly first: string;
+  readonly second: string;
+  readonly appearance?: ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>);
+}
+export class Shelf extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["first", "second", "appearance"]); }
+  #p: string | undefined;
+  #p_2: string | undefined;
+  #_app: ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: boolean;
+  #_in: ShelfInputs | undefined;
+  #_with<T>(v: ShelfInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ShelfInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #k: KeyedChildren<Tally> | undefined;
+  #t: Text | undefined;
+  #t_2: Text | undefined;
+  #m(): boolean {
+    return false;
+  }
+  #m_2(): boolean {
+    return this.#s;
+  }
+  #m_3(): string {
+    return this.#_in!.first;
+  }
+  #m_4(): string {
+    return this.#_in!.first;
+  }
+  #m_5(): string {
+    return "|";
+  }
+  #m_6(): string {
+    return this.#_in!.second;
+  }
+  #m_7(): string {
+    return this.#_in!.second;
+  }
+  get first(): string | undefined { return this.#p; }
+  set first(value: string | undefined) { this.#p = value; this.#_inv(); }
+  get second(): string | undefined { return this.#p_2; }
+  set second(value: string | undefined) { this.#p_2 = value; this.#_inv(); }
+  get appearance(): ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: ShelfProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get pressed(): boolean {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_2();
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = true;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    });
+  }
+  #_read(): ShelfInputs {
+    return {
+      first: this.#p === undefined ? "a" : readText(this.#p, "Shelf.first"),
+      second: this.#p_2 === undefined ? "b" : readText(this.#p_2, "Shelf.second"),
+      appearance: readCallback(this.#_app, "Shelf.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("button");
+      _root.type = "button";
+      this.#_root = _root;
+      _root.addEventListener("click", ($ev) => { if (this.#_root !== _root) return; if (!ownsInput(this, $ev)) return; observeNativeAction(this.#a()); });
+      this.#k = new KeyedChildren(() => createChild(Tally, "Tally"));
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      const n = document.createElement("span");
+      this.#t_2 = document.createTextNode(""); n.append(this.#t_2);
+      _root.append(n);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#k = undefined;
+      this.#t = undefined;
+      this.#t_2 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ pressed: this.#m_2() })));
+      const c = this.#k!.claim(this.#m_3());
+      c.label = this.#m_4();
+      this.#t_2!.data = this.#m_5();
+      const c_2 = this.#k!.claim(this.#m_6());
+      c_2.label = this.#m_7();
+      this.#k!.settle();
+      placeChildren(this.#_root!, this.#t!, [c]);
+      placeChildren(this.#_root!, null, [c_2]);
+    });
+  }
+}

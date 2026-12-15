@@ -1,0 +1,18 @@
+import 'package:flutter/widgets.dart';
+
+class Parity extends StatefulWidget {
+  const Parity({super.key, required this.shape0_false, required this.shape1_false, required this.shape2_false, required this.shape3_false});
+  final bool shape0_false;
+  final bool shape1_false;
+  final bool shape2_false;
+  final bool shape3_false;
+  @override State<Parity> createState() => ParityState();
+}
+
+class ParityState extends State<Parity> {
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
+}

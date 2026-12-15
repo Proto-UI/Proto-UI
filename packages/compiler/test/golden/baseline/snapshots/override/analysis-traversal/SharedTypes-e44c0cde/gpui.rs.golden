@@ -1,0 +1,64 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug, PartialEq)] pub struct SharedTypesData0 { pub value: f64 }
+fn __pui_changed_0(l: &SharedTypesData0, r: &SharedTypesData0) -> bool { p::diff_f64(l.value, r.value) }
+#[derive(Clone, Debug, PartialEq)] pub struct SharedTypesData1 { pub a: SharedTypesData0, pub b: SharedTypesData0 }
+fn __pui_changed_1(l: &SharedTypesData1, r: &SharedTypesData1) -> bool { __pui_changed_0(&(l.a), &(r.a)) || __pui_changed_0(&(l.b), &(r.b)) }
+#[derive(Clone, Debug, PartialEq)] pub struct SharedTypesData2 { pub a: SharedTypesData1, pub b: SharedTypesData1 }
+fn __pui_changed_2(l: &SharedTypesData2, r: &SharedTypesData2) -> bool { __pui_changed_1(&(l.a), &(r.a)) || __pui_changed_1(&(l.b), &(r.b)) }
+#[derive(Clone, Debug, PartialEq)] pub struct SharedTypesData3 { pub a: SharedTypesData2, pub b: SharedTypesData2 }
+fn __pui_changed_3(l: &SharedTypesData3, r: &SharedTypesData3) -> bool { __pui_changed_2(&(l.a), &(r.a)) || __pui_changed_2(&(l.b), &(r.b)) }
+#[derive(Clone, Debug, PartialEq)] pub struct SharedTypesData4 { pub a: SharedTypesData3, pub b: SharedTypesData3 }
+fn __pui_changed_4(l: &SharedTypesData4, r: &SharedTypesData4) -> bool { __pui_changed_3(&(l.a), &(r.a)) || __pui_changed_3(&(l.b), &(r.b)) }
+#[derive(Clone, Debug, PartialEq)] pub struct SharedTypesData5 { pub a: SharedTypesData4, pub b: SharedTypesData4 }
+fn __pui_changed_5(l: &SharedTypesData5, r: &SharedTypesData5) -> bool { __pui_changed_4(&(l.a), &(r.a)) || __pui_changed_4(&(l.b), &(r.b)) }
+#[derive(Clone, Debug, PartialEq)] pub struct SharedTypesData6 { pub a: SharedTypesData5, pub b: SharedTypesData5 }
+fn __pui_changed_6(l: &SharedTypesData6, r: &SharedTypesData6) -> bool { __pui_changed_5(&(l.a), &(r.a)) || __pui_changed_5(&(l.b), &(r.b)) }
+#[derive(Clone, Debug, PartialEq)] pub struct SharedTypesData7 { pub a: SharedTypesData6, pub b: SharedTypesData6 }
+fn __pui_changed_7(l: &SharedTypesData7, r: &SharedTypesData7) -> bool { __pui_changed_6(&(l.a), &(r.a)) || __pui_changed_6(&(l.b), &(r.b)) }
+#[derive(Clone, Debug, PartialEq)] pub struct SharedTypesData8 { pub a: SharedTypesData7, pub b: SharedTypesData7 }
+fn __pui_changed_8(l: &SharedTypesData8, r: &SharedTypesData8) -> bool { __pui_changed_7(&(l.a), &(r.a)) || __pui_changed_7(&(l.b), &(r.b)) }
+#[derive(Clone, Debug)] pub struct SharedTypesProps {  }
+impl SharedTypesProps { pub fn new() -> Self { Self {  } } }
+impl Default for SharedTypesProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct SharedTypesProjection {  }
+impl SharedTypesProjection {  }
+pub struct SharedTypes { props: SharedTypesProps, appearance: Option<Box<dyn Fn(&SharedTypesProjection, &mut Sty)>> }
+pub struct SharedTypesActions<'a, 'app> { owner: &'a mut SharedTypes, cx: &'a mut Cx<'app, SharedTypes> }
+impl SharedTypesActions<'_, '_> {
+  pub fn accept(&mut self, value: SharedTypesData8) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_0(__pui_c, value), |_, _| {}) }
+}
+impl SharedTypes {
+pub fn new(props: SharedTypesProps) -> Self {
+  Self { props, appearance: None }
+}
+pub fn with_appearance(mut self, s: impl Fn(&SharedTypesProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> SharedTypesProjection { SharedTypesProjection {  } }
+pub fn set_props(&mut self, props: SharedTypesProps, cx: &mut Cx<Self>) -> ActionOutcome {
+  let changed = false; self.props = props;
+  if changed {
+    cx.notify();
+  }
+  Committed
+}
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> SharedTypesActions<'a, 'app> { SharedTypesActions { owner: self, cx } }
+fn __pui_action_0(&mut self, cx: &mut Cx<Self>, arg_0: SharedTypesData8) -> ActionOutcome {
+  return Committed;
+}
+}
+impl g::Render for SharedTypes {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    {
+      let mut node = g::div().flex().flex_row();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

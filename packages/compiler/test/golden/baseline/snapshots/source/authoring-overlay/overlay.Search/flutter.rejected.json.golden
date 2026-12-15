@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt:4644-5105: Flutter does not yet bind Unicode NFKD folding and Mark removal."
+}

@@ -1,0 +1,206 @@
+import { fixtureTransitionTimer as waitTransitionTimerExtern } from "./externs";
+import { OwnedTaskGroup, type TaskControl, type TaskExit } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, checkTaskResult, dispatchAction, finishAction, observeNativeAction, observeNativeTask, readBool, readCallback, readNumber, readText, sendSignals } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+type Data0 = {
+    readonly generation: number;
+};
+export type WaitTransitionTimerResult = string;
+
+export interface AuthoringTransitionProjection {
+  readonly phase: string;
+  readonly present: boolean;
+  readonly generation: number;
+}
+export interface AuthoringTransitionProps {
+  readonly appear?: boolean;
+  readonly onBeforeEnter?: (value: Data0) => void;
+  readonly onAfterEnter?: (value: Data0) => void;
+  readonly onBeforeLeave?: (value: Data0) => void;
+  readonly onAfterLeave?: (value: Data0) => void;
+  readonly appearance?: (projection: AuthoringTransitionProjection) => CSSProperties;
+  readonly ref?: Ref<AuthoringTransitionHandle>;
+}
+export interface AuthoringTransitionHandle extends AuthoringTransitionProjection {
+  readonly enter: () => ActionDispatch;
+  readonly leave: () => ActionDispatch;
+  readonly complete: (token: number) => ActionDispatch;
+}
+function readAuthoringTransitionInputs($props: AuthoringTransitionProps) {
+  return { appear: (Object.hasOwn($props, "appear") ? readBool($props.appear, "AuthoringTransition.appear") : false), onBeforeEnter: readCallback($props.onBeforeEnter, "AuthoringTransition.onBeforeEnter"), onAfterEnter: readCallback($props.onAfterEnter, "AuthoringTransition.onAfterEnter"), onBeforeLeave: readCallback($props.onBeforeLeave, "AuthoringTransition.onBeforeLeave"), onAfterLeave: readCallback($props.onAfterLeave, "AuthoringTransition.onAfterLeave") };
+}
+type AuthoringTransitionInputs = ReturnType<typeof readAuthoringTransitionInputs>;
+function init_phase(appear: boolean): string {
+  return (appear ? "entering" : "closed");
+}
+function init_generation(appear: boolean): number {
+  return (appear ? 1 : 0);
+}
+function present(phase: string): boolean {
+  return (!(phase === "closed"));
+}
+function style(phase: string): readonly string[] {
+  return (present(phase) ? Object.freeze(["transition-present"]) : Object.freeze(["transition-closed"]));
+}
+type AuthoringTransitionTimerView = { $publication: number | undefined; task_phase: string; task_generation: number };
+function task_timer($view: AuthoringTransitionTimerView, $task: TaskControl<AuthoringTransitionTimerView, void>, expectedGeneration: number, kind: string): TaskExit<AuthoringTransitionTimerView, void> {
+  const operand = expectedGeneration;
+  const operand_2 = kind;
+  $view.$publication = 0;
+  return $task.await($signal => checkTaskResult(waitTransitionTimerExtern(operand, operand_2, $signal), $v => readText($v, "fixture.transition-timer")), ($view, $task, _) => {
+      if (!($view.task_generation === expectedGeneration)) {
+          $view.$publication = 0;
+          return $task.complete(undefined);
+      }
+      if (kind === "enter") {
+          if ($view.task_phase === "entering") {
+              $view.task_phase = "entered";
+          }
+          $view.$publication = 1;
+          return $task.complete(undefined);
+      }
+      if (kind === "leave") {
+          if ($view.task_phase === "leaving") {
+              $view.task_phase = "closed";
+          }
+      }
+      $view.$publication = 1;
+      return $task.complete(undefined);
+  });
+}
+const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTransitionProps>(function AuthoringTransition($props, $ref) {
+  const $inputs = readAuthoringTransitionInputs($props);
+  const $owner = useRetainedInputs($inputs);
+  const [phase, setPhase] = useState<string>(() => init_phase($inputs.appear));
+  const [generation, setGeneration] = useState<number>(() => init_generation($inputs.appear));
+  const [$self] = useState(() => ({ phase, generation }));
+  const [$tasks] = useState(() => ({
+    $task_timer: new OwnedTaskGroup<AuthoringTransitionTimerView, void>("latest", ($enter) => dispatchAction($owner, () => $enter(($body) => {
+      const $view: AuthoringTransitionTimerView = { $publication: undefined, task_phase: $self.phase, task_generation: $self.generation }; $body($view);
+      switch ($view.$publication) {
+        case 1: {
+          const next = $view.task_phase;
+          if (!($self.phase === next)) {
+              $self.phase = next;
+              setPhase(next);
+          }
+          break;
+        }
+      }
+      return finishAction($owner);
+    }))),
+  }));
+  const [$retireTasks] = useState(() => () => { $tasks.$task_timer.dispose(); });
+  useTaskLifetime($retireTasks);
+  function enter(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      let w_generation = $self.generation;
+      let w_phase = $self.phase;
+      const next = w_generation + 1;
+      w_generation = next;
+      w_phase = "entering";
+      const operand = Object.freeze({ generation: next });
+      const operand_2 = next;
+      $self.generation = w_generation;
+      setGeneration(w_generation);
+      $self.phase = w_phase;
+      setPhase(w_phase);
+      return sendSignals($owner, ($i: AuthoringTransitionInputs) => { $i.onBeforeEnter?.(operand); }, ($i: AuthoringTransitionInputs) => { $tasks.$task_timer.start($e => $e(), ($view, $task) => task_timer($view, $task, operand_2, "enter"), observeNativeTask); });
+    });
+  }
+  function leave(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      let w_generation = $self.generation;
+      let w_phase = $self.phase;
+      let pendingEffect: [
+          Data0
+      ] | undefined;
+      let pendingEffect_2: [
+          number
+      ] | undefined;
+      if (w_phase === "closed") {
+          return;
+      }
+      const next = w_generation + 1;
+      w_generation = next;
+      w_phase = "leaving";
+      pendingEffect = [Object.freeze({ generation: next })];
+      pendingEffect_2 = [next];
+      $self.generation = w_generation;
+      setGeneration(w_generation);
+      $self.phase = w_phase;
+      setPhase(w_phase);
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: AuthoringTransitionInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onBeforeLeave?.(prepared[0]); }, pendingEffect_2 === undefined ? undefined : ($i: AuthoringTransitionInputs) => { const prepared_2 = pendingEffect_2!; pendingEffect_2 = undefined; $tasks.$task_timer.start($e => $e(), ($view, $task) => task_timer($view, $task, prepared_2[0], "leave"), observeNativeTask); });
+    });
+  }
+  function complete(token: number): ActionDispatch {
+    if ($owner.active()) {
+      readNumber(token, "AuthoringTransition.complete.token");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      let w_phase = $self.phase;
+      let pendingEffect: [
+      ] | undefined;
+      let pendingEffect_2: [
+          Data0
+      ] | undefined;
+      let pendingEffect_3: [
+      ] | undefined;
+      let pendingEffect_4: [
+          Data0
+      ] | undefined;
+      if (!($self.generation === token)) {
+          return;
+      }
+      const current = w_phase;
+      if (current === "entering") {
+          pendingEffect = [];
+          w_phase = "entered";
+          pendingEffect_2 = [Object.freeze({ generation: token })];
+          $self.phase = w_phase;
+          setPhase(w_phase);
+          return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: AuthoringTransitionInputs) => { pendingEffect = undefined; $tasks.$task_timer.cancel($e => $e()); }, pendingEffect_2 === undefined ? undefined : ($i: AuthoringTransitionInputs) => { const prepared = pendingEffect_2!; pendingEffect_2 = undefined; $i.onAfterEnter?.(prepared[0]); });
+      }
+      if (current === "leaving") {
+          pendingEffect_3 = [];
+          w_phase = "closed";
+          pendingEffect_4 = [Object.freeze({ generation: token })];
+      }
+      $self.phase = w_phase;
+      setPhase(w_phase);
+      return sendSignals($owner, pendingEffect_3 === undefined ? undefined : ($i: AuthoringTransitionInputs) => { pendingEffect_3 = undefined; $tasks.$task_timer.cancel($e => $e()); }, pendingEffect_4 === undefined ? undefined : ($i: AuthoringTransitionInputs) => { const prepared = pendingEffect_4!; pendingEffect_4 = undefined; $i.onAfterLeave?.(prepared[0]); });
+    });
+  }
+  function bootstrap(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      let pendingEffect: [
+          Data0
+      ] | undefined;
+      let pendingEffect_2: [
+          number
+      ] | undefined;
+      if (!$inputs.appear) {
+          return;
+      }
+      const gen = $self.generation;
+      pendingEffect = [Object.freeze({ generation: gen })];
+      pendingEffect_2 = [gen];
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: AuthoringTransitionInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onBeforeEnter?.(prepared[0]); }, pendingEffect_2 === undefined ? undefined : ($i: AuthoringTransitionInputs) => { const prepared_2 = pendingEffect_2!; pendingEffect_2 = undefined; $tasks.$task_timer.start($e => $e(), ($view, $task) => task_timer($view, $task, prepared_2[0], "enter"), observeNativeTask); });
+    });
+  }
+  useCreatedActions($owner, () => { observeNativeAction(bootstrap()); });
+  const $view = createElement("div", { className: style(phase).join(" "), style: readCallback($props.appearance, "AuthoringTransition.appearance")?.(Object.freeze({ phase: phase, present: present(phase), generation: generation })) }, phase);
+  const $handle = useRef<AuthoringTransitionHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get phase() { $owner.read(); return $self.phase; },
+    get present() { $owner.read(); return present($self.phase); },
+    get generation() { $owner.read(); return $self.generation; },
+    enter() { return enter(); },
+    leave() { return leave(); },
+    complete(token: number) { return complete(token); },
+  })), [$owner], $view, true);
+});
+export { AuthoringTransition };

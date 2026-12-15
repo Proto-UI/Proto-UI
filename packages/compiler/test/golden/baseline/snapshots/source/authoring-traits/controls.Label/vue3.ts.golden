@@ -1,0 +1,36 @@
+import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
+
+interface LabelInputs {
+  readonly instanceAssociations?: InstanceAssociations;
+}
+const Label = defineComponent({
+  name: "Label",
+  props: {
+    instanceAssociations: { type: Object as PropType<InstanceAssociations>, default: undefined },
+  },
+  setup($props) {
+    const $read = (): LabelInputs => ({ instanceAssociations: $props.instanceAssociations });
+    const $published = $read; let $inputs!: LabelInputs;
+    const $owner = new (LiveInputs)($published);
+    const $labelParticipant = createLabelParticipant();
+    watch(() => $props.instanceAssociations, (v) => $labelParticipant.update(v), { immediate: true });
+    const fn_text = (): string => "Enable alerts";
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $labelParticipant.attach($root, $signal, { naming: true, activation: true });
+    });
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { ref: $inputRoot }, [fn_text()]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    return $render;
+  },
+});
+export { Label };

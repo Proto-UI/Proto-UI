@@ -1,0 +1,14 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+const P = Vue.extend({
+    name: "P",
+    data() {
+        const $vm = this;
+        return {
+            puiRender: (h: CreateElement): VNode => h("section", {}, ["x"])
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { P };

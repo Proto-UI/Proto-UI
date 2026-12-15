@@ -1,0 +1,49 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import Vue, { type CreateElement, type VNode } from "vue";
+export interface BadgeProjection {
+}
+export interface BadgeHandle extends BadgeProjection {
+    act(): ActionDispatch<void>;
+}
+const Badge = Vue.extend({
+    name: "Badge",
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            $signal_changed: (value: number) => {
+                $vm.$emit("changed", value);
+            }
+        }));
+        const count = Vue.observable({
+            value: Object.freeze({
+                value: 0 as number
+            })
+        });
+        function act(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let count_2: number = count.value.value;
+                count_2 = 1;
+                count.value = Object.freeze({
+                    value: count_2
+                });
+                return sendSignals($owner, $inputs => $inputs.$signal_changed?.(1));
+            });
+        }
+        return {
+            puiRender: (h: CreateElement): VNode => h("span", {}, []),
+            handle: Object.freeze({
+                act: act
+            }),
+            puiDispose() {
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Badge };

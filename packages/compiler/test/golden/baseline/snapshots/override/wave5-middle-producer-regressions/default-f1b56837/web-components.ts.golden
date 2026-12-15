@@ -1,0 +1,120 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
+import { readBool, readCallback } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface InputProjection {
+  readonly count: number;
+}
+interface InputInputs {
+  readonly disabled: boolean;
+  readonly appearance?: ((projection: InputProjection) => Partial<CSSStyleDeclaration>);
+}
+export class Input extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["disabled", "appearance"]); }
+  #p: boolean | undefined;
+  #_app: ((projection: InputProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: number;
+  #_in: InputInputs | undefined;
+  #_with<T>(v: InputInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<InputInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    bindPress(root, signal, { commit: [() => { observeNativeAction(this.#a()); }] }, () => this.#_with(this.#_owner.read(), () => !(this.#m_2())));
+  });
+  #m(): number {
+    return 0;
+  }
+  #m_2(): boolean {
+    return this.#_in!.disabled;
+  }
+  #m_3(): number {
+    return this.#s;
+  }
+  get disabled(): boolean | undefined { return this.#p; }
+  set disabled(value: boolean | undefined) { this.#p = value; this.#_inv(); }
+  get appearance(): ((projection: InputProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: InputProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get count(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_3();
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: InputInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = this.#s + 1;
+        const $previous0 = before;
+        const $c0 = !Object.is($previous0, this.#s);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #_read(): InputInputs {
+    return {
+      disabled: this.#p === undefined ? false : readBool(this.#p, "Input.disabled"),
+      appearance: readCallback(this.#_app, "Input.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("button");
+      _root.type = "button";
+      _root.setAttribute("role", "button");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    this.#_bind(null);
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.setAttribute("aria-disabled", this.#m_2() ? "true" : "false");
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ count: this.#m_3() })));
+    });
+  }
+}

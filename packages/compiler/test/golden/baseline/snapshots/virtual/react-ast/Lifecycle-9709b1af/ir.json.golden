@@ -1,0 +1,178 @@
+{
+  "version": 6,
+  "id": "Lifecycle",
+  "name": "Lifecycle",
+  "prototypeName": "ast-lifetime-boundary",
+  "source": {
+    "file": "entry.ts",
+    "start": 93,
+    "end": 448
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_closed:1",
+        "name": "closed",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 176,
+          "end": 240
+        }
+      },
+      "init": "init_closed:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_closed:2",
+        "name": "init_closed",
+        "type": "bool",
+        "source": {
+          "file": "entry.ts",
+          "start": 226,
+          "end": 237
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 232,
+            "end": 237
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_close:3",
+        "name": "close",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 282,
+          "end": 315
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_closed:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 291,
+            "end": 313
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:4",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 400,
+          "end": 436
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "state",
+              "id": "st_closed:1"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "closed"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "open"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 400,
+            "end": 436
+          }
+        }
+      ],
+      "dependencies": [
+        "st_closed:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "unmounted": [
+    "act_close:3"
+  ],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:4",
+        "source": {
+          "file": "entry.ts",
+          "start": 400,
+          "end": 436
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 379,
+      "end": 438
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

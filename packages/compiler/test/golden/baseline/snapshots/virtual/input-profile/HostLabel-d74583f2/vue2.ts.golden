@@ -1,0 +1,27 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface HostLabelInputs {
+  readonly label: string;
+}
+const HostLabel = Vue.extend({
+  name: "HostLabel",
+  props: {
+    label: { type: null as unknown as PropType<string>, default: "" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): HostLabelInputs => ({ label: ($vm.label as unknown === undefined ? "" : readText($vm.label, "HostLabel.label")) });
+    const $published = $read; let $inputs!: HostLabelInputs;
+    const st_on: boolean = false;
+    const fn_text = (): string => $inputs.label;
+    const fn_text_2 = (): string => (st_on ? "On" : "Off");
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", {  }, [fn_text(), fn_text_2()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { HostLabel };

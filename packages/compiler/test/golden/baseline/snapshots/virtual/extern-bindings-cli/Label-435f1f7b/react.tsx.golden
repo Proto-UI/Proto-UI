@@ -1,0 +1,51 @@
+import { labelsBrowser as readLabelExtern } from "./externs";
+import { OwnedTaskGroup, type TaskControl, type TaskExit } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, checkTaskResult, dispatchAction, finishAction, observeNativeAction, observeNativeTask, readText, sendSignals } from "@proto.ui/compiler/support/react";
+import { useRetainedInputs, useRetainedView, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { createElement, useState } from "react";
+
+export type ReadLabelResult = string;
+
+export interface LabelProps {
+}
+type LabelLoadView = { $publication: number | undefined; task_label: string };
+function task_load($view: LabelLoadView, $task: TaskControl<LabelLoadView, void>): TaskExit<LabelLoadView, void> {
+  $view.$publication = 0;
+  return $task.await($signal => checkTaskResult(readLabelExtern("main", $signal), $v => readText($v, "labels.browser")), ($view, $task, value) => {
+      $view.task_label = value;
+      $view.$publication = 1;
+      return $task.complete(undefined);
+  });
+}
+function Label($props: LabelProps) {
+  const $owner = useRetainedInputs(undefined);
+  const [label, setLabel] = useState<string>(() => "");
+  const [$self] = useState(() => ({ label }));
+  const [$tasks] = useState(() => ({
+    $task_load: new OwnedTaskGroup<LabelLoadView, void>("latest", ($enter) => dispatchAction($owner, () => $enter(($body) => {
+      const $view: LabelLoadView = { $publication: undefined, task_label: $self.label }; $body($view);
+      switch ($view.$publication) {
+        case 1: {
+          const next = $view.task_label;
+          if (!($self.label === next)) {
+              $self.label = next;
+              setLabel(next);
+          }
+          break;
+        }
+      }
+      return finishAction($owner);
+    }))),
+  }));
+  const [$retireTasks] = useState(() => () => { $tasks.$task_load.dispose(); });
+  useTaskLifetime($retireTasks);
+  function refresh(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      return sendSignals($owner, ($i: undefined) => { $tasks.$task_load.start($e => $e(), ($view, $task) => task_load($view, $task), observeNativeTask); });
+    });
+  }
+  useCreatedActions($owner, () => { observeNativeAction(refresh()); });
+  return useRetainedView($owner, createElement("span", null, label));
+}
+export { Label };

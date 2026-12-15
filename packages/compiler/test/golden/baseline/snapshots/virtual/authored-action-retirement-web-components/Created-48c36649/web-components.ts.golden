@@ -1,0 +1,181 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { ownMember, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+
+type Data0 = {
+    readonly after: string;
+    readonly before: string;
+};
+type Data1 = {
+    readonly label: string;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface CreatedProjection {
+  readonly phase: string;
+}
+interface CreatedInputs {
+  readonly seed: string;
+  readonly appearance?: ((projection: CreatedProjection) => Partial<CSSStyleDeclaration>);
+}
+export class Created extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["seed", "appearance"]); }
+  #p: string | undefined;
+  #_app: ((projection: CreatedProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: string;
+  #_in: CreatedInputs | undefined;
+  #_with<T>(v: CreatedInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false; #_act = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<CreatedInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): string {
+    return this.#_in!.seed;
+  }
+  #m_2(): string {
+    return this.#s;
+  }
+  #m_3(): string {
+    return this.#s;
+  }
+  get seed(): string | undefined { return this.#p; }
+  set seed(value: string | undefined) { this.#p = value; this.#_inv(); }
+  get appearance(): ((projection: CreatedProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: CreatedProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get phase(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_2();
+  }
+  rename(input: Data1): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const inputV = (o => Object.freeze({ label: readText(ownMember(o, "label", "Created.rename.input"), "Created.rename.input" + ".label") }))(readObject(input, "Created.rename.input"));
+    const $run = ($inputs: CreatedInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = inputV.label;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        let pending = before;
+        const before_2 = pending;
+        pending = "ready";
+        const operand = Object.freeze({ before: before_2, after: pending });
+        const $previous0 = before;
+        this.#s = pending;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0)
+            this.#_inv();
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("ready", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #a_2(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        let pending = before;
+        const before_2 = pending;
+        pending = "settled";
+        const operand = Object.freeze({ before: before_2, after: pending });
+        const $previous0 = before;
+        this.#s = pending;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0)
+            this.#_inv();
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("ready", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #_read(): CreatedInputs {
+    return {
+      seed: this.#p === undefined ? "unconfigured" : readText(this.#p, "Created.seed"),
+      appearance: readCallback(this.#_app, "Created.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#_with(this.#_owner.read(), () => {
+      this.#s = this.#m();
+      this.#_created = true;
+    });
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+      this.#_act = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale && this.#_act)) {
+      this.#_render();
+    }
+    if (!this.#_act && this.isConnected) {
+      this.#_act = true;
+      observeNativeAction(this.#a());
+      observeNativeAction(this.#a_2());
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ phase: this.#m_2() })));
+      this.#t!.data = this.#m_3();
+    });
+  }
+}
+interface CreatedEvents {
+  readonly ready: globalThis.CustomEvent<Data0>;
+}
+type CreatedKey = keyof CreatedEvents | keyof globalThis.HTMLElementEventMap;
+export interface Created {
+  addEventListener<K extends CreatedKey>(type: K, listener: ((this: Created, event: (K extends keyof CreatedEvents ? CreatedEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof CreatedEvents ? CreatedEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends CreatedKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends CreatedKey>(type: K, listener: ((this: Created, event: (K extends keyof CreatedEvents ? CreatedEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof CreatedEvents ? CreatedEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends CreatedKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

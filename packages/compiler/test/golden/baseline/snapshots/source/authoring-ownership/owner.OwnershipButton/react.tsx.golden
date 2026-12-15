@@ -1,0 +1,254 @@
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ContextValue, HostValueError, createNativeContext, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, observeNativeActions, omittedInput, presentInput, readBool, readCallback, readNumber, sendSignals, useContextSnapshot, useFixedInputs, useInputPublication, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: boolean;
+};
+function sameData0(a: Data0, b: Data0): boolean {
+    return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && a.value === b.value;
+}
+type Data1 = {
+    readonly zero: boolean;
+};
+function sameData1(a: Data1, b: Data1): boolean {
+    return a.zero === b.zero;
+}
+type Data2 = {
+    readonly left: number;
+    readonly right: number;
+};
+type Data3 = {
+    readonly quiet: boolean;
+};
+function sameData3(a: Data3, b: Data3): boolean {
+    return a.quiet === b.quiet;
+}
+
+const LEVELId = Symbol();
+export const LEVEL = createNativeContext<number, typeof LEVELId>(LEVELId, "level", ($v) => readNumber($v, "Context \"level\""), ($a, $b) => Object.is($a, $b));
+
+export interface OwnershipButtonProjection {
+  readonly active: boolean;
+  readonly pressed: boolean;
+  readonly left: number;
+  readonly right: number;
+}
+export interface OwnershipButtonProps {
+  readonly active?: boolean;
+  readonly initial?: boolean;
+  readonly disabled?: boolean;
+  readonly fixed?: boolean;
+  readonly onRequest?: (value: boolean) => void;
+  readonly onEntry?: (value: string) => void;
+  readonly onSample?: (value: Data2) => void;
+  readonly appearance?: (projection: OwnershipButtonProjection) => CSSProperties;
+  readonly ref?: Ref<OwnershipButtonHandle>;
+}
+export interface OwnershipButtonHandle extends OwnershipButtonProjection {
+  readonly publish: (value: number) => ActionDispatch;
+  readonly discard: () => ActionDispatch;
+  readonly activate: () => ActionDispatch;
+}
+function readOwnershipButtonInputs($props: OwnershipButtonProps) {
+  return { active: ($props.active === undefined ? omittedInput : presentInput(readBool($props.active, "OwnershipButton.active"))), initial: (Object.hasOwn($props, "initial") ? readBool($props.initial, "OwnershipButton.initial") : false), disabled: (Object.hasOwn($props, "disabled") ? readBool($props.disabled, "OwnershipButton.disabled") : false), fixed: (Object.hasOwn($props, "fixed") ? presentInput(readBool($props.fixed, "OwnershipButton.fixed")) : omittedInput), onRequest: readCallback($props.onRequest, "OwnershipButton.onRequest"), onEntry: readCallback($props.onEntry, "OwnershipButton.onEntry"), onSample: readCallback($props.onSample, "OwnershipButton.onSample"), appearance: readCallback($props.appearance, "OwnershipButton.appearance") };
+}
+type OwnershipButtonInputs = ReturnType<typeof readOwnershipButtonInputs> & { readonly $c0: ContextValue<number>; readonly $s0: number };
+function shape(left: number): Data1 {
+  return Object.freeze({ zero: left === 0 });
+}
+function obs_0_2(left: number): Data1 {
+  return shape(left);
+}
+function levelShape(level: number): Data3 {
+  return Object.freeze({ quiet: level === 0 });
+}
+function obs_0_5(level: number): Data3 {
+  return levelShape(level);
+}
+function text(active: boolean): string {
+  return (active ? "On" : "Off");
+}
+function initialize_active(active: Data0, initial: boolean): boolean {
+  const matched = active;
+  if (matched.kind === "present") {
+      const accepted = matched.value;
+      return accepted;
+  }
+  else {
+      return initial;
+  }
+}
+const OwnershipButton = forwardRef<OwnershipButtonHandle, OwnershipButtonProps>(function OwnershipButton($props, $ref) {
+  const $c0 = useRequiredContext(LEVEL, "OwnershipButton.level");
+  const $v0 = useContextSnapshot($c0);
+  const $inputs: OwnershipButtonInputs = { ...useFixedInputs($props, readOwnershipButtonInputs, ($a, $b) => { if ($a.fixed.kind !== $b.fixed.kind) throw new HostValueError("the same input presence for this instance", "OwnershipButton.fixed"); }), $c0, $s0: $v0 };
+  const [$bindInputs] = useState(() => bindViewEpoch(($root: HTMLElement, $signal: AbortSignal) => {
+    $root.addEventListener("pointerdown", () => { observeNativeAction(press()); }, { signal: $signal });
+  }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup))));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = useRetainedInputs($inputs);
+  const [active, setActive] = useState<boolean>(() => initialize_active($inputs.active, $inputs.initial));
+  const [pressed, setPressed] = useState<boolean>(() => false);
+  const [left, setLeft] = useState<number>(() => 0);
+  const [right, setRight] = useState<number>(() => 0);
+  const [$self] = useState(() => ({ active, pressed, left, right }));
+  function publish(value: number): ActionDispatch {
+    if ($owner.active()) {
+      readNumber(value, "OwnershipButton.publish.value");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      let w_left = $self.left;
+      let w_right = $self.right;
+      w_left = value;
+      w_right = value + 1;
+      const prev_obs_0 = $self.left;
+      const prev_obs_1 = $self.right;
+      const prev_obs_0_2 = obs_0_2($self.left);
+      $self.left = w_left;
+      setLeft(w_left);
+      $self.right = w_right;
+      setRight(w_right);
+      const chg_obs_0 = !Object.is(prev_obs_0, $self.left);
+      const chg_obs_1 = !Object.is(prev_obs_1, $self.right);
+      const chg_obs_0_2 = !sameData1(prev_obs_0_2, obs_0_2($self.left));
+      if (chg_obs_0 || chg_obs_1)
+          observeCallback(observePair());
+      if (chg_obs_0_2)
+          observeCallback(observeShape());
+      return sendSignals($owner, ($i: OwnershipButtonInputs) => { $i.onEntry?.("first"); }, ($i: OwnershipButtonInputs) => { $i.onEntry?.("second"); });
+    });
+  }
+  function discard(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      let w_left = $self.left;
+      w_left = 9;
+      const prev_obs_0 = $self.left;
+      const prev_obs_0_2 = obs_0_2($self.left);
+      $self.left = w_left;
+      setLeft(w_left);
+      const chg_obs_0 = !Object.is(prev_obs_0, $self.left);
+      const chg_obs_0_2 = !sameData1(prev_obs_0_2, obs_0_2($self.left));
+      if (chg_obs_0)
+          observeCallback(observePair());
+      if (chg_obs_0_2)
+          observeCallback(observeShape());
+      return;
+    });
+  }
+  function activate(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      let w_active = $self.active;
+      let pendingEffect: [
+          boolean
+      ] | undefined;
+      const next = !w_active;
+      if ($inputs.active.kind === "omitted") {
+          w_active = next;
+      }
+      pendingEffect = [next];
+      const prev_obs_1 = $self.active;
+      $self.active = w_active;
+      setActive(w_active);
+      const chg_obs_1 = !(prev_obs_1 === $self.active);
+      if (chg_obs_1)
+          observeCallback(observeActive());
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: OwnershipButtonInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onRequest?.(prepared[0]); });
+    });
+  }
+  function clearPress(dispatch = dispatchAction): ActionDispatch {
+    return dispatch($owner, ($inputs) => {
+      let w_pressed = $self.pressed;
+      w_pressed = false;
+      const operand = w_pressed ? "still pressed" : "clean";
+      $self.pressed = w_pressed;
+      setPressed(w_pressed);
+      return sendSignals($owner, ($i: OwnershipButtonInputs) => { $i.onEntry?.(operand); });
+    });
+  }
+  function afterClear(dispatch = dispatchAction): ActionDispatch {
+    return dispatch($owner, ($inputs) => {
+      return sendSignals($owner, ($i: OwnershipButtonInputs) => { $i.onEntry?.("after clean"); });
+    });
+  }
+  function observePair(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      const operand = Object.freeze({ left: $self.left, right: $self.right });
+      return sendSignals($owner, ($i: OwnershipButtonInputs) => { $i.onSample?.(operand); });
+    });
+  }
+  function observeShape(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      return sendSignals($owner, ($i: OwnershipButtonInputs) => { $i.onEntry?.("shape"); });
+    });
+  }
+  function observeActive(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      const operand = $self.active ? "active" : "inactive";
+      return sendSignals($owner, ($i: OwnershipButtonInputs) => { $i.onEntry?.(operand); });
+    });
+  }
+  function disabledChanged(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      let w_pressed = $self.pressed;
+      let pendingEffect: [
+      ] | undefined;
+      if ($inputs.disabled) {
+          w_pressed = false;
+      }
+      pendingEffect = [];
+      $self.pressed = w_pressed;
+      setPressed(w_pressed);
+      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: OwnershipButtonInputs) => { pendingEffect = undefined; $i.onEntry?.("disabled"); });
+    });
+  }
+  function levelChanged(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      const operand = levelShape($inputs.$c0.getSnapshot()).quiet ? "quiet" : "busy";
+      return sendSignals($owner, ($i: OwnershipButtonInputs) => { $i.onEntry?.(operand); });
+    });
+  }
+  function press(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      let w_pressed = $self.pressed;
+      w_pressed = true;
+      $self.pressed = w_pressed;
+      setPressed(w_pressed);
+      return;
+    });
+  }
+  useInputPublication($inputs, ($before, $after) => observeCallback(dispatchAction($owner, () => {
+    const prev_obs_0 = $before.active;
+    const prev_obs_1 = $self.active;
+    const prev_obs_0_2 = $before.disabled;
+    const prev_obs_0_3 = obs_0_5($before.$s0);
+    if ($after.active.kind === "present") {
+      const next = $after.active.value;
+      $self.active = next;
+      setActive(next);
+    }
+    const chg_obs_0 = !sameData0(prev_obs_0, $after.active);
+    const chg_obs_1 = !(prev_obs_1 === $self.active);
+    const chg_obs_0_2 = !(prev_obs_0_2 === $after.disabled);
+    const chg_obs_0_3 = !sameData3(prev_obs_0_3, obs_0_5($after.$s0));
+    if (chg_obs_0 || chg_obs_1) observeCallback(observeActive());
+    if (chg_obs_0_2) observeCallback(disabledChanged());
+    if (chg_obs_0_3) observeCallback(levelChanged());
+  })), [($inputs.active.kind === "present" ? $inputs.active.value : undefined), $inputs.disabled, $v0]);
+  const $view = createElement("button", { type: "button", ref: $bindInputs, style: $inputs.appearance?.(Object.freeze({ active: active, pressed: pressed, left: left, right: right })) }, text(active));
+  const $handle = useRef<OwnershipButtonHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get active() { $owner.read(); return $self.active; },
+    get pressed() { $owner.read(); return $self.pressed; },
+    get left() { $owner.read(); return $self.left; },
+    get right() { $owner.read(); return $self.right; },
+    publish(value: number) { return publish(value); },
+    discard() { return discard(); },
+    activate() { return activate(); },
+  })), [$owner], $view);
+});
+export { OwnershipButton };

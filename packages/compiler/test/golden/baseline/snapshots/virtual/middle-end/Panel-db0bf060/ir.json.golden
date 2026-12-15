@@ -1,0 +1,316 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "paired",
+  "source": {
+    "file": "entry.ts",
+    "start": 84,
+    "end": 565
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_a:1",
+        "name": "a",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 147,
+          "end": 201
+        }
+      },
+      "init": "init_a:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_b:3",
+        "name": "b",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 219,
+          "end": 273
+        }
+      },
+      "init": "init_b:4"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_a:2",
+        "name": "init_a",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 191,
+          "end": 198
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 197,
+            "end": 198
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_b:4",
+        "name": "init_b",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 263,
+          "end": 270
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 269,
+            "end": 270
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_bump:5",
+        "name": "bump",
+        "type": "unit",
+        "source": {
+          "file": "entry.ts",
+          "start": 313,
+          "end": 401
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_a:1",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_a:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 330,
+            "end": 357
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_b:3",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_b:3"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 366,
+            "end": 393
+          }
+        }
+      ],
+      "dependencies": [
+        "st_a:1",
+        "st_b:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_a:6",
+        "name": "proj_a",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 471,
+          "end": 472
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_a:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_a:1"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 471,
+            "end": 472
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_b:7",
+        "name": "proj_b",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 503,
+          "end": 504
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_b:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_b:3"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 503,
+            "end": 504
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:8",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 549,
+          "end": 553
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "ok"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 549,
+            "end": 553
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "a",
+      "fn": "proj_a:6"
+    },
+    {
+      "name": "b",
+      "fn": "proj_b:7"
+    }
+  ],
+  "actions": [
+    {
+      "name": "bump",
+      "fn": "act_bump:5"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:8",
+        "source": {
+          "file": "entry.ts",
+          "start": 549,
+          "end": 553
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 528,
+      "end": 555
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -1,0 +1,103 @@
+import { requireProvider } from "@proto.ui/compiler/support/context";
+import { omittedInput, ownMember, presentInput, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { type InjectionKey, computed, defineComponent, h, inject } from "vue";
+const RECORD: InjectionKey<() => Data1> = Symbol("record");
+export { RECORD as RECORD };
+const PRESENCE: InjectionKey<() => Data2> = Symbol("presence");
+export { PRESENCE as PRESENCE };
+const RESULT: InjectionKey<() => Data5> = Symbol("result");
+export { RESULT as RESULT };
+type Data0 = {
+    readonly label: string;
+    readonly score: number;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ label: readText(ownMember(o, "label", $o), $o + ".label"), score: readNumber(ownMember(o, "score", $o), $o + ".score") }))(readObject($v, $o));
+}
+function sameData0(a: Data0, b: Data0): boolean {
+    return a.label === b.label && Object.is(a.score, b.score);
+}
+type Data1 = {
+    readonly details: Data0;
+};
+function readData1($v: unknown, $o: string): Data1 {
+    return (o => Object.freeze({ details: readData0(ownMember(o, "details", $o), $o + ".details") }))(readObject($v, $o));
+}
+function sameData1(a: Data1, b: Data1): boolean {
+    return sameData0(a.details, b.details);
+}
+type Data2 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: Data1;
+};
+function readData2($v: unknown, $o: string): Data2 {
+    return (o => readEnum(ownMember(o, "kind", $o), ["omitted", "present"], $o) === "omitted" ? omittedInput : presentInput(readData1(ownMember(o, "value", $o), $o + ".value")))(readObject($v, $o));
+}
+function sameData2(a: Data2, b: Data2): boolean {
+    return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && sameData1(a.value, b.value);
+}
+type Data3 = {
+    readonly value: Data1;
+};
+function sameData3(a: Data3, b: Data3): boolean {
+    return sameData1(a.value, b.value);
+}
+type Data4 = {
+    readonly error: string;
+};
+function sameData4(a: Data4, b: Data4): boolean {
+    return a.error === b.error;
+}
+type Data5 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: Data1;
+};
+function readData5($v: unknown, $o: string): Data5 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) {
+            case "err": return Object.freeze({ kind: "err" as const, error: readText(ownMember(o, "error", $o), $o + ".error") });
+            case "ok": return Object.freeze({ kind: "ok" as const, value: readData1(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
+function sameData5(a: Data5, b: Data5): boolean {
+    if (a.kind !== b.kind)
+        return false;
+    switch (a.kind) {
+        case "err": return a.error === (b as typeof a).error;
+        case "ok": return sameData1(a.value, (b as typeof a).value);
+    }
+}
+function caption(record: Data1, presence: Data2, result: Data5): string {
+    const r = record;
+    const p = presence;
+    const t = result;
+    return r.details.label + "|" + (p.kind === "present" ? p.value.details.label : "omitted") + "|" + (t.kind === "ok" ? t.value.details.label : t.error);
+}
+function text(record: Data1, presence: Data2, result: Data5): string {
+    return caption(record, presence, result);
+}
+const Readers = defineComponent({
+    name: "Readers",
+    setup(_props) {
+        const context_record = (() => {
+            const context_record_provider = requireProvider(inject(RECORD, undefined), "record", "Readers.record");
+            return computed(() => context_record_provider());
+        })();
+        const context_presence = (() => {
+            const context_presence_provider = requireProvider(inject(PRESENCE, undefined), "presence", "Readers.presence");
+            return computed(() => context_presence_provider());
+        })();
+        const context_result = (() => {
+            const context_result_provider = requireProvider(inject(RESULT, undefined), "result", "Readers.result");
+            return computed(() => context_result_provider());
+        })();
+        return () => h("span", null, [text(context_record.value, context_presence.value, context_result.value)]);
+    }
+});
+export { Readers };

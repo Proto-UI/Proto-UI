@@ -1,0 +1,62 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {};
+type Data1 = {
+    readonly label: string;
+};
+type Data2 = {
+    readonly kind: "busy";
+    readonly label: string;
+} | {
+    readonly kind: "idle";
+};
+function describe(level: Data2, fallback_2: string): string {
+    switch (level.kind) {
+        case "busy": {
+            return level.label;
+            break;
+        }
+        case "idle": {
+            return fallback_2;
+            break;
+        }
+    }
+}
+function levelOf(label_2: string): Data2 {
+    return label_2 === "" ? Object.freeze({ kind: "idle" as const }) : Object.freeze({ kind: "busy" as const, label: label_2 });
+}
+function text(label_2: string, fallback_2: string): string {
+    return describe(levelOf(label_2), fallback_2);
+}
+function text_2(label_2: string, fallback_2: string): string {
+    return text(label_2, fallback_2);
+}
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        label: {
+            type: null as unknown as PropType<string>,
+            default: ""
+        },
+        fallback: {
+            type: null as unknown as PropType<string>,
+            default: "Idle"
+        }
+    },
+    data() {
+        const $vm = this;
+        return {
+            puiRender: (h: CreateElement): VNode => (() => {
+                const label = $vm.label as unknown === undefined ? "" : readText($vm.label, "Panel.label");
+                const fallback = $vm.fallback as unknown === undefined ? "Idle" : readText($vm.fallback, "Panel.fallback");
+                return h("span", {
+                    class: Object.freeze(["chip"]).join(" ")
+                }, [text_2(label, fallback)]);
+            })()
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Panel };

@@ -1,0 +1,100 @@
+import { fixtureContextTurn as waitTurnExtern } from "./externs";
+import { OwnedTaskGroup, type TaskControl, type TaskExit } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, type ContextValue, checkTaskResult, createNativeContext, dispatchAction, finishAction, observeNativeAction, observeNativeTask, readCallback, readText, sendSignals, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useProvidedContext, useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export type WaitTurnResult = string;
+
+const LEVELId = Symbol();
+export const LEVEL = createNativeContext<string, typeof LEVELId>(LEVELId, "level", ($v) => readText($v, "Context \"level\""), ($a, $b) => ($a === $b));
+
+export interface LevelTaskOwnerProps {
+  readonly ref?: Ref<LevelTaskOwnerHandle>;
+}
+export interface LevelTaskOwnerHandle {
+  readonly select: (next: string) => ActionDispatch;
+}
+const LevelTaskOwner = forwardRef<LevelTaskOwnerHandle, LevelTaskOwnerProps>(function LevelTaskOwner($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [value, setValue] = useState<string>(() => "first");
+  const [$self] = useState(() => ({ value }));
+  function select(next: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(next, "LevelTaskOwner.select.next");
+    }
+    return dispatchAction($owner, () => {
+      $self.value = next;
+      setValue(next);
+      return;
+    });
+  }
+  const prov_LEVEL = useProvidedContext(LEVEL, value, () => $self.value);
+  const $view = createElement(LEVEL.Provider, { value: prov_LEVEL }, createElement("div", null, createElement(LevelTask, { key: "stable" })));
+  const $handle = useRef<LevelTaskOwnerHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    select(next: string) { return select(next); },
+  })), [$owner], $view);
+});
+export { LevelTaskOwner };
+
+export interface LevelTaskProjection {
+  readonly log: string;
+}
+export interface LevelTaskProps {
+  readonly appearance?: (projection: LevelTaskProjection) => CSSProperties;
+  readonly ref?: Ref<LevelTaskHandle>;
+}
+export interface LevelTaskHandle extends LevelTaskProjection {
+  readonly start: () => ActionDispatch;
+}
+type LevelTaskInputs = { readonly $c0: ContextValue<string> };
+type LevelTaskCheckView = { $publication: number | undefined; $in: LevelTaskInputs; $v0: string; task_log: string };
+function task_check($view: LevelTaskCheckView, $task: TaskControl<LevelTaskCheckView, void>): TaskExit<LevelTaskCheckView, void> {
+  const before = $view.$v0;
+  const operand = before;
+  $view.$publication = 0;
+  return $task.await($signal => checkTaskResult(waitTurnExtern(operand, $signal), $v => readText($v, "fixture.context-turn")), ($view, $task, turn) => {
+      $view.task_log = before + ">" + $view.$v0 + "=" + turn;
+      $view.$publication = 1;
+      return $task.complete(undefined);
+  });
+}
+const LevelTask = forwardRef<LevelTaskHandle, LevelTaskProps>(function LevelTask($props, $ref) {
+  const $c0 = useRequiredContext(LEVEL, "LevelTask.level");
+  const $v0 = useContextSnapshot($c0);
+  const $inputs: LevelTaskInputs = { $c0 };
+  const $owner = useRetainedInputs($inputs);
+  const [log, setLog] = useState<string>(() => "");
+  const [$self] = useState(() => ({ log }));
+  const [$tasks] = useState(() => ({
+    $task_check: new OwnedTaskGroup<LevelTaskCheckView, void>("serial", ($enter) => dispatchAction($owner, ($inputs) => $enter(($body) => {
+      const $view: LevelTaskCheckView = { $publication: undefined, $in: $inputs, $v0: $inputs.$c0.getSnapshot(), task_log: $self.log }; $body($view);
+      switch ($view.$publication) {
+        case 1: {
+          const next = $view.task_log;
+          if (!($self.log === next)) {
+              $self.log = next;
+              setLog(next);
+          }
+          break;
+        }
+      }
+      return finishAction($owner);
+    }))),
+  }));
+  const [$retireTasks] = useState(() => () => { $tasks.$task_check.dispose(); });
+  useTaskLifetime($retireTasks);
+  function start(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      return sendSignals($owner, ($i: LevelTaskInputs) => { $tasks.$task_check.start($e => $e(), ($view, $task) => task_check($view, $task), observeNativeTask); });
+    });
+  }
+  const $view = createElement("button", { type: "button", onClick: () => { observeNativeAction(start()); }, style: readCallback($props.appearance, "LevelTask.appearance")?.(Object.freeze({ log: log })) }, log);
+  const $handle = useRef<LevelTaskHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get log() { $owner.read(); return $self.log; },
+    start() { return start(); },
+  })), [$owner], $view, true);
+});
+export { LevelTask };

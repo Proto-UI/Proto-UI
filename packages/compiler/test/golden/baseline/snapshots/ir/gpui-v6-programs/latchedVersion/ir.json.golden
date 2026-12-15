@@ -1,0 +1,209 @@
+{
+  "version": 6,
+  "id": "latched-version",
+  "name": "LatchedVersion",
+  "source": {
+    "file": "packages/compiler/test/fixtures/backend-programs.ts",
+    "start": 0,
+    "end": 0
+  },
+  "externs": [],
+  "created": [],
+  "tasks": [],
+  "keys": [],
+  "consumes": [],
+  "provides": [],
+  "components": [],
+  "types": [],
+  "capabilities": [],
+  "props": [
+    {
+      "id": "initial",
+      "name": "initial",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/backend-programs.ts",
+        "start": 0,
+        "end": 0
+      },
+      "default": {
+        "kind": "number",
+        "bits": "0000000000000000"
+      }
+    }
+  ],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "count",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "init": "initialCount"
+    }
+  ],
+  "signals": [],
+  "projections": [
+    {
+      "name": "count",
+      "fn": "currentCount"
+    }
+  ],
+  "actions": [
+    {
+      "name": "verify",
+      "fn": "verify"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/backend-programs.ts",
+      "start": 0,
+      "end": 0
+    }
+  },
+  "behaviors": [
+    {
+      "binding": {
+        "id": "initialCount",
+        "name": "initialCount",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "init",
+      "dependencies": [
+        "initial"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "initial"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    },
+    {
+      "binding": {
+        "id": "currentCount",
+        "name": "currentCount",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "pure",
+      "dependencies": [
+        "count"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "count"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    },
+    {
+      "binding": {
+        "id": "verify",
+        "name": "verify",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "action",
+      "dependencies": [
+        "count"
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "state",
+              "id": "count"
+            },
+            "right": {
+              "kind": "ref",
+              "id": "expected"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          },
+          "then": [
+            {
+              "kind": "return",
+              "source": {
+                "file": "packages/compiler/test/fixtures/backend-programs.ts",
+                "start": 0,
+                "end": 0
+              }
+            }
+          ],
+          "else": [
+            {
+              "kind": "fail",
+              "reason": "stale",
+              "source": {
+                "file": "packages/compiler/test/fixtures/backend-programs.ts",
+                "start": 0,
+                "end": 0
+              }
+            }
+          ]
+        }
+      ],
+      "params": [
+        {
+          "id": "expected",
+          "name": "expected",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ]
+    }
+  ]
+}

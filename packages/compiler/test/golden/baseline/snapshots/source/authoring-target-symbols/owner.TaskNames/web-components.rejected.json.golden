@@ -1,0 +1,5 @@
+{
+  "code": "extern-unbound",
+  "category": "extern-unbound",
+  "message": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt:1675-1706: Extern fixture.named-load does not declare target web-components."
+}

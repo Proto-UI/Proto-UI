@@ -1,0 +1,93 @@
+{
+  "version": 6,
+  "id": "Badge",
+  "name": "Badge",
+  "prototypeName": "badge",
+  "source": {
+    "file": "entry.proto.ts",
+    "start": 81,
+    "end": 271
+  },
+  "props": [
+    {
+      "id": "prop:caption",
+      "name": "caption",
+      "type": "text",
+      "source": {
+        "file": "entry.proto.ts",
+        "start": 162,
+        "end": 207
+      },
+      "default": {
+        "kind": "text",
+        "value": "ready"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "text:1",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.proto.ts",
+          "start": 244,
+          "end": 264
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:caption"
+          },
+          "source": {
+            "file": "entry.proto.ts",
+            "start": 244,
+            "end": 264
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:caption"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:1",
+        "source": {
+          "file": "entry.proto.ts",
+          "start": 244,
+          "end": 264
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.proto.ts",
+      "start": 226,
+      "end": 266
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

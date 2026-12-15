@@ -1,0 +1,390 @@
+{
+  "version": 6,
+  "id": "SynchronousCreated",
+  "name": "SynchronousCreated",
+  "prototypeName": "synchronous-created",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+    "start": 76,
+    "end": 961
+  },
+  "props": [
+    {
+      "id": "prop:seed",
+      "name": "seed",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+        "start": 177,
+        "end": 226
+      },
+      "default": {
+        "kind": "text",
+        "value": "unconfigured"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_phase:1",
+        "name": "phase",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+          "start": 249,
+          "end": 328
+        }
+      },
+      "init": "init_phase:2"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_ready:3",
+      "name": "ready",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+        "start": 348,
+        "end": 408
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_phase:2",
+        "name": "init_phase",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+          "start": 297,
+          "end": 325
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:seed"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+            "start": 305,
+            "end": 325
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:seed"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_boot:4",
+        "name": "boot",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+          "start": 446,
+          "end": 586
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_before:5",
+            "name": "before",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+              "start": 467,
+              "end": 490
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+            "start": 461,
+            "end": 491
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_phase:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "ready"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+            "start": 498,
+            "end": 522
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_ready:3",
+          "value": {
+            "kind": "record",
+            "type": "data:0",
+            "fields": [
+              {
+                "name": "before",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_before:5"
+                }
+              },
+              {
+                "name": "after",
+                "value": {
+                  "kind": "state",
+                  "id": "st_phase:1"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+            "start": 529,
+            "end": 580
+          }
+        }
+      ],
+      "dependencies": [
+        "st_phase:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_settle:6",
+        "name": "settle",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+          "start": 629,
+          "end": 771
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_before:7",
+            "name": "before",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+              "start": 650,
+              "end": 673
+            }
+          },
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+            "start": 644,
+            "end": 674
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_phase:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "settled"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+            "start": 681,
+            "end": 707
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_ready:3",
+          "value": {
+            "kind": "record",
+            "type": "data:0",
+            "fields": [
+              {
+                "name": "before",
+                "value": {
+                  "kind": "ref",
+                  "id": "v_before:7"
+                }
+              },
+              {
+                "name": "after",
+                "value": {
+                  "kind": "state",
+                  "id": "st_phase:1"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+            "start": 714,
+            "end": 765
+          }
+        }
+      ],
+      "dependencies": [
+        "st_phase:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_phase:8",
+        "name": "proj_phase",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+          "start": 876,
+          "end": 881
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_phase:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+            "start": 876,
+            "end": 881
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:9",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+          "start": 931,
+          "end": 950
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_phase:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+            "start": 931,
+            "end": 950
+          }
+        }
+      ],
+      "dependencies": [
+        "st_phase:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [
+    "act_boot:4",
+    "act_settle:6"
+  ],
+  "projections": [
+    {
+      "name": "phase",
+      "fn": "proj_phase:8"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:9",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+          "start": 931,
+          "end": 950
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+      "start": 907,
+      "end": 952
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "after",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+            "start": 348,
+            "end": 408
+          }
+        },
+        {
+          "name": "before",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+            "start": 348,
+            "end": 408
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
+        "start": 348,
+        "end": 408
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

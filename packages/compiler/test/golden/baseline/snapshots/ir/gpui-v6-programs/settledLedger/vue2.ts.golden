@@ -1,0 +1,218 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+export interface LedgerProjection {
+    readonly value: string;
+    readonly count: number;
+}
+export interface LedgerHandle extends LedgerProjection {
+    rename(label: string): ActionDispatch<void>;
+    apply(): ActionDispatch<void>;
+    bump(): ActionDispatch<void>;
+    reset(): ActionDispatch<void>;
+    silent(): ActionDispatch<void>;
+    guarded(): ActionDispatch<void>;
+}
+const Ledger = Vue.extend({
+    name: "Ledger",
+    props: {
+        allowed: {
+            type: null as unknown as PropType<string>,
+            required: true
+        },
+        next: {
+            type: null as unknown as PropType<string>,
+            required: true
+        },
+        locked: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        initial: {
+            type: null as unknown as PropType<string>,
+            required: true
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: LedgerProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    activated() {
+        this.puiActivate();
+    },
+    deactivated() {
+        this.puiDeactivate();
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        let $viewActive = true;
+        const $owner = new LiveInputs(() => ({
+            allowed: $vm.allowed as unknown === undefined ? missingInput("Ledger.allowed") : readText($vm.allowed, "Ledger.allowed"),
+            next: $vm.next as unknown === undefined ? missingInput("Ledger.next") : readText($vm.next, "Ledger.next"),
+            locked: $vm.locked as unknown === undefined ? missingInput("Ledger.locked") : readBool($vm.locked, "Ledger.locked"),
+            initial: $vm.initial as unknown === undefined ? missingInput("Ledger.initial") : readText($vm.initial, "Ledger.initial"),
+            $signal_changed: (value: string) => {
+                $vm.$emit("changed", value);
+            }
+        }));
+        const $initialInputs = $owner.read();
+        const value: string = $initialInputs.initial;
+        const count: number = 0;
+        const shadow = Vue.observable({
+            value: "" as string
+        });
+        const tone = Vue.observable({
+            value: Object.freeze(["ledger", "ledger-idle"]) as readonly string[]
+        });
+        const stateCell = Vue.observable({
+            value: Object.freeze({ value: value, count: count }) as {
+                readonly value: string;
+                readonly count: number;
+            }
+        });
+        function rename(label: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(label, "Ledger.rename.label");
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let value_2: string = stateCell.value.value;
+                let tone_2: readonly string[] = tone.value;
+                value_2 = label;
+                tone_2 = Object.freeze(["ledger", "ledger-renamed"]);
+                stateCell.value = Object.freeze({ value: value_2, count: stateCell.value.count });
+                tone.value = tone_2;
+                return committed;
+            });
+        }
+        function apply(): ActionDispatch<void> {
+            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+                let value_2: string = stateCell.value.value;
+                let count_2: number = stateCell.value.count;
+                let pendingEffect: [
+                    string
+                ] | undefined;
+                value_2 = $inputs.next;
+                count_2 = count_2 + 1;
+                if ($inputs.next === $inputs.allowed) {
+                    pendingEffect = [value_2];
+                }
+                else {
+                    return { status: "failed", reason: "not-allowed", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
+                }
+                stateCell.value = Object.freeze({ value: value_2, count: count_2 });
+                return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
+                    const prepared = pendingEffect!;
+                    pendingEffect = undefined;
+                    $inputs.$signal_changed?.(prepared![0]);
+                });
+            });
+        }
+        function bump(): ActionDispatch<void> {
+            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+                let shadow_2: string = shadow.value;
+                let count_2: number = stateCell.value.count;
+                shadow_2 = $inputs.next;
+                count_2 = count_2 + 1;
+                const operand = shadow_2;
+                shadow.value = shadow_2;
+                stateCell.value = Object.freeze({ value: stateCell.value.value, count: count_2 });
+                return sendSignals($owner, $inputs => $inputs.$signal_changed?.(operand));
+            });
+        }
+        function reset(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let value_2: string = stateCell.value.value;
+                value_2 = "never";
+                return { status: "failed", reason: "never", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
+            });
+        }
+        function silent(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                stateCell.value = Object.freeze({ value: stateCell.value.value, count: stateCell.value.count + 1 });
+                return committed;
+            });
+        }
+        function guarded(): ActionDispatch<void> {
+            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+                let value_2: string = stateCell.value.value;
+                let pendingEffect: [
+                    string
+                ] | undefined;
+                if ($inputs.locked) {
+                    return committed;
+                }
+                else {
+                    value_2 = $inputs.next;
+                    pendingEffect = [$inputs.next];
+                }
+                stateCell.value = Object.freeze({ value: value_2, count: stateCell.value.count });
+                return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
+                    const prepared = pendingEffect!;
+                    pendingEffect = undefined;
+                    $inputs.$signal_changed?.(prepared![0]);
+                });
+            });
+        }
+        return {
+            puiRender: (h: CreateElement): VNode => (() => {
+                const $renderInputs = $owner.read();
+                return h("button", {
+                    class: tone.value.join(" "),
+                    style: readCallback($vm.appearance, "Ledger.appearance")?.(Object.freeze({
+                        value: stateCell.value.value,
+                        count: stateCell.value.count
+                    })),
+                    on: {
+                        click: () => {
+                            if (!$viewActive)
+                                return;
+                            if (!$owner.active())
+                                return;
+                            const $inputs = $owner.read();
+                            if ($inputs.locked)
+                                return;
+                            observeNativeAction(guarded());
+                        }
+                    },
+                    attrs: {
+                        type: "button",
+                        disabled: $renderInputs.locked
+                    }
+                }, [stateCell.value.value]);
+            })(),
+            handle: Object.freeze({
+                get value(): string {
+                    $owner.read();
+                    return stateCell.value.value;
+                },
+                get count(): number {
+                    $owner.read();
+                    return stateCell.value.count;
+                },
+                rename: rename,
+                apply: apply,
+                bump: bump,
+                reset: reset,
+                silent: silent,
+                guarded: guarded
+            }),
+            puiActivate() {
+                $viewActive = true;
+            },
+            puiDeactivate() {
+                $viewActive = false;
+            },
+            puiDispose() {
+                $viewActive = false;
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Ledger };

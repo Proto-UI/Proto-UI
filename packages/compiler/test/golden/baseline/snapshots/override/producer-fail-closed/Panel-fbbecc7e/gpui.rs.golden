@@ -1,0 +1,52 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug)] pub struct PanelProps {  }
+impl PanelProps { pub fn new() -> Self { Self {  } } }
+impl Default for PanelProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct PanelProjection {  }
+impl PanelProjection {  }
+pub struct Panel { props: PanelProps, appearance: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>> }
+pub struct PanelActions<'a, 'app> { owner: &'a mut Panel, cx: &'a mut Cx<'app, Panel> }
+impl PanelActions<'_, '_> {
+  pub fn read(&mut self) -> p::ValueOutcome<f64> {
+    if !p::is_delivering(self.cx) { return self.owner.__pui_value_0(self.cx).into(); }
+    p::queue_value(true, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_0(cx, reply))
+  }
+}
+impl Panel {
+pub fn new(props: PanelProps) -> Self {
+  Self { props, appearance: None }
+}
+pub fn with_appearance(mut self, s: impl Fn(&PanelProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> PanelProjection { PanelProjection {  } }
+pub fn set_props(&mut self, props: PanelProps, cx: &mut Cx<Self>) -> ActionOutcome {
+  let changed = false; self.props = props;
+  if changed {
+    cx.notify();
+  }
+  Committed
+}
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> PanelActions<'a, 'app> { PanelActions { owner: self, cx } }
+fn __pui_value_0(&mut self, cx: &mut Cx<Self>) -> p::ValueCompletion<f64> {
+  return p::ValueCompletion::Committed(f64::from_bits(0x401c000000000000_u64));
+}
+fn __pui_submit_value_0(&mut self, cx: &mut Cx<Self>, reply: p::ValueReply<f64>) {
+  let result = self.__pui_value_0(cx); reply.complete(result);
+}
+}
+impl g::Render for Panel {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    {
+      let mut node = g::div();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

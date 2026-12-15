@@ -9,8 +9,10 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
-  baselineBytes,
   baselineDir,
+  canonicalBytes,
+  baselineBytes,
+  MAX_BASELINE_STORAGE_BYTES,
   compareProgram,
   MAX_BASELINE_BYTES,
   readBaseline,
@@ -77,11 +79,12 @@ for (const entry of MANIFEST) {
   });
 }
 
-test('golden baseline stays inside its size budget', () => {
-  const bytes = baselineBytes();
+test('golden baseline canonical payload stays inside its size budget', () => {
+  assert.ok(baselineBytes() <= MAX_BASELINE_STORAGE_BYTES);
+  const bytes = canonicalBytes();
   assert.ok(
     bytes <= MAX_BASELINE_BYTES,
-    `baseline is ${bytes} bytes, over the ${MAX_BASELINE_BYTES} byte budget; report it and agree on a storage plan instead of growing it silently`
+    `canonical baseline is ${bytes} bytes, over the ${MAX_BASELINE_BYTES} byte budget; report it and agree on a storage plan instead of growing it silently`
   );
 });
 

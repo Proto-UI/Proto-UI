@@ -1,0 +1,94 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {
+    readonly after: string;
+    readonly before: string;
+};
+export interface CreatedProjection {
+    readonly phase: string;
+}
+export interface CreatedHandle extends CreatedProjection {
+}
+const Created = Vue.extend({
+    name: "Created",
+    props: {
+        onReady: {
+            type: null as unknown as PropType<string>,
+            default: "unconfigured"
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: CreatedProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    mounted() {
+        this.puiMount();
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            onReady: $vm.onReady as unknown === undefined ? "unconfigured" : readText($vm.onReady, "Created.onReady"),
+            $signal_ready: (value: Data0) => {
+                $vm.$emit("ready", value);
+            },
+            $signal_Ready: (value: Data0) => {
+                $vm.$emit("ready", value);
+            }
+        }));
+        const $initialInputs = $owner.read();
+        const phase = Vue.observable({
+            value: $initialInputs.onReady as string
+        });
+        function boot(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let phase_2: string = phase.value;
+                const before = phase_2;
+                phase_2 = "ready";
+                const operand = Object.freeze({ before: before, after: phase_2 });
+                phase.value = phase_2;
+                return sendSignals($owner, $inputs => $inputs.$signal_ready?.(operand));
+            });
+        }
+        function settle(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let phase_2: string = phase.value;
+                const before = phase_2;
+                phase_2 = "settled";
+                const operand = Object.freeze({ before: before, after: phase_2 });
+                phase.value = phase_2;
+                return sendSignals($owner, $inputs => $inputs.$signal_Ready?.(operand));
+            });
+        }
+        return {
+            puiRender: (h: CreateElement): VNode => (() => {
+                const $renderInputs = $owner.read();
+                return h("div", {
+                    style: readCallback($vm.appearance, "Created.appearance")?.(Object.freeze({
+                        phase: phase.value
+                    }))
+                }, [phase.value]);
+            })(),
+            handle: Object.freeze({
+                get phase(): string {
+                    $owner.read();
+                    return phase.value;
+                }
+            }),
+            puiMount() {
+                observeNativeAction(boot());
+                observeNativeAction(settle());
+            },
+            puiDispose() {
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Created };

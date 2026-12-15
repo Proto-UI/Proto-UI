@@ -1,0 +1,69 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+export interface LocalCounterProjection {
+    readonly count: number;
+}
+export interface LocalCounterHandle extends LocalCounterProjection {
+    increment(): ActionDispatch<void>;
+}
+const LocalCounter = Vue.extend({
+    name: "LocalCounter",
+    props: {
+        initial: {
+            type: null as unknown as PropType<number>,
+            default: 0
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            initial: $vm.initial as unknown === undefined ? 0 : readNumber($vm.initial, "LocalCounter.initial")
+        }));
+        const $initialInputs = $owner.read();
+        const count = Vue.observable({
+            value: Object.freeze({
+                value: $initialInputs.initial as number
+            })
+        });
+        function increment(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                count.value = Object.freeze({
+                    value: count.value.value + 1
+                });
+                return committed;
+            });
+        }
+        return {
+            puiRender: (h: CreateElement): VNode => (() => {
+                const $renderInputs = $owner.read();
+                return h("span", {
+                    style: readCallback($vm.appearance, "LocalCounter.appearance")?.(Object.freeze({
+                        count: count.value.value
+                    }))
+                }, []);
+            })(),
+            handle: Object.freeze({
+                get count(): number {
+                    $owner.read();
+                    return count.value.value;
+                },
+                increment: increment
+            }),
+            puiDispose() {
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { LocalCounter };

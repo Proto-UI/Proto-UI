@@ -1,0 +1,115 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
+import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { ownMember, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef, watch } from "vue";
+
+type Data0 = readonly string[];
+type Data1 = {};
+type Data2 = {
+    readonly value: string;
+};
+type Data3 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: string;
+};
+type Data4 = {
+    readonly decision: string;
+    readonly diagnostics: Data0;
+    readonly effectiveMotion: Data3;
+    readonly generation: number;
+    readonly requestedIntent: Data3;
+    readonly revision: number;
+    readonly selectedBackend: Data3;
+    readonly selectedProfile: Data3;
+};
+
+interface BlurPanelInputs {
+  readonly mode: string;
+  readonly preferenceSource?: WebPreferenceSource;
+  readonly materialProvider?: MaterialHostProvider;
+}
+const BlurPanel = defineComponent({
+  name: "BlurPanel",
+  props: {
+    mode: { type: null as unknown as PropType<"auto" | "opaque">, default: "auto" },
+    preferenceSource: { type: Object as PropType<WebPreferenceSource>, default: undefined },
+    materialProvider: { type: Object as PropType<MaterialHostProvider>, default: undefined },
+  },
+  emits: {
+    sample: (_v: Data4) => true,
+  },
+  setup($props, { emit: $emit }) {
+    const emit_sample = (v: Data4) => $emit("sample", v);
+    const $read = (): BlurPanelInputs => ({ mode: ($props.mode as unknown === undefined ? "auto" : readEnum($props.mode, ["auto", "opaque"], "BlurPanel.mode")), preferenceSource: $props.preferenceSource, materialProvider: $props.materialProvider });
+    const $published = $read; let $inputs!: BlurPanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const $geometry = new (ViewGeometry)();
+    const $material = new (MaterialSurface)();
+    watch(() => [$props.preferenceSource, $props.materialProvider] as const, ([ps, mp]) => $material.update(ps, mp));
+    const fn_when = (): boolean => ($inputs.mode === "auto");
+    const fn_text = (): string => "Blur";
+    const fn_style = (): readonly string[] => Object.freeze(["blur-panel"]);
+    const $pubView = (): number => {
+      $inputs = $owner.read();
+      const $rev = $geometry.revisionFor(fn_when(), fn_style().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      $geometry.publishInputs(fn_when(), fn_style().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      return $rev;
+    };
+    const act_recordBlur = (value: Data4): ActionDispatch => {
+      if ($owner.active()) {
+        value = (o => Object.freeze({ decision: readText(ownMember(o, "decision", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".diagnostics"), effectiveMotion: (o => {
+        switch (readEnum(ownMember(o, "kind", "BlurPanel.recordBlur.value" + ".effectiveMotion"), ["none", "some"], "BlurPanel.recordBlur.value" + ".effectiveMotion")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "BlurPanel.recordBlur.value" + ".effectiveMotion"), "BlurPanel.recordBlur.value" + ".effectiveMotion" + ".value") });
+        }
+    })(readObject(ownMember(o, "effectiveMotion", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".effectiveMotion")), generation: readNumber(ownMember(o, "generation", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".generation"), requestedIntent: (o => {
+        switch (readEnum(ownMember(o, "kind", "BlurPanel.recordBlur.value" + ".requestedIntent"), ["none", "some"], "BlurPanel.recordBlur.value" + ".requestedIntent")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "BlurPanel.recordBlur.value" + ".requestedIntent"), "BlurPanel.recordBlur.value" + ".requestedIntent" + ".value") });
+        }
+    })(readObject(ownMember(o, "requestedIntent", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".requestedIntent")), revision: readNumber(ownMember(o, "revision", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".revision"), selectedBackend: (o => {
+        switch (readEnum(ownMember(o, "kind", "BlurPanel.recordBlur.value" + ".selectedBackend"), ["none", "some"], "BlurPanel.recordBlur.value" + ".selectedBackend")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "BlurPanel.recordBlur.value" + ".selectedBackend"), "BlurPanel.recordBlur.value" + ".selectedBackend" + ".value") });
+        }
+    })(readObject(ownMember(o, "selectedBackend", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".selectedBackend")), selectedProfile: (o => {
+        switch (readEnum(ownMember(o, "kind", "BlurPanel.recordBlur.value" + ".selectedProfile"), ["none", "some"], "BlurPanel.recordBlur.value" + ".selectedProfile")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "BlurPanel.recordBlur.value" + ".selectedProfile"), "BlurPanel.recordBlur.value" + ".selectedProfile" + ".value") });
+        }
+    })(readObject(ownMember(o, "selectedProfile", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".selectedProfile")) }))(readObject(value, "BlurPanel.recordBlur.value"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = value;
+        return sendSignals($owner, () => { emit_sample(operand); });
+      });
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => { $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (fn_when()) $c.push({ intent: "adaptive-blur", tone: "light" }); return $c; }, ($f) => { observeNativeAction(act_recordBlur($f)); }, $inputs.preferenceSource, $inputs.materialProvider);
+      $geometry.commit($rev);
+    });
+    const $render = () => {
+      $inputs = $published();
+      return h("div", { class: fn_style(), ref: $inputRoot }, [fn_text()]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onUpdated(() => { $syncPres();  });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    return $render;
+  },
+});
+export { BlurPanel };

@@ -1,0 +1,221 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+pub type CompositeProbeData0 = Option<String>;
+fn __pui_changed_0(l: &CompositeProbeData0, r: &CompositeProbeData0) -> bool { match (l, r) { (Some(a), Some(b)) => (*a != *b), (None, None) => false, _ => true } }
+#[derive(Clone, Debug, PartialEq)] pub struct CompositeProbeData1 {  }
+fn __pui_changed_1(l: &CompositeProbeData1, r: &CompositeProbeData1) -> bool { false }
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)] pub struct CompositeProbeData2 { _p: () }
+impl CompositeProbeData2 { pub const fn as_str(&self) -> &'static str { "v1" } }
+fn __pui_changed_2(l: &CompositeProbeData2, r: &CompositeProbeData2) -> bool { false }
+#[derive(Clone, Debug, PartialEq)] pub struct CompositeProbeData3 { pub label: String, pub score: f64, pub tokens: g::ArcCow<'static, [Str]>, pub version: CompositeProbeData2 }
+fn __pui_changed_3(l: &CompositeProbeData3, r: &CompositeProbeData3) -> bool { (l.label != r.label) || p::diff_f64(l.score, r.score) || (l.tokens != r.tokens) || __pui_changed_2(&(l.version), &(r.version)) }
+#[derive(Clone, Debug, PartialEq)] pub struct CompositeProbeData4 { pub value: CompositeProbeData3 }
+fn __pui_changed_4(l: &CompositeProbeData4, r: &CompositeProbeData4) -> bool { __pui_changed_3(&(l.value), &(r.value)) }
+#[derive(Clone, Debug, PartialEq)] pub enum CompositeProbeData5 { Case0(CompositeProbeData1), Case1(CompositeProbeData4) }
+impl CompositeProbeData5 {
+  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "none", Self::Case1(_) => "some" } }
+  pub fn none() -> Self { Self::Case0(CompositeProbeData1 {  }) }
+  pub fn as_none(&self) -> Option<&CompositeProbeData1> { match self { Self::Case0(p) => Some(p), _ => None } }
+  pub fn some(a0: CompositeProbeData3) -> Self { Self::Case1(CompositeProbeData4 { value: a0 }) }
+  pub fn as_some(&self) -> Option<&CompositeProbeData4> { match self { Self::Case1(p) => Some(p), _ => None } }
+}
+fn __pui_changed_5(l: &CompositeProbeData5, r: &CompositeProbeData5) -> bool { match (l, r) { (CompositeProbeData5::Case0(a), CompositeProbeData5::Case0(b)) => __pui_changed_1(a, b), (CompositeProbeData5::Case1(a), CompositeProbeData5::Case1(b)) => __pui_changed_4(a, b), _ => true } }
+#[derive(Clone, Debug, PartialEq)] pub struct CompositeProbeData6 { pub value: f64 }
+fn __pui_changed_6(l: &CompositeProbeData6, r: &CompositeProbeData6) -> bool { p::diff_f64(l.value, r.value) }
+#[derive(Clone, Debug, PartialEq)] pub struct CompositeProbeData7 { pub error: String }
+fn __pui_changed_7(l: &CompositeProbeData7, r: &CompositeProbeData7) -> bool { (l.error != r.error) }
+#[derive(Clone, Debug, PartialEq)] pub enum CompositeProbeData8 { Case0(CompositeProbeData7), Case1(CompositeProbeData6) }
+impl CompositeProbeData8 {
+  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "err", Self::Case1(_) => "ok" } }
+  pub fn err(a0: String) -> Self { Self::Case0(CompositeProbeData7 { error: a0 }) }
+  pub fn as_err(&self) -> Option<&CompositeProbeData7> { match self { Self::Case0(p) => Some(p), _ => None } }
+  pub fn ok(a0: f64) -> Self { Self::Case1(CompositeProbeData6 { value: a0 }) }
+  pub fn as_ok(&self) -> Option<&CompositeProbeData6> { match self { Self::Case1(p) => Some(p), _ => None } }
+}
+fn __pui_changed_8(l: &CompositeProbeData8, r: &CompositeProbeData8) -> bool { match (l, r) { (CompositeProbeData8::Case0(a), CompositeProbeData8::Case0(b)) => __pui_changed_7(a, b), (CompositeProbeData8::Case1(a), CompositeProbeData8::Case1(b)) => __pui_changed_6(a, b), _ => true } }
+#[derive(Clone, Debug, PartialEq)] pub struct CompositeProbeData9 { pub count: f64 }
+fn __pui_changed_9(l: &CompositeProbeData9, r: &CompositeProbeData9) -> bool { p::diff_f64(l.count, r.count) }
+#[derive(Clone, Debug, PartialEq)] pub struct CompositeProbeData10 { pub reason: String }
+fn __pui_changed_10(l: &CompositeProbeData10, r: &CompositeProbeData10) -> bool { (l.reason != r.reason) }
+#[derive(Clone, Debug, PartialEq)] pub enum CompositeProbeData11 { Case0(CompositeProbeData10), Case1(CompositeProbeData1), Case2(CompositeProbeData9) }
+impl CompositeProbeData11 {
+  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "failed", Self::Case1(_) => "idle", Self::Case2(_) => "ready" } }
+  pub fn failed(a0: String) -> Self { Self::Case0(CompositeProbeData10 { reason: a0 }) }
+  pub fn as_failed(&self) -> Option<&CompositeProbeData10> { match self { Self::Case0(p) => Some(p), _ => None } }
+  pub fn idle() -> Self { Self::Case1(CompositeProbeData1 {  }) }
+  pub fn as_idle(&self) -> Option<&CompositeProbeData1> { match self { Self::Case1(p) => Some(p), _ => None } }
+  pub fn ready(a0: f64) -> Self { Self::Case2(CompositeProbeData9 { count: a0 }) }
+  pub fn as_ready(&self) -> Option<&CompositeProbeData9> { match self { Self::Case2(p) => Some(p), _ => None } }
+}
+fn __pui_changed_11(l: &CompositeProbeData11, r: &CompositeProbeData11) -> bool { match (l, r) { (CompositeProbeData11::Case0(a), CompositeProbeData11::Case0(b)) => __pui_changed_10(a, b), (CompositeProbeData11::Case1(a), CompositeProbeData11::Case1(b)) => __pui_changed_1(a, b), (CompositeProbeData11::Case2(a), CompositeProbeData11::Case2(b)) => __pui_changed_9(a, b), _ => true } }
+#[derive(Clone, Debug, PartialEq)] pub struct CompositeProbeData12 { pub chip: CompositeProbeData3, pub phase: CompositeProbeData11 }
+fn __pui_changed_12(l: &CompositeProbeData12, r: &CompositeProbeData12) -> bool { __pui_changed_3(&(l.chip), &(r.chip)) || __pui_changed_11(&(l.phase), &(r.phase)) }
+#[derive(Clone, Debug, PartialEq)] pub enum CompositeProbeData13 { Case0(CompositeProbeData7), Case1(CompositeProbeData4) }
+impl CompositeProbeData13 {
+  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "err", Self::Case1(_) => "ok" } }
+  pub fn err(a0: String) -> Self { Self::Case0(CompositeProbeData7 { error: a0 }) }
+  pub fn as_err(&self) -> Option<&CompositeProbeData7> { match self { Self::Case0(p) => Some(p), _ => None } }
+  pub fn ok(a0: CompositeProbeData3) -> Self { Self::Case1(CompositeProbeData4 { value: a0 }) }
+  pub fn as_ok(&self) -> Option<&CompositeProbeData4> { match self { Self::Case1(p) => Some(p), _ => None } }
+}
+fn __pui_changed_13(l: &CompositeProbeData13, r: &CompositeProbeData13) -> bool { match (l, r) { (CompositeProbeData13::Case0(a), CompositeProbeData13::Case0(b)) => __pui_changed_7(a, b), (CompositeProbeData13::Case1(a), CompositeProbeData13::Case1(b)) => __pui_changed_4(a, b), _ => true } }
+#[derive(Clone, Debug)] pub struct CompositeProbeProps { pub gate: CompositeProbeData0, pub leftNum: f64, pub rightNum: f64, pub leftText: String, pub rightText: String, pub optA: CompositeProbeData0, pub optB: CompositeProbeData0, pub ok: bool }
+impl CompositeProbeProps { pub fn new() -> Self { Self { gate: None, leftNum: f64::from_bits(0x0000000000000000_u64), rightNum: f64::from_bits(0x0000000000000000_u64), leftText: String::from("a"), rightText: String::from("a"), optA: None, optB: None, ok: true } } }
+impl Default for CompositeProbeProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct CompositeProbeProjection { summary: CompositeProbeData12, banner: String, sameChip: bool, sameSelf: bool, samePresence: bool, sameOutcome: bool }
+impl CompositeProbeProjection { pub fn summary(&self) -> &CompositeProbeData12 { &self.summary } pub fn banner(&self) -> &str { self.banner.as_str() } pub fn sameChip(&self) -> bool { self.sameChip } pub fn sameSelf(&self) -> bool { self.sameSelf } pub fn samePresence(&self) -> bool { self.samePresence } pub fn sameOutcome(&self) -> bool { self.sameOutcome } }
+#[derive(Clone, Debug)] pub enum CompositeProbeSignal { changed(CompositeProbeData12) }
+impl g::EventEmitter<CompositeProbeSignal> for CompositeProbe {}
+#[derive(Clone, Copy, Debug, Eq, PartialEq)] pub struct CompositeProbeInputError { pub field: &'static str, pub was_present: bool, pub requested_present: bool }
+pub struct CompositeProbe { props: CompositeProbeProps, appearance: Option<Box<dyn Fn(&CompositeProbeProjection, &mut Sty)>>, field_0: CompositeProbeData5, field_1: CompositeProbeData8, publication: p::PublicationQueue<CompositeProbeCommand> }
+pub struct CompositeProbeActions<'a, 'app> { owner: &'a mut CompositeProbe, cx: &'a mut Cx<'app, CompositeProbe> }
+impl CompositeProbeActions<'_, '_> {
+  pub fn apply(&mut self, next: CompositeProbeData13) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(CompositeProbeCommand::Action8(next), __pui_c), |_, _| {}) }
+}
+enum CompositeProbeCommand { Props(CompositeProbeProps), Action8(CompositeProbeData13) }
+impl CompositeProbe {
+pub fn new(props: CompositeProbeProps) -> Self {
+  let field_0 = Self::__pui_fn_0();
+  let field_1 = Self::__pui_fn_1();
+  Self { props, appearance: None, field_0, field_1, publication: p::PublicationQueue::new() }
+}
+pub fn with_appearance(mut self, s: impl Fn(&CompositeProbeProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> CompositeProbeProjection { CompositeProbeProjection { summary: Self::__pui_fn_2(&self.field_0, &self.field_1, (&self.props.leftText).as_str(), *(&self.props.leftNum)), banner: Self::__pui_fn_7(&self.field_0, &self.field_1, (&self.props.leftText).as_str(), *(&self.props.leftNum)), sameChip: Self::__pui_fn_3(*(&self.props.leftNum), (&self.props.leftText).as_str(), *(&self.props.rightNum), (&self.props.rightText).as_str()), sameSelf: Self::__pui_fn_4(&self.field_0, &self.field_1, (&self.props.leftText).as_str(), *(&self.props.leftNum)), samePresence: Self::__pui_fn_5(&self.props.optA, &self.props.optB), sameOutcome: Self::__pui_fn_6(*(&self.props.ok), *(&self.props.leftNum), (&self.props.leftText).as_str(), *(&self.props.rightNum)) } }
+pub fn set_props(&mut self, props: CompositeProbeProps, cx: &mut Cx<Self>) -> Result<ActionOutcome, CompositeProbeInputError> { if self.props.gate.is_some() != props.gate.is_some() { return Err(CompositeProbeInputError { field: "gate", was_present: self.props.gate.is_some(), requested_present: props.gate.is_some() }); } Ok(self.__pui_submit(CompositeProbeCommand::Props(props), cx)) }
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> CompositeProbeActions<'a, 'app> { CompositeProbeActions { owner: self, cx } }
+fn __pui_submit(&mut self, cmd: CompositeProbeCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
+  self.__pui_run(cmd, cx)
+}
+fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+  self.publication.publishing = false;
+  while !self.publication.publishing {
+    let Some(cmd) = self.publication.q.pop_front() else { break; };
+    self.__pui_run(cmd, cx);
+  }
+}
+fn __pui_run(&mut self, cmd: CompositeProbeCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+  match cmd {
+    CompositeProbeCommand::Props(props) => {
+      let changed = p::diff_f64(self.props.leftNum, props.leftNum) || p::diff_f64(self.props.rightNum, props.rightNum) || (self.props.leftText != props.leftText) || (self.props.rightText != props.rightText) || __pui_changed_0(&(self.props.optA), &(props.optA)) || __pui_changed_0(&(self.props.optB), &(props.optB)) || (self.props.ok != props.ok); self.props = props;
+      if changed {
+        p::begin_delivery(cx);
+        cx.notify();
+        self.publication.mark(cx, true, Self::__pui_resume);
+      }
+      Committed
+    }
+    CompositeProbeCommand::Action8(arg_0) => {
+      let mut pending_0 = p::PendingWrite::new(&self.field_0);
+      let mut pending_1 = p::PendingWrite::new(&self.field_1);
+      let mut effect_1: Option<(CompositeProbeData12,)> = None;
+      let local_2: CompositeProbeData0 = (&self.props.gate).clone();
+      match &local_2 {
+        Some(_) => {
+          if ((&local_2).as_ref().unwrap().as_str() == "locked") {
+            return Committed;
+          }
+        }
+        None => {
+        }
+      }
+      match &arg_0 {
+        CompositeProbeData13::Case0(arm_3) => {
+          pending_0.write(CompositeProbeData5::Case0(CompositeProbeData1 {  }));
+          pending_1.write(CompositeProbeData8::Case0(CompositeProbeData7 { error: String::from((arm_3).error.as_str()) }));
+        }
+        CompositeProbeData13::Case1(arm_4) => {
+          pending_0.write(CompositeProbeData5::Case1(CompositeProbeData4 { value: (&(arm_4).value).clone() }));
+          pending_1.write(CompositeProbeData8::Case1(CompositeProbeData6 { value: (&(arm_4).value).score }));
+        }
+      }
+      effect_1 = Some((Self::__pui_fn_2(pending_0.read(), pending_1.read(), (&self.props.leftText).as_str(), *(&self.props.leftNum)),));
+      let mut changed = false;
+      if let Some(next) = pending_0.finish() {
+        changed |= __pui_changed_5(&(self.field_0), &(next));
+        self.field_0 = next;
+      }
+      if let Some(next) = pending_1.finish() {
+        changed |= __pui_changed_8(&(self.field_1), &(next));
+        self.field_1 = next;
+      }
+      p::begin_delivery(cx);
+      if changed { cx.notify(); }
+      if let Some(prepared_5) = effect_1.take() {
+        cx.emit(CompositeProbeSignal::changed((&(prepared_5).0).clone()));
+      }
+      self.publication.mark(cx, true, Self::__pui_resume);
+      return Committed;
+    }
+  }
+}
+fn __pui_fn_0() -> CompositeProbeData5 {
+  return CompositeProbeData5::Case0(CompositeProbeData1 {  });
+}
+fn __pui_fn_1() -> CompositeProbeData8 {
+  return CompositeProbeData8::Case1(CompositeProbeData6 { value: f64::from_bits(0x0000000000000000_u64) });
+}
+fn __pui_fn_2(f0: &CompositeProbeData5, f1: &CompositeProbeData8, p3: &str, p1: f64) -> CompositeProbeData12 {
+  let local_1: CompositeProbeData5 = (f0).clone();
+  let local_2: CompositeProbeData8 = (f1).clone();
+  let local_3: CompositeProbeData11 = (if ((&local_2).kind() == "err") { CompositeProbeData11::Case0(CompositeProbeData10 { reason: String::from(((&local_2).as_err().unwrap()).error.as_str()) }) } else { (if ((&local_1).kind() == "some") { CompositeProbeData11::Case2(CompositeProbeData9 { count: f64::from_bits(0x3ff0000000000000_u64) }) } else { CompositeProbeData11::Case1(CompositeProbeData1 {  }) }) });
+  let local_4: CompositeProbeData3 = (if ((&local_1).kind() == "some") { (&((&local_1).as_some().unwrap()).value).clone() } else { CompositeProbeData3 { tokens: { static T: &[Str] = &[Str::new_static("chip"), Str::new_static("idle")]; g::ArcCow::Borrowed(T) }, label: String::from(p3), score: p1, version: String::from("v1") } });
+  return CompositeProbeData12 { phase: local_3, chip: local_4 };
+}
+fn __pui_fn_3(p1: f64, p3: &str, p2: f64, p4: &str) -> bool {
+  let local_1: CompositeProbeData3 = CompositeProbeData3 { version: String::from("v1"), score: p1, label: String::from(p3), tokens: { static T: &[Str] = &[Str::new_static("chip"), Str::new_static("active")]; g::ArcCow::Borrowed(T) } };
+  let local_2: CompositeProbeData3 = CompositeProbeData3 { version: String::from("v1"), score: p2, label: String::from(p4), tokens: { static T: &[Str] = &[Str::new_static("chip"), Str::new_static("active")]; g::ArcCow::Borrowed(T) } };
+  return (&local_1 == &local_2);
+}
+fn __pui_fn_4(f0: &CompositeProbeData5, f1: &CompositeProbeData8, p3: &str, p1: f64) -> bool {
+  let local_1: CompositeProbeData12 = Self::__pui_fn_2(f0, f1, p3, p1);
+  return (&local_1 == &local_1);
+}
+fn __pui_fn_5(p5: &CompositeProbeData0, p6: &CompositeProbeData0) -> bool {
+  let local_1: CompositeProbeData0 = (p5).clone();
+  let local_2: CompositeProbeData0 = (p6).clone();
+  return (&local_1 == &local_2);
+}
+fn __pui_fn_6(p7: bool, p1: f64, p3: &str, p2: f64) -> bool {
+  let local_1: CompositeProbeData8 = (if p7 { CompositeProbeData8::Case1(CompositeProbeData6 { value: p1 }) } else { CompositeProbeData8::Case0(CompositeProbeData7 { error: String::from(p3) }) });
+  let local_2: CompositeProbeData8 = CompositeProbeData8::Case1(CompositeProbeData6 { value: p2 });
+  return (&local_1 == &local_2);
+}
+fn __pui_fn_7(f0: &CompositeProbeData5, f1: &CompositeProbeData8, p3: &str, p1: f64) -> String {
+  let local_1: CompositeProbeData12 = Self::__pui_fn_2(f0, f1, p3, p1);
+  let local_2: String = (&(&local_1).chip).version;
+  let local_3: CompositeProbeData11 = (&(&local_1).phase).clone();
+  match &local_3 {
+    CompositeProbeData11::Case0(arm_4) => {
+      return ((((local_2) + ":failed:")) + (arm_4).reason.as_str());
+    }
+    CompositeProbeData11::Case1(arm_5) => {
+      return ((((local_2) + ":idle:")) + (&(&local_1).chip).label.as_str());
+    }
+    CompositeProbeData11::Case2(arm_6) => {
+      return ((((local_2) + ":ready:")) + (&(&local_1).chip).label.as_str());
+    }
+  }
+}
+fn __pui_fn_9(f0: &CompositeProbeData5, f1: &CompositeProbeData8, p3: &str, p1: f64) -> String {
+  return Self::__pui_fn_7(f0, f1, p3, p1);
+}
+}
+impl g::Render for CompositeProbe {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_9(&self.field_0, &self.field_1, (&self.props.leftText).as_str(), *(&self.props.leftNum)));
+    {
+      let mut node = g::div().flex().flex_row();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.child(g::Text::new(("CompositeProbe/1", cx.entity_id()).into(), text_1));
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

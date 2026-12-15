@@ -1,0 +1,19 @@
+import { createNativeContext } from "@proto.ui/compiler/support/react";
+import { useProvidedContext } from "@proto.ui/compiler/support/react/earlier";
+import { missingInput, readText } from "@proto.ui/compiler/support/values";
+import { type ReactNode, createElement } from "react";
+const LEVELId = Symbol();
+const LEVEL = createNativeContext<string, typeof LEVELId>(LEVELId, "level", $contextValue => readText($contextValue, "Context \"level\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+export { LEVEL as LEVEL };
+export interface ContextProviderProps {
+    readonly value: string;
+    readonly children?: ReactNode;
+}
+function ContextProvider(props: ContextProviderProps) {
+    const value = Object.hasOwn(props, "value") ? readText(props.value, "ContextProvider.value") : missingInput("ContextProvider.value");
+    const contextValue = useProvidedContext(LEVEL, value, () => value);
+    return createElement(LEVEL.Provider, {
+        value: contextValue
+    }, props.children);
+}
+export { ContextProvider };

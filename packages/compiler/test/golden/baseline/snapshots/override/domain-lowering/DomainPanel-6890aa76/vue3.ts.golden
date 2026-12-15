@@ -1,0 +1,130 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
+
+interface DomainPanelProjection {
+  readonly focused: boolean;
+  readonly focusVisible: boolean;
+  readonly contrast: string;
+  readonly sameContrast: string;
+  readonly motion: string;
+  readonly initialFocus: boolean;
+}
+interface DomainPanelHandle extends DomainPanelProjection {
+}
+interface DomainPanelInputs {
+  readonly preferenceSource?: WebPreferenceSource;
+  readonly appearance?: (p: DomainPanelProjection) => CSSProperties;
+}
+interface DomainPanelState {
+  readonly focused: boolean;
+  readonly focusVisible: boolean;
+}
+interface DomainPanelState_2 {
+  readonly preference_contrast: string;
+  readonly preference_reducedMotion: string;
+}
+const DomainPanel = defineComponent({
+  name: "DomainPanel",
+  props: {
+    preferenceSource: { type: Object as PropType<WebPreferenceSource>, default: undefined },
+    appearance: { type: Function as PropType<(p: DomainPanelProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): DomainPanelInputs => ({ preferenceSource: $props.preferenceSource, appearance: readCallback($props.appearance, "DomainPanel.appearance") });
+    const $published = $read; let $inputs!: DomainPanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const $preferences = new (PreferenceObserver)(["preference.contrast", "preference.reducedMotion"]);
+    const $focusTarget = createFocusTarget();
+    watch(() => $props.preferenceSource, (v) => $preferences.update(v), { immediate: true });
+    const init_focused: boolean = false;
+    const init_focusVisible: boolean = false;
+    const init_preference_contrast: string = "unknown";
+    const init_preference_reducedMotion: string = "unknown";
+    const st_initialFocus: boolean = init_focused;
+    const stateCell = shallowRef<DomainPanelState>(Object.freeze({ focused: init_focused, focusVisible: init_focusVisible }));
+    const stateCell_2 = shallowRef<DomainPanelState_2>(Object.freeze({ preference_contrast: init_preference_contrast, preference_reducedMotion: init_preference_reducedMotion }));
+    const fn_proj_focused = (): boolean => stateCell.value.focused;
+    const fn_proj_focusVisible = (): boolean => stateCell.value.focusVisible;
+    const fn_proj_contrast = (): string => stateCell_2.value.preference_contrast;
+    const fn_proj_sameContrast = (): string => stateCell_2.value.preference_contrast;
+    const fn_proj_motion = (): string => stateCell_2.value.preference_reducedMotion;
+    const fn_proj_initialFocus = (): boolean => st_initialFocus;
+    const fn_text = (): string => stateCell_2.value.preference_contrast;
+    const act_publishFocus = (value0: boolean, value1: boolean): ActionDispatch => {
+      if ($owner.active()) {
+        readBool(value0, "DomainPanel.publishFocus.value0");
+        readBool(value1, "DomainPanel.publishFocus.value1");
+      }
+      return dispatchAction($owner, () => {
+        let s_focused = stateCell.value.focused;
+        let s_focusVisible = stateCell.value.focusVisible;
+        s_focused = value0;
+        s_focusVisible = value1;
+        if (!(stateCell.value.focused === s_focused) || !(stateCell.value.focusVisible === s_focusVisible))
+            stateCell.value = Object.freeze({ focused: s_focused, focusVisible: s_focusVisible });
+        return committed;
+      });
+    };
+    const act_publishPreferences = (value0: string, value1: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(value0, "DomainPanel.publishPreferences.value0");
+        readText(value1, "DomainPanel.publishPreferences.value1");
+      }
+      return dispatchAction($owner, () => {
+        let s_preference_contrast = stateCell_2.value.preference_contrast;
+        let s_preference_reducedMotion = stateCell_2.value.preference_reducedMotion;
+        s_preference_contrast = value0;
+        s_preference_reducedMotion = value1;
+        if (!(stateCell_2.value.preference_contrast === s_preference_contrast) || !(stateCell_2.value.preference_reducedMotion === s_preference_reducedMotion))
+            stateCell_2.value = Object.freeze({ preference_contrast: s_preference_contrast, preference_reducedMotion: s_preference_reducedMotion });
+        return committed;
+      });
+    };
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(act_publishFocus(f, v)); }, undefined);
+      $preferences.attach($root, $signal, ($v) => { observeNativeAction(act_publishPreferences($v[0], $v[1])); }, $owner.read().preferenceSource);
+    });
+    const $handle: DomainPanelHandle = {
+      get focused() {
+        $owner.read();
+        return fn_proj_focused();
+      },
+      get focusVisible() {
+        $owner.read();
+        return fn_proj_focusVisible();
+      },
+      get contrast() {
+        $owner.read();
+        return fn_proj_contrast();
+      },
+      get sameContrast() {
+        $owner.read();
+        return fn_proj_sameContrast();
+      },
+      get motion() {
+        $owner.read();
+        return fn_proj_motion();
+      },
+      get initialFocus() {
+        $owner.read();
+        return fn_proj_initialFocus();
+      },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("div", { tabindex: "0", style: $inputs.appearance?.(Object.freeze({ focused: fn_proj_focused(), focusVisible: fn_proj_focusVisible(), contrast: fn_proj_contrast(), sameContrast: fn_proj_sameContrast(), motion: fn_proj_motion(), initialFocus: fn_proj_initialFocus() })), ref: $inputRoot }, [fn_text()]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    $expose($handle);
+    return $render;
+  },
+});
+export { DomainPanel, type DomainPanelProjection as DomainPanelProjection, type DomainPanelHandle as DomainPanelHandle };

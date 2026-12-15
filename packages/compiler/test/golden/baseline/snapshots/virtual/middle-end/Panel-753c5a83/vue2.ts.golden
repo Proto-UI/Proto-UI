@@ -1,0 +1,65 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function text(count_2: number): string {
+    return count_2 > 0 ? "Positive" : "Zero";
+}
+export interface PanelProjection {
+    readonly count: number;
+}
+export interface PanelHandle extends PanelProjection {
+    inc(): ActionDispatch<void>;
+}
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: PanelProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const count = Vue.observable({
+            value: Object.freeze({
+                value: 0 as number
+            })
+        });
+        function inc(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                count.value = Object.freeze({
+                    value: count.value.value + 1
+                });
+                return committed;
+            });
+        }
+        return {
+            puiRender: (h: CreateElement): VNode => h("button", {
+                style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
+                    count: count.value.value
+                })),
+                attrs: {
+                    type: "button"
+                }
+            }, [text(count.value.value)]),
+            handle: Object.freeze({
+                get count(): number {
+                    $owner.read();
+                    return count.value.value;
+                },
+                inc: inc
+            }),
+            puiDispose() {
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Panel };

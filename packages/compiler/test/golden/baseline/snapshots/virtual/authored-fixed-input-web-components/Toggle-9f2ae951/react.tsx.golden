@@ -1,0 +1,37 @@
+import { type ActionDispatch, HostValueError, dispatchAction, observeNativeAction, omittedInput, presentInput, readBool, readCallback, sendSignals, useFixedInputs } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type Ref, createElement, forwardRef, useRef } from "react";
+
+type Data1 = {
+    readonly active: boolean;
+};
+
+export interface ToggleProps {
+  readonly active?: boolean;
+  readonly onActiveChange?: (value: Data1) => void;
+  readonly ref?: Ref<ToggleHandle>;
+}
+export interface ToggleHandle {
+  readonly activate: () => ActionDispatch;
+}
+function readToggleInputs($props: ToggleProps) {
+  return { active: (Object.hasOwn($props, "active") ? presentInput(readBool($props.active, "Toggle.active")) : omittedInput), onActiveChange: readCallback($props.onActiveChange, "Toggle.onActiveChange") };
+}
+type ToggleInputs = ReturnType<typeof readToggleInputs>;
+const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $ref) {
+  const $inputs = useFixedInputs($props, readToggleInputs, ($a, $b) => { if ($a.active.kind !== $b.active.kind) throw new HostValueError("the same input presence for this instance", "Toggle.active"); });
+  const $owner = useRetainedInputs($inputs);
+  function activate(): ActionDispatch {
+    return dispatchAction($owner, ($inputs) => {
+      const active = $inputs.active;
+      const operand = Object.freeze({ active: active.kind === "present" ? !active.value : true });
+      return sendSignals($owner, ($i: ToggleInputs) => { $i.onActiveChange?.(operand); });
+    });
+  }
+  const $view = createElement("button", { type: "button", onClick: () => { observeNativeAction(activate()); } }, "Toggle");
+  const $handle = useRef<ToggleHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    activate() { return activate(); },
+  })), [$owner], $view);
+});
+export { Toggle };

@@ -1,0 +1,50 @@
+import { readNumber, readText } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h } from "vue";
+const Other = defineComponent({
+    name: "Other",
+    props: {
+        size: {
+            type: null as unknown as PropType<number>,
+            default: 24
+        },
+        strokeWidth: {
+            type: null as unknown as PropType<number>,
+            default: 2
+        },
+        stroke: {
+            type: null as unknown as PropType<string>,
+            default: "currentColor"
+        },
+        fill: {
+            type: null as unknown as PropType<string>,
+            default: "none"
+        }
+    },
+    setup(props) {
+        return () => (() => {
+            const size = props.size as unknown === undefined ? 24 : readNumber(props.size, "Other.size");
+            const strokeWidth = props.strokeWidth as unknown === undefined ? 2 : readNumber(props.strokeWidth, "Other.strokeWidth");
+            const stroke = props.stroke as unknown === undefined ? "currentColor" : readText(props.stroke, "Other.stroke");
+            const fill = props.fill as unknown === undefined ? "none" : readText(props.fill, "Other.fill");
+            return h("svg", {
+                viewBox: "0 0 24 24",
+                width: size,
+                height: size,
+                "stroke-width": strokeWidth,
+                stroke: stroke,
+                fill: fill,
+                "stroke-linecap": "round",
+                "stroke-linejoin": "round"
+            }, [h("g", {
+                    transform: "translate(1 1)"
+                }, [h("circle", {
+                        cx: 4,
+                        cy: 5,
+                        r: 3
+                    }, []), h("path", {
+                        d: "M8 8L7 7"
+                    }, [])])]);
+        })();
+    }
+});
+export { Other };

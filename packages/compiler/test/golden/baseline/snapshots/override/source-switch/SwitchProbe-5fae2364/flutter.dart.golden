@@ -1,0 +1,97 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+class SwitchProbe extends StatefulWidget {
+  const SwitchProbe({super.key});
+  @override State<SwitchProbe> createState() => SwitchProbeState();
+}
+
+class SwitchProbeState extends State<SwitchProbe> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final SwitchProbeHandle handle = SwitchProbeHandle._(this);
+  late String _log;
+
+  @override
+  void initState() {
+    super.initState();
+    _log = _init_log();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  String _init_log() {
+    return '';
+  }
+
+  ProtoActionDispatch<String> _choose() {
+    return _actions.run<String>(() {
+      _log = '';
+      final switchValue = 'z';
+      if ((switchValue == 'a')) {
+        _log = (_log + 'a');
+      } else {
+        if ((switchValue == 'b')) {
+          _log = (_log + 'b');
+          _log = (_log + 'c');
+        } else {
+          if ((switchValue == 'c')) {
+            _log = (_log + 'c');
+          } else {
+            _log = (_log + 'd');
+            _log = (_log + 'b');
+            _log = (_log + 'c');
+          }
+        }
+      }
+      _log = (_log + '!');
+      final operand = _log;
+      if (!_viewRetiring) setState(() {});
+      return operand;
+    });
+  }
+
+  String _proj_log() {
+    return _log;
+  }
+
+  String _text() {
+    return _log;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_text());
+  }
+}
+
+class SwitchProbeHandle {
+  SwitchProbeHandle._(this._state);
+  final SwitchProbeState _state;
+  String get log { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_log(); }
+  ProtoActionDispatch<String> choose() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._choose(); }
+}

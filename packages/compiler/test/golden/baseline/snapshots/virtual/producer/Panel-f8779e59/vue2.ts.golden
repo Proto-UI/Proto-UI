@@ -1,0 +1,40 @@
+import { readEnum } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        kind: {
+            type: null as unknown as PropType<"first" | "second">,
+            default: "first"
+        }
+    },
+    data() {
+        const $vm = this;
+        return {
+            puiRender: (h: CreateElement): VNode => (() => {
+                const kind = $vm.kind as unknown === undefined ? "first" : readEnum($vm.kind, ["first", "second"], "Panel.kind");
+                return h("div", {}, [...((geometry: string) => {
+                        switch (geometry) {
+                            case "first": return [h("circle", {
+                                    attrs: {
+                                        cx: 0,
+                                        cy: 0,
+                                        r: 2
+                                    }
+                                }, [])];
+                            case "second": return [h("path", {
+                                    attrs: {
+                                        d: "M0 0"
+                                    }
+                                }, [])];
+                            default: return [];
+                        }
+                    })(kind)]);
+            })()
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Panel };

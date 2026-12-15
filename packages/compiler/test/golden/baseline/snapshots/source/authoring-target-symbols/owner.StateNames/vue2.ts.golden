@@ -1,0 +1,98 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function text(value_3: number): string {
+    return value_3 === 2 ? "left2" : "left1";
+}
+function text_3(value_3: number): string {
+    return value_3 === 20 ? "right20" : "right10";
+}
+export interface StateNamesProjection {
+    readonly left: number;
+    readonly right: number;
+}
+export interface StateNamesHandle extends StateNamesProjection {
+    apply(): ActionDispatch<void>;
+    "set-left"(value_3: number): ActionDispatch<void>;
+    "set-right"(value_3: number): ActionDispatch<void>;
+}
+const StateNames = Vue.extend({
+    name: "StateNames",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: StateNamesProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const value: number = 1;
+        const value_2: number = 10;
+        const stateCell = Vue.observable({
+            value: Object.freeze({ "st_value:1": value, "st_value:3": value_2 }) as {
+                readonly "st_value:1": number;
+                readonly "st_value:3": number;
+            }
+        });
+        function apply(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let value_3: number = stateCell.value["st_value:1"];
+                let value_4: number = stateCell.value["st_value:3"];
+                value_3 = 2;
+                value_4 = 20;
+                stateCell.value = Object.freeze({ "st_value:1": value_3, "st_value:3": value_4 });
+                return committed;
+            });
+        }
+        function set_left(value_3: number): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(value_3, "StateNames.set-left.value");
+            return dispatchAction($owner, (): ActionResult<void> => {
+                stateCell.value = Object.freeze({ "st_value:1": value_3, "st_value:3": stateCell.value["st_value:3"] });
+                return committed;
+            });
+        }
+        function set_right(value_3: number): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(value_3, "StateNames.set-right.value");
+            return dispatchAction($owner, (): ActionResult<void> => {
+                stateCell.value = Object.freeze({ "st_value:1": stateCell.value["st_value:1"], "st_value:3": value_3 });
+                return committed;
+            });
+        }
+        return {
+            puiRender: (h: CreateElement): VNode => h("span", {
+                style: readCallback($vm.appearance, "StateNames.appearance")?.(Object.freeze({
+                    left: stateCell.value["st_value:1"],
+                    right: stateCell.value["st_value:3"]
+                }))
+            }, [text(stateCell.value["st_value:1"]), ":", text_3(stateCell.value["st_value:3"])]),
+            handle: Object.freeze({
+                get left(): number {
+                    $owner.read();
+                    return stateCell.value["st_value:1"];
+                },
+                get right(): number {
+                    $owner.read();
+                    return stateCell.value["st_value:3"];
+                },
+                apply: apply,
+                "set-left": set_left,
+                "set-right": set_right
+            }),
+            puiDispose() {
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { StateNames };

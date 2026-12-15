@@ -1,0 +1,94 @@
+import { type ActionDispatch, type ActionResult, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface TaskHelperTransactionProps {
+    readonly appearance?: (projection: TaskHelperTransactionProjection) => CSSProperties;
+    readonly ref?: Ref<TaskHelperTransactionHandle>;
+}
+type copyView = {
+    "st_message:1": string;
+    "st_observed:3": string;
+};
+export interface TaskHelperTransactionProjection {
+    readonly message: string;
+    readonly observed: string;
+}
+export interface TaskHelperTransactionHandle extends TaskHelperTransactionProjection {
+    submit(first: string, last: string, early: boolean): ActionDispatch<void>;
+}
+const TaskHelperTransaction = forwardRef<TaskHelperTransactionHandle, TaskHelperTransactionProps>((_props, ref) => {
+    const $owner = useRetainedInputs(undefined);
+    const [message, set_message] = useState<string>(() => "waiting");
+    const messageRef = useRef(message);
+    const [observed, set_observed] = useState<string>(() => "unread");
+    const observedRef = useRef(observed);
+    function copy($view: copyView, $task: TaskControl<copyView, void>, first: string, last: string, early: boolean): TaskExit<copyView, void> {
+        inline_1_exit: {
+            $view["st_message:1"] = first;
+            if (early) {
+                break inline_1_exit;
+            }
+            $view["st_message:1"] = last;
+        }
+        const staged = $view["st_message:1"];
+        $view["st_message:1"] = "published";
+        $view["st_observed:3"] = staged;
+        set_message(messageRef.current = $view["st_message:1"]);
+        set_observed(observedRef.current = $view["st_observed:3"]);
+        return $task.complete(undefined);
+    }
+    const [$copyTasks] = useState(() => new OwnedTaskGroup<copyView, void>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+        const $view: copyView = {
+            "st_message:1": messageRef.current,
+            "st_observed:3": observedRef.current
+        };
+        $body($view);
+        return finishAction($owner);
+    }))));
+    function created(): ActionDispatch<void> {
+        return dispatchAction($owner, (): ActionResult<void> => {
+            return sendSignals($owner, () => $copyTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => copy($view_2, $task_2, "created", "unreached", true), observeNativeTask));
+        });
+    }
+    function submit(first: string, last: string, early: boolean): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(first, "TaskHelperTransaction.submit.first");
+        readText(last, "TaskHelperTransaction.submit.last");
+        readBool(early, "TaskHelperTransaction.submit.early");
+        return dispatchAction($owner, (): ActionResult<void> => {
+            const operand = first;
+            const operand_2 = last;
+            const operand_3 = early;
+            return sendSignals($owner, () => $copyTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => copy($view_2, $task_2, operand, operand_2, operand_3), observeNativeTask));
+        });
+    }
+    const [$retireTasks] = useState(() => () => {
+        $copyTasks.dispose();
+    });
+    useTaskLifetime($retireTasks);
+    useCreatedActions($owner, () => {
+        observeNativeAction(created());
+    });
+    const $handle = useRef<TaskHelperTransactionHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get message(): string {
+            $owner.read();
+            return messageRef.current;
+        },
+        get observed(): string {
+            $owner.read();
+            return observedRef.current;
+        },
+        submit: submit
+    }), [$owner], createElement("span", {
+        style: readCallback(_props.appearance, "TaskHelperTransaction.appearance")?.(Object.freeze({
+            message: message,
+            observed: observed
+        }))
+    }, message, " / ", observed), true);
+});
+export { TaskHelperTransaction };

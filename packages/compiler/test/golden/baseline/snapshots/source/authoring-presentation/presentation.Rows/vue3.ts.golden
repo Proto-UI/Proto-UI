@@ -1,0 +1,109 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { missingInput, ownMember, readBool, readNumber, readObject, readTextList } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { WindowCoordinator, type WindowRequest, bindScroll } from "@proto.ui/compiler/support/viewport";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
+
+type Data0 = readonly string[];
+type Data1 = {
+    readonly available: boolean;
+    readonly end: number;
+    readonly generation: number;
+    readonly keys: Data0;
+    readonly revision: number;
+    readonly start: number;
+};
+type Data2 = {
+    readonly atEnd: boolean;
+    readonly atStart: boolean;
+    readonly generation: number;
+    readonly position: number;
+    readonly revision: number;
+    readonly viewportRatio: number;
+};
+
+interface RowsInputs {
+  readonly items: Data0;
+  readonly extent: number;
+  readonly position: number;
+}
+const Rows = defineComponent({
+  name: "Rows",
+  props: {
+    items: { type: null as unknown as PropType<Data0>, required: true },
+    extent: { type: null as unknown as PropType<number>, default: 20 },
+    position: { type: null as unknown as PropType<number>, default: 0 },
+  },
+  emits: {
+    windowed: (_v: Data1) => true,
+    scrolled: (_v: Data2) => true,
+  },
+  setup($props, { slots: $slots, emit: $emit }) {
+    const emit_windowed = (v: Data1) => $emit("windowed", v);
+    const emit_scrolled = (v: Data2) => $emit("scrolled", v);
+    const $read = (): RowsInputs => ({ items: ($props.items as unknown === undefined ? missingInput("Rows.items") : readTextList($props.items, "Rows.items")), extent: ($props.extent as unknown === undefined ? 20 : readNumber($props.extent, "Rows.extent")), position: ($props.position as unknown === undefined ? 0 : readNumber($props.position, "Rows.position")) });
+    const $published = $read; let $inputs!: RowsInputs;
+    const $owner = new (LiveInputs)($published);
+    const $geometry = new (ViewGeometry)();
+    const $window = new (WindowCoordinator)();
+    const fn_scroll_preserveAnchor = (): boolean => true;
+    const fn_scroll_position = (): number => $inputs.position;
+    const fn_window_keys = (): Data0 => $inputs.items;
+    const fn_window_itemExtent = (): number => $inputs.extent;
+    const fn_window_overscan = (): number => 1;
+    const fn_window_limit = (): number => 12;
+    const $pubView = (): number => {
+      $inputs = $owner.read();
+      const $rev = $geometry.revisionFor(fn_scroll_preserveAnchor(), fn_scroll_position(), fn_window_keys(), fn_window_itemExtent(), fn_window_overscan(), fn_window_limit());
+      $geometry.publishInputs(fn_scroll_preserveAnchor(), fn_scroll_position(), fn_window_keys(), fn_window_itemExtent(), fn_window_overscan(), fn_window_limit());
+      return $rev;
+    };
+    const act_scroll = (s: Data2): ActionDispatch => {
+      if ($owner.active()) {
+        s = (o => Object.freeze({ atEnd: readBool(ownMember(o, "atEnd", "Rows.scroll.s"), "Rows.scroll.s" + ".atEnd"), atStart: readBool(ownMember(o, "atStart", "Rows.scroll.s"), "Rows.scroll.s" + ".atStart"), generation: readNumber(ownMember(o, "generation", "Rows.scroll.s"), "Rows.scroll.s" + ".generation"), position: readNumber(ownMember(o, "position", "Rows.scroll.s"), "Rows.scroll.s" + ".position"), revision: readNumber(ownMember(o, "revision", "Rows.scroll.s"), "Rows.scroll.s" + ".revision"), viewportRatio: readNumber(ownMember(o, "viewportRatio", "Rows.scroll.s"), "Rows.scroll.s" + ".viewportRatio") }))(readObject(s, "Rows.scroll.s"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = s;
+        return sendSignals($owner, () => { emit_scrolled(operand); });
+      });
+    };
+    const act_window = (s: Data1): ActionDispatch => {
+      if ($owner.active()) {
+        s = (o => Object.freeze({ available: readBool(ownMember(o, "available", "Rows.window.s"), "Rows.window.s" + ".available"), end: readNumber(ownMember(o, "end", "Rows.window.s"), "Rows.window.s" + ".end"), generation: readNumber(ownMember(o, "generation", "Rows.window.s"), "Rows.window.s" + ".generation"), keys: readTextList(ownMember(o, "keys", "Rows.window.s"), "Rows.window.s" + ".keys"), revision: readNumber(ownMember(o, "revision", "Rows.window.s"), "Rows.window.s" + ".revision"), start: readNumber(ownMember(o, "start", "Rows.window.s"), "Rows.window.s" + ".start") }))(readObject(s, "Rows.window.s"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = s;
+        return sendSignals($owner, () => { emit_windowed(operand); });
+      });
+    };
+    const $refreshTick = shallowRef(0), $refresh = () => { $refreshTick.value++; };
+    let $windowRequest: WindowRequest | null = null;
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+      $window.commitDOM($windowRequest, Boolean($slots.item));
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      bindScroll($geometry, $root, $signal, "vertical", () => { $inputs = $owner.read(); return { preserveAnchor: fn_scroll_preserveAnchor(), position: fn_scroll_position() }; }, ($f) => { observeNativeAction(act_scroll($f)); }, true);
+      $window.attach($geometry, $root, $signal, "vertical", () => { $inputs = $owner.read(); return { keys: fn_window_keys(), itemExtent: fn_window_itemExtent(), overscan: fn_window_overscan(), limit: fn_window_limit(), preserveAnchor: fn_scroll_preserveAnchor() }; }, $refresh, ($f) => { observeNativeAction(act_window($f)); });
+      $geometry.commit($rev);
+    });
+    const $render = () => {
+      $inputs = $published();
+      void $refreshTick.value;
+      const $req = $windowRequest = $window.request;
+      return h("section", { ref: $inputRoot }, [h("div", { style: $window.trackStyle }, $req ? $req.keys.map(($k, $i) => h("div", { key: $k, "data-window-key": $k, style: $window.rowStyle($req.start + $i) }, $slots.item?.({ key: $k }))) : [])]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onUpdated(() => { $syncPres();  });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    return $render;
+  },
+});
+export { Rows };

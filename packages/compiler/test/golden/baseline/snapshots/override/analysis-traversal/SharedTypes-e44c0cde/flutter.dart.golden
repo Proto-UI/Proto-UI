@@ -1,0 +1,127 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class SharedTypesData0 {
+  const SharedTypesData0({required this.value});
+  final double value;
+  @override bool operator ==(Object other) => other is SharedTypesData0 && value == other.value;
+  @override int get hashCode => Object.hashAll([SharedTypesData0, (value == 0.0 ? 0.0 : value)]);
+}
+
+final class SharedTypesData1 {
+  const SharedTypesData1({required this.a, required this.b});
+  final SharedTypesData0 a;
+  final SharedTypesData0 b;
+  @override bool operator ==(Object other) => other is SharedTypesData1 && a == other.a && b == other.b;
+  @override int get hashCode => Object.hashAll([SharedTypesData1, a, b]);
+}
+
+final class SharedTypesData2 {
+  const SharedTypesData2({required this.a, required this.b});
+  final SharedTypesData1 a;
+  final SharedTypesData1 b;
+  @override bool operator ==(Object other) => other is SharedTypesData2 && a == other.a && b == other.b;
+  @override int get hashCode => Object.hashAll([SharedTypesData2, a, b]);
+}
+
+final class SharedTypesData3 {
+  const SharedTypesData3({required this.a, required this.b});
+  final SharedTypesData2 a;
+  final SharedTypesData2 b;
+  @override bool operator ==(Object other) => other is SharedTypesData3 && a == other.a && b == other.b;
+  @override int get hashCode => Object.hashAll([SharedTypesData3, a, b]);
+}
+
+final class SharedTypesData4 {
+  const SharedTypesData4({required this.a, required this.b});
+  final SharedTypesData3 a;
+  final SharedTypesData3 b;
+  @override bool operator ==(Object other) => other is SharedTypesData4 && a == other.a && b == other.b;
+  @override int get hashCode => Object.hashAll([SharedTypesData4, a, b]);
+}
+
+final class SharedTypesData5 {
+  const SharedTypesData5({required this.a, required this.b});
+  final SharedTypesData4 a;
+  final SharedTypesData4 b;
+  @override bool operator ==(Object other) => other is SharedTypesData5 && a == other.a && b == other.b;
+  @override int get hashCode => Object.hashAll([SharedTypesData5, a, b]);
+}
+
+final class SharedTypesData6 {
+  const SharedTypesData6({required this.a, required this.b});
+  final SharedTypesData5 a;
+  final SharedTypesData5 b;
+  @override bool operator ==(Object other) => other is SharedTypesData6 && a == other.a && b == other.b;
+  @override int get hashCode => Object.hashAll([SharedTypesData6, a, b]);
+}
+
+final class SharedTypesData7 {
+  const SharedTypesData7({required this.a, required this.b});
+  final SharedTypesData6 a;
+  final SharedTypesData6 b;
+  @override bool operator ==(Object other) => other is SharedTypesData7 && a == other.a && b == other.b;
+  @override int get hashCode => Object.hashAll([SharedTypesData7, a, b]);
+}
+
+final class SharedTypesData8 {
+  const SharedTypesData8({required this.a, required this.b});
+  final SharedTypesData7 a;
+  final SharedTypesData7 b;
+  @override bool operator ==(Object other) => other is SharedTypesData8 && a == other.a && b == other.b;
+  @override int get hashCode => Object.hashAll([SharedTypesData8, a, b]);
+}
+
+class SharedTypes extends StatefulWidget {
+  const SharedTypes({super.key});
+  @override State<SharedTypes> createState() => SharedTypesState();
+}
+
+class SharedTypesState extends State<SharedTypes> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final SharedTypesHandle handle = SharedTypesHandle._(this);
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  ProtoActionDispatch<void> _accept(SharedTypesData8 value) {
+    return _actions.run<void>(() {
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
+}
+
+class SharedTypesHandle {
+  SharedTypesHandle._(this._state);
+  final SharedTypesState _state;
+  ProtoActionDispatch<void> accept(SharedTypesData8 value) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._accept(value); }
+}

@@ -1,0 +1,60 @@
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
+export interface RustStringsProps {
+    readonly appearance?: (projection: RustStringsProjection) => CSSProperties;
+    readonly ref?: Ref<RustStringsHandle>;
+}
+function text(): string {
+    return "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\";
+}
+export interface RustStringsProjection {
+    readonly paths: string;
+    readonly controls: string;
+    readonly unicode: string;
+    readonly delimiters: string;
+    readonly lines: string;
+    readonly empty: string;
+}
+export interface RustStringsHandle extends RustStringsProjection {
+}
+const RustStrings = forwardRef<RustStringsHandle, RustStringsProps>((_props, ref) => {
+    const $owner = useRetainedInputs(undefined);
+    const $handle = useRef<RustStringsHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get paths(): string {
+            $owner.read();
+            return "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\";
+        },
+        get controls(): string {
+            $owner.read();
+            return "\0\u0001\b\f\n\r\t\v\u001F\u0085\u009F";
+        },
+        get unicode(): string {
+            $owner.read();
+            return "\u6C49\u5B57 caf\u00E9 a\u0301 \uD83D\uDE00 \uDBFF\uDFFF";
+        },
+        get delimiters(): string {
+            $owner.read();
+            return "\"quotes\" 'apostrophe' # {} /* text */ \\n";
+        },
+        get lines(): string {
+            $owner.read();
+            return "a\r\nb\u2028c\u2029d";
+        },
+        get empty(): string {
+            $owner.read();
+            return "";
+        }
+    }), [$owner], createElement("span", {
+        style: readCallback(_props.appearance, "RustStrings.appearance")?.(Object.freeze({
+            paths: "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\",
+            controls: "\0\u0001\b\f\n\r\t\v\u001F\u0085\u009F",
+            unicode: "\u6C49\u5B57 caf\u00E9 a\u0301 \uD83D\uDE00 \uDBFF\uDFFF",
+            delimiters: "\"quotes\" 'apostrophe' # {} /* text */ \\n",
+            lines: "a\r\nb\u2028c\u2029d",
+            empty: ""
+        }))
+    }, text()));
+});
+export { RustStrings };

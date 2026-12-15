@@ -1,0 +1,71 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { createFilePicker } from "@proto.ui/compiler/support/native-controls";
+import { ownMember, readBool, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+type Data0 = readonly string[];
+type Data1 = {
+    readonly count: number;
+    readonly names: Data0;
+    readonly totalBytes: number;
+};
+
+interface PickerHandle {
+  connectedCallback(): void;
+}
+interface PickerInputs {
+  readonly accept: string;
+  readonly multiple: boolean;
+  readonly disabled: boolean;
+}
+const Picker = Vue.extend({
+  name: "Picker",
+  props: {
+    accept: { type: null as unknown as PropType<string>, default: "" },
+    multiple: { type: null as unknown as PropType<boolean>, default: false },
+    disabled: { type: null as unknown as PropType<boolean>, default: false },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PickerInputs => ({ accept: ($vm.accept as unknown === undefined ? "" : readText($vm.accept, "Picker.accept")), multiple: ($vm.multiple as unknown === undefined ? false : readBool($vm.multiple, "Picker.multiple")), disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "Picker.disabled")) });
+    const $published = $read; let $inputs!: PickerInputs;
+    const $owner = new (LiveInputs)($published);
+    const $nativeControl = createFilePicker();
+    const fn_file_picker_accept = (): string => $inputs.accept;
+    const fn_file_picker_multiple = (): boolean => $inputs.multiple;
+    const fn_file_picker_disabled = (): boolean => $inputs.disabled;
+    const $syncNative = (): void => {
+      $inputs = $owner.read();
+      $nativeControl.update({ accept: fn_file_picker_accept(), multiple: fn_file_picker_multiple(), disabled: fn_file_picker_disabled() });
+    };
+    const act_observe = (facts: Data1): ActionDispatch => {
+      if ($owner.active()) {
+        facts = (o => Object.freeze({ count: readNumber(ownMember(o, "count", "Picker.observe.facts"), "Picker.observe.facts" + ".count"), names: readTextList(ownMember(o, "names", "Picker.observe.facts"), "Picker.observe.facts" + ".names"), totalBytes: readNumber(ownMember(o, "totalBytes", "Picker.observe.facts"), "Picker.observe.facts" + ".totalBytes") }))(readObject(facts, "Picker.observe.facts"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = facts;
+        return sendSignals($owner, () => { $vm.$emit("selected", operand); });
+      });
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $nativeControl.attach($root, $signal, ($f) => { observeNativeAction(act_observe($f)); }); $syncNative();
+    });
+    const $handle: PickerHandle = {
+      connectedCallback() { $nativeControl.reset(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("input", {  }, []);
+    };
+    return { proto: Object.freeze({ render: $render, handle: $handle, mount() { $bindInputs($vm.$el); }, sync() { $syncNative(); }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+  },
+  computed: { handle(): PickerHandle { return this.proto.handle; } },
+  mounted(): void { this.proto.mount(); },
+  updated(): void { this.proto.sync(); },
+  activated(): void { this.proto.act(true); },
+  deactivated(): void { this.proto.act(false); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Picker, type PickerHandle as PickerHandle };

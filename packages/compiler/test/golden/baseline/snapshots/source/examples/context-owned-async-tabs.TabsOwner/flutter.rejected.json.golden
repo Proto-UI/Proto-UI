@@ -1,0 +1,5 @@
+{
+  "code": "extern-unbound",
+  "category": "extern-unbound",
+  "message": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt:2263-2299: Extern authoring.load-tab does not declare target flutter."
+}

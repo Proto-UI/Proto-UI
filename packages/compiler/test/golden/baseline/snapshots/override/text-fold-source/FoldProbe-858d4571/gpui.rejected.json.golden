@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/fold-source.proto.ts:366-398: GPUI does not yet bind text.fold Unicode NFKD decomposition and Mark removal."
+}

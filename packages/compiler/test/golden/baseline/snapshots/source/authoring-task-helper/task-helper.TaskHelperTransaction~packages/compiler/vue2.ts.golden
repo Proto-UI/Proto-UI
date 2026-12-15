@@ -1,0 +1,112 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type copyView = {
+    "st_message:1": string;
+    "st_observed:3": string;
+};
+export interface TaskHelperTransactionProjection {
+    readonly message: string;
+    readonly observed: string;
+}
+export interface TaskHelperTransactionHandle extends TaskHelperTransactionProjection {
+    submit(first: string, last: string, early: boolean): ActionDispatch<void>;
+}
+const TaskHelperTransaction = Vue.extend({
+    name: "TaskHelperTransaction",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    mounted() {
+        this.puiMount();
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const message: string = "waiting";
+        const observed: string = "unread";
+        const stateCell = Vue.observable({
+            value: Object.freeze({ "st_message:1": message, "st_observed:3": observed }) as {
+                readonly "st_message:1": string;
+                readonly "st_observed:3": string;
+            }
+        });
+        function copy($view: copyView, $task: TaskControl<copyView, void>, first: string, last: string, early: boolean): TaskExit<copyView, void> {
+            inline_1_exit: {
+                $view["st_message:1"] = first;
+                if (early) {
+                    break inline_1_exit;
+                }
+                $view["st_message:1"] = last;
+            }
+            const staged = $view["st_message:1"];
+            $view["st_message:1"] = "published";
+            $view["st_observed:3"] = staged;
+            stateCell.value = Object.freeze({ "st_message:1": $view["st_message:1"], "st_observed:3": $view["st_observed:3"] });
+            return $task.complete(undefined);
+        }
+        const $copyTasks = new OwnedTaskGroup<copyView, void>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+            const $view: copyView = {
+                "st_message:1": stateCell.value["st_message:1"],
+                "st_observed:3": stateCell.value["st_observed:3"]
+            };
+            $body($view);
+            return finishAction($owner);
+        })));
+        function created(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                return sendSignals($owner, () => $copyTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => copy($view_2, $task_2, "created", "unreached", true), observeNativeTask));
+            });
+        }
+        function submit(first: string, last: string, early: boolean): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(first, "TaskHelperTransaction.submit.first");
+            readText(last, "TaskHelperTransaction.submit.last");
+            readBool(early, "TaskHelperTransaction.submit.early");
+            return dispatchAction($owner, (): ActionResult<void> => {
+                const operand = first;
+                const operand_2 = last;
+                const operand_3 = early;
+                return sendSignals($owner, () => $copyTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => copy($view_2, $task_2, operand, operand_2, operand_3), observeNativeTask));
+            });
+        }
+        return {
+            puiRender: (h: CreateElement): VNode => h("span", {
+                style: readCallback($vm.appearance, "TaskHelperTransaction.appearance")?.(Object.freeze({
+                    message: stateCell.value["st_message:1"],
+                    observed: stateCell.value["st_observed:3"]
+                }))
+            }, [stateCell.value["st_message:1"], " / ", stateCell.value["st_observed:3"]]),
+            handle: Object.freeze({
+                get message(): string {
+                    $owner.read();
+                    return stateCell.value["st_message:1"];
+                },
+                get observed(): string {
+                    $owner.read();
+                    return stateCell.value["st_observed:3"];
+                },
+                submit: submit
+            }),
+            puiMount() {
+                observeNativeAction(created());
+            },
+            puiDispose() {
+                $owner.release();
+                $copyTasks.dispose();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { TaskHelperTransaction };

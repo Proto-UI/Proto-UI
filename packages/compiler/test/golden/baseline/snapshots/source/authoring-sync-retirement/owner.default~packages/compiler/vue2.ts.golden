@@ -1,0 +1,172 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
+
+const SYNC_TONE = Symbol("tone");
+const BRANCH_CHOICE = Symbol("branch-choice");
+export { SYNC_TONE, BRANCH_CHOICE };
+
+interface SyncLeafProjection {
+  readonly id: string;
+  readonly tone: string;
+  readonly choice: string;
+}
+interface SyncLeafHandle extends SyncLeafProjection {
+}
+interface SyncLeafInputs {
+  readonly id: string;
+  readonly appearance?: (p: SyncLeafProjection) => Partial<CSSStyleDeclaration>;
+}
+const SyncLeaf = (Vue as VueConstructor<Vue & { readonly ctx_tone: () => string; readonly ctx_branch_choice: () => string }>).extend({
+  name: "SyncLeaf",
+  props: {
+    id: { type: null as unknown as PropType<string>, default: "" },
+    appearance: { type: Function as PropType<(p: SyncLeafProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  inject: {
+    ctx_tone: { from: SYNC_TONE, default: () => missingProvider("tone", "SyncLeaf.tone") },
+    ctx_branch_choice: { from: BRANCH_CHOICE, default: () => missingProvider("branch-choice", "SyncLeaf.branch-choice") },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): SyncLeafInputs => ({ id: ($vm.id as unknown === undefined ? "" : readText($vm.id, "SyncLeaf.id")), appearance: readCallback($vm.appearance, "SyncLeaf.appearance") });
+    const $published = $read; let $inputs!: SyncLeafInputs;
+    let $alive = true;
+    const fn_proj_id = (): string => $inputs.id;
+    const fn_proj_tone = (): string => $vm.ctx_tone();
+    const fn_proj_choice = (): string => $vm.ctx_branch_choice();
+    const fn_text = (): string => $inputs.id;
+    const fn_text_2 = (): string => ":";
+    const fn_text_3 = (): string => $vm.ctx_tone();
+    const fn_text_4 = (): string => "/";
+    const fn_text_5 = (): string => $vm.ctx_branch_choice();
+    const fn_style = (): readonly string[] => Object.freeze(["sync-leaf"]);
+    const $handle: SyncLeafHandle = {
+      get id() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_proj_id();
+      },
+      get tone() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_proj_tone();
+      },
+      get choice() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_proj_choice();
+      },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { class: fn_style(), style: $inputs.appearance?.(Object.freeze({ id: fn_proj_id(), tone: fn_proj_tone(), choice: fn_proj_choice() })) }, [fn_text(), fn_text_2(), fn_text_3(), fn_text_4(), fn_text_5()]);
+    };
+    return { proto: Object.freeze({ render: $render, handle: $handle, dispose() { $alive = false; } }) };
+  },
+  computed: { handle(): SyncLeafHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { SyncLeaf, type SyncLeafProjection as SyncLeafProjection, type SyncLeafHandle as SyncLeafHandle };
+
+interface SyncBranchProjection {
+  readonly id: string;
+  readonly tone: string;
+  readonly choice: string;
+}
+interface SyncBranchHandle extends SyncBranchProjection {
+  select(a0: string): ActionDispatch;
+}
+interface SyncBranchInputs {
+  readonly id: string;
+  readonly appearance?: (p: SyncBranchProjection) => Partial<CSSStyleDeclaration>;
+}
+const SyncBranch = (Vue as VueConstructor<Vue & { readonly ctx_tone: () => string }>).extend({
+  name: "SyncBranch",
+  props: {
+    id: { type: null as unknown as PropType<string>, default: "" },
+    appearance: { type: Function as PropType<(p: SyncBranchProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  inject: {
+    ctx_tone: { from: SYNC_TONE, default: () => missingProvider("tone", "SyncBranch.tone") },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): SyncBranchInputs => ({ id: ($vm.id as unknown === undefined ? "" : readText($vm.id, "SyncBranch.id")), appearance: readCallback($vm.appearance, "SyncBranch.appearance") });
+    const $published = $read; let $inputs!: SyncBranchInputs;
+    const $owner = new (LiveInputs)($published);
+    $inputs = $published();
+    const init_choice: string = $inputs.id;
+    const $st: { st_choice: string } = { st_choice: init_choice };
+    const fn_provide_branch_choice = (): string => $st.st_choice;
+    const fn_proj_id_2 = (): string => $inputs.id;
+    const fn_proj_tone_2 = (): string => $vm.ctx_tone();
+    const fn_proj_choice_2 = (): string => $st.st_choice;
+    const fn_child_key = (): string => "detail";
+    const fn_cp_id = (): string => $inputs.id;
+    const act_select = (next: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(next, "SyncBranch.select.next");
+      }
+      return dispatchAction($owner, () => {
+        $st.st_choice = next;
+        return committed;
+      });
+    };
+    const $handle: SyncBranchHandle = {
+      get id() {
+        $inputs = $owner.read();
+        return fn_proj_id_2();
+      },
+      get tone() {
+        $inputs = $owner.read();
+        return fn_proj_tone_2();
+      },
+      get choice() {
+        $owner.read();
+        return fn_proj_choice_2();
+      },
+      select(a0: string) { return act_select(a0); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ id: fn_proj_id_2(), tone: fn_proj_tone_2(), choice: fn_proj_choice_2() })) }, [h(SyncLeaf, { key: ":" + fn_child_key(), props: { id: fn_cp_id() } })]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, provide: (): Record<PropertyKey, unknown> => ({ [BRANCH_CHOICE]: () => fn_provide_branch_choice() }), dispose() { $owner.release(); } }) };
+  },
+  provide(): Record<PropertyKey, unknown> { return this.proto.provide(); },
+  computed: { handle(): SyncBranchHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { SyncBranch, type SyncBranchProjection as SyncBranchProjection, type SyncBranchHandle as SyncBranchHandle };
+
+interface OwnerInputs {
+  readonly first: string;
+  readonly second: string;
+}
+const Owner = Vue.extend({
+  name: "Owner",
+  props: {
+    first: { type: null as unknown as PropType<string>, default: "A" },
+    second: { type: null as unknown as PropType<string>, default: "B" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): OwnerInputs => ({ first: ($vm.first as unknown === undefined ? "A" : readText($vm.first, "Owner.first")), second: ($vm.second as unknown === undefined ? "B" : readText($vm.second, "Owner.second")) });
+    const $published = $read; let $inputs!: OwnerInputs;
+    const fn_child_key_2 = (): string => $inputs.first;
+    const fn_cp_id_2 = (): string => $inputs.first;
+    const fn_child_key_3 = (): string => $inputs.second;
+    const fn_cp_id_3 = (): string => $inputs.second;
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("div", {  }, [h(SyncBranch, { key: ":" + fn_child_key_2(), props: { id: fn_cp_id_2() } }), h(SyncBranch, { key: ":" + fn_child_key_3(), props: { id: fn_cp_id_3() } })]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Owner };

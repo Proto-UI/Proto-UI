@@ -1,0 +1,30 @@
+import { type ActionDispatch, dispatchAction } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface ClockProps {
+  readonly ref?: Ref<ClockHandle>;
+}
+export interface ClockHandle {
+  readonly sample: () => ActionDispatch;
+}
+const Clock = forwardRef<ClockHandle, ClockProps>(function Clock($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [sample_2, setSample] = useState<number>(() => 0);
+  const sampleRef = useRef(sample_2);
+  function sample(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      let w_sample = sampleRef.current;
+      w_sample = performance.now();
+      sampleRef.current = w_sample;
+      setSample(w_sample);
+      return;
+    });
+  }
+  const $view = createElement("span", null);
+  const $handle = useRef<ClockHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    sample() { return sample(); },
+  })), [$owner], $view);
+});
+export { Clock };

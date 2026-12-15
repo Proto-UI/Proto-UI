@@ -1,0 +1,64 @@
+import { type ActionDispatch, type ContextValue, createNativeContext, dispatchAction, readCallback, readText, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+const SPANId = Symbol();
+export const SPAN = createNativeContext<string, typeof SPANId>(SPANId, "span", ($v) => readText($v, "Context \"span\""), ($a, $b) => ($a === $b));
+
+export interface SpanOwnerProps {
+  readonly ref?: Ref<SpanOwnerHandle>;
+}
+export interface SpanOwnerHandle {
+  readonly move: (next: string) => ActionDispatch;
+}
+function SPAN_2(from: string, to: string): string {
+  return (from + ".." + to);
+}
+const SpanOwner = forwardRef<SpanOwnerHandle, SpanOwnerProps>(function SpanOwner($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [from, setFrom] = useState<string>(() => "a");
+  const [to, setTo] = useState<string>(() => "a");
+  const [$self] = useState(() => ({ from, to }));
+  function move(next: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(next, "SpanOwner.move.next");
+    }
+    return dispatchAction($owner, () => {
+      $self.from = next;
+      setFrom(next);
+      $self.to = next;
+      setTo(next);
+      return;
+    });
+  }
+  const prov_SPAN = useProvidedContext(SPAN, SPAN_2(from, to), () => SPAN_2($self.from, $self.to));
+  const $view = createElement(SPAN.Provider, { value: prov_SPAN }, createElement("div", null, createElement(SpanReader, { key: "reader" })));
+  const $handle = useRef<SpanOwnerHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    move(next: string) { return move(next); },
+  })), [$owner], $view);
+});
+export { SpanOwner };
+
+export interface SpanReaderProjection {
+  readonly current: string;
+}
+export interface SpanReaderProps {
+  readonly appearance?: (projection: SpanReaderProjection) => CSSProperties;
+  readonly ref?: Ref<SpanReaderHandle>;
+}
+export interface SpanReaderHandle extends SpanReaderProjection {
+}
+type SpanReaderInputs = { readonly $c0: ContextValue<string> };
+const SpanReader = forwardRef<SpanReaderHandle, SpanReaderProps>(function SpanReader($props, $ref) {
+  const $c0 = useRequiredContext(SPAN, "SpanReader.span");
+  const $v0 = useContextSnapshot($c0);
+  const $inputs: SpanReaderInputs = { $c0 };
+  const $owner = useRetainedInputs($inputs);
+  const $view = createElement("span", { style: readCallback($props.appearance, "SpanReader.appearance")?.(Object.freeze({ current: $v0 })) }, $v0);
+  const $handle = useRef<SpanReaderHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get current() { const $inputs = $owner.read(); return $inputs.$c0.getSnapshot(); },
+  })), [$owner], $view);
+});
+export { SpanReader };

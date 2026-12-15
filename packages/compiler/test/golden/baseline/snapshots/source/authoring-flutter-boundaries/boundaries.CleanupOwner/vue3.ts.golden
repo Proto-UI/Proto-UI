@@ -1,0 +1,73 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, dispatchViewCleanup, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
+export interface CleanupOwnerProjection {
+    readonly value: number;
+}
+export interface CleanupOwnerHandle extends CleanupOwnerProjection {
+    increment(): ActionDispatch<void>;
+}
+const CleanupOwner = defineComponent({
+    name: "CleanupOwner",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: CleanupOwnerProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    emits: {
+        notice: (_v: string) => true
+    },
+    setup(_props, { emit: $emit, expose: $expose }) {
+        const $owner = new LiveInputs(() => ({
+            $signal_notice: (value: string) => $emit("notice", value)
+        }));
+        const value = shallowRef<number>(0);
+        function cleanupFirst($dispatch = dispatchAction): ActionDispatch<void> {
+            return $dispatch($owner, (): ActionResult<void> => {
+                return sendSignals($owner, $inputs => $inputs.$signal_notice?.("first"));
+            });
+        }
+        function cleanupSecond($dispatch = dispatchAction): ActionDispatch<void> {
+            return $dispatch($owner, (): ActionResult<void> => {
+                return sendSignals($owner, $inputs => $inputs.$signal_notice?.("second"));
+            });
+        }
+        function increment(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                value.value = value.value + 1;
+                return committed;
+            });
+        }
+        const $viewEpoch = bindViewEpoch(undefined, () => observeNativeActions(cleanupFirst(dispatchViewCleanup), cleanupSecond(dispatchViewCleanup)));
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        $expose({
+            get value(): number {
+                $owner.read();
+                return value.value;
+            },
+            increment: increment
+        });
+        return () => h("span", {
+            ref: $bindView,
+            style: readCallback(_props.appearance, "CleanupOwner.appearance")?.(Object.freeze({
+                value: value.value
+            }))
+        }, ["cleanup"]);
+    }
+});
+export { CleanupOwner };

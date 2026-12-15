@@ -1,0 +1,45 @@
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
+export interface DeliveryBadgeProps {
+    readonly connected: boolean;
+    readonly caption: string;
+    readonly appearance?: (projection: DeliveryBadgeProjection) => CSSProperties;
+    readonly ref?: Ref<DeliveryBadgeHandle>;
+}
+function suffix(labelArg: string): string {
+    return labelArg + " \u2713";
+}
+function badgeLabel(connected_2: boolean, caption_2: string): string {
+    if (connected_2) {
+        return suffix(caption_2);
+    }
+    else {
+        return "Offline";
+    }
+}
+export interface DeliveryBadgeProjection {
+    readonly available: boolean;
+}
+export interface DeliveryBadgeHandle extends DeliveryBadgeProjection {
+}
+const DeliveryBadge = forwardRef<DeliveryBadgeHandle, DeliveryBadgeProps>((props, ref) => {
+    const connected = Object.hasOwn(props, "connected") ? readBool(props.connected, "DeliveryBadge.connected") : missingInput("DeliveryBadge.connected");
+    const caption = Object.hasOwn(props, "caption") ? readText(props.caption, "DeliveryBadge.caption") : missingInput("DeliveryBadge.caption");
+    const $owner = useRetainedInputs({
+        connected: connected,
+        caption: caption
+    });
+    const $handle = useRef<DeliveryBadgeHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get available(): boolean {
+            const $inputs = $owner.read();
+            return $inputs.connected;
+        }
+    }), [$owner], createElement("span", {
+        style: readCallback(props.appearance, "DeliveryBadge.appearance")?.(Object.freeze({
+            available: connected
+        }))
+    }, badgeLabel(connected, caption)));
+});
+export { DeliveryBadge };

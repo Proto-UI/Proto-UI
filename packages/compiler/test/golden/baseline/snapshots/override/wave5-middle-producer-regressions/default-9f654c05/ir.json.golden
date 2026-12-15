@@ -1,0 +1,469 @@
+{
+  "version": 6,
+  "id": "Input",
+  "name": "Input",
+  "prototypeName": "wave5-inline-ctx",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+    "start": 375,
+    "end": 1130
+  },
+  "props": [],
+  "consumes": [
+    {
+      "key": "ctxk:0",
+      "binding": {
+        "id": "ctx_a:1",
+        "name": "a",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 462,
+          "end": 484
+        }
+      }
+    },
+    {
+      "key": "ctxk:1",
+      "binding": {
+        "id": "ctx_b:2",
+        "name": "b",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 504,
+          "end": 526
+        }
+      }
+    }
+  ],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_out:3",
+        "name": "out",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 548,
+          "end": 604
+        }
+      },
+      "init": "init_out:4"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_out:4",
+        "name": "init_out",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 594,
+          "end": 601
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 600,
+            "end": 601
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_dbl:6",
+        "name": "dbl",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 177,
+          "end": 226
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_x",
+          "name": "x",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 190,
+            "end": 199
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_x"
+            },
+            "right": {
+              "kind": "ref",
+              "id": "p_0_x"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 211,
+            "end": 224
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_runDbl:5",
+        "name": "runDbl",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 650,
+          "end": 693
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_out:3",
+          "value": {
+            "kind": "call",
+            "fn": "fn_dbl:6",
+            "args": [
+              {
+                "kind": "context",
+                "id": "ctx_a:1"
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 661,
+            "end": 691
+          }
+        }
+      ],
+      "dependencies": [
+        "ctx_a:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "fn_drop:8",
+        "name": "drop",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 231,
+          "end": 289
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0__a",
+          "name": "_a",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 245,
+            "end": 255
+          }
+        },
+        {
+          "id": "p_1_b",
+          "name": "b",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 257,
+            "end": 266
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "ref",
+            "id": "p_1_b"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 278,
+            "end": 287
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_runDrop:7",
+        "name": "runDrop",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 742,
+          "end": 789
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_out:3",
+          "value": {
+            "kind": "call",
+            "fn": "fn_drop:8",
+            "args": [
+              {
+                "kind": "context",
+                "id": "ctx_a:1"
+              },
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "3ff0000000000000"
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 753,
+            "end": 787
+          }
+        }
+      ],
+      "dependencies": [
+        "ctx_a:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "fn_diff:10",
+        "name": "diff",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 294,
+          "end": 355
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_a",
+          "name": "a",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 308,
+            "end": 317
+          }
+        },
+        {
+          "id": "p_1_b",
+          "name": "b",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 319,
+            "end": 328
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "sub",
+            "left": {
+              "kind": "ref",
+              "id": "p_1_b"
+            },
+            "right": {
+              "kind": "ref",
+              "id": "p_0_a"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 340,
+            "end": 353
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_runDiff:9",
+        "name": "runDiff",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 838,
+          "end": 894
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_out:3",
+          "value": {
+            "kind": "call",
+            "fn": "fn_diff:10",
+            "args": [
+              {
+                "kind": "context",
+                "id": "ctx_a:1"
+              },
+              {
+                "kind": "context",
+                "id": "ctx_b:2"
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 849,
+            "end": 892
+          }
+        }
+      ],
+      "dependencies": [
+        "ctx_a:1",
+        "ctx_b:2"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_out:11",
+        "name": "proj_out",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 1068,
+          "end": 1071
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_out:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_out:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+            "start": 1068,
+            "end": 1071
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "out",
+      "fn": "proj_out:11"
+    }
+  ],
+  "actions": [
+    {
+      "name": "runDbl",
+      "fn": "act_runDbl:5"
+    },
+    {
+      "name": "runDrop",
+      "fn": "act_runDrop:7"
+    },
+    {
+      "name": "runDiff",
+      "fn": "act_runDiff:9"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+      "start": 1099,
+      "end": 1113
+    }
+  },
+  "types": [],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "A",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 97,
+          "end": 126
+        }
+      },
+      "debugName": "a"
+    },
+    {
+      "binding": {
+        "id": "ctxk:1",
+        "name": "B",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+          "start": 142,
+          "end": 171
+        }
+      },
+      "debugName": "b"
+    }
+  ],
+  "externs": [],
+  "components": []
+}

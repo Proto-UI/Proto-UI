@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt:1033-1068: The vue3 target cannot lower press.commit on a root that composes a child component."
+}

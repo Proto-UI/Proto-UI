@@ -1,0 +1,21 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+const OnlyContent = Vue.extend({
+    name: "OnlyContent",
+    data() {
+        const $vm = this;
+        return {
+            puiRender: (h: CreateElement): VNode => {
+                const children = $vm.$slots.default ?? [];
+                return children.length === 1 ? children[0]! : h("span", {
+                    style: {
+                        display: "contents"
+                    }
+                }, children);
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { OnlyContent };

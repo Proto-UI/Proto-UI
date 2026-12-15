@@ -1,0 +1,109 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class ObservedData0 {
+  const ObservedData0({required this.active});
+  final bool active;
+  @override bool operator ==(Object other) => other is ObservedData0 && active == other.active;
+  @override int get hashCode => Object.hashAll([ObservedData0, active]);
+}
+
+bool sameObservedData0(ObservedData0 left, ObservedData0 right) => sameValue(left.active, right.active);
+
+final class _ContextMarker0 { const _ContextMarker0._(); }
+const _contextKey0 = ProtoContextKey<_ContextMarker0, ObservedData0>('active', sameObservedData0);
+
+class Observed extends StatefulWidget {
+  const Observed({super.key, this.onChanged, this.onReady});
+  final ValueChanged<bool>? onChanged;
+  final ValueChanged<String>? onReady;
+  @override State<Observed> createState() => ObservedState();
+}
+
+class ObservedState extends State<Observed> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final ObservedHandle handle = ObservedHandle._(this);
+  bool _created = false;
+  late bool _active;
+
+  @override
+  void initState() {
+    super.initState();
+    _active = _init_active();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_created) { _created = true; WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) { _boot(); } }); }
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  bool _init_active() {
+    return false;
+  }
+
+  ProtoActionDispatch<void> _boot() {
+    return _actions.run<void>(() {
+      _actions.effect(() { widget.onReady?.call('settled'); });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _toggle() {
+    return _actions.run<void>(() {
+      var pending_active = _active;
+      pending_active = true;
+      _active = pending_active;
+      if (!_viewRetiring) setState(() {});
+      _actions.effect(() { widget.onChanged?.call(true); });
+      return;
+    });
+  }
+
+  ObservedData0 _provide_active() {
+    return ObservedData0(active: _active);
+  }
+
+  String _text() {
+    return 'Toggle';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p0 = _provide_active();
+    return _contextKey0.provideValue(sourceToken: this, value: p0, read: () => mounted ? _provide_active() : p0, child: Text(_text()));
+  }
+}
+
+class ObservedHandle {
+  ObservedHandle._(this._state);
+  final ObservedState _state;
+  ProtoActionDispatch<void> toggle() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._toggle(); }
+}

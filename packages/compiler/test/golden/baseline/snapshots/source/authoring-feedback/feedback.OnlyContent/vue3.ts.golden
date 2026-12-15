@@ -1,0 +1,8 @@
+import { defineComponent, h } from "vue";
+const OnlyContent = defineComponent({
+    name: "OnlyContent",
+    setup(props, { slots: $slots }) {
+        return () => $slots.default?.() ?? [];
+    }
+});
+export { OnlyContent };

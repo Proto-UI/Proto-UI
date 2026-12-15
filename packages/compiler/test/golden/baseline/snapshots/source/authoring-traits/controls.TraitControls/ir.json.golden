@@ -1,0 +1,2227 @@
+{
+  "version": 6,
+  "id": "TraitControls",
+  "name": "TraitControls",
+  "prototypeName": "trait-controls",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+    "start": 4335,
+    "end": 4574
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "child_key:1",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+          "start": 4477,
+          "end": 4485
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "button"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 4477,
+            "end": 4485
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "child_key:2",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+          "start": 4534,
+          "end": 4541
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "label"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 4534,
+            "end": 4541
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "section",
+    "children": [
+      {
+        "kind": "child",
+        "component": "Button",
+        "key": "child_key:1",
+        "props": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+          "start": 4451,
+          "end": 4499
+        }
+      },
+      {
+        "kind": "child",
+        "component": "Label",
+        "key": "child_key:2",
+        "props": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+          "start": 4509,
+          "end": 4555
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+      "start": 4418,
+      "end": 4565
+    }
+  },
+  "types": [
+    {
+      "kind": "presence",
+      "value": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+        "start": 1417,
+        "end": 1484
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": [
+    {
+      "id": "Toggle",
+      "name": "Toggle",
+      "prototypeName": "styled-toggle",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+        "start": 1265,
+        "end": 3129
+      },
+      "props": [
+        {
+          "id": "prop:disabled",
+          "name": "disabled",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 276,
+            "end": 321
+          },
+          "default": {
+            "kind": "bool",
+            "value": false
+          }
+        },
+        {
+          "id": "prop:focusDisabled",
+          "name": "focusDisabled",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 329,
+            "end": 379
+          },
+          "default": {
+            "kind": "bool",
+            "value": false
+          }
+        },
+        {
+          "id": "prop:active",
+          "name": "active",
+          "type": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 1417,
+            "end": 1484
+          },
+          "controlMode": "dynamic"
+        }
+      ],
+      "consumes": [],
+      "provides": [],
+      "fields": [
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_active:11",
+            "name": "active",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 1513,
+              "end": 1577
+            }
+          },
+          "init": "init_active:12"
+        },
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_pressed:13",
+            "name": "pressed",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 1599,
+              "end": 1664
+            }
+          },
+          "init": "init_pressed:14"
+        },
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_ended:20",
+            "name": "ended",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 2260,
+              "end": 2318
+            }
+          },
+          "init": "init_ended:21"
+        }
+      ],
+      "domains": [
+        {
+          "kind": "focus",
+          "focused": {
+            "id": "st_focused:1",
+            "name": "focused",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 407,
+              "end": 420
+            }
+          },
+          "focusVisible": {
+            "id": "st_focusVisible:2",
+            "name": "focusVisible",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 407,
+              "end": 420
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 407,
+            "end": 420
+          }
+        }
+      ],
+      "signals": [
+        {
+          "id": "ev_request:15",
+          "name": "request",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 1686,
+            "end": 1722
+          }
+        }
+      ],
+      "controlled": [
+        {
+          "prop": "prop:active",
+          "signal": "ev_request:15",
+          "local": "st_active:11",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 1728,
+            "end": 1780
+          }
+        }
+      ],
+      "capabilities": [
+        {
+          "kind": "trigger",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 220,
+            "end": 231
+          },
+          "inputs": []
+        },
+        {
+          "kind": "focus",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 407,
+            "end": 420
+          },
+          "inputs": [
+            {
+              "name": "disabled",
+              "fn": "focus_disabled:3",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 454,
+                "end": 473
+              }
+            }
+          ],
+          "meta": {
+            "command": "focusSelf"
+          }
+        },
+        {
+          "kind": "style-rule",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 641,
+            "end": 728
+          },
+          "inputs": [
+            {
+              "name": "when",
+              "fn": "rule_when:6",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 650,
+                "end": 727
+              }
+            },
+            {
+              "name": "style",
+              "fn": "rule_style:7",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 700,
+                "end": 725
+              }
+            }
+          ]
+        },
+        {
+          "kind": "accessible",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 753,
+            "end": 767
+          },
+          "inputs": [
+            {
+              "name": "disabled",
+              "fn": "acc_disabled:8",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 838,
+                "end": 882
+              }
+            },
+            {
+              "name": "pressed",
+              "fn": "acc_pressed:27",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 2741,
+                "end": 2780
+              }
+            }
+          ],
+          "meta": {
+            "role": "button",
+            "nameFromContent": true
+          },
+          "callback": "act_activate:16"
+        },
+        {
+          "kind": "style-rule",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 1121,
+            "end": 1214
+          },
+          "inputs": [
+            {
+              "name": "when",
+              "fn": "rule_when:9",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 1130,
+                "end": 1213
+              }
+            },
+            {
+              "name": "style",
+              "fn": "rule_style:10",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 1185,
+                "end": 1211
+              }
+            }
+          ]
+        },
+        {
+          "kind": "control-label",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 2835,
+            "end": 2851
+          },
+          "inputs": [],
+          "meta": {},
+          "callback": "act_activate:16"
+        },
+        {
+          "kind": "style-rule",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 2874,
+            "end": 2952
+          },
+          "inputs": [
+            {
+              "name": "when",
+              "fn": "rule_when:28",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 2883,
+                "end": 2951
+              }
+            },
+            {
+              "name": "style",
+              "fn": "rule_style:29",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 2926,
+                "end": 2949
+              }
+            }
+          ]
+        }
+      ],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "focus_disabled:3",
+            "name": "focus_disabled",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 454,
+              "end": 473
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "prop:focusDisabled"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:focusDisabled"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 454,
+                "end": 473
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_focused:4",
+            "name": "proj_focused",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 510,
+              "end": 523
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_focused:1"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_focused:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 510,
+                "end": 523
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_focusVisible:5",
+            "name": "proj_focusVisible",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 563,
+              "end": 581
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_focusVisible:2"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_focusVisible:2"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 563,
+                "end": 581
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "rule_when:6",
+            "name": "when",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 658,
+              "end": 691
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_focused:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 668,
+                "end": 691
+              }
+            }
+          ],
+          "dependencies": [
+            "st_focused:1"
+          ]
+        },
+        {
+          "binding": {
+            "id": "rule_style:7",
+            "name": "rule_style",
+            "type": "tokens",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 700,
+              "end": 725
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "bg-blue-500",
+                    "focused"
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 700,
+                "end": 725
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "acc_disabled:8",
+            "name": "acc_disabled",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 867,
+              "end": 881
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "prop:disabled"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:disabled"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 867,
+                "end": 881
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "rule_when:9",
+            "name": "when",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 1138,
+              "end": 1176
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_focusVisible:2"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 1148,
+                "end": 1176
+              }
+            }
+          ],
+          "dependencies": [
+            "st_focusVisible:2"
+          ]
+        },
+        {
+          "binding": {
+            "id": "rule_style:10",
+            "name": "rule_style",
+            "type": "tokens",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 1185,
+              "end": 1211
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "bg-green-500",
+                    "visible"
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 1185,
+                "end": 1211
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "init_active:12",
+            "name": "init_active",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 1563,
+              "end": 1574
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "bool",
+                  "value": false
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 1569,
+                "end": 1574
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "init_pressed:14",
+            "name": "init_pressed",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 1650,
+              "end": 1661
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "bool",
+                  "value": false
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 1656,
+                "end": 1661
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "act_activate:16",
+            "name": "activate",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 1826,
+              "end": 2027
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "if",
+              "test": {
+                "kind": "prop",
+                "id": "prop:disabled"
+              },
+              "then": [
+                {
+                  "kind": "return",
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                    "start": 1871,
+                    "end": 1878
+                  }
+                }
+              ],
+              "else": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 1843,
+                "end": 1878
+              }
+            },
+            {
+              "kind": "let",
+              "binding": {
+                "id": "v_next:17",
+                "name": "next",
+                "type": "bool",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                  "start": 1891,
+                  "end": 1914
+                }
+              },
+              "value": {
+                "kind": "unary",
+                "op": "not",
+                "value": {
+                  "kind": "state",
+                  "id": "st_active:11"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 1885,
+                "end": 1915
+              }
+            },
+            {
+              "kind": "if",
+              "test": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "tag",
+                  "value": {
+                    "kind": "prop",
+                    "id": "prop:active"
+                  },
+                  "discriminant": "kind"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "omitted"
+                  }
+                },
+                "operandType": "text"
+              },
+              "then": [
+                {
+                  "kind": "set",
+                  "target": "st_active:11",
+                  "value": {
+                    "kind": "ref",
+                    "id": "v_next:17"
+                  },
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                    "start": 1968,
+                    "end": 1990
+                  }
+                }
+              ],
+              "else": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 1922,
+                "end": 1990
+              }
+            },
+            {
+              "kind": "emit",
+              "target": "ev_request:15",
+              "value": {
+                "kind": "ref",
+                "id": "v_next:17"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 1997,
+                "end": 2021
+              }
+            }
+          ],
+          "dependencies": [
+            "prop:disabled",
+            "st_active:11",
+            "prop:active"
+          ]
+        },
+        {
+          "binding": {
+            "id": "act_clear:18",
+            "name": "clear",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 2068,
+              "end": 2115
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "set",
+              "target": "st_pressed:13",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "bool",
+                  "value": false
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 2085,
+                "end": 2109
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "act_press:19",
+            "name": "press",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 2183,
+              "end": 2233
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "set",
+              "target": "st_pressed:13",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "bool",
+                  "value": true
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 2202,
+                "end": 2225
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "init_ended:21",
+            "name": "init_ended",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 2308,
+              "end": 2315
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "0000000000000000"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 2314,
+                "end": 2315
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "act_recordEnd:22",
+            "name": "recordEnd",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 2425,
+              "end": 2487
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "set",
+              "target": "st_ended:20",
+              "value": {
+                "kind": "bin",
+                "op": "add",
+                "left": {
+                  "kind": "state",
+                  "id": "st_ended:20"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "3ff0000000000000"
+                  }
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 2444,
+                "end": 2479
+              }
+            }
+          ],
+          "dependencies": [
+            "st_ended:20"
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_ended:23",
+            "name": "proj_ended",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 2526,
+              "end": 2531
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_ended:20"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_ended:20"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 2526,
+                "end": 2531
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "obs_0:24",
+            "name": "obs_0",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 2594,
+              "end": 2607
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "prop:disabled"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:disabled"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 2594,
+                "end": 2607
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_active:25",
+            "name": "proj_active",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 2686,
+              "end": 2692
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_active:11"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_active:11"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 2686,
+                "end": 2692
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_pressed:26",
+            "name": "proj_pressed",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 2727,
+              "end": 2734
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_pressed:13"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_pressed:13"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 2727,
+                "end": 2734
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "acc_pressed:27",
+            "name": "acc_pressed",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 2773,
+              "end": 2779
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_active:11"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_active:11"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 2773,
+                "end": 2779
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "rule_when:28",
+            "name": "when",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 2891,
+              "end": 2917
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_active:11"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 2901,
+                "end": 2917
+              }
+            }
+          ],
+          "dependencies": [
+            "st_active:11"
+          ]
+        },
+        {
+          "binding": {
+            "id": "rule_style:29",
+            "name": "rule_style",
+            "type": "tokens",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 2926,
+              "end": 2949
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "bg-red-500",
+                    "active"
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 2926,
+                "end": 2949
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "text:30",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 3079,
+              "end": 3110
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "cond",
+                "test": {
+                  "kind": "state",
+                  "id": "st_active:11"
+                },
+                "then": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "On"
+                  }
+                },
+                "else": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "Off"
+                  }
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 3079,
+                "end": 3110
+              }
+            }
+          ],
+          "dependencies": [
+            "st_active:11"
+          ]
+        },
+        {
+          "binding": {
+            "id": "style:31",
+            "name": "style",
+            "type": "tokens",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 3008,
+              "end": 3030
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "bg-gray-500",
+                    "base"
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 3008,
+                "end": 3030
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "disabled:32",
+            "name": "disabled",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 3042,
+              "end": 3065
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:disabled"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 3042,
+                "end": 3065
+              }
+            }
+          ],
+          "dependencies": [
+            "prop:disabled"
+          ]
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "unmounted": [
+        "act_clear:18"
+      ],
+      "observers": [
+        {
+          "watched": [
+            "obs_0:24"
+          ],
+          "fn": "act_clear:18",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 2582,
+            "end": 2615
+          }
+        }
+      ],
+      "connections": [
+        {
+          "event": "press.start",
+          "fn": "act_press:19",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 2122,
+            "end": 2240
+          }
+        },
+        {
+          "event": "press.end",
+          "fn": "act_clear:18",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 2324,
+            "end": 2356
+          }
+        },
+        {
+          "event": "press.end",
+          "fn": "act_recordEnd:22",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 2362,
+            "end": 2494
+          }
+        },
+        {
+          "event": "press.commit",
+          "fn": "act_activate:16",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 2538,
+            "end": 2576
+          }
+        }
+      ],
+      "projections": [
+        {
+          "name": "focused",
+          "fn": "proj_focused:4"
+        },
+        {
+          "name": "focusVisible",
+          "fn": "proj_focusVisible:5"
+        },
+        {
+          "name": "ended",
+          "fn": "proj_ended:23"
+        },
+        {
+          "name": "active",
+          "fn": "proj_active:25"
+        },
+        {
+          "name": "pressed",
+          "fn": "proj_pressed:26"
+        }
+      ],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "button",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:30",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 3079,
+              "end": 3110
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+          "start": 2981,
+          "end": 3120
+        },
+        "style": "style:31",
+        "disabled": "disabled:32"
+      }
+    },
+    {
+      "id": "Button",
+      "name": "Button",
+      "prototypeName": "nested-button",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+        "start": 3154,
+        "end": 3832
+      },
+      "props": [
+        {
+          "id": "prop:disabled",
+          "name": "disabled",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 276,
+            "end": 321
+          },
+          "default": {
+            "kind": "bool",
+            "value": false
+          }
+        },
+        {
+          "id": "prop:focusDisabled",
+          "name": "focusDisabled",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 329,
+            "end": 379
+          },
+          "default": {
+            "kind": "bool",
+            "value": false
+          }
+        }
+      ],
+      "consumes": [],
+      "provides": [],
+      "fields": [
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_count:9",
+            "name": "count",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 3259,
+              "end": 3317
+            }
+          },
+          "init": "init_count:10"
+        }
+      ],
+      "domains": [
+        {
+          "kind": "focus",
+          "focused": {
+            "id": "st_focused:1",
+            "name": "focused",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 407,
+              "end": 420
+            }
+          },
+          "focusVisible": {
+            "id": "st_focusVisible:2",
+            "name": "focusVisible",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 407,
+              "end": 420
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 407,
+            "end": 420
+          }
+        }
+      ],
+      "signals": [],
+      "capabilities": [
+        {
+          "kind": "trigger",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 220,
+            "end": 231
+          },
+          "inputs": []
+        },
+        {
+          "kind": "focus",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 407,
+            "end": 420
+          },
+          "inputs": [
+            {
+              "name": "disabled",
+              "fn": "focus_disabled:3",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 454,
+                "end": 473
+              }
+            }
+          ],
+          "meta": {
+            "command": "focusSelf"
+          }
+        },
+        {
+          "kind": "style-rule",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 641,
+            "end": 728
+          },
+          "inputs": [
+            {
+              "name": "when",
+              "fn": "rule_when:6",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 650,
+                "end": 727
+              }
+            },
+            {
+              "name": "style",
+              "fn": "rule_style:7",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 700,
+                "end": 725
+              }
+            }
+          ]
+        },
+        {
+          "kind": "accessible",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 753,
+            "end": 767
+          },
+          "inputs": [
+            {
+              "name": "disabled",
+              "fn": "acc_disabled:8",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 838,
+                "end": 882
+              }
+            }
+          ],
+          "meta": {
+            "role": "button",
+            "nameFromContent": true
+          },
+          "callback": "act_activateMember:11"
+        },
+        {
+          "kind": "control-label",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 3617,
+            "end": 3633
+          },
+          "inputs": [],
+          "meta": {},
+          "callback": "act_activateMember:11"
+        }
+      ],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "focus_disabled:3",
+            "name": "focus_disabled",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 454,
+              "end": 473
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "prop:focusDisabled"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:focusDisabled"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 454,
+                "end": 473
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_focused:4",
+            "name": "proj_focused",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 510,
+              "end": 523
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_focused:1"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_focused:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 510,
+                "end": 523
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_focusVisible:5",
+            "name": "proj_focusVisible",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 563,
+              "end": 581
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_focusVisible:2"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_focusVisible:2"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 563,
+                "end": 581
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "rule_when:6",
+            "name": "when",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 658,
+              "end": 691
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_focused:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 668,
+                "end": 691
+              }
+            }
+          ],
+          "dependencies": [
+            "st_focused:1"
+          ]
+        },
+        {
+          "binding": {
+            "id": "rule_style:7",
+            "name": "rule_style",
+            "type": "tokens",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 700,
+              "end": 725
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "bg-blue-500",
+                    "focused"
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 700,
+                "end": 725
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "acc_disabled:8",
+            "name": "acc_disabled",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 867,
+              "end": 881
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "prop:disabled"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:disabled"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 867,
+                "end": 881
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "init_count:10",
+            "name": "init_count",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 3307,
+              "end": 3314
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "0000000000000000"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 3313,
+                "end": 3314
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "act_activateMember:11",
+            "name": "activateMember",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 3369,
+              "end": 3469
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "if",
+              "test": {
+                "kind": "prop",
+                "id": "prop:disabled"
+              },
+              "then": [
+                {
+                  "kind": "return",
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                    "start": 3414,
+                    "end": 3421
+                  }
+                }
+              ],
+              "else": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 3386,
+                "end": 3421
+              }
+            },
+            {
+              "kind": "set",
+              "target": "st_count:9",
+              "value": {
+                "kind": "bin",
+                "op": "add",
+                "left": {
+                  "kind": "state",
+                  "id": "st_count:9"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "3ff0000000000000"
+                  }
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 3428,
+                "end": 3463
+              }
+            }
+          ],
+          "dependencies": [
+            "prop:disabled",
+            "st_count:9"
+          ]
+        },
+        {
+          "binding": {
+            "id": "proj_activationCount:12",
+            "name": "proj_activationCount",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 3512,
+              "end": 3517
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_count:9"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_count:9"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 3512,
+                "end": 3517
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "child_key:13",
+            "name": "child_key",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 3755,
+              "end": 3764
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "surface"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 3755,
+                "end": 3764
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "cp_disabled:14",
+            "name": "cp_disabled",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 3785,
+              "end": 3808
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "prop",
+                "id": "prop:disabled"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 3785,
+                "end": 3808
+              }
+            }
+          ],
+          "dependencies": [
+            "prop:disabled"
+          ]
+        },
+        {
+          "binding": {
+            "id": "style:15",
+            "name": "style",
+            "type": "tokens",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 3703,
+              "end": 3715
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "tokens",
+                  "values": [
+                    "anchor"
+                  ]
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 3703,
+                "end": 3715
+              }
+            }
+          ],
+          "dependencies": []
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "connections": [
+        {
+          "event": "press.commit",
+          "fn": "act_activateMember:11",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 3524,
+            "end": 3562
+          }
+        }
+      ],
+      "projections": [
+        {
+          "name": "focused",
+          "fn": "proj_focused:4"
+        },
+        {
+          "name": "focusVisible",
+          "fn": "proj_focusVisible:5"
+        },
+        {
+          "name": "activationCount",
+          "fn": "proj_activationCount:12"
+        }
+      ],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "div",
+        "children": [
+          {
+            "kind": "child",
+            "component": "Toggle",
+            "key": "child_key:13",
+            "props": [
+              {
+                "name": "disabled",
+                "fn": "cp_disabled:14",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                  "start": 3775,
+                  "end": 3808
+                }
+              }
+            ],
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 3729,
+              "end": 3813
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+          "start": 3679,
+          "end": 3823
+        },
+        "style": "style:15"
+      }
+    },
+    {
+      "id": "Label",
+      "name": "Label",
+      "prototypeName": "control-label",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+        "start": 4130,
+        "end": 4317
+      },
+      "props": [],
+      "consumes": [],
+      "provides": [],
+      "fields": [],
+      "signals": [],
+      "capabilities": [
+        {
+          "kind": "control-label",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+            "start": 4189,
+            "end": 4205
+          },
+          "inputs": [],
+          "meta": {
+            "kind": "label",
+            "naming": true,
+            "activation": true
+          }
+        }
+      ],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "text:1",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 4291,
+              "end": 4306
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "Enable alerts"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+                "start": 4291,
+                "end": 4306
+              }
+            }
+          ],
+          "dependencies": []
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "projections": [],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "span",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:1",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+              "start": 4291,
+              "end": 4306
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
+          "start": 4270,
+          "end": 4308
+        }
+      }
+    }
+  ]
+}

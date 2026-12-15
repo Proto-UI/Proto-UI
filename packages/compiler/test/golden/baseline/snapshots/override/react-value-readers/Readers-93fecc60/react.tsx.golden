@@ -1,0 +1,96 @@
+import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { omittedInput, ownMember, presentInput, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { createElement } from "react";
+const RECORDId = Symbol();
+const RECORD = createNativeContext<Data1, typeof RECORDId>(RECORDId, "record", $contextValue => readData1($contextValue, "Context \"record\""), ($contextLeft, $contextRight) => sameData1($contextLeft, $contextRight));
+export { RECORD as RECORD };
+const PRESENCEId = Symbol();
+const PRESENCE = createNativeContext<Data2, typeof PRESENCEId>(PRESENCEId, "presence", $contextValue => readData2($contextValue, "Context \"presence\""), ($contextLeft, $contextRight) => sameData2($contextLeft, $contextRight));
+export { PRESENCE as PRESENCE };
+const RESULTId = Symbol();
+const RESULT = createNativeContext<Data5, typeof RESULTId>(RESULTId, "result", $contextValue => readData5($contextValue, "Context \"result\""), ($contextLeft, $contextRight) => sameData5($contextLeft, $contextRight));
+export { RESULT as RESULT };
+export interface ReadersProps {
+}
+type Data0 = {
+    readonly label: string;
+    readonly score: number;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ label: readText(ownMember(o, "label", $o), $o + ".label"), score: readNumber(ownMember(o, "score", $o), $o + ".score") }))(readObject($v, $o));
+}
+function sameData0(a: Data0, b: Data0): boolean {
+    return a.label === b.label && Object.is(a.score, b.score);
+}
+type Data1 = {
+    readonly details: Data0;
+};
+function readData1($v: unknown, $o: string): Data1 {
+    return (o => Object.freeze({ details: readData0(ownMember(o, "details", $o), $o + ".details") }))(readObject($v, $o));
+}
+function sameData1(a: Data1, b: Data1): boolean {
+    return sameData0(a.details, b.details);
+}
+type Data2 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: Data1;
+};
+function readData2($v: unknown, $o: string): Data2 {
+    return (o => readEnum(ownMember(o, "kind", $o), ["omitted", "present"], $o) === "omitted" ? omittedInput : presentInput(readData1(ownMember(o, "value", $o), $o + ".value")))(readObject($v, $o));
+}
+function sameData2(a: Data2, b: Data2): boolean {
+    return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && sameData1(a.value, b.value);
+}
+type Data3 = {
+    readonly value: Data1;
+};
+function sameData3(a: Data3, b: Data3): boolean {
+    return sameData1(a.value, b.value);
+}
+type Data4 = {
+    readonly error: string;
+};
+function sameData4(a: Data4, b: Data4): boolean {
+    return a.error === b.error;
+}
+type Data5 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: Data1;
+};
+function readData5($v: unknown, $o: string): Data5 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) {
+            case "err": return Object.freeze({ kind: "err" as const, error: readText(ownMember(o, "error", $o), $o + ".error") });
+            case "ok": return Object.freeze({ kind: "ok" as const, value: readData1(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
+function sameData5(a: Data5, b: Data5): boolean {
+    if (a.kind !== b.kind)
+        return false;
+    switch (a.kind) {
+        case "err": return a.error === (b as typeof a).error;
+        case "ok": return sameData1(a.value, (b as typeof a).value);
+    }
+}
+function caption(record: Data1, presence: Data2, result: Data5): string {
+    const r = record;
+    const p = presence;
+    const t = result;
+    return r.details.label + "|" + (p.kind === "present" ? p.value.details.label : "omitted") + "|" + (t.kind === "ok" ? t.value.details.label : t.error);
+}
+function text(record: Data1, presence: Data2, result: Data5): string {
+    return caption(record, presence, result);
+}
+function Readers(_props: ReadersProps) {
+    const context_record = useContextSnapshot(useRequiredContext(RECORD, "Readers.record"));
+    const context_presence = useContextSnapshot(useRequiredContext(PRESENCE, "Readers.presence"));
+    const context_result = useContextSnapshot(useRequiredContext(RESULT, "Readers.result"));
+    return createElement("span", null, text(context_record, context_presence, context_result));
+}
+export { Readers };

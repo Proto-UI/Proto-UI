@@ -1,0 +1,433 @@
+{
+  "version": 6,
+  "id": "SpanOwner",
+  "name": "SpanOwner",
+  "prototypeName": "span-owner",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+    "start": 473,
+    "end": 1017
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [
+    {
+      "key": "ctxk:0",
+      "fn": "prov_span:6",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+        "start": 805,
+        "end": 876
+      }
+    }
+  ],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_from:1",
+        "name": "from",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+          "start": 545,
+          "end": 604
+        }
+      },
+      "init": "init_from:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_to:3",
+        "name": "to",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+          "start": 621,
+          "end": 678
+        }
+      },
+      "init": "init_to:4"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_from:2",
+        "name": "init_from",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+          "start": 592,
+          "end": 601
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "a"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+            "start": 598,
+            "end": 601
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_to:4",
+        "name": "init_to",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+          "start": 666,
+          "end": 675
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "a"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+            "start": 672,
+            "end": 675
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_move:5",
+        "name": "move",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+          "start": 716,
+          "end": 798
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_next",
+          "name": "next",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+            "start": 722,
+            "end": 734
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_from:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_next"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+            "start": 747,
+            "end": 767
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_to:3",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_next"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+            "start": 774,
+            "end": 792
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "prov_span:6",
+        "name": "provide_span",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+          "start": 831,
+          "end": 875
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "state",
+                "id": "st_from:1"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": ".."
+                }
+              }
+            },
+            "right": {
+              "kind": "state",
+              "id": "st_to:3"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+            "start": 839,
+            "end": 875
+          }
+        }
+      ],
+      "dependencies": [
+        "st_from:1",
+        "st_to:3"
+      ]
+    },
+    {
+      "binding": {
+        "id": "child_key:7",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+          "start": 984,
+          "end": 992
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "reader"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+            "start": 984,
+            "end": 992
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [
+    {
+      "name": "move",
+      "fn": "act_move:5"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "child",
+        "component": "SpanReader",
+        "key": "child_key:7",
+        "props": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+          "start": 954,
+          "end": 1006
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+      "start": 934,
+      "end": 1008
+    }
+  },
+  "types": [],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "SPAN",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+          "start": 99,
+          "end": 131
+        }
+      },
+      "debugName": "span",
+      "exportName": "SPAN"
+    }
+  ],
+  "externs": [],
+  "components": [
+    {
+      "id": "SpanReader",
+      "name": "SpanReader",
+      "prototypeName": "span-reader",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+        "start": 160,
+        "end": 364
+      },
+      "props": [],
+      "consumes": [
+        {
+          "key": "ctxk:0",
+          "binding": {
+            "id": "ctx_span:1",
+            "name": "span",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+              "start": 233,
+              "end": 258
+            }
+          }
+        }
+      ],
+      "provides": [],
+      "fields": [],
+      "signals": [],
+      "capabilities": [],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "proj_current:2",
+            "name": "proj_current",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+              "start": 292,
+              "end": 296
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "ctx_span:1"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "context",
+                "id": "ctx_span:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+                "start": 292,
+                "end": 296
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "text:3",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+              "start": 339,
+              "end": 353
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "context",
+                "id": "ctx_span:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+                "start": 339,
+                "end": 353
+              }
+            }
+          ],
+          "dependencies": [
+            "ctx_span:1"
+          ]
+        }
+      ],
+      "tasks": [],
+      "created": [],
+      "projections": [
+        {
+          "name": "current",
+          "fn": "proj_current:2"
+        }
+      ],
+      "actions": [],
+      "view": {
+        "kind": "element",
+        "tag": "span",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:3",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+              "start": 339,
+              "end": 353
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-commit/owner.proto.ts.txt",
+          "start": 318,
+          "end": 355
+        }
+      }
+    }
+  ]
+}

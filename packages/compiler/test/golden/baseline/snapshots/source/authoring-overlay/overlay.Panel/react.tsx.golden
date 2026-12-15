@@ -1,0 +1,108 @@
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
+import { type ActionDispatch, type ContextValue, createNativeContext, dispatchAction, observeNativeAction, ownMember, readBool, readCallback, readNumber, readObject, readText, sendSignals, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { Fragment, type ReactNode, createContext, createElement, useContext, useInsertionEffect, useLayoutEffect, useReducer, useState } from "react";
+import { createPortal } from "react-dom";
+
+type Data2 = {
+    readonly align: string;
+    readonly anchored: boolean;
+    readonly availableHeight: number;
+    readonly availableWidth: number;
+    readonly generation: number;
+    readonly placement: string;
+    readonly revision: number;
+    readonly x: number;
+    readonly y: number;
+};
+function readData2($v: unknown, $o: string): Data2 {
+    return (o => Object.freeze({ align: readText(ownMember(o, "align", $o), $o + ".align"), anchored: readBool(ownMember(o, "anchored", $o), $o + ".anchored"), availableHeight: readNumber(ownMember(o, "availableHeight", $o), $o + ".availableHeight"), availableWidth: readNumber(ownMember(o, "availableWidth", $o), $o + ".availableWidth"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), placement: readText(ownMember(o, "placement", $o), $o + ".placement"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), x: readNumber(ownMember(o, "x", $o), $o + ".x"), y: readNumber(ownMember(o, "y", $o), $o + ".y") }))(readObject($v, $o));
+}
+
+const OpenId = Symbol();
+const Open = createNativeContext<boolean, typeof OpenId>(OpenId, "open", ($v) => readBool($v, "Context \"open\""), ($a, $b) => ($a === $b));
+const CaptionId = Symbol();
+export const Caption = createNativeContext<string, typeof CaptionId>(CaptionId, "caption", ($v) => readText($v, "Context \"caption\""), ($a, $b) => ($a === $b));
+interface Floating_partsParts {
+  readonly root: { readonly open: () => void; readonly close: (a0: string) => void };
+  readonly opener: {  };
+  readonly surface: {  };
+}
+const Floating_partsDomain = createContext<PartDomain<Floating_partsParts> | undefined>(undefined);
+
+export interface PanelProps {
+  readonly destination?: string;
+  readonly exitMs?: number;
+  readonly onPositioned?: (value: Data2) => void;
+  readonly children?: ReactNode;
+}
+function readPanelInputs($props: PanelProps, $part_fam_0: PartParticipant<Floating_partsParts, "surface">) {
+  return { destination: (Object.hasOwn($props, "destination") ? readText($props.destination, "Panel.destination") : ""), exitMs: (Object.hasOwn($props, "exitMs") ? readNumber($props.exitMs, "Panel.exitMs") : 0), onPositioned: readCallback($props.onPositioned, "Panel.onPositioned"), part_fam_0: $part_fam_0 };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs> & { readonly $c0: ContextValue<boolean> };
+function Panel($props: PanelProps) {
+  const [$geometry] = useState(() => new (ViewGeometry)());
+  const [$overlay] = useState(() => new (OverlaySurface)());
+  const [$presence] = useState(() => new (StructuralPresence)());
+  const [$part_fam_0] = useState(() => new (PartParticipant)<Floating_partsParts, "surface">("surface", false));
+  const [$portalOwner, $setPortalOwner] = useState<HTMLElement | null>(null);
+  const [, $refresh] = useReducer((v: number) => v + 1, 0);
+  const $inj_part_fam_0 = useContext(Floating_partsDomain);
+  useLayoutEffect(() => $part_fam_0.bind($inj_part_fam_0), [$inj_part_fam_0]);
+  const $c0 = useRequiredContext(Open, "Panel.open");
+  const $v0 = useContextSnapshot($c0);
+  const $inputs: PanelInputs = { ...readPanelInputs($props, $part_fam_0), $c0 };
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $geometry.attach($root, $signal, undefined);
+    const $inputs = $owner.read();
+    $geometry.publishInputs($inputs.$c0.getSnapshot(), true, $inputs.destination, $inputs.$c0.getSnapshot(), $inputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
+    $overlay.attach($geometry, $root, $overlay.owner as HTMLElement, $signal, () => { const $inputs = $owner.read(); return { open: $inputs.$c0.getSnapshot(), portal: true, container: $inputs.destination, shown: ($inputs.$c0.getSnapshot() || $presence.keepsContent($inputs.$c0.getSnapshot())), position: { sideOffset: 5, alignOffset: 2, collisionPadding: 8, avoidCollisions: true, placement: "bottom", align: "start", strategy: "fixed" }, scope: { trap: false, loop: true, entry: "first", restore: "trigger" }, boundary: { closeOnEscape: true, closeOnOutsidePress: true, closeOnFocusOutside: true } }; }, { trigger: () => $part_fam_0.domain?.surfacesOf("opener") ?? [] }, ($f) => { observeNativeAction(dismiss($f)); }, ($f) => { observeNativeAction(measure($f)); });
+    $presence.attach($geometry, $signal, "transition", () => { const $inputs = $owner.read(); return { present: $inputs.$c0.getSnapshot(), duration: $inputs.exitMs }; }, $refresh, undefined);
+    $part_fam_0.attach($root, $signal, {  });
+  }));
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  const $owner = usePublishedInputs($inputs);
+  function $publishView(): void {
+    const $inputs = $owner.read();
+    $geometry.publishInputs($inputs.$c0.getSnapshot(), true, $inputs.destination, $inputs.$c0.getSnapshot(), $inputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
+  }
+  function dismiss(reason: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(reason, "Panel.dismiss.reason");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      const operand = $part_fam_0.partsOf("root")[0]!;
+      const operand_2 = reason;
+      return sendSignals($owner, ($i: PanelInputs) => { operand().close(operand_2); });
+    });
+  }
+  function measure(s: Data2): ActionDispatch {
+    if ($owner.active()) {
+      s = readData2(s, "Panel.measure.s");
+    }
+    return dispatchAction($owner, ($inputs) => {
+      const operand = s;
+      return sendSignals($owner, ($i: PanelInputs) => { $i.onPositioned?.(operand); });
+    });
+  }
+  const $revision = $geometry.revisionFor($v0, true, $inputs.destination, $v0, $inputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
+  useInsertionEffect(() => { $geometry.publishInputs($v0, true, $inputs.destination, $v0, $inputs.exitMs, true, true, true, false, true, 5, 2, 8, true); });
+  useLayoutEffect(() => { $overlay.project(); $geometry.commit($revision); });
+  return createElement(Fragment, null, createElement("span", { ref: $setPortalOwner, style: { display: "contents" } }), $portalOwner ? createPortal(createElement("section", { className: "layer", ref: $bindInputs }, ...(($v0 || $presence.keepsContent($v0)) ? [createElement(Label, { key: "caption" }), $props.children] : [])), $overlay.target($portalOwner)) : null);
+}
+export { Panel };
+
+export interface LabelProps {
+}
+type LabelInputs = { readonly $c0: ContextValue<string> };
+function Label($props: LabelProps) {
+  const $c0 = useRequiredContext(Caption, "Label.caption");
+  const $v0 = useContextSnapshot($c0);
+  const $inputs: LabelInputs = { $c0 };
+  return createElement("i", null, $v0);
+}
+export { Label };

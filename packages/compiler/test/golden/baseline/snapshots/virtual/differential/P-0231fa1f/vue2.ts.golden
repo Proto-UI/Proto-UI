@@ -1,0 +1,32 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+function fmt(x: string): string {
+    return "a" + x;
+}
+function a(): string {
+    return fmt("!");
+}
+function fmt_2(x: string): string {
+    return "b" + x;
+}
+function b(): string {
+    return fmt_2("!");
+}
+function text(): string {
+    return a();
+}
+function text_2(): string {
+    return b();
+}
+const P = Vue.extend({
+    name: "P",
+    data() {
+        const $vm = this;
+        return {
+            puiRender: (h: CreateElement): VNode => h("div", {}, [text(), text_2()])
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { P };

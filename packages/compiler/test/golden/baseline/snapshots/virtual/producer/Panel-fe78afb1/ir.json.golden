@@ -1,0 +1,526 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "option-panel",
+  "source": {
+    "file": "entry.ts",
+    "start": 496,
+    "end": 1011
+  },
+  "props": [
+    {
+      "id": "prop:pick",
+      "name": "pick",
+      "type": "text",
+      "source": {
+        "file": "entry.ts",
+        "start": 586,
+        "end": 623
+      },
+      "default": {
+        "kind": "text",
+        "value": ""
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_selected:1",
+        "name": "selected",
+        "type": "data:2",
+        "source": {
+          "file": "entry.ts",
+          "start": 649,
+          "end": 747
+        }
+      },
+      "init": "init_selected:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_empty:4",
+        "name": "empty",
+        "type": "data:2",
+        "source": {
+          "file": "entry.ts",
+          "start": 767,
+          "end": 850
+        }
+      },
+      "init": "init_empty:5"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "fn_choose:3",
+        "name": "choose",
+        "type": "data:2",
+        "source": {
+          "file": "entry.ts",
+          "start": 131,
+          "end": 270
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_text",
+          "name": "text",
+          "type": "text",
+          "source": {
+            "file": "entry.ts",
+            "start": 147,
+            "end": 159
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_text"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": ""
+              }
+            },
+            "operandType": "text"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "tagged",
+                "type": "data:2",
+                "tag": "none",
+                "payload": {
+                  "kind": "record",
+                  "type": "data:0",
+                  "fields": []
+                }
+              },
+              "source": {
+                "file": "entry.ts",
+                "start": 200,
+                "end": 224
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "entry.ts",
+            "start": 183,
+            "end": 224
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "tagged",
+            "type": "data:2",
+            "tag": "some",
+            "payload": {
+              "kind": "record",
+              "type": "data:1",
+              "fields": [
+                {
+                  "name": "value",
+                  "value": {
+                    "kind": "ref",
+                    "id": "p_0_text"
+                  }
+                }
+              ]
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 229,
+            "end": 266
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_selected:2",
+        "name": "init_selected",
+        "type": "data:2",
+        "source": {
+          "file": "entry.ts",
+          "start": 708,
+          "end": 744
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_choose:3",
+            "args": [
+              {
+                "kind": "prop",
+                "id": "prop:pick"
+              }
+            ]
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 716,
+            "end": 744
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:pick"
+      ]
+    },
+    {
+      "binding": {
+        "id": "init_empty:5",
+        "name": "init_empty",
+        "type": "data:2",
+        "source": {
+          "file": "entry.ts",
+          "start": 823,
+          "end": 847
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "tagged",
+            "type": "data:2",
+            "tag": "none",
+            "payload": {
+              "kind": "record",
+              "type": "data:0",
+              "fields": []
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 829,
+            "end": 847
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_describe:7",
+        "name": "describe",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 273,
+          "end": 478
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_selected",
+          "name": "selected",
+          "type": "data:2",
+          "source": {
+            "file": "entry.ts",
+            "start": 291,
+            "end": 315
+          }
+        },
+        {
+          "id": "p_1_empty",
+          "name": "empty",
+          "type": "data:2",
+          "source": {
+            "file": "entry.ts",
+            "start": 317,
+            "end": 338
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "eq",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_selected"
+            },
+            "right": {
+              "kind": "ref",
+              "id": "p_1_empty"
+            },
+            "operandType": "data:2"
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "unset"
+                }
+              },
+              "source": {
+                "file": "entry.ts",
+                "start": 383,
+                "end": 398
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "entry.ts",
+            "start": 354,
+            "end": 398
+          }
+        },
+        {
+          "kind": "match",
+          "mode": "tagged",
+          "discriminant": "kind",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_selected"
+          },
+          "cases": [
+            {
+              "tag": "none",
+              "body": []
+            },
+            {
+              "tag": "some",
+              "body": [
+                {
+                  "kind": "return",
+                  "value": {
+                    "kind": "field",
+                    "value": {
+                      "kind": "ref",
+                      "id": "p_0_selected"
+                    },
+                    "field": "value"
+                  },
+                  "source": {
+                    "file": "entry.ts",
+                    "start": 433,
+                    "end": 455
+                  }
+                }
+              ]
+            }
+          ],
+          "source": {
+            "file": "entry.ts",
+            "start": 403,
+            "end": 455
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "none"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 460,
+            "end": 474
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_label:6",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 890,
+          "end": 943
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_describe:7",
+            "args": [
+              {
+                "kind": "state",
+                "id": "st_selected:1"
+              },
+              {
+                "kind": "state",
+                "id": "st_empty:4"
+              }
+            ]
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 898,
+            "end": 943
+          }
+        }
+      ],
+      "dependencies": [
+        "st_selected:1",
+        "st_empty:4"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:8",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 986,
+          "end": 1001
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_label:6"
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 986,
+            "end": 1001
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_label:6"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:8",
+        "source": {
+          "file": "entry.ts",
+          "start": 986,
+          "end": 1001
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 965,
+      "end": 1003
+    }
+  },
+  "types": [
+    {
+      "kind": "record",
+      "fields": [],
+      "source": {
+        "file": "entry.ts",
+        "start": 649,
+        "end": 747
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": "text",
+          "source": {
+            "file": "entry.ts",
+            "start": 649,
+            "end": 747
+          }
+        }
+      ],
+      "source": {
+        "file": "entry.ts",
+        "start": 649,
+        "end": 747
+      }
+    },
+    {
+      "kind": "tagged",
+      "discriminant": "kind",
+      "cases": [
+        {
+          "tag": "none",
+          "payload": "data:0",
+          "source": {
+            "file": "entry.ts",
+            "start": 649,
+            "end": 747
+          }
+        },
+        {
+          "tag": "some",
+          "payload": "data:1",
+          "source": {
+            "file": "entry.ts",
+            "start": 649,
+            "end": 747
+          }
+        }
+      ],
+      "source": {
+        "file": "entry.ts",
+        "start": 649,
+        "end": 747
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -1,0 +1,44 @@
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+
+export class Panel extends HTMLElement {
+  #_stale = false; #_ver = 0;
+  #_geo = new ViewGeometry();
+  #_root: HTMLElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
+  });
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_geo.publishInputs();
+  }
+  #_render(): void {
+    const $rev = this.#_geo.revisionFor();
+    this.#_geo.commit($rev);
+  }
+}

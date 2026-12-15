@@ -1,0 +1,18 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h } from "vue";
+const Badge = defineComponent({
+    name: "Badge",
+    props: {
+        caption: {
+            type: null as unknown as PropType<string>,
+            default: "ready"
+        }
+    },
+    setup(props) {
+        return () => (() => {
+            const caption = props.caption as unknown === undefined ? "ready" : readText(props.caption, "Badge.caption");
+            return h("span", null, [caption]);
+        })();
+    }
+});
+export { Badge };

@@ -1,0 +1,47 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface LocalCounterProps {
+    readonly initial?: number;
+    readonly appearance?: (projection: LocalCounterProjection) => CSSProperties;
+    readonly ref?: Ref<LocalCounterHandle>;
+}
+export interface LocalCounterProjection {
+    readonly count: number;
+}
+export interface LocalCounterHandle extends LocalCounterProjection {
+    increment(): ActionDispatch<void>;
+}
+const LocalCounter = forwardRef<LocalCounterHandle, LocalCounterProps>((props, ref) => {
+    const initial = Object.hasOwn(props, "initial") ? readNumber(props.initial, "LocalCounter.initial") : 0;
+    const $owner = useRetainedInputs({
+        initial: initial
+    });
+    const [count, set_count] = useState<number>(() => initial);
+    const countRef = useRef(count);
+    function increment(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_count(countRef.current = countRef.current + 1);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<LocalCounterHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get count(): number {
+            $owner.read();
+            return countRef.current;
+        },
+        increment: increment
+    }), [$owner], createElement("span", {
+        style: readCallback(props.appearance, "LocalCounter.appearance")?.(Object.freeze({
+            count: count
+        }))
+    }));
+});
+export { LocalCounter };

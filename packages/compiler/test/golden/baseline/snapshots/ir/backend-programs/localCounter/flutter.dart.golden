@@ -1,0 +1,74 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+class LocalCounter extends StatefulWidget {
+  const LocalCounter({super.key, this.initial = 0.0});
+  final double initial;
+  @override State<LocalCounter> createState() => LocalCounterState();
+}
+
+class LocalCounterState extends State<LocalCounter> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final LocalCounterHandle handle = LocalCounterHandle._(this);
+  late double _count;
+
+  @override
+  void initState() {
+    super.initState();
+    _count = _initialCount();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  double _initialCount() {
+    return widget.initial;
+  }
+
+  double _currentCount() {
+    return _count;
+  }
+
+  ProtoActionDispatch<void> _increment() {
+    return _actions.run<void>(() {
+      _count = (_count + 1.0);
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
+}
+
+class LocalCounterHandle {
+  LocalCounterHandle._(this._state);
+  final LocalCounterState _state;
+  double get count { if (!_state.mounted) throw StateError('Disposed.'); return _state._currentCount(); }
+  ProtoActionDispatch<void> increment() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._increment(); }
+}

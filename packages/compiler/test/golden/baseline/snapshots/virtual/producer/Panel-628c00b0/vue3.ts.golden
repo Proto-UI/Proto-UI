@@ -1,0 +1,13 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+const Panel = defineComponent({
+  name: "Panel",
+  setup(_props) {
+    const fn_text = (): string => "x";
+    const $render = () => {
+      return h("span", null, [fn_text()]);
+    };
+    return $render;
+  },
+});
+export { Panel };

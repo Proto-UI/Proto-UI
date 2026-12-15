@@ -1,0 +1,290 @@
+import { type ActionDispatch, type ActionResult, DisposedInstanceError, LiveInputs, dispatchAction, disposed, finishAction, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { OwnedTaskGroup, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface CountdownProjection {
+  readonly remaining: number;
+  readonly fired: number;
+  readonly status: string;
+}
+interface CountdownInputs {
+  readonly appearance?: ((projection: CountdownProjection) => Partial<CSSStyleDeclaration>);
+}
+interface CountdownTaskView { s: number; s_2: string; s_3: number; $deliver?: () => ActionResult; $publication?: number }
+export class Countdown extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: CountdownProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s_4!: number;
+  #s!: number;
+  #s_3!: number;
+  #s_2!: string;
+  #_in: CountdownInputs | undefined;
+  #_with<T>(v: CountdownInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<CountdownInputs>(() => this.#_read()); }
+  #_tasks = this.#_newTasks();
+  #_newTasks() {
+    const owner = this.#_owner;
+    return {
+      t_2: new OwnedTaskGroup<CountdownTaskView, void>("latest", ($enter) => dispatchAction(owner, ($inputs) => $enter(($body) => {
+        return this.#_with($inputs, () => {
+          const $view: CountdownTaskView = { s: this.#s, s_2: this.#s_2, s_3: this.#s_3 };
+          $body($view);
+          switch ($view.$publication) {
+            case 0: {
+              const $before0 = this.#s;
+              const $before1 = this.#s_2;
+              this.#s = $view.s;
+              this.#s_2 = $view.s_2;
+              const $c0 = !Object.is($before0, this.#s);
+              const $c1 = !($before1 === this.#s_2);
+              if ($c1) this.#_inv();
+              break;
+            }
+            case 1: {
+              const $before0 = this.#s_2;
+              this.#s_2 = $view.s_2;
+              const $c0 = !($before0 === this.#s_2);
+              if ($c0) this.#_inv();
+              break;
+            }
+            case 2: {
+              const $o0 = this.#m_5();
+              const $before0 = this.#s_3;
+              const $before1 = this.#s_2;
+              this.#s_3 = $view.s_3;
+              this.#s_2 = $view.s_2;
+              const $c0 = !Object.is($before0, this.#s_3);
+              const $c1 = !($before1 === this.#s_2);
+              if ($c0 || $c1) this.#_inv();
+              const $n0 = this.#m_5(), $oc0 = !Object.is($o0, $n0);
+              if ($oc0) observeCallback(this.#a());
+              break;
+            }
+          }
+          return $view.$deliver?.() ?? finishAction(owner);
+        });
+      }))),
+    };
+  }
+  #_st_t_2(duration: number): void {
+    this.#_tasks.t_2.start((cb) => cb(), ($view, $task) => {
+      let $tv = $view;
+      $tv.s = performance.now() + duration;
+      $tv.s_2 = "waiting";
+      const operand = duration;
+      $tv.$publication = 0;
+      return $task.await($signal => ownedDelay(operand, $signal), ($nv, $nt, result) => {
+          $tv = $nv;
+          $task = $nt;
+          switch (result.kind) {
+              case "err": {
+                  $tv.s_2 = result.error;
+                  $tv.$publication = 1;
+                  return $task.complete(undefined);
+                  break;
+              }
+              case "ok": {
+                  break;
+              }
+          }
+          $tv.s_3 = result.value;
+          $tv.s_2 = "finished";
+          $tv.$publication = 2;
+          return $task.complete(undefined);
+      });
+    }, observeNativeTask);
+  }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): number {
+    return 0;
+  }
+  #m_2(): number {
+    return 0;
+  }
+  #m_3(): number {
+    return 0;
+  }
+  #m_4(): string {
+    return "idle";
+  }
+  #m_5(): number {
+    return this.#s_3;
+  }
+  #m_6(): number {
+    return this.#s_4;
+  }
+  #m_7(): number {
+    return this.#s_3;
+  }
+  #m_8(): string {
+    return this.#s_2;
+  }
+  #m_9(): string {
+    return this.#s_2;
+  }
+  get appearance(): ((projection: CountdownProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: CountdownProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get remaining(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_6();
+  }
+  get fired(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_7();
+  }
+  get status(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_8();
+  }
+  start(duration: number): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const durationV = readNumber(duration, "Countdown.start.duration");
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = durationV;
+        return sendSignals(this.#_owner, () => { this.#_st_t_2(operand); });
+      });
+    });
+  }
+  pause(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_4;
+        let pending = before;
+        const before_2 = this.#s_2;
+        let pending_2 = before_2;
+        pending = this.#s - performance.now();
+        pending_2 = "paused";
+        const $previous0 = before;
+        const $previous1 = before_2;
+        this.#s_4 = pending;
+        this.#s_2 = pending_2;
+        const $c0 = !Object.is($previous0, this.#s_4);
+        const $c1 = !($previous1 === this.#s_2);
+        if ($c0 || $c1)
+            this.#_inv();
+        return sendSignals(this.#_owner, () => { this.#_tasks.t_2.cancel(cb => cb()); });
+      });
+    });
+  }
+  resume(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = this.#s_4;
+        return sendSignals(this.#_owner, () => { this.#_st_t_2(operand); });
+      });
+    });
+  }
+  stop(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_2;
+        let pending = before;
+        pending = "stopped";
+        const $previous0 = before;
+        this.#s_2 = pending;
+        const $c0 = !($previous0 === this.#s_2);
+        if ($c0)
+            this.#_inv();
+        return sendSignals(this.#_owner, () => { this.#_tasks.t_2.cancel(cb => cb()); });
+      });
+    });
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = this.#s_3;
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("elapsed", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #_read(): CountdownInputs {
+    return {
+      appearance: readCallback(this.#_app, "Countdown.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s_4 = this.#m();
+    this.#s = this.#m_2();
+    this.#s_3 = this.#m_3();
+    this.#s_2 = this.#m_4();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+      this.#_tasks = this.#_newTasks();
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const $t = this.#_tasks;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+      $t.t_2.dispose();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ remaining: this.#m_6(), fired: this.#m_7(), status: this.#m_8() })));
+      this.#t!.data = this.#m_9();
+    });
+  }
+}
+interface CountdownEvents {
+  readonly elapsed: globalThis.CustomEvent<number>;
+}
+type CountdownKey = keyof CountdownEvents | keyof globalThis.HTMLElementEventMap;
+export interface Countdown {
+  addEventListener<K extends CountdownKey>(type: K, listener: ((this: Countdown, event: (K extends keyof CountdownEvents ? CountdownEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof CountdownEvents ? CountdownEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends CountdownKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends CountdownKey>(type: K, listener: ((this: Countdown, event: (K extends keyof CountdownEvents ? CountdownEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof CountdownEvents ? CountdownEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends CountdownKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

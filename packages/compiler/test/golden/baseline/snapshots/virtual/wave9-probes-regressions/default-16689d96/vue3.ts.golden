@@ -1,0 +1,32 @@
+import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type CSSProperties, type InjectionKey, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
+
+interface Wave9_probe_familyParts {
+  readonly root: {  };
+}
+const Wave9_probe_familyDomain: InjectionKey<PartDomain<Wave9_probe_familyParts> | undefined> = Symbol("wave9-probe-family");
+
+const Sample = defineComponent({
+  name: "Sample",
+  setup(_props) {
+    const $owner = new (LiveInputs)(() => undefined);
+    const $part_fam_0 = new (PartParticipant)<Wave9_probe_familyParts, "root">("root", true);
+    const fn_text = (): string => "ok";
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $part_fam_0.attach($root, $signal, {  });
+    });
+    const $render = () => {
+      return h("div", { ref: $inputRoot }, [fn_text()]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    provide(Wave9_probe_familyDomain, $part_fam_0.domain);
+    return $render;
+  },
+});
+export { Sample };

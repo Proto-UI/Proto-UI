@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+import 'proto_support.dart';
+
+class StateEditor extends StatefulWidget {
+  const StateEditor({super.key});
+  @override State<StateEditor> createState() => StateEditorState();
+}
+
+class StateEditorState extends State<StateEditor> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final StateEditorHandle handle = StateEditorHandle._(this);
+  late final TextEditingController _textCtrl;
+  late String _initial;
+
+  @override
+  void initState() {
+    super.initState();
+    _initial = _init_initial();
+    _textCtrl = TextEditingController(text: _text_control_defaultValue());
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _textCtrl.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  String _init_initial() {
+    return 'ready';
+  }
+
+  String _text_control_defaultValue() {
+    return _initial;
+  }
+
+  String _proj_initial() {
+    return _initial;
+  }
+
+  ProtoActionDispatch<void> _changeInitial(String next) {
+    return _actions.run<void>(() {
+      _initial = next;
+      if (!_viewRetiring) setState(() {});
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(controller: _textCtrl, maxLines: 1);
+  }
+}
+
+class StateEditorHandle {
+  StateEditorHandle._(this._state);
+  final StateEditorState _state;
+  String get initial { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_initial(); }
+  ProtoActionDispatch<void> changeInitial(String next) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._changeInitial(next); }
+}

@@ -1,0 +1,61 @@
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ActionResult, actionValue, dispatchAction, sendSignals } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type Ref, createContext, createElement, forwardRef, useRef, useState } from "react";
+
+type Data1 = () => Evaluation_familyParts["member"];
+
+interface Evaluation_familyParts {
+  readonly root: {  };
+  readonly member: { readonly label: () => string; readonly activate: () => void };
+}
+const Evaluation_familyDomain = createContext<PartDomain<Evaluation_familyParts> | undefined>(undefined);
+
+export interface ProbeProps {
+  readonly ref?: Ref<ProbeHandle>;
+}
+export interface ProbeHandle {
+  readonly exercise: () => ActionDispatch<number>;
+}
+function readProbeInputs($props: ProbeProps, $part_fam_0: PartParticipant<Evaluation_familyParts, "root">) {
+  return { part_fam_0: $part_fam_0 };
+}
+type ProbeInputs = ReturnType<typeof readProbeInputs>;
+function name(value: number): string {
+  return "member";
+}
+const Probe = forwardRef<ProbeHandle, ProbeProps>(function Probe($props, $ref) {
+  const [$part_fam_0] = useState(() => new (PartParticipant)<Evaluation_familyParts, "root">("root", true));
+  const $inputs = readProbeInputs($props, $part_fam_0);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    $part_fam_0.attach($root, $signal, {  });
+  }));
+  const $owner = useRetainedInputs($inputs);
+  function exercise(): ActionDispatch<number> {
+    return dispatchAction($owner, ($inputs): ActionResult<number> => {
+      let pendingEffect: [
+          Data1
+      ] | undefined;
+      const role = name(performance.now());
+      const state: string = "label";
+      const action: string = "activate";
+      const parts = $part_fam_0.partsOf("member");
+      const selected = parts.filter($p => ($p().label() === "x"));
+      const index = parts.findIndex($p => ($p().label() === "x"));
+      if (parts.length > 0) {
+          const value = parts[0]!().label();
+          pendingEffect = [parts[0]!];
+      }
+      const operand = performance.now();
+      const outcome = sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ProbeInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; prepared[0]().activate(); });
+      return actionValue(outcome, operand);
+    });
+  }
+  const $view = createElement(Evaluation_familyDomain.Provider, { value: $part_fam_0.domain }, createElement("span", { ref: $bindInputs }));
+  const $handle = useRef<ProbeHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    exercise() { return exercise(); },
+  })), [$owner], $view);
+});
+export { Probe };

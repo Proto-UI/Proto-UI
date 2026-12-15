@@ -1,0 +1,263 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { ElementProvider, KeyedChildren, createChild, createElementContext, placeChildren, requestContext } from "@proto.ui/compiler/support/elements";
+import { readCallback, readText as readText_2 } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export const OTHER = createElementContext<string>("level");
+export const LEVEL = createElementContext<string>("level");
+
+export interface LevelReaderProjection {
+  readonly initial: string;
+  readonly current: string;
+}
+interface LevelReaderInputs {
+  readonly appearance?: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>);
+}
+export class LevelReader extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: string;
+  #_in: LevelReaderInputs | undefined;
+  #_with<T>(v: LevelReaderInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #c: () => string = missingProvider("level", "LevelReader.level"); #u_c: (() => void) | undefined;
+  #_stale = false; #_ver = 0; #_created = false; #_ret = false;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #t_2: Text | undefined;
+  #t_3: Text | undefined;
+  #m(): string {
+    return this.#c();
+  }
+  #m_2(): string {
+    return this.#m();
+  }
+  #m_3(): string {
+    return this.#c();
+  }
+  #m_4(): string {
+    return this.#m_3();
+  }
+  #m_5(): string {
+    return this.#s;
+  }
+  #m_6(): string {
+    return this.#c();
+  }
+  #m_7(): string {
+    return this.#s;
+  }
+  #m_8(): string {
+    return " / ";
+  }
+  #m_9(): string {
+    return this.#m_4();
+  }
+  get appearance(): ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get initial(): string {
+    if (this.#_ret) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_5();
+  }
+  get current(): string {
+    if (this.#_ret) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#_with(this.#_read(), () => this.#m_6());
+  }
+  #_read(): LevelReaderInputs {
+    return {
+      appearance: readCallback(this.#_app, "LevelReader.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#_with(this.#_read(), () => {
+      this.#s = this.#m_2();
+      this.#_created = true;
+    });
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (this.#_ret) {
+      this.#_ret = false;
+      this.#_created = false;
+    }
+    this.#u_c?.();
+    this.#u_c = requestContext(this, LEVEL, (read) => {
+      this.#c = read; this.#_inv();
+    });
+    if (this.#u_c === undefined) this.#c = missingProvider("level", "LevelReader.level");
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = document.createTextNode(""); _root.append(this.#t_2);
+      this.#t_3 = document.createTextNode(""); _root.append(this.#t_3);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) { this.#u_c?.(); return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_ret = true;
+      this.#u_c?.(); this.#u_c = undefined; 
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_2 = undefined;
+      this.#t_3 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ initial: this.#m_5(), current: this.#m_6() })));
+      this.#t!.data = this.#m_7();
+      this.#t_2!.data = this.#m_8();
+      this.#t_3!.data = this.#m_9();
+    });
+  }
+}
+
+export interface LevelOwnerProjection {
+  readonly value: string;
+}
+interface LevelOwnerInputs {
+  readonly seed: string;
+  readonly appearance?: ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>);
+}
+export class LevelOwner extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["seed", "appearance"]); }
+  #p: string | undefined;
+  #_app: ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: string;
+  #_in: LevelOwnerInputs | undefined;
+  #_with<T>(v: LevelOwnerInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  readonly #pv = new ElementProvider(this, OTHER, () => {
+    this.#_create();
+    return this.#m_2();
+  });
+  readonly #pv_2 = new ElementProvider(this, LEVEL, () => {
+    this.#_create();
+    return this.#m_4();
+  });
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<LevelOwnerInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #k: KeyedChildren<LevelReader> | undefined;
+  #m(): string {
+    return this.#_in!.seed;
+  }
+  #m_2(): string {
+    return "other";
+  }
+  #m_3(): string {
+    return this.#s;
+  }
+  #m_4(): string {
+    return this.#m_3();
+  }
+  #m_5(): string {
+    return this.#s;
+  }
+  #m_6(): string {
+    return "stable";
+  }
+  get seed(): string | undefined { return this.#p; }
+  set seed(value: string | undefined) { this.#p = value; this.#_inv(); }
+  get appearance(): ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get value(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_5();
+  }
+  select(next: string): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const nextV = readText_2(next, "LevelOwner.select.next");
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = nextV;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0)
+            this.#_inv();
+        if ($c0)
+            this.#pv_2.publish();
+        return committed;
+      });
+    });
+  }
+  #_read(): LevelOwnerInputs {
+    return {
+      seed: this.#p === undefined ? "first" : readText_2(this.#p, "LevelOwner.seed"),
+      appearance: readCallback(this.#_app, "LevelOwner.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#_with(this.#_owner.read(), () => {
+      this.#s = this.#m();
+      this.#_created = true;
+    });
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.#k = new KeyedChildren(() => createChild(LevelReader, "LevelReader"));
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#k = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ value: this.#m_5() })));
+      const c = this.#k!.claim(this.#m_6());
+      this.#k!.settle();
+      placeChildren(this.#_root!, null, [c]);
+    });
+  }
+}

@@ -1,0 +1,18 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+const Panel = Vue.extend({
+    name: "Panel",
+    data() {
+        const $vm = this;
+        return {
+            puiRender: (h: CreateElement): VNode => h("button", {
+                attrs: {
+                    type: "button"
+                }
+            }, [])
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Panel };

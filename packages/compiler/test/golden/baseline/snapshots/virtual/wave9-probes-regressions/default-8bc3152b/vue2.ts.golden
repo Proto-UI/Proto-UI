@@ -1,0 +1,18 @@
+import Vue, { type CreateElement, type VNode } from "vue";
+const Sample = Vue.extend({
+    name: "Sample",
+    data() {
+        const $vm = this;
+        return {
+            puiRender: (h: CreateElement): VNode => h("div", {
+                attrs: {
+                    tabindex: String(0)
+                }
+            }, ["ok"])
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Sample };

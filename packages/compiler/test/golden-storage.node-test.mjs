@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -9,8 +18,12 @@ import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
 import {
   ARCHIVE_FILE,
+  INDEX_FILE,
   MAX_BASELINE_BYTES,
+  MAX_BASELINE_STORAGE_BYTES,
+  SNAPSHOTS_DIR,
   baselineBytes,
+  canonicalBytes,
   compareBaseline,
   compareProgram,
   decodeBaseline,
@@ -53,35 +66,104 @@ function put(dir, name, bytes) {
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, bytes);
 }
+function tree(dir, prefix = '') {
+  const out = new Map();
+  for (const item of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+    a.name < b.name ? -1 : 1
+  )) {
+    const rel = prefix ? `${prefix}/${item.name}` : item.name;
+    if (item.isDirectory())
+      for (const [name, bytes] of tree(path.join(dir, item.name), rel)) out.set(name, bytes);
+    else out.set(rel, readFileSync(path.join(dir, item.name)).toString('base64'));
+  }
+  return out;
+}
 
-test('one deterministic archive preserves the complete logical map and per-file diffs', (t) => {
+test('per-snapshot files and a sorted index preserve the complete logical map and per-file diffs', (t) => {
   const dir = directory(t),
     rendered = sample();
+  const logical = flatten(rendered);
   const result = writeBaseline(rendered, dir);
-  assert.equal(result.written, 1);
-  assert.deepEqual(readdirSync(dir), [ARCHIVE_FILE]);
-  assert.deepEqual(readBaseline(dir), flatten(rendered));
+  assert.equal(result.written, logical.size + 1);
+  assert.deepEqual(readdirSync(dir).sort(), [INDEX_FILE, SNAPSHOTS_DIR].sort());
+  assert.deepEqual(readBaseline(dir), logical);
   assert.deepEqual(compareBaseline(rendered, dir), []);
-  const bytes = readFileSync(path.join(dir, ARCHIVE_FILE));
-  assert.equal(baselineBytes(dir), bytes.length);
-  assert.equal(result.bytes, bytes.length);
+  for (const [name, text] of logical)
+    assert.equal(readFileSync(path.join(dir, SNAPSHOTS_DIR, name), 'utf8'), text);
+  assert.equal(baselineBytes(dir), result.bytes);
+  assert.equal(canonicalBytes(dir), result.canonicalBytes);
   assert.equal(MAX_BASELINE_BYTES, 2 * 1024 * 1024);
+  assert.equal(MAX_BASELINE_STORAGE_BYTES, 16 * 1024 * 1024);
+  assert.ok(result.bytes < MAX_BASELINE_STORAGE_BYTES);
   const reversed = new Map(
     [...rendered].reverse().map(([id, files]) => [id, new Map([...files].reverse())])
   );
+  const before = tree(dir);
   assert.equal(writeBaseline(reversed, dir).written, 0);
-  assert.deepEqual(readFileSync(path.join(dir, ARCHIVE_FILE)), bytes);
+  assert.deepEqual(tree(dir), before);
   rendered.get('source/second').set('react.tsx.golden', 'replacement\n');
   const problems = compareBaseline(rendered, dir);
   assert.equal(problems.length, 1);
   assert.match(problems[0], /source\/second\/react\.tsx\.golden/);
   assert.match(problems[0], /replacement/);
+  assert.equal(writeBaseline(rendered, dir).written, 1);
+  assert.deepEqual(
+    [...tree(dir)]
+      .filter(([rel, bytes]) => before.get(rel) !== bytes)
+      .map(([rel]) => rel)
+      .sort(),
+    [`${SNAPSHOTS_DIR}/source/second/react.tsx.golden`]
+  );
   rendered.get('ir/first').delete('empty.golden');
   assert.ok(
     compareBaseline(rendered, dir).some((problem) =>
       problem.includes('ir/first/empty.golden: stale')
     )
   );
+});
+
+test('an over-budget direct write leaves the previous snapshot tree intact', (t) => {
+  const dir = directory(t);
+  writeBaseline(sample(), dir);
+  const before = tree(dir);
+  const oversized = new Map([
+    ['program', new Map([['large.golden', 'x'.repeat(MAX_BASELINE_STORAGE_BYTES + 1)]])],
+  ]);
+  assert.throws(
+    () => writeBaseline(oversized, dir),
+    /stored baseline is .*over the .* byte budget/
+  );
+  assert.deepEqual(tree(dir), before);
+  assert.deepEqual(readBaseline(dir), flatten(sample()));
+});
+
+test('readback restores the previous tree after an interrupted directory swap', (t) => {
+  const dir = directory(t);
+  const logical = flatten(sample());
+  writeBaseline(sample(), dir);
+  const before = tree(dir);
+  mkdirSync(`${dir}.golden-swap`);
+  renameSync(dir, `${dir}.golden-swap/previous`);
+  assert.deepEqual(readBaseline(dir), logical);
+  assert.deepEqual(tree(dir), before);
+  assert.equal(existsSync(`${dir}.golden-swap`), false);
+});
+
+test('a write recovers a pending swap and preserves an ambiguous sibling backup', (t) => {
+  const dir = directory(t),
+    original = sample(),
+    transaction = `${dir}.golden-swap`,
+    backup = path.join(transaction, 'previous');
+  writeBaseline(original, dir);
+  mkdirSync(transaction);
+  renameSync(dir, backup);
+  assert.equal(writeBaseline(original, dir).written, 0);
+  assert.deepEqual(readBaseline(dir), flatten(original));
+  put(backup, 'unrelated', 'retain');
+  t.after(() => rmSync(transaction, { recursive: true, force: true }));
+  assert.deepEqual(readBaseline(dir), flatten(original));
+  assert.throws(() => writeBaseline(original, dir), /unresolved previous backup/);
+  assert.equal(readFileSync(path.join(backup, 'unrelated'), 'utf8'), 'retain');
 });
 
 test('legacy v1 and plain files remain readable and migrate in both directions', (t) => {
@@ -96,7 +178,10 @@ test('legacy v1 and plain files remain readable and migrate in both directions',
   assert.deepEqual(new Set(archived.removed), new Set(logical.keys()));
   assert.deepEqual(readBaseline(dir), logical);
   const plain = writeBaseline(rendered, dir, { plain: true });
-  assert.deepEqual(plain.removed, [ARCHIVE_FILE]);
+  assert.deepEqual(
+    new Set(plain.removed),
+    new Set([INDEX_FILE, ...[...logical.keys()].map((name) => `${SNAPSHOTS_DIR}/${name}`)])
+  );
   assert.equal(plain.written, logical.size);
   for (const [name, text] of logical)
     assert.equal(readFileSync(path.join(dir, name), 'utf8'), text);
@@ -125,11 +210,61 @@ test('CLI export unfolds the archive to individual files, including in-place con
   }
 });
 
-test('mixed archive and individual storage is rejected before either can shadow a file', (t) => {
+test('mixed storage layouts and unlisted files are rejected before either can shadow a file', (t) => {
   const dir = directory(t);
   writeBaseline(sample(), dir);
   put(dir, 'source/second/ir.json.golden', encodeBaseline('different'));
-  assert.throws(() => readBaseline(dir), /mixed golden archive and individual-file storage/);
+  assert.throws(() => readBaseline(dir), /unlisted file in golden snapshot storage/);
+  rmSync(path.join(dir, 'source'), { recursive: true });
+  put(dir, ARCHIVE_FILE, encodeBaseline(JSON.stringify([])));
+  assert.throws(() => readBaseline(dir), /mixed golden archive and snapshot index/);
+});
+
+test('snapshot index entries are validated against the files without coercion', (t) => {
+  const dir = directory(t);
+  writeBaseline(sample(), dir);
+  const indexFile = path.join(dir, INDEX_FILE);
+  const original = JSON.parse(readFileSync(indexFile, 'utf8'));
+  const writeIndex = (value) => writeFileSync(indexFile, `${JSON.stringify(value, null, 2)}\n`);
+  const first = original.entries[0];
+  assert.equal(typeof first, 'string');
+  const firstWith = (entry) => [entry, ...original.entries.slice(1)];
+  const cases = [
+    [{ ...original, format: 'proto-ui-golden-index v1' }, /unsupported index format/],
+    [{ ...original, directory: 'elsewhere' }, /must point at the/],
+    [{ ...original, entries: {} }, /entry array/],
+    [{ ...original, entries: original.entries.toReversed() }, /sorted/],
+    [{ ...original, entries: [...original.entries, first] }, /duplicate/],
+    [{ ...original, entries: firstWith(123) }, /logical file name/],
+    [{ ...original, entries: firstWith({ name: first }) }, /logical file name/],
+    [{ ...original, entries: firstWith('../escape.golden') }, /invalid logical file name/],
+  ];
+  for (const [value, pattern] of cases) {
+    writeIndex(value);
+    assert.throws(() => readBaseline(dir), pattern);
+  }
+  writeIndex(original);
+  assert.deepEqual(readBaseline(dir), flatten(sample()));
+
+  const validIndex = Buffer.from(`${JSON.stringify({ ...original, metadata: 'x' })}\n`);
+  const marker = Buffer.from('"x"');
+  const markerOffset = validIndex.indexOf(marker);
+  assert.notEqual(markerOffset, -1);
+  writeFileSync(
+    indexFile,
+    Buffer.concat([
+      validIndex.subarray(0, markerOffset + 1),
+      Buffer.from([0xc3, 0x28]),
+      validIndex.subarray(markerOffset + 1),
+    ])
+  );
+  assert.throws(() => readBaseline(dir), /invalid UTF-8/);
+  writeIndex(original);
+
+  const missing = directory(t);
+  writeBaseline(sample(), missing);
+  rmSync(path.join(missing, SNAPSHOTS_DIR, 'ir/first/empty.golden'));
+  assert.throws(() => readBaseline(missing), /listed snapshot file is missing/);
 });
 
 test('a target cannot retain old code alongside its new rejection, including in the snapshot guard', (t) => {
@@ -218,6 +353,13 @@ test('archive keys, duplicate entries and value types are validated without coer
     () => writeBaseline(new Map([['program', new Map([['ir.json.golden', null]])]]), dir),
     /content must be a string/
   );
+  assert.throws(
+    () => writeBaseline(new Map([['program', new Map([['ir.json.golden', '\ud800']])]]), dir),
+    /content must be well-formed Unicode text/
+  );
+  assert.throws(() => encodeBaseline('\ud800'), /content must be well-formed Unicode text/);
+  put(dir, ARCHIVE_FILE, encodeBaseline(JSON.stringify([[name, '\ud800']])));
+  assert.throws(() => readBaseline(dir), /content must be well-formed Unicode text/);
 });
 
 test('damaged compression, headers, digests and lengths cannot fall back to plain text', (t) => {

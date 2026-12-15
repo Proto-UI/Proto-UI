@@ -1,0 +1,115 @@
+import { fixtureNamedLoad as loadExtern } from "./externs";
+import { OwnedTaskGroup, type TaskControl, type TaskExit } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, checkTaskResult, dispatchAction, finishAction, observeNativeTask, readCallback, readNumber, readText, sendSignals } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export type LoadResult = number;
+
+export interface TaskNamesProjection {
+  readonly current: number;
+  readonly other: number;
+}
+export interface TaskNamesProps {
+  readonly appearance?: (projection: TaskNamesProjection) => CSSProperties;
+  readonly ref?: Ref<TaskNamesHandle>;
+}
+export interface TaskNamesHandle extends TaskNamesProjection {
+  readonly "begin-load": (request: string) => ActionDispatch;
+  readonly "begin-other": (request: string) => ActionDispatch;
+  readonly "cancel-load": () => ActionDispatch;
+}
+function text(value: number): string {
+  return (value > 0 ? "loaded" : "waiting");
+}
+type TaskNamesLoad_valueView = { $publication: number | undefined; task_value: number };
+function task_load_value($view: TaskNamesLoad_valueView, $task: TaskControl<TaskNamesLoad_valueView, void>, request: string): TaskExit<TaskNamesLoad_valueView, void> {
+  const operand = request;
+  $view.$publication = 0;
+  return $task.await($signal => checkTaskResult(loadExtern(operand, $signal), $v => readNumber($v, "fixture.named-load")), ($view, $task, result) => {
+      $view.task_value = result;
+      $view.$publication = 1;
+      return $task.complete(undefined);
+  });
+}
+type TaskNamesLoad_valueView_2 = { $publication: number | undefined; task_other: number };
+function task_load_value_2($view: TaskNamesLoad_valueView_2, $task: TaskControl<TaskNamesLoad_valueView_2, void>, request: string): TaskExit<TaskNamesLoad_valueView_2, void> {
+  const operand = request;
+  $view.$publication = 0;
+  return $task.await($signal => checkTaskResult(loadExtern(operand, $signal), $v => readNumber($v, "fixture.named-load")), ($view, $task, result) => {
+      $view.task_other = result;
+      $view.$publication = 1;
+      return $task.complete(undefined);
+  });
+}
+const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>(function TaskNames($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [value, setValue] = useState<number>(() => 0);
+  const [other, setOther] = useState<number>(() => 0);
+  const [$self] = useState(() => ({ value, other }));
+  const [$tasks] = useState(() => ({
+    $task_load_value: new OwnedTaskGroup<TaskNamesLoad_valueView, void>("latest", ($enter) => dispatchAction($owner, () => $enter(($body) => {
+      const $view: TaskNamesLoad_valueView = { $publication: undefined, task_value: $self.value }; $body($view);
+      switch ($view.$publication) {
+        case 1: {
+          const next = $view.task_value;
+          if (!Object.is($self.value, next)) {
+              $self.value = next;
+              setValue(next);
+          }
+          break;
+        }
+      }
+      return finishAction($owner);
+    }))),
+    $task_load_value_2: new OwnedTaskGroup<TaskNamesLoad_valueView_2, void>("parallel", ($enter) => dispatchAction($owner, () => $enter(($body) => {
+      const $view: TaskNamesLoad_valueView_2 = { $publication: undefined, task_other: $self.other }; $body($view);
+      switch ($view.$publication) {
+        case 1: {
+          const next = $view.task_other;
+          if (!Object.is($self.other, next)) {
+              $self.other = next;
+              setOther(next);
+          }
+          break;
+        }
+      }
+      return finishAction($owner);
+    }))),
+  }));
+  const [$retireTasks] = useState(() => () => { $tasks.$task_load_value.dispose(); $tasks.$task_load_value_2.dispose(); });
+  useTaskLifetime($retireTasks);
+  function begin_load(request: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(request, "TaskNames.begin-load.request");
+    }
+    return dispatchAction($owner, () => {
+      const operand = request;
+      return sendSignals($owner, ($i: undefined) => { $tasks.$task_load_value.start($e => $e(), ($view, $task) => task_load_value($view, $task, operand), observeNativeTask); });
+    });
+  }
+  function begin_other(request: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(request, "TaskNames.begin-other.request");
+    }
+    return dispatchAction($owner, () => {
+      const operand = request;
+      return sendSignals($owner, ($i: undefined) => { $tasks.$task_load_value_2.start($e => $e(), ($view, $task) => task_load_value_2($view, $task, operand), observeNativeTask); });
+    });
+  }
+  function cancel_load(): ActionDispatch {
+    return dispatchAction($owner, () => {
+      return sendSignals($owner, ($i: undefined) => { $tasks.$task_load_value.cancel($e => $e()); });
+    });
+  }
+  const $view = createElement("span", { style: readCallback($props.appearance, "TaskNames.appearance")?.(Object.freeze({ current: value, other: other })) }, text(value));
+  const $handle = useRef<TaskNamesHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get current() { $owner.read(); return $self.value; },
+    get other() { $owner.read(); return $self.other; },
+    "begin-load"(request: string) { return begin_load(request); },
+    "begin-other"(request: string) { return begin_other(request); },
+    "cancel-load"() { return cancel_load(); },
+  })), [$owner], $view, true);
+});
+export { TaskNames };

@@ -1,0 +1,80 @@
+import { fixtureLoadKeyedItem as loadItemExtern } from "./externs";
+import { OwnedTaskGroup, type TaskControl, type TaskExit } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, type ContextValue, checkTaskResult, createNativeContext, dispatchAction, finishAction, observeNativeTask, readCallback, readText, sendSignals, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs, useTaskLifetime } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export type LoadItemResult = string;
+
+const PAIR_ZONEId = Symbol();
+export const PAIR_ZONE = createNativeContext<string, typeof PAIR_ZONEId>(PAIR_ZONEId, "pair-zone", ($v) => readText($v, "Context \"pair-zone\""), ($a, $b) => ($a === $b));
+
+export interface PairReaderProjection {
+  readonly stage: string;
+}
+export interface PairReaderProps {
+  readonly appearance?: (projection: PairReaderProjection) => CSSProperties;
+  readonly ref?: Ref<PairReaderHandle>;
+}
+export interface PairReaderHandle extends PairReaderProjection {
+  readonly begin: (firstId: string, secondId: string) => ActionDispatch;
+}
+type PairReaderInputs = { readonly $c0: ContextValue<string> };
+type PairReaderReadPairView = { $publication: number | undefined; task_stage: string };
+function task_readPair($view: PairReaderReadPairView, $task: TaskControl<PairReaderReadPairView, void>, firstId: string, secondId: string): TaskExit<PairReaderReadPairView, void> {
+  const operand = firstId;
+  $view.$publication = 0;
+  return $task.await($signal => checkTaskResult(loadItemExtern(operand, $signal), $v => readText($v, "fixture.load-keyed-item")), ($view, $task, firstResult) => {
+      $view.$publication = 0;
+      return $task.await($signal => checkTaskResult(loadItemExtern("B", $signal), $v => readText($v, "fixture.load-keyed-item")), ($view, $task, secondResult) => {
+          const result = secondResult;
+          $view.task_stage = secondId + result;
+          $view.$publication = 1;
+          return $task.complete(undefined);
+      });
+  });
+}
+const PairReader = forwardRef<PairReaderHandle, PairReaderProps>(function PairReader($props, $ref) {
+  const $c0 = useRequiredContext(PAIR_ZONE, "PairReader.pair-zone");
+  const $v0 = useContextSnapshot($c0);
+  const $inputs: PairReaderInputs = { $c0 };
+  const $owner = useRetainedInputs($inputs);
+  const [stage, setStage] = useState<string>(() => "idle");
+  const [$self] = useState(() => ({ stage }));
+  const [$tasks] = useState(() => ({
+    $task_readPair: new OwnedTaskGroup<PairReaderReadPairView, void>("latest", ($enter) => dispatchAction($owner, () => $enter(($body) => {
+      const $view: PairReaderReadPairView = { $publication: undefined, task_stage: $self.stage }; $body($view);
+      switch ($view.$publication) {
+        case 1: {
+          const next = $view.task_stage;
+          if (!($self.stage === next)) {
+              $self.stage = next;
+              setStage(next);
+          }
+          break;
+        }
+      }
+      return finishAction($owner);
+    }))),
+  }));
+  const [$retireTasks] = useState(() => () => { $tasks.$task_readPair.dispose(); });
+  useTaskLifetime($retireTasks);
+  function begin(firstId: string, secondId: string): ActionDispatch {
+    if ($owner.active()) {
+      readText(firstId, "PairReader.begin.firstId");
+      readText(secondId, "PairReader.begin.secondId");
+    }
+    return dispatchAction($owner, () => {
+      const operand = firstId;
+      const operand_2 = secondId;
+      return sendSignals($owner, ($i: PairReaderInputs) => { $tasks.$task_readPair.start($e => $e(), ($view, $task) => task_readPair($view, $task, operand, operand_2), observeNativeTask); });
+    });
+  }
+  const $view = createElement("span", { style: readCallback($props.appearance, "PairReader.appearance")?.(Object.freeze({ stage: stage })) }, stage);
+  const $handle = useRef<PairReaderHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get stage() { $owner.read(); return $self.stage; },
+    begin(firstId: string, secondId: string) { return begin(firstId, secondId); },
+  })), [$owner], $view, true);
+});
+export { PairReader };

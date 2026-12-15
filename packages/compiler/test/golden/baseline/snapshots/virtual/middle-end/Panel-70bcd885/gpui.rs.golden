@@ -1,0 +1,75 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug, PartialEq)] pub struct PanelData0 {  }
+fn __pui_changed_0(l: &PanelData0, r: &PanelData0) -> bool { false }
+#[derive(Clone, Debug, PartialEq)] pub struct PanelData1 { pub label: String }
+fn __pui_changed_1(l: &PanelData1, r: &PanelData1) -> bool { (l.label != r.label) }
+#[derive(Clone, Debug, PartialEq)] pub enum PanelData2 { Case0(PanelData1), Case1(PanelData0) }
+impl PanelData2 {
+  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "busy", Self::Case1(_) => "idle" } }
+  pub fn busy(a0: String) -> Self { Self::Case0(PanelData1 { label: a0 }) }
+  pub fn as_busy(&self) -> Option<&PanelData1> { match self { Self::Case0(p) => Some(p), _ => None } }
+  pub fn idle() -> Self { Self::Case1(PanelData0 {  }) }
+  pub fn as_idle(&self) -> Option<&PanelData0> { match self { Self::Case1(p) => Some(p), _ => None } }
+}
+fn __pui_changed_2(l: &PanelData2, r: &PanelData2) -> bool { match (l, r) { (PanelData2::Case0(a), PanelData2::Case0(b)) => __pui_changed_1(a, b), (PanelData2::Case1(a), PanelData2::Case1(b)) => __pui_changed_0(a, b), _ => true } }
+#[derive(Clone, Debug)] pub struct PanelProps { pub label: String, pub fallback: String }
+impl PanelProps { pub fn new() -> Self { Self { label: String::from(""), fallback: String::from("Idle") } } }
+impl Default for PanelProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct PanelProjection {  }
+impl PanelProjection {  }
+pub struct Panel { props: PanelProps, appearance: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>, resolve_token: Box<dyn Fn(&str, &mut Sty)> }
+impl Panel {
+pub fn new(props: PanelProps, resolve_token: impl Fn(&str, &mut Sty) + 'static) -> Self {
+  Self { props, appearance: None, resolve_token: Box::new(resolve_token) }
+}
+pub fn with_appearance(mut self, s: impl Fn(&PanelProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> PanelProjection { PanelProjection {  } }
+pub fn set_props(&mut self, props: PanelProps, cx: &mut Cx<Self>) {
+  let changed = (self.props.label != props.label) || (self.props.fallback != props.fallback); self.props = props;
+  if changed {
+    cx.notify();
+  }
+}
+fn __pui_fn_0(arg_0: &PanelData2, arg_1: &str) -> String {
+  match arg_0 {
+    PanelData2::Case0(arm_1) => {
+      return String::from((arm_1).label.as_str());
+    }
+    PanelData2::Case1(arm_2) => {
+      return String::from(arg_1);
+    }
+  }
+}
+fn __pui_fn_1(arg_0: &str) -> PanelData2 {
+  return (if (arg_0 == "") { PanelData2::Case1(PanelData0 {  }) } else { PanelData2::Case0(PanelData1 { label: String::from(arg_0) }) });
+}
+fn __pui_fn_2(p0: &str, p1: &str) -> String {
+  return Self::__pui_fn_0(&(Self::__pui_fn_1(p0)), p1);
+}
+fn __pui_fn_3(p0: &str, p1: &str) -> String {
+  return Self::__pui_fn_2(p0, p1);
+}
+fn __pui_fn_4() -> g::ArcCow<'static, [Str]> {
+  return { static T: &[Str] = &[Str::new_static("chip")]; g::ArcCow::Borrowed(T) };
+}
+}
+impl g::Render for Panel {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_3((&self.props.label).as_str(), (&self.props.fallback).as_str()));
+    {
+      let mut node = g::div().flex().flex_row();
+      for t in (Self::__pui_fn_4()).iter() { (self.resolve_token)(t.as_str(), node.style()); }
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.child(g::Text::new(("Panel/1", cx.entity_id()).into(), text_1));
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

@@ -1,0 +1,607 @@
+{
+  "version": 6,
+  "id": "LevelTaskOwner",
+  "name": "LevelTaskOwner",
+  "prototypeName": "level-task-owner",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+    "start": 1113,
+    "end": 1562
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [
+    {
+      "key": "ctxk:0",
+      "fn": "prov_level:4",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+        "start": 1363,
+        "end": 1416
+      }
+    }
+  ],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_value:1",
+        "name": "value",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+          "start": 1192,
+          "end": 1256
+        }
+      },
+      "init": "init_value:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_value:2",
+        "name": "init_value",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+          "start": 1240,
+          "end": 1253
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "first"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+            "start": 1246,
+            "end": 1253
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_select:3",
+        "name": "select",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+          "start": 1298,
+          "end": 1356
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_next",
+          "name": "next",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+            "start": 1304,
+            "end": 1316
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_value:1",
+          "value": {
+            "kind": "ref",
+            "id": "p_0_next"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+            "start": 1329,
+            "end": 1350
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "prov_level:4",
+        "name": "provide_level",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+          "start": 1390,
+          "end": 1415
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_value:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+            "start": 1400,
+            "end": 1415
+          }
+        }
+      ],
+      "dependencies": [
+        "st_value:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "child_key:5",
+        "name": "child_key",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+          "start": 1529,
+          "end": 1537
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "stable"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+            "start": 1529,
+            "end": 1537
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [
+    {
+      "name": "select",
+      "fn": "act_select:3"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "child",
+        "component": "LevelTask",
+        "key": "child_key:5",
+        "props": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+          "start": 1500,
+          "end": 1551
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+      "start": 1480,
+      "end": 1553
+    }
+  },
+  "types": [],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "LEVEL",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+          "start": 115,
+          "end": 148
+        }
+      },
+      "debugName": "level",
+      "exportName": "LEVEL"
+    }
+  ],
+  "externs": [
+    {
+      "binding": {
+        "id": "waitTurn",
+        "name": "waitTurn",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+          "start": 168,
+          "end": 365
+        }
+      },
+      "name": "fixture.context-turn",
+      "params": [
+        {
+          "id": "p0",
+          "name": "seen",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+            "start": 183,
+            "end": 195
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react",
+        "vue2",
+        "vue3",
+        "web-components"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "LevelTask",
+      "name": "LevelTask",
+      "prototypeName": "level-task",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+        "start": 393,
+        "end": 1095
+      },
+      "props": [],
+      "consumes": [
+        {
+          "key": "ctxk:0",
+          "binding": {
+            "id": "ctx_level:1",
+            "name": "level",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+              "start": 466,
+              "end": 492
+            }
+          }
+        }
+      ],
+      "provides": [],
+      "fields": [
+        {
+          "kind": "state",
+          "binding": {
+            "id": "st_log:2",
+            "name": "log",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+              "start": 510,
+              "end": 567
+            }
+          },
+          "init": "init_log:3"
+        }
+      ],
+      "signals": [],
+      "capabilities": [],
+      "behaviors": [
+        {
+          "binding": {
+            "id": "init_log:3",
+            "name": "init_log",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+              "start": 556,
+              "end": 564
+            }
+          },
+          "phase": "init",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": ""
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+                "start": 562,
+                "end": 564
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "tsk_check:4",
+            "name": "check",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+              "start": 637,
+              "end": 819
+            }
+          },
+          "phase": "task",
+          "params": [],
+          "body": [
+            {
+              "kind": "let",
+              "binding": {
+                "id": "v_before:5",
+                "name": "before",
+                "type": "text",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+                  "start": 667,
+                  "end": 691
+                }
+              },
+              "value": {
+                "kind": "context",
+                "id": "ctx_level:1"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+                "start": 661,
+                "end": 692
+              }
+            },
+            {
+              "kind": "await",
+              "binding": {
+                "id": "aw_turn:6",
+                "name": "turn",
+                "type": "text",
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+                  "start": 705,
+                  "end": 709
+                }
+              },
+              "extern": "waitTurn",
+              "args": [
+                {
+                  "kind": "ref",
+                  "id": "v_before:5"
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+                "start": 712,
+                "end": 746
+              }
+            },
+            {
+              "kind": "set",
+              "target": "st_log:2",
+              "value": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "ref",
+                        "id": "v_before:5"
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": ">"
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "context",
+                      "id": "ctx_level:1"
+                    }
+                  },
+                  "right": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "="
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "ref",
+                  "id": "aw_turn:6"
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+                "start": 754,
+                "end": 813
+              }
+            }
+          ],
+          "dependencies": [
+            "ctx_level:1"
+          ]
+        },
+        {
+          "binding": {
+            "id": "act_start:7",
+            "name": "start",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+              "start": 870,
+              "end": 910
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "call",
+              "fn": "tsk_check:4",
+              "effect": "start",
+              "args": [],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+                "start": 887,
+                "end": 904
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "proj_log:8",
+            "name": "proj_log",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+              "start": 980,
+              "end": 983
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "dependencies": [
+            "st_log:2"
+          ],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_log:2"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+                "start": 980,
+                "end": 983
+              }
+            }
+          ]
+        },
+        {
+          "binding": {
+            "id": "text:9",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+              "start": 1071,
+              "end": 1084
+            }
+          },
+          "phase": "pure",
+          "params": [],
+          "body": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "state",
+                "id": "st_log:2"
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+                "start": 1071,
+                "end": 1084
+              }
+            }
+          ],
+          "dependencies": [
+            "st_log:2"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "fn": "tsk_check:4",
+          "policy": "serial",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+            "start": 587,
+            "end": 820
+          }
+        }
+      ],
+      "created": [],
+      "connections": [
+        {
+          "event": "press.commit",
+          "fn": "act_start:7",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+            "start": 990,
+            "end": 1025
+          }
+        }
+      ],
+      "projections": [
+        {
+          "name": "log",
+          "fn": "proj_log:8"
+        }
+      ],
+      "actions": [
+        {
+          "name": "start",
+          "fn": "act_start:7"
+        }
+      ],
+      "view": {
+        "kind": "element",
+        "tag": "button",
+        "children": [
+          {
+            "kind": "text",
+            "value": "text:9",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+              "start": 1071,
+              "end": 1084
+            }
+          }
+        ],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
+          "start": 1048,
+          "end": 1086
+        }
+      }
+    }
+  ]
+}

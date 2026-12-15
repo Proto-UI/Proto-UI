@@ -1,0 +1,123 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { ownMember, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+type Data0 = {
+    readonly value: number;
+};
+type Data1 = {
+    readonly error: string;
+};
+type Data2 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+function readData2($v: unknown, $o: string): Data2 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) {
+            case "err": return Object.freeze({ kind: "err" as const, error: readText(ownMember(o, "error", $o), $o + ".error") });
+            case "ok": return Object.freeze({ kind: "ok" as const, value: readNumber(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
+type Data3 = {
+    readonly outcome: Data2;
+};
+function init_outcome(): Data2 {
+    return Object.freeze({ kind: "ok" as const, value: 7 });
+}
+function holder(outcome_2: Data2): Data3 {
+    return Object.freeze({ outcome: outcome_2 });
+}
+function value(outcome_2: Data2): number {
+    const snapshot = holder(outcome_2);
+    return snapshot.outcome.kind === "ok" ? snapshot.outcome.value : 0;
+}
+function error(outcome_2: Data2): string {
+    const current = outcome_2;
+    return !(current.kind === "ok") ? current.error : "";
+}
+function aliasedValue(outcome_2: Data2): number {
+    const current = outcome_2;
+    const kind = current.kind;
+    return kind === "ok" ? current.value : 0;
+}
+function missing(outcome_2: Data2): boolean {
+    const current = outcome_2;
+    return current.kind as string === "missing";
+}
+export interface NestedTaggedProbeProjection {
+    readonly value: number;
+    readonly error: string;
+    readonly aliasedValue: number;
+    readonly missing: boolean;
+}
+export interface NestedTaggedProbeHandle extends NestedTaggedProbeProjection {
+    apply(next: Data2): ActionDispatch<void>;
+}
+const NestedTaggedProbe = Vue.extend({
+    name: "NestedTaggedProbe",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: NestedTaggedProbeProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const outcome = Vue.observable({
+            value: init_outcome() as Data2
+        });
+        function apply(next: Data2): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            next = readData2(next, "NestedTaggedProbe.apply.next");
+            return dispatchAction($owner, (): ActionResult<void> => {
+                outcome.value = next;
+                return committed;
+            });
+        }
+        return {
+            puiRender: (h: CreateElement): VNode => h("span", {
+                style: readCallback($vm.appearance, "NestedTaggedProbe.appearance")?.(Object.freeze({
+                    value: value(outcome.value),
+                    error: error(outcome.value),
+                    aliasedValue: aliasedValue(outcome.value),
+                    missing: missing(outcome.value)
+                }))
+            }, []),
+            handle: Object.freeze({
+                get value(): number {
+                    $owner.read();
+                    return value(outcome.value);
+                },
+                get error(): string {
+                    $owner.read();
+                    return error(outcome.value);
+                },
+                get aliasedValue(): number {
+                    $owner.read();
+                    return aliasedValue(outcome.value);
+                },
+                get missing(): boolean {
+                    $owner.read();
+                    return missing(outcome.value);
+                },
+                apply: apply
+            }),
+            puiDispose() {
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { NestedTaggedProbe };

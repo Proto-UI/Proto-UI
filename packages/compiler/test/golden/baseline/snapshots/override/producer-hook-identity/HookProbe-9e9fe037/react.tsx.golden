@@ -1,0 +1,71 @@
+import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface HookProbeProps {
+    readonly onEmpty?: () => void;
+    readonly appearance?: (projection: HookProbeProjection) => CSSProperties;
+    readonly ref?: Ref<HookProbeHandle>;
+}
+export interface HookProbeProjection {
+    readonly current: number;
+    readonly direct: number;
+    readonly aliased: number;
+    readonly nested: number;
+    readonly nestedAgain: number;
+}
+export interface HookProbeHandle extends HookProbeProjection {
+    increment(): ActionDispatch<number>;
+}
+const HookProbe = forwardRef<HookProbeHandle, HookProbeProps>((_props, ref) => {
+    const $owner = useRetainedInputs({
+        $signal_empty: readCallback(_props.onEmpty, "HookProbe.empty")
+    });
+    const [count, set_count] = useState<number>(() => 0);
+    const countRef = useRef(count);
+    function increment(): ActionDispatch<number> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<number> => {
+            set_count(countRef.current = countRef.current + 1);
+            const operand = countRef.current;
+            return actionValue(committed, operand);
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<HookProbeHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get current(): number {
+            $owner.read();
+            return countRef.current;
+        },
+        get direct(): number {
+            $owner.read();
+            return countRef.current;
+        },
+        get aliased(): number {
+            $owner.read();
+            return countRef.current;
+        },
+        get nested(): number {
+            $owner.read();
+            return countRef.current;
+        },
+        get nestedAgain(): number {
+            $owner.read();
+            return countRef.current;
+        },
+        increment: increment
+    }), [$owner], createElement("span", {
+        style: readCallback(_props.appearance, "HookProbe.appearance")?.(Object.freeze({
+            current: count,
+            direct: count,
+            aliased: count,
+            nested: count,
+            nestedAgain: count
+        }))
+    }));
+});
+export { HookProbe };

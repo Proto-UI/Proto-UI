@@ -1,0 +1,22 @@
+import { readText } from "@proto.ui/compiler/support/react";
+import { createElement, useState } from "react";
+
+export interface PanelProps {
+  readonly value?: string;
+}
+function readPanelInputs($props: PanelProps) {
+  return { value: (Object.hasOwn($props, "value") ? readText($props.value, "Panel.value") : "") };
+}
+type PanelInputs = ReturnType<typeof readPanelInputs>;
+function decorate(text_2: string): string {
+  return ("first " + text_2);
+}
+function text(value: string): string {
+  return decorate(value);
+}
+function Panel($props: PanelProps) {
+  const $inputs = readPanelInputs($props);
+  const [count] = useState<number>(() => 0);
+  return createElement("span", null, text($inputs.value));
+}
+export { Panel };

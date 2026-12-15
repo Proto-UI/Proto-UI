@@ -1,0 +1,127 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class CustomEventData1 {
+  const CustomEventData1({required this.active});
+  final bool active;
+  @override bool operator ==(Object other) => other is CustomEventData1 && active == other.active;
+  @override int get hashCode => Object.hashAll([CustomEventData1, active]);
+}
+
+class CustomEvent extends StatefulWidget {
+  const CustomEvent({super.key, this.active, this.defaultActive = false, this.disabled = false, this.onActiveChange});
+  final bool? active;
+  final bool defaultActive;
+  final bool disabled;
+  final ValueChanged<CustomEventData1>? onActiveChange;
+  @override State<CustomEvent> createState() => CustomEventState();
+}
+
+class CustomEventState extends State<CustomEvent> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late CustomEvent _inputs;
+  late final CustomEventHandle handle = CustomEventHandle._(this);
+  late bool _localActive;
+
+  @override
+  void initState() {
+    super.initState();
+    _inputs = widget;
+    _localActive = _init_localActive();
+  }
+
+  @override
+  void didUpdateWidget(covariant CustomEvent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((oldWidget.active == null) != (widget.active == null)) throw ArgumentError('Fixed input "active" cannot switch presence.');
+    _inputs = widget;
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  bool _init_localActive() {
+    return _inputs.defaultActive;
+  }
+
+  bool _active() {
+    final input = _inputs.active;
+    return ((input != null) ? input : _localActive);
+  }
+
+  ProtoActionDispatch<void> _activate() {
+    return _actions.run<void>(() {
+      var pending_localActive = _localActive;
+      bool read_active() {
+        final input = _inputs.active;
+        return ((input != null) ? input : pending_localActive);
+      }
+      (CustomEventData1,)? pendingEffect;
+      if (_inputs.disabled) {
+        return;
+      }
+      final next = !(read_active());
+      if ((_inputs.active == null)) {
+        pending_localActive = next;
+      }
+      pendingEffect = (CustomEventData1(active: next),);
+      _localActive = pending_localActive;
+      if (!_viewRetiring) setState(() {});
+      final effectSnapshot = pendingEffect;
+      pendingEffect = null;
+      if (effectSnapshot case final (CustomEventData1,) preparedEffect) {
+        _actions.effect(() { widget.onActiveChange?.call(preparedEffect.$1); });
+      }
+      return;
+    });
+  }
+
+  bool _proj_disabled() {
+    return _inputs.disabled;
+  }
+
+  String _text() {
+    return (_active() ? 'On' : 'Off');
+  }
+
+  List<String> _style() {
+    return const <String>['authoring-toggle'];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () { _activate(); }, child: TokenStyle(tokens: _style(), child: Text(_text()))));
+  }
+}
+
+class CustomEventHandle {
+  CustomEventHandle._(this._state);
+  final CustomEventState _state;
+  bool get active { if (!_state.mounted) throw StateError('Disposed.'); return _state._active(); }
+  bool get disabled { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_disabled(); }
+  ProtoActionDispatch<void> activate() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._activate(); }
+}

@@ -1,0 +1,38 @@
+import 'package:flutter/widgets.dart';
+
+class Panel extends StatefulWidget {
+  const Panel({super.key});
+  @override State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+
+  String _text() {
+    return (((-1.0 + -1.0) == -2.0) ? 'matched' : 'wrong');
+  }
+
+  String _text_2() {
+    return (true ? 'on' : 'off');
+  }
+
+  String _text_3() {
+    return (false ? 'on' : 'off');
+  }
+
+  String _text_4() {
+    return (true ? 'on' : 'off');
+  }
+
+  String _text_5() {
+    return (true ? 'on' : 'off');
+  }
+
+  String _text_6() {
+    return (true ? 'on' : 'off');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [Text(_text()), Text(_text_2()), Text(_text_3()), Text(_text_4()), Text(_text_5()), Text(_text_6())]);
+  }
+}

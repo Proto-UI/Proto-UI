@@ -1,0 +1,101 @@
+{
+  "version": 6,
+  "externs": [],
+  "created": [],
+  "tasks": [],
+  "keys": [
+    {
+      "binding": {
+        "id": "levelKey",
+        "name": "LEVEL",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "debugName": "level",
+      "exportName": "LEVEL"
+    }
+  ],
+  "consumes": [],
+  "provides": [
+    {
+      "key": "levelKey",
+      "fn": "providedLevel",
+      "source": {
+        "file": "packages/compiler/test/fixtures/backend-programs.ts",
+        "start": 0,
+        "end": 0
+      }
+    }
+  ],
+  "components": [],
+  "types": [],
+  "capabilities": [],
+  "source": {
+    "file": "packages/compiler/test/fixtures/backend-programs.ts",
+    "start": 0,
+    "end": 0
+  },
+  "id": "context-provider",
+  "name": "ContextProvider",
+  "props": [
+    {
+      "id": "value",
+      "name": "value",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/backend-programs.ts",
+        "start": 0,
+        "end": 0
+      }
+    }
+  ],
+  "fields": [],
+  "signals": [],
+  "projections": [],
+  "actions": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "providedLevel",
+        "name": "providedLevel",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/backend-programs.ts",
+          "start": 0,
+          "end": 0
+        }
+      },
+      "phase": "pure",
+      "dependencies": [
+        "value"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "value"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/backend-programs.ts",
+            "start": 0,
+            "end": 0
+          }
+        }
+      ],
+      "params": []
+    }
+  ],
+  "view": {
+    "kind": "slot",
+    "source": {
+      "file": "packages/compiler/test/fixtures/backend-programs.ts",
+      "start": 0,
+      "end": 0
+    }
+  }
+}

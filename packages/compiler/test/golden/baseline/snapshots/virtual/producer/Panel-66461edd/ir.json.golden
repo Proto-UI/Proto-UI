@@ -1,0 +1,472 @@
+{
+  "version": 6,
+  "id": "Panel",
+  "name": "Panel",
+  "prototypeName": "p",
+  "source": {
+    "file": "entry.ts",
+    "start": 2228,
+    "end": 2498
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_a:1",
+        "name": "a",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 2286,
+          "end": 2340
+        }
+      },
+      "init": "init_a:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_b:4",
+        "name": "b",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 2387,
+          "end": 2441
+        }
+      },
+      "init": "init_b:5"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_a:2",
+        "name": "init_a",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 2330,
+          "end": 2337
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 2336,
+            "end": 2337
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_m:3",
+        "name": "m",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 1830,
+          "end": 1855
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "mul",
+            "left": {
+              "kind": "state",
+              "id": "st_a:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "4000000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1840,
+            "end": 1855
+          }
+        }
+      ],
+      "dependencies": [
+        "st_a:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "init_b:5",
+        "name": "init_b",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 2431,
+          "end": 2438
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "4014000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 2437,
+            "end": 2438
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_m:6",
+        "name": "m",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 1830,
+          "end": 1855
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "mul",
+            "left": {
+              "kind": "state",
+              "id": "st_b:4"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "4000000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1840,
+            "end": 1855
+          }
+        }
+      ],
+      "dependencies": [
+        "st_b:4"
+      ]
+    },
+    {
+      "binding": {
+        "id": "fn_depth:9",
+        "name": "depth",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 1376,
+          "end": 1483
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_n",
+          "name": "n",
+          "type": "number",
+          "source": {
+            "file": "entry.ts",
+            "start": 1391,
+            "end": 1400
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "lte",
+            "left": {
+              "kind": "ref",
+              "id": "p_0_n"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "0000000000000000"
+              }
+            }
+          },
+          "then": [
+            {
+              "kind": "return",
+              "value": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "0000000000000000"
+                }
+              },
+              "source": {
+                "file": "entry.ts",
+                "start": 1426,
+                "end": 1435
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "entry.ts",
+            "start": 1412,
+            "end": 1437
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_rest:10",
+            "name": "rest",
+            "type": "number",
+            "source": {
+              "file": "entry.ts",
+              "start": 1444,
+              "end": 1463
+            }
+          },
+          "value": {
+            "kind": "call",
+            "fn": "fn_depth:9",
+            "args": [
+              {
+                "kind": "bin",
+                "op": "sub",
+                "left": {
+                  "kind": "ref",
+                  "id": "p_0_n"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "number",
+                    "bits": "3ff0000000000000"
+                  }
+                }
+              }
+            ]
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1438,
+            "end": 1464
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "ref",
+              "id": "v_rest:10"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1465,
+            "end": 1481
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_depthOf:8",
+        "name": "depthOf",
+        "type": "number",
+        "source": {
+          "file": "entry.ts",
+          "start": 1504,
+          "end": 1527
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_n",
+          "name": "n",
+          "type": "number",
+          "source": {
+            "file": "entry.ts",
+            "start": 1505,
+            "end": 1514
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "call",
+            "fn": "fn_depth:9",
+            "args": [
+              {
+                "kind": "ref",
+                "id": "p_0_n"
+              }
+            ]
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1519,
+            "end": 1527
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:7",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "entry.ts",
+          "start": 1597,
+          "end": 1632
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "gt",
+              "left": {
+                "kind": "call",
+                "fn": "fn_depthOf:8",
+                "args": [
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "number",
+                      "bits": "4008000000000000"
+                    }
+                  }
+                ]
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "4000000000000000"
+                }
+              }
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "deep"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "shallow"
+              }
+            }
+          },
+          "source": {
+            "file": "entry.ts",
+            "start": 1597,
+            "end": 1632
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "mb",
+      "fn": "drv_m:6"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "i",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:7",
+        "source": {
+          "file": "entry.ts",
+          "start": 1597,
+          "end": 1632
+        }
+      }
+    ],
+    "source": {
+      "file": "entry.ts",
+      "start": 1582,
+      "end": 1634
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

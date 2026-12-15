@@ -1,0 +1,169 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+class DomainPanel extends StatefulWidget {
+  const DomainPanel({super.key});
+  @override State<DomainPanel> createState() => DomainPanelState();
+}
+
+class DomainPanelState extends State<DomainPanel> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  late final DomainPanelHandle handle = DomainPanelHandle._(this);
+  final FocusNode _focusNode = FocusNode();
+  late bool _focused;
+  late bool _focusVisible;
+  late String _preference_contrast;
+  late String _preference_reducedMotion;
+  late final bool _initialFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    _focused = _initialize_focused();
+    _focusVisible = _initialize_focusVisible();
+    _preference_contrast = _initialize_preference_contrast();
+    _preference_reducedMotion = _initialize_preference_reducedMotion();
+    _initialFocus = _init_initialFocus();
+    FocusManager.instance.addListener(_syncFocus);
+    FocusManager.instance.addHighlightModeListener(_highlightChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _publishPreferences(protoPreference(context, 'preference.contrast'), protoPreference(context, 'preference.reducedMotion'));
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      FocusManager.instance.removeListener(_syncFocus);
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      FocusManager.instance.removeHighlightModeListener(_highlightChanged);
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _focusNode.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      _actions.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    try {
+      super.dispose();
+    }
+    catch (error, stack) {
+      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  void _syncFocus() {
+    if (!mounted) return;
+    final focused = _focusNode.hasPrimaryFocus;
+    _publishFocus(focused, focused && FocusManager.instance.highlightMode == FocusHighlightMode.traditional);
+  }
+  void _highlightChanged(FocusHighlightMode _) => _syncFocus();
+
+  bool _init_initialFocus() {
+    return _focused;
+  }
+
+  bool _proj_focused() {
+    return _focused;
+  }
+
+  bool _proj_focusVisible() {
+    return _focusVisible;
+  }
+
+  String _proj_contrast() {
+    return _preference_contrast;
+  }
+
+  String _proj_sameContrast() {
+    return _preference_contrast;
+  }
+
+  String _proj_motion() {
+    return _preference_reducedMotion;
+  }
+
+  bool _proj_initialFocus() {
+    return _initialFocus;
+  }
+
+  String _text() {
+    return _preference_contrast;
+  }
+
+  bool _initialize_focused() {
+    return false;
+  }
+
+  bool _initialize_focusVisible() {
+    return false;
+  }
+
+  ProtoActionDispatch<void> _publishFocus(bool value0, bool value1) {
+    return _actions.run<void>(() {
+      _focused = value0;
+      _focusVisible = value1;
+      return;
+    });
+  }
+
+  String _initialize_preference_contrast() {
+    return 'unknown';
+  }
+
+  String _initialize_preference_reducedMotion() {
+    return 'unknown';
+  }
+
+  ProtoActionDispatch<void> _publishPreferences(String value0, String value1) {
+    return _actions.run<void>(() {
+      _preference_contrast = value0;
+      _preference_reducedMotion = value1;
+      if (!_viewRetiring) setState(() {});
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(focusNode: _focusNode, child: Text(_text()));
+  }
+}
+
+class DomainPanelHandle {
+  DomainPanelHandle._(this._state);
+  final DomainPanelState _state;
+  bool get focused { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_focused(); }
+  bool get focusVisible { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_focusVisible(); }
+  String get contrast { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_contrast(); }
+  String get sameContrast { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_sameContrast(); }
+  String get motion { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_motion(); }
+  bool get initialFocus { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_initialFocus(); }
+}

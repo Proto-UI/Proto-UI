@@ -1,0 +1,74 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+export interface HookProbeProjection {
+    readonly current: number;
+    readonly direct: number;
+    readonly aliased: number;
+    readonly nested: number;
+    readonly nestedAgain: number;
+}
+export interface HookProbeHandle extends HookProbeProjection {
+    increment(): ActionDispatch<number>;
+}
+const HookProbe = defineComponent({
+    name: "HookProbe",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: HookProbeProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    emits: {
+        empty: () => true
+    },
+    setup(_props, { emit: $emit, expose: $expose }) {
+        const $owner = new LiveInputs(() => ({
+            $signal_empty: () => $emit("empty")
+        }));
+        const count = shallowRef<number>(0);
+        function increment(): ActionDispatch<number> {
+            return dispatchAction($owner, (): ActionResult<number> => {
+                count.value = count.value + 1;
+                const operand = count.value;
+                return actionValue(committed, operand);
+            });
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get current(): number {
+                $owner.read();
+                return count.value;
+            },
+            get direct(): number {
+                $owner.read();
+                return count.value;
+            },
+            get aliased(): number {
+                $owner.read();
+                return count.value;
+            },
+            get nested(): number {
+                $owner.read();
+                return count.value;
+            },
+            get nestedAgain(): number {
+                $owner.read();
+                return count.value;
+            },
+            increment: increment
+        });
+        return () => h("span", {
+            style: readCallback(_props.appearance, "HookProbe.appearance")?.(Object.freeze({
+                current: count.value,
+                direct: count.value,
+                aliased: count.value,
+                nested: count.value,
+                nestedAgain: count.value
+            }))
+        }, []);
+    }
+});
+export { HookProbe };

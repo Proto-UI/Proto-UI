@@ -1,0 +1,58 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { readBool, readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+export interface PanelProjection {
+    readonly value: boolean;
+}
+export interface PanelHandle extends PanelProjection {
+    change(next: boolean): ActionDispatch<void>;
+}
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: PanelProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const value = Vue.observable({
+            value: false as boolean
+        });
+        function change(next: boolean): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readBool(next, "Panel.change.next");
+            return dispatchAction($owner, (): ActionResult<void> => {
+                value.value = next;
+                return committed;
+            });
+        }
+        return {
+            puiRender: (h: CreateElement): VNode => h("span", {
+                style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
+                    value: value.value
+                }))
+            }, ["visible"]),
+            handle: Object.freeze({
+                get value(): boolean {
+                    $owner.read();
+                    return value.value;
+                },
+                change: change
+            }),
+            puiDispose() {
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Panel };

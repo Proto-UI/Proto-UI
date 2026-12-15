@@ -1,0 +1,54 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import Vue, { type CreateElement, type VNode } from "vue";
+const Panel = Vue.extend({
+    name: "Panel",
+    mounted() {
+        this.puiMount();
+    },
+    activated() {
+        this.puiActivate();
+    },
+    deactivated() {
+        this.puiDeactivate();
+    },
+    beforeDestroy() {
+        this.puiDispose();
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        function created(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                return committed;
+            });
+        }
+        function disposed($dispatch = dispatchAction): ActionDispatch<void> {
+            return $dispatch($owner, (): ActionResult<void> => {
+                return committed;
+            });
+        }
+        const $viewEpoch = bindViewEpoch(undefined, () => observeCallback(disposed(dispatchViewCleanup)));
+        return {
+            puiRender: (h: CreateElement): VNode => h("div", {}, []),
+            puiMount() {
+                $viewEpoch($vm.$el);
+                observeNativeAction(created());
+            },
+            puiActivate() {
+                $viewEpoch($vm.$el);
+            },
+            puiDeactivate() {
+                $viewEpoch(null);
+            },
+            puiDispose() {
+                $viewEpoch(null);
+                $owner.release();
+            }
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Panel };

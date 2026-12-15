@@ -1,0 +1,172 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { missingInput, ownMember, readBool, readNumber, readObject, readTextList } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { ElementWindowRows, WindowCoordinator, bindScroll } from "@proto.ui/compiler/support/viewport";
+
+type Data0 = readonly string[];
+type Data1 = {
+    readonly available: boolean;
+    readonly end: number;
+    readonly generation: number;
+    readonly keys: Data0;
+    readonly revision: number;
+    readonly start: number;
+};
+type Data2 = {
+    readonly atEnd: boolean;
+    readonly atStart: boolean;
+    readonly generation: number;
+    readonly position: number;
+    readonly revision: number;
+    readonly viewportRatio: number;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface RowsInputs {
+  readonly items: Data0;
+  readonly extent: number;
+  readonly position: number;
+  readonly renderItem?: ((key: string) => HTMLElement);
+}
+export class Rows extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["items", "extent", "position", "renderItem"]); }
+  #p: Data0 | undefined;
+  #p_2: number | undefined;
+  #p_3: number | undefined;
+  #_t_renderItem: ((key: string) => HTMLElement) | undefined;
+  #_in: RowsInputs | undefined;
+  #_with<T>(v: RowsInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<RowsInputs>(() => this.#_read()); }
+  #_geo = new ViewGeometry();
+  #_win = new WindowCoordinator(); #_rows = new ElementWindowRows();
+  #_root: HTMLElement | undefined;
+  #_track: HTMLDivElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
+    bindScroll($g, root, signal, "vertical", () => this.#_with(this.#_owner.read(), () => ({ preserveAnchor: this.#m(), position: this.#m_2() })), (f) => { observeNativeAction(this.#a(f)); }, true);
+    this.#_win.attach($g, root, signal, "vertical", () => this.#_with(this.#_owner.read(), () => ({ keys: this.#m_3(), itemExtent: this.#m_4(), overscan: this.#m_5(), limit: this.#m_6(), preserveAnchor: this.#m() })), () => this.#_inv(), (f) => { observeNativeAction(this.#a_2(f)); });
+  });
+  #m(): boolean {
+    return true;
+  }
+  #m_2(): number {
+    return this.#_in!.position;
+  }
+  #m_3(): Data0 {
+    return this.#_in!.items;
+  }
+  #m_4(): number {
+    return this.#_in!.extent;
+  }
+  #m_5(): number {
+    return 1;
+  }
+  #m_6(): number {
+    return 12;
+  }
+  get items(): Data0 | undefined { return this.#p; }
+  set items(value: Data0 | undefined) { this.#p = value; this.#_pubView(); this.#_inv(); }
+  get extent(): number | undefined { return this.#p_2; }
+  set extent(value: number | undefined) { this.#p_2 = value; this.#_pubView(); this.#_inv(); }
+  get position(): number | undefined { return this.#p_3; }
+  set position(value: number | undefined) { this.#p_3 = value; this.#_pubView(); this.#_inv(); }
+  get renderItem(): ((key: string) => HTMLElement) | undefined { return this.#_t_renderItem; }
+  set renderItem(value: ((key: string) => HTMLElement) | undefined) { this.#_t_renderItem = value; this.#_rows.clear(); this.#_win.retry(); this.#_inv(); }
+  #a(s: Data2): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const sV = (o => Object.freeze({ atEnd: readBool(ownMember(o, "atEnd", "Rows.scroll.s"), "Rows.scroll.s" + ".atEnd"), atStart: readBool(ownMember(o, "atStart", "Rows.scroll.s"), "Rows.scroll.s" + ".atStart"), generation: readNumber(ownMember(o, "generation", "Rows.scroll.s"), "Rows.scroll.s" + ".generation"), position: readNumber(ownMember(o, "position", "Rows.scroll.s"), "Rows.scroll.s" + ".position"), revision: readNumber(ownMember(o, "revision", "Rows.scroll.s"), "Rows.scroll.s" + ".revision"), viewportRatio: readNumber(ownMember(o, "viewportRatio", "Rows.scroll.s"), "Rows.scroll.s" + ".viewportRatio") }))(readObject(s, "Rows.scroll.s"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        const operand = sV;
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("scrolled", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #a_2(s: Data1): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const sV = (o => Object.freeze({ available: readBool(ownMember(o, "available", "Rows.window.s"), "Rows.window.s" + ".available"), end: readNumber(ownMember(o, "end", "Rows.window.s"), "Rows.window.s" + ".end"), generation: readNumber(ownMember(o, "generation", "Rows.window.s"), "Rows.window.s" + ".generation"), keys: readTextList(ownMember(o, "keys", "Rows.window.s"), "Rows.window.s" + ".keys"), revision: readNumber(ownMember(o, "revision", "Rows.window.s"), "Rows.window.s" + ".revision"), start: readNumber(ownMember(o, "start", "Rows.window.s"), "Rows.window.s" + ".start") }))(readObject(s, "Rows.window.s"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        const operand = sV;
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("windowed", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #_read(): RowsInputs {
+    return {
+      items: this.#p === undefined ? missingInput("Rows.items") : readTextList(this.#p, "Rows.items"),
+      extent: this.#p_2 === undefined ? 20 : readNumber(this.#p_2, "Rows.extent"),
+      position: this.#p_3 === undefined ? 0 : readNumber(this.#p_3, "Rows.position"),
+      renderItem: this.#_t_renderItem,
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+    }
+    if (!this.#_root) {
+      const _root = document.createElement("section");
+      this.#_root = _root;
+      const _track = document.createElement("div"); this.#_track = _track; _root.append(_track);
+      this.append(_root);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_rows.clear();
+      this.#_root = undefined;
+      this.#_track = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_with(this.#_owner.read(), () => {
+      this.#_geo.publishInputs(this.#m(), this.#m_2(), this.#m_3(), this.#m_4(), this.#m_5(), this.#m_6());
+    });
+  }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      const $rev = this.#_geo.revisionFor(this.#m(), this.#m_2(), this.#m_3(), this.#m_4(), this.#m_5(), this.#m_6());
+      const $wr = this.#_win.request; this.#_rows.render(this.#_track!, this.#_win, this.#_t_renderItem);
+      this.#_geo.commit($rev);
+      this.#_win.commitDOM($wr, Boolean(this.#_t_renderItem));
+    });
+  }
+}
+interface RowsEvents {
+  readonly windowed: globalThis.CustomEvent<Data1>;
+  readonly scrolled: globalThis.CustomEvent<Data2>;
+}
+type RowsKey = keyof RowsEvents | keyof globalThis.HTMLElementEventMap;
+export interface Rows {
+  addEventListener<K extends RowsKey>(type: K, listener: ((this: Rows, event: (K extends keyof RowsEvents ? RowsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof RowsEvents ? RowsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends RowsKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends RowsKey>(type: K, listener: ((this: Rows, event: (K extends keyof RowsEvents ? RowsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof RowsEvents ? RowsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends RowsKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

@@ -1,0 +1,33 @@
+import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+function text(count_2: number): string {
+    return count_2 === 2 ? "two" : count_2 === 1 ? "one" : "zero";
+}
+const LocalCounter = defineComponent({
+    name: "LocalCounter",
+    setup(_props) {
+        let $viewActive = true;
+        const count = shallowRef<number>(0);
+        function increment(): void {
+            count.value = count.value + 1;
+            return;
+        }
+        onActivated(() => {
+            $viewActive = true;
+        });
+        onDeactivated(() => {
+            $viewActive = false;
+        });
+        onBeforeUnmount(() => {
+            $viewActive = false;
+        });
+        return () => h("button", {
+            type: "button",
+            onClick: () => {
+                if (!$viewActive)
+                    return;
+                increment();
+            }
+        }, [text(count.value)]);
+    }
+});
+export { LocalCounter };

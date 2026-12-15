@@ -1,0 +1,27 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface PanelInputs {
+  readonly value: string;
+}
+const Panel = Vue.extend({
+  name: "Panel",
+  props: {
+    value: { type: null as unknown as PropType<string>, default: "" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PanelInputs => ({ value: ($vm.value as unknown === undefined ? "" : readText($vm.value, "Panel.value")) });
+    const $published = $read; let $inputs!: PanelInputs;
+    const st_count: number = 0;
+    const fn_decorate = (text: string): string => ("first " + text);
+    const fn_text = (): string => fn_decorate($inputs.value);
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", {  }, [fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Panel };

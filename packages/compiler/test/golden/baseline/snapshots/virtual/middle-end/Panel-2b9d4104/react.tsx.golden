@@ -1,0 +1,57 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface PanelProps {
+    readonly base?: number;
+    readonly appearance?: (projection: PanelProjection) => CSSProperties;
+    readonly ref?: Ref<PanelHandle>;
+}
+export interface PanelProjection {
+    readonly first: number;
+    readonly second: number;
+}
+export interface PanelHandle extends PanelProjection {
+    apply(): ActionDispatch<void>;
+}
+const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
+    const base = Object.hasOwn(props, "base") ? readNumber(props.base, "Panel.base") : 1;
+    const $owner = useRetainedInputs({
+        base: base
+    });
+    const [first, set_first] = useState<number>(() => 0);
+    const firstRef = useRef(first);
+    const [second, set_second] = useState<number>(() => 0);
+    const secondRef = useRef(second);
+    function apply(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<void> => {
+            const n = $inputs.base + 5;
+            set_first(firstRef.current = n);
+            set_second(secondRef.current = n + 1);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run($owner.read());
+    }
+    const $handle = useRef<PanelHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get first(): number {
+            $owner.read();
+            return firstRef.current;
+        },
+        get second(): number {
+            $owner.read();
+            return secondRef.current;
+        },
+        apply: apply
+    }), [$owner], createElement("span", {
+        style: readCallback(props.appearance, "Panel.appearance")?.(Object.freeze({
+            first: first,
+            second: second
+        }))
+    }, "ok"));
+});
+export { Panel };

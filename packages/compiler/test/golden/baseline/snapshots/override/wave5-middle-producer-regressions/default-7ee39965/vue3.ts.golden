@@ -1,0 +1,36 @@
+import { type CSSProperties, defineComponent, h } from "vue";
+
+type Data0 = {
+    readonly value: number;
+};
+type Data1 = {
+    readonly error: string;
+};
+type Data2 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+type Data3 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: Data2;
+};
+
+const Input = defineComponent({
+  name: "Input",
+  emits: {
+    done: (_v: Data3) => true,
+  },
+  setup(_props, { emit: $emit }) {
+    const emit_done = (v: Data3) => $emit("done", v);
+    const $render = () => {
+      return h("div", null, []);
+    };
+    return $render;
+  },
+});
+export { Input };

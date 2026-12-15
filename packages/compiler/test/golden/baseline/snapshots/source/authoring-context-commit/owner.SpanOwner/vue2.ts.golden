@@ -1,0 +1,95 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
+
+const SPAN = Symbol("span");
+export { SPAN };
+
+interface SpanReaderProjection {
+  readonly current: string;
+}
+interface SpanReaderHandle extends SpanReaderProjection {
+}
+interface SpanReaderInputs {
+  readonly appearance?: (p: SpanReaderProjection) => Partial<CSSStyleDeclaration>;
+}
+const SpanReader = (Vue as VueConstructor<Vue & { readonly ctx_span: () => string }>).extend({
+  name: "SpanReader",
+  props: {
+    appearance: { type: Function as PropType<(p: SpanReaderProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  inject: {
+    ctx_span: { from: SPAN, default: () => missingProvider("span", "SpanReader.span") },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): SpanReaderInputs => ({ appearance: readCallback($vm.appearance, "SpanReader.appearance") });
+    const $published = $read; let $inputs!: SpanReaderInputs;
+    let $alive = true;
+    const fn_proj_current = (): string => $vm.ctx_span();
+    const fn_text = (): string => $vm.ctx_span();
+    const $handle: SpanReaderHandle = {
+      get current() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_proj_current();
+      },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ current: fn_proj_current() })) }, [fn_text()]);
+    };
+    return { proto: Object.freeze({ render: $render, handle: $handle, dispose() { $alive = false; } }) };
+  },
+  computed: { handle(): SpanReaderHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { SpanReader, type SpanReaderProjection as SpanReaderProjection, type SpanReaderHandle as SpanReaderHandle };
+
+interface SpanOwnerHandle {
+  move(a0: string): ActionDispatch;
+}
+interface SpanOwnerState {
+  readonly from: string;
+  readonly to: string;
+}
+const SpanOwner = Vue.extend({
+  name: "SpanOwner",
+  data() {
+    const $vm = this;
+    const $owner = new (LiveInputs)(() => undefined);
+    const init_from: string = "a";
+    const init_to: string = "a";
+    const $st: { stateCell: SpanOwnerState } = { stateCell: Object.freeze({ from: init_from, to: init_to }) };
+    const fn_provide_span = (): string => ($st.stateCell.from + ".." + $st.stateCell.to);
+    const fn_child_key = (): string => "reader";
+    const act_move = (next: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(next, "SpanOwner.move.next");
+      }
+      return dispatchAction($owner, () => {
+        let s_from = $st.stateCell.from;
+        let s_to = $st.stateCell.to;
+        s_from = next;
+        s_to = next;
+        if (!($st.stateCell.from === s_from) || !($st.stateCell.to === s_to))
+            $st.stateCell = Object.freeze({ from: s_from, to: s_to });
+        return committed;
+      });
+    };
+    const $handle: SpanOwnerHandle = {
+      move(a0: string) { return act_move(a0); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      return h("div", {  }, [h(SpanReader, { key: ":" + fn_child_key(), props: {  } })]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, provide: (): Record<PropertyKey, unknown> => ({ [SPAN]: () => fn_provide_span() }), dispose() { $owner.release(); } }) };
+  },
+  provide(): Record<PropertyKey, unknown> { return this.proto.provide(); },
+  computed: { handle(): SpanOwnerHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { SpanOwner, type SpanOwnerHandle as SpanOwnerHandle };

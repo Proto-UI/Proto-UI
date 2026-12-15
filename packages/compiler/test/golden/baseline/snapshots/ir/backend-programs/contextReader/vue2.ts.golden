@@ -1,0 +1,27 @@
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
+const LEVEL = Symbol("level");
+export { LEVEL as LEVEL };
+const ContextReader = (Vue as VueConstructor<Vue & {
+    readonly context_level_2: () => string;
+}>).extend({
+    name: "ContextReader",
+    inject: {
+        context_level_2: {
+            from: LEVEL,
+            default: () => missingProvider("level", "ContextReader.level")
+        }
+    },
+    data() {
+        const $vm = this;
+        const context_level = $vm.context_level_2;
+        return {
+            puiRender: (h: CreateElement): VNode => h("span", {}, [context_level()])
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { ContextReader };

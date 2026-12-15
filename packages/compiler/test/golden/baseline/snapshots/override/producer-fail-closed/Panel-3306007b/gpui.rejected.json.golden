@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/fail-closed.proto.ts:253-269: gpui does not implement capability focusScope. Focus tracking does not implement scoped entry or restoration."
+}

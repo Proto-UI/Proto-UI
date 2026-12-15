@@ -1,0 +1,45 @@
+import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, committed, deferAction, disposed, observeNativeAction, readBool, readCallback } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+export interface InputProjection {
+  readonly count: number;
+}
+export interface InputProps {
+  readonly disabled?: boolean;
+  readonly appearance?: (projection: InputProjection) => CSSProperties;
+  readonly ref?: Ref<InputHandle>;
+}
+export interface InputHandle extends InputProjection {
+}
+function readInputInputs($props: InputProps) {
+  return { disabled: (Object.hasOwn($props, "disabled") ? readBool($props.disabled, "Input.disabled") : false) };
+}
+type InputInputs = ReturnType<typeof readInputInputs>;
+const Input = forwardRef<InputHandle, InputProps>(function Input($props, $ref) {
+  const $inputs = readInputInputs($props);
+  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
+    bindPress($root, $signal, { commit: [() => { observeNativeAction(inc()); }] }, () => { const $inputs = $owner.read(); return !($inputs.disabled); });
+  }));
+  const $owner = useRetainedInputs($inputs);
+  const [count, setCount] = useState<number>(() => 0);
+  const countRef = useRef(count);
+  function inc(): ActionDispatch {
+    if (!$owner.active()) return disposed;
+    const $run = () => {
+      const next = countRef.current + 1;
+      countRef.current = next;
+      setCount(next);
+      return;
+    };
+    if (deferAction) return deferAction($owner, $run);
+    return $run() ?? committed;
+  }
+  const $view = createElement("button", { type: "button", role: "button", "aria-disabled": $inputs.disabled ? "true" : "false", ref: $bindInputs, style: readCallback($props.appearance, "Input.appearance")?.(Object.freeze({ count: count })) });
+  const $handle = useRef<InputHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get count() { $owner.read(); return countRef.current; },
+  })), [$owner], $view);
+});
+export { Input };

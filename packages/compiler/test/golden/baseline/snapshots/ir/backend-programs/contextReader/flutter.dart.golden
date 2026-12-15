@@ -1,0 +1,35 @@
+import 'package:flutter/widgets.dart';
+import 'proto_support.dart';
+
+final class ContextReaderContext0 { const ContextReaderContext0._(); }
+const LEVEL = ProtoContextKey<ContextReaderContext0, String>('level', sameValue);
+
+class ContextReader extends StatefulWidget {
+  const ContextReader({super.key});
+  @override State<ContextReader> createState() => ContextReaderState();
+}
+
+class ContextReaderState extends State<ContextReader> {
+  late ProtoContextSource<String> _ctx_level;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctx_level = LEVEL.readOnce(context, 'ContextReader.level');
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ctx_level = LEVEL.depend(context, 'ContextReader.level');
+  }
+
+  String _visibleLevel() {
+    return _ctx_level.read();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_visibleLevel());
+  }
+}

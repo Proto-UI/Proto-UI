@@ -1,0 +1,205 @@
+{
+  "version": 6,
+  "id": "Pair",
+  "name": "Pair",
+  "prototypeName": "pair",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+    "start": 496,
+    "end": 599
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_left:1",
+        "name": "left",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 187,
+          "end": 249
+        }
+      },
+      "init": "init_left:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_right:4",
+        "name": "right",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 187,
+          "end": 249
+        }
+      },
+      "init": "init_right:5"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_left:2",
+        "name": "init_left",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 233,
+          "end": 246
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 239,
+            "end": 246
+          }
+        }
+      ],
+      "dependencies": [],
+      "hookOrigin": "left"
+    },
+    {
+      "binding": {
+        "id": "drv_left:3",
+        "name": "left",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 287,
+          "end": 308
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_left:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 294,
+            "end": 308
+          }
+        }
+      ],
+      "dependencies": [
+        "st_left:1"
+      ],
+      "hookOrigin": "left"
+    },
+    {
+      "binding": {
+        "id": "init_right:5",
+        "name": "init_right",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 233,
+          "end": 246
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 239,
+            "end": 246
+          }
+        }
+      ],
+      "dependencies": [],
+      "hookOrigin": "right"
+    },
+    {
+      "binding": {
+        "id": "drv_right:6",
+        "name": "right",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+          "start": 287,
+          "end": 308
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_right:4"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+            "start": 294,
+            "end": 308
+          }
+        }
+      ],
+      "dependencies": [
+        "st_right:4"
+      ],
+      "hookOrigin": "right"
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "left",
+      "fn": "drv_left:3"
+    },
+    {
+      "name": "right",
+      "fn": "drv_right:6"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
+      "start": 579,
+      "end": 593
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

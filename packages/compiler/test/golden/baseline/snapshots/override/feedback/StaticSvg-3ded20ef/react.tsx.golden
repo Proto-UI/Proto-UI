@@ -1,0 +1,14 @@
+import { createElement } from "react";
+export interface StaticSvgProps {
+}
+function StaticSvg(_props: StaticSvgProps) {
+    return createElement("svg", {
+        viewBox: "0 0 16 16",
+        width: 12,
+        height: 16,
+        strokeLinecap: "round"
+    }, createElement("path", {
+        d: "M0 0L12 12"
+    }));
+}
+export { StaticSvg };

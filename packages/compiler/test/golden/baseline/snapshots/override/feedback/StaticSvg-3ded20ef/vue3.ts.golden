@@ -1,0 +1,15 @@
+import { defineComponent, h } from "vue";
+const StaticSvg = defineComponent({
+    name: "StaticSvg",
+    setup(_props) {
+        return () => h("svg", {
+            viewBox: "0 0 16 16",
+            width: 12,
+            height: 16,
+            "stroke-linecap": "round"
+        }, [h("path", {
+                d: "M0 0L12 12"
+            }, [])]);
+    }
+});
+export { StaticSvg };

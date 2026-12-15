@@ -1,0 +1,420 @@
+{
+  "version": 6,
+  "id": "DomainPanel",
+  "name": "DomainPanel",
+  "prototypeName": "domains",
+  "source": {
+    "file": "packages/compiler/test/fixtures/domains.proto.ts",
+    "start": 97,
+    "end": 924
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_initialFocus:5",
+        "name": "initialFocus",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/domains.proto.ts",
+          "start": 450,
+          "end": 554
+        }
+      },
+      "init": "init_initialFocus:6"
+    }
+  ],
+  "domains": [
+    {
+      "kind": "focus",
+      "focused": {
+        "id": "st_focused:1",
+        "name": "focused",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/domains.proto.ts",
+          "start": 165,
+          "end": 178
+        }
+      },
+      "focusVisible": {
+        "id": "st_focusVisible:2",
+        "name": "focusVisible",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/domains.proto.ts",
+          "start": 165,
+          "end": 178
+        }
+      },
+      "source": {
+        "file": "packages/compiler/test/fixtures/domains.proto.ts",
+        "start": 165,
+        "end": 178
+      }
+    },
+    {
+      "kind": "preferences",
+      "entries": [
+        {
+          "key": "preference.contrast",
+          "binding": {
+            "id": "st_preference_contrast:3",
+            "name": "preference_contrast",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/domains.proto.ts",
+              "start": 238,
+              "end": 280
+            }
+          }
+        },
+        {
+          "key": "preference.reducedMotion",
+          "binding": {
+            "id": "st_preference_reducedMotion:4",
+            "name": "preference_reducedMotion",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/domains.proto.ts",
+              "start": 374,
+              "end": 421
+            }
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/domains.proto.ts",
+        "start": 238,
+        "end": 280
+      }
+    }
+  ],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "focus",
+      "source": {
+        "file": "packages/compiler/test/fixtures/domains.proto.ts",
+        "start": 165,
+        "end": 178
+      },
+      "inputs": []
+    },
+    {
+      "kind": "preferences",
+      "source": {
+        "file": "packages/compiler/test/fixtures/domains.proto.ts",
+        "start": 238,
+        "end": 280
+      },
+      "inputs": []
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_initialFocus:6",
+        "name": "init_initialFocus",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/domains.proto.ts",
+          "start": 514,
+          "end": 545
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_focused:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/domains.proto.ts",
+            "start": 522,
+            "end": 545
+          }
+        }
+      ],
+      "dependencies": [
+        "st_focused:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_focused:7",
+        "name": "proj_focused",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/domains.proto.ts",
+          "start": 590,
+          "end": 603
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_focused:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_focused:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/domains.proto.ts",
+            "start": 590,
+            "end": 603
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_focusVisible:8",
+        "name": "proj_focusVisible",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/domains.proto.ts",
+          "start": 645,
+          "end": 663
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_focusVisible:2"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_focusVisible:2"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/domains.proto.ts",
+            "start": 645,
+            "end": 663
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_contrast:9",
+        "name": "proj_contrast",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/domains.proto.ts",
+          "start": 701,
+          "end": 709
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_preference_contrast:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_preference_contrast:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/domains.proto.ts",
+            "start": 701,
+            "end": 709
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_sameContrast:10",
+        "name": "proj_sameContrast",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/domains.proto.ts",
+          "start": 751,
+          "end": 763
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_preference_contrast:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_preference_contrast:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/domains.proto.ts",
+            "start": 751,
+            "end": 763
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_motion:11",
+        "name": "proj_motion",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/domains.proto.ts",
+          "start": 799,
+          "end": 805
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_preference_reducedMotion:4"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_preference_reducedMotion:4"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/domains.proto.ts",
+            "start": 799,
+            "end": 805
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_initialFocus:12",
+        "name": "proj_initialFocus",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/domains.proto.ts",
+          "start": 847,
+          "end": 859
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_initialFocus:5"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_initialFocus:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/domains.proto.ts",
+            "start": 847,
+            "end": 859
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:13",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/domains.proto.ts",
+          "start": 897,
+          "end": 912
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_preference_contrast:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/domains.proto.ts",
+            "start": 897,
+            "end": 912
+          }
+        }
+      ],
+      "dependencies": [
+        "st_preference_contrast:3"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "focused",
+      "fn": "proj_focused:7"
+    },
+    {
+      "name": "focusVisible",
+      "fn": "proj_focusVisible:8"
+    },
+    {
+      "name": "contrast",
+      "fn": "proj_contrast:9"
+    },
+    {
+      "name": "sameContrast",
+      "fn": "proj_sameContrast:10"
+    },
+    {
+      "name": "motion",
+      "fn": "proj_motion:11"
+    },
+    {
+      "name": "initialFocus",
+      "fn": "proj_initialFocus:12"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:13",
+        "source": {
+          "file": "packages/compiler/test/fixtures/domains.proto.ts",
+          "start": 897,
+          "end": 912
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/domains.proto.ts",
+      "start": 880,
+      "end": 914
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

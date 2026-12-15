@@ -1,0 +1,107 @@
+{
+  "version": 6,
+  "id": "NativeControlTarget",
+  "name": "NativeControlTarget",
+  "prototypeName": "native-control-target",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+    "start": 289,
+    "end": 509
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "control-label",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+        "start": 414,
+        "end": 430
+      },
+      "inputs": [],
+      "meta": {},
+      "callback": "act_activate:1"
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "act_activate:1",
+        "name": "activate",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+          "start": 399,
+          "end": 407
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:2",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+          "start": 490,
+          "end": 498
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "Target"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+            "start": 490,
+            "end": 498
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:2",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+          "start": 490,
+          "end": 498
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-native-traits/traits.proto.ts.txt",
+      "start": 470,
+      "end": 500
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

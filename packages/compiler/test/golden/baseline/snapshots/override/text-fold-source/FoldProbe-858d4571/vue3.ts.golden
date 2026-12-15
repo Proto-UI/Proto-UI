@@ -1,0 +1,30 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h } from "vue";
+
+function protoTextFold(v: string): string {
+    return v.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+interface FoldProbeInputs {
+  readonly value: string;
+}
+const FoldProbe = defineComponent({
+  name: "FoldProbe",
+  props: {
+    value: { type: null as unknown as PropType<string>, default: "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3" },
+  },
+  setup($props) {
+    const $read = (): FoldProbeInputs => ({ value: ($props.value as unknown === undefined ? "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3" : readText($props.value, "FoldProbe.value")) });
+    const $published = $read; let $inputs!: FoldProbeInputs;
+    const fn_folded = (): string => protoTextFold($inputs.value);
+    const fn_text = (): string => "a|b|ei|ffi a|\u03BF\u03C2";
+    const fn_text_2 = (): string => " / ";
+    const fn_text_3 = (): string => fn_folded();
+    const $render = () => {
+      $inputs = $published();
+      return h("span", null, [fn_text(), fn_text_2(), fn_text_3()]);
+    };
+    return $render;
+  },
+});
+export { FoldProbe };

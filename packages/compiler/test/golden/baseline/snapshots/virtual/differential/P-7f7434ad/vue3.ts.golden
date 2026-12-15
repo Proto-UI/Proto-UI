@@ -1,0 +1,27 @@
+import { readNumber } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h } from "vue";
+function add(a: number, b: number): number {
+    return a + b;
+}
+function d(n_2: number): string {
+    return add(n_2, 10) === 11 ? "y" : "n";
+}
+function text(n_2: number): string {
+    return d(n_2);
+}
+const P = defineComponent({
+    name: "P",
+    props: {
+        n: {
+            type: null as unknown as PropType<number>,
+            default: 1
+        }
+    },
+    setup(props) {
+        return () => (() => {
+            const n = props.n as unknown === undefined ? 1 : readNumber(props.n, "P.n");
+            return h("span", null, [text(n)]);
+        })();
+    }
+});
+export { P };

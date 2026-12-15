@@ -1,0 +1,357 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
+import { readBool, readCallback } from "@proto.ui/compiler/support/values";
+
+type Data0 = {
+    readonly pressed: boolean;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface PressableProjection {
+  readonly hovered: boolean;
+  readonly pressed: boolean;
+  readonly moves: number;
+  readonly leaves: number;
+  readonly commits: number;
+}
+interface PressableInputs {
+  readonly disabled: boolean;
+  readonly appearance?: ((projection: PressableProjection) => Partial<CSSStyleDeclaration>);
+}
+export class Pressable extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["disabled", "appearance"]); }
+  #p: boolean | undefined;
+  #_app: ((projection: PressableProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s!: boolean;
+  #s_2!: boolean;
+  #s_3!: number;
+  #s_4!: number;
+  #s_5!: number;
+  #_in: PressableInputs | undefined;
+  #_with<T>(v: PressableInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PressableInputs>(() => this.#_read()); }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindInputView((root, signal) => {
+    root.addEventListener("pointerenter", () => { observeNativeAction(this.#a()); }, { signal: signal });
+    root.addEventListener("pointerleave", () => { observeNativeAction(this.#a_2()); }, { signal: signal });
+    root.addEventListener("pointerleave", () => { observeNativeAction(this.#a_3()); }, { signal: signal });
+    root.addEventListener("pointerdown", () => { observeNativeAction(this.#a_4()); }, { signal: signal });
+    root.addEventListener("pointerup", () => { observeNativeAction(this.#a_5()); }, { signal: signal });
+    root.addEventListener("pointermove", () => { observeNativeAction(this.#a_6()); }, { signal: signal });
+    root.addEventListener("pointercancel", () => { observeNativeAction(this.#a_7()); }, { signal: signal });
+    bindPress(root, signal, { commit: [() => { observeNativeAction(this.#a_8()); }] });
+  });
+  #m(): boolean {
+    return false;
+  }
+  #m_2(): boolean {
+    return false;
+  }
+  #m_3(): number {
+    return 0;
+  }
+  #m_4(): number {
+    return 0;
+  }
+  #m_5(): number {
+    return 0;
+  }
+  #m_6(): boolean {
+    return this.#s;
+  }
+  #m_7(): boolean {
+    return this.#s_2;
+  }
+  #m_8(): number {
+    return this.#s_3;
+  }
+  #m_9(): number {
+    return this.#s_4;
+  }
+  #m_10(): number {
+    return this.#s_5;
+  }
+  #m_11(hovered: boolean, pressed: boolean): string {
+    if (pressed) {
+        return "pressed";
+    }
+    if (hovered) {
+        return "hovered";
+    }
+    return "resting";
+  }
+  #m_12(): string {
+    return this.#m_11(this.#s, this.#s_2);
+  }
+  #m_13(): string {
+    return this.#m_12();
+  }
+  #m_14(): readonly string[] {
+    return Object.freeze(["pressable"]);
+  }
+  get disabled(): boolean | undefined { return this.#p; }
+  set disabled(value: boolean | undefined) { this.#p = value; this.#_inv(); }
+  get appearance(): ((projection: PressableProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: PressableProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get hovered(): boolean {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_6();
+  }
+  get pressed(): boolean {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_7();
+  }
+  get moves(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_8();
+  }
+  get leaves(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_9();
+  }
+  get commits(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_10();
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: PressableInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        if (this.#_in!.disabled) {
+            return committed;
+        }
+        this.#s = true;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #a_2(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        let pending = before;
+        const before_2 = this.#s_2;
+        let pending_2 = before_2;
+        const abandoned = pending_2;
+        pending = false;
+        pending_2 = false;
+        const operand = Object.freeze({ pressed: abandoned });
+        const $previous0 = before;
+        const $previous1 = before_2;
+        this.#s = pending;
+        this.#s_2 = pending_2;
+        const $c0 = !($previous0 === this.#s);
+        const $c1 = !($previous1 === this.#s_2);
+        if ($c0 || $c1)
+            this.#_inv();
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("left", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #a_3(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: PressableInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_4;
+        this.#s_4 = this.#s_4 + 1;
+        const $previous0 = before;
+        const $c0 = !Object.is($previous0, this.#s_4);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #a_4(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: PressableInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_2;
+        if (this.#_in!.disabled) {
+            return committed;
+        }
+        this.#s_2 = true;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s_2);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #a_5(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: PressableInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_2;
+        this.#s_2 = false;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s_2);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #a_6(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: PressableInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_3;
+        this.#s_3 = this.#s_3 + 1;
+        const $previous0 = before;
+        const $c0 = !Object.is($previous0, this.#s_3);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #a_7(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: PressableInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        const before_2 = this.#s_2;
+        this.#s = false;
+        this.#s_2 = false;
+        const $previous0 = before;
+        const $previous1 = before_2;
+        const $c0 = !($previous0 === this.#s);
+        const $c1 = !($previous1 === this.#s_2);
+        if ($c0 || $c1)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #a_8(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: PressableInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_2;
+        const before_2 = this.#s_5;
+        this.#s_2 = false;
+        this.#s_5 = this.#s_5 + 1;
+        const $previous0 = before;
+        const $previous1 = before_2;
+        const $c0 = !($previous0 === this.#s_2);
+        const $c1 = !Object.is($previous1, this.#s_5);
+        if ($c0 || $c1)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #_read(): PressableInputs {
+    return {
+      disabled: this.#p === undefined ? false : readBool(this.#p, "Pressable.disabled"),
+      appearance: readCallback(this.#_app, "Pressable.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#s_2 = this.#m_2();
+    this.#s_3 = this.#m_3();
+    this.#s_4 = this.#m_4();
+    this.#s_5 = this.#m_5();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("button");
+      _root.type = "button";
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    this.#_bind(null);
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.className = this.#m_14().join(" ");
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ hovered: this.#m_6(), pressed: this.#m_7(), moves: this.#m_8(), leaves: this.#m_9(), commits: this.#m_10() })));
+      this.#t!.data = this.#m_13();
+    });
+  }
+}
+interface PressableEvents {
+  readonly left: globalThis.CustomEvent<Data0>;
+}
+type PressableKey = keyof PressableEvents | keyof globalThis.HTMLElementEventMap;
+export interface Pressable {
+  addEventListener<K extends PressableKey>(type: K, listener: ((this: Pressable, event: (K extends keyof PressableEvents ? PressableEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PressableEvents ? PressableEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends PressableKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends PressableKey>(type: K, listener: ((this: Pressable, event: (K extends keyof PressableEvents ? PressableEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PressableEvents ? PressableEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends PressableKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}

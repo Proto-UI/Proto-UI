@@ -1,0 +1,31 @@
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
+export interface PanelProps {
+    readonly appearance?: (projection: PanelProjection) => CSSProperties;
+    readonly ref?: Ref<PanelHandle>;
+}
+type Data0 = {};
+function item(): Data0 {
+    return Object.freeze({});
+}
+export interface PanelProjection {
+    readonly item: Data0;
+}
+export interface PanelHandle extends PanelProjection {
+}
+const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
+    const $owner = useRetainedInputs(undefined);
+    const $handle = useRef<PanelHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get item(): Data0 {
+            $owner.read();
+            return item();
+        }
+    }), [$owner], createElement("div", {
+        style: readCallback(_props.appearance, "Panel.appearance")?.(Object.freeze({
+            item: item()
+        }))
+    }));
+});
+export { Panel };

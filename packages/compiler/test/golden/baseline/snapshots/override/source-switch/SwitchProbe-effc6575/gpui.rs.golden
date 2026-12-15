@@ -1,0 +1,114 @@
+#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+mod __pui_generated {
+use ::gpui as g;
+use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
+type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
+type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
+#[derive(Clone, Debug, PartialEq)] pub struct SwitchProbeData0 {  }
+fn __pui_changed_0(l: &SwitchProbeData0, r: &SwitchProbeData0) -> bool { false }
+#[derive(Clone, Debug, PartialEq)] pub enum SwitchProbeData1 { Case0(SwitchProbeData0), Case1(SwitchProbeData0), Case2(SwitchProbeData0), Case3(SwitchProbeData0), Case4(SwitchProbeData0) }
+impl SwitchProbeData1 {
+  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "a", Self::Case1(_) => "b", Self::Case2(_) => "c", Self::Case3(_) => "r", Self::Case4(_) => "z" } }
+  pub fn a() -> Self { Self::Case0(SwitchProbeData0 {  }) }
+  pub fn as_a(&self) -> Option<&SwitchProbeData0> { match self { Self::Case0(p) => Some(p), _ => None } }
+  pub fn b() -> Self { Self::Case1(SwitchProbeData0 {  }) }
+  pub fn as_b(&self) -> Option<&SwitchProbeData0> { match self { Self::Case1(p) => Some(p), _ => None } }
+  pub fn c() -> Self { Self::Case2(SwitchProbeData0 {  }) }
+  pub fn as_c(&self) -> Option<&SwitchProbeData0> { match self { Self::Case2(p) => Some(p), _ => None } }
+  pub fn r() -> Self { Self::Case3(SwitchProbeData0 {  }) }
+  pub fn as_r(&self) -> Option<&SwitchProbeData0> { match self { Self::Case3(p) => Some(p), _ => None } }
+  pub fn z() -> Self { Self::Case4(SwitchProbeData0 {  }) }
+  pub fn as_z(&self) -> Option<&SwitchProbeData0> { match self { Self::Case4(p) => Some(p), _ => None } }
+}
+fn __pui_changed_1(l: &SwitchProbeData1, r: &SwitchProbeData1) -> bool { match (l, r) { (SwitchProbeData1::Case0(a), SwitchProbeData1::Case0(b)) => __pui_changed_0(a, b), (SwitchProbeData1::Case1(a), SwitchProbeData1::Case1(b)) => __pui_changed_0(a, b), (SwitchProbeData1::Case2(a), SwitchProbeData1::Case2(b)) => __pui_changed_0(a, b), (SwitchProbeData1::Case3(a), SwitchProbeData1::Case3(b)) => __pui_changed_0(a, b), (SwitchProbeData1::Case4(a), SwitchProbeData1::Case4(b)) => __pui_changed_0(a, b), _ => true } }
+#[derive(Clone, Debug)] pub struct SwitchProbeProps {  }
+impl SwitchProbeProps { pub fn new() -> Self { Self {  } } }
+impl Default for SwitchProbeProps { fn default() -> Self { Self::new() } }
+#[derive(Clone, Debug)] pub struct SwitchProbeProjection { log: String }
+impl SwitchProbeProjection { pub fn log(&self) -> &str { self.log.as_str() } }
+pub struct SwitchProbe { props: SwitchProbeProps, appearance: Option<Box<dyn Fn(&SwitchProbeProjection, &mut Sty)>>, field_0: String }
+pub struct SwitchProbeActions<'a, 'app> { owner: &'a mut SwitchProbe, cx: &'a mut Cx<'app, SwitchProbe> }
+impl SwitchProbeActions<'_, '_> {
+  pub fn choose(&mut self, input: SwitchProbeData1) -> p::ValueOutcome<String> {
+    if !p::is_delivering(self.cx) { return self.owner.__pui_value_1(self.cx, input).into(); }
+    p::queue_value(true, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_1(cx, input, reply))
+  }
+}
+impl SwitchProbe {
+pub fn new(props: SwitchProbeProps) -> Self {
+  let field_0 = Self::__pui_fn_0();
+  Self { props, appearance: None, field_0 }
+}
+pub fn with_appearance(mut self, s: impl Fn(&SwitchProbeProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
+pub fn projection(&self) -> SwitchProbeProjection { SwitchProbeProjection { log: Self::__pui_fn_2((&self.field_0).as_str()) } }
+pub fn set_props(&mut self, props: SwitchProbeProps, cx: &mut Cx<Self>) -> ActionOutcome {
+  let changed = false; self.props = props;
+  if changed {
+    cx.notify();
+  }
+  Committed
+}
+pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> SwitchProbeActions<'a, 'app> { SwitchProbeActions { owner: self, cx } }
+fn __pui_value_1(&mut self, cx: &mut Cx<Self>, arg_0: SwitchProbeData1) -> p::ValueCompletion<String> {
+  let __prev_0 = self.field_0.clone();
+  self.field_0 = String::from("");
+  match &arg_0 {
+    SwitchProbeData1::Case0(arm_1) => {
+      self.field_0 = [(&self.field_0).as_str(), "a"].concat();
+      self.field_0 = [(&self.field_0).as_str(), "b"].concat();
+    }
+    SwitchProbeData1::Case1(arm_2) => {
+      self.field_0 = [(&self.field_0).as_str(), "b"].concat();
+    }
+    SwitchProbeData1::Case2(arm_3) => {
+      self.field_0 = [(&self.field_0).as_str(), "c"].concat();
+    }
+    SwitchProbeData1::Case3(arm_4) => {
+      let mut changed = false;
+      changed |= (__prev_0 != self.field_0);
+      if changed {
+        if changed { cx.notify(); }
+      }
+      return p::ValueCompletion::Committed(String::from("early"));
+    }
+    SwitchProbeData1::Case4(arm_5) => {
+      self.field_0 = [(&self.field_0).as_str(), "d"].concat();
+      self.field_0 = [(&self.field_0).as_str(), "c"].concat();
+    }
+  }
+  self.field_0 = [(&self.field_0).as_str(), "!"].concat();
+  let local_6: String = String::from((&self.field_0).as_str());
+  let mut changed = false;
+  changed |= (__prev_0 != self.field_0);
+  if changed {
+    if changed { cx.notify(); }
+  }
+  return p::ValueCompletion::Committed(local_6);
+}
+fn __pui_submit_value_1(&mut self, cx: &mut Cx<Self>, arg_0: SwitchProbeData1, reply: p::ValueReply<String>) {
+  let result = self.__pui_value_1(cx, arg_0); reply.complete(result);
+}
+fn __pui_fn_0() -> String {
+  return String::from("");
+}
+fn __pui_fn_2(f0: &str) -> String {
+  return String::from(f0);
+}
+fn __pui_fn_3(f0: &str) -> String {
+  return String::from(f0);
+}
+}
+impl g::Render for SwitchProbe {
+  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
+    let text_1 = Str::from(Self::__pui_fn_3((&self.field_0).as_str()));
+    {
+      let mut node = g::div().flex().flex_row();
+      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
+      node = node.child(g::Text::new(("SwitchProbe/1", cx.entity_id()).into(), text_1));
+      node
+    }
+  }
+}
+}
+pub use self::__pui_generated::*;

@@ -1,0 +1,62 @@
+import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+function add(value: number, increment_2: number): number {
+    return value + increment_2;
+}
+function init__props(seed_2: number): number {
+    return add(seed_2, 2);
+}
+function label(value: number): string {
+    const saved = value;
+    if (saved >= 10) {
+        return "ten";
+    }
+    if (saved === 7) {
+        return "seven";
+    }
+    return "four";
+}
+function text(_props_3: number): string {
+    return label(_props_3);
+}
+function text_2(reached_2: boolean): string {
+    return reached_2 ? ":yes" : ":no";
+}
+const Counter = defineComponent({
+    name: "Counter",
+    setup(_props) {
+        let $viewActive = true;
+        const seed: number = 2;
+        const _props_2 = shallowRef<number>(init__props(seed));
+        const reached = shallowRef<boolean>(false);
+        function increment(): void {
+            inline_1_exit: {
+                if (_props_2.value === 4) {
+                    _props_2.value = add(_props_2.value, seed);
+                    reached.value = true;
+                    break inline_1_exit;
+                }
+                _props_2.value = add(_props_2.value, seed);
+            }
+            _props_2.value = add(_props_2.value, 1);
+            return;
+        }
+        onActivated(() => {
+            $viewActive = true;
+        });
+        onDeactivated(() => {
+            $viewActive = false;
+        });
+        onBeforeUnmount(() => {
+            $viewActive = false;
+        });
+        return () => h("button", {
+            type: "button",
+            onClick: () => {
+                if (!$viewActive)
+                    return;
+                increment();
+            }
+        }, [text(_props_2.value), text_2(reached.value)]);
+    }
+});
+export { Counter };

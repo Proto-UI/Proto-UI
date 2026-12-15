@@ -1,0 +1,149 @@
+{
+  "version": 6,
+  "id": "Badge",
+  "name": "Badge",
+  "prototypeName": "badge",
+  "source": {
+    "file": "entry.proto.ts",
+    "start": 81,
+    "end": 408
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_count:1",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "entry.proto.ts",
+          "start": 143,
+          "end": 201
+        }
+      },
+      "init": "init_count:2"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_changed:3",
+      "name": "changed",
+      "type": "number",
+      "source": {
+        "file": "entry.proto.ts",
+        "start": 221,
+        "end": 256
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_count:2",
+        "name": "init_count",
+        "type": "number",
+        "source": {
+          "file": "entry.proto.ts",
+          "start": 191,
+          "end": 198
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.proto.ts",
+            "start": 197,
+            "end": 198
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_act:4",
+        "name": "act",
+        "type": "unit",
+        "source": {
+          "file": "entry.proto.ts",
+          "start": 290,
+          "end": 341
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_changed:3",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.proto.ts",
+            "start": 299,
+            "end": 320
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_count:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "3ff0000000000000"
+            }
+          },
+          "source": {
+            "file": "entry.proto.ts",
+            "start": 321,
+            "end": 339
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [
+    {
+      "name": "act",
+      "fn": "act_act:4"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [],
+    "source": {
+      "file": "entry.proto.ts",
+      "start": 391,
+      "end": 403
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

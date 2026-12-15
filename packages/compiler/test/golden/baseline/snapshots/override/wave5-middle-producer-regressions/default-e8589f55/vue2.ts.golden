@@ -1,0 +1,100 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { missingProvider } from "@proto.ui/compiler/support/context";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: number;
+};
+type Data1 = {
+    readonly value: number;
+};
+type Data2 = {
+    readonly error: string;
+};
+type Data3 = {
+    readonly kind: "err";
+    readonly error: string;
+} | {
+    readonly kind: "ok";
+    readonly value: number;
+};
+
+const Flag = Symbol("flag");
+const Maybe = Symbol("maybe");
+const Outcome = Symbol("outcome");
+export { Flag, Maybe, Outcome };
+
+interface InputProjection {
+  readonly out: number;
+}
+interface InputHandle extends InputProjection {
+  probe(): ActionDispatch;
+}
+interface InputInputs {
+  readonly appearance?: (p: InputProjection) => Partial<CSSStyleDeclaration>;
+}
+const Input = (Vue as VueConstructor<Vue & { readonly ctx_flag: () => boolean; readonly ctx_maybe: () => Data0; readonly ctx_outcome: () => Data3 }>).extend({
+  name: "Input",
+  props: {
+    appearance: { type: Function as PropType<(p: InputProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  inject: {
+    ctx_flag: { from: Flag, default: () => missingProvider("flag", "Input.flag") },
+    ctx_maybe: { from: Maybe, default: () => missingProvider("maybe", "Input.maybe") },
+    ctx_outcome: { from: Outcome, default: () => missingProvider("outcome", "Input.outcome") },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): InputInputs => ({ appearance: readCallback($vm.appearance, "Input.appearance") });
+    const $published = $read; let $inputs!: InputInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_out: number = 0;
+    const $st: { st_out: { readonly value: number } } = { st_out: Object.freeze({ value: init_out }) };
+    const fn_proj_out = (): number => $st.st_out.value;
+    const act_probe = (): ActionDispatch => {
+      return dispatchAction($owner, ($in: InputInputs) => {
+        $inputs = $in;
+        let s_out = $st.st_out.value;
+        if ($vm.ctx_flag()) {
+        }
+        const m = $vm.ctx_maybe();
+        if (m.kind === "present") {
+        }
+        const o = $vm.ctx_outcome();
+        switch (o.kind) {
+            case "err": {
+                break;
+            }
+            case "ok": {
+                break;
+            }
+        }
+        s_out = 1;
+        const nextNum = s_out;
+        if (!Object.is($st.st_out.value, nextNum))
+            $st.st_out = Object.freeze({ value: nextNum });
+        return committed;
+      });
+    };
+    const $handle: InputHandle = {
+      get out() {
+        $owner.read();
+        return fn_proj_out();
+      },
+      probe() { return act_probe(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("div", { style: $inputs.appearance?.(Object.freeze({ out: fn_proj_out() })) }, []);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): InputHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Input, type InputProjection as InputProjection, type InputHandle as InputHandle };

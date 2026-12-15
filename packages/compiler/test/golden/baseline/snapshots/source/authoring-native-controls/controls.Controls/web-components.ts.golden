@@ -1,0 +1,1049 @@
+import { type ActionDispatch, type ActionResult, DisposedInstanceError, LiveInputs, committed, deferAction, dispatchAction, disposed, finishAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { KeyedChildren, bindInputView, createChild, placeChildren } from "@proto.ui/compiler/support/elements";
+import { createFilePicker, createImageView, createTextControl } from "@proto.ui/compiler/support/native-controls";
+import { OwnedTaskGroup, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
+
+type Data0 = {
+    readonly kind: "omitted";
+} | {
+    readonly kind: "present";
+    readonly value: string;
+};
+type Data1 = {};
+type Data2 = {
+    readonly value: string;
+};
+type Data3 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: string;
+};
+type Data4 = {
+    readonly direction: string;
+    readonly end: number;
+    readonly start: number;
+};
+type Data5 = {
+    readonly value: Data4;
+};
+type Data6 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: Data4;
+};
+type Data7 = {
+    readonly composing: boolean;
+    readonly data: Data3;
+    readonly inputType: Data3;
+    readonly selection: Data6;
+    readonly type: string;
+    readonly value: string;
+};
+type Data8 = readonly string[];
+type Data9 = {
+    readonly count: number;
+    readonly names: Data8;
+    readonly totalBytes: number;
+};
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+interface SingleInputs {
+  readonly value: Data0;
+  readonly defaultValue: string;
+  readonly disabled: boolean;
+  readonly readOnly: boolean;
+  readonly placeholder: string;
+  readonly maxLength: number;
+  readonly fieldName: string;
+}
+export class Single extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "maxLength", "fieldName"]); }
+  #p: string | undefined;
+  #p_2: string | undefined;
+  #p_3: boolean | undefined;
+  #p_4: boolean | undefined;
+  #p_5: string | undefined;
+  #p_6: number | undefined;
+  #p_7: string | undefined;
+  #s!: boolean;
+  #s_2!: boolean;
+  #s_3!: string;
+  #_in: SingleInputs | undefined;
+  #_with<T>(v: SingleInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<SingleInputs>(() => this.#_read()); }
+  #_foc = createFocusTarget();
+  #_nat = createTextControl(true);
+  #_root: HTMLElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    this.#_foc.attach(root, signal, (f, v) => { observeNativeAction(this.#a(f, v)); }, () => this.#_with(this.#_owner.read(), () => !(this.#m_3())));
+    this.#_nat.attach(root, signal, (f) => { observeNativeAction(this.#a_2(f)); });
+  });
+  #m(): string {
+    return "";
+  }
+  #m_2(): string {
+    return this.#_in!.fieldName + this.#s_3;
+  }
+  #m_3(): boolean {
+    return this.#_in!.disabled;
+  }
+  #m_4(): Data0 {
+    return this.#_in!.value;
+  }
+  #m_5(): string {
+    return this.#_in!.defaultValue;
+  }
+  #m_6(): boolean {
+    return this.#_in!.disabled;
+  }
+  #m_7(): boolean {
+    return this.#_in!.readOnly;
+  }
+  #m_8(): string {
+    return this.#_in!.placeholder;
+  }
+  #m_9(): number {
+    return this.#_in!.maxLength;
+  }
+  #m_10(): string {
+    return this.#m_2();
+  }
+  #m_11(): boolean {
+    return false;
+  }
+  #m_12(): boolean {
+    return false;
+  }
+  get value(): string | undefined { return this.#p; }
+  set value(value: string | undefined) { this.#p = value; this.#_inv(); }
+  get defaultValue(): string | undefined { return this.#p_2; }
+  set defaultValue(value: string | undefined) { this.#p_2 = value; this.#_inv(); }
+  get disabled(): boolean | undefined { return this.#p_3; }
+  set disabled(value: boolean | undefined) { this.#p_3 = value; this.#_inv(); }
+  get readOnly(): boolean | undefined { return this.#p_4; }
+  set readOnly(value: boolean | undefined) { this.#p_4 = value; this.#_inv(); }
+  get placeholder(): string | undefined { return this.#p_5; }
+  set placeholder(value: string | undefined) { this.#p_5 = value; this.#_inv(); }
+  get maxLength(): number | undefined { return this.#p_6; }
+  set maxLength(value: number | undefined) { this.#p_6 = value; this.#_inv(); }
+  get fieldName(): string | undefined { return this.#p_7; }
+  set fieldName(value: string | undefined) { this.#p_7 = value; this.#_inv(); }
+  rename(next: string): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const nextV = readText(next, "Single.rename.next");
+    const $run = ($inputs: SingleInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_3;
+        this.#s_3 = nextV;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s_3);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #a(value0: boolean, value1: boolean): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const value0V = readBool(value0, "Single.publishFocus.value0");
+    const value1V = readBool(value1, "Single.publishFocus.value1");
+    const $run = ($inputs: SingleInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        const before_2 = this.#s_2;
+        this.#s = value0V;
+        this.#s_2 = value1V;
+        const $previous0 = before;
+        const $previous1 = before_2;
+        const $c0 = !($previous0 === this.#s);
+        const $c1 = !($previous1 === this.#s_2);
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #a_2(facts: Data7): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const factsV = (o => Object.freeze({ composing: readBool(ownMember(o, "composing", "Single.publish.facts"), "Single.publish.facts" + ".composing"), data: (o => {
+        switch (readEnum(ownMember(o, "kind", "Single.publish.facts" + ".data"), ["none", "some"], "Single.publish.facts" + ".data")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "Single.publish.facts" + ".data"), "Single.publish.facts" + ".data" + ".value") });
+        }
+    })(readObject(ownMember(o, "data", "Single.publish.facts"), "Single.publish.facts" + ".data")), inputType: (o => {
+        switch (readEnum(ownMember(o, "kind", "Single.publish.facts" + ".inputType"), ["none", "some"], "Single.publish.facts" + ".inputType")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "Single.publish.facts" + ".inputType"), "Single.publish.facts" + ".inputType" + ".value") });
+        }
+    })(readObject(ownMember(o, "inputType", "Single.publish.facts"), "Single.publish.facts" + ".inputType")), selection: (o => {
+        switch (readEnum(ownMember(o, "kind", "Single.publish.facts" + ".selection"), ["none", "some"], "Single.publish.facts" + ".selection")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: (o => Object.freeze({ direction: readText(ownMember(o, "direction", "Single.publish.facts" + ".selection" + ".value"), "Single.publish.facts" + ".selection" + ".value" + ".direction"), end: readNumber(ownMember(o, "end", "Single.publish.facts" + ".selection" + ".value"), "Single.publish.facts" + ".selection" + ".value" + ".end"), start: readNumber(ownMember(o, "start", "Single.publish.facts" + ".selection" + ".value"), "Single.publish.facts" + ".selection" + ".value" + ".start") }))(readObject(ownMember(o, "value", "Single.publish.facts" + ".selection"), "Single.publish.facts" + ".selection" + ".value")) });
+        }
+    })(readObject(ownMember(o, "selection", "Single.publish.facts"), "Single.publish.facts" + ".selection")), type: readText(ownMember(o, "type", "Single.publish.facts"), "Single.publish.facts" + ".type"), value: readText(ownMember(o, "value", "Single.publish.facts"), "Single.publish.facts" + ".value") }))(readObject(facts, "Single.publish.facts"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = factsV;
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("edited", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  focusSelf(options?: FocusRequestOptions): void { this.#_foc.focusSelf(options); }
+  #_read(): SingleInputs {
+    return {
+      value: this.#p === undefined ? omittedInput : presentInput(readText(this.#p, "Single.value")),
+      defaultValue: this.#p_2 === undefined ? "initial" : readText(this.#p_2, "Single.defaultValue"),
+      disabled: this.#p_3 === undefined ? false : readBool(this.#p_3, "Single.disabled"),
+      readOnly: this.#p_4 === undefined ? false : readBool(this.#p_4, "Single.readOnly"),
+      placeholder: this.#p_5 === undefined ? "" : readText(this.#p_5, "Single.placeholder"),
+      maxLength: this.#p_6 === undefined ? 64 : readNumber(this.#p_6, "Single.maxLength"),
+      fieldName: this.#p_7 === undefined ? "" : readText(this.#p_7, "Single.fieldName"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m_11();
+    this.#s_2 = this.#m_12();
+    this.#s_3 = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("input");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.setAttribute("tabindex", this.#m_3() ? "-1" : "0");
+      this.#_nat.update({ value: this.#m_4(), defaultValue: this.#m_5(), disabled: this.#m_6(), readOnly: this.#m_7(), placeholder: this.#m_8(), maxLength: this.#m_9(), name: this.#m_10() });
+    });
+  }
+}
+interface SingleEvents {
+  readonly edited: globalThis.CustomEvent<Data7>;
+}
+type SingleKey = keyof SingleEvents | keyof globalThis.HTMLElementEventMap;
+export interface Single {
+  addEventListener<K extends SingleKey>(type: K, listener: ((this: Single, event: (K extends keyof SingleEvents ? SingleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof SingleEvents ? SingleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends SingleKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends SingleKey>(type: K, listener: ((this: Single, event: (K extends keyof SingleEvents ? SingleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof SingleEvents ? SingleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends SingleKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
+
+interface MultiInputs {
+  readonly value: Data0;
+  readonly defaultValue: string;
+  readonly disabled: boolean;
+  readonly readOnly: boolean;
+  readonly placeholder: string;
+  readonly maxLength: number;
+  readonly fieldName: string;
+}
+export class Multi extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "maxLength", "fieldName"]); }
+  #p: string | undefined;
+  #p_2: string | undefined;
+  #p_3: boolean | undefined;
+  #p_4: boolean | undefined;
+  #p_5: string | undefined;
+  #p_6: number | undefined;
+  #p_7: string | undefined;
+  #s!: boolean;
+  #s_2!: boolean;
+  #s_3!: string;
+  #_in: MultiInputs | undefined;
+  #_with<T>(v: MultiInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<MultiInputs>(() => this.#_read()); }
+  #_foc = createFocusTarget();
+  #_nat = createTextControl(true);
+  #_root: HTMLElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    this.#_foc.attach(root, signal, (f, v) => { observeNativeAction(this.#a(f, v)); }, () => this.#_with(this.#_owner.read(), () => !(this.#m_3())));
+    this.#_nat.attach(root, signal, (f) => { observeNativeAction(this.#a_2(f)); });
+  });
+  #m(): string {
+    return "";
+  }
+  #m_2(): string {
+    return this.#_in!.fieldName + this.#s_3;
+  }
+  #m_3(): boolean {
+    return this.#_in!.disabled;
+  }
+  #m_4(): Data0 {
+    return this.#_in!.value;
+  }
+  #m_5(): string {
+    return this.#_in!.defaultValue;
+  }
+  #m_6(): boolean {
+    return this.#_in!.disabled;
+  }
+  #m_7(): boolean {
+    return this.#_in!.readOnly;
+  }
+  #m_8(): string {
+    return this.#_in!.placeholder;
+  }
+  #m_9(): number {
+    return this.#_in!.maxLength;
+  }
+  #m_10(): string {
+    return this.#m_2();
+  }
+  #m_11(): boolean {
+    return false;
+  }
+  #m_12(): boolean {
+    return false;
+  }
+  get value(): string | undefined { return this.#p; }
+  set value(value: string | undefined) { this.#p = value; this.#_inv(); }
+  get defaultValue(): string | undefined { return this.#p_2; }
+  set defaultValue(value: string | undefined) { this.#p_2 = value; this.#_inv(); }
+  get disabled(): boolean | undefined { return this.#p_3; }
+  set disabled(value: boolean | undefined) { this.#p_3 = value; this.#_inv(); }
+  get readOnly(): boolean | undefined { return this.#p_4; }
+  set readOnly(value: boolean | undefined) { this.#p_4 = value; this.#_inv(); }
+  get placeholder(): string | undefined { return this.#p_5; }
+  set placeholder(value: string | undefined) { this.#p_5 = value; this.#_inv(); }
+  get maxLength(): number | undefined { return this.#p_6; }
+  set maxLength(value: number | undefined) { this.#p_6 = value; this.#_inv(); }
+  get fieldName(): string | undefined { return this.#p_7; }
+  set fieldName(value: string | undefined) { this.#p_7 = value; this.#_inv(); }
+  rename(next: string): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const nextV = readText(next, "Multi.rename.next");
+    const $run = ($inputs: MultiInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_3;
+        this.#s_3 = nextV;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s_3);
+        if ($c0)
+            this.#_inv();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #a(value0: boolean, value1: boolean): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const value0V = readBool(value0, "Multi.publishFocus.value0");
+    const value1V = readBool(value1, "Multi.publishFocus.value1");
+    const $run = ($inputs: MultiInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        const before_2 = this.#s_2;
+        this.#s = value0V;
+        this.#s_2 = value1V;
+        const $previous0 = before;
+        const $previous1 = before_2;
+        const $c0 = !($previous0 === this.#s);
+        const $c1 = !($previous1 === this.#s_2);
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #a_2(facts: Data7): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const factsV = (o => Object.freeze({ composing: readBool(ownMember(o, "composing", "Multi.publish.facts"), "Multi.publish.facts" + ".composing"), data: (o => {
+        switch (readEnum(ownMember(o, "kind", "Multi.publish.facts" + ".data"), ["none", "some"], "Multi.publish.facts" + ".data")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "Multi.publish.facts" + ".data"), "Multi.publish.facts" + ".data" + ".value") });
+        }
+    })(readObject(ownMember(o, "data", "Multi.publish.facts"), "Multi.publish.facts" + ".data")), inputType: (o => {
+        switch (readEnum(ownMember(o, "kind", "Multi.publish.facts" + ".inputType"), ["none", "some"], "Multi.publish.facts" + ".inputType")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "Multi.publish.facts" + ".inputType"), "Multi.publish.facts" + ".inputType" + ".value") });
+        }
+    })(readObject(ownMember(o, "inputType", "Multi.publish.facts"), "Multi.publish.facts" + ".inputType")), selection: (o => {
+        switch (readEnum(ownMember(o, "kind", "Multi.publish.facts" + ".selection"), ["none", "some"], "Multi.publish.facts" + ".selection")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: (o => Object.freeze({ direction: readText(ownMember(o, "direction", "Multi.publish.facts" + ".selection" + ".value"), "Multi.publish.facts" + ".selection" + ".value" + ".direction"), end: readNumber(ownMember(o, "end", "Multi.publish.facts" + ".selection" + ".value"), "Multi.publish.facts" + ".selection" + ".value" + ".end"), start: readNumber(ownMember(o, "start", "Multi.publish.facts" + ".selection" + ".value"), "Multi.publish.facts" + ".selection" + ".value" + ".start") }))(readObject(ownMember(o, "value", "Multi.publish.facts" + ".selection"), "Multi.publish.facts" + ".selection" + ".value")) });
+        }
+    })(readObject(ownMember(o, "selection", "Multi.publish.facts"), "Multi.publish.facts" + ".selection")), type: readText(ownMember(o, "type", "Multi.publish.facts"), "Multi.publish.facts" + ".type"), value: readText(ownMember(o, "value", "Multi.publish.facts"), "Multi.publish.facts" + ".value") }))(readObject(facts, "Multi.publish.facts"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = factsV;
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("edited", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  focusSelf(options?: FocusRequestOptions): void { this.#_foc.focusSelf(options); }
+  #_read(): MultiInputs {
+    return {
+      value: this.#p === undefined ? omittedInput : presentInput(readText(this.#p, "Multi.value")),
+      defaultValue: this.#p_2 === undefined ? "initial" : readText(this.#p_2, "Multi.defaultValue"),
+      disabled: this.#p_3 === undefined ? false : readBool(this.#p_3, "Multi.disabled"),
+      readOnly: this.#p_4 === undefined ? false : readBool(this.#p_4, "Multi.readOnly"),
+      placeholder: this.#p_5 === undefined ? "" : readText(this.#p_5, "Multi.placeholder"),
+      maxLength: this.#p_6 === undefined ? 64 : readNumber(this.#p_6, "Multi.maxLength"),
+      fieldName: this.#p_7 === undefined ? "" : readText(this.#p_7, "Multi.fieldName"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m_11();
+    this.#s_2 = this.#m_12();
+    this.#s_3 = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("textarea");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.setAttribute("tabindex", this.#m_3() ? "-1" : "0");
+      this.#_nat.update({ value: this.#m_4(), defaultValue: this.#m_5(), disabled: this.#m_6(), readOnly: this.#m_7(), placeholder: this.#m_8(), maxLength: this.#m_9(), name: this.#m_10() });
+    });
+  }
+}
+interface MultiEvents {
+  readonly edited: globalThis.CustomEvent<Data7>;
+}
+type MultiKey = keyof MultiEvents | keyof globalThis.HTMLElementEventMap;
+export interface Multi {
+  addEventListener<K extends MultiKey>(type: K, listener: ((this: Multi, event: (K extends keyof MultiEvents ? MultiEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof MultiEvents ? MultiEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends MultiKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends MultiKey>(type: K, listener: ((this: Multi, event: (K extends keyof MultiEvents ? MultiEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof MultiEvents ? MultiEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends MultiKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
+
+interface PictureInputs {
+  readonly uri: string;
+  readonly description: string;
+  readonly decorative: boolean;
+  readonly fit: string;
+}
+export class Picture extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["uri", "description", "decorative", "fit"]); }
+  #p: string | undefined;
+  #p_2: string | undefined;
+  #p_3: boolean | undefined;
+  #p_4: "contain" | "cover" | "fill" | undefined;
+  #_in: PictureInputs | undefined;
+  #_with<T>(v: PictureInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PictureInputs>(() => this.#_read()); }
+  #_nat = createImageView();
+  #_root: HTMLElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    this.#_nat.attach(root, signal, (f) => { observeNativeAction(this.#a(f)); });
+  });
+  #m(): string {
+    return this.#_in!.uri;
+  }
+  #m_2(): string {
+    return this.#_in!.description;
+  }
+  #m_3(): boolean {
+    return this.#_in!.decorative;
+  }
+  #m_4(): string {
+    return this.#_in!.fit;
+  }
+  get uri(): string | undefined { return this.#p; }
+  set uri(value: string | undefined) { this.#p = value; this.#_inv(); }
+  get description(): string | undefined { return this.#p_2; }
+  set description(value: string | undefined) { this.#p_2 = value; this.#_inv(); }
+  get decorative(): boolean | undefined { return this.#p_3; }
+  set decorative(value: boolean | undefined) { this.#p_3 = value; this.#_inv(); }
+  get fit(): "contain" | "cover" | "fill" | undefined { return this.#p_4; }
+  set fit(value: "contain" | "cover" | "fill" | undefined) { this.#p_4 = value; this.#_inv(); }
+  #a(status: string): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const statusV = readText(status, "Picture.observe.status");
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        const operand = statusV;
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("status", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #_read(): PictureInputs {
+    return {
+      uri: this.#p === undefined ? "" : readText(this.#p, "Picture.uri"),
+      description: this.#p_2 === undefined ? "" : readText(this.#p_2, "Picture.description"),
+      decorative: this.#p_3 === undefined ? false : readBool(this.#p_3, "Picture.decorative"),
+      fit: this.#p_4 === undefined ? "contain" : readEnum(this.#p_4, ["contain", "cover", "fill"], "Picture.fit"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+    }
+    if (!this.#_root) {
+      const _root = document.createElement("img");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    this.#_bind(null);
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_nat.update({ src: this.#m(), alt: this.#m_2(), decorative: this.#m_3(), fit: this.#m_4() });
+    });
+  }
+}
+interface PictureEvents {
+  readonly status: globalThis.CustomEvent<string>;
+}
+type PictureKey = keyof PictureEvents | keyof globalThis.HTMLElementEventMap;
+export interface Picture {
+  addEventListener<K extends PictureKey>(type: K, listener: ((this: Picture, event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends PictureKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends PictureKey>(type: K, listener: ((this: Picture, event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends PictureKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
+
+interface PickerInputs {
+  readonly accept: string;
+  readonly multiple: boolean;
+  readonly disabled: boolean;
+}
+export class Picker extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["accept", "multiple", "disabled"]); }
+  #p: string | undefined;
+  #p_2: boolean | undefined;
+  #p_3: boolean | undefined;
+  #_in: PickerInputs | undefined;
+  #_with<T>(v: PickerInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PickerInputs>(() => this.#_read()); }
+  #_nat = createFilePicker(true);
+  #_root: HTMLElement | undefined;
+  #_bind = bindInputView((root, signal) => {
+    this.#_nat.attach(root, signal, (f) => { observeNativeAction(this.#a(f)); });
+  });
+  #m(): string {
+    return this.#_in!.accept;
+  }
+  #m_2(): boolean {
+    return this.#_in!.multiple;
+  }
+  #m_3(): boolean {
+    return this.#_in!.disabled;
+  }
+  get accept(): string | undefined { return this.#p; }
+  set accept(value: string | undefined) { this.#p = value; this.#_inv(); }
+  get multiple(): boolean | undefined { return this.#p_2; }
+  set multiple(value: boolean | undefined) { this.#p_2 = value; this.#_inv(); }
+  get disabled(): boolean | undefined { return this.#p_3; }
+  set disabled(value: boolean | undefined) { this.#p_3 = value; this.#_inv(); }
+  #a(facts: Data9): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const factsV = (o => Object.freeze({ count: readNumber(ownMember(o, "count", "Picker.observe.facts"), "Picker.observe.facts" + ".count"), names: readTextList(ownMember(o, "names", "Picker.observe.facts"), "Picker.observe.facts" + ".names"), totalBytes: readNumber(ownMember(o, "totalBytes", "Picker.observe.facts"), "Picker.observe.facts" + ".totalBytes") }))(readObject(facts, "Picker.observe.facts"));
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        const operand = factsV;
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("selected", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  resetSelection(): void { this.#_nat.reset(); }
+  #_read(): PickerInputs {
+    return {
+      accept: this.#p === undefined ? "" : readText(this.#p, "Picker.accept"),
+      multiple: this.#p_2 === undefined ? false : readBool(this.#p_2, "Picker.multiple"),
+      disabled: this.#p_3 === undefined ? false : readBool(this.#p_3, "Picker.disabled"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+    }
+    if (!this.#_root) {
+      const _root = document.createElement("input");
+      this.#_root = _root;
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    this.#_bind(null);
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_nat.update({ accept: this.#m(), multiple: this.#m_2(), disabled: this.#m_3() });
+    });
+  }
+}
+interface PickerEvents {
+  readonly selected: globalThis.CustomEvent<Data9>;
+}
+type PickerKey = keyof PickerEvents | keyof globalThis.HTMLElementEventMap;
+export interface Picker {
+  addEventListener<K extends PickerKey>(type: K, listener: ((this: Picker, event: (K extends keyof PickerEvents ? PickerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PickerEvents ? PickerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends PickerKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends PickerKey>(type: K, listener: ((this: Picker, event: (K extends keyof PickerEvents ? PickerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PickerEvents ? PickerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends PickerKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
+
+export interface CountdownProjection {
+  readonly remaining: number;
+  readonly fired: number;
+  readonly status: string;
+}
+interface CountdownInputs {
+  readonly appearance?: ((projection: CountdownProjection) => Partial<CSSStyleDeclaration>);
+}
+interface CountdownTaskView { s: number; s_2: string; s_3: number; $deliver?: () => ActionResult; $publication?: number }
+export class Countdown extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["appearance"]); }
+  #_app: ((projection: CountdownProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #s_4!: number;
+  #s!: number;
+  #s_3!: number;
+  #s_2!: string;
+  #_in: CountdownInputs | undefined;
+  #_with<T>(v: CountdownInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<CountdownInputs>(() => this.#_read()); }
+  #_tasks = this.#_newTasks();
+  #_newTasks() {
+    const owner = this.#_owner;
+    return {
+      t_2: new OwnedTaskGroup<CountdownTaskView, void>("latest", ($enter) => dispatchAction(owner, ($inputs) => $enter(($body) => {
+        return this.#_with($inputs, () => {
+          const $view: CountdownTaskView = { s: this.#s, s_2: this.#s_2, s_3: this.#s_3 };
+          $body($view);
+          switch ($view.$publication) {
+            case 0: {
+              const $before0 = this.#s;
+              const $before1 = this.#s_2;
+              this.#s = $view.s;
+              this.#s_2 = $view.s_2;
+              const $c0 = !Object.is($before0, this.#s);
+              const $c1 = !($before1 === this.#s_2);
+              if ($c1) this.#_inv();
+              break;
+            }
+            case 1: {
+              const $before0 = this.#s_2;
+              this.#s_2 = $view.s_2;
+              const $c0 = !($before0 === this.#s_2);
+              if ($c0) this.#_inv();
+              break;
+            }
+            case 2: {
+              const $o0 = this.#m_5();
+              const $before0 = this.#s_3;
+              const $before1 = this.#s_2;
+              this.#s_3 = $view.s_3;
+              this.#s_2 = $view.s_2;
+              const $c0 = !Object.is($before0, this.#s_3);
+              const $c1 = !($before1 === this.#s_2);
+              if ($c0 || $c1) this.#_inv();
+              const $n0 = this.#m_5(), $oc0 = !Object.is($o0, $n0);
+              if ($oc0) observeCallback(this.#a());
+              break;
+            }
+          }
+          return $view.$deliver?.() ?? finishAction(owner);
+        });
+      }))),
+    };
+  }
+  #_st_t_2(duration: number): void {
+    this.#_tasks.t_2.start((cb) => cb(), ($view, $task) => {
+      let $tv = $view;
+      $tv.s = performance.now() + duration;
+      $tv.s_2 = "waiting";
+      const operand = duration;
+      $tv.$publication = 0;
+      return $task.await($signal => ownedDelay(operand, $signal), ($nv, $nt, result) => {
+          $tv = $nv;
+          $task = $nt;
+          switch (result.kind) {
+              case "err": {
+                  $tv.s_2 = result.error;
+                  $tv.$publication = 1;
+                  return $task.complete(undefined);
+                  break;
+              }
+              case "ok": {
+                  break;
+              }
+          }
+          $tv.s_3 = result.value;
+          $tv.s_2 = "finished";
+          $tv.$publication = 2;
+          return $task.complete(undefined);
+      });
+    }, observeNativeTask);
+  }
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #m(): number {
+    return 0;
+  }
+  #m_2(): number {
+    return 0;
+  }
+  #m_3(): number {
+    return 0;
+  }
+  #m_4(): string {
+    return "idle";
+  }
+  #m_5(): number {
+    return this.#s_3;
+  }
+  #m_6(): number {
+    return this.#s_4;
+  }
+  #m_7(): number {
+    return this.#s_3;
+  }
+  #m_8(): string {
+    return this.#s_2;
+  }
+  #m_9(): string {
+    return this.#s_2;
+  }
+  get appearance(): ((projection: CountdownProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: CountdownProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get remaining(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_6();
+  }
+  get fired(): number {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_7();
+  }
+  get status(): string {
+    if (!this.#_owner.active()) throw new DisposedInstanceError();
+    this.#_create();
+    return this.#m_8();
+  }
+  start(duration: number): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const durationV = readNumber(duration, "Countdown.start.duration");
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = durationV;
+        return sendSignals(this.#_owner, () => { this.#_st_t_2(operand); });
+      });
+    });
+  }
+  pause(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_4;
+        let pending = before;
+        const before_2 = this.#s_2;
+        let pending_2 = before_2;
+        pending = this.#s - performance.now();
+        pending_2 = "paused";
+        const $previous0 = before;
+        const $previous1 = before_2;
+        this.#s_4 = pending;
+        this.#s_2 = pending_2;
+        const $c0 = !Object.is($previous0, this.#s_4);
+        const $c1 = !($previous1 === this.#s_2);
+        if ($c0 || $c1)
+            this.#_inv();
+        return sendSignals(this.#_owner, () => { this.#_tasks.t_2.cancel(cb => cb()); });
+      });
+    });
+  }
+  resume(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = this.#s_4;
+        return sendSignals(this.#_owner, () => { this.#_st_t_2(operand); });
+      });
+    });
+  }
+  stop(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s_2;
+        let pending = before;
+        pending = "stopped";
+        const $previous0 = before;
+        this.#s_2 = pending;
+        const $c0 = !($previous0 === this.#s_2);
+        if ($c0)
+            this.#_inv();
+        return sendSignals(this.#_owner, () => { this.#_tasks.t_2.cancel(cb => cb()); });
+      });
+    });
+  }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    return dispatchAction(this.#_owner, ($inputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const operand = this.#s_3;
+        return sendSignals(this.#_owner, () => { this.dispatchEvent(new CustomEvent("elapsed", { detail: operand, bubbles: true, cancelable: true })); });
+      });
+    });
+  }
+  #_read(): CountdownInputs {
+    return {
+      appearance: readCallback(this.#_app, "Countdown.appearance"),
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s_4 = this.#m();
+    this.#s = this.#m_2();
+    this.#s_3 = this.#m_3();
+    this.#s_2 = this.#m_4();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+      this.#_tasks = this.#_newTasks();
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = document.createElement("span");
+      this.#_root = _root;
+      this.#t = document.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const $t = this.#_tasks;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+      $t.t_2.dispose();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ remaining: this.#m_6(), fired: this.#m_7(), status: this.#m_8() })));
+      this.#t!.data = this.#m_9();
+    });
+  }
+}
+interface CountdownEvents {
+  readonly elapsed: globalThis.CustomEvent<number>;
+}
+type CountdownKey = keyof CountdownEvents | keyof globalThis.HTMLElementEventMap;
+export interface Countdown {
+  addEventListener<K extends CountdownKey>(type: K, listener: ((this: Countdown, event: (K extends keyof CountdownEvents ? CountdownEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof CountdownEvents ? CountdownEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener<K extends string>(type: K extends CountdownKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+  removeEventListener<K extends CountdownKey>(type: K, listener: ((this: Countdown, event: (K extends keyof CountdownEvents ? CountdownEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof CountdownEvents ? CountdownEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener<K extends string>(type: K extends CountdownKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
+
+export class Controls extends HTMLElement {
+  #_stale = false; #_ver = 0;
+  #_root: HTMLElement | undefined;
+  #k: KeyedChildren<Single> | undefined;
+  #k_2: KeyedChildren<Multi> | undefined;
+  #k_3: KeyedChildren<Picture> | undefined;
+  #k_4: KeyedChildren<Picker> | undefined;
+  #k_5: KeyedChildren<Countdown> | undefined;
+  #m(): string {
+    return "single";
+  }
+  #m_2(): string {
+    return "multi";
+  }
+  #m_3(): string {
+    return "picture";
+  }
+  #m_4(): string {
+    return "picker";
+  }
+  #m_5(): string {
+    return "countdown";
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_root) {
+      const _root = document.createElement("div");
+      this.#_root = _root;
+      this.#k = new KeyedChildren(() => createChild(Single, "Single"));
+      this.#k_2 = new KeyedChildren(() => createChild(Multi, "Multi"));
+      this.#k_3 = new KeyedChildren(() => createChild(Picture, "Picture"));
+      this.#k_4 = new KeyedChildren(() => createChild(Picker, "Picker"));
+      this.#k_5 = new KeyedChildren(() => createChild(Countdown, "Countdown"));
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#k = undefined;
+      this.#k_2 = undefined;
+      this.#k_3 = undefined;
+      this.#k_4 = undefined;
+      this.#k_5 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    const c = this.#k!.claim(this.#m());
+    const c_2 = this.#k_2!.claim(this.#m_2());
+    const c_3 = this.#k_3!.claim(this.#m_3());
+    const c_4 = this.#k_4!.claim(this.#m_4());
+    const c_5 = this.#k_5!.claim(this.#m_5());
+    this.#k!.settle();
+    this.#k_2!.settle();
+    this.#k_3!.settle();
+    this.#k_4!.settle();
+    this.#k_5!.settle();
+    placeChildren(this.#_root!, null, [c, c_2, c_3, c_4, c_5]);
+  }
+}

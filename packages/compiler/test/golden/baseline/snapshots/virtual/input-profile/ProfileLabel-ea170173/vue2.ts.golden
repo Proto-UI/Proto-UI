@@ -1,0 +1,30 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function caption(label_2: string): string {
+    return "shared " + label_2;
+}
+function text(label_2: string): string {
+    return caption(label_2);
+}
+const ProfileLabel = Vue.extend({
+    name: "ProfileLabel",
+    props: {
+        label: {
+            type: null as unknown as PropType<string>,
+            default: "default"
+        }
+    },
+    data() {
+        const $vm = this;
+        return {
+            puiRender: (h: CreateElement): VNode => (() => {
+                const label = $vm.label as unknown === undefined ? "default" : readText($vm.label, "ProfileLabel.label");
+                return h("span", {}, [text(label)]);
+            })()
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { ProfileLabel };

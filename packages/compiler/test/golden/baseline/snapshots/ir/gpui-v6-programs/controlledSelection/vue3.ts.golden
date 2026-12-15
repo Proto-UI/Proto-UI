@@ -1,0 +1,161 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
+function actual(controlled_2: boolean, accepted_2: string, chosen_2: string): string {
+    if (controlled_2) {
+        return accepted_2;
+    }
+    else {
+        return chosen_2;
+    }
+}
+function decorate(capturedPrefix_2: string, selectionArg: string): string {
+    return capturedPrefix_2 + selectionArg;
+}
+function label(controlled_2: boolean, accepted_2: string, chosen_2: string, capturedPrefix_2: string): string {
+    return decorate(capturedPrefix_2, actual(controlled_2, accepted_2, chosen_2));
+}
+export interface SelectionControlProjection {
+    readonly selection: string;
+    readonly attempts: number;
+}
+export interface SelectionControlHandle extends SelectionControlProjection {
+    choose(): ActionDispatch<void>;
+    discard(): ActionDispatch<void>;
+}
+const SelectionControl = defineComponent({
+    name: "SelectionControl",
+    props: {
+        controlled: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        accepted: {
+            type: null as unknown as PropType<string>,
+            required: true
+        },
+        candidate: {
+            type: null as unknown as PropType<string>,
+            required: true
+        },
+        initial: {
+            type: null as unknown as PropType<string>,
+            required: true
+        },
+        disabled: {
+            type: null as unknown as PropType<boolean>,
+            required: true
+        },
+        prefix: {
+            type: null as unknown as PropType<string>,
+            required: true
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: SelectionControlProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    emits: {
+        requested: (_v: string) => true
+    },
+    setup(props, { emit: $emit, expose: $expose }) {
+        let $viewActive = true;
+        const $owner = new LiveInputs(() => ({
+            controlled: props.controlled as unknown === undefined ? missingInput("SelectionControl.controlled") : readBool(props.controlled, "SelectionControl.controlled"),
+            accepted: props.accepted as unknown === undefined ? missingInput("SelectionControl.accepted") : readText(props.accepted, "SelectionControl.accepted"),
+            candidate: props.candidate as unknown === undefined ? missingInput("SelectionControl.candidate") : readText(props.candidate, "SelectionControl.candidate"),
+            initial: props.initial as unknown === undefined ? missingInput("SelectionControl.initial") : readText(props.initial, "SelectionControl.initial"),
+            disabled: props.disabled as unknown === undefined ? missingInput("SelectionControl.disabled") : readBool(props.disabled, "SelectionControl.disabled"),
+            prefix: props.prefix as unknown === undefined ? missingInput("SelectionControl.prefix") : readText(props.prefix, "SelectionControl.prefix"),
+            $signal_requested: (value: string) => $emit("requested", value)
+        }));
+        const $initialInputs = $owner.read();
+        const chosen: string = $initialInputs.initial;
+        const editCount: number = 0;
+        const capturedPrefix: string = $initialInputs.prefix;
+        const stateCell = shallowRef<{
+            readonly chosen: string;
+            readonly editCount: number;
+        }>(Object.freeze({ chosen: chosen, editCount: editCount }));
+        function activate(): ActionDispatch<void> {
+            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+                let editCount_2: number = stateCell.value.editCount;
+                let chosen_2: string = stateCell.value.chosen;
+                let pendingEffect: [
+                    string
+                ] | undefined;
+                if ($inputs.disabled) {
+                    return committed;
+                }
+                else {
+                    editCount_2 = editCount_2 + 1;
+                    if ($inputs.controlled) {
+                    }
+                    else {
+                        chosen_2 = $inputs.candidate;
+                    }
+                    pendingEffect = [$inputs.candidate];
+                }
+                stateCell.value = Object.freeze({ chosen: chosen_2, editCount: editCount_2 });
+                return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
+                    const prepared = pendingEffect!;
+                    pendingEffect = undefined;
+                    $inputs.$signal_requested?.(prepared![0]);
+                });
+            });
+        }
+        function rejectSegment(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let chosen_2: string = stateCell.value.chosen;
+                let editCount_2: number = stateCell.value.editCount;
+                chosen_2 = "unpublished";
+                editCount_2 = 9;
+                return { status: "failed", reason: "selection-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
+            });
+        }
+        onActivated(() => {
+            $viewActive = true;
+        });
+        onDeactivated(() => {
+            $viewActive = false;
+        });
+        onBeforeUnmount(() => {
+            $viewActive = false;
+            $owner.release();
+        });
+        $expose({
+            get selection(): string {
+                const $inputs = $owner.read();
+                return actual($inputs.controlled, $inputs.accepted, stateCell.value.chosen);
+            },
+            get attempts(): number {
+                $owner.read();
+                return stateCell.value.editCount;
+            },
+            choose: activate,
+            discard: rejectSegment
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("button", {
+                type: "button",
+                style: readCallback(props.appearance, "SelectionControl.appearance")?.(Object.freeze({
+                    selection: actual($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen),
+                    attempts: stateCell.value.editCount
+                })),
+                disabled: $renderInputs.disabled,
+                onClick: () => {
+                    if (!$viewActive)
+                        return;
+                    if (!$owner.active())
+                        return;
+                    const $inputs = $owner.read();
+                    if ($inputs.disabled)
+                        return;
+                    observeNativeAction(activate());
+                }
+            }, [label($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen, capturedPrefix)]);
+        })();
+    }
+});
+export { SelectionControl };

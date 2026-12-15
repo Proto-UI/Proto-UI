@@ -1,0 +1,51 @@
+import { type ActionDispatch, type ActionResult, actionValue, committed, dispatchAction, readCallback } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+
+type Data0 = {
+    readonly a: number;
+    readonly after: number;
+    readonly n: number;
+    readonly z: number;
+};
+type Data2 = {};
+type Data3 = {
+    readonly n: number;
+};
+
+export interface ProbeProjection {
+  readonly count: number;
+}
+export interface ProbeProps {
+  readonly appearance?: (projection: ProbeProjection) => CSSProperties;
+  readonly ref?: Ref<ProbeHandle>;
+}
+export interface ProbeHandle extends ProbeProjection {
+  readonly exercise: () => ActionDispatch<Data0>;
+}
+function objectValue(value_0: number): Data2 {
+  return Object.freeze({});
+}
+function objectValue_2(value_0: number, value_1: string, value_2: number): Data3 {
+  return Object.freeze({ n: value_2 });
+}
+const Probe = forwardRef<ProbeHandle, ProbeProps>(function Probe($props, $ref) {
+  const $owner = useRetainedInputs(undefined);
+  const [count] = useState<number>(() => 0);
+  function exercise(): ActionDispatch<Data0> {
+    return dispatchAction($owner, (): ActionResult<Data0> => {
+      const first = Object.freeze({ z: performance.now(), a: performance.now() });
+      const projected = objectValue(performance.now());
+      const last = objectValue_2(performance.now(), "n", performance.now());
+      const operand = Object.freeze({ z: first.z, a: first.a, n: last.n, after: performance.now() });
+      return actionValue(committed, operand);
+    });
+  }
+  const $view = createElement("span", { style: readCallback($props.appearance, "Probe.appearance")?.(Object.freeze({ count: count })) });
+  const $handle = useRef<ProbeHandle | null>(null);
+  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
+    get count() { $owner.read(); return count; },
+    exercise() { return exercise(); },
+  })), [$owner], $view);
+});
+export { Probe };

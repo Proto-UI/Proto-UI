@@ -1,0 +1,169 @@
+{
+  "version": 6,
+  "id": "Quiet",
+  "name": "Quiet",
+  "prototypeName": "quiet",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+    "start": 3357,
+    "end": 3701
+  },
+  "props": [
+    {
+      "id": "prop:shown",
+      "name": "shown",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 3450,
+        "end": 3491
+      },
+      "default": {
+        "kind": "bool",
+        "value": true
+      }
+    },
+    {
+      "id": "prop:ms",
+      "name": "ms",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 3499,
+        "end": 3534
+      },
+      "default": {
+        "kind": "number",
+        "bits": "4054000000000000"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "presence",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 3548,
+        "end": 3631
+      },
+      "inputs": [
+        {
+          "name": "present",
+          "fn": "presence_present:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 3588,
+            "end": 3608
+          }
+        },
+        {
+          "name": "duration",
+          "fn": "presence_duration:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 3610,
+            "end": 3628
+          }
+        }
+      ],
+      "mode": "transition"
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "presence_present:1",
+        "name": "presence_present",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 3597,
+          "end": 3608
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:shown"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:shown"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 3597,
+            "end": 3608
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "presence_duration:2",
+        "name": "presence_duration",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 3620,
+          "end": 3628
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:ms"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:ms"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 3620,
+            "end": 3628
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "section",
+    "children": [
+      {
+        "kind": "element",
+        "tag": "i",
+        "children": [],
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 3678,
+          "end": 3690
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+      "start": 3654,
+      "end": 3692
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

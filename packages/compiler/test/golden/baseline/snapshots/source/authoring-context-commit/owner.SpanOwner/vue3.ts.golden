@@ -1,0 +1,89 @@
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { requireProvider } from "@proto.ui/compiler/support/context";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, provide, shallowRef } from "vue";
+
+const SPAN: InjectionKey<() => string> = Symbol("span");
+export { SPAN };
+
+interface SpanReaderProjection {
+  readonly current: string;
+}
+interface SpanReaderHandle extends SpanReaderProjection {
+}
+interface SpanReaderInputs {
+  readonly appearance?: (p: SpanReaderProjection) => CSSProperties;
+}
+const SpanReader = defineComponent({
+  name: "SpanReader",
+  props: {
+    appearance: { type: Function as PropType<(p: SpanReaderProjection) => CSSProperties>, default: undefined },
+  },
+  setup($props, { expose: $expose }) {
+    const $read = (): SpanReaderInputs => ({ appearance: readCallback($props.appearance, "SpanReader.appearance") });
+    const $published = $read; let $inputs!: SpanReaderInputs;
+    let $alive = true;
+    const ctx_span = requireProvider(inject(SPAN, undefined), "span", "SpanReader.span");
+    const fn_proj_current = (): string => ctx_span();
+    const fn_text = (): string => ctx_span();
+    const $handle: SpanReaderHandle = {
+      get current() {
+        if (!$alive) throw new (DisposedInstanceError)();
+        $inputs = $published();
+        return fn_proj_current();
+      },
+    };
+    const $render = () => {
+      $inputs = $published();
+      return h("span", { style: $inputs.appearance?.(Object.freeze({ current: fn_proj_current() })) }, [fn_text()]);
+    };
+    onBeforeUnmount(() => { $alive = false; });
+    $expose($handle);
+    return $render;
+  },
+});
+export { SpanReader, type SpanReaderProjection as SpanReaderProjection, type SpanReaderHandle as SpanReaderHandle };
+
+interface SpanOwnerHandle {
+  move(a0: string): ActionDispatch;
+}
+interface SpanOwnerState {
+  readonly from: string;
+  readonly to: string;
+}
+const SpanOwner = defineComponent({
+  name: "SpanOwner",
+  setup(_props, { expose: $expose }) {
+    const $owner = new (LiveInputs)(() => undefined);
+    const init_from: string = "a";
+    const init_to: string = "a";
+    const stateCell = shallowRef<SpanOwnerState>(Object.freeze({ from: init_from, to: init_to }));
+    const fn_provide_span = (): string => (stateCell.value.from + ".." + stateCell.value.to);
+    const fn_child_key = (): string => "reader";
+    const act_move = (next: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(next, "SpanOwner.move.next");
+      }
+      return dispatchAction($owner, () => {
+        let s_from = stateCell.value.from;
+        let s_to = stateCell.value.to;
+        s_from = next;
+        s_to = next;
+        if (!(stateCell.value.from === s_from) || !(stateCell.value.to === s_to))
+            stateCell.value = Object.freeze({ from: s_from, to: s_to });
+        return committed;
+      });
+    };
+    const $handle: SpanOwnerHandle = {
+      move(a0: string) { return act_move(a0); },
+    };
+    const $render = () => {
+      return h("div", null, [h(SpanReader, { key: fn_child_key() })]);
+    };
+    onBeforeUnmount(() => { $owner.release(); });
+    provide(SPAN, () => fn_provide_span());
+    $expose($handle);
+    return $render;
+  },
+});
+export { SpanOwner, type SpanOwnerHandle as SpanOwnerHandle };

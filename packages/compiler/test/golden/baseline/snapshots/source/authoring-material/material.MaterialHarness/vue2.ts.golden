@@ -1,0 +1,414 @@
+import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
+import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
+import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+type Data0 = readonly string[];
+type Data1 = {};
+type Data2 = {
+    readonly value: string;
+};
+type Data3 = {
+    readonly kind: "none";
+} | {
+    readonly kind: "some";
+    readonly value: string;
+};
+type Data4 = {
+    readonly decision: string;
+    readonly diagnostics: Data0;
+    readonly effectiveMotion: Data3;
+    readonly generation: number;
+    readonly requestedIntent: Data3;
+    readonly revision: number;
+    readonly selectedBackend: Data3;
+    readonly selectedProfile: Data3;
+};
+
+interface GlassButtonProjection {
+  readonly reducedMotion: string;
+  readonly pressed: boolean;
+  readonly decision: string;
+}
+interface GlassButtonHandle extends GlassButtonProjection {
+}
+interface GlassButtonInputs {
+  readonly material: string;
+  readonly variant: string;
+  readonly preferenceSource?: WebPreferenceSource;
+  readonly materialProvider?: MaterialHostProvider;
+  readonly appearance?: (p: GlassButtonProjection) => Partial<CSSStyleDeclaration>;
+}
+const GlassButton = Vue.extend({
+  name: "GlassButton",
+  props: {
+    material: { type: null as unknown as PropType<"auto" | "opaque">, default: "auto" },
+    variant: { type: null as unknown as PropType<"regular" | "prominent" | "conflict" | "clear">, default: "regular" },
+    preferenceSource: { type: Object as PropType<WebPreferenceSource>, default: undefined },
+    materialProvider: { type: Object as PropType<MaterialHostProvider>, default: undefined },
+    appearance: { type: Function as PropType<(p: GlassButtonProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): GlassButtonInputs => ({ material: ($vm.material as unknown === undefined ? "auto" : readEnum($vm.material, ["auto", "opaque"], "GlassButton.material")), variant: ($vm.variant as unknown === undefined ? "regular" : readEnum($vm.variant, ["regular", "prominent", "conflict", "clear"], "GlassButton.variant")), preferenceSource: $vm.preferenceSource, materialProvider: $vm.materialProvider, appearance: readCallback($vm.appearance, "GlassButton.appearance") });
+    const $published = $read; let $inputs!: GlassButtonInputs;
+    const $owner = new (LiveInputs)($published);
+    const $geometry = new (ViewGeometry)();
+    const $material = new (MaterialSurface)();
+    const $preferences = new (PreferenceObserver)(["preference.reducedMotion", "preference.reducedTransparency", "preference.contrast", "preference.forcedColors"]);
+    const init_preference_reducedMotion: string = "unknown";
+    const init_preference_reducedTransparency: string = "unknown";
+    const init_preference_contrast: string = "unknown";
+    const init_preference_forcedColors: string = "unknown";
+    const init_pressed: boolean = false;
+    const init_decision: string = "removed";
+    const $st: { st_preference_reducedMotion: string; st_preference_reducedTransparency: string; st_preference_contrast: string; st_preference_forcedColors: string; st_pressed: boolean; st_decision: string } = { st_preference_reducedMotion: init_preference_reducedMotion, st_preference_reducedTransparency: init_preference_reducedTransparency, st_preference_contrast: init_preference_contrast, st_preference_forcedColors: init_preference_forcedColors, st_pressed: init_pressed, st_decision: init_decision };
+    const fn_proj_reducedMotion = (): string => $st.st_preference_reducedMotion;
+    const fn_obs_0 = (): string => $st.st_preference_reducedMotion;
+    const fn_when = (): boolean => ($st.st_preference_reducedMotion === "reduce");
+    const fn_rule_style = (): readonly string[] => Object.freeze(["reduced-motion"]);
+    const fn_proj_pressed = (): boolean => $st.st_pressed;
+    const fn_proj_decision = (): string => $st.st_decision;
+    const fn_when_2 = (): boolean => ($inputs.variant === "regular" || $inputs.variant === "conflict");
+    const fn_rule_style_2 = (): readonly string[] => Object.freeze(["surface-regular"]);
+    const fn_when_3 = (): boolean => ($inputs.variant === "prominent");
+    const fn_rule_style_3 = (): readonly string[] => Object.freeze(["surface-prominent"]);
+    const fn_when_4 = (): boolean => ($inputs.variant === "clear");
+    const fn_rule_style_4 = (): readonly string[] => Object.freeze(["surface-clear"]);
+    const fn_when_5 = (): boolean => ($st.st_pressed && $st.st_preference_reducedMotion === "no-preference");
+    const fn_rule_style_5 = (): readonly string[] => Object.freeze(["is-pressed"]);
+    const fn_when_6 = (): boolean => ($inputs.material === "auto" && $inputs.variant === "regular" && !$st.st_pressed);
+    const fn_when_7 = (): boolean => ($inputs.material === "auto" && $inputs.variant === "regular" && $st.st_pressed);
+    const fn_when_8 = (): boolean => ($inputs.material === "auto" && $inputs.variant === "prominent");
+    const fn_when_9 = (): boolean => ($inputs.material === "auto" && $inputs.variant === "clear");
+    const fn_when_10 = (): boolean => ($inputs.material === "auto" && $inputs.variant === "conflict");
+    const fn_when_11 = (): boolean => ($inputs.material === "auto" && $inputs.variant === "conflict");
+    const fn_text = (): string => ($st.st_preference_reducedMotion === "reduce" ? "Glass(Reduced)" : "Glass");
+    const fn_style = (): readonly string[] => Object.freeze(["glass-root"]);
+    const $pubView = (): number => {
+      $inputs = $owner.read();
+      const $rev = $geometry.revisionFor(fn_when_6(), fn_when_7(), fn_when_8(), fn_when_9(), fn_when_10(), fn_when_11(), mergeTwTokensV0([...fn_style(), ...(fn_when() ? fn_rule_style() : []), ...(fn_when_2() ? fn_rule_style_2() : []), ...(fn_when_3() ? fn_rule_style_3() : []), ...(fn_when_4() ? fn_rule_style_4() : []), ...(fn_when_5() ? fn_rule_style_5() : [])]).tokens.join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      $geometry.publishInputs(fn_when_6(), fn_when_7(), fn_when_8(), fn_when_9(), fn_when_10(), fn_when_11(), mergeTwTokensV0([...fn_style(), ...(fn_when() ? fn_rule_style() : []), ...(fn_when_2() ? fn_rule_style_2() : []), ...(fn_when_3() ? fn_rule_style_3() : []), ...(fn_when_4() ? fn_rule_style_4() : []), ...(fn_when_5() ? fn_rule_style_5() : [])]).tokens.join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      return $rev;
+    };
+    const act_emitMotion = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        const operand = $st.st_preference_reducedMotion;
+        return sendSignals($owner, () => { $vm.$emit("motion", operand); });
+      });
+    };
+    const act_pressStart = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_pressed = $st.st_pressed;
+        s_pressed = true;
+        $st.st_pressed = s_pressed;
+        $pubView();
+        return committed;
+      });
+    };
+    const act_pressEnd = (): ActionDispatch => {
+      return dispatchAction($owner, () => {
+        let s_pressed = $st.st_pressed;
+        s_pressed = false;
+        $st.st_pressed = s_pressed;
+        $pubView();
+        return committed;
+      });
+    };
+    const act_recordSample = (value: Data4): ActionDispatch => {
+      if ($owner.active()) {
+        value = (o => Object.freeze({ decision: readText(ownMember(o, "decision", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".diagnostics"), effectiveMotion: (o => {
+        switch (readEnum(ownMember(o, "kind", "GlassButton.recordSample.value" + ".effectiveMotion"), ["none", "some"], "GlassButton.recordSample.value" + ".effectiveMotion")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "GlassButton.recordSample.value" + ".effectiveMotion"), "GlassButton.recordSample.value" + ".effectiveMotion" + ".value") });
+        }
+    })(readObject(ownMember(o, "effectiveMotion", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".effectiveMotion")), generation: readNumber(ownMember(o, "generation", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".generation"), requestedIntent: (o => {
+        switch (readEnum(ownMember(o, "kind", "GlassButton.recordSample.value" + ".requestedIntent"), ["none", "some"], "GlassButton.recordSample.value" + ".requestedIntent")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "GlassButton.recordSample.value" + ".requestedIntent"), "GlassButton.recordSample.value" + ".requestedIntent" + ".value") });
+        }
+    })(readObject(ownMember(o, "requestedIntent", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".requestedIntent")), revision: readNumber(ownMember(o, "revision", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".revision"), selectedBackend: (o => {
+        switch (readEnum(ownMember(o, "kind", "GlassButton.recordSample.value" + ".selectedBackend"), ["none", "some"], "GlassButton.recordSample.value" + ".selectedBackend")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "GlassButton.recordSample.value" + ".selectedBackend"), "GlassButton.recordSample.value" + ".selectedBackend" + ".value") });
+        }
+    })(readObject(ownMember(o, "selectedBackend", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".selectedBackend")), selectedProfile: (o => {
+        switch (readEnum(ownMember(o, "kind", "GlassButton.recordSample.value" + ".selectedProfile"), ["none", "some"], "GlassButton.recordSample.value" + ".selectedProfile")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "GlassButton.recordSample.value" + ".selectedProfile"), "GlassButton.recordSample.value" + ".selectedProfile" + ".value") });
+        }
+    })(readObject(ownMember(o, "selectedProfile", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".selectedProfile")) }))(readObject(value, "GlassButton.recordSample.value"));
+      }
+      return dispatchAction($owner, () => {
+        let s_decision = $st.st_decision;
+        s_decision = value.decision;
+        const operand = value;
+        $st.st_decision = s_decision;
+        $pubView();
+        return sendSignals($owner, () => { $vm.$emit("sample", operand); });
+      });
+    };
+    const act_publishPreferences = (value0: string, value1: string, value2: string, value3: string): ActionDispatch => {
+      if ($owner.active()) {
+        readText(value0, "GlassButton.publishPreferences.value0");
+        readText(value1, "GlassButton.publishPreferences.value1");
+        readText(value2, "GlassButton.publishPreferences.value2");
+        readText(value3, "GlassButton.publishPreferences.value3");
+      }
+      return dispatchAction($owner, () => {
+        let s_preference_reducedMotion = $st.st_preference_reducedMotion;
+        let s_preference_reducedTransparency = $st.st_preference_reducedTransparency;
+        let s_preference_contrast = $st.st_preference_contrast;
+        let s_preference_forcedColors = $st.st_preference_forcedColors;
+        s_preference_reducedMotion = value0;
+        s_preference_reducedTransparency = value1;
+        s_preference_contrast = value2;
+        s_preference_forcedColors = value3;
+        const prevObs = fn_obs_0();
+        $st.st_preference_reducedMotion = s_preference_reducedMotion;
+        $st.st_preference_reducedTransparency = s_preference_reducedTransparency;
+        $st.st_preference_contrast = s_preference_contrast;
+        $st.st_preference_forcedColors = s_preference_forcedColors;
+        const chgObs = !(prevObs === fn_obs_0());
+        if (chgObs)
+            observeCallback(act_emitMotion());
+        $pubView();
+        return committed;
+      });
+    };
+    const $init = () => {
+      $vm.$watch('preferenceSource', (v: any) => $preferences.update(v), { immediate: true });
+      $vm.$watch(() => [$vm.preferenceSource, $vm.materialProvider], ([ps, mp]: any) => $material.update(ps, mp));
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      bindPress($root, $signal, { start: [() => { observeNativeAction(act_pressStart()); }], end: [() => { observeNativeAction(act_pressEnd()); }], cancel: [() => { observeNativeAction(act_pressEnd()); }] });
+      $preferences.attach($root, $signal, ($v) => { observeNativeAction(act_publishPreferences($v[0], $v[1], $v[2], $v[3])); }, $owner.read().preferenceSource);
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => { $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (fn_when_6()) $c.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } }); if (fn_when_7()) $c.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } }); if (fn_when_8()) $c.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" }); if (fn_when_9()) $c.push({ intent: "liquid-glass", variant: "clear" }); if (fn_when_10()) $c.push({ intent: "liquid-glass", variant: "regular" }); if (fn_when_11()) $c.push({ intent: "liquid-glass", variant: "clear" }); return $c; }, ($f) => { observeNativeAction(act_recordSample($f)); }, $inputs.preferenceSource, $inputs.materialProvider);
+      $geometry.commit($rev);
+    });
+    const $handle: GlassButtonHandle = {
+      get reducedMotion() {
+        $owner.read();
+        return fn_proj_reducedMotion();
+      },
+      get pressed() {
+        $owner.read();
+        return fn_proj_pressed();
+      },
+      get decision() {
+        $owner.read();
+        return fn_proj_decision();
+      },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("button", { class: mergeTwTokensV0([...fn_style(), ...(fn_when() ? fn_rule_style() : []), ...(fn_when_2() ? fn_rule_style_2() : []), ...(fn_when_3() ? fn_rule_style_3() : []), ...(fn_when_4() ? fn_rule_style_4() : []), ...(fn_when_5() ? fn_rule_style_5() : [])]).tokens, style: $inputs.appearance?.(Object.freeze({ reducedMotion: fn_proj_reducedMotion(), pressed: fn_proj_pressed(), decision: fn_proj_decision() })), attrs: { type: "button" } }, [fn_text()]);
+    };
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, init: $init, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+  },
+  computed: { handle(): GlassButtonHandle { return this.proto.handle; } },
+  created(): void { this.proto.init(); },
+  mounted(): void { this.proto.mount(); },
+  updated(): void { this.proto.sync(); },
+  activated(): void { this.proto.act(true); },
+  deactivated(): void { this.proto.act(false); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { GlassButton, type GlassButtonProjection as GlassButtonProjection, type GlassButtonHandle as GlassButtonHandle };
+
+interface BlurPanelInputs {
+  readonly mode: string;
+  readonly preferenceSource?: WebPreferenceSource;
+  readonly materialProvider?: MaterialHostProvider;
+}
+const BlurPanel = Vue.extend({
+  name: "BlurPanel",
+  props: {
+    mode: { type: null as unknown as PropType<"auto" | "opaque">, default: "auto" },
+    preferenceSource: { type: Object as PropType<WebPreferenceSource>, default: undefined },
+    materialProvider: { type: Object as PropType<MaterialHostProvider>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): BlurPanelInputs => ({ mode: ($vm.mode as unknown === undefined ? "auto" : readEnum($vm.mode, ["auto", "opaque"], "BlurPanel.mode")), preferenceSource: $vm.preferenceSource, materialProvider: $vm.materialProvider });
+    const $published = $read; let $inputs!: BlurPanelInputs;
+    const $owner = new (LiveInputs)($published);
+    const $geometry = new (ViewGeometry)();
+    const $material = new (MaterialSurface)();
+    const fn_when_12 = (): boolean => ($inputs.mode === "auto");
+    const fn_text_2 = (): string => "Blur";
+    const fn_style_2 = (): readonly string[] => Object.freeze(["blur-panel"]);
+    const $pubView = (): number => {
+      $inputs = $owner.read();
+      const $rev = $geometry.revisionFor(fn_when_12(), fn_style_2().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      $geometry.publishInputs(fn_when_12(), fn_style_2().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      return $rev;
+    };
+    const act_recordBlur = (value: Data4): ActionDispatch => {
+      if ($owner.active()) {
+        value = (o => Object.freeze({ decision: readText(ownMember(o, "decision", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".diagnostics"), effectiveMotion: (o => {
+        switch (readEnum(ownMember(o, "kind", "BlurPanel.recordBlur.value" + ".effectiveMotion"), ["none", "some"], "BlurPanel.recordBlur.value" + ".effectiveMotion")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "BlurPanel.recordBlur.value" + ".effectiveMotion"), "BlurPanel.recordBlur.value" + ".effectiveMotion" + ".value") });
+        }
+    })(readObject(ownMember(o, "effectiveMotion", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".effectiveMotion")), generation: readNumber(ownMember(o, "generation", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".generation"), requestedIntent: (o => {
+        switch (readEnum(ownMember(o, "kind", "BlurPanel.recordBlur.value" + ".requestedIntent"), ["none", "some"], "BlurPanel.recordBlur.value" + ".requestedIntent")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "BlurPanel.recordBlur.value" + ".requestedIntent"), "BlurPanel.recordBlur.value" + ".requestedIntent" + ".value") });
+        }
+    })(readObject(ownMember(o, "requestedIntent", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".requestedIntent")), revision: readNumber(ownMember(o, "revision", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".revision"), selectedBackend: (o => {
+        switch (readEnum(ownMember(o, "kind", "BlurPanel.recordBlur.value" + ".selectedBackend"), ["none", "some"], "BlurPanel.recordBlur.value" + ".selectedBackend")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "BlurPanel.recordBlur.value" + ".selectedBackend"), "BlurPanel.recordBlur.value" + ".selectedBackend" + ".value") });
+        }
+    })(readObject(ownMember(o, "selectedBackend", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".selectedBackend")), selectedProfile: (o => {
+        switch (readEnum(ownMember(o, "kind", "BlurPanel.recordBlur.value" + ".selectedProfile"), ["none", "some"], "BlurPanel.recordBlur.value" + ".selectedProfile")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "BlurPanel.recordBlur.value" + ".selectedProfile"), "BlurPanel.recordBlur.value" + ".selectedProfile" + ".value") });
+        }
+    })(readObject(ownMember(o, "selectedProfile", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".selectedProfile")) }))(readObject(value, "BlurPanel.recordBlur.value"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = value;
+        return sendSignals($owner, () => { $vm.$emit("sample", operand); });
+      });
+    };
+    const $init = () => {
+      $vm.$watch(() => [$vm.preferenceSource, $vm.materialProvider], ([ps, mp]: any) => $material.update(ps, mp));
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => { $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (fn_when_12()) $c.push({ intent: "adaptive-blur", tone: "light" }); return $c; }, ($f) => { observeNativeAction(act_recordBlur($f)); }, $inputs.preferenceSource, $inputs.materialProvider);
+      $geometry.commit($rev);
+    });
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("div", { class: fn_style_2() }, [fn_text_2()]);
+    };
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    return { proto: Object.freeze({ render: $render, init: $init, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+  },
+  created(): void { this.proto.init(); },
+  mounted(): void { this.proto.mount(); },
+  updated(): void { this.proto.sync(); },
+  activated(): void { this.proto.act(true); },
+  deactivated(): void { this.proto.act(false); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { BlurPanel };
+
+interface SceneSurfaceInputs {
+  readonly preferenceSource?: WebPreferenceSource;
+  readonly materialProvider?: MaterialHostProvider;
+}
+const SceneSurface = Vue.extend({
+  name: "SceneSurface",
+  props: {
+    preferenceSource: { type: Object as PropType<WebPreferenceSource>, default: undefined },
+    materialProvider: { type: Object as PropType<MaterialHostProvider>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): SceneSurfaceInputs => ({ preferenceSource: $vm.preferenceSource, materialProvider: $vm.materialProvider });
+    const $published = $read; let $inputs!: SceneSurfaceInputs;
+    const $owner = new (LiveInputs)($published);
+    const $geometry = new (ViewGeometry)();
+    const $material = new (MaterialSurface)();
+    const fn_when_13 = (): boolean => true;
+    const fn_text_3 = (): string => "Scene";
+    const fn_style_3 = (): readonly string[] => Object.freeze(["surface-regular"]);
+    const $pubView = (): number => {
+      $inputs = $owner.read();
+      const $rev = $geometry.revisionFor(fn_when_13(), fn_style_3().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      $geometry.publishInputs(fn_when_13(), fn_style_3().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      return $rev;
+    };
+    const act_recordScene = (value: Data4): ActionDispatch => {
+      if ($owner.active()) {
+        value = (o => Object.freeze({ decision: readText(ownMember(o, "decision", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".diagnostics"), effectiveMotion: (o => {
+        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".effectiveMotion"), ["none", "some"], "SceneSurface.recordScene.value" + ".effectiveMotion")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".effectiveMotion"), "SceneSurface.recordScene.value" + ".effectiveMotion" + ".value") });
+        }
+    })(readObject(ownMember(o, "effectiveMotion", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".effectiveMotion")), generation: readNumber(ownMember(o, "generation", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".generation"), requestedIntent: (o => {
+        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".requestedIntent"), ["none", "some"], "SceneSurface.recordScene.value" + ".requestedIntent")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".requestedIntent"), "SceneSurface.recordScene.value" + ".requestedIntent" + ".value") });
+        }
+    })(readObject(ownMember(o, "requestedIntent", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".requestedIntent")), revision: readNumber(ownMember(o, "revision", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".revision"), selectedBackend: (o => {
+        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".selectedBackend"), ["none", "some"], "SceneSurface.recordScene.value" + ".selectedBackend")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".selectedBackend"), "SceneSurface.recordScene.value" + ".selectedBackend" + ".value") });
+        }
+    })(readObject(ownMember(o, "selectedBackend", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".selectedBackend")), selectedProfile: (o => {
+        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".selectedProfile"), ["none", "some"], "SceneSurface.recordScene.value" + ".selectedProfile")) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".selectedProfile"), "SceneSurface.recordScene.value" + ".selectedProfile" + ".value") });
+        }
+    })(readObject(ownMember(o, "selectedProfile", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".selectedProfile")) }))(readObject(value, "SceneSurface.recordScene.value"));
+      }
+      return dispatchAction($owner, () => {
+        const operand = value;
+        return sendSignals($owner, () => { $vm.$emit("sample", operand); });
+      });
+    };
+    const $init = () => {
+      $vm.$watch(() => [$vm.preferenceSource, $vm.materialProvider], ([ps, mp]: any) => $material.update(ps, mp));
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => { $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (fn_when_13()) $c.push({ intent: "liquid-glass", variant: "regular" }); return $c; }, ($f) => { observeNativeAction(act_recordScene($f)); }, $inputs.preferenceSource, $inputs.materialProvider);
+      $geometry.commit($rev);
+    });
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("section", { class: fn_style_3() }, [fn_text_3()]);
+    };
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    return { proto: Object.freeze({ render: $render, init: $init, mount() { $bindInputs($vm.$el); }, sync() { $syncPres();  }, act(on: boolean) { $bindInputs(on ? $vm.$el : null); }, dispose() { $bindInputs(null); $owner.release(); } }) };
+  },
+  created(): void { this.proto.init(); },
+  mounted(): void { this.proto.mount(); },
+  updated(): void { this.proto.sync(); },
+  activated(): void { this.proto.act(true); },
+  deactivated(): void { this.proto.act(false); },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { SceneSurface };
+
+const MaterialHarness = Vue.extend({
+  name: "MaterialHarness",
+  data() {
+    const $vm = this;
+    const fn_child_key = (): string => "glass";
+    const fn_child_key_2 = (): string => "blur";
+    const fn_child_key_3 = (): string => "scene";
+    const $render = (h: CreateElement): VNode => {
+      return h("div", {  }, [h(GlassButton, { key: ":" + fn_child_key(), props: {  } }), h(BlurPanel, { key: ":" + fn_child_key_2(), props: {  } }), h(SceneSurface, { key: ":" + fn_child_key_3(), props: {  } })]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { MaterialHarness };

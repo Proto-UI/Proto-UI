@@ -1,0 +1,288 @@
+{
+  "version": 6,
+  "id": "Search",
+  "name": "Search",
+  "prototypeName": "filter",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+    "start": 4644,
+    "end": 5105
+  },
+  "props": [
+    {
+      "id": "prop:item",
+      "name": "item",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+        "start": 4734,
+        "end": 4771
+      },
+      "default": {
+        "kind": "text",
+        "value": ""
+      }
+    },
+    {
+      "id": "prop:query",
+      "name": "query",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+        "start": 4779,
+        "end": 4817
+      },
+      "default": {
+        "kind": "text",
+        "value": ""
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "style-rule",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+        "start": 4960,
+        "end": 5021
+      },
+      "inputs": [
+        {
+          "name": "when",
+          "fn": "rule_when:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+            "start": 4969,
+            "end": 5020
+          }
+        },
+        {
+          "name": "style",
+          "fn": "rule_style:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+            "start": 5007,
+            "end": 5018
+          }
+        }
+      ]
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "drv_matches:1",
+        "name": "matches",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+          "start": 4869,
+          "end": 4948
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "capOp",
+            "cap": "text",
+            "op": "contains",
+            "args": [
+              {
+                "kind": "capOp",
+                "cap": "text",
+                "op": "fold",
+                "args": [
+                  {
+                    "kind": "prop",
+                    "id": "prop:item"
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+                  "start": 4896,
+                  "end": 4920
+                }
+              },
+              {
+                "kind": "capOp",
+                "cap": "text",
+                "op": "fold",
+                "args": [
+                  {
+                    "kind": "prop",
+                    "id": "prop:query"
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+                  "start": 4922,
+                  "end": 4947
+                }
+              }
+            ],
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+              "start": 4882,
+              "end": 4948
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+            "start": 4882,
+            "end": 4948
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:item",
+        "prop:query"
+      ]
+    },
+    {
+      "binding": {
+        "id": "rule_when:2",
+        "name": "when",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+          "start": 4977,
+          "end": 4998
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_matches:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+            "start": 4984,
+            "end": 4998
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_matches:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "rule_style:3",
+        "name": "rule_style",
+        "type": "tokens",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+          "start": 5007,
+          "end": 5018
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "tokens",
+              "values": [
+                "match"
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+            "start": 5007,
+            "end": 5018
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:4",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+          "start": 5059,
+          "end": 5094
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "derived",
+              "id": "drv_matches:1"
+            },
+            "then": {
+              "kind": "prop",
+              "id": "prop:item"
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": ""
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+            "start": 5059,
+            "end": 5094
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_matches:1",
+        "prop:item"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:4",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+          "start": 5059,
+          "end": 5094
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-overlay/overlay.proto.ts.txt",
+      "start": 5041,
+      "end": 5096
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

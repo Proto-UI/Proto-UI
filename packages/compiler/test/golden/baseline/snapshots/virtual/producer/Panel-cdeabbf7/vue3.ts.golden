@@ -1,0 +1,42 @@
+import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type CSSProperties, type InjectionKey, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
+
+interface FParts {
+  readonly root: {  };
+  readonly member: {  };
+}
+const FDomain: InjectionKey<PartDomain<FParts> | undefined> = Symbol("f");
+
+const Panel = defineComponent({
+  name: "Panel",
+  setup(_props) {
+    const $owner = new (LiveInputs)(() => undefined);
+    const $part_fam_0 = new (PartParticipant)<FParts, "root">("root", true);
+    const st_a: number = 1;
+    const fn_depth = (n: number): number => {
+      if (n <= 0) {
+          return 0;
+      }
+      const rest = fn_depth(n - 1);
+      return rest + 1;
+    };
+    const fn_depthOf = (n: number): number => fn_depth(n);
+    const fn_text = (): string => (fn_depthOf(3) > 2 ? "deep" : "shallow");
+    const $inputRoot = shallowRef<HTMLElement | null>(null);
+    const $bindInputs = bindInputView(($root, $signal) => {
+      $part_fam_0.attach($root, $signal, {  });
+    });
+    const $render = () => {
+      return h("i", { ref: $inputRoot }, [fn_text()]);
+    };
+    onMounted(() => { $bindInputs($inputRoot.value); });
+    onActivated(() => { $bindInputs($inputRoot.value); });
+    onDeactivated(() => { $bindInputs(null); });
+    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
+    provide(FDomain, $part_fam_0.domain);
+    return $render;
+  },
+});
+export { Panel };

@@ -1,0 +1,155 @@
+import { type ActionDispatch, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+
+interface WrapperHandle {
+  toggle(): ActionDispatch;
+}
+interface WrapperInputs {
+  readonly label: string;
+}
+const Wrapper = Vue.extend({
+  name: "Wrapper",
+  props: {
+    label: { type: null as unknown as PropType<string>, default: "before" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): WrapperInputs => ({ label: ($vm.label as unknown === undefined ? "before" : readText($vm.label, "Wrapper.label")) });
+    const $published = $read; let $inputs!: WrapperInputs;
+    const $owner = new (LiveInputs)($published);
+    const init_active: boolean = false;
+    const $st: { st_active: boolean } = { st_active: init_active };
+    const fn_when = (): boolean => $st.st_active;
+    const fn_rule_style = (): readonly string[] => Object.freeze(["active"]);
+    const fn_text = (): string => $inputs.label;
+    const fn_text_2 = (): string => "after";
+    const act_toggle = (): ActionDispatch => {
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        $st.st_active = (!$st.st_active);
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      $owner.read();
+      return $run() ?? committed;
+    };
+    const $handle: WrapperHandle = {
+      toggle() { return act_toggle(); },
+    };
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("section", { class: mergeTwTokensV0([...(fn_when() ? fn_rule_style() : [])]).tokens }, [fn_text(), h("div", {  }, [...($vm.$slots.default ?? [])]), fn_text_2()]);
+    };
+    return { protoS: $st, proto: Object.freeze({ render: $render, handle: $handle, dispose() { $owner.release(); } }) };
+  },
+  computed: { handle(): WrapperHandle { return this.proto.handle; } },
+  beforeDestroy(): void { this.proto.dispose(); },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Wrapper, type WrapperHandle as WrapperHandle };
+
+interface FixedInputs {
+  readonly size: number;
+  readonly strokeWidth: number;
+  readonly stroke: string;
+  readonly fill: string;
+}
+const Fixed = Vue.extend({
+  name: "Fixed",
+  props: {
+    size: { type: null as unknown as PropType<number>, default: 24 },
+    strokeWidth: { type: null as unknown as PropType<number>, default: 2 },
+    stroke: { type: null as unknown as PropType<string>, default: "currentColor" },
+    fill: { type: null as unknown as PropType<string>, default: "none" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): FixedInputs => ({ size: ($vm.size as unknown === undefined ? 24 : readNumber($vm.size, "Fixed.size")), strokeWidth: ($vm.strokeWidth as unknown === undefined ? 2 : readNumber($vm.strokeWidth, "Fixed.strokeWidth")), stroke: ($vm.stroke as unknown === undefined ? "currentColor" : readText($vm.stroke, "Fixed.stroke")), fill: ($vm.fill as unknown === undefined ? "none" : readText($vm.fill, "Fixed.fill")) });
+    const $published = $read; let $inputs!: FixedInputs;
+    const fn_svg_viewBox = (): string => "0 0 24 24";
+    const fn_svg_width = (): number => $inputs.size;
+    const fn_svg_height = (): number => $inputs.size;
+    const fn_svg_strokeWidth = (): number => $inputs.strokeWidth;
+    const fn_svg_stroke = (): string => $inputs.stroke;
+    const fn_svg_fill = (): string => $inputs.fill;
+    const fn_svg_strokeLinecap = (): string => "round";
+    const fn_svg_strokeLinejoin = (): string => "round";
+    const fn_svg_d = (): string => "M1 2L9 10";
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("svg", { attrs: { viewBox: fn_svg_viewBox(), width: fn_svg_width(), height: fn_svg_height(), "stroke-width": fn_svg_strokeWidth(), stroke: fn_svg_stroke(), fill: fn_svg_fill(), "stroke-linecap": fn_svg_strokeLinecap(), "stroke-linejoin": fn_svg_strokeLinejoin() } }, [h("path", { attrs: { d: fn_svg_d() } }, [])]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Fixed };
+
+interface DynamicInputs {
+  readonly name: string;
+}
+const Dynamic = Vue.extend({
+  name: "Dynamic",
+  props: {
+    name: { type: null as unknown as PropType<"curve" | "ring">, default: "curve" },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): DynamicInputs => ({ name: ($vm.name as unknown === undefined ? "curve" : readEnum($vm.name, ["curve", "ring"], "Dynamic.name")) });
+    const $published = $read; let $inputs!: DynamicInputs;
+    const fn_svg_viewBox_2 = (): string => "0 0 24 24";
+    const fn_svg_width_2 = (): number => 18;
+    const fn_svg_height_2 = (): number => 18;
+    const fn_svg_strokeWidth_2 = (): number => 1;
+    const fn_svg_stroke_2 = (): string => "black";
+    const fn_svg_fill_2 = (): string => "none";
+    const fn_svg_strokeLinecap_2 = (): string => "round";
+    const fn_svg_strokeLinejoin_2 = (): string => "round";
+    const fn_geo_sel = (): string => $inputs.name;
+    const fn_svg_d_2 = (): string => "M1 2L9 10";
+    const fn_svg_transform = (): string => "translate(1 1)";
+    const fn_svg_cx = (): number => 4;
+    const fn_svg_cy = (): number => 5;
+    const fn_svg_r = (): number => 3;
+    const fn_svg_d_3 = (): string => "M8 8L7 7";
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      return h("svg", { attrs: { viewBox: fn_svg_viewBox_2(), width: fn_svg_width_2(), height: fn_svg_height_2(), "stroke-width": fn_svg_strokeWidth_2(), stroke: fn_svg_stroke_2(), fill: fn_svg_fill_2(), "stroke-linecap": fn_svg_strokeLinecap_2(), "stroke-linejoin": fn_svg_strokeLinejoin_2() } }, [...(() => { switch (fn_geo_sel()) { case "curve": return [h("path", { attrs: { d: fn_svg_d_2() } }, [])]; case "ring": return [h("g", { attrs: { transform: fn_svg_transform() } }, [h("circle", { attrs: { cx: fn_svg_cx(), cy: fn_svg_cy(), r: fn_svg_r() } }, []), h("path", { attrs: { d: fn_svg_d_3() } }, [])])]; } throw new RangeError("Unknown geometry key"); })()]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Dynamic };
+
+const OnlyContent = Vue.extend({
+  name: "OnlyContent",
+  data() {
+    const $vm = this;
+    const $render = (h: CreateElement): VNode => {
+      return (($s) => $s.length === 1 ? $s[0]! : h("span", { style: { display: "contents" } }, $s))(($vm.$slots.default ?? []));
+    };
+    return { renderLocal: $render };
+  },
+  render(h: CreateElement): VNode { return this.renderLocal(h); },
+});
+export { OnlyContent };
+
+const Feedback = Vue.extend({
+  name: "Feedback",
+  data() {
+    const $vm = this;
+    const fn_child_key = (): string => "w";
+    const fn_child_key_2 = (): string => "f";
+    const fn_child_key_3 = (): string => "d";
+    const fn_child_key_4 = (): string => "c";
+    const $render = (h: CreateElement): VNode => {
+      return h("div", {  }, [h(Wrapper, { key: ":" + fn_child_key(), props: {  } }), h(Fixed, { key: ":" + fn_child_key_2(), props: {  } }), h(Dynamic, { key: ":" + fn_child_key_3(), props: {  } }), h(OnlyContent, { key: ":" + fn_child_key_4(), props: {  } })]);
+    };
+    return { proto: Object.freeze({ render: $render }) };
+  },
+  render(h: CreateElement): VNode { return this.proto.render(h); },
+});
+export { Feedback };

@@ -1,0 +1,24 @@
+import { readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+const Input = Vue.extend({
+    name: "Input",
+    props: {
+        label: {
+            type: null as unknown as PropType<string>,
+            default: "input"
+        }
+    },
+    data() {
+        const $vm = this;
+        return {
+            puiRender: (h: CreateElement): VNode => (() => {
+                const label = $vm.label as unknown === undefined ? "input" : readText($vm.label, "Input.label");
+                return h("span", {}, [label]);
+            })()
+        };
+    },
+    render(h: CreateElement): VNode {
+        return this.puiRender(h);
+    }
+});
+export { Input };

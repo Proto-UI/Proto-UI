@@ -1,0 +1,944 @@
+{
+  "version": 6,
+  "id": "PolicyReader",
+  "name": "PolicyReader",
+  "prototypeName": "policy-reader",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+    "start": 530,
+    "end": 2327
+  },
+  "props": [],
+  "consumes": [
+    {
+      "key": "ctxk:0",
+      "binding": {
+        "id": "ctx_policy-zone:1",
+        "name": "policy-zone",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 605,
+          "end": 637
+        }
+      }
+    }
+  ],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_orderedLog:2",
+        "name": "orderedLog",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 662,
+          "end": 726
+        }
+      },
+      "init": "init_orderedLog:3"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_parallelLog:4",
+        "name": "parallelLog",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 752,
+          "end": 817
+        }
+      },
+      "init": "init_parallelLog:5"
+    }
+  ],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_orderedLog:3",
+        "name": "init_orderedLog",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 715,
+          "end": 723
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 721,
+            "end": 723
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_parallelLog:5",
+        "name": "init_parallelLog",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 806,
+          "end": 814
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 812,
+            "end": 814
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "fn_append:9",
+        "name": "append",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 355,
+          "end": 513
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_log",
+          "name": "log",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 371,
+            "end": 382
+          }
+        },
+        {
+          "id": "p_1_id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 384,
+            "end": 394
+          }
+        },
+        {
+          "id": "p_2_start",
+          "name": "start",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 396,
+            "end": 409
+          }
+        },
+        {
+          "id": "p_3_end",
+          "name": "end",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 411,
+            "end": 422
+          }
+        },
+        {
+          "id": "p_4_text",
+          "name": "text",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 424,
+            "end": 436
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "bin",
+                          "op": "concat",
+                          "left": {
+                            "kind": "ref",
+                            "id": "p_0_log"
+                          },
+                          "right": {
+                            "kind": "ref",
+                            "id": "p_1_id"
+                          }
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "@"
+                          }
+                        }
+                      },
+                      "right": {
+                        "kind": "ref",
+                        "id": "p_2_start"
+                      }
+                    },
+                    "right": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": ">"
+                      }
+                    }
+                  },
+                  "right": {
+                    "kind": "ref",
+                    "id": "p_3_end"
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "="
+                  }
+                }
+              },
+              "right": {
+                "kind": "ref",
+                "id": "p_4_text"
+              }
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": ";"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 450,
+            "end": 511
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "tsk_ordered:6",
+        "name": "ordered",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 901,
+          "end": 1106
+        }
+      },
+      "phase": "task",
+      "params": [
+        {
+          "id": "p_0_id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 914,
+            "end": 916
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_start:7",
+            "name": "start",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+              "start": 935,
+              "end": 957
+            }
+          },
+          "value": {
+            "kind": "context",
+            "id": "ctx_policy-zone:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 929,
+            "end": 958
+          }
+        },
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_text:8",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+              "start": 971,
+              "end": 975
+            }
+          },
+          "extern": "loadItem",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_id"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 978,
+            "end": 1008
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_orderedLog:2",
+          "value": {
+            "kind": "call",
+            "fn": "fn_append:9",
+            "args": [
+              {
+                "kind": "state",
+                "id": "st_orderedLog:2"
+              },
+              {
+                "kind": "ref",
+                "id": "p_0_id"
+              },
+              {
+                "kind": "ref",
+                "id": "v_start:7"
+              },
+              {
+                "kind": "context",
+                "id": "ctx_policy-zone:1"
+              },
+              {
+                "kind": "ref",
+                "id": "aw_text:8"
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 1016,
+            "end": 1100
+          }
+        }
+      ],
+      "dependencies": [
+        "ctx_policy-zone:1",
+        "st_orderedLog:2"
+      ]
+    },
+    {
+      "binding": {
+        "id": "tsk_concurrent:10",
+        "name": "concurrent",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 1199,
+          "end": 1406
+        }
+      },
+      "phase": "task",
+      "params": [
+        {
+          "id": "p_0_id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 1212,
+            "end": 1214
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_start:11",
+            "name": "start",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+              "start": 1233,
+              "end": 1255
+            }
+          },
+          "value": {
+            "kind": "context",
+            "id": "ctx_policy-zone:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 1227,
+            "end": 1256
+          }
+        },
+        {
+          "kind": "await",
+          "binding": {
+            "id": "aw_text:12",
+            "name": "text",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+              "start": 1269,
+              "end": 1273
+            }
+          },
+          "extern": "loadItem",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_id"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 1276,
+            "end": 1306
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_parallelLog:4",
+          "value": {
+            "kind": "call",
+            "fn": "fn_append:9",
+            "args": [
+              {
+                "kind": "state",
+                "id": "st_parallelLog:4"
+              },
+              {
+                "kind": "ref",
+                "id": "p_0_id"
+              },
+              {
+                "kind": "ref",
+                "id": "v_start:11"
+              },
+              {
+                "kind": "context",
+                "id": "ctx_policy-zone:1"
+              },
+              {
+                "kind": "ref",
+                "id": "aw_text:12"
+              }
+            ]
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 1314,
+            "end": 1400
+          }
+        }
+      ],
+      "dependencies": [
+        "ctx_policy-zone:1",
+        "st_parallelLog:4"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_queue:13",
+        "name": "queue",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 1467,
+          "end": 1507
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 1473,
+            "end": 1475
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_ordered:6",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_id"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 1482,
+            "end": 1505
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_cancelOrdered:14",
+        "name": "cancelOrdered",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 1574,
+          "end": 1605
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_ordered:6",
+          "effect": "cancel",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 1583,
+            "end": 1603
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_restartOrdered:15",
+        "name": "restartOrdered",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 1684,
+          "end": 1761
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 1690,
+            "end": 1692
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_ordered:6",
+          "effect": "cancel",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 1705,
+            "end": 1725
+          }
+        },
+        {
+          "kind": "call",
+          "fn": "tsk_ordered:6",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_id"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 1732,
+            "end": 1755
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_submit:16",
+        "name": "submit",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 1824,
+          "end": 1867
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_id",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 1830,
+            "end": 1832
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "tsk_concurrent:10",
+          "effect": "start",
+          "args": [
+            {
+              "kind": "ref",
+              "id": "p_0_id"
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 1839,
+            "end": 1865
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_orderedLog:17",
+        "name": "proj_orderedLog",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 2097,
+          "end": 2107
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_orderedLog:2"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_orderedLog:2"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 2097,
+            "end": 2107
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_parallelLog:18",
+        "name": "proj_parallelLog",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 2146,
+          "end": 2157
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_parallelLog:4"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_parallelLog:4"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 2146,
+            "end": 2157
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_label:19",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 2198,
+          "end": 2258
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "state",
+                "id": "st_orderedLog:2"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": " | "
+                }
+              }
+            },
+            "right": {
+              "kind": "state",
+              "id": "st_parallelLog:4"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 2206,
+            "end": 2258
+          }
+        }
+      ],
+      "dependencies": [
+        "st_orderedLog:2",
+        "st_parallelLog:4"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:20",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 2301,
+          "end": 2316
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_label:19"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 2301,
+            "end": 2316
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_label:19"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "fn": "tsk_ordered:6",
+      "policy": "serial",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+        "start": 839,
+        "end": 1107
+      }
+    },
+    {
+      "fn": "tsk_concurrent:10",
+      "policy": "parallel",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+        "start": 1132,
+        "end": 1407
+      }
+    }
+  ],
+  "created": [],
+  "projections": [
+    {
+      "name": "orderedLog",
+      "fn": "proj_orderedLog:17"
+    },
+    {
+      "name": "parallelLog",
+      "fn": "proj_parallelLog:18"
+    }
+  ],
+  "actions": [
+    {
+      "name": "queue",
+      "fn": "act_queue:13"
+    },
+    {
+      "name": "cancelOrdered",
+      "fn": "act_cancelOrdered:14"
+    },
+    {
+      "name": "restartOrdered",
+      "fn": "act_restartOrdered:15"
+    },
+    {
+      "name": "submit",
+      "fn": "act_submit:16"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:20",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 2301,
+          "end": 2316
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+      "start": 2280,
+      "end": 2318
+    }
+  },
+  "types": [],
+  "keys": [
+    {
+      "binding": {
+        "id": "ctxk:0",
+        "name": "POLICY_ZONE",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 121,
+          "end": 160
+        }
+      },
+      "debugName": "policy-zone",
+      "exportName": "POLICY_ZONE"
+    }
+  ],
+  "externs": [
+    {
+      "binding": {
+        "id": "loadItem",
+        "name": "loadItem",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+          "start": 180,
+          "end": 352
+        }
+      },
+      "name": "fixture.load-keyed-item",
+      "params": [
+        {
+          "id": "p0",
+          "name": "id",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+            "start": 195,
+            "end": 205
+          }
+        }
+      ],
+      "effect": "after-state-commit",
+      "lifetime": "task",
+      "async": true,
+      "targets": [
+        "react",
+        "gpui"
+      ]
+    }
+  ],
+  "components": []
+}

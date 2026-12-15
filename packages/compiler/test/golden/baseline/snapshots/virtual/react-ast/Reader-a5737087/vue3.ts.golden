@@ -1,0 +1,19 @@
+import { requireProvider } from "@proto.ui/compiler/support/context";
+import { readNumber } from "@proto.ui/compiler/support/values";
+import { type InjectionKey, computed, defineComponent, h, inject } from "vue";
+const LEVEL: InjectionKey<() => number> = Symbol("level");
+export { LEVEL as LEVEL };
+function text(level: number): string {
+    return level === 1 ? "one" : "many";
+}
+const Reader = defineComponent({
+    name: "Reader",
+    setup(_props) {
+        const context_level = (() => {
+            const context_level_provider = requireProvider(inject(LEVEL, undefined), "level", "Reader.level");
+            return computed(() => context_level_provider());
+        })();
+        return () => h("span", null, [text(context_level.value)]);
+    }
+});
+export { Reader };
