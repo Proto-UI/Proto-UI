@@ -2,7 +2,6 @@
   "version": 6,
   "id": "TraitControls",
   "name": "TraitControls",
-  "prototypeName": "trait-controls",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
     "start": 4335,
@@ -134,7 +133,6 @@
     {
       "id": "Toggle",
       "name": "Toggle",
-      "prototypeName": "styled-toggle",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
         "start": 1265,
@@ -1472,7 +1470,6 @@
     {
       "id": "Button",
       "name": "Button",
-      "prototypeName": "nested-button",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
         "start": 3154,
@@ -2137,7 +2134,6 @@
     {
       "id": "Label",
       "name": "Label",
-      "prototypeName": "control-label",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt",
         "start": 4130,

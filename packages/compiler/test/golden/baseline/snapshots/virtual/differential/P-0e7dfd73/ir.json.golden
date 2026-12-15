@@ -2,7 +2,6 @@
   "version": 6,
   "id": "P",
   "name": "P",
-  "prototypeName": "p",
   "source": {
     "file": "main.ts",
     "start": 122,

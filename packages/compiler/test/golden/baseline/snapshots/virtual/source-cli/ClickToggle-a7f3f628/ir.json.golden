@@ -2,7 +2,6 @@
   "version": 6,
   "id": "ClickToggle",
   "name": "ClickToggle",
-  "prototypeName": "authoring-controlled-toggle",
   "source": {
     "file": "click.proto.ts",
     "start": 235,

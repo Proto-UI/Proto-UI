@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Probe",
   "name": "Probe",
-  "prototypeName": "evaluation-probe",
   "source": {
     "file": "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
     "start": 146,

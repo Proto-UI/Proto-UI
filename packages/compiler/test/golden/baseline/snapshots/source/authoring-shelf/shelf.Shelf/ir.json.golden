@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Shelf",
   "name": "Shelf",
-  "prototypeName": "shelf",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
     "start": 555,
@@ -412,7 +411,6 @@
     {
       "id": "Tally",
       "name": "Tally",
-      "prototypeName": "tally",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-shelf/shelf.proto.ts.txt",
         "start": 82,

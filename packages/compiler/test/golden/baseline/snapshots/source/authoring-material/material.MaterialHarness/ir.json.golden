@@ -2,7 +2,6 @@
   "version": 6,
   "id": "MaterialHarness",
   "name": "MaterialHarness",
-  "prototypeName": "material-harness",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
     "start": 5551,
@@ -315,7 +314,6 @@
     {
       "id": "GlassButton",
       "name": "GlassButton",
-      "prototypeName": "material-glass-button",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
         "start": 677,
@@ -870,8 +868,7 @@
           ],
           "dependencies": [
             "st_preference_reducedMotion:1"
-          ],
-          "hookOrigin": "as-motion-aware"
+          ]
         },
         {
           "binding": {
@@ -2153,7 +2150,6 @@
     {
       "id": "BlurPanel",
       "name": "BlurPanel",
-      "prototypeName": "material-blur-panel",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
         "start": 4285,
@@ -2419,7 +2415,6 @@
     {
       "id": "SceneSurface",
       "name": "SceneSurface",
-      "prototypeName": "material-scene-surface",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
         "start": 4956,

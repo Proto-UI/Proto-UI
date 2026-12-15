@@ -2,7 +2,6 @@
   "version": 6,
   "id": "HelperBadge",
   "name": "HelperBadge",
-  "prototypeName": "authoring-readonly-badge",
   "source": {
     "file": "helper.proto.ts",
     "start": 805,

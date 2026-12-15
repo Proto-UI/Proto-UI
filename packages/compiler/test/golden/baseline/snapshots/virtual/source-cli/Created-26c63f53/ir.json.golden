@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Created",
   "name": "Created",
-  "prototypeName": "action-alias-property",
   "source": {
     "file": "created.proto.ts",
     "start": 76,

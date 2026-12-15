@@ -2,7 +2,6 @@
   "version": 6,
   "id": "RustStrings",
   "name": "RustStrings",
-  "prototypeName": "rust-string-literals",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-target-symbols/rust-strings.proto.ts.txt",
     "start": 76,

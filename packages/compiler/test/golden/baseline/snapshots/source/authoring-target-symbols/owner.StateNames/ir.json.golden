@@ -2,7 +2,6 @@
   "version": 6,
   "id": "StateNames",
   "name": "StateNames",
-  "prototypeName": "state-names",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-target-symbols/owner.proto.ts.txt",
     "start": 396,
@@ -74,8 +73,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "left-hook"
+      "dependencies": []
     },
     {
       "binding": {
@@ -107,8 +105,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "right-hook"
+      "dependencies": []
     },
     {
       "binding": {

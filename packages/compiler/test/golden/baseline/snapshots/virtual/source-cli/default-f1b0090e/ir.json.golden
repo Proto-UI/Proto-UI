@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Toggle",
   "name": "Toggle",
-  "prototypeName": "authoring-controlled-toggle",
   "source": {
     "file": "toggle.proto.ts",
     "start": 235,

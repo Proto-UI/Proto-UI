@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Linked",
   "name": "Linked",
-  "prototypeName": "authoring-readonly-badge",
   "source": {
     "file": "linked.proto.ts",
     "start": 845,

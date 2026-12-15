@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Readers",
   "name": "Readers",
-  "prototypeName": "value-readers",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
     "start": 430,

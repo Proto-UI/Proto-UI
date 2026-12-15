@@ -2,7 +2,6 @@
   "version": 6,
   "id": "ControlledSwitch",
   "name": "ControlledSwitch",
-  "prototypeName": "controlled-switch",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-controlled-switch/switch.proto.ts.txt",
     "start": 80,

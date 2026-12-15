@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Panel",
   "name": "Panel",
-  "prototypeName": "authoring-panel",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
     "start": 676,
@@ -253,7 +252,6 @@
     {
       "id": "Knob",
       "name": "Knob",
-      "prototypeName": "authoring-knob",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-pointer/panel.proto.ts.txt",
         "start": 247,

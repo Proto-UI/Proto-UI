@@ -2,7 +2,6 @@
   "version": 6,
   "id": "AuthoringBadge",
   "name": "AuthoringBadge",
-  "prototypeName": "authoring-readonly-badge",
   "source": {
     "file": "internal/compiler/examples/readonly-badge.proto.ts.txt",
     "start": 807,

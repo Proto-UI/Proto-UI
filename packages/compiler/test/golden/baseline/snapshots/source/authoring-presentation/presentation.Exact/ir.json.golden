@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Exact",
   "name": "Exact",
-  "prototypeName": "frame",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
     "start": 225,

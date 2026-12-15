@@ -2,7 +2,6 @@
   "version": 6,
   "id": "SynchronousCreated",
   "name": "SynchronousCreated",
-  "prototypeName": "synchronous-created",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-created/created.proto.ts.txt",
     "start": 76,

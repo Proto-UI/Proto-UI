@@ -2,7 +2,6 @@
   "version": 6,
   "id": "AuthoringTransition",
   "name": "AuthoringTransition",
-  "prototypeName": "authoring-transition",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt",
     "start": 355,

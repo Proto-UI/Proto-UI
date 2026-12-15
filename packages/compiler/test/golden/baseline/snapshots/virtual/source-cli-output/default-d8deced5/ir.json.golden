@@ -2,7 +2,6 @@
   "version": 6,
   "id": "EntryWithParent",
   "name": "EntryWithParent",
-  "prototypeName": "authoring-readonly-badge",
   "source": {
     "file": "entry-with-parent.ts",
     "start": 807,

@@ -2,7 +2,6 @@
   "version": 6,
   "id": "ControlledToggle",
   "name": "ControlledToggle",
-  "prototypeName": "authoring-controlled-toggle",
   "source": {
     "file": "internal/compiler/examples/controlled-toggle.proto.ts.txt",
     "start": 235,

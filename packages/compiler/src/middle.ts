@@ -100,7 +100,6 @@ export interface InputPublication {
   bindings: readonly string[];
 }
 export interface BodyAnalysis {
-  bodyId: string;
   /** One implementation per reached kind. The IR retains every individual rule and claim. */
   realizations: ReadonlyMap<CapabilityKind, CapabilityImplementation>;
   reservedProps: readonly ReservedHostProp[];
@@ -888,7 +887,6 @@ function selectBody(
     );
 
   return {
-    bodyId: body.id,
     realizations,
     reservedProps,
     rendersWindow: forwardsWindow || realizations.has('window'),

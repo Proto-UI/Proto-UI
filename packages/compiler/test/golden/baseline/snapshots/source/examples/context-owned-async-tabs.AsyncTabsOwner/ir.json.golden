@@ -2,7 +2,6 @@
   "version": 6,
   "id": "AsyncTabsOwner",
   "name": "AsyncTabsOwner",
-  "prototypeName": "authoring-tabs-owner",
   "source": {
     "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
     "start": 3563,
@@ -682,7 +681,6 @@
     {
       "id": "AsyncTabPanel",
       "name": "AsyncTabPanel",
-      "prototypeName": "authoring-async-tab-panel",
       "source": {
         "file": "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
         "start": 1600,

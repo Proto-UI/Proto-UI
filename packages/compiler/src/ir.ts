@@ -166,7 +166,6 @@ export interface Behavior {
   params: readonly Binding[];
   body: readonly Stmt[];
   dependencies: readonly string[];
-  hookOrigin?: string;
 }
 
 export interface NamedBehavior {
@@ -382,7 +381,6 @@ export type ViewNode = TextRegion | ElementView | ChildView | SlotView | Geometr
 export interface ComponentBody extends WithSource {
   id: string;
   name: string;
-  prototypeName?: string;
   props: readonly InputBinding[];
   consumes: readonly ContextRead[];
   provides: readonly ContextProvide[];

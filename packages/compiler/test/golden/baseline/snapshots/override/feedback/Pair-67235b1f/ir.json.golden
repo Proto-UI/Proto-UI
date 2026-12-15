@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Pair",
   "name": "Pair",
-  "prototypeName": "pair",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-feedback/feedback.proto.ts.txt",
     "start": 496,
@@ -74,8 +73,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "left"
+      "dependencies": []
     },
     {
       "binding": {
@@ -106,8 +104,7 @@
       ],
       "dependencies": [
         "st_left:1"
-      ],
-      "hookOrigin": "left"
+      ]
     },
     {
       "binding": {
@@ -139,8 +136,7 @@
           }
         }
       ],
-      "dependencies": [],
-      "hookOrigin": "right"
+      "dependencies": []
     },
     {
       "binding": {
@@ -171,8 +167,7 @@
       ],
       "dependencies": [
         "st_right:4"
-      ],
-      "hookOrigin": "right"
+      ]
     }
   ],
   "tasks": [],

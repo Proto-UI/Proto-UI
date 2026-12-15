@@ -2,7 +2,6 @@
   "version": 6,
   "id": "LevelTaskOwner",
   "name": "LevelTaskOwner",
-  "prototypeName": "level-task-owner",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
     "start": 1113,
@@ -265,7 +264,6 @@
     {
       "id": "LevelTask",
       "name": "LevelTask",
-      "prototypeName": "level-task",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt",
         "start": 393,

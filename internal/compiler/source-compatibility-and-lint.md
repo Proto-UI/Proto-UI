@@ -65,11 +65,11 @@ The current rule set is `0.4.0-draft.3` (compiler `0.4.0-frontend.3`). Each draf
 
 ## Generated-composition verification
 
-For generated compositions, `validateComponent(ir, { verifyGenerated: true })` runs a read-only structural verifier (`targets/validation/generated.ts`). Its `generated/*` findings are separate from language diagnostics and never set `sourceValid`.
-
-- It reports dead controls with a path witness, unexplained consequence-free branches, dead stores and creation-time snapshot reads.
-- It rejects only a control with no consequence on any path, is off by default and never rewrites IR.
-- See the [generated UI record](../records/2026-11-28-generated-ui-checks-by-ir-capability.zh-CN.md) for scope and stages.
+| Question | Available evidence |
+| --- | --- |
+| Are the bindings, phases, argument counts, controlled inputs and capability declarations valid? | `validateComponent(ir)` checks these constraints and reports a diagnostic for invalid IR. |
+| Which externs does the composition reach? | Successful validation returns a list of reached externs and their call paths. |
+| Does a control have an observable effect? | Use a behavior trace. The [generated UI record](../records/2026-11-28-generated-ui-checks-by-ir-capability.zh-CN.md) proposes additional analyses for ineffective controls, branches and stores. |
 
 ## Inventory and delivery
 

@@ -2,7 +2,6 @@
   "version": 6,
   "id": "Clock",
   "name": "Clock",
-  "prototypeName": "clock",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
     "start": 79,
