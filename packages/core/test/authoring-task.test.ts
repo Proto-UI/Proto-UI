@@ -243,6 +243,102 @@ describe('owned task scheduler contract', () => {
     expect(events).toEqual(['discard', 'commit:idle', expect.stringContaining('reported:')]);
   });
 
+  it('adopts a virtual then method exactly once without probing membership', async () => {
+    const { host, events } = harness();
+    const outcomes: TaskOutcome<unknown>[] = [];
+    const returned = new Proxy(
+      {},
+      {
+        get(_target, key) {
+          if (key !== 'then') return;
+          events.push('get then');
+          return (accept: (value: string) => void) => accept('resolved');
+        },
+      }
+    );
+    const group = createTaskGroup<[], unknown>(
+      host,
+      'virtual-then',
+      { policy: 'serial' },
+      taskOperators.body(
+        () =>
+          function* () {
+            return returned;
+          }
+      )
+    );
+    group.start(
+      (commit) => commit(),
+      [],
+      (outcome) => outcomes.push(outcome)
+    );
+    await flushMicrotasks();
+    expect(outcomes).toEqual([{ status: 'completed', value: 'resolved' }]);
+    expect(events).toEqual(['get then', 'commit:idle']);
+  });
+
+  it('observes a rejected return after a missing view retires the generator', async () => {
+    const { host, events } = harness();
+    const outcomes: TaskOutcome<unknown>[] = [];
+    const group = createTaskGroup<[], unknown>(
+      host,
+      'retired-return',
+      { policy: 'latest' },
+      taskOperators.body(
+        () =>
+          function* (task: TaskContext) {
+            try {
+              return task.await(delay, 1);
+            } catch {
+              return {
+                then(_accept: unknown, reject: (error: unknown) => void) {
+                  events.push('observed');
+                  reject('cleanup');
+                },
+              };
+            }
+          }
+      )
+    );
+    group.start(
+      (commit) => commit(),
+      [],
+      (outcome) => outcomes.push(outcome)
+    );
+    await flushMicrotasks();
+    expect(events).toEqual(['discard', 'observed']);
+    expect(outcomes).toEqual([{ status: 'owner-ended' }]);
+  });
+
+  it('does not commit or release twice when getting then cancels the job', async () => {
+    const { host, events } = harness();
+    const outcomes: TaskOutcome<unknown>[] = [];
+    const group = createTaskGroup<[], unknown>(
+      host,
+      'retiring-getter',
+      { policy: 'latest' },
+      taskOperators.body(
+        () =>
+          function* () {
+            return {
+              get then() {
+                group.cancel((commit) => commit());
+                return undefined;
+              },
+            };
+          }
+      )
+    );
+    group.start(
+      (commit) => commit(),
+      [],
+      (outcome) => outcomes.push(outcome)
+    );
+    await flushMicrotasks();
+    expect(events).toEqual(['discard']);
+    expect(outcomes).toEqual([{ status: 'cancelled' }]);
+  });
+
   it('keeps public Promise observers outside the resumed writable segment', async () => {
     const { host, state: value, events, pending } = harness();
     const group = createTaskGroup(

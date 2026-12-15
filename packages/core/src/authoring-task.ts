@@ -391,30 +391,30 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
         fail(error);
         return;
       }
-      // Calling user code above may have retired this job and released its turn.
-      if (turn !== current) return;
       if (result.done) {
         // A returned Promise is adopted after the generator's catch/finally has
         // exited. There is no continuation and no second writable segment.
         const returned = result.value;
-        if (waiting && waiting.promise !== returned) {
+        // A catch or finally can return a rejection after the owner has ended.
+        if (turn !== current || (waiting && waiting.promise !== returned)) {
           void Promise.resolve(returned).catch(() => undefined);
-          fail(new Error(`[Core] ${name} returned before its pending task command`));
+          if (turn === current)
+            fail(new Error(`[Core] ${name} returned before its pending task command`));
           return;
         }
         if (
           waiting ||
-          (returned !== null &&
-            (typeof returned === 'object' || typeof returned === 'function') &&
-            'then' in returned)
+          (returned !== null && (typeof returned === 'object' || typeof returned === 'function'))
         ) {
           const request = waiting ?? makePromiseRequest(returned);
-          commit(current, () => issue(request, true));
+          // Reading then during Promise resolution may itself retire the owner.
+          if (turn === current) commit(current, () => issue(request, true));
         } else {
           commit(current, () => finish({ status: 'completed', value: returned as R }));
         }
         return;
       }
+      if (turn !== current) return;
       const yielded = result.value;
       if (!yielded || yielded.kind !== 'await' || waiting?.yielded !== yielded) {
         fail(new Error(`[Core] ${name} yielded an unsupported task operation`));
