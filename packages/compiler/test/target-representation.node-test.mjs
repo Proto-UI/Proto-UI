@@ -6,13 +6,20 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
+import { build, transformSync } from 'esbuild';
 import { chromium } from 'playwright-core';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
+import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { createProtoProgram } from '../src/frontend.ts';
+import { analyzeComponent } from '../src/middle.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitReact } from '../src/targets/react.ts';
+import { emitVue2 } from '../src/targets/vue2.ts';
+import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
+import { contextProvider, readonlyBadge } from './fixtures/backend-programs.ts';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -25,6 +32,151 @@ function produce(file, publicName, exportName = publicName) {
   const result = produceComponentIR(program, { fileName, publicName, exportName });
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   return result.component;
+}
+
+function checkRoute(ir, target, native, watched) {
+  if (!native) {
+    const { source } = ir;
+    ir.signals.push({ id: 'changed', name: 'changed', type: 'text', source });
+    ir.behaviors.push({
+      binding: { id: 'notify', name: 'notify', type: 'unit', source },
+      phase: 'action',
+      params: [],
+      dependencies: [],
+      body: [
+        {
+          kind: 'emit',
+          target: 'changed',
+          value: { kind: 'lit', value: { kind: 'text', value: 'changed' } },
+          source,
+        },
+        { kind: 'return', source },
+      ],
+    });
+    ir.observers = [{ watched: [watched], fn: 'notify', source }];
+  }
+  assert.equal(supportsLocalModule(analyzeComponent(ir, target)), native);
+}
+
+function collidingBadge() {
+  const ir = readonlyBadge();
+  const input = (id, name, start) => ({
+    id,
+    name,
+    type: 'text',
+    source: { ...ir.source, start, end: start + name.length },
+  });
+  const first = input('left', 'foo-bar', 10),
+    second = input('right', 'fooBar', 24);
+  ir.props.push(first, second);
+  ir.projections.push({ name: 'combined', fn: 'combine' });
+  ir.behaviors.push({
+    binding: { id: 'combine', name: 'combine', type: 'text', source: ir.source },
+    phase: 'pure',
+    params: [],
+    dependencies: [first.id, second.id],
+    body: [
+      {
+        kind: 'return',
+        source: ir.source,
+        value: {
+          kind: 'bin',
+          op: 'concat',
+          left: { kind: 'prop', id: first.id },
+          right: { kind: 'prop', id: second.id },
+        },
+      },
+    ],
+  });
+  return ir;
+}
+
+function assertHostNameFailure(emit, ir, props) {
+  assert.throws(
+    () => emit(ir),
+    (error) => {
+      assert.equal(error.code, 'host-name');
+      assert.equal(error.category, 'backend-missing');
+      assert.deepEqual(error.source, props.at(-1).source);
+      assert.deepEqual(
+        error.bindings,
+        props.map((prop) => prop.id)
+      );
+      for (const prop of props)
+        assert.ok(error.message.includes(JSON.stringify(prop.name)), error.message);
+      return true;
+    }
+  );
+}
+
+function compileReact(ir) {
+  const { code } = transformSync(emitReact(ir), { loader: 'ts', format: 'cjs' });
+  const module = { exports: {} };
+  new Function('require', 'module', 'exports', code)(require, module, module.exports);
+  return module.exports[ir.name];
+}
+
+for (const route of ['native', 'fallback']) {
+  const native = route === 'native';
+  for (const [target, emit] of Object.entries({ vue2: emitVue2, vue3: emitVue3 })) {
+    test(`${target} ${route} reports both normalized props at the second declaration`, () => {
+      const ir = collidingBadge();
+      checkRoute(ir, target, native, 'availableValue');
+      assertHostNameFailure(emit, ir, ir.props.slice(-2));
+    });
+  }
+
+  test(`React ${route} keeps foo-bar and fooBar distinct in the public projection`, () => {
+    const ir = collidingBadge();
+    checkRoute(ir, 'react', native, 'availableValue');
+    const Badge = compileReact(ir);
+    for (const [connected, label] of [
+      [true, 'Ready ✓'],
+      [false, 'Offline'],
+    ]) {
+      let projection;
+      const html = renderToStaticMarkup(
+        createElement(Badge, {
+          connected,
+          caption: 'Ready',
+          'foo-bar': 'left',
+          fooBar: 'Right',
+          appearance(value) {
+            projection = value;
+            return {};
+          },
+        })
+      );
+      assert.deepEqual(projection, { available: connected, combined: 'leftRight' });
+      assert.equal(html, `<span>${label}</span>`);
+    }
+  });
+
+  test(`React ${route} rejects a children input at its declaration when the root is a slot`, () => {
+    const ir = contextProvider();
+    const [input] = ir.props;
+    input.name = 'children';
+    input.source = { ...ir.source, start: 36, end: 44 };
+    checkRoute(ir, 'react', native, 'providedLevel');
+    assertHostNameFailure(emitReact, ir, [input]);
+  });
+
+  test(`React ${route} accepts children as a public text input without a slot`, () => {
+    const ir = contextProvider();
+    ir.props[0].name = 'children';
+    ir.view = {
+      kind: 'element',
+      tag: 'span',
+      source: ir.source,
+      children: [{ kind: 'text', value: 'providedLevel', source: ir.source }],
+    };
+    checkRoute(ir, 'react', native, 'providedLevel');
+    const Provider = compileReact(ir);
+    assert.equal(
+      renderToStaticMarkup(createElement(Provider, { children: 'A&B' })),
+      '<span>A&amp;B</span>'
+    );
+  });
 }
 
 test('React keeps hook state identities and legal task names through execution, cancellation and retirement', async (t) => {

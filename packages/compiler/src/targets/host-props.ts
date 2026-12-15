@@ -1,5 +1,5 @@
 /** Native input spelling admission used before either module construction path. */
-import type { ComponentBody, InputBinding } from '../ir.ts';
+import { hasSlot, type ComponentBody, type InputBinding } from '../ir.ts';
 import type { BodyAnalysis } from '../middle.ts';
 import type { VueApi } from '../hosts/vue.ts';
 import { checkSignalEventCollisions, eventPropName } from '../emit/ts-common.ts';
@@ -33,11 +33,15 @@ function reservedInput(
   );
 }
 export function validateReactProps(
-  { props, signals, projections }: ComponentBody,
+  { props, signals, projections, view }: ComponentBody,
   analysis: BodyAnalysis
 ): void {
   for (const p of props)
-    if (RESERVED.has(p.name) || reservedInput(p.name, projections, analysis))
+    if (
+      RESERVED.has(p.name) ||
+      (p.name === 'children' && hasSlot(view)) ||
+      reservedInput(p.name, projections, analysis)
+    )
       unsupportedHostName('react', p.name, p.source, 'Reserved React prop name.', [p.id]);
   checkSignalEventCollisions('react', signals, new Map(props.map((p) => [p.name, p])));
 }
@@ -69,6 +73,15 @@ export function validateVueProps(
         [p.id]
       );
     }
+    const first = propBySpelling.get(camel);
+    if (first && first.id !== p.id)
+      unsupportedHostName(
+        target,
+        p.name,
+        p.source,
+        `Props ${JSON.stringify(first.name)} and ${JSON.stringify(p.name)} both map to ${JSON.stringify(camel)}.`,
+        [first.id, p.id]
+      );
     propBySpelling.set(camel, p);
   }
   if (isVue3) checkSignalEventCollisions(target, signals, propBySpelling, vueProp);
