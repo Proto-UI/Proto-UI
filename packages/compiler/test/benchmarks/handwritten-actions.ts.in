@@ -1,0 +1,66 @@
+import type { ControlledToggleHandle } from './generated-toggle';
+
+// All four fixtures expose void actions. Share the original handwritten Toggle's
+// delivery order across receivers, including work requested from a listener.
+type Dispatch = ReturnType<ControlledToggleHandle['activate']>;
+type Result = Exclude<Dispatch, { status: 'queued' }>;
+export const committed = Object.freeze({ status: 'committed' } as const);
+export const disposed = Object.freeze({ status: 'disposed' } as const);
+let delivering = false;
+const pending: Array<() => void> = [];
+
+export function schedule(run: () => Result): Dispatch {
+  if (delivering) {
+    return {
+      status: 'queued',
+      completion: new Promise<Result>((resolve, reject) => {
+        pending.push(() => {
+          try {
+            resolve(run());
+          } catch (error) {
+            reject(error);
+          }
+        });
+      }),
+    };
+  }
+  delivering = true;
+  try {
+    return run();
+  } finally {
+    try {
+      while (pending.length) pending.shift()!();
+    } finally {
+      delivering = false;
+    }
+  }
+}
+
+export function unavailable(): never {
+  throw Object.assign(new Error('This component handle has been released.'), {
+    name: 'DisposedInstanceError',
+    code: 'disposed',
+  });
+}
+
+export function report(outcome: Dispatch): void {
+  if (outcome.status === 'effect-failed')
+    throw new AggregateError(outcome.errors, 'Post-commit delivery failed.');
+  if (outcome.status === 'disposed') unavailable();
+  if (outcome.status === 'queued')
+    void outcome.completion.then(report).catch((error) => {
+      queueMicrotask(() => { throw error; });
+    });
+}
+
+export function invalid(origin: string, expected: string): never {
+  throw Object.assign(new TypeError(`${origin} requires ${expected}.`), {
+    name: 'HostValueError', code: 'invalid-host-value', origin,
+  });
+}
+
+export function text(value: unknown, origin: string): string {
+  if (typeof value !== 'string' || /[\uD800-\uDFFF]/u.test(value))
+    invalid(origin, 'well-formed Unicode text');
+  return value;
+}

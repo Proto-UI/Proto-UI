@@ -12,6 +12,7 @@ import { authoringTasks } from '../../adapters/base/src/authoring-tasks.ts';
 import { AUTHORING_DECLARATIONS } from '@proto.ui/compiler/frontend';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { authoredSource } from './fixtures/authoring-source.mjs';
+import { measureEntry } from './benchmarks/official-library-inventory.mjs';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const tsconfig = path.join(root, 'tsconfig.json');
@@ -621,6 +622,20 @@ test(
   { timeout: 75_000 },
   async (t) => {
     const modules = examples(t);
+    // Exercise the measured bytes through the same real DOM trace. This example
+    // remains separate from the official public export count.
+    const toggle = modules.get('ControlledToggle');
+    const measured = await measureEntry({
+      id: 'example:ControlledToggle',
+      entry: path.relative(root, toggle.adapter.file),
+      entrySha256: digest(toggle.adapter.contents),
+      exportName: 'default',
+      publicName: 'ControlledToggle',
+      project: path.join(path.dirname(toggle.adapter.file), 'tsconfig.json'),
+    });
+    assert.equal(measured.producer.status, 'produced');
+    assert.equal(measured.targets.react.outputSha256, digest(toggle.generated.contents));
+    assert.equal(measured.targets.react.independentTraceVerified, false);
     await t.test('reports unsupported lexical task captures before changing their meaning', () => {
       const capture = `
         import { definePrototype } from '@proto.ui/core/authoring';
