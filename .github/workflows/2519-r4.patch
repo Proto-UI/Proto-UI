@@ -8,34 +8,58 @@
          }
        }
        for (const c of claims) {
-@@ -1476,9 +1477,13 @@
-             .join('');
+@@ -1467,32 +1468,35 @@
+             if (hasCreated) out.line('this.#_act = false;');
+           });
+         }
++        // A provider delivers synchronously. A downstream subscriber or observer can move
++        // this element again before requestContext returns its release function.
++        const epoch = consumes.length ? names.take('$epoch') : '';
++        if (epoch) out.line(`const ${epoch} = ++this.#_ver;`);
+         for (const c of consumes) {
+           const cf = idOf(c.binding.id, 'c');
+           const key = ir.keys.find((k) => k.binding.id === c.key)!;
+-          const pubNotify = provided
+-            .filter((pv) => pv.reads.has(c.binding.id))
+-            .map((pv) => ` this.#${pv.field}.publish();`)
+-            .join('');
++          const off = names.take(`$off_${cf}`);
            const ctxObs = affectedObservers(analysis.observers, [c.binding.id]);
-           out.line(`this.#u_${cf}?.();`);
+-          out.line(`this.#u_${cf}?.();`);
 -          if (ctxObs.length) out.line(`this.#ci_${cf} = false;`);
-+          // A provider delivers synchronously. An observer may move the element again
-+          // before requestContext returns the first subscription's release function.
-+          if (ctxObs.length)
-+            out.line(`this.#u_${cf} = undefined; const $epoch_${cf} = this.#_ver;`);
-+          const subscription = ctxObs.length ? `const $off_${cf}` : `this.#u_${cf}`;
++          const stale = `if (${epoch} !== this.#_ver) return;`;
++          out.line(`this.#u_${cf}?.(); this.#u_${cf} = undefined;`);
            out.block(
 -            `this.#u_${cf} = ${useElements('requestContext')}(this, ${keyNames.get(c.key)!}, (read) => {`,
-+            `${subscription} = ${useElements('requestContext')}(this, ${keyNames.get(c.key)!}, (read) => {`,
++            `const ${off} = ${useElements('requestContext')}(this, ${keyNames.get(c.key)!}, (read) => {`,
              () => {
-               if (!ctxObs.length) {
+-              if (!ctxObs.length) {
++              out.line(stale);
++              if (ctxObs.length) {
                  out.line(
-@@ -1488,8 +1493,9 @@
+-                  `this.#${cf} = read;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify}`
++                  `const $pv = this.#cv_${cf}, $value = read(); ${stale} this.#cv_${cf} = $value;`
+                 );
+-                return;
++                out.line(`const $init = this.#ci_${cf}; this.#ci_${cf} = true;`);
                }
++              out.line(
++                `this.#${cf} = read;${hasPres ? ` this.#_pubView(); ${stale}` : ''} this.#_inv();`
++              );
++              for (const pv of provided)
++                if (pv.reads.has(c.binding.id)) out.line(`this.#${pv.field}.publish(); ${stale}`);
++              if (!ctxObs.length) return;
                const cWatched = [...new Set(ctxObs.flatMap((o) => o.watched))];
                const cSc = names.scope();
-+              out.line(`if ($epoch_${cf} !== this.#_ver) return;`);
-+              out.line(`const $pv = this.#cv_${cf}, $value = read(); this.#cv_${cf} = $value;`);
-               out.line(`const $init = this.#ci_${cf}; this.#ci_${cf} = true;`);
+-              out.line(`const $init = this.#ci_${cf}; this.#ci_${cf} = true;`);
 -              out.line(`const $pv = this.#cv_${cf}; this.#cv_${cf} = read();`);
-               out.line(
-                 `this.#${cf} = read;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify}`
-               );
-@@ -1515,7 +1521,7 @@
+-              out.line(
+-                `this.#${cf} = read;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify}`
+-              );
+               out.block(
+                 `if ($init && this.#_owner.active()) ${useActions('observeCallback')}(${useActions('dispatchAction')}(this.#_owner, () => {`,
+                 () => {
+@@ -1515,7 +1519,7 @@
                      }
                    };
                    runObsEval('$pv!', '$prev');
@@ -44,23 +68,54 @@
                    tupleDiff(ctxObs);
                  },
                  '}));'
-@@ -1523,6 +1529,10 @@
+@@ -1523,8 +1527,11 @@
              },
              '});'
            );
-+          if (ctxObs.length) {
-+            out.line(`if ($epoch_${cf} !== this.#_ver) { $off_${cf}?.(); return; }`);
-+            out.line(`this.#u_${cf} = $off_${cf}; if (!$off_${cf}) this.#ci_${cf} = false;`);
-+          }
++          out.line(`if (${epoch} !== this.#_ver) { ${off}?.(); return; }`);
++          out.line(`this.#u_${cf} = ${off};`);
++          if (ctxObs.length) out.line(`if (!${off}) this.#ci_${cf} = false;`);
            out.line(
-             `if (this.#u_${cf} === undefined) this.#${cf} = ${useSupport('context', 'missingProvider')}(${quoteStr(key.debugName)}, ${quoteStr(`${body.name}.${c.binding.name}`)});`
+-            `if (this.#u_${cf} === undefined) this.#${cf} = ${useSupport('context', 'missingProvider')}(${quoteStr(key.debugName)}, ${quoteStr(`${body.name}.${c.binding.name}`)});`
++            `if (${off} === undefined) this.#${cf} = ${useSupport('context', 'missingProvider')}(${quoteStr(key.debugName)}, ${quoteStr(`${body.name}.${c.binding.name}`)});`
            );
+         }
+         emitClaimRebind();
 --- a/packages/compiler/test/ownership-hosts.node-test.mjs
 +++ b/packages/compiler/test/ownership-hosts.node-test.mjs
-@@ -75,6 +75,53 @@
+@@ -75,6 +75,82 @@
      events.push(handle.publish(0).status);
    };
    return { first, unchanged, equalShape, failed, afterFailure, nested: publish(3) };
++}
++
++// Both ownership variants publish the same derived Context. Only one has change observers.
++function withRelay(ir) {
++  const { binding } = ir.behaviors.find((fn) => fn.binding.name === 'levelShape');
++  const key = { ...binding, id: 'relay', name: 'RELAY' };
++  return {
++    ...ir,
++    keys: [...ir.keys, { binding: key, exportName: key.name, debugName: 'relay' }],
++    provides: [{ key: key.id, fn: binding.id, source: binding.source }],
++  };
++}
++
++function moveDuringRelay() {
++  const { events, levelParent, listen } = window.ownership;
++  const busy = levelParent(1);
++  const quiet = levelParent(0);
++  const seen = [];
++  const stop = listen((value) => {
++    seen.push(value);
++    if (seen.length === 2) quiet.move();
++  });
++  busy.move();
++  const moved = events.splice(0);
++  busy.publish(2);
++  const stale = events.splice(0);
++  quiet.publish(1);
++  stop();
++  return { seen, moved, stale, live: events.splice(0) };
 +}
 +
 +async function moveContextReader() {
@@ -111,11 +166,29 @@
  }
  
  async function ownership() {
-@@ -169,6 +216,23 @@
+@@ -154,7 +230,7 @@
+       const content = await bundleInputConsumer(
+         path.join(dir, host),
+         host,
+-        ir,
++        host === 'web-components' ? withRelay(ir) : ir,
+         host === 'react' ? 'ownership-client.tsx' : 'ownership-client.ts',
+         'shared/ownership.ts'
+       );
+@@ -169,6 +245,32 @@
          });
          await page.setContent('<main id="app"></main>');
          await page.addScriptTag({ content });
 +        if (host === 'web-components') {
++          assert.deepEqual(await page.evaluate(moveDuringRelay), {
++            seen: [true, false, true, false],
++            moved: ['quiet'],
++            stale: [],
++            live: ['busy'],
++          });
++          await page.goto('about:blank');
++          await page.setContent('<main id="app"></main>');
++          await page.addScriptTag({ content });
 +          assert.deepEqual(await page.evaluate(moveContextReader), {
 +            initial: [],
 +            changed: ['busy'],
@@ -135,14 +208,50 @@
          assert.deepEqual(await page.evaluate(commits), {
            first: ['committed', ['first', 'second', [1, 2], 'shape']],
            unchanged: ['committed', ['first', 'second']],
+@@ -281,7 +383,7 @@
+       const content = await bundleInputConsumer(
+         dir,
+         host,
+-        ir,
++        host === 'web-components' ? withRelay(ir) : ir,
+         host === 'react' ? 'ownership-client.tsx' : 'ownership-client.ts',
+         'shared/ownership.ts'
+       );
+@@ -291,6 +393,14 @@
+       page.on('pageerror', (error) => errors.push(error.message));
+       await page.setContent('<main id="app"></main>');
+       await page.addScriptTag({ content });
++      if (host === 'web-components') {
++        assert.deepEqual(await page.evaluate(moveDuringRelay), {
++          seen: [true, false, true, false],
++          moved: [],
++          stale: [],
++          live: [],
++        });
++      }
+       assert.deepEqual(
+         await page.evaluate(async () => {
+           const { handle, show, dispose, events } = window.ownership;
 --- a/packages/compiler/test/consumers/web-components/ownership-client.ts.in
 +++ b/packages/compiler/test/consumers/web-components/ownership-client.ts.in
-@@ -16,3 +16,15 @@
+@@ -1,5 +1,5 @@
+-import { ElementProvider } from '@proto.ui/compiler/support/elements';
+-import { LEVEL, OwnershipButton } from './OwnershipButton';
++import { ElementProvider, requestContext } from '@proto.ui/compiler/support/elements';
++import { LEVEL, RELAY, OwnershipButton } from './OwnershipButton';
+ import { app, listeners, mounted } from './ownership';
+ 
+ customElements.define('ownership-button', OwnershipButton);
+@@ -16,3 +16,19 @@
    owner.active = props.active;
    owner.disabled = props.disabled;
  }, value => { level = value; provider.publish(); }, () => owner.remove());
 +
 +Object.assign(window.ownership, {
++  listen(receive: (quiet: boolean) => void) {
++    const witness = owner.appendChild(document.createElement('span'));
++    return requestContext(witness, RELAY, read => receive(read().quiet))!;
++  },
 +  levelParent(value: number) {
 +    const parent = document.createElement('section');
 +    app.append(parent);

@@ -1,4 +1,4 @@
-name: Verify retained WC observers across nested reader moves
+name: Verify retained WC observers and synchronous Context relays
 on:
   push:
     branches: [verify/2519-after-2609-search-and-regressions]
@@ -33,9 +33,9 @@ jobs:
           test "$(git rev-parse 'HEAD^{tree}')" = 7cb2578da0b2b04972d09c89fa739ef06e869002
           git apply ../driver/.github/workflows/2519-r4.patch
           sha256sum --check - <<'SHA'
-          0635dd024d7dfda93f054212733abf8ecd0d200a8205fa7a1b51f1ec8d7e03ba  packages/compiler/src/emit/web-components.ts
-          56bdb33b4676af9c37cbdc4b762bb3467ee0e000a7617a53b1aea7d3267e895e  packages/compiler/test/ownership-hosts.node-test.mjs
-          c529097498b172ed0167693293341b8be7e5071fe4e489349353c83b1c6eafad  packages/compiler/test/consumers/web-components/ownership-client.ts.in
+          5cb569af059bd04385c8283c8bc880204a27eaf18e7f468f6a9215d3c99a6101  packages/compiler/src/emit/web-components.ts
+          0d66e01fa3cddbe0ee060567b5660f4120e6bf71fd8107dd8a9684d5609cebc6  packages/compiler/test/ownership-hosts.node-test.mjs
+          7d4002063461a4babaa6e8da1f859c69a96c2bbc3fde9c71cd40db61ea9ebdbd  packages/compiler/test/consumers/web-components/ownership-client.ts.in
           SHA
           corepack pnpm@10.32.1 install --frozen-lockfile --ignore-scripts
           echo "PUI_CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
@@ -64,9 +64,9 @@ jobs:
           const write=fs.promises.writeFile;
           fs.promises.writeFile=async (path,data,...opts)=>{
             if (String(path).endsWith('/web-components/OwnershipButton.ts')) {
-              const anchor='const $epoch_c = this.#_ver;';
+              const anchor='const $epoch = ++this.#_ver;';
               assert.equal(data.split(anchor).length,2);
-              data=data.replace(anchor,'const $epoch_c = this.#_ver; this.#ci_c = false;');
+              data=data.replace(anchor,'const $epoch = ++this.#_ver; this.#ci_c = false;');
               console.log('mutated generated WC baseline only');
             }
             return write(path,data,...opts);
@@ -80,8 +80,8 @@ jobs:
           test "$status" -eq 1
           grep -F 'mutated generated WC baseline only' "$log"
           grep -F 'ERR_ASSERTION' "$log"
-          grep -E 'changed: *\[\]' "$log"
-          grep -F "'busy'" "$log"
+          grep -E 'moved: *\[\]' "$log"
+          grep -F "'quiet'" "$log"
       - name: Rebuild snapshots and identify exact migrated consumers
         id: snapshots
         if: always() && steps.gates.outcome != 'skipped'
