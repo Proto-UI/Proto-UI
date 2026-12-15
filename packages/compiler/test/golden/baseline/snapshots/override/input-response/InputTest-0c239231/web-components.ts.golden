@@ -22,8 +22,11 @@ export class InputTest extends HTMLElement {
     const facts = keyFacts(sample);
     if (signal.aborted)
         return;
-    if (this.#m_2(facts) && sample.cancelable)
+    if (this.#m_2(facts) && sample.cancelable) {
+        if (signal.aborted)
+            return;
         sample.preventDefault();
+    }
     if (signal.aborted)
         return;
     observeNativeAction(this.#a());

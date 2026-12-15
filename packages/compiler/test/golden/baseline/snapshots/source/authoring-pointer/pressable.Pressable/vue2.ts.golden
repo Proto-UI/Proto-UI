@@ -1,8 +1,34 @@
-import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-
+type Data0 = {
+    readonly pressed: boolean;
+};
+function label(hovered_2: boolean, pressed_2: boolean): string {
+    if (pressed_2) {
+        return "pressed";
+    }
+    if (hovered_2) {
+        return "hovered";
+    }
+    return "resting";
+}
+function shown(hovered_2: boolean, pressed_2: boolean): string {
+    return label(hovered_2, pressed_2);
+}
+function text(hovered_2: boolean, pressed_2: boolean): string {
+    return shown(hovered_2, pressed_2);
+}
+export interface PressableProjection {
+    readonly hovered: boolean;
+    readonly pressed: boolean;
+    readonly moves: number;
+    readonly leaves: number;
+    readonly commits: number;
+}
+export interface PressableHandle extends PressableProjection {
+}
 const PressableKey = Symbol();
 const readPressableOwner = (vm: object) => (vm as {
     [PressableKey]: {
@@ -14,215 +40,225 @@ const readPressableOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[PressableKey];
-
-interface PressableProjection {
-  readonly hovered: boolean;
-  readonly pressed: boolean;
-  readonly moves: number;
-  readonly leaves: number;
-  readonly commits: number;
-}
-interface PressableHandle extends PressableProjection {
-}
-interface PressableInputs {
-  readonly disabled: boolean;
-  readonly appearance?: (p: PressableProjection) => Partial<CSSStyleDeclaration>;
-}
-interface PressableState {
-  readonly hovered: boolean;
-  readonly pressed: boolean;
-  readonly commits: number;
-}
 const Pressable = Vue.extend({
-  name: "Pressable",
-  props: {
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
-    appearance: { type: Function as PropType<(p: PressableProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): PressableInputs => ({ disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "Pressable.disabled")), appearance: readCallback($vm.appearance, "Pressable.appearance") });
-    const $published = $read; let $inputs!: PressableInputs;
-    const $owner = new (LiveInputs)($published);
-    const init_hovered: boolean = false;
-    const init_pressed: boolean = false;
-    const init_moves: number = 0;
-    const init_leaves: number = 0;
-    const init_commits: number = 0;
-    const $st: { stateCell: PressableState; st_moves: { readonly value: number }; st_leaves: { readonly value: number } } = Vue.observable({ stateCell: Object.freeze({ hovered: init_hovered, pressed: init_pressed, commits: init_commits }), st_moves: Object.freeze({ value: init_moves }), st_leaves: Object.freeze({ value: init_leaves }) });
-    const fn_proj_hovered = (): boolean => $st.stateCell.hovered;
-    const fn_proj_pressed = (): boolean => $st.stateCell.pressed;
-    const fn_proj_moves = (): number => $st.st_moves.value;
-    const fn_proj_leaves = (): number => $st.st_leaves.value;
-    const fn_proj_commits = (): number => $st.stateCell.commits;
-    const fn_label = (hovered: boolean, pressed: boolean): string => {
-      if (pressed) {
-          return "pressed";
-      }
-      if (hovered) {
-          return "hovered";
-      }
-      return "resting";
-    };
-    const fn_shown = (): string => fn_label($st.stateCell.hovered, $st.stateCell.pressed);
-    const fn_text = (): string => fn_shown();
-    const fn_style = (): readonly string[] => Object.freeze(["pressable"]);
-    const act_enter = (): ActionDispatch => {
-      return dispatchAction($owner, ($in: PressableInputs) => {
-        $inputs = $in;
-        if ($inputs.disabled) {
-            return committed;
+    name: "Pressable",
+    props: {
+        disabled: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: PressableProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
         }
-        if (!($st.stateCell.hovered === true))
-            $st.stateCell = Object.freeze({ ...$st.stateCell, hovered: true });
-        return committed;
-      });
-    };
-    const act_leave = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        let s_hovered = $st.stateCell.hovered;
-        let s_pressed = $st.stateCell.pressed;
-        const abandoned = s_pressed;
-        s_hovered = false;
-        s_pressed = false;
-        const operand = Object.freeze({ pressed: abandoned });
-        if (!($st.stateCell.hovered === s_hovered) || !($st.stateCell.pressed === s_pressed))
-            $st.stateCell = Object.freeze({ ...$st.stateCell, hovered: s_hovered, pressed: s_pressed });
-        return sendSignals($owner, () => {
-            $vm.$emit("left", operand);
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "Pressable.disabled")
+        }));
+        const $initialInputs = $owner.read();
+        const hovered: boolean = false;
+        const pressed: boolean = false;
+        const moves = Vue.observable({
+            value: Object.freeze({
+                value: 0 as number
+            })
         });
-      });
-    };
-    const act_countLeave = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        const nextNum = ($st.st_leaves.value + 1);
-        if (!Object.is($st.st_leaves.value, nextNum))
-            $st.st_leaves = Object.freeze({ value: nextNum });
-        return committed;
-      });
-    };
-    const act_down = (): ActionDispatch => {
-      return dispatchAction($owner, ($in: PressableInputs) => {
-        $inputs = $in;
-        if ($inputs.disabled) {
-            return committed;
+        const leaves = Vue.observable({
+            value: Object.freeze({
+                value: 0 as number
+            })
+        });
+        const commits: number = 0;
+        const stateCell = Vue.observable({
+            value: Object.freeze({ "st_hovered:1": hovered, "st_pressed:3": pressed, "st_commits:9": commits }) as {
+                readonly "st_hovered:1": boolean;
+                readonly "st_pressed:3": boolean;
+                readonly "st_commits:9": number;
+            }
+        });
+        function enter(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                if ($inputs.disabled) {
+                    return;
+                }
+                stateCell.value = Object.freeze({ "st_hovered:1": true, "st_pressed:3": stateCell.value["st_pressed:3"], "st_commits:9": stateCell.value["st_commits:9"] });
+                return;
+            });
         }
-        if (!($st.stateCell.pressed === true))
-            $st.stateCell = Object.freeze({ ...$st.stateCell, pressed: true });
-        return committed;
-      });
-    };
-    const act_up = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        if (!($st.stateCell.pressed === false))
-            $st.stateCell = Object.freeze({ ...$st.stateCell, pressed: false });
-        return committed;
-      });
-    };
-    const act_move = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        const nextNum = ($st.st_moves.value + 1);
-        if (!Object.is($st.st_moves.value, nextNum))
-            $st.st_moves = Object.freeze({ value: nextNum });
-        return committed;
-      });
-    };
-    const act_cancel = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        let s_hovered = $st.stateCell.hovered;
-        let s_pressed = $st.stateCell.pressed;
-        s_hovered = false;
-        s_pressed = false;
-        if (!($st.stateCell.hovered === s_hovered) || !($st.stateCell.pressed === s_pressed))
-            $st.stateCell = Object.freeze({ ...$st.stateCell, hovered: s_hovered, pressed: s_pressed });
-        return committed;
-      });
-    };
-    const act_commit = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        let s_pressed = $st.stateCell.pressed;
-        let s_commits = $st.stateCell.commits;
-        s_pressed = false;
-        s_commits = s_commits + 1;
-        if (!($st.stateCell.pressed === s_pressed) || !Object.is($st.stateCell.commits, s_commits))
-            $st.stateCell = Object.freeze({ ...$st.stateCell, pressed: s_pressed, commits: s_commits });
-        return committed;
-      });
-    };
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $root.addEventListener("pointerenter", () => {
-    observeNativeAction(act_enter());
-}, { signal: $signal });
-      $root.addEventListener("pointerleave", () => {
-    observeNativeAction(act_leave());
-}, { signal: $signal });
-      $root.addEventListener("pointerleave", () => {
-    observeNativeAction(act_countLeave());
-}, { signal: $signal });
-      $root.addEventListener("pointerdown", () => {
-    observeNativeAction(act_down());
-}, { signal: $signal });
-      $root.addEventListener("pointerup", () => {
-    observeNativeAction(act_up());
-}, { signal: $signal });
-      $root.addEventListener("pointermove", () => {
-    observeNativeAction(act_move());
-}, { signal: $signal });
-      $root.addEventListener("pointercancel", () => {
-    observeNativeAction(act_cancel());
-}, { signal: $signal });
-      bindPress($root, $signal, { commit: [() => {
-    observeNativeAction(act_commit());
-}] });
-    });
-    const $handle: PressableHandle = {
-      get hovered() {
-        $owner.read();
-        return fn_proj_hovered();
-      },
-      get pressed() {
-        $owner.read();
-        return fn_proj_pressed();
-      },
-      get moves() {
-        $owner.read();
-        return fn_proj_moves();
-      },
-      get leaves() {
-        $owner.read();
-        return fn_proj_leaves();
-      },
-      get commits() {
-        $owner.read();
-        return fn_proj_commits();
-      },
-    };
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("button", { class: fn_style(), style: $inputs.appearance?.(Object.freeze({ hovered: fn_proj_hovered(), pressed: fn_proj_pressed(), moves: fn_proj_moves(), leaves: fn_proj_leaves(), commits: fn_proj_commits() })), attrs: { type: "button" } }, [fn_text()]);
-    };
-    Object.defineProperty($vm, PressableKey, { value: { render: $render, handle: $handle, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readPressableOwner(this).render(h);
-  },
-  computed: {
-      handle(): PressableHandle {
-          return readPressableOwner(this).handle;
-      }
-  },
-  mounted() {
-      readPressableOwner(this).mounted();
-  },
-  activated() {
-      readPressableOwner(this).activated();
-  },
-  deactivated() {
-      readPressableOwner(this).deactivated();
-  },
-  beforeDestroy() {
-      readPressableOwner(this).beforeDestroy();
-  },
+        function leave(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let hovered_2: boolean = stateCell.value["st_hovered:1"];
+                let pressed_2: boolean = stateCell.value["st_pressed:3"];
+                const abandoned = pressed_2;
+                hovered_2 = false;
+                pressed_2 = false;
+                const operand = Object.freeze({ pressed: abandoned });
+                stateCell.value = Object.freeze({ "st_hovered:1": hovered_2, "st_pressed:3": pressed_2, "st_commits:9": stateCell.value["st_commits:9"] });
+                return sendSignals($owner, () => {
+                    $vm.$emit("left", operand);
+                });
+            });
+        }
+        function countLeave(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                leaves.value = Object.freeze({
+                    value: leaves.value.value + 1
+                });
+                return;
+            });
+        }
+        function down(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                if ($inputs.disabled) {
+                    return;
+                }
+                stateCell.value = Object.freeze({ "st_hovered:1": stateCell.value["st_hovered:1"], "st_pressed:3": true, "st_commits:9": stateCell.value["st_commits:9"] });
+                return;
+            });
+        }
+        function up(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                stateCell.value = Object.freeze({ "st_hovered:1": stateCell.value["st_hovered:1"], "st_pressed:3": false, "st_commits:9": stateCell.value["st_commits:9"] });
+                return;
+            });
+        }
+        function move(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                moves.value = Object.freeze({
+                    value: moves.value.value + 1
+                });
+                return;
+            });
+        }
+        function cancel(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let hovered_2: boolean = stateCell.value["st_hovered:1"];
+                let pressed_2: boolean = stateCell.value["st_pressed:3"];
+                hovered_2 = false;
+                pressed_2 = false;
+                stateCell.value = Object.freeze({ "st_hovered:1": hovered_2, "st_pressed:3": pressed_2, "st_commits:9": stateCell.value["st_commits:9"] });
+                return;
+            });
+        }
+        function commit(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let pressed_2: boolean = stateCell.value["st_pressed:3"];
+                let commits_2: number = stateCell.value["st_commits:9"];
+                pressed_2 = false;
+                commits_2 = commits_2 + 1;
+                stateCell.value = Object.freeze({ "st_hovered:1": stateCell.value["st_hovered:1"], "st_pressed:3": pressed_2, "st_commits:9": commits_2 });
+                return;
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            _root.addEventListener("pointerenter", () => {
+                observeNativeAction(enter());
+            }, { signal: $signal });
+            _root.addEventListener("pointerleave", () => {
+                try {
+                    observeNativeAction(leave());
+                }
+                catch (error) {
+                    globalThis.reportError(error);
+                }
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(countLeave());
+            }, { signal: $signal });
+            _root.addEventListener("pointerdown", () => {
+                observeNativeAction(down());
+            }, { signal: $signal });
+            _root.addEventListener("pointerup", () => {
+                observeNativeAction(up());
+            }, { signal: $signal });
+            _root.addEventListener("pointermove", () => {
+                observeNativeAction(move());
+            }, { signal: $signal });
+            _root.addEventListener("pointercancel", () => {
+                observeNativeAction(cancel());
+            }, { signal: $signal });
+            bindPress(_root, $signal, { commit: [() => {
+                        observeNativeAction(commit());
+                    }] });
+        });
+        Object.defineProperty($vm, PressableKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("button", {
+                        class: "pressable",
+                        style: readCallback($vm.appearance, "Pressable.appearance")?.(Object.freeze({
+                            hovered: stateCell.value["st_hovered:1"],
+                            pressed: stateCell.value["st_pressed:3"],
+                            moves: moves.value.value,
+                            leaves: leaves.value.value,
+                            commits: stateCell.value["st_commits:9"]
+                        })),
+                        attrs: {
+                            type: "button"
+                        }
+                    }, [text(stateCell.value["st_hovered:1"], stateCell.value["st_pressed:3"])]);
+                })(),
+                handle: Object.freeze({
+                    get hovered(): boolean {
+                        $owner.read();
+                        return stateCell.value["st_hovered:1"];
+                    },
+                    get pressed(): boolean {
+                        $owner.read();
+                        return stateCell.value["st_pressed:3"];
+                    },
+                    get moves(): number {
+                        $owner.read();
+                        return moves.value.value;
+                    },
+                    get leaves(): number {
+                        $owner.read();
+                        return leaves.value.value;
+                    },
+                    get commits(): number {
+                        $owner.read();
+                        return stateCell.value["st_commits:9"];
+                    }
+                }),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPressableOwner(this).render(h);
+    },
+    computed: {
+        handle(): PressableHandle {
+            return readPressableOwner(this).handle;
+        }
+    },
+    mounted() {
+        readPressableOwner(this).mounted();
+    },
+    activated() {
+        readPressableOwner(this).activated();
+    },
+    deactivated() {
+        readPressableOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readPressableOwner(this).beforeDestroy();
+    }
 });
-export { Pressable, type PressableProjection as PressableProjection, type PressableHandle as PressableHandle };
+export { Pressable };

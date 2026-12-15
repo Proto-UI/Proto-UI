@@ -61,8 +61,14 @@ export class Toggle extends HTMLElement {
     this.#_trig.attach(root, signal, this.#_t_puiTriggerParent, true, { start: [() => {
     observeNativeAction(this.#a_2());
 }], end: [() => {
-    observeNativeAction(this.#a());
-}, () => {
+    try {
+        observeNativeAction(this.#a());
+    }
+    catch (error) {
+        globalThis.reportError(error);
+    }
+    if (signal.aborted)
+        return;
     observeNativeAction(this.#a_3());
 }], commit: [() => {
     observeNativeAction(this.#a_4());

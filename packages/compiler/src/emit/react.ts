@@ -69,7 +69,7 @@ import {
   emitAnatomyInterfaces,
   emitDataDecls,
   emitDispatchShell,
-  emitDomEventConnection,
+  emitDomEventConnections,
   emitEquality,
   lowerEquality,
   emitView,
@@ -905,9 +905,9 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           const presses = new Map<string, string[]>(),
             addP = (ph: string, cb: string) =>
               (presses.get(ph) ?? presses.set(ph, []).get(ph)!).push(cb);
-          for (const c of conns)
-            emitDomEventConnection(w, tsCtx, c, fns, presses, {
-              action: actNames.get(c.fn)!,
+          if (conns.length)
+            emitDomEventConnections(w, tsCtx, conns, fns, presses, {
+              action: (key) => actNames.get(key)!,
               observe: useSup('observeNativeAction'),
               inputs: hasIn ? '$owner.read()' : undefined,
               explicit: {

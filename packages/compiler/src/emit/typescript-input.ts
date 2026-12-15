@@ -271,72 +271,133 @@ export function lowerInputRead(
   return cond(eq(check, id('undefined')), omitted, present);
 }
 
-/** Freeze the predicate's transitive reads before any observable native getter. */
+/** One owner samples each scope and event independently. Keep every registration in order. */
+export function domInputGroups(connections: readonly EventConnection[]) {
+  const groups = new Map<string, EventConnection[]>();
+  for (const c of connections) {
+    const key = c.scope ? `global:${c.event}` : c.event;
+    const group = groups.get(key);
+    if (group) group.push(c);
+    else groups.set(key, [c]);
+  }
+  return groups;
+}
+
+/** Capture the union of transitive reads before the first observable native getter. */
 export function responseSnapshot(
   scope: NameAllocator,
   before: ts.Statement[],
-  reads: Iterable<string>,
-  read: (key: string) => ts.Expression
+  predicates: readonly Behavior[],
+  analysis: BodyAnalysis,
+  read: (key: string) => ts.Expression,
+  inputs?: () => ts.Statement,
+  captures?: ReadonlyMap<string, readonly string[]>
 ) {
   const values = new Map<string, ts.Identifier>();
-  for (const key of reads) {
-    const name = scope.take('snap');
-    before.push(tsVariable(name, read(key)));
-    values.set(key, id(name));
+  for (const {
+    binding: { id: key },
+  } of predicates) {
+    const facts = analysis.behaviors.get(key)!;
+    if (facts.readsInputs && inputs) {
+      before.push(inputs());
+      inputs = undefined;
+    }
+    for (const dep of captures?.get(key) ?? facts.reads) {
+      if (values.has(dep)) continue;
+      const name = scope.take('snap');
+      before.push(tsVariable(name, read(dep)));
+      values.set(dep, id(name));
+    }
   }
   return values;
 }
 
-/** Native facts are observable. Capture the response first and check the epoch
- * after sampling and cancellation before entering the action. */
 export function lowerDomConnection(
-  connection: EventConnection,
+  group: readonly EventConnection[],
   scope: NameAllocator,
   root: ts.Expression,
   signal: ts.Expression,
   elements: Support,
-  behavior: (id: string) => Behavior,
-  dispatch: (args: readonly ts.Expression[]) => ts.Expression,
-  response: (
-    predicate: Behavior,
-    args: readonly ts.Identifier[],
+  functions: ReadonlyMap<string, Behavior>,
+  dispatch: (fn: string, args: readonly ts.Expression[]) => ts.Expression,
+  responses: (
+    predicates: readonly Behavior[],
+    args: (fn: Behavior) => readonly ts.Identifier[],
     before: ts.Statement[]
-  ) => ts.Expression,
+  ) => ts.Expression[],
   owns?: (event: ts.Expression) => ts.Expression
 ) {
-  const { event, payload } = connection;
+  const { event, scope: target } = group[0]!;
   const sample = id(scope.take('sample'));
   const steps: ts.Statement[] = [];
   const stop = () => f.createIfStatement(member(signal, 'aborted'), f.createReturnStatement());
   if (owns)
-    steps.push(f.createIfStatement(f.createLogicalNot(owns(sample)), f.createReturnStatement()));
+    steps.push(
+      f.createIfStatement(f.createLogicalNot(owns(sample)), f.createReturnStatement()),
+      stop()
+    );
+  const payload = group.some((c) => c.payload);
   const facts = payload ? [id(scope.take('facts'))] : [];
   const args = (fn: Behavior) => (fn.params.length ? facts : []);
-  const predicate = connection.response && behavior(connection.response.when);
-  const test = predicate && response(predicate, args(predicate), steps);
+  const predicates = group.flatMap((c) => (c.response ? [functions.get(c.response.when)!] : []));
+  const tests = predicates.length ? responses(predicates, args, steps) : [];
   if (payload) {
     const read = elements(event.startsWith('key.') ? 'keyFacts' : 'pointerFacts');
     steps.push(tsVariable(facts[0]!, call(read, [sample])), stop());
   }
-  if (test)
+  // An earlier registration may throw or retire its view. Keep the DOM's per-listener
+  // error reporting and skip later deliveries once the original signal is aborted.
+  function isolated(statement: ts.Statement) {
+    const error = scope.take('error');
     steps.push(
-      f.createIfStatement(
-        f.createLogicalAnd(test, member(sample, 'cancelable')),
-        f.createExpressionStatement(call(member(sample, 'preventDefault')))
+      f.createTryStatement(
+        tsBlock([statement]),
+        f.createCatchClause(
+          error,
+          tsBlock([
+            f.createExpressionStatement(call(member(id('globalThis'), 'reportError'), [id(error)])),
+          ])
+        ),
+        undefined
       ),
       stop()
     );
-  steps.push(f.createExpressionStatement(dispatch(args(behavior(connection.fn)))));
+  }
+  if (tests.length) {
+    // Evaluate all predicates. Only the native cancellation is coalesced.
+    const decisions =
+      tests.length === 1
+        ? tests
+        : tests.map((test) => {
+            const name = scope.take('prevent');
+            steps.push(tsVariable(name, test));
+            return id(name);
+          });
+    const cancel = f.createIfStatement(
+      f.createLogicalAnd(
+        decisions.reduce((a, b) => f.createLogicalOr(a, b)),
+        member(sample, 'cancelable')
+      ),
+      tsBlock([stop(), f.createExpressionStatement(call(member(sample, 'preventDefault')))])
+    );
+    if (group.length === 1) steps.push(cancel, stop());
+    else isolated(cancel);
+  }
+  for (const [index, { fn }] of group.entries()) {
+    const action = f.createExpressionStatement(dispatch(fn, args(functions.get(fn)!)));
+    if (index === group.length - 1) steps.push(action);
+    else isolated(action);
+  }
   const handler = f.createArrowFunction(
     undefined,
     undefined,
-    payload || connection.response || owns ? [tsParam(sample.text)] : [],
+    payload || tests.length || owns ? [tsParam(sample.text)] : [],
     undefined,
     undefined,
     tsBlock(steps)
   );
   if (event.startsWith('press.')) return { phase: event.slice(6), handler };
-  const global = connection.scope === 'global';
+  const global = target === 'global';
   const listener = global
     ? f.createPropertyAccessChain(
         member(member(root, 'ownerDocument'), 'defaultView'),

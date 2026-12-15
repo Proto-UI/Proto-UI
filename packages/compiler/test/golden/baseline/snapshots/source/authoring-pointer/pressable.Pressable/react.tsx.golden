@@ -1,189 +1,222 @@
-import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
-import { type ActionDispatch, committed, deferAction, dispatchAction, disposed, observeNativeAction, readBool, readCallback, sendSignals } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
-
+import { readBool, readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+export interface PressableProps {
+    readonly disabled?: boolean;
+    readonly onLeft?: (value: Data0) => void;
+    readonly appearance?: (projection: PressableProjection) => CSSProperties;
+    readonly ref?: Ref<PressableHandle>;
+}
 type Data0 = {
     readonly pressed: boolean;
 };
-
-export interface PressableProjection {
-  readonly hovered: boolean;
-  readonly pressed: boolean;
-  readonly moves: number;
-  readonly leaves: number;
-  readonly commits: number;
+function label(hovered_2: boolean, pressed_2: boolean): string {
+    if (pressed_2) {
+        return "pressed";
+    }
+    if (hovered_2) {
+        return "hovered";
+    }
+    return "resting";
 }
-export interface PressableProps {
-  readonly disabled?: boolean;
-  readonly onLeft?: (value: Data0) => void;
-  readonly appearance?: (projection: PressableProjection) => CSSProperties;
-  readonly ref?: Ref<PressableHandle>;
+function shown(hovered_2: boolean, pressed_2: boolean): string {
+    return label(hovered_2, pressed_2);
+}
+function text(hovered_2: boolean, pressed_2: boolean): string {
+    return shown(hovered_2, pressed_2);
+}
+export interface PressableProjection {
+    readonly hovered: boolean;
+    readonly pressed: boolean;
+    readonly moves: number;
+    readonly leaves: number;
+    readonly commits: number;
 }
 export interface PressableHandle extends PressableProjection {
 }
-function readPressableInputs($props: PressableProps) {
-  return { disabled: (Object.hasOwn($props, "disabled") ? readBool($props.disabled, "Pressable.disabled") : false), onLeft: readCallback($props.onLeft, "Pressable.onLeft") };
-}
-type PressableInputs = ReturnType<typeof readPressableInputs>;
-function label(hovered: boolean, pressed: boolean): string {
-  if (pressed) {
-      return "pressed";
-  }
-  if (hovered) {
-      return "hovered";
-  }
-  return "resting";
-}
-function shown(hovered: boolean, pressed: boolean): string {
-  return label(hovered, pressed);
-}
-function text(hovered: boolean, pressed: boolean): string {
-  return shown(hovered, pressed);
-}
-const Pressable = forwardRef<PressableHandle, PressableProps>(function Pressable($props, $ref) {
-  const $inputs = readPressableInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $root.addEventListener("pointerenter", () => {
-    observeNativeAction(enter());
-}, { signal: $signal });
-    $root.addEventListener("pointerleave", () => {
-    observeNativeAction(leave());
-}, { signal: $signal });
-    $root.addEventListener("pointerleave", () => {
-    observeNativeAction(countLeave());
-}, { signal: $signal });
-    $root.addEventListener("pointerdown", () => {
-    observeNativeAction(down());
-}, { signal: $signal });
-    $root.addEventListener("pointerup", () => {
-    observeNativeAction(up());
-}, { signal: $signal });
-    $root.addEventListener("pointermove", () => {
-    observeNativeAction(move());
-}, { signal: $signal });
-    $root.addEventListener("pointercancel", () => {
-    observeNativeAction(cancel());
-}, { signal: $signal });
-    bindPress($root, $signal, { commit: [() => {
-    observeNativeAction(commit());
-}] });
-  }));
-  const $owner = useRetainedInputs($inputs);
-  const [hovered, setHovered] = useState<boolean>(() => false);
-  const [pressed, setPressed] = useState<boolean>(() => false);
-  const [moves, setMoves] = useState<number>(() => 0);
-  const [leaves, setLeaves] = useState<number>(() => 0);
-  const [commits, setCommits] = useState<number>(() => 0);
-  const [$self] = useState(() => ({ hovered, pressed, moves, leaves, commits }));
-  function enter(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = ($inputs: PressableInputs) => {
-      if ($inputs.disabled) {
-          return;
-      }
-      $self.hovered = true;
-      setHovered(true);
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run($owner.read()) ?? committed;
-  }
-  function leave(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      let w_hovered = $self.hovered;
-      let w_pressed = $self.pressed;
-      const abandoned = w_pressed;
-      w_hovered = false;
-      w_pressed = false;
-      const operand = Object.freeze({ pressed: abandoned });
-      $self.hovered = w_hovered;
-      setHovered(w_hovered);
-      $self.pressed = w_pressed;
-      setPressed(w_pressed);
-      return sendSignals($owner, ($i: PressableInputs) => {
-          $i.onLeft?.(operand);
-      });
+const Pressable = forwardRef<PressableHandle, PressableProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        _root.addEventListener("pointerenter", () => {
+            observeNativeAction(enter());
+        }, { signal: $signal });
+        _root.addEventListener("pointerleave", () => {
+            try {
+                observeNativeAction(leave());
+            }
+            catch (error) {
+                globalThis.reportError(error);
+            }
+            if ($signal.aborted)
+                return;
+            observeNativeAction(countLeave());
+        }, { signal: $signal });
+        _root.addEventListener("pointerdown", () => {
+            observeNativeAction(down());
+        }, { signal: $signal });
+        _root.addEventListener("pointerup", () => {
+            observeNativeAction(up());
+        }, { signal: $signal });
+        _root.addEventListener("pointermove", () => {
+            observeNativeAction(move());
+        }, { signal: $signal });
+        _root.addEventListener("pointercancel", () => {
+            observeNativeAction(cancel());
+        }, { signal: $signal });
+        bindPress(_root, $signal, { commit: [() => {
+                    observeNativeAction(commit());
+                }] });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Pressable.disabled") : false;
+    const $owner = useRetainedInputs({
+        disabled: disabled,
+        $signal_left: readCallback(props.onLeft, "Pressable.onLeft")
     });
-  }
-  function countLeave(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      const next = $self.leaves + 1;
-      $self.leaves = next;
-      setLeaves(next);
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  function down(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = ($inputs: PressableInputs) => {
-      if ($inputs.disabled) {
-          return;
-      }
-      $self.pressed = true;
-      setPressed(true);
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run($owner.read()) ?? committed;
-  }
-  function up(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      $self.pressed = false;
-      setPressed(false);
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  function move(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      const next = $self.moves + 1;
-      $self.moves = next;
-      setMoves(next);
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  function cancel(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      $self.hovered = false;
-      setHovered(false);
-      $self.pressed = false;
-      setPressed(false);
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  function commit(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      $self.pressed = false;
-      setPressed(false);
-      const next = $self.commits + 1;
-      $self.commits = next;
-      setCommits(next);
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  const $view = createElement("button", { type: "button", className: "pressable", ref: $bindInputs, style: readCallback($props.appearance, "Pressable.appearance")?.(Object.freeze({ hovered: hovered, pressed: pressed, moves: moves, leaves: leaves, commits: commits })) }, text(hovered, pressed));
-  const $handle = useRef<PressableHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get hovered() { $owner.read(); return $self.hovered; },
-    get pressed() { $owner.read(); return $self.pressed; },
-    get moves() { $owner.read(); return $self.moves; },
-    get leaves() { $owner.read(); return $self.leaves; },
-    get commits() { $owner.read(); return $self.commits; },
-  })), [$owner], $view);
+    const [hovered, set_hovered] = useState<boolean>(() => false);
+    const hoveredRef = useRef(hovered);
+    const [pressed, set_pressed] = useState<boolean>(() => false);
+    const pressedRef = useRef(pressed);
+    const [moves, set_moves] = useState<number>(() => 0);
+    const movesRef = useRef(moves);
+    const [leaves, set_leaves] = useState<number>(() => 0);
+    const leavesRef = useRef(leaves);
+    const [commits, set_commits] = useState<number>(() => 0);
+    const commitsRef = useRef(commits);
+    function enter(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<void> => {
+            if ($inputs.disabled) {
+                return committed;
+            }
+            set_hovered(hoveredRef.current = true);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run($owner.read());
+    }
+    function leave(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            let hovered_2: boolean = hoveredRef.current;
+            let pressed_2: boolean = pressedRef.current;
+            const abandoned = pressed_2;
+            hovered_2 = false;
+            pressed_2 = false;
+            const operand = Object.freeze({ pressed: abandoned });
+            set_hovered(hoveredRef.current = hovered_2);
+            set_pressed(pressedRef.current = pressed_2);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_left?.(operand);
+            });
+        });
+    }
+    function countLeave(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_leaves(leavesRef.current = leavesRef.current + 1);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    function down(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<void> => {
+            if ($inputs.disabled) {
+                return committed;
+            }
+            set_pressed(pressedRef.current = true);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run($owner.read());
+    }
+    function up(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_pressed(pressedRef.current = false);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    function move(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_moves(movesRef.current = movesRef.current + 1);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    function cancel(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_hovered(hoveredRef.current = false);
+            set_pressed(pressedRef.current = false);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    function commit(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_pressed(pressedRef.current = false);
+            set_commits(commitsRef.current = commitsRef.current + 1);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<PressableHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get hovered(): boolean {
+            $owner.read();
+            return hoveredRef.current;
+        },
+        get pressed(): boolean {
+            $owner.read();
+            return pressedRef.current;
+        },
+        get moves(): number {
+            $owner.read();
+            return movesRef.current;
+        },
+        get leaves(): number {
+            $owner.read();
+            return leavesRef.current;
+        },
+        get commits(): number {
+            $owner.read();
+            return commitsRef.current;
+        }
+    }), [$owner], createElement("button", {
+        ref: $bindView,
+        type: "button",
+        className: "pressable",
+        style: readCallback(props.appearance, "Pressable.appearance")?.(Object.freeze({
+            hovered: hovered,
+            pressed: pressed,
+            moves: moves,
+            leaves: leaves,
+            commits: commits
+        }))
+    }, text(hovered, pressed)));
 });
 export { Pressable };

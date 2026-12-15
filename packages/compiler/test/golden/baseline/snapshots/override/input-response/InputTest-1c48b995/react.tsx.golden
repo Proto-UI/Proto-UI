@@ -26,8 +26,11 @@ function InputTest(_props: InputTestProps) {
             const facts = keyFacts(sample);
             if ($signal.aborted)
                 return;
-            if (preventDefault(snap, facts) && sample.cancelable)
+            if (preventDefault(snap, facts) && sample.cancelable) {
+                if ($signal.aborted)
+                    return;
                 sample.preventDefault();
+            }
             if ($signal.aborted)
                 return;
             observeNativeAction(run());

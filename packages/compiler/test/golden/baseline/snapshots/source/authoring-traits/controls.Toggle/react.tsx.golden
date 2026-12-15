@@ -59,8 +59,14 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $re
     $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, true, { start: [() => {
     observeNativeAction(press());
 }], end: [() => {
-    observeNativeAction(clear());
-}, () => {
+    try {
+        observeNativeAction(clear());
+    }
+    catch (error) {
+        globalThis.reportError(error);
+    }
+    if ($signal.aborted)
+        return;
     observeNativeAction(recordEnd());
 }], commit: [() => {
     observeNativeAction(activate());

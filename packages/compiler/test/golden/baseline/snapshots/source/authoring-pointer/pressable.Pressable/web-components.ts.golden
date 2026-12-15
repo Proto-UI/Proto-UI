@@ -46,9 +46,14 @@ export class Pressable extends HTMLElement {
     observeNativeAction(this.#a());
 }, { signal: signal });
     root.addEventListener("pointerleave", () => {
-    observeNativeAction(this.#a_2());
-}, { signal: signal });
-    root.addEventListener("pointerleave", () => {
+    try {
+        observeNativeAction(this.#a_2());
+    }
+    catch (error) {
+        globalThis.reportError(error);
+    }
+    if (signal.aborted)
+        return;
     observeNativeAction(this.#a_3());
 }, { signal: signal });
     root.addEventListener("pointerdown", () => {

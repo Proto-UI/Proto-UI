@@ -50,7 +50,7 @@ import {
   emitAnatomyInterfaces,
   emitDataDecls,
   emitDispatchShell,
-  emitDomEventConnection,
+  emitDomEventConnections,
   emitEquality,
   emitPartAliases,
   emitPresentationAttachments,
@@ -1046,17 +1046,17 @@ export function emitWebComponentsModule(
                 out.line(`this.#_tasks.${idOf(t.fn, 't')}.bindView(signal);`);
             });
             const presses = new Map<string, string[]>();
-            for (const conn of activeConns) {
-              const ownFilter =
-                composes && !conn.scope && !(trigCap && conn.event.startsWith('press.'));
-              emitDomEventConnection(out, ctx, conn, byId, presses, {
+            if (activeConns.length)
+              emitDomEventConnections(out, ctx, activeConns, byId, presses, {
                 prefix: '',
-                action: fnNames.get(conn.fn)!,
+                action: (key) => fnNames.get(key)!,
                 observe: useActions('observeNativeAction'),
                 inputs: hasSnap ? readExpr : undefined,
-                owns: ownFilter ? useElements('ownsInput') : undefined,
+                owns: (conn) =>
+                  composes && !conn.scope && !(trigCap && conn.event.startsWith('press.'))
+                    ? useElements('ownsInput')
+                    : undefined,
               });
-            }
             if (
               accCap?.callback &&
               !connections.some((c) => c.event === 'press.commit' && c.fn === accCap.callback)

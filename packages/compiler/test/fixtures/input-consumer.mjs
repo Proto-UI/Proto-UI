@@ -101,7 +101,7 @@ const sdk = {
 export async function inputTraces(browser, target, component, modules, trace) {
   const resolveDir = fileURLToPath(new URL('../../', import.meta.url));
   const exports = [
-    ...sdk[target],
+    ...(sdk[target] ?? []),
     ...Object.keys(modules).map((name) => [`generated:${name}`, component, name]),
   ].map(([module, name, alias]) =>
     printNode(

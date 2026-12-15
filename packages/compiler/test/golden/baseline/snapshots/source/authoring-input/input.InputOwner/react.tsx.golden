@@ -1,8 +1,22 @@
-import { bindInputView, bindPress, keyFacts, pointerFacts } from "@proto.ui/compiler/support/elements";
-import { type ActionDispatch, type ContextValue, createNativeContext, dispatchAction, observeNativeAction, ownMember, readBool, readCallback, readObject, readText, sendSignals, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch, keyFacts, pointerFacts } from "@proto.ui/compiler/support/elements";
+import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
-
+import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+const SAMPLEId = Symbol();
+const SAMPLE = createNativeContext<string, typeof SAMPLEId>(SAMPLEId, "sample", $contextValue => readText($contextValue, "Context \"sample\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+export { SAMPLE as SAMPLE };
+const ELIGIBLEId = Symbol();
+const ELIGIBLE = createNativeContext<boolean, typeof ELIGIBLEId>(ELIGIBLEId, "eligible", $contextValue => readBool($contextValue, "Context \"eligible\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+export { ELIGIBLE as ELIGIBLE };
+export interface InputOwnerProps {
+    readonly onPoint?: (value: Data0) => void;
+    readonly onKeys?: (value: Data1) => void;
+    readonly onEntry?: (value: string) => void;
+    readonly appearance?: (projection: InputOwnerProjection) => CSSProperties;
+    readonly ref?: Ref<InputOwnerHandle>;
+}
 type Data0 = {
     readonly pointerButtons: string;
     readonly pointerType: string;
@@ -22,250 +36,248 @@ type Data1 = {
 function readData1($v: unknown, $o: string): Data1 {
     return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), code: readText(ownMember(o, "code", $o), $o + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), key: readText(ownMember(o, "key", $o), $o + ".key"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), repeat: readBool(ownMember(o, "repeat", $o), $o + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey") }))(readObject($v, $o));
 }
-
-const SAMPLEId = Symbol();
-export const SAMPLE = createNativeContext<string, typeof SAMPLEId>(SAMPLEId, "sample", ($v) => readText($v, "Context \"sample\""), ($a, $b) => ($a === $b));
-const ELIGIBLEId = Symbol();
-export const ELIGIBLE = createNativeContext<boolean, typeof ELIGIBLEId>(ELIGIBLEId, "eligible", ($v) => readBool($v, "Context \"eligible\""), ($a, $b) => ($a === $b));
-
-export interface InputOwnerProjection {
-  readonly eligible: boolean;
+function preventDefault(eligible_2: boolean, peer_2: boolean, facts: Data1): boolean {
+    return facts.key === " " ? eligible_2 : facts.key === "Pair" && !(eligible_2 === peer_2);
 }
-export interface InputOwnerProps {
-  readonly onPoint?: (value: Data0) => void;
-  readonly onKeys?: (value: Data1) => void;
-  readonly onEntry?: (value: string) => void;
-  readonly appearance?: (projection: InputOwnerProjection) => CSSProperties;
-  readonly ref?: Ref<InputOwnerHandle>;
+export interface InputOwnerProjection {
+    readonly eligible: boolean;
 }
 export interface InputOwnerHandle extends InputOwnerProjection {
-  readonly enable: () => ActionDispatch;
-  readonly disable: () => ActionDispatch;
-  readonly sample: () => ActionDispatch;
-  readonly sampleOnce: () => ActionDispatch;
+    enable(): ActionDispatch<void>;
+    disable(): ActionDispatch<void>;
+    sample(): ActionDispatch<void>;
+    sampleOnce(): ActionDispatch<void>;
 }
-function readInputOwnerInputs($props: InputOwnerProps) {
-  return { onPoint: readCallback($props.onPoint, "InputOwner.onPoint"), onKeys: readCallback($props.onKeys, "InputOwner.onKeys"), onEntry: readCallback($props.onEntry, "InputOwner.onEntry") };
-}
-type InputOwnerInputs = ReturnType<typeof readInputOwnerInputs> & { readonly $c0: ContextValue<string> };
-function preventDefault(eligible: boolean, peer: boolean, facts: Data1): boolean {
-  return facts.key === " " ? eligible : facts.key === "Pair" && !(eligible === peer);
-}
-const InputOwner = forwardRef<InputOwnerHandle, InputOwnerProps>(function InputOwner($props, $ref) {
-  const $c0 = useRequiredContext(SAMPLE, "InputOwner.sample");
-  const $v0 = useContextSnapshot($c0);
-  const $inputs: InputOwnerInputs = { ...readInputOwnerInputs($props), $c0 };
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $root.ownerDocument.defaultView?.addEventListener("keydown", sample_2 => {
-    const snap = $self.eligible;
-    const snap_2 = $self.peer;
-    const facts = keyFacts(sample_2);
-    if ($signal.aborted)
-        return;
-    if (preventDefault(snap, snap_2, facts) && sample_2.cancelable)
-        sample_2.preventDefault();
-    if ($signal.aborted)
-        return;
-    observeNativeAction(keyDown(facts));
-}, { signal: $signal });
-    $root.ownerDocument.defaultView?.addEventListener("keyup", sample_2 => {
-    const facts = keyFacts(sample_2);
-    if ($signal.aborted)
-        return;
-    observeNativeAction(keyUp(facts));
-}, { signal: $signal });
-    $root.addEventListener("keyup", () => {
-    observeNativeAction(rootUp());
-}, { signal: $signal });
-    $root.addEventListener("keydown", () => {
-    observeNativeAction(rootDown());
-}, { signal: $signal });
-    $root.addEventListener("pointerdown", sample_2 => {
-    const facts = pointerFacts(sample_2);
-    if ($signal.aborted)
-        return;
-    observeNativeAction(pointer(facts));
-}, { signal: $signal });
-    $root.addEventListener("pointermove", sample_2 => {
-    const facts = pointerFacts(sample_2);
-    if ($signal.aborted)
-        return;
-    observeNativeAction(pointer(facts));
-}, { signal: $signal });
-    $root.addEventListener("pointerup", sample_2 => {
-    const facts = pointerFacts(sample_2);
-    if ($signal.aborted)
-        return;
-    observeNativeAction(pointer(facts));
-}, { signal: $signal });
-    $root.addEventListener("pointercancel", sample_2 => {
-    const facts = pointerFacts(sample_2);
-    if ($signal.aborted)
-        return;
-    observeNativeAction(pointer(facts));
-}, { signal: $signal });
-    $root.addEventListener("pointerenter", sample_2 => {
-    const facts = pointerFacts(sample_2);
-    if ($signal.aborted)
-        return;
-    observeNativeAction(pointer(facts));
-}, { signal: $signal });
-    $root.addEventListener("pointerleave", sample_2 => {
-    const facts = pointerFacts(sample_2);
-    if ($signal.aborted)
-        return;
-    observeNativeAction(pointer(facts));
-}, { signal: $signal });
-    $root.ownerDocument.defaultView?.addEventListener("pointerenter", sample_2 => {
-    const facts = pointerFacts(sample_2);
-    if ($signal.aborted)
-        return;
-    observeNativeAction(pointer(facts));
-}, { signal: $signal, capture: true });
-    bindPress($root, $signal, { start: [() => {
-    observeNativeAction(start());
-}], end: [() => {
-    observeNativeAction(end());
-}], cancel: [() => {
-    observeNativeAction(cancel());
-}], commit: [() => {
-    observeNativeAction(commit());
-}] });
-  }));
-  const $owner = useRetainedInputs($inputs);
-  const [eligible, setEligible] = useState<boolean>(() => true);
-  const [peer] = useState<boolean>(() => true);
-  const [$self] = useState(() => ({ eligible, peer }));
-  function enable(): ActionDispatch {
-    return dispatchAction($owner, () => {
-      $self.eligible = true;
-      setEligible(true);
-      $self.peer = true;
-      return;
+const InputOwner = forwardRef<InputOwnerHandle, InputOwnerProps>((_props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        _root.ownerDocument.defaultView?.addEventListener("keydown", sample_2 => {
+            const snap = eligibleRef.current;
+            const snap_2 = peerRef.current;
+            const facts = keyFacts(sample_2);
+            if ($signal.aborted)
+                return;
+            if (preventDefault(snap, snap_2, facts) && sample_2.cancelable) {
+                if ($signal.aborted)
+                    return;
+                sample_2.preventDefault();
+            }
+            if ($signal.aborted)
+                return;
+            observeNativeAction(keyDown(facts));
+        }, { signal: $signal });
+        _root.ownerDocument.defaultView?.addEventListener("keyup", sample_2 => {
+            const facts = keyFacts(sample_2);
+            if ($signal.aborted)
+                return;
+            observeNativeAction(keyUp(facts));
+        }, { signal: $signal });
+        _root.addEventListener("keyup", () => {
+            observeNativeAction(rootUp());
+        }, { signal: $signal });
+        _root.addEventListener("keydown", () => {
+            observeNativeAction(rootDown());
+        }, { signal: $signal });
+        _root.addEventListener("pointerdown", sample_2 => {
+            const facts = pointerFacts(sample_2);
+            if ($signal.aborted)
+                return;
+            observeNativeAction(pointer(facts));
+        }, { signal: $signal });
+        _root.addEventListener("pointermove", sample_2 => {
+            const facts = pointerFacts(sample_2);
+            if ($signal.aborted)
+                return;
+            observeNativeAction(pointer(facts));
+        }, { signal: $signal });
+        _root.addEventListener("pointerup", sample_2 => {
+            const facts = pointerFacts(sample_2);
+            if ($signal.aborted)
+                return;
+            observeNativeAction(pointer(facts));
+        }, { signal: $signal });
+        _root.addEventListener("pointercancel", sample_2 => {
+            const facts = pointerFacts(sample_2);
+            if ($signal.aborted)
+                return;
+            observeNativeAction(pointer(facts));
+        }, { signal: $signal });
+        _root.addEventListener("pointerenter", sample_2 => {
+            const facts = pointerFacts(sample_2);
+            if ($signal.aborted)
+                return;
+            observeNativeAction(pointer(facts));
+        }, { signal: $signal });
+        _root.addEventListener("pointerleave", sample_2 => {
+            const facts = pointerFacts(sample_2);
+            if ($signal.aborted)
+                return;
+            observeNativeAction(pointer(facts));
+        }, { signal: $signal });
+        _root.ownerDocument.defaultView?.addEventListener("pointerenter", sample_2 => {
+            const facts = pointerFacts(sample_2);
+            if ($signal.aborted)
+                return;
+            observeNativeAction(pointer(facts));
+        }, { signal: $signal, capture: true });
+        bindPress(_root, $signal, { start: [() => {
+                    observeNativeAction(start());
+                }], end: [() => {
+                    observeNativeAction(end());
+                }], cancel: [() => {
+                    observeNativeAction(cancel());
+                }], commit: [() => {
+                    observeNativeAction(commit());
+                }] });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const context_sample = useRequiredContext(SAMPLE, "InputOwner.sample");
+    const context_sampleValue = useContextSnapshot(context_sample);
+    const $owner = useRetainedInputs({
+        $signal_point: readCallback(_props.onPoint, "InputOwner.onPoint"),
+        $signal_keys: readCallback(_props.onKeys, "InputOwner.onKeys"),
+        $signal_entry: readCallback(_props.onEntry, "InputOwner.onEntry"),
+        context_sample: context_sample
     });
-  }
-  function disable(): ActionDispatch {
-    return dispatchAction($owner, () => {
-      $self.eligible = false;
-      setEligible(false);
-      $self.peer = false;
-      return;
-    });
-  }
-  function sample(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      let w_eligible = $self.eligible;
-      w_eligible = false;
-      const operand = $inputs.$c0.getSnapshot();
-      $self.eligible = w_eligible;
-      setEligible(w_eligible);
-      return sendSignals($owner, ($i: InputOwnerInputs) => {
-          $i.onEntry?.(operand);
-      }, ($i: InputOwnerInputs) => {
-          $i.onEntry?.("tail");
-      });
-    });
-  }
-  function sampleOnce(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      let w_eligible = $self.eligible;
-      w_eligible = false;
-      const operand = $inputs.$c0.getSnapshot();
-      $self.eligible = w_eligible;
-      setEligible(w_eligible);
-      return sendSignals($owner, ($i: InputOwnerInputs) => {
-          $i.onEntry?.(operand);
-      });
-    });
-  }
-  function keyDown(facts: Data1): ActionDispatch {
-    if ($owner.active()) {
-      facts = readData1(facts, "InputOwner.keyDown.facts");
+    const [eligible, set_eligible] = useState<boolean>(() => true);
+    const eligibleRef = useRef(eligible);
+    const [peer, set_peer] = useState<boolean>(() => true);
+    const peerRef = useRef(peer);
+    function pointer(facts: Data0): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        facts = readData0(facts, "InputOwner.pointer.facts");
+        return dispatchAction($owner, () => {
+            const operand = facts;
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_point?.(operand);
+            });
+        });
     }
-    return dispatchAction($owner, ($inputs) => {
-      const label = $self.eligible ? "key-enabled" : "key-disabled";
-      const operand = facts;
-      const operand_2 = label;
-      return sendSignals($owner, ($i: InputOwnerInputs) => {
-          $i.onKeys?.(operand);
-      }, ($i: InputOwnerInputs) => {
-          $i.onEntry?.(operand_2);
-      });
-    });
-  }
-  function keyUp(facts: Data1): ActionDispatch {
-    if ($owner.active()) {
-      facts = readData1(facts, "InputOwner.keyUp.facts");
+    function keyDown(facts: Data1): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        facts = readData1(facts, "InputOwner.keyDown.facts");
+        return dispatchAction($owner, () => {
+            const label = eligibleRef.current ? "key-enabled" : "key-disabled";
+            const operand = facts;
+            const operand_2 = label;
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_keys?.(operand);
+            }, $inputs => {
+                $inputs.$signal_entry?.(operand_2);
+            });
+        });
     }
-    return dispatchAction($owner, ($inputs) => {
-      const operand = facts;
-      return sendSignals($owner, ($i: InputOwnerInputs) => {
-          $i.onKeys?.(operand);
-      });
-    });
-  }
-  function rootUp(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      return sendSignals($owner, ($i: InputOwnerInputs) => {
-          $i.onEntry?.("root-up");
-      });
-    });
-  }
-  function rootDown(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      return sendSignals($owner, ($i: InputOwnerInputs) => {
-          $i.onEntry?.("root-down");
-      });
-    });
-  }
-  function pointer(facts: Data0): ActionDispatch {
-    if ($owner.active()) {
-      facts = readData0(facts, "InputOwner.pointer.facts");
+    function keyUp(facts: Data1): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        facts = readData1(facts, "InputOwner.keyUp.facts");
+        return dispatchAction($owner, () => {
+            const operand = facts;
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_keys?.(operand);
+            });
+        });
     }
-    return dispatchAction($owner, ($inputs) => {
-      const operand = facts;
-      return sendSignals($owner, ($i: InputOwnerInputs) => {
-          $i.onPoint?.(operand);
-      });
-    });
-  }
-  function start(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      return sendSignals($owner, ($i: InputOwnerInputs) => {
-          $i.onEntry?.("start");
-      });
-    });
-  }
-  function end(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      return sendSignals($owner, ($i: InputOwnerInputs) => {
-          $i.onEntry?.("end");
-      });
-    });
-  }
-  function cancel(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      return sendSignals($owner, ($i: InputOwnerInputs) => {
-          $i.onEntry?.("cancel");
-      });
-    });
-  }
-  function commit(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      return sendSignals($owner, ($i: InputOwnerInputs) => {
-          $i.onEntry?.("commit");
-      });
-    });
-  }
-  const prov_ELIGIBLE = useProvidedContext(ELIGIBLE, eligible, () => $self.eligible);
-  const $view = createElement(ELIGIBLE.Provider, { value: prov_ELIGIBLE }, createElement("button", { type: "button", ref: $bindInputs, style: readCallback($props.appearance, "InputOwner.appearance")?.(Object.freeze({ eligible: eligible })) }, "Input"));
-  const $handle = useRef<InputOwnerHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get eligible() { $owner.read(); return $self.eligible; },
-    enable() { return enable(); },
-    disable() { return disable(); },
-    sample() { return sample(); },
-    sampleOnce() { return sampleOnce(); },
-  })), [$owner], $view);
+    function rootUp(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_entry?.("root-up");
+            });
+        });
+    }
+    function rootDown(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_entry?.("root-down");
+            });
+        });
+    }
+    function start(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_entry?.("start");
+            });
+        });
+    }
+    function end(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_entry?.("end");
+            });
+        });
+    }
+    function cancel(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_entry?.("cancel");
+            });
+        });
+    }
+    function commit(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_entry?.("commit");
+            });
+        });
+    }
+    function enable(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            set_eligible(eligibleRef.current = true);
+            set_peer(peerRef.current = true);
+            return;
+        });
+    }
+    function disable(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            set_eligible(eligibleRef.current = false);
+            set_peer(peerRef.current = false);
+            return;
+        });
+    }
+    function sample(): ActionDispatch<void> {
+        return dispatchAction($owner, $inputs => {
+            let eligible_2: boolean = eligibleRef.current;
+            eligible_2 = false;
+            const operand = $inputs.context_sample.getSnapshot();
+            set_eligible(eligibleRef.current = eligible_2);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_entry?.(operand);
+            }, $inputs => {
+                $inputs.$signal_entry?.("tail");
+            });
+        });
+    }
+    function sampleOnce(): ActionDispatch<void> {
+        return dispatchAction($owner, $inputs => {
+            let eligible_2: boolean = eligibleRef.current;
+            eligible_2 = false;
+            const operand = $inputs.context_sample.getSnapshot();
+            set_eligible(eligibleRef.current = eligible_2);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_entry?.(operand);
+            });
+        });
+    }
+    const contextValue = useProvidedContext(ELIGIBLE, eligible, () => eligibleRef.current);
+    const $handle = useRef<InputOwnerHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get eligible(): boolean {
+            $owner.read();
+            return eligibleRef.current;
+        },
+        enable: enable,
+        disable: disable,
+        sample: sample,
+        sampleOnce: sampleOnce
+    }), [$owner], createElement(ELIGIBLE.Provider, {
+        value: contextValue
+    }, createElement("button", {
+        ref: $bindView,
+        type: "button",
+        style: readCallback(_props.appearance, "InputOwner.appearance")?.(Object.freeze({
+            eligible: eligible
+        }))
+    }, "Input")));
 });
 export { InputOwner };

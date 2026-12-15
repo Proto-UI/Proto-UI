@@ -59,6 +59,7 @@ import {
   inputSelector,
   inputShape,
   lowerInputRead,
+  domInputGroups,
   lowerDomConnection,
   responseSnapshot,
   projectsInputs,
@@ -227,7 +228,6 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
   if (
     ir.capabilities.length ||
     ir.observers?.length ||
-    (ir.connections?.some(({ event }) => event.startsWith('press.')) && !buttonCommit(ir)) ||
     ir.props.some((input) => input.controlMode && !inputShape(ir, input).presence) ||
     (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
   )
@@ -310,6 +310,9 @@ export function lowerLocalModule(
     'HTMLElement',
   ])
     names.take(name);
+  const click = buttonCommit(ir);
+  const inputGroups = !click && ir.connections ? domInputGroups(ir.connections) : undefined;
+  if (inputGroups && inputGroups.size !== ir.connections?.length) names.take('globalThis');
   // Reserve public type names before a user key, function or private local can take them.
   const hasHandle = ir.projections.length || ir.actions.length;
   const propsName = names.take(`${publicName}Props`),
@@ -319,7 +322,6 @@ export function lowerLocalModule(
   const imports = new ImportBag(names);
   const hasChildren = hasSlot(ir.view);
   const props = names.take(hasChildren || ir.props.length ? 'props' : '_props');
-  const click = buttonCommit(ir);
   const hasEvents = Boolean(
     click || [...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.activate)
   );
@@ -1014,29 +1016,62 @@ export function lowerLocalModule(
     }
     const readOwner = () => call(member(owner, 'read'));
     const root = names.take('_root');
-    if (!click)
-      for (const connection of ir.connections ?? []) {
+    if (inputGroups) {
+      const elements = (name: string) =>
+        id(imports.add('@proto.ui/compiler/support/elements', name));
+      const presses: ts.PropertyAssignment[] = [];
+      for (const group of inputGroups.values()) {
         const scope = names.scope();
         const binding = lowerDomConnection(
-          connection,
+          group,
           scope,
           id(root),
           id(signal),
-          (name) => id(imports.add('@proto.ui/compiler/support/elements', name)),
-          (key) => functions.get(key)!,
-          (args) => call(actions('observeNativeAction'), [invoke(connection.fn, args, snapshot)]),
-          (predicate, args, before) => {
-            const key = predicate.binding.id,
-              facts = info.behaviors.get(key)!;
-            if (facts.readsInputs) before.push(variable(current, readOwner()));
-            const entry = responseSnapshot(scope, before, facts.reads, (dep) => snapshot.get(dep)!);
-            return invoke(key, args, entry);
+          elements,
+          functions,
+          (fn, args) => call(actions('observeNativeAction'), [invoke(fn, args, snapshot)]),
+          (predicates, args, before) => {
+            const entry = responseSnapshot(
+              scope,
+              before,
+              predicates,
+              info,
+              (dep) => snapshot.get(dep)!,
+              () => variable(current, readOwner())
+            );
+            return predicates.map((pred) => invoke(pred.binding.id, args(pred), entry));
           }
         );
-        if (!binding.listen)
-          reject('host-lowering', connection.source, 'Missing native event registration.');
-        viewGroups.push(binding.listen);
+        if (binding.listen) viewGroups.push(binding.listen);
+        else
+          presses.push(property(binding.phase, f.createArrayLiteralExpression([binding.handler])));
       }
+      if (presses.length) {
+        const disabled = ir.view.kind === 'element' && ir.view.disabled;
+        const enabled = disabled
+          ? [
+              arrow(
+                block([
+                  ...(info.behaviors.get(disabled)!.readsInputs
+                    ? [variable(current, readOwner())]
+                    : []),
+                  f.createReturnStatement(f.createLogicalNot(read(disabled, snapshot))),
+                ])
+              ),
+            ]
+          : [];
+        viewGroups.push(
+          exprStmt(
+            call(elements('bindPress'), [
+              id(root),
+              id(signal),
+              f.createObjectLiteralExpression(presses),
+              ...enabled,
+            ])
+          )
+        );
+      }
+    }
     const projectionFields = ir.projections.map(({ name, fn }) => {
       const type = typeOf(functions.get(fn)!.binding.type);
       properties.push(

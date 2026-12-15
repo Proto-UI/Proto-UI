@@ -21,8 +21,11 @@ const InputTest = defineComponent({
                 const facts = keyFacts(sample);
                 if ($signal.aborted)
                     return;
-                if (true && sample.cancelable)
+                if (true && sample.cancelable) {
+                    if ($signal.aborted)
+                        return;
                     sample.preventDefault();
+                }
                 if ($signal.aborted)
                     return;
                 observeNativeAction(run());

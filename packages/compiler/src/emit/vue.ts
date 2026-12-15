@@ -62,7 +62,7 @@ import {
   emitAnatomyInterfaces,
   emitDataDecls,
   emitDispatchShell,
-  emitDomEventConnection,
+  emitDomEventConnections,
   emitEquality,
   lowerEquality,
   emitExpr,
@@ -1113,12 +1113,11 @@ function emitComponent(
           for (const t of body.tasks)
             if (t.lifetime === 'view') w.line(`$tasks.${taskKeys.get(t.fn)!}.bindView($signal);`);
           const presses = new Map<string, string[]>();
-          for (const c of conns)
-            emitDomEventConnection(w, ctx, c, behaviors, presses, {
-              action: fnName(c.fn),
-              observe: obs,
-              inputs: hasInputs ? '$owner.read()' : undefined,
-            });
+          emitDomEventConnections(w, ctx, conns, behaviors, presses, {
+            action: fnName,
+            observe: obs,
+            inputs: hasInputs ? '$owner.read()' : undefined,
+          });
           const rDis = body.view.kind === 'element' ? body.view.disabled : undefined;
           const acc = cap('accessible'),
             guards = [

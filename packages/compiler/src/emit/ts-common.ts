@@ -58,6 +58,7 @@ import {
 import {
   lowerReadValue,
   inputShape,
+  domInputGroups,
   lowerDomConnection,
   responseSnapshot,
 } from './typescript-input.ts';
@@ -170,7 +171,7 @@ export function moduleTsContext(
   options: TsEmitOptions = {}
 ): TsEmitContext {
   // Legacy rebind callbacks receive the new view and control under fixed parameter names.
-  for (const name of ['$view', '$task', '$tv', '$nv', '$nt'])
+  for (const name of ['globalThis', '$view', '$task', '$tv', '$nv', '$nt'])
     if (!names.has(name)) names.take(name);
   return {
     unit,
@@ -1272,17 +1273,17 @@ export function scopedPureNames(
 
 /** The shells supply storage and action bindings. Native sampling, cancellation and
  * dispatch order are shared with complete TypeScript modules. */
-export function emitDomEventConnection(
+export function emitDomEventConnections(
   out: CodeWriter,
   ctx: TsEmitContext,
-  c: EventConnection,
+  connections: readonly EventConnection[],
   functions: ReadonlyMap<string, Behavior>,
   presses: Map<string, string[]>,
   host: {
-    action: string;
+    action(id: string): string;
     observe: string;
     inputs?: string | undefined;
-    owns?: string | undefined;
+    owns?(connection: EventConnection): string | undefined;
     prefix?: string;
     explicit?: {
       scope: NameAllocator;
@@ -1296,89 +1297,95 @@ export function emitDomEventConnection(
     };
   }
 ): void {
-  const scope = (host.explicit?.scope ?? ctx.names).scope();
-  const prefix = host.prefix ?? '$';
-  const binding = lowerDomConnection(
-    c,
-    scope,
-    identifier(`${prefix}root`),
-    identifier(`${prefix}signal`),
-    (name) => identifier(ctx.imports.add('@proto.ui/compiler/support/elements', name)),
-    (key) => functions.get(key)!,
-    (args) => call(identifier(host.observe), [call(hostExpression(host.action), args)]),
-    (pred, args, before) => {
-      const key = pred.binding.id,
-        facts = ctx.analysis.behaviors.get(key)!;
-      const inputs = host.explicit ? '$inputs' : scope.take('inputs');
-      if (facts.readsInputs && host.inputs)
-        before.push(tsVariable(inputs, hostExpression(host.inputs)));
-      const captured = responseSnapshot(
-        scope,
-        before,
-        host.explicit?.captures.get(key) ?? facts.reads,
-        (dep) => {
-          if (host.explicit) return hostExpression(host.explicit.read(dep));
-          const prop = ctx.propsById.get(dep),
-            field = ctx.fieldsById.get(dep);
-          return hostExpression(
-            prop
-              ? memberAccessExpr(inputs, prop.name)
-              : field
-                ? ctx.hooks.readState(field)
-                : ctx.hooks.readContext(ctx.contextsById.get(dep)!)
-          );
-        }
-      );
-      const at = (key: string) => captured.get(key)!.text;
-      if (host.explicit) return host.explicit.invoke(pred, args, at);
-      if (!captured.size) return call(hostExpression(ctx.fnNames.get(key)!), args);
-      const hooks = {
-        ...ctx.hooks,
-        readProp: (p: InputBinding) => at(p.id),
-        readState: (f: InitialField) => at(f.binding.id),
-        readCapture: (f: InitialField) => at(f.binding.id),
-        readContext: (c: ContextRead) => at(c.binding.id),
-      };
-      const names = scopedPureNames(
-        ctx,
-        functions,
-        [key],
-        scope,
-        (fn, name, fnNames) => {
-          const local = { ...ctx, hooks, fnNames, localNames: new Map<string, string>() };
-          const inner = scope.scope();
-          const parameters = fn.params.map((p) => {
-            const label = inner.take(p.name);
-            local.localNames.set(p.id, label);
-            return tsParam(label, tsTypeNode(ctx, p.type));
-          });
-          const body = lowerStmtList(local, out, fn.body, inner, {}).nodes;
-          ctx.needSameTokens ||= local.needSameTokens;
-          before.push(
-            tsVariable(
-              name,
-              tsFactory.createArrowFunction(
-                undefined,
-                undefined,
-                parameters,
-                tsTypeNode(ctx, fn.binding.type),
-                undefined,
-                tsBlock(body)
+  for (const group of domInputGroups(connections).values()) {
+    const owns = host.owns?.(group[0]!);
+    const scope = (host.explicit?.scope ?? ctx.names).scope();
+    const prefix = host.prefix ?? '$';
+    scope.take(`${prefix}signal`);
+    const binding = lowerDomConnection(
+      group,
+      scope,
+      identifier(`${prefix}root`),
+      identifier(`${prefix}signal`),
+      (name) => identifier(ctx.imports.add('@proto.ui/compiler/support/elements', name)),
+      functions,
+      (key, args) => call(identifier(host.observe), [call(hostExpression(host.action(key)), args)]),
+      (predicates, args, before) => {
+        const inputs = host.explicit ? '$inputs' : scope.take('inputs');
+        const inputRead = host.inputs;
+        const captured = responseSnapshot(
+          scope,
+          before,
+          predicates,
+          ctx.analysis,
+          (dep) => {
+            if (host.explicit) return hostExpression(host.explicit.read(dep));
+            const prop = ctx.propsById.get(dep),
+              field = ctx.fieldsById.get(dep);
+            return hostExpression(
+              prop
+                ? memberAccessExpr(inputs, prop.name)
+                : field
+                  ? ctx.hooks.readState(field)
+                  : ctx.hooks.readContext(ctx.contextsById.get(dep)!)
+            );
+          },
+          inputRead ? () => tsVariable(inputs, hostExpression(inputRead)) : undefined,
+          host.explicit?.captures
+        );
+        const at = (key: string) => captured.get(key)!.text;
+        const explicit = host.explicit;
+        if (explicit) return predicates.map((pred) => explicit.invoke(pred, args(pred), at));
+        const hooks = {
+          ...ctx.hooks,
+          readProp: (p: InputBinding) => at(p.id),
+          readState: (f: InitialField) => at(f.binding.id),
+          readCapture: (f: InitialField) => at(f.binding.id),
+          readContext: (c: ContextRead) => at(c.binding.id),
+        };
+        const names = scopedPureNames(
+          ctx,
+          functions,
+          predicates.map((pred) => pred.binding.id),
+          scope,
+          (fn, name, fnNames) => {
+            const local = { ...ctx, hooks, fnNames, localNames: new Map<string, string>() };
+            const inner = scope.scope();
+            const parameters = fn.params.map((p) => {
+              const label = inner.take(p.name);
+              local.localNames.set(p.id, label);
+              return tsParam(label, tsTypeNode(ctx, p.type));
+            });
+            const body = lowerStmtList(local, out, fn.body, inner, {}).nodes;
+            ctx.needSameTokens ||= local.needSameTokens;
+            before.push(
+              tsVariable(
+                name,
+                tsFactory.createArrowFunction(
+                  undefined,
+                  undefined,
+                  parameters,
+                  tsTypeNode(ctx, fn.binding.type),
+                  undefined,
+                  tsBlock(body)
+                )
               )
-            )
-          );
-        },
-        facts.reads,
-        true
-      );
-      return call(identifier(names.get(key)!), args);
-    },
-    host.owns ? (event) => call(identifier(host.owns!), [tsFactory.createThis(), event]) : undefined
-  );
-  if (binding.listen) out.line(printNode(binding.listen));
-  else {
-    const { phase, handler } = binding;
-    (presses.get(phase) ?? presses.set(phase, []).get(phase)!).push(printNode(handler));
+            );
+          },
+          new Set(captured.keys()),
+          true
+        );
+        return predicates.map((pred) =>
+          call(hostExpression(names.get(pred.binding.id)!), args(pred))
+        );
+      },
+      owns ? (event) => call(identifier(owns), [tsFactory.createThis(), event]) : undefined
+    );
+    if (binding.listen) out.line(printNode(binding.listen));
+    else {
+      const { phase, handler } = binding;
+      presses.set(phase, [printNode(handler)]);
+    }
   }
 }
 

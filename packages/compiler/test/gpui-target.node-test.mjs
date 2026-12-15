@@ -28,7 +28,11 @@ import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
 import { observerProbe, observedTask } from './fixtures/native-observers.mjs';
 import { lifecycleProbe, lifecycleTree } from './fixtures/native-lifecycle.mjs';
-import { nativeGlobalInputs, nativeInputs } from './fixtures/native-inputs.mjs';
+import {
+  nativeGlobalInputs,
+  nativeInputs,
+  withSameScopeResponses,
+} from './fixtures/native-inputs.mjs';
 import { returnedValues } from './fixtures/public-action-values.mjs';
 import { conditionalTaskFlow, structuredTaskFlow } from './fixtures/structured-task-flow.ts';
 
@@ -391,8 +395,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['observer_probe', observerProbe()],
     ['lifecycle_probe', lifecycleProbe()],
     ['lifecycle_tree', lifecycleTree()],
-    ['native_inputs', nativeInputs()],
-    ['native_global_inputs', nativeGlobalInputs()],
+    ['native_inputs', withSameScopeResponses(nativeInputs())],
+    ['native_global_inputs', withSameScopeResponses(nativeGlobalInputs())],
     ['returned_values', returnedValues()],
     ['scoped_effects', scopedEffects.component],
     [
