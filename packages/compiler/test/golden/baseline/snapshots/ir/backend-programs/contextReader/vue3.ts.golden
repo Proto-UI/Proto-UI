@@ -1,16 +1,13 @@
 import { requireProvider } from "@proto.ui/compiler/support/context";
 import { readText } from "@proto.ui/compiler/support/values";
-import { type InjectionKey, computed, defineComponent, h, inject } from "vue";
+import { type InjectionKey, defineComponent, h, inject } from "vue";
 const LEVEL: InjectionKey<() => string> = Symbol("level");
 export { LEVEL as LEVEL };
 const ContextReader = defineComponent({
     name: "ContextReader",
     setup(_props) {
-        const context_level = (() => {
-            const context_level_provider = requireProvider(inject(LEVEL, undefined), "level", "ContextReader.level");
-            return computed(() => context_level_provider());
-        })();
-        return () => h("span", null, [context_level.value]);
+        const context_level = requireProvider(inject(LEVEL, undefined), "level", "ContextReader.level");
+        return () => h("span", null, [context_level()]);
     }
 });
 export { ContextReader };

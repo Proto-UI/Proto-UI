@@ -88,9 +88,12 @@ function text(record: Data1, presence: Data2, result: Data5): string {
     return caption(record, presence, result);
 }
 function Readers(_props: ReadersProps) {
-    const context_record = useContextSnapshot(useRequiredContext(RECORD, "Readers.record"));
-    const context_presence = useContextSnapshot(useRequiredContext(PRESENCE, "Readers.presence"));
-    const context_result = useContextSnapshot(useRequiredContext(RESULT, "Readers.result"));
-    return createElement("span", null, text(context_record, context_presence, context_result));
+    const context_record = useRequiredContext(RECORD, "Readers.record");
+    const context_recordValue = useContextSnapshot(context_record);
+    const context_presence = useRequiredContext(PRESENCE, "Readers.presence");
+    const context_presenceValue = useContextSnapshot(context_presence);
+    const context_result = useRequiredContext(RESULT, "Readers.result");
+    const context_resultValue = useContextSnapshot(context_result);
+    return createElement("span", null, text(context_recordValue, context_presenceValue, context_resultValue));
 }
 export { Readers };

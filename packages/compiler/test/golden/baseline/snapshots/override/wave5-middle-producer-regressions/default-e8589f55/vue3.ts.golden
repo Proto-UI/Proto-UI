@@ -1,20 +1,37 @@
-import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { requireProvider } from "@proto.ui/compiler/support/context";
-import { readCallback } from "@proto.ui/compiler/support/values";
+import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, shallowRef } from "vue";
-
+const Flag: InjectionKey<() => boolean> = Symbol("flag");
+export { Flag as Flag };
+const Maybe: InjectionKey<() => Data0> = Symbol("maybe");
+export { Maybe as Maybe };
+const Outcome: InjectionKey<() => Data3> = Symbol("outcome");
+export { Outcome as Outcome };
 type Data0 = {
     readonly kind: "omitted";
 } | {
     readonly kind: "present";
     readonly value: number;
 };
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => readEnum(ownMember(o, "kind", $o), ["omitted", "present"], $o) === "omitted" ? omittedInput : presentInput(readNumber(ownMember(o, "value", $o), $o + ".value")))(readObject($v, $o));
+}
+function sameData0(a: Data0, b: Data0): boolean {
+    return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && Object.is(a.value, b.value);
+}
 type Data1 = {
     readonly value: number;
 };
+function sameData1(a: Data1, b: Data1): boolean {
+    return Object.is(a.value, b.value);
+}
 type Data2 = {
     readonly error: string;
 };
+function sameData2(a: Data2, b: Data2): boolean {
+    return a.error === b.error;
+}
 type Data3 = {
     readonly kind: "err";
     readonly error: string;
@@ -22,73 +39,83 @@ type Data3 = {
     readonly kind: "ok";
     readonly value: number;
 };
-
-const Flag: InjectionKey<() => boolean> = Symbol("flag");
-const Maybe: InjectionKey<() => Data0> = Symbol("maybe");
-const Outcome: InjectionKey<() => Data3> = Symbol("outcome");
-export { Flag, Maybe, Outcome };
-
-interface InputProjection {
-  readonly out: number;
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) {
+            case "err": return Object.freeze({ kind: "err" as const, error: readText(ownMember(o, "error", $o), $o + ".error") });
+            case "ok": return Object.freeze({ kind: "ok" as const, value: readNumber(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
 }
-interface InputHandle extends InputProjection {
-  probe(): ActionDispatch;
+function sameData3(a: Data3, b: Data3): boolean {
+    if (a.kind !== b.kind)
+        return false;
+    switch (a.kind) {
+        case "err": return a.error === (b as typeof a).error;
+        case "ok": return Object.is(a.value, (b as typeof a).value);
+    }
 }
-interface InputInputs {
-  readonly appearance?: (p: InputProjection) => CSSProperties;
+export interface InputProjection {
+    readonly out: number;
+}
+export interface InputHandle extends InputProjection {
+    probe(): ActionDispatch<void>;
 }
 const Input = defineComponent({
-  name: "Input",
-  props: {
-    appearance: { type: Function as PropType<(p: InputProjection) => CSSProperties>, default: undefined },
-  },
-  setup($props, { expose: $expose }) {
-    const $read = (): InputInputs => ({ appearance: readCallback($props.appearance, "Input.appearance") });
-    const $published = $read; let $inputs!: InputInputs;
-    const $owner = new (LiveInputs)($published);
-    const ctx_flag = requireProvider(inject(Flag, undefined), "flag", "Input.flag");
-    const ctx_maybe = requireProvider(inject(Maybe, undefined), "maybe", "Input.maybe");
-    const ctx_outcome = requireProvider(inject(Outcome, undefined), "outcome", "Input.outcome");
-    const init_out: number = 0;
-    const st_out = shallowRef<number>(init_out);
-    const fn_proj_out = (): number => st_out.value;
-    const act_probe = (): ActionDispatch => {
-      return dispatchAction($owner, ($in: InputInputs) => {
-        $inputs = $in;
-        let s_out = st_out.value;
-        if (ctx_flag()) {
+    name: "Input",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: InputProjection) => CSSProperties>,
+            default: undefined
         }
-        const m = ctx_maybe();
-        if (m.kind === "present") {
+    },
+    setup(_props, { expose: $expose }) {
+        const context_flag = requireProvider(inject(Flag, undefined), "flag", "Input.flag");
+        const context_maybe = requireProvider(inject(Maybe, undefined), "maybe", "Input.maybe");
+        const context_outcome = requireProvider(inject(Outcome, undefined), "outcome", "Input.outcome");
+        const $owner = new LiveInputs(() => ({
+            context_flag: context_flag,
+            context_maybe: context_maybe,
+            context_outcome: context_outcome
+        }));
+        const out = shallowRef<number>(0);
+        function probe(): ActionDispatch<void> {
+            return dispatchAction($owner, ($inputs): ActionResult<void> => {
+                let out_2: number = out.value;
+                if ($inputs.context_flag()) {
+                }
+                const m = $inputs.context_maybe();
+                if (m.kind === "present") {
+                }
+                const o = $inputs.context_outcome();
+                switch (o.kind) {
+                    case "err": {
+                        break;
+                    }
+                    case "ok": {
+                        break;
+                    }
+                }
+                out_2 = 1;
+                out.value = out_2;
+                return committed;
+            });
         }
-        const o = ctx_outcome();
-        switch (o.kind) {
-            case "err": {
-                break;
-            }
-            case "ok": {
-                break;
-            }
-        }
-        s_out = 1;
-        st_out.value = s_out;
-        return committed;
-      });
-    };
-    const $handle: InputHandle = {
-      get out() {
-        $owner.read();
-        return fn_proj_out();
-      },
-      probe() { return act_probe(); },
-    };
-    const $render = () => {
-      $inputs = $published();
-      return h("div", { style: $inputs.appearance?.(Object.freeze({ out: fn_proj_out() })) }, []);
-    };
-    onBeforeUnmount(() => { $owner.release(); });
-    $expose($handle);
-    return $render;
-  },
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get out(): number {
+                $owner.read();
+                return out.value;
+            },
+            probe: probe
+        });
+        return () => h("div", {
+            style: readCallback(_props.appearance, "Input.appearance")?.(Object.freeze({
+                out: out.value
+            }))
+        }, []);
+    }
 });
-export { Input, type InputProjection as InputProjection, type InputHandle as InputHandle };
+export { Input };

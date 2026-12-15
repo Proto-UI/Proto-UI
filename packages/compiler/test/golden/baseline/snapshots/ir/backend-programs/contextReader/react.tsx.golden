@@ -7,7 +7,8 @@ export { LEVEL as LEVEL };
 export interface ContextReaderProps {
 }
 function ContextReader(_props: ContextReaderProps) {
-    const context_level = useContextSnapshot(useRequiredContext(LEVEL, "ContextReader.level"));
-    return createElement("span", null, context_level);
+    const context_level = useRequiredContext(LEVEL, "ContextReader.level");
+    const context_levelValue = useContextSnapshot(context_level);
+    return createElement("span", null, context_levelValue);
 }
 export { ContextReader };

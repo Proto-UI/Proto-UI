@@ -28,7 +28,7 @@ function compileSource(source) {
   return produceComponentIR(program, { fileName: fixtureFile, exportName: 'default' });
 }
 
-test('inlineExpressionCalls and inlineExpression never duplicate, drop, or reorder context reads', () => {
+test('inlineExpressionCalls and inlineExpression never duplicate, drop, or reorder context reads', async (t) => {
   const source = `
     import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
     const A = createContextKey<number>('a');
@@ -56,70 +56,26 @@ test('inlineExpressionCalls and inlineExpression never duplicate, drop, or reord
   const produced = compileSource(source, 'InlineCtx');
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
 
-  const reactCode = emitReact(produced.component);
-  // Extract each action body and verify context getSnapshot() semantics.
-  const dblBody = reactCode.slice(
-    reactCode.indexOf('function runDbl'),
-    reactCode.indexOf('function runDrop')
-  );
-  const dropBody = reactCode.slice(
-    reactCode.indexOf('function runDrop'),
-    reactCode.indexOf('function runDiff')
-  );
-  const diffBody = reactCode.slice(
-    reactCode.indexOf('function runDiff'),
-    reactCode.indexOf('const $view')
-  );
-
-  assert.equal(
-    (dblBody.match(/getSnapshot\(\)/g) ?? []).length,
-    1,
-    `dbl duplicated getSnapshot:\n${dblBody}`
-  );
-  assert.equal(
-    (dropBody.match(/getSnapshot\(\)/g) ?? []).length,
-    1,
-    `drop erased getSnapshot:\n${dropBody}`
-  );
-  const posA = diffBody.indexOf('$c0.getSnapshot()');
-  const posB = diffBody.indexOf('$c1.getSnapshot()');
-  assert.ok(posA >= 0 && posB >= 0 && posA < posB, `diff reordered context reads:\n${diffBody}`);
+  // Expose only the keys, so the caller can observe each native getter without
+  // changing the authored helper bodies or parsing the generated module text.
+  for (const key of produced.component.keys) key.exportName = key.binding.name;
+  const { React, ref, trace, errors } = await mountObservedContexts(t, produced, { A: 3, B: 8 });
+  for (const [action, expected, reads] of [
+    ['runDbl', 6, ['a']],
+    ['runDrop', 1, ['a']],
+    ['runDiff', 5, ['a', 'b']],
+  ]) {
+    trace.length = 0;
+    await React.act(async () => {
+      assert.equal(ref.current[action]().status, 'committed');
+    });
+    assert.equal(ref.current.out, expected);
+    assert.deepEqual(trace, reads, action);
+  }
+  assert.deepEqual(errors, []);
 });
 
-test('empty conditionals, presence checks, and tagged matches read each Context once on every executed path', async (t) => {
-  const source = `
-    import { createContextKey, definePrototype, type Presence, type Result } from '@proto.ui/core/authoring';
-    export const Flag = createContextKey<boolean>('flag');
-    export const Maybe = createContextKey<Presence<number>>('maybe');
-    export const Outcome = createContextKey<Result<number, string>>('outcome');
-    export default definePrototype({
-      name: 'wave5-prune-ctx',
-      setup(def) {
-        const flag = def.context.consume(Flag);
-        const maybe = def.context.consume(Maybe);
-        const outcome = def.context.consume(Outcome);
-        const out = def.state.define<number>('out', { initialize: () => 0 });
-        const probe = def.action('probe', (run) => {
-          if (run.get(flag)) {
-          }
-          const m = run.get(maybe);
-          if (m.kind === 'present') {
-          }
-          const o = run.get(outcome);
-          if (o.kind === 'ok') {
-          } else {
-          }
-          run.set(out, 1);
-        });
-        def.expose.action('probe', probe);
-        def.expose.state('out', out);
-        return (view) => view.el('div');
-      },
-    });
-  `;
-  const produced = compileSource(source, 'PruneCtx');
-  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
-
+async function mountObservedContexts(t, produced, initials) {
   const reactCode = emitReact(produced.component);
   const window = new Window({ url: 'http://localhost/' });
   const globals = ['window', 'document', 'HTMLElement', 'Element', 'Node', 'navigator'];
@@ -157,7 +113,6 @@ test('empty conditionals, presence checks, and tagged matches read each Context 
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   new Function('require', 'module', 'exports', javascript)(require, module, module.exports);
-  const { Flag, Maybe, Outcome } = module.exports;
   const trace = [];
   const provider = (key, initial) => {
     const value = key.createProvider(initial);
@@ -168,27 +123,68 @@ test('empty conditionals, presence checks, and tagged matches read each Context 
     };
     return value;
   };
-  const flag = provider(Flag, false);
-  const maybe = provider(Maybe, { kind: 'omitted' });
-  const outcome = provider(Outcome, { kind: 'err', error: 'missing' });
   const ref = React.createRef();
+  const providers = Object.entries(initials).map(([name, initial]) => {
+    const key = module.exports[name];
+    return { key, value: provider(key, initial) };
+  });
   await React.act(async () =>
     root.render(
-      React.createElement(
-        Flag.Provider,
-        { value: flag },
-        React.createElement(
-          Maybe.Provider,
-          { value: maybe },
-          React.createElement(
-            Outcome.Provider,
-            { value: outcome },
-            React.createElement(module.exports[produced.component.name], { ref })
-          )
-        )
+      providers.reduceRight(
+        (child, { key, value }) => React.createElement(key.Provider, { value }, child),
+        React.createElement(module.exports[produced.component.name], { ref })
       )
     )
   );
+  trace.length = 0;
+  return { React, ref, trace, errors, providers: providers.map(({ value }) => value) };
+}
+
+test('empty conditionals, presence checks, and tagged matches read each Context once on every executed path', async (t) => {
+  const source = `
+    import { createContextKey, definePrototype, type Presence, type Result } from '@proto.ui/core/authoring';
+    export const Flag = createContextKey<boolean>('flag');
+    export const Maybe = createContextKey<Presence<number>>('maybe');
+    export const Outcome = createContextKey<Result<number, string>>('outcome');
+    export default definePrototype({
+      name: 'wave5-prune-ctx',
+      setup(def) {
+        const flag = def.context.consume(Flag);
+        const maybe = def.context.consume(Maybe);
+        const outcome = def.context.consume(Outcome);
+        const out = def.state.define<number>('out', { initialize: () => 0 });
+        const probe = def.action('probe', (run) => {
+          if (run.get(flag)) {
+          }
+          const m = run.get(maybe);
+          if (m.kind === 'present') {
+          }
+          const o = run.get(outcome);
+          if (o.kind === 'ok') {
+          } else {
+          }
+          run.set(out, 1);
+        });
+        def.expose.action('probe', probe);
+        def.expose.state('out', out);
+        return (view) => view.el('div');
+      },
+    });
+  `;
+  const produced = compileSource(source, 'PruneCtx');
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+
+  const {
+    React,
+    ref,
+    trace,
+    errors,
+    providers: [flag, maybe, outcome],
+  } = await mountObservedContexts(t, produced, {
+    Flag: false,
+    Maybe: { kind: 'omitted' },
+    Outcome: { kind: 'err', error: 'missing' },
+  });
   // Cover both empty-if arms, omitted/present, and both tagged cases independently.
   for (const boolean of [false, true])
     for (const presence of [{ kind: 'omitted' }, { kind: 'present', value: 7 }])

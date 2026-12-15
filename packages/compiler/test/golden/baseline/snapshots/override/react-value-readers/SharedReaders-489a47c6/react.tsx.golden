@@ -36,7 +36,8 @@ function sameData2(a: Data2, b: Data2): boolean {
     return sameData1(a.a, b.a) && sameData1(a.b, b.b);
 }
 function SharedReaders(_props: SharedReadersProps) {
-    const context_shared = useContextSnapshot(useRequiredContext(SHARED, "SharedReaders.shared"));
+    const context_shared = useRequiredContext(SHARED, "SharedReaders.shared");
+    const context_sharedValue = useContextSnapshot(context_shared);
     return createElement("div", null);
 }
 export { SharedReaders };

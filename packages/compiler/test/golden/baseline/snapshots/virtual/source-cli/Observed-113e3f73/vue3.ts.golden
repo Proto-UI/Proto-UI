@@ -1,53 +1,62 @@
-import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type CSSProperties, type InjectionKey, defineComponent, h, onBeforeUnmount, onMounted, provide, shallowRef } from "vue";
-
+import { type ActionDispatch, type ActionResult, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { ownMember, readBool, readObject } from "@proto.ui/compiler/support/values";
+import { type InjectionKey, defineComponent, h, onBeforeUnmount, onMounted, provide, shallowRef } from "vue";
+const ACTIVE: InjectionKey<() => Data0> = Symbol("active");
 type Data0 = {
     readonly active: boolean;
 };
-
-const ACTIVE: InjectionKey<() => Data0> = Symbol("active");
-
-interface ObservedHandle {
-  toggle(): ActionDispatch;
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ active: readBool(ownMember(o, "active", $o), $o + ".active") }))(readObject($v, $o));
+}
+function sameData0(a: Data0, b: Data0): boolean {
+    return a.active === b.active;
+}
+function provide_active(active_2: boolean): Data0 {
+    return Object.freeze({ active: active_2 });
+}
+export interface ObservedProjection {
+}
+export interface ObservedHandle extends ObservedProjection {
+    toggle(): ActionDispatch<void>;
 }
 const Observed = defineComponent({
-  name: "Observed",
-  emits: {
-    changed: (_v: boolean) => true,
-    ready: (_v: string) => true,
-  },
-  setup(_props, { emit: $emit, expose: $expose }) {
-    const emit_changed = (v: boolean) => $emit("changed", v);
-    const emit_ready = (v: string) => $emit("ready", v);
-    const $owner = new (LiveInputs)(() => undefined);
-    const init_active: boolean = false;
-    const st_active = shallowRef<boolean>(init_active);
-    const fn_provide_active = (): Data0 => Object.freeze({ active: st_active.value });
-    const fn_text = (): string => "Toggle";
-    const act_boot = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        return sendSignals($owner, () => { emit_ready("settled"); });
-      });
-    };
-    const act_toggle = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        let s_active = st_active.value;
-        s_active = true;
-        st_active.value = s_active;
-        return sendSignals($owner, () => { emit_changed(true); });
-      });
-    };
-    const $handle: ObservedHandle = {
-      toggle() { return act_toggle(); },
-    };
-    const $render = () => {
-      return h("button", { type: "button" }, [fn_text()]);
-    };
-    onMounted(() => { observeNativeAction(act_boot()); });
-    onBeforeUnmount(() => { $owner.release(); });
-    provide(ACTIVE, () => fn_provide_active());
-    $expose($handle);
-    return $render;
-  },
+    name: "Observed",
+    emits: {
+        changed: (_v: boolean) => true,
+        ready: (_v: string) => true
+    },
+    setup(_props, { emit: $emit, expose: $expose }) {
+        const $owner = new LiveInputs(() => ({
+            $signal_changed: (value: boolean) => $emit("changed", value),
+            $signal_ready: (value: string) => $emit("ready", value)
+        }));
+        const active = shallowRef<boolean>(false);
+        function boot(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                return sendSignals($owner, $inputs => $inputs.$signal_ready?.("settled"));
+            });
+        }
+        function toggle(): ActionDispatch<void> {
+            return dispatchAction($owner, (): ActionResult<void> => {
+                let active_2: boolean = active.value;
+                active_2 = true;
+                active.value = active_2;
+                return sendSignals($owner, $inputs => $inputs.$signal_changed?.(true));
+            });
+        }
+        provide(ACTIVE, () => provide_active(active.value));
+        onMounted(() => {
+            observeNativeAction(boot());
+        });
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            toggle: toggle
+        });
+        return () => h("button", {
+            type: "button"
+        }, ["Toggle"]);
+    }
 });
-export { Observed, type ObservedHandle as ObservedHandle };
+export { Observed };

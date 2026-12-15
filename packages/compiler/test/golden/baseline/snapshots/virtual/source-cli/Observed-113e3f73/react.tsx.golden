@@ -1,8 +1,16 @@
-import { type ActionDispatch, createNativeContext, dispatchAction, observeNativeAction, ownMember, readBool, readCallback, readObject, sendSignals } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, type ActionResult, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { createNativeContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
+import { ownMember, readBool, readCallback, readObject } from "@proto.ui/compiler/support/values";
 import { type Ref, createElement, forwardRef, useRef, useState } from "react";
-
+const ACTIVEId = Symbol();
+const ACTIVE = createNativeContext<Data0, typeof ACTIVEId>(ACTIVEId, "active", $contextValue => readData0($contextValue, "Context \"active\""), ($contextLeft, $contextRight) => sameData0($contextLeft, $contextRight));
+export interface ObservedProps {
+    readonly onChanged?: (value: boolean) => void;
+    readonly onReady?: (value: string) => void;
+    readonly ref?: Ref<ObservedHandle>;
+}
 type Data0 = {
     readonly active: boolean;
 };
@@ -12,50 +20,45 @@ function readData0($v: unknown, $o: string): Data0 {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.active === b.active;
 }
-
-const ACTIVEId = Symbol();
-const ACTIVE = createNativeContext<Data0, typeof ACTIVEId>(ACTIVEId, "active", ($v) => readData0($v, "Context \"active\""), ($a, $b) => sameData0($a, $b));
-
-export interface ObservedProps {
-  readonly onChanged?: (value: boolean) => void;
-  readonly onReady?: (value: string) => void;
-  readonly ref?: Ref<ObservedHandle>;
+function provide_active(active_2: boolean): Data0 {
+    return Object.freeze({ active: active_2 });
 }
-export interface ObservedHandle {
-  readonly toggle: () => ActionDispatch;
+export interface ObservedProjection {
 }
-function readObservedInputs($props: ObservedProps) {
-  return { onChanged: readCallback($props.onChanged, "Observed.onChanged"), onReady: readCallback($props.onReady, "Observed.onReady") };
+export interface ObservedHandle extends ObservedProjection {
+    toggle(): ActionDispatch<void>;
 }
-type ObservedInputs = ReturnType<typeof readObservedInputs>;
-function ACTIVE_2(active: boolean): Data0 {
-  return Object.freeze({ active: active });
-}
-const Observed = forwardRef<ObservedHandle, ObservedProps>(function Observed($props, $ref) {
-  const $inputs = readObservedInputs($props);
-  const $owner = useRetainedInputs($inputs);
-  const [active, setActive] = useState<boolean>(() => false);
-  const [$self] = useState(() => ({ active }));
-  function toggle(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      let w_active = $self.active;
-      w_active = true;
-      $self.active = w_active;
-      setActive(w_active);
-      return sendSignals($owner, ($i: ObservedInputs) => { $i.onChanged?.(true); });
+const Observed = forwardRef<ObservedHandle, ObservedProps>((_props, ref) => {
+    const $owner = useRetainedInputs({
+        $signal_changed: readCallback(_props.onChanged, "Observed.changed"),
+        $signal_ready: readCallback(_props.onReady, "Observed.ready")
     });
-  }
-  function boot(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      return sendSignals($owner, ($i: ObservedInputs) => { $i.onReady?.("settled"); });
+    const [active, set_active] = useState<boolean>(() => false);
+    const activeRef = useRef(active);
+    function boot(): ActionDispatch<void> {
+        return dispatchAction($owner, (): ActionResult<void> => {
+            return sendSignals($owner, $inputs => $inputs.$signal_ready?.("settled"));
+        });
+    }
+    function toggle(): ActionDispatch<void> {
+        return dispatchAction($owner, (): ActionResult<void> => {
+            let active_2: boolean = activeRef.current;
+            active_2 = true;
+            set_active(activeRef.current = active_2);
+            return sendSignals($owner, $inputs => $inputs.$signal_changed?.(true));
+        });
+    }
+    const contextValue = useProvidedContext(ACTIVE, provide_active(active), () => provide_active(activeRef.current));
+    useCreatedActions($owner, () => {
+        observeNativeAction(boot());
     });
-  }
-  useCreatedActions($owner, () => { observeNativeAction(boot()); });
-  const prov_ACTIVE = useProvidedContext(ACTIVE, ACTIVE_2(active), () => ACTIVE_2($self.active));
-  const $view = createElement(ACTIVE.Provider, { value: prov_ACTIVE }, createElement("button", { type: "button" }, "Toggle"));
-  const $handle = useRef<ObservedHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    toggle() { return toggle(); },
-  })), [$owner], $view);
+    const $handle = useRef<ObservedHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        toggle: toggle
+    }), [$owner], createElement(ACTIVE.Provider, {
+        value: contextValue
+    }, createElement("button", {
+        type: "button"
+    }, "Toggle")));
 });
 export { Observed };

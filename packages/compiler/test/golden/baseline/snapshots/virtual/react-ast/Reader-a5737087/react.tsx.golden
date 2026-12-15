@@ -10,7 +10,8 @@ function text(level: number): string {
     return level === 1 ? "one" : "many";
 }
 function Reader(_props: ReaderProps) {
-    const context_level = useContextSnapshot(useRequiredContext(LEVEL, "Reader.level"));
-    return createElement("span", null, text(context_level));
+    const context_level = useRequiredContext(LEVEL, "Reader.level");
+    const context_levelValue = useContextSnapshot(context_level);
+    return createElement("span", null, text(context_levelValue));
 }
 export { Reader };

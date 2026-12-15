@@ -1,6 +1,6 @@
 import { requireProvider } from "@proto.ui/compiler/support/context";
 import { omittedInput, ownMember, presentInput, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
-import { type InjectionKey, computed, defineComponent, h, inject } from "vue";
+import { type InjectionKey, defineComponent, h, inject } from "vue";
 const RECORD: InjectionKey<() => Data1> = Symbol("record");
 export { RECORD as RECORD };
 const PRESENCE: InjectionKey<() => Data2> = Symbol("presence");
@@ -85,19 +85,10 @@ function text(record: Data1, presence: Data2, result: Data5): string {
 const Readers = defineComponent({
     name: "Readers",
     setup(_props) {
-        const context_record = (() => {
-            const context_record_provider = requireProvider(inject(RECORD, undefined), "record", "Readers.record");
-            return computed(() => context_record_provider());
-        })();
-        const context_presence = (() => {
-            const context_presence_provider = requireProvider(inject(PRESENCE, undefined), "presence", "Readers.presence");
-            return computed(() => context_presence_provider());
-        })();
-        const context_result = (() => {
-            const context_result_provider = requireProvider(inject(RESULT, undefined), "result", "Readers.result");
-            return computed(() => context_result_provider());
-        })();
-        return () => h("span", null, [text(context_record.value, context_presence.value, context_result.value)]);
+        const context_record = requireProvider(inject(RECORD, undefined), "record", "Readers.record");
+        const context_presence = requireProvider(inject(PRESENCE, undefined), "presence", "Readers.presence");
+        const context_result = requireProvider(inject(RESULT, undefined), "result", "Readers.result");
+        return () => h("span", null, [text(context_record(), context_presence(), context_result())]);
     }
 });
 export { Readers };

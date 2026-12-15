@@ -11,9 +11,11 @@ const ContextProvider = defineComponent({
         }
     },
     setup(props, { slots: $slots }) {
-        const value = props.value as unknown === undefined ? missingInput("ContextProvider.value") : readText(props.value, "ContextProvider.value");
         provide(LEVEL, () => props.value as unknown === undefined ? missingInput("ContextProvider.value") : readText(props.value, "ContextProvider.value"));
-        return () => $slots.default?.() ?? [];
+        return () => (() => {
+            const value = props.value as unknown === undefined ? missingInput("ContextProvider.value") : readText(props.value, "ContextProvider.value");
+            return $slots.default?.() ?? [];
+        })();
     }
 });
 export { ContextProvider };

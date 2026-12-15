@@ -114,17 +114,18 @@ export function reactLocalBinding(
       const required = id(imports.add('@proto.ui/compiler/support/react', 'useRequiredContext')),
         snapshot = id(imports.add('@proto.ui/compiler/support/react', 'useContextSnapshot'));
       return {
-        initialize: call(snapshot, [call(required, [key, f.createStringLiteral(origin)])]),
-        value: (reference) => reference,
+        initialize: call(required, [key, f.createStringLiteral(origin)]),
+        rendered: (source) => call(snapshot, [source]),
+        value: (source) => call(member(source, 'getSnapshot')),
       };
     },
-    contextProvide(key, value, _origin): NativeContextProvider {
+    contextProvide(key, value, read): NativeContextProvider {
       const provided = names.take('contextValue'),
         useProvided = id(
           imports.add(earlier ? retained : '@proto.ui/compiler/support/react', 'useProvidedContext')
         );
       return {
-        setup: [variable(provided, call(useProvided, [key, value, arrow(value)]))],
+        setup: [variable(provided, call(useProvided, [key, value, read]))],
         wrap(view) {
           return call(h, [
             member(key, 'Provider'),

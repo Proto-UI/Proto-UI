@@ -73,6 +73,12 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
     let emit: ts.Identifier | undefined;
     const emits: ts.PropertyAssignment[] = [];
     const inputNames = new Set<string>();
+    // Vue 2 proxies injections, data and normalized props onto the same instance.
+    const delegate = (base: string) => {
+      let name = names.take(base);
+      while (inputNames.has(name)) name = names.take(base);
+      return name;
+    };
     const contextDeclarations: ts.Statement[] = [];
     const contextInjections: {
       name: string;
@@ -81,7 +87,7 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
       debugName: string;
       origin: string;
     }[] = [];
-    const contextProviders: { key: ts.Expression; value: ts.Expression }[] = [];
+    let contextProviders: ts.PropertyAssignment[] | undefined;
     const assignActive = (on: ts.Expression) => stmt(f.createAssignment(active, on));
     const children = (value: ts.Expression) =>
       f.createBinaryExpression(
@@ -169,7 +175,7 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
       },
       contextRead(key, type, debugName, origin): NativeContextRead {
         if (legacy) {
-          const name = names.take(`context_${debugName}`);
+          const name = delegate(`context_${debugName}`);
           contextInjections.push({ name, key, type, debugName, origin });
           return {
             initialize: member(vm, name),
@@ -185,29 +191,17 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
             f.createStringLiteral(debugName),
             f.createStringLiteral(origin),
           ]);
-        const providerName = names.take(`context_${debugName}_provider`),
-          computed = vue('computed'),
-          value = call(
-            arrow(
-              [],
-              block([
-                variable(providerName, provider),
-                ret(call(computed, [arrow([], call(id(providerName)))])),
-              ])
-            )
-          );
-        return {
-          initialize: value,
-          value: (reference) => member(reference, 'value'),
-        };
+        return { initialize: provider, value: (reference) => call(reference) };
       },
-      contextProvide(key, value, _origin): NativeContextProvider {
+      contextProvide(key, _rendered, read): NativeContextProvider {
         if (legacy) {
-          contextProviders.push({ key, value });
+          (contextProviders ??= []).push(
+            f.createPropertyAssignment(f.createComputedPropertyName(key), read)
+          );
           return { setup: [], wrap: (view) => view };
         }
         return {
-          setup: [stmt(call(vue('provide'), [key, arrow([], value)]))],
+          setup: [stmt(call(vue('provide'), [key, read]))],
           wrap: (view) => view,
         };
       },
@@ -385,26 +379,6 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
             )
           );
         }
-        if (legacy && contextProviders.length)
-          entries.push(
-            method(
-              'provide',
-              [],
-              [
-                variable(vm, f.createThis()),
-                ret(
-                  object(
-                    contextProviders.map(({ key, value }) =>
-                      f.createPropertyAssignment(
-                        f.createComputedPropertyName(key),
-                        arrow([], value)
-                      )
-                    )
-                  )
-                ),
-              ]
-            )
-          );
         const activity = hasEvents ? [variable(active.text, f.createTrue(), undefined, true)] : [];
         if (!legacy) {
           const bindings: ts.BindingElement[] = [];
@@ -457,13 +431,6 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           entries.push(method('setup', params, setupBody));
           return [variable(localName, call(vue('defineComponent'), [object(entries)]))];
         }
-        // Vue 2 proxies data and props onto the same instance. Delegate
-        // member names may not shadow a normalized public input.
-        const delegate = (base: string) => {
-          let name = names.take(base);
-          while (inputNames.has(name)) name = names.take(base);
-          return name;
-        };
         const renderName = delegate('puiRender');
         const createElementType = f.createTypeReferenceNode(vue('CreateElement', true));
         const vnodeType = f.createTypeReferenceNode(vue('VNode', true));
@@ -501,6 +468,23 @@ function vueLocalBinding(legacy: boolean): LocalHostBinding {
           renderBody
         );
         const state: ts.ObjectLiteralElementLike[] = [property(renderName, renderFn)];
+        if (contextProviders) {
+          // Vue 2 calls provide after data. Keep the readers in data's lexical scope.
+          const provideName = delegate('puiProvide');
+          state.push(method(provideName, [], [ret(object(contextProviders))]));
+          // An inferred return here makes Vue 2 infer data from this and this from data.
+          entries.push(
+            method(
+              'provide',
+              [],
+              [ret(call(member(f.createThis(), provideName)))],
+              f.createTypeReferenceNode('Record', [
+                f.createTypeReferenceNode('PropertyKey'),
+                f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword),
+              ])
+            )
+          );
+        }
         if (handle)
           state.push(
             property('handle', call(member(id('Object'), 'freeze'), [object(handle.properties)]))

@@ -1,7 +1,21 @@
-import { type ActionDispatch, type ContextValue, committed, createNativeContext, deferAction, disposed, omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
-
+const FlagId = Symbol();
+const Flag = createNativeContext<boolean, typeof FlagId>(FlagId, "flag", $contextValue => readBool($contextValue, "Context \"flag\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+export { Flag as Flag };
+const MaybeId = Symbol();
+const Maybe = createNativeContext<Data0, typeof MaybeId>(MaybeId, "maybe", $contextValue => readData0($contextValue, "Context \"maybe\""), ($contextLeft, $contextRight) => sameData0($contextLeft, $contextRight));
+export { Maybe as Maybe };
+const OutcomeId = Symbol();
+const Outcome = createNativeContext<Data3, typeof OutcomeId>(OutcomeId, "outcome", $contextValue => readData3($contextValue, "Context \"outcome\""), ($contextLeft, $contextRight) => sameData3($contextLeft, $contextRight));
+export { Outcome as Outcome };
+export interface InputProps {
+    readonly appearance?: (projection: InputProjection) => CSSProperties;
+    readonly ref?: Ref<InputHandle>;
+}
 type Data0 = {
     readonly kind: "omitted";
 } | {
@@ -49,67 +63,64 @@ function sameData3(a: Data3, b: Data3): boolean {
         case "ok": return Object.is(a.value, (b as typeof a).value);
     }
 }
-
-const FlagId = Symbol();
-export const Flag = createNativeContext<boolean, typeof FlagId>(FlagId, "flag", ($v) => readBool($v, "Context \"flag\""), ($a, $b) => ($a === $b));
-const MaybeId = Symbol();
-export const Maybe = createNativeContext<Data0, typeof MaybeId>(MaybeId, "maybe", ($v) => readData0($v, "Context \"maybe\""), ($a, $b) => sameData0($a, $b));
-const OutcomeId = Symbol();
-export const Outcome = createNativeContext<Data3, typeof OutcomeId>(OutcomeId, "outcome", ($v) => readData3($v, "Context \"outcome\""), ($a, $b) => sameData3($a, $b));
-
 export interface InputProjection {
-  readonly out: number;
-}
-export interface InputProps {
-  readonly appearance?: (projection: InputProjection) => CSSProperties;
-  readonly ref?: Ref<InputHandle>;
+    readonly out: number;
 }
 export interface InputHandle extends InputProjection {
-  readonly probe: () => ActionDispatch;
+    probe(): ActionDispatch<void>;
 }
-type InputInputs = { readonly $c0: ContextValue<boolean>; readonly $c1: ContextValue<Data0>; readonly $c2: ContextValue<Data3> };
-const Input = forwardRef<InputHandle, InputProps>(function Input($props, $ref) {
-  const $c0 = useRequiredContext(Flag, "Input.flag");
-  const $v0 = useContextSnapshot($c0);
-  const $c1 = useRequiredContext(Maybe, "Input.maybe");
-  const $v1 = useContextSnapshot($c1);
-  const $c2 = useRequiredContext(Outcome, "Input.outcome");
-  const $v2 = useContextSnapshot($c2);
-  const $inputs: InputInputs = { $c0, $c1, $c2 };
-  const $owner = useRetainedInputs($inputs);
-  const [out, setOut] = useState<number>(() => 0);
-  const outRef = useRef(out);
-  function probe(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = ($inputs: InputInputs) => {
-      let w_out = outRef.current;
-      if ($inputs.$c0.getSnapshot()) {
-      }
-      const m = $inputs.$c1.getSnapshot();
-      if (m.kind === "present") {
-      }
-      const o = $inputs.$c2.getSnapshot();
-      switch (o.kind) {
-          case "err": {
-              break;
-          }
-          case "ok": {
-              break;
-          }
-      }
-      w_out = 1;
-      outRef.current = w_out;
-      setOut(w_out);
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run($owner.read()) ?? committed;
-  }
-  const $view = createElement("div", { style: readCallback($props.appearance, "Input.appearance")?.(Object.freeze({ out: out })) });
-  const $handle = useRef<InputHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get out() { $owner.read(); return outRef.current; },
-    probe() { return probe(); },
-  })), [$owner], $view);
+const Input = forwardRef<InputHandle, InputProps>((_props, ref) => {
+    const context_flag = useRequiredContext(Flag, "Input.flag");
+    const context_flagValue = useContextSnapshot(context_flag);
+    const context_maybe = useRequiredContext(Maybe, "Input.maybe");
+    const context_maybeValue = useContextSnapshot(context_maybe);
+    const context_outcome = useRequiredContext(Outcome, "Input.outcome");
+    const context_outcomeValue = useContextSnapshot(context_outcome);
+    const $owner = useRetainedInputs({
+        context_flag: context_flag,
+        context_maybe: context_maybe,
+        context_outcome: context_outcome
+    });
+    const [out, set_out] = useState<number>(() => 0);
+    const outRef = useRef(out);
+    function probe(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<void> => {
+            let out_2: number = outRef.current;
+            if ($inputs.context_flag.getSnapshot()) {
+            }
+            const m = $inputs.context_maybe.getSnapshot();
+            if (m.kind === "present") {
+            }
+            const o = $inputs.context_outcome.getSnapshot();
+            switch (o.kind) {
+                case "err": {
+                    break;
+                }
+                case "ok": {
+                    break;
+                }
+            }
+            out_2 = 1;
+            set_out(outRef.current = out_2);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run($owner.read());
+    }
+    const $handle = useRef<InputHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get out(): number {
+            $owner.read();
+            return outRef.current;
+        },
+        probe: probe
+    }), [$owner], createElement("div", {
+        style: readCallback(_props.appearance, "Input.appearance")?.(Object.freeze({
+            out: out
+        }))
+    }));
 });
 export { Input };

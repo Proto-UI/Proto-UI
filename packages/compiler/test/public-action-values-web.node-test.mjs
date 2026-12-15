@@ -980,6 +980,13 @@ test('scalar public modules route view activation through the transaction owner'
 
 test('native context consumers read and refresh an external provider', async (t) => {
   const ir = contextReader();
+  ir.props.push({
+    id: 'injectionCollision',
+    name: 'context_level',
+    type: 'text',
+    source: ir.source,
+    default: { kind: 'text', value: 'collision' },
+  });
   for (const method of ['line', 'raw', 'capture', 'toString'])
     t.mock.method(CodeWriter.prototype, method, () => {
       throw new Error('A retired complete emitter was reached by the native context path');
@@ -1051,25 +1058,122 @@ test('native context providers publish changing values through a slot', async (t
     });
 });
 
-test('native context provider admission rejects extra props and keys', () => {
-  for (const target of Object.keys(modernTargets)) {
-    const extraProp = contextProvider();
-    extraProp.props = [
-      ...extraProp.props,
-      { id: 'other', name: 'other', type: 'text', source: extraProp.source },
-    ];
-    assert.equal(supportsLocalModule(analyzeComponent(extraProp, target)), false, `${target} prop`);
+test('public Context provision follows the live state, including a normalized Vue 2 delegate collision', async (t) => {
+  const ir = localCounter(),
+    { source } = ir;
+  const {
+    keys: [key],
+  } = contextProvider();
+  key.binding = { ...key.binding, type: 'number' };
+  ir.keys = [
+    key,
+    {
+      binding: { ...key.binding, id: 'nextKey', name: 'NEXT' },
+      exportName: 'NEXT',
+      debugName: 'next',
+    },
+  ];
+  ir.props.push({
+    id: 'extra',
+    name: 'pui-provide',
+    type: 'text',
+    default: { kind: 'text', value: 'default' },
+    source,
+  });
+  ir.provides = [
+    { key: key.binding.id, fn: 'currentCount', source },
+    { key: 'nextKey', fn: 'currentCount', source },
+  ];
+  ir.view.children.push({ kind: 'slot', source });
+  const mount = {
+    react: `import {createRef, createElement as h} from 'react';
+      import {createRoot} from 'react-dom/client'; import {flushSync} from 'react-dom';
+      import {useContextSnapshot, useRequiredContext} from '@proto.ui/compiler/support/react';
+      function mount() {
+        const root=createRoot(document.querySelector('main')), ref=createRef();
+        function Child(){const a=useRequiredContext(LEVEL, 'test'), b=useRequiredContext(NEXT,'test');
+          read=()=>[a.getSnapshot(),b.getSnapshot()];
+          return h('b',null,useContextSnapshot(a)+'/'+useContextSnapshot(b));}
+        flushSync(()=>root.render(h(LocalCounter,{initial:7,ref},h(Child))));
+        return {handle:ref.current, run(fn){let early;flushSync(()=>{early=fn()});return early},dispose:()=>root.unmount()};
+      }`,
+    vue3: `import {createApp, shallowRef, h, inject, nextTick} from 'vue';
+      function mount(){const ref=shallowRef();
+        const Child={setup(){const a=inject(LEVEL), b=inject(NEXT); read=()=>[a(),b()];return ()=>h('b',read().join('/'));}};
+        const app=createApp({render:()=>h(LocalCounter,{initial:7,ref},{default:()=>h(Child)})});
+        app.mount('main'); return {handle:ref.value,async run(fn){const early=fn();await nextTick();return early},dispose:()=>app.unmount()};
+      }`,
+    vue2: `import Vue from 'vue';
+      function mount(){const Child=Vue.extend({inject:{a:{from:LEVEL}, b:{from:NEXT}}, render(h){read=()=>[this.a(),this.b()];return h('b',[read().join('/')]);}});
+        const vm=new Vue({render(h){return h(LocalCounter,{props:{initial:7,puiProvide:'occupied'},ref:'node'},[h(Child)])}}).$mount();document.querySelector('main').append(vm.$el);
+        return {handle:vm.$refs.node.handle,async run(fn){const early=fn();await vm.$nextTick();return early}, dispose:()=>vm.$destroy()};
+      }`,
+  };
+  const client = `import {LocalCounter, LEVEL, NEXT} from 'generated:LocalCounter';
+    let read;
+    window.exercise = async () => {const {handle,run,dispose}=mount();
+      try { const before = document.querySelector('b').textContent;
+        const early = await run(()=>[handle.increment().status, ...read()]);
+        return [before, early, document.querySelector('b').textContent, handle.count];
+      } finally {dispose()}
+    };`;
+  forbidEarlierReactCodeWriter(t);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(modernTargets))
+    await t.test(target, async () => {
+      const generated = emit(ir);
+      typecheckNativeModule(generated, target);
+      const result = await bundleGenerated(target, generated, {
+        mount,
+        client,
+        namespace: 'state-provider',
+      });
+      const page = await browser.newPage(),
+        errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      try {
+        await page.setContent('<main></main>');
+        await page.addScriptTag({ content: result.outputFiles[0].text });
+        assert.deepEqual(await page.evaluate(() => window.exercise()), [
+          '7/7',
+          ['committed', 8, 8],
+          '8/8',
+          8,
+        ]);
+        assert.deepEqual(errors, []);
+      } finally {
+        await page.close();
+      }
+    });
+});
 
-    const extraKey = contextProvider();
-    extraKey.keys = [
-      ...extraKey.keys,
-      {
-        binding: { ...extraKey.keys[0].binding, id: 'otherKey', name: 'OTHER' },
-        debugName: 'other',
-      },
-    ];
-    assert.equal(supportsLocalModule(analyzeComponent(extraKey, target)), false, `${target} key`);
-  }
+test('a Context key cannot replace a public handle export', () => {
+  const ir = localCounter(),
+    {
+      keys: [key],
+    } = contextProvider();
+  ir.keys = [
+    { ...key, exportName: 'LocalCounterHandle', binding: { ...key.binding, type: 'number' } },
+  ];
+  ir.provides = [{ key: key.binding.id, fn: 'currentCount', source: ir.source }];
+  for (const emit of Object.values(modernTargets))
+    assert.throws(
+      () => emit(ir),
+      (error) =>
+        error.code === 'host-name' &&
+        error.bindings.includes(key.binding.id) &&
+        error.bindings.includes(ir.id)
+    );
+});
+
+test('public view lifetimes require an element even when a provider wraps a slot', () => {
+  const ir = lifecycleCounter();
+  ir.view = { kind: 'slot', source: ir.source };
+  ir.keys = contextProvider().keys;
+  ir.provides = [{ key: ir.keys[0].binding.id, fn: 'currentCount', source: ir.source }];
+  for (const target of Object.keys(modernTargets))
+    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), false);
 });
 
 test('native lifecycle actions run on mount and dispose', async (t) => {
@@ -1564,4 +1668,197 @@ test('public serial view tasks roll back cancellation and retire active and queu
       `${target} lost cancellation`
     );
   }
+});
+
+function contextTaskCounter() {
+  const ir = nativeTaskCounter(),
+    { source } = ir,
+    reader = contextReader(),
+    [visible] = reader.behaviors,
+    level = visible.body[0].value,
+    initial = ir.behaviors.find((fn) => fn.binding.id === 'initialStatus'),
+    load = ir.behaviors.find((fn) => fn.binding.id === 'load');
+  ir.keys = reader.keys;
+  ir.consumes = reader.consumes;
+
+  initial.dependencies = visible.dependencies;
+  initial.body = visible.body;
+  ir.behaviors.push(visible, {
+    ...visible,
+    binding: { id: 'readLevel', name: 'readLevel', type: 'text', source },
+    phase: 'action',
+  });
+  ir.projections.push({ name: 'level', fn: visible.binding.id });
+  ir.actions.push({ name: 'readLevel', fn: 'readLevel' });
+  load.dependencies.push(level.id);
+  load.body[0].args = [{ kind: 'lit', value: { kind: 'number', bits: '4030000000000000' } }]; // 16 ms
+  load.body[1].value = level;
+  load.body[2].value = { kind: 'ref', id: 'before' };
+  load.body.unshift({
+    kind: 'let',
+    binding: { id: 'before', name: 'before', type: 'text', source },
+    value: level,
+    source,
+  });
+  delete ir.view.activate;
+  ir.view.children.push(...reader.view.children);
+  return ir;
+}
+
+const contextTaskMount = {
+  react: `import { createElement, createRef } from 'react';
+    import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
+    function mount(onFinished) {
+      const root = createRoot(document.body.appendChild(document.createElement('main'))), ref = createRef();
+      let provider = LEVEL.createProvider('first');
+      const render = () => flushSync(() => root.render(createElement(LEVEL.Provider, { value: provider },
+        createElement(NativeTaskCounter, { ref, onFinished }, createElement('strong', null, 'slot')))));
+      render();
+      return { current: () => ref.current, dispose: () => flushSync(() => root.unmount()),
+        update(value, replace) {
+          if (!replace) return flushSync(() => provider.publish(value));
+          const retired = provider;
+          provider = LEVEL.createProvider(value);
+          render();
+          flushSync(() => retired.publish('retired'));
+        } };
+    }`,
+  vue3: `import { createApp, h, nextTick, provide, ref, shallowRef } from 'vue';
+    function mount(onFinished) {
+      const value = ref('first'), handle = shallowRef();
+      const app = createApp({ setup() {
+        provide(LEVEL, () => value.value);
+        return () => h(NativeTaskCounter, { ref: handle, onFinished }, { default: () => h('strong', 'slot') });
+      } });
+      app.mount(document.body.appendChild(document.createElement('main')));
+      return { current: () => handle.value, dispose: () => app.unmount(),
+        update(next) { value.value = next; return nextTick(); } };
+    }`,
+  vue2: `import Vue from 'vue';
+    function mount(onFinished) {
+      const vm = new Vue({ data: () => ({ value: 'first' }),
+        provide() { return { [LEVEL]: () => this.value }; },
+        render(h) { return h(NativeTaskCounter, { ref: 'task', on: { finished: onFinished } }, [h('strong', ['slot'])]); }
+      }).$mount();
+      document.body.append(vm.$el);
+      return { current: () => vm.$refs.task.handle, dispose: () => vm.$destroy(),
+        update(next) { vm.value = next; return vm.$nextTick(); } };
+    }`,
+};
+
+const contextTaskClient = `import { NativeTaskCounter, LEVEL } from 'generated:NativeTaskCounter';
+  const events = [], instance = mount(value => events.push(value));
+  window.probe = { ...instance, handle: instance.current(), events };`;
+
+async function contextTaskTrace(run, advance) {
+  const read = ({ handle }) => [handle.status, handle.level, handle.readLevel()],
+    initial = await run(read);
+  await run(({ update }) => update('second'));
+  const updated = await run(read),
+    start = await run(({ handle }) => handle.begin());
+  await run(({ update }) => update('third', true));
+  const retained = await run(({ current, handle }) => current() === handle),
+    replaced = await run(read);
+  await run(({ update }) => update('fourth'));
+  const pending = await run(({ handle, events }) => [handle.status, ...events]);
+  await advance();
+  const resumed = await run(read),
+    captured = await run(({ events }) => events);
+  await run(({ dispose }) => dispose());
+  return { initial, updated, start, retained, replaced, pending, resumed, captured };
+}
+
+test('public context consumers retain live reads and task locals across a delay', async (t) => {
+  const ir = contextTaskCounter(),
+    key = ir.consumes[0].key,
+    events = [],
+    delay = Promise.withResolvers(),
+    reference = lowerReference(ir)({
+      context: { [key]: 'first' },
+      listeners: { finished: (value) => events.push(value) },
+      externs: { delay: () => delay.promise },
+    });
+  const probe = {
+    handle: reference.handle,
+    current: () => reference.handle,
+    events,
+    dispose: reference.dispose,
+    update(value, replace) {
+      if (replace) reference.bindContext({ [key]: value });
+      else reference.updateContext({ [key]: value });
+    },
+  };
+  const expected = await contextTaskTrace(
+    (fn) => fn(probe),
+    () => delay.resolve({ kind: 'ok', value: 16 })
+  );
+  const committed = (value) => ({ status: 'committed', value });
+  assert.deepEqual(expected, {
+    initial: ['first', 'first', committed('first')],
+    updated: ['first', 'second', committed('second')],
+    start: { status: 'committed' },
+    retained: true,
+    replaced: ['first', 'third', committed('third')],
+    pending: ['first'],
+    resumed: ['fourth', 'fourth', committed('fourth')],
+    captured: ['second'],
+  });
+
+  // The logical reference has no host slot. Add it only to the native root.
+  ir.view.children.push({ kind: 'slot', source: ir.source });
+  forbidEarlierReactCodeWriter(t);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(modernTargets))
+    await t.test(target, async () => {
+      const generated = emit(ir);
+      typecheckNativeModule(
+        generated +
+          `
+          declare const instance: NativeTaskCounterHandle;
+          const level: string = instance.level, statusValue: string = instance.status;
+          const result = instance.readLevel();
+          if (result.status === 'committed') { const current: string = result.value; }
+          instance.begin();
+        `,
+        target
+      );
+      async function exercise(source) {
+        const bundle = await bundleGenerated(target, source, {
+          mount: contextTaskMount,
+          client: contextTaskClient,
+          namespace: `context-task-${target}`,
+        });
+        const page = await browser.newPage(),
+          errors = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        try {
+          await page.clock.install({ time: new Date('2025-01-01T00:00:00Z') });
+          await page.clock.pauseAt(new Date('2025-01-01T00:01:00Z'));
+          await page.addScriptTag({ content: bundle.outputFiles[0].text });
+          assert.equal(
+            await page.evaluate(() => document.querySelector('button > strong')?.textContent),
+            'slot'
+          );
+          const mounted = await page.evaluateHandle(() => window.probe);
+          const trace = await contextTaskTrace(
+            (fn) => mounted.evaluate(fn),
+            () => page.clock.runFor(20)
+          );
+          assert.deepEqual(errors, []);
+          return trace;
+        } finally {
+          await page.close();
+        }
+      }
+      assert.deepEqual(await exercise(generated), expected);
+      // Mutate only the emitted continuation. Reuse its pre-await local for
+      // the write while leaving both the checked input and reference intact.
+      const stale = generated.replace(/(\b[\w$]+\.status\s*=\s*)[\w$]+\.level\b/, '$1before');
+      assert.notEqual(stale, generated);
+      assert.deepEqual(await exercise(stale), {
+        ...expected,
+        resumed: ['second', 'fourth', committed('fourth')],
+      });
+    });
 });

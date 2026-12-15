@@ -10,23 +10,27 @@ const ContextProvider = Vue.extend({
             required: true
         }
     },
-    provide() {
-        const $vm = this;
-        return {
-            [LEVEL]: () => $vm.value as unknown === undefined ? missingInput("ContextProvider.value") : readText($vm.value, "ContextProvider.value")
-        };
+    provide(): Record<PropertyKey, unknown> {
+        return this.puiProvide();
     },
     data() {
         const $vm = this;
-        const value = $vm.value as unknown === undefined ? missingInput("ContextProvider.value") : readText($vm.value, "ContextProvider.value");
         return {
             puiRender: (h: CreateElement): VNode => {
-                const children = $vm.$slots.default ?? [];
+                const children = (() => {
+                    const value = $vm.value as unknown === undefined ? missingInput("ContextProvider.value") : readText($vm.value, "ContextProvider.value");
+                    return $vm.$slots.default ?? [];
+                })();
                 return children.length === 1 ? children[0]! : h("span", {
                     style: {
                         display: "contents"
                     }
                 }, children);
+            },
+            puiProvide() {
+                return {
+                    [LEVEL]: () => $vm.value as unknown === undefined ? missingInput("ContextProvider.value") : readText($vm.value, "ContextProvider.value")
+                };
             }
         };
     },
