@@ -37,11 +37,15 @@ export class SharedReaders extends HTMLElement {
   #_root: HTMLElement | undefined;
   connectedCallback(): void {
     if (!this.isConnected) return;
-    this.#u_c?.();
-    this.#u_c = requestContext(this, SHARED, (read) => {
+    const $epoch = ++this.#_ver;
+    this.#u_c?.(); this.#u_c = undefined;
+    const $off_c = requestContext(this, SHARED, (read) => {
+      if ($epoch !== this.#_ver) return;
       this.#c = read; this.#_inv();
     });
-    if (this.#u_c === undefined) this.#c = missingProvider("shared", "SharedReaders.shared");
+    if ($epoch !== this.#_ver) { $off_c?.(); return; }
+    this.#u_c = $off_c;
+    if ($off_c === undefined) this.#c = missingProvider("shared", "SharedReaders.shared");
     if (!this.#_root) {
       const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;

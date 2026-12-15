@@ -848,6 +848,7 @@ export function emitWebComponentsModule(
         );
         if (affectedObservers(analysis.observers, [c.binding.id]).length) {
           out.line(`#cv_${cf}: ${emitType(c.binding.type)} | undefined; #ci_${cf} = false;`);
+          release.push(`this.#ci_${cf} = false; this.#cv_${cf} = undefined;`);
         }
       }
       for (const c of claims) {
@@ -1467,32 +1468,35 @@ export function emitWebComponentsModule(
             if (hasCreated) out.line('this.#_act = false;');
           });
         }
+        // A provider delivers synchronously. A downstream subscriber or observer can move
+        // this element again before requestContext returns its release function.
+        const epoch = consumes.length ? names.take('$epoch') : '';
+        if (epoch) out.line(`const ${epoch} = ++this.#_ver;`);
         for (const c of consumes) {
           const cf = idOf(c.binding.id, 'c');
           const key = ir.keys.find((k) => k.binding.id === c.key)!;
-          const pubNotify = provided
-            .filter((pv) => pv.reads.has(c.binding.id))
-            .map((pv) => ` this.#${pv.field}.publish();`)
-            .join('');
+          const off = names.take(`$off_${cf}`);
           const ctxObs = affectedObservers(analysis.observers, [c.binding.id]);
-          out.line(`this.#u_${cf}?.();`);
-          if (ctxObs.length) out.line(`this.#ci_${cf} = false;`);
+          const stale = `if (${epoch} !== this.#_ver) return;`;
+          out.line(`this.#u_${cf}?.(); this.#u_${cf} = undefined;`);
           out.block(
-            `this.#u_${cf} = ${useElements('requestContext')}(this, ${keyNames.get(c.key)!}, (read) => {`,
+            `const ${off} = ${useElements('requestContext')}(this, ${keyNames.get(c.key)!}, (read) => {`,
             () => {
-              if (!ctxObs.length) {
+              out.line(stale);
+              if (ctxObs.length) {
                 out.line(
-                  `this.#${cf} = read;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify}`
+                  `const $pv = this.#cv_${cf}, $value = read(); ${stale} this.#cv_${cf} = $value;`
                 );
-                return;
+                out.line(`const $init = this.#ci_${cf}; this.#ci_${cf} = true;`);
               }
+              out.line(
+                `this.#${cf} = read;${hasPres ? ` this.#_pubView(); ${stale}` : ''} this.#_inv();`
+              );
+              for (const pv of provided)
+                if (pv.reads.has(c.binding.id)) out.line(`this.#${pv.field}.publish(); ${stale}`);
+              if (!ctxObs.length) return;
               const cWatched = [...new Set(ctxObs.flatMap((o) => o.watched))];
               const cSc = names.scope();
-              out.line(`const $init = this.#ci_${cf}; this.#ci_${cf} = true;`);
-              out.line(`const $pv = this.#cv_${cf}; this.#cv_${cf} = read();`);
-              out.line(
-                `this.#${cf} = read;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify}`
-              );
               out.block(
                 `if ($init && this.#_owner.active()) ${useActions('observeCallback')}(${useActions('dispatchAction')}(this.#_owner, () => {`,
                 () => {
@@ -1515,7 +1519,7 @@ export function emitWebComponentsModule(
                     }
                   };
                   runObsEval('$pv!', '$prev');
-                  runObsEval('read()', '$next');
+                  runObsEval('$value', '$next');
                   tupleDiff(ctxObs);
                 },
                 '}));'
@@ -1523,8 +1527,11 @@ export function emitWebComponentsModule(
             },
             '});'
           );
+          out.line(`if (${epoch} !== this.#_ver) { ${off}?.(); return; }`);
+          out.line(`this.#u_${cf} = ${off};`);
+          if (ctxObs.length) out.line(`if (!${off}) this.#ci_${cf} = false;`);
           out.line(
-            `if (this.#u_${cf} === undefined) this.#${cf} = ${useSupport('context', 'missingProvider')}(${quoteStr(key.debugName)}, ${quoteStr(`${body.name}.${c.binding.name}`)});`
+            `if (${off} === undefined) this.#${cf} = ${useSupport('context', 'missingProvider')}(${quoteStr(key.debugName)}, ${quoteStr(`${body.name}.${c.binding.name}`)});`
           );
         }
         emitClaimRebind();
