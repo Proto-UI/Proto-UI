@@ -47,7 +47,16 @@ import {
   lowerDataDeclarations,
   type DataContext,
 } from './typescript-data.ts';
-import { SCALAR_READ, inputShape, lowerInputRead, projectsInputs } from './typescript-input.ts';
+import {
+  SCALAR_READ,
+  controlledInputs,
+  controlledValue,
+  inputCell,
+  inputSelector,
+  inputShape,
+  lowerInputRead,
+  projectsInputs,
+} from './typescript-input.ts';
 
 const exprStmt = (value: ts.Expression) => f.createExpressionStatement(value);
 const arrow = (value: ts.Expression | ts.Block) =>
@@ -129,7 +138,13 @@ export interface LocalHost {
   ): NativeContextProvider;
   inputAbsence: 'own-property' | 'defined-value';
   hasOwnInput?: (name: string) => ts.Expression;
-  storage(name: string, type: ts.TypeNode, writable: boolean, hint: string): LocalStorage;
+  storage(
+    name: string,
+    type: ts.TypeNode,
+    writable: boolean,
+    hint: string,
+    select?: { inputs: ts.Expression; value: ts.Expression }
+  ): LocalStorage;
   slot(): ts.Expression;
   element(
     tag: string,
@@ -145,11 +160,7 @@ export interface LocalHost {
   publicOwner: {
     expression: ts.Identifier;
     initialize(inputs: ts.Expression, reader: ts.Expression): readonly ts.Statement[];
-    observe(
-      published: ts.Expression | undefined,
-      sources: readonly { name: string; value: ts.Expression }[],
-      accept: (snapshot: ts.Expression) => ts.Expression
-    ): readonly ts.Statement[];
+    observe?(read: ts.Expression, accept: ts.Expression): readonly ts.Statement[];
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
@@ -314,7 +325,7 @@ export function lowerLocalModule(
     hasChildren,
     hasEvents,
     hasOwner: isPublicModule,
-    projectsInputs: projectsInputs(ir, info),
+    projectsInputs: !inputCell(info) && projectsInputs(ir, info),
     trustedHostTypes: options.trustedHostTypes ?? false,
   });
   const publicOwner = isPublicModule ? host.publicOwner : undefined;
@@ -381,6 +392,18 @@ export function lowerLocalModule(
   );
   const fnNames = new Map([...functions].map(([key, fn]) => [key, names.take(fn.binding.name)]));
   const grouped = new Set(isPublicModule ? info.publicationCells.flat() : []);
+  const joined = inputCell(info);
+  const dynamic = controlledInputs(ir, info);
+  const published = dynamic.size && !joined ? id(names.take('$published')) : undefined;
+  const select = (binding: Binding) => {
+    const props = dynamic.get(binding.id);
+    return published && props
+      ? {
+          inputs: published,
+          value: inputSelector(props, (a, b) => lowerEquality(data, binding.type, a, b, true)),
+        }
+      : undefined;
+  };
   const fields = new Map(
     ir.fields.map((field) => {
       const key = field.binding.id;
@@ -392,7 +415,8 @@ export function lowerLocalModule(
             names.take(field.binding.name),
             typeOf(field.binding.type),
             info.writtenFields.has(key) && !grouped.has(key),
-            field.binding.name
+            field.binding.name,
+            select(field.binding)
           ),
         },
       ] as const;
@@ -429,7 +453,7 @@ export function lowerLocalModule(
       support,
       options.trustedHostTypes ?? false,
       host.inputAbsence,
-      input.controlMode === 'dynamic' ? undefined : host.hasOwnInput?.(input.name),
+      host.hasOwnInput?.(input.name),
       readValue
     );
     inputs.push(variable(name, value));
@@ -468,7 +492,7 @@ export function lowerLocalModule(
     ...[...fields].map(([key, field]) => [key, field.storage.live] as const),
   ]);
   const rendered: Environment = new Map([
-    ...(host.inputAbsence === 'own-property' || captureInRender ? inputPlaces : inputReads),
+    ...inputPlaces,
     ...[...fields].map(([key, field]) => [key, field.storage.rendered] as const),
   ]);
   const contextReads: ts.Statement[] = [],
@@ -663,18 +687,20 @@ export function lowerLocalModule(
   }
   const body: ts.Statement[] = contextReads;
   if (!captureInRender && !liveHostInputs) body.push(...inputs);
-  const published = controlled.length && !liveHostInputs ? id(names.take('$published')) : undefined;
+  const initial = liveHostInputs ? names.take('$initialInputs') : '';
+  const reader = joined ? id(names.take('$readInputs')) : undefined;
   if (publicOwner) {
     if (published) body.push(variable(published, ownerInputs(inputPlaces)));
-    body.push(
-      ...publicOwner.initialize(
-        published ?? ownerInputs(inputPlaces),
-        arrow(ownerInputs(inputReads))
-      )
-    );
+    if (reader) body.push(variable(reader, arrow(ownerInputs(inputReads))));
+    else
+      body.push(
+        ...publicOwner.initialize(
+          published ?? ownerInputs(inputPlaces),
+          arrow(ownerInputs(inputReads))
+        )
+      );
     if (liveHostInputs) {
-      const initial = names.take('$initialInputs');
-      body.push(variable(initial, call(member(publicOwner.expression, 'read'))));
+      body.push(variable(initial, call(reader ?? member(publicOwner.expression, 'read'))));
       for (const input of ir.props) {
         live.set(input.id, member(id(initial), input.name));
         rendered.set(input.id, member(id(renderInputs), input.name));
@@ -686,17 +712,28 @@ export function lowerLocalModule(
   // Initializers above see only preceding fields. Once they have run, replace
   // co-published places with members of the middle end's atomic storage cells.
   const cells = new Map<string, { storage: LocalStorage; keys: readonly string[] }>();
-  const record = (keys: readonly string[], value: (key: string) => ts.Expression) =>
+  let inputKey = '$inputs';
+  while (joined?.includes(inputKey)) inputKey += '_';
+  const record = (
+    keys: readonly string[],
+    value: (key: string) => ts.Expression,
+    inputs?: ts.Expression
+  ) =>
     call(member(id('Object'), 'freeze'), [
-      f.createObjectLiteralExpression(keys.map((key) => property(key, value(key)))),
+      f.createObjectLiteralExpression([
+        ...(inputs ? [property(inputKey, inputs)] : []),
+        ...keys.map((key) => property(key, value(key))),
+      ]),
     ]);
   if (isPublicModule)
     for (const keys of info.publicationCells) {
-      const type = f.createTypeLiteralNode(
-        keys.map((key) => readonlyField(key, typeOf(fields.get(key)!.field.binding.type)))
-      );
+      const inputs = keys === joined ? id(initial) : undefined;
+      const type = f.createTypeLiteralNode([
+        ...(inputs ? [readonlyField(inputKey, f.createTypeQueryNode(inputs))] : []),
+        ...keys.map((key) => readonlyField(key, typeOf(fields.get(key)!.field.binding.type))),
+      ]);
       const storage = host.storage(names.take('stateCell'), type, true, 'stateCell');
-      body.push(...storage.initialize(record(keys, (key) => live.get(key)!)));
+      body.push(...storage.initialize(record(keys, (key) => live.get(key)!, inputs)));
       const cell = { storage, keys };
       for (const key of keys) {
         cells.set(key, cell);
@@ -711,8 +748,10 @@ export function lowerLocalModule(
       const cell = cells.get(field);
       if (!cell) writes.push(...fields.get(field)!.storage.write(values.get(field)!));
       else {
-        const next = record(cell.keys, (key) =>
-          pending.has(key) ? values.get(key)! : live.get(key)!
+        const next = record(
+          cell.keys,
+          (key) => (pending.has(key) ? values.get(key)! : live.get(key)!),
+          cell.keys === joined ? member(cell.storage.live, inputKey) : undefined
         );
         writes.push(...cell.storage.write(next));
         for (const key of cell.keys) pending.delete(key);
@@ -759,47 +798,29 @@ export function lowerLocalModule(
       properties: ts.ObjectLiteralElementLike[] = [],
       snapshot = accepted;
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
-    if (controlled.length) {
-      const sources = info.observers.inputDependencies.map((key) => ({
-        name: controlledNames.get(key)!,
-        value: inputPlaces.get(key)!,
-      }));
-      const accept = (snapshot: ts.Expression) => {
-        const next = new Map<string, ts.Expression>();
-        const changed: ts.Expression[] = [];
-        for (const pair of controlled) {
-          const place = live.get(pair.local)!;
-          const input = member(snapshot, controlledNames.get(pair.prop)!);
-          const present = f.createStrictEquality(
-            member(input, 'kind'),
-            f.createStringLiteral('present')
+    if (joined && reader) {
+      const storage = cells.get(joined[0]!)!.storage;
+      const before = member(storage.live, inputKey),
+        after = id(names.take('$after'));
+      body.push(...publicOwner.initialize(before, arrow(before)));
+      const next = record(
+        joined,
+        (key) => {
+          const props = dynamic.get(key);
+          const local = live.get(key)!;
+          if (!props) return local;
+          const type = fields.get(key)!.field.binding.type;
+          return controlledValue(props, before, after, local, (a, b) =>
+            lowerEquality(data, type, a, b, true)
           );
-          const value = member(input, 'value');
-          const equal = lowerEquality(
-            data,
-            fields.get(pair.local)!.field.binding.type,
-            place,
-            value,
-            true
-          );
-          changed.push(f.createLogicalAnd(present, f.createLogicalNot(equal)));
-          next.set(
-            pair.local,
-            f.createConditionalExpression(present, undefined, value, undefined, place)
-          );
-        }
-        const writes = publish([...next.keys()], next);
-        const commit = arrow(
-          block([
-            f.createIfStatement(
-              changed.reduce((a, b) => f.createLogicalOr(a, b)),
-              block(writes)
-            ),
-          ])
-        );
-        return call(actions('observeCallback'), [call(actions('dispatchAction'), [owner, commit])]);
-      };
-      body.push(...publicOwner.observe(published, sources, accept));
+        },
+        after
+      );
+      const commit = arrow(block(storage.write(next)));
+      const accept = call(actions('observeCallback'), [
+        call(actions('dispatchAction'), [owner, commit]),
+      ]);
+      body.push(...publicOwner.observe!(reader, functionArrow([param(after.text)], accept)));
     }
     const taskSupport = (name: string, typeOnly = false) =>
       id(imports.add('@proto.ui/compiler/support/owned-tasks', name, name, typeOnly));

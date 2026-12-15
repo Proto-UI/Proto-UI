@@ -19,6 +19,10 @@ interface ControlledNumberInputs {
   readonly value: Data0;
   readonly appearance?: (p: ControlledNumberProjection) => CSSProperties;
 }
+interface ControlledNumberState {
+  readonly $inputs: ControlledNumberInputs;
+  readonly local: number;
+}
 const ControlledNumber = defineComponent({
   name: "ControlledNumber",
   props: {
@@ -34,9 +38,9 @@ const ControlledNumber = defineComponent({
     const emit_request = (v: number) => { $emit("request", v); $emit("update:value", v); };
     const emit_observed = (v: number) => $emit("observed", v);
     const $read = (): ControlledNumberInputs => ({ value: ($props.value as unknown === undefined ? omittedInput : presentInput(readNumber($props.value, "ControlledNumber.value"))), appearance: readCallback($props.appearance, "ControlledNumber.appearance") });
-    const $published = $read; let $inputs!: ControlledNumberInputs;
+    const $admit = $read; let $inputs = $admit();
+    const $published = (): ControlledNumberInputs => stateCell.value.$inputs;
     const $owner = new (LiveInputs)($published);
-    $inputs = $published();
     const i_init_local = (): number => 0;
     const init_local: number = (() => {
       const matched = $inputs.value;
@@ -48,13 +52,13 @@ const ControlledNumber = defineComponent({
           return i_init_local();
       }
     })();
-    const st_local = shallowRef<number>(init_local);
-    const fn_obs_0 = (): number => st_local.value;
-    const fn_proj_local = (): number => st_local.value;
-    const fn_text = (): string => (st_local.value === 0 ? "zero" : "nonzero");
+    const stateCell = shallowRef<ControlledNumberState>(Object.freeze({ $inputs: $inputs, local: init_local }));
+    const fn_obs_0 = (): number => stateCell.value.local;
+    const fn_proj_local = (): number => stateCell.value.local;
+    const fn_text = (): string => (stateCell.value.local === 0 ? "zero" : "nonzero");
     const act_changed = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        const operand = st_local.value;
+        const operand = stateCell.value.local;
         return sendSignals($owner, () => { emit_observed(operand); });
       });
     };
@@ -64,7 +68,7 @@ const ControlledNumber = defineComponent({
       }
       return dispatchAction($owner, ($in: ControlledNumberInputs) => {
         $inputs = $in;
-        let s_local = st_local.value;
+        let s_local = stateCell.value.local;
         let pendingEffect: [
             number
         ] | undefined;
@@ -73,7 +77,8 @@ const ControlledNumber = defineComponent({
         }
         pendingEffect = [next];
         const prevObs = fn_obs_0();
-        st_local.value = s_local;
+        if (!Object.is(stateCell.value.local, s_local))
+            stateCell.value = Object.freeze({ ...stateCell.value, local: s_local });
         const chgObs = !Object.is(prevObs, fn_obs_0());
         if (chgObs)
             observeCallback(act_changed());
@@ -81,12 +86,12 @@ const ControlledNumber = defineComponent({
       });
     };
     let $prevIn = $owner.read();
-    watch([() => $props.value], () => {
-      const $before = $prevIn, $after = $owner.read(); $prevIn = $after;
+    watch(() => $admit(), ($after) => {
+      const $before = $prevIn; $prevIn = $after;
       observeCallback(dispatchAction($owner, () => {
         $inputs = $before;
         const prevObs = fn_obs_0();
-        st_local.value = ($after.value.kind === "present" ? $after.value.value : st_local.value);
+        stateCell.value = Object.freeze({ ...stateCell.value, $inputs: $after, local: ($after.value.kind === "present" && ($before.value.kind === "omitted" || !Object.is($before.value.value, $after.value.value)) ? $after.value.value : stateCell.value.local) });
         $inputs = $after;
         const chgObs = !Object.is(prevObs, fn_obs_0());
         if (chgObs) observeCallback(act_changed());

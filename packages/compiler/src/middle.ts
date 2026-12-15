@@ -473,15 +473,19 @@ export function planTask(stmts: readonly Stmt[]): TaskPlan {
   return { splits, resumes, segmentFields, publications, publicationIndex };
 }
 
-/** Group co-written observed fields into atomic publication cells for Vue targets. */
+/** A dynamic local shares a cell with its accepted inputs, even when it is the
+ * only field. Keep transitive action/task co-writes in the same publication. */
 export function publicationCells(
   body: ComponentBody,
   facts: ReadonlyMap<string, BehaviorFacts>,
   observed: ReadonlySet<string>,
   controlled = dynamicPairs(body)
 ): readonly (readonly string[])[] {
-  const ordered = body.fields.map((field) => field.binding.id).filter((id) => observed.has(id));
-  if (ordered.length < 2) return [];
+  const locals = new Set(controlled.map((pair) => pair.local));
+  const ordered = body.fields
+    .map((field) => field.binding.id)
+    .filter((id) => observed.has(id) || locals.has(id));
+  if (!locals.size && ordered.length < 2) return [];
   const parent = new Map(ordered.map((id) => [id, id]));
   const find = (id: string): string => {
     let root = id;
@@ -493,7 +497,7 @@ export function publicationCells(
     .filter((fn) => fn.phase === 'action' || fn.phase === 'task')
     .map((fn) => facts.get(fn.binding.id)?.writes)
     .filter((set): set is ReadonlySet<string> => Boolean(set && set.size > 1));
-  if (controlled.length > 1) writeSets.push(new Set(controlled.map((pair) => pair.local)));
+  if (locals.size > 1) writeSets.push(locals);
   for (const writes of writeSets) {
     const touched = ordered.filter((id) => writes.has(id));
     for (const id of touched.slice(1)) parent.set(find(id), find(touched[0]!));
@@ -503,7 +507,7 @@ export function publicationCells(
     const root = find(id);
     (groups.get(root) ?? groups.set(root, []).get(root)!).push(id);
   }
-  return [...groups.values()].filter((group) => group.length > 1);
+  return [...groups.values()].filter((group) => group.length > 1 || locals.has(group[0]!));
 }
 
 export const affectedObservers = (

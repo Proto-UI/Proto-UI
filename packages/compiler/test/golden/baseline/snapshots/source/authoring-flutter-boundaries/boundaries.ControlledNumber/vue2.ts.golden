@@ -29,6 +29,10 @@ interface ControlledNumberInputs {
   readonly value: Data0;
   readonly appearance?: (p: ControlledNumberProjection) => Partial<CSSStyleDeclaration>;
 }
+interface ControlledNumberState {
+  readonly $inputs: ControlledNumberInputs;
+  readonly local: number;
+}
 const ControlledNumber = Vue.extend({
   name: "ControlledNumber",
   model: { prop: "value", event: "request" },
@@ -39,9 +43,9 @@ const ControlledNumber = Vue.extend({
   data() {
     const $vm = this;
     const $read = (): ControlledNumberInputs => ({ value: ($vm.value as unknown === undefined ? omittedInput : presentInput(readNumber($vm.value, "ControlledNumber.value"))), appearance: readCallback($vm.appearance, "ControlledNumber.appearance") });
-    const $published = $read; let $inputs!: ControlledNumberInputs;
+    const $admit = $read; let $inputs = $admit();
+    const $published = (): ControlledNumberInputs => $st.stateCell.$inputs;
     const $owner = new (LiveInputs)($published);
-    $inputs = $published();
     const i_init_local = (): number => 0;
     const init_local: number = (() => {
       const matched = $inputs.value;
@@ -53,13 +57,13 @@ const ControlledNumber = Vue.extend({
           return i_init_local();
       }
     })();
-    const $st: { st_local: { readonly value: number } } = Vue.observable({ st_local: Object.freeze({ value: init_local }) });
-    const fn_obs_0 = (): number => $st.st_local.value;
-    const fn_proj_local = (): number => $st.st_local.value;
-    const fn_text = (): string => ($st.st_local.value === 0 ? "zero" : "nonzero");
+    const $st: { stateCell: ControlledNumberState } = Vue.observable({ stateCell: Object.freeze({ $inputs: $inputs, local: init_local }) });
+    const fn_obs_0 = (): number => $st.stateCell.local;
+    const fn_proj_local = (): number => $st.stateCell.local;
+    const fn_text = (): string => ($st.stateCell.local === 0 ? "zero" : "nonzero");
     const act_changed = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        const operand = $st.st_local.value;
+        const operand = $st.stateCell.local;
         return sendSignals($owner, () => { $vm.$emit("observed", operand); });
       });
     };
@@ -69,7 +73,7 @@ const ControlledNumber = Vue.extend({
       }
       return dispatchAction($owner, ($in: ControlledNumberInputs) => {
         $inputs = $in;
-        let s_local = $st.st_local.value;
+        let s_local = $st.stateCell.local;
         let pendingEffect: [
             number
         ] | undefined;
@@ -78,9 +82,8 @@ const ControlledNumber = Vue.extend({
         }
         pendingEffect = [next];
         const prevObs = fn_obs_0();
-        const nextNum = s_local;
-        if (!Object.is($st.st_local.value, nextNum))
-            $st.st_local = Object.freeze({ value: nextNum });
+        if (!Object.is($st.stateCell.local, s_local))
+            $st.stateCell = Object.freeze({ ...$st.stateCell, local: s_local });
         const chgObs = !Object.is(prevObs, fn_obs_0());
         if (chgObs)
             observeCallback(act_changed());
@@ -89,12 +92,12 @@ const ControlledNumber = Vue.extend({
     };
     const $init = () => {
       let $prevIn = $owner.read();
-      $vm.$watch(() => [$vm.value], () => {
-        const $before = $prevIn, $after = $owner.read(); $prevIn = $after;
+      $vm.$watch(() => $admit(), ($after) => {
+        const $before = $prevIn; $prevIn = $after;
         observeCallback(dispatchAction($owner, () => {
           $inputs = $before;
           const prevObs = fn_obs_0();
-          const nextNum = ($after.value.kind === "present" ? $after.value.value : $st.st_local.value); if (!Object.is($st.st_local.value, nextNum)) $st.st_local = Object.freeze({ value: nextNum });
+          $st.stateCell = Object.freeze({ ...$st.stateCell, $inputs: $after, local: ($after.value.kind === "present" && ($before.value.kind === "omitted" || !Object.is($before.value.value, $after.value.value)) ? $after.value.value : $st.stateCell.local) });
           $inputs = $after;
           const chgObs = !Object.is(prevObs, fn_obs_0());
           if (chgObs) observeCallback(act_changed());

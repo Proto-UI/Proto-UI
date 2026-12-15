@@ -51,29 +51,34 @@ const DynamicSelection = Vue.extend({
     },
     data() {
         const $vm = this;
-        const $owner = new LiveInputs(() => ({
+        const $readInputs = () => ({
             selection: $vm.selection as unknown === undefined ? omittedInput : presentInput(readText($vm.selection, "DynamicSelection.selection")),
             $signal_request: (value: string) => {
                 $vm.$emit("request", value);
             }
-        }));
-        const $initialInputs = $owner.read();
-        const accepted = Vue.observable({
-            value: initialize_accepted($initialInputs.selection) as string
         });
+        const $initialInputs = $readInputs();
+        const accepted: string = initialize_accepted($initialInputs.selection);
+        const stateCell = Vue.observable({
+            value: Object.freeze({ $inputs: $initialInputs, accepted: accepted }) as {
+                readonly $inputs: typeof $initialInputs;
+                readonly accepted: string;
+            }
+        });
+        const $owner = new LiveInputs(() => stateCell.value.$inputs);
         function choose(candidate: string): ActionDispatch<string> {
             if (!$owner.active())
                 return disposed;
             readText(candidate, "DynamicSelection.choose.candidate");
             return dispatchAction($owner, (): ActionResult<string> => {
                 const operand = candidate;
-                const operand_2 = accepted.value;
+                const operand_2 = stateCell.value.accepted;
                 return actionValue(sendSignals($owner, $inputs => $inputs.$signal_request?.(operand)), operand_2);
             });
         }
         function discard(): ActionDispatch<void> {
             return dispatchAction($owner, (): ActionResult<void> => {
-                let accepted_2: string = accepted.value;
+                let accepted_2: string = stateCell.value.accepted;
                 accepted_2 = "unpublished";
                 return { status: "failed", reason: "selection-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
             });
@@ -84,27 +89,22 @@ const DynamicSelection = Vue.extend({
                     const $renderInputs = $owner.read();
                     return h("span", {
                         style: readCallback($vm.appearance, "DynamicSelection.appearance")?.(Object.freeze({
-                            current: accepted.value
+                            current: stateCell.value.accepted
                         }))
-                    }, [accepted.value]);
+                    }, [stateCell.value.accepted]);
                 })(),
                 handle: Object.freeze({
                     get current(): string {
                         $owner.read();
-                        return accepted.value;
+                        return stateCell.value.accepted;
                     },
                     choose: choose,
                     discard: discard
                 }),
                 created() {
-                    $vm.$watch(() => [$vm.selection], () => {
-                        const $after = $owner.read();
-                        observeCallback(dispatchAction($owner, () => {
-                            if ($after.selection.kind === "present" && !(accepted.value === $after.selection.value)) {
-                                accepted.value = $after.selection.kind === "present" ? $after.selection.value : accepted.value;
-                            }
-                        }));
-                    });
+                    $vm.$watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
+                        stateCell.value = Object.freeze({ $inputs: $after, accepted: $after.selection.kind === "present" && (stateCell.value.$inputs.selection.kind === "omitted" || !(stateCell.value.$inputs.selection.value === $after.selection.value)) ? $after.selection.value : stateCell.value.accepted });
+                    })));
                 },
                 beforeDestroy() {
                     $owner.release();

@@ -34,6 +34,10 @@ interface ToggleState {
   readonly focused: boolean;
   readonly focusVisible: boolean;
 }
+interface ToggleState_2 {
+  readonly $inputs: ToggleInputs;
+  readonly active: boolean;
+}
 const Toggle = defineComponent({
   name: "Toggle",
   props: {
@@ -51,13 +55,13 @@ const Toggle = defineComponent({
   setup($props, { emit: $emit, expose: $expose }) {
     const emit_request = (v: boolean) => { $emit("request", v); $emit("update:active", v); };
     const $read = (): ToggleInputs => ({ disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "Toggle.disabled")), focusDisabled: ($props.focusDisabled as unknown === undefined ? false : readBool($props.focusDisabled, "Toggle.focusDisabled")), active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "Toggle.active"))), puiTriggerParent: $props.puiTriggerParent, instanceAssociations: $props.instanceAssociations, appearance: readCallback($props.appearance, "Toggle.appearance") });
-    const $published = $read; let $inputs!: ToggleInputs;
+    const $admit = $read; let $inputs = $admit();
+    const $published = (): ToggleInputs => stateCell_2.value.$inputs;
     const $owner = new (LiveInputs)($published);
     const $triggerRoute = new (TriggerRoute)();
     const $labelParticipant = createLabelParticipant();
     const $focusTarget = createFocusTarget();
     watch(() => $props.instanceAssociations, (v) => $labelParticipant.update(v), { immediate: true });
-    $inputs = $published();
     const i_init_active = (): boolean => false;
     const init_focused: boolean = false;
     const init_focusVisible: boolean = false;
@@ -74,7 +78,7 @@ const Toggle = defineComponent({
     const init_pressed: boolean = false;
     const init_ended: number = 0;
     const stateCell = shallowRef<ToggleState>(Object.freeze({ focused: init_focused, focusVisible: init_focusVisible }));
-    const st_active = shallowRef<boolean>(init_active);
+    const stateCell_2 = shallowRef<ToggleState_2>(Object.freeze({ $inputs: $inputs, active: init_active }));
     const st_pressed = shallowRef<boolean>(init_pressed);
     const st_ended = shallowRef<number>(init_ended);
     const fn_focus_disabled = (): boolean => $inputs.focusDisabled;
@@ -87,18 +91,18 @@ const Toggle = defineComponent({
     const fn_rule_style_2 = (): readonly string[] => Object.freeze(["bg-green-500", "visible"]);
     const fn_proj_ended = (): number => st_ended.value;
     const fn_obs_0 = (): boolean => $inputs.disabled;
-    const fn_proj_active = (): boolean => st_active.value;
+    const fn_proj_active = (): boolean => stateCell_2.value.active;
     const fn_proj_pressed = (): boolean => st_pressed.value;
-    const fn_acc_pressed = (): boolean => st_active.value;
-    const fn_when_3 = (): boolean => st_active.value;
+    const fn_acc_pressed = (): boolean => stateCell_2.value.active;
+    const fn_when_3 = (): boolean => stateCell_2.value.active;
     const fn_rule_style_3 = (): readonly string[] => Object.freeze(["bg-red-500", "active"]);
-    const fn_text = (): string => (st_active.value ? "On" : "Off");
+    const fn_text = (): string => (stateCell_2.value.active ? "On" : "Off");
     const fn_style = (): readonly string[] => Object.freeze(["bg-gray-500", "base"]);
     const fn_disabled = (): boolean => $inputs.disabled;
     const act_activate = (): ActionDispatch => {
       return dispatchAction($owner, ($in: ToggleInputs) => {
         $inputs = $in;
-        let s_active = st_active.value;
+        let s_active = stateCell_2.value.active;
         let pendingEffect: [
             boolean
         ] | undefined;
@@ -110,7 +114,8 @@ const Toggle = defineComponent({
             s_active = next;
         }
         pendingEffect = [next];
-        st_active.value = s_active;
+        if (!(stateCell_2.value.active === s_active))
+            stateCell_2.value = Object.freeze({ ...stateCell_2.value, active: s_active });
         return sendSignals($owner, pendingEffect === undefined ? undefined : () => { const prepared = pendingEffect!; pendingEffect = undefined; emit_request(prepared[0]); });
       });
     };
@@ -154,12 +159,12 @@ const Toggle = defineComponent({
       });
     };
     let $prevIn = $owner.read();
-    watch([() => $props.disabled, () => $props.active], () => {
-      const $before = $prevIn, $after = $owner.read(); $prevIn = $after;
+    watch(() => $admit(), ($after) => {
+      const $before = $prevIn; $prevIn = $after;
       observeCallback(dispatchAction($owner, () => {
         $inputs = $before;
         const prevObs = fn_obs_0();
-        st_active.value = ($after.active.kind === "present" ? $after.active.value : st_active.value);
+        stateCell_2.value = Object.freeze({ ...stateCell_2.value, $inputs: $after, active: ($after.active.kind === "present" && ($before.active.kind === "omitted" || !($before.active.value === $after.active.value)) ? $after.active.value : stateCell_2.value.active) });
         $inputs = $after;
         const chgObs = !(prevObs === fn_obs_0());
         if (chgObs) observeCallback(act_clear());
@@ -247,12 +252,12 @@ const Button = defineComponent({
     const init_focused_2: boolean = false;
     const init_focusVisible_2: boolean = false;
     const init_count: number = 0;
-    const stateCell_2 = shallowRef<ButtonState>(Object.freeze({ focused: init_focused_2, focusVisible: init_focusVisible_2 }));
+    const stateCell_3 = shallowRef<ButtonState>(Object.freeze({ focused: init_focused_2, focusVisible: init_focusVisible_2 }));
     const st_count = shallowRef<number>(init_count);
     const fn_focus_disabled_2 = (): boolean => $inputs.focusDisabled;
-    const fn_proj_focused_2 = (): boolean => stateCell_2.value.focused;
-    const fn_proj_focusVisible_2 = (): boolean => stateCell_2.value.focusVisible;
-    const fn_when_4 = (): boolean => stateCell_2.value.focused;
+    const fn_proj_focused_2 = (): boolean => stateCell_3.value.focused;
+    const fn_proj_focusVisible_2 = (): boolean => stateCell_3.value.focusVisible;
+    const fn_when_4 = (): boolean => stateCell_3.value.focused;
     const fn_rule_style_4 = (): readonly string[] => Object.freeze(["bg-blue-500", "focused"]);
     const fn_acc_disabled_2 = (): boolean => $inputs.disabled;
     const fn_proj_activationCount = (): number => st_count.value;
@@ -275,12 +280,12 @@ const Button = defineComponent({
         readBool(value1, "Button.publishFocus.value1");
       }
       return dispatchAction($owner, () => {
-        let s_focused = stateCell_2.value.focused;
-        let s_focusVisible = stateCell_2.value.focusVisible;
+        let s_focused = stateCell_3.value.focused;
+        let s_focusVisible = stateCell_3.value.focusVisible;
         s_focused = value0;
         s_focusVisible = value1;
-        if (!(stateCell_2.value.focused === s_focused) || !(stateCell_2.value.focusVisible === s_focusVisible))
-            stateCell_2.value = Object.freeze({ focused: s_focused, focusVisible: s_focusVisible });
+        if (!(stateCell_3.value.focused === s_focused) || !(stateCell_3.value.focusVisible === s_focusVisible))
+            stateCell_3.value = Object.freeze({ focused: s_focused, focusVisible: s_focusVisible });
         return committed;
       });
     };

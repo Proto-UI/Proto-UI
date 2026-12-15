@@ -60,6 +60,10 @@ interface LifecycleProbeInputs {
   readonly appearance?: (p: LifecycleProbeProjection) => Partial<CSSStyleDeclaration>;
 }
 interface LifecycleProbeState {
+  readonly $inputs: LifecycleProbeInputs;
+  readonly active: boolean;
+}
+interface LifecycleProbeState_2 {
   readonly left: number;
   readonly right: number;
 }
@@ -82,9 +86,9 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => 
   data() {
     const $vm = this;
     const $read = (): LifecycleProbeInputs => ({ active: ($vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "LifecycleProbe.active"))), initial: ($vm.initial as unknown === undefined ? false : readBool($vm.initial, "LifecycleProbe.initial")), disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "LifecycleProbe.disabled")), fixed: ($vm.fixed as unknown === undefined ? omittedInput : presentInput(readBool($vm.fixed, "LifecycleProbe.fixed"))), appearance: readCallback($vm.appearance, "LifecycleProbe.appearance") });
-    const $published = acceptedInputs($read, checkLifecycleProbeFixed); let $inputs!: LifecycleProbeInputs;
+    const $admit = acceptedInputs($read, checkLifecycleProbeFixed); let $inputs = $admit();
+    const $published = (): LifecycleProbeInputs => $st.stateCell.$inputs;
     const $owner = new (LiveInputs)($published);
-    $inputs = $published();
     const i_init_active = (): boolean => $inputs.initial;
     const init_active: boolean = (() => {
       const matched = $inputs.active;
@@ -99,25 +103,25 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => 
     const init_pressed: boolean = false;
     const init_left: number = 0;
     const init_right: number = 0;
-    const $st: { stateCell: LifecycleProbeState; st_active: boolean; st_pressed: boolean } = Vue.observable({ stateCell: Object.freeze({ left: init_left, right: init_right }), st_active: init_active, st_pressed: init_pressed });
-    const fn_shape = (): Data1 => Object.freeze({ zero: $st.stateCell.left === 0 });
-    const fn_obs_0 = (): number => $st.stateCell.left;
-    const fn_obs_1 = (): number => $st.stateCell.right;
+    const $st: { stateCell: LifecycleProbeState; stateCell_2: LifecycleProbeState_2; st_pressed: boolean } = Vue.observable({ stateCell: Object.freeze({ $inputs: $inputs, active: init_active }), stateCell_2: Object.freeze({ left: init_left, right: init_right }), st_pressed: init_pressed });
+    const fn_shape = (): Data1 => Object.freeze({ zero: $st.stateCell_2.left === 0 });
+    const fn_obs_0 = (): number => $st.stateCell_2.left;
+    const fn_obs_1 = (): number => $st.stateCell_2.right;
     const fn_obs_0_2 = (): Data1 => fn_shape();
     const fn_obs_0_3 = (): Data0 => $inputs.active;
-    const fn_obs_1_2 = (): boolean => $st.st_active;
+    const fn_obs_1_2 = (): boolean => $st.stateCell.active;
     const fn_obs_0_4 = (): boolean => $inputs.disabled;
     const fn_levelShape = (): Data3 => Object.freeze({ quiet: $vm.ctx_level() === 0 });
     const fn_obs_0_5 = (): Data3 => fn_levelShape();
-    const fn_proj_active = (): boolean => $st.st_active;
+    const fn_proj_active = (): boolean => $st.stateCell.active;
     const fn_proj_pressed = (): boolean => $st.st_pressed;
-    const fn_proj_left = (): number => $st.stateCell.left;
-    const fn_proj_right = (): number => $st.stateCell.right;
-    const fn_text = (): string => ($st.st_active ? "On" : "Off");
+    const fn_proj_left = (): number => $st.stateCell_2.left;
+    const fn_proj_right = (): number => $st.stateCell_2.right;
+    const fn_text = (): string => ($st.stateCell.active ? "On" : "Off");
     const act_activate = (): ActionDispatch => {
       return dispatchAction($owner, ($in: LifecycleProbeInputs) => {
         $inputs = $in;
-        let s_active = $st.st_active;
+        let s_active = $st.stateCell.active;
         let pendingEffect: [
             boolean
         ] | undefined;
@@ -127,7 +131,8 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => 
         }
         pendingEffect = [next];
         const prevObs = fn_obs_1_2();
-        $st.st_active = s_active;
+        if (!($st.stateCell.active === s_active))
+            $st.stateCell = Object.freeze({ ...$st.stateCell, active: s_active });
         const chgObs = !(prevObs === fn_obs_1_2());
         if (chgObs)
             observeCallback(act_observeActive());
@@ -139,15 +144,15 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => 
         readNumber(value, "LifecycleProbe.publish.value");
       }
       return dispatchAction($owner, () => {
-        let s_left = $st.stateCell.left;
-        let s_right = $st.stateCell.right;
+        let s_left = $st.stateCell_2.left;
+        let s_right = $st.stateCell_2.right;
         s_left = value;
         s_right = value + 1;
         const prevObs = fn_obs_0();
         const prevObs_2 = fn_obs_1();
         const prevObs_3 = fn_obs_0_2();
-        if (!Object.is($st.stateCell.left, s_left) || !Object.is($st.stateCell.right, s_right))
-            $st.stateCell = Object.freeze({ left: s_left, right: s_right });
+        if (!Object.is($st.stateCell_2.left, s_left) || !Object.is($st.stateCell_2.right, s_right))
+            $st.stateCell_2 = Object.freeze({ left: s_left, right: s_right });
         const chgObs = !Object.is(prevObs, fn_obs_0());
         const chgObs_2 = !Object.is(prevObs_2, fn_obs_1());
         const chgObs_3 = !sameData1(prevObs_3, fn_obs_0_2());
@@ -160,12 +165,12 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => 
     };
     const act_discard = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        let s_left = $st.stateCell.left;
+        let s_left = $st.stateCell_2.left;
         s_left = 9;
         const prevObs = fn_obs_0();
         const prevObs_2 = fn_obs_0_2();
-        if (!Object.is($st.stateCell.left, s_left))
-            $st.stateCell = Object.freeze({ ...$st.stateCell, left: s_left });
+        if (!Object.is($st.stateCell_2.left, s_left))
+            $st.stateCell_2 = Object.freeze({ ...$st.stateCell_2, left: s_left });
         const chgObs = !Object.is(prevObs, fn_obs_0());
         const chgObs_2 = !sameData1(prevObs_2, fn_obs_0_2());
         if (chgObs)
@@ -177,7 +182,7 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => 
     };
     const act_observePair = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        const operand = Object.freeze({ left: $st.stateCell.left, right: $st.stateCell.right });
+        const operand = Object.freeze({ left: $st.stateCell_2.left, right: $st.stateCell_2.right });
         return sendSignals($owner, () => { $vm.$emit("sample", operand); });
       });
     };
@@ -188,7 +193,7 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => 
     };
     const act_observeActive = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        const operand = $st.st_active ? "active" : "inactive";
+        const operand = $st.stateCell.active ? "active" : "inactive";
         return sendSignals($owner, () => { $vm.$emit("entry", operand); });
       });
     };
@@ -237,8 +242,8 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => 
     };
     const $init = () => {
       let $prevIn = ({ ...$owner.read(), ctx_level: $vm.ctx_level() });
-      $vm.$watch(() => [$vm.active, $vm.disabled, $vm.ctx_level(), $vm.fixed], () => {
-        const $before = $prevIn, $after = ({ ...$owner.read(), ctx_level: $vm.ctx_level() }); $prevIn = $after;
+      $vm.$watch(() => ({ ...$admit(), ctx_level: $vm.ctx_level() }), ($after) => {
+        const $before = $prevIn; $prevIn = $after;
         observeCallback(dispatchAction($owner, () => {
           $inputs = $before;
           const levelShape = (): Data3 => Object.freeze({ quiet: $before.ctx_level === 0 });
@@ -247,7 +252,7 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => 
           const prevObs_2 = fn_obs_1_2();
           const prevObs_3 = fn_obs_0_4();
           const prevObs_4 = obs_0();
-          $st.st_active = ($after.active.kind === "present" ? $after.active.value : $st.st_active);
+          $st.stateCell = Object.freeze({ ...$st.stateCell, $inputs: $after, active: ($after.active.kind === "present" && ($before.active.kind === "omitted" || !($before.active.value === $after.active.value)) ? $after.active.value : $st.stateCell.active) });
           $inputs = $after;
           const levelShape_2 = (): Data3 => Object.freeze({ quiet: $after.ctx_level === 0 });
           const obs_0_2 = (): Data3 => levelShape_2();

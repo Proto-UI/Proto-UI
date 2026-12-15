@@ -40,7 +40,8 @@ import {
 import type { ReactExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { validateReactProps } from '../targets/host-props.ts';
-import { lowerInputRead } from './typescript-input.ts';
+import { controlledInputs, inputSelector, lowerInputRead } from './typescript-input.ts';
+import { reactInputState } from '../hosts/react.ts';
 import { moduleValueReader } from './typescript-data.ts';
 import { reject } from '../targets/validate.ts';
 import {
@@ -507,13 +508,10 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     const readProp = (p: InputBinding): string => {
       const props = identifier('$props');
       const raw = member(props, p.name);
-      const own =
-        p.controlMode === 'dynamic'
-          ? undefined
-          : call(member(identifier('Object'), 'hasOwn'), [
-              props,
-              tsFactory.createStringLiteral(p.name),
-            ]);
+      const own = call(member(identifier('Object'), 'hasOwn'), [
+        props,
+        tsFactory.createStringLiteral(p.name),
+      ]);
       return printExpression(
         lowerInputRead(
           ir,
@@ -854,18 +852,27 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         sets = new Map<string, string>();
       const lSc = actSc.scope(),
         selfInit: string[] = [];
+      const dynamic = controlledInputs(body, info);
+      const prior = new Map<string, string>();
       const fieldPlan = body.fields.map((f) => {
         const id = f.binding.id,
           hint = f.binding.name,
           wr = info.writtenFields.has(id),
           vr = viewFields.has(id);
         const loc = lSc.take(hint),
-          sl = wr && (vr || !needsSync) ? lSc.take(`set${cap1(hint)}`) : undefined;
+          inputs = dynamic.get(id),
+          cell = inputs && lSc.take(`${hint}Cell`),
+          sl = !cell && wr && (vr || !needsSync) ? lSc.take(`set${cap1(hint)}`) : undefined;
         const rl = !needsSync && wr ? lSc.take(`${hint}Ref`) : undefined;
         // The allocated local also identifies record storage, including equal labels from hooks.
-        lFld.set(id, needsSync ? mem('$self', loc) : rl ? `${rl}.current` : loc);
+        lFld.set(
+          id,
+          cell ? `${cell}.current` : needsSync ? mem('$self', loc) : rl ? `${rl}.current` : loc
+        );
+        if (cell && info.observers.fieldDependencies.has(id))
+          prior.set(id, lSc.take(`${hint}Before`));
         if (sl) sets.set(id, sl);
-        return { f, id, loc, sl, rl };
+        return { f, id, loc, sl, rl, inputs, cell };
       });
       const lH = makeHooks('pub', '$inputs', lFld);
 
@@ -1043,14 +1050,33 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         w.line(
           `const $owner = ${useSup(hasHandle || body.tasks.length ? 'useRetainedInputs' : 'usePublishedInputs')}(${inVal});`
         );
-      for (const { f, id, loc, sl, rl } of fieldPlan) {
+      for (const { f, id, loc, sl, rl, inputs, cell } of fieldPlan) {
         const init = callPure(f.init, makeHooks('render', inVal, rFld));
+        rFld.set(id, loc);
+        if (inputs && cell) {
+          const select = inputSelector(inputs, (a, b) =>
+            lowerEquality(tsCtx, f.binding.type, a, b, true)
+          );
+          w.line(
+            printNode(
+              reactInputState(
+                identifier(useSup('useInputState')),
+                cell,
+                loc,
+                prior.get(id),
+                identifier(inVal),
+                hostExpression(init),
+                select
+              )
+            )
+          );
+          continue;
+        }
         w.line(
           `const [${sl ? `${loc}, ${sl}` : loc}] = ${useR('useState')}<${tsType(f.binding.type)}>(() => ${init});`
         );
         if (needsSync) selfInit.push(loc);
         else if (rl) w.line(`const ${rl} = ${useR('useRef')}(${loc});`);
-        rFld.set(id, loc);
       }
       if (needsSync && selfInit.length) ctrl('$self', `({ ${selfInit.join(', ')} })`);
       if (hasPres)
@@ -1107,18 +1133,18 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           for (const line of printNode(node).split('\n')) w.line(line);
       };
       const emitObserve = (
-        written: readonly string[],
+        observed: ReturnType<typeof affectedObservers>,
         before: ExprHooks,
         after: ExprHooks,
-        publish: () => void,
+        publish: (() => void) | undefined,
         s: NameAllocator
       ) => {
-        const diff = observeDiff(w, tsCtx, fns, affectedObservers(info.observers, written), {
+        const diff = observeDiff(w, tsCtx, fns, observed, {
           name: (c, f) => s.take(`${c ? 'chg' : 'prev'}_${f.binding.name}`),
           read: (id, a) => callPure(id, a ? after : before),
           fire: (fn) => `${useSup('observeCallback')}(${actNames.get(fn)!}())`,
         });
-        publish();
+        publish?.();
         diff();
       };
 
@@ -1143,7 +1169,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
                   const ts = names.scope();
                   emitTaskPublication(w, f.task!, '$view', (published) =>
                     emitObserve(
-                      published,
+                      affectedObservers(info.observers, published),
                       lH,
                       lH,
                       () => {
@@ -1189,7 +1215,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         if (fn?.phase !== 'action') continue;
         const f = info.behaviors.get(id)!,
           cleanup = body.unmounted?.includes(id) ?? false;
-        const obs = affectedObservers(info.observers, [...f.writes]);
         const reenter = f.execution.reenter;
         const stage = f.execution.stageWrites;
         const carriesValue = !info.localOnly && fn.binding.type !== 'unit';
@@ -1206,10 +1231,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         }
         const sched = cleanup ? sc.take('dispatch') : '';
         if (cleanup) ps.push(`${sched} = ${useSup('dispatchAction')}`);
-        const readsIn =
-          f.readsInputs ||
-          f.emits.size > 0 ||
-          obs.some((o) => o.watched.some((x) => info.behaviors.get(x)?.readsInputs));
+        const readsIn = f.emits.size > 0 || runReadsInputs(info, f, [...f.writes]);
 
         const emitInner = () => {
           const staged = new Map<string, string>();
@@ -1240,7 +1262,14 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
                   if (hasPres) w.line('$publishView();');
                   if (nativeCap) w.line('$updateNativeControl();');
                 };
-                if (stage) emitObserve(boundary.fields, pH, pH, publish, scope);
+                if (stage)
+                  emitObserve(
+                    affectedObservers(info.observers, boundary.fields),
+                    pH,
+                    pH,
+                    publish,
+                    scope
+                  );
                 else publish();
               }
               const effects = commitEffects(boundary.effects, aH, scope);
@@ -1292,7 +1321,9 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       }
 
       // 8. Wire input-change observers, created actions, and render effects.
-      if (info.observers.inputDependencies.length) {
+      const { bindings } = info.inputPublication;
+      const inputObservers = affectedObservers(info.observers, bindings);
+      if (inputObservers.length) {
         const deps = info.observers.inputDependencies.map((id) => {
           const c = ctxs.get(id);
           if (c) return c.val;
@@ -1305,29 +1336,13 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         const sH = (s: string): ExprHooks => ({
           locals: new Map(),
           prop: (p) => mem(s, p.name),
-          field: (id) => lFld.get(id)!,
+          field: (id) =>
+            dynamic.has(id) ? (s === '$before' ? prior : rFld).get(id)! : lFld.get(id)!,
           ctx: (id) => `${s}.${ctxs.get(id)!.snap ?? `${ctxs.get(id)!.src}.getSnapshot()`}`,
         });
-        const { bindings, controlled } = info.inputPublication;
         w.block(
           `${useSup('useInputPublication')}(${inVal}, ($before, $after) => ${useSup('observeCallback')}(${useSup('dispatchAction')}($owner, () => {`,
-          () => {
-            const os = names.scope();
-            emitObserve(
-              bindings,
-              sH('$before'),
-              sH('$after'),
-              () => {
-                for (const pair of controlled) {
-                  const inp = mem('$after', props.get(pair.prop)!.name);
-                  w.block(`if (${inp}.kind === "present") {`, () =>
-                    emitWrite(pair.local, `${inp}.value`, os)
-                  );
-                }
-              },
-              os
-            );
-          },
+          () => emitObserve(inputObservers, sH('$before'), sH('$after'), undefined, names.scope()),
           `})), [${deps.join(', ')}]);`
         );
       }

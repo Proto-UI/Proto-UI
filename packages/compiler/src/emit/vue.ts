@@ -28,7 +28,14 @@ import {
   printExpression,
   printNode,
 } from './typescript-ast.ts';
-import { inputShape, lowerInputRead, projectsInputs } from './typescript-input.ts';
+import {
+  controlledInputs,
+  controlledValue,
+  inputCell,
+  inputShape,
+  lowerInputRead,
+  projectsInputs,
+} from './typescript-input.ts';
 import { vueProp, VUE2_RES, validateVueProps, vueEvents } from '../targets/host-props.ts';
 import {
   CodeWriter,
@@ -57,6 +64,7 @@ import {
   emitDispatchShell,
   emitDomEventConnection,
   emitEquality,
+  lowerEquality,
   emitCommitEffects,
   emitExpr,
   emitHandleInterface,
@@ -238,6 +246,9 @@ function emitComponent(
   const nonRootClaims = claims.filter((c) => c.role !== 'root');
   const rootClaims = claims.filter((c) => c.role === 'root');
   const fieldKeys = new Map(body.fields.map((f) => [f.binding.id, fkScope.take(f.binding.name)]));
+  const joined = inputCell(analysis);
+  const dynamic = controlledInputs(body, analysis);
+  const inputKey = fkScope.take('$inputs');
   const cells: VueCell[] = [];
   const cellByField = new Map<string, VueCell>();
   for (const fields of analysis.publicationCells) {
@@ -283,7 +294,7 @@ function emitComponent(
   const hasAct = needsInputView || hasActivate;
   const hasDispose = needsOwner || simpleAlive || (localOnly && hasActivate);
   const frame =
-    isVue3 && projectsInputs(body, analysis)
+    isVue3 && !joined && projectsInputs(body, analysis)
       ? vueInputFrame('$props', ctx.names.take('publishedProps'), (name) => identifier(vue(name)))
       : undefined;
   const propsSrc = frame ? printExpression(frame.read) : isVue3 ? '$props' : '$vm';
@@ -296,6 +307,12 @@ function emitComponent(
   const readCtx = (cid: string) =>
     isVue3 ? `${ctxMembers.get(cid)!}()` : `${mem('$vm', ctxMembers.get(cid)!)}()`;
   const cellExpr = (c: VueCell) => (isVue3 ? `${c.member}.value` : `$st.${c.member}`);
+  const frameCell = joined && cellExpr(cellByField.get(joined[0]!)!);
+  const initialCell = (cell: VueCell, initVars: ReadonlyMap<string, string>) => {
+    const values = cell.fields.map((fid) => `${pk(fieldKeys.get(fid)!)}: ${initVars.get(fid)!}`);
+    if (cell.fields === joined) values.unshift(`${inputKey}: $inputs`);
+    return `Object.freeze({ ${values.join(', ')} })`;
+  };
   const readField = (fid: string): string => {
     const c = cellByField.get(fid);
     if (c) return mem(cellExpr(c), fieldKeys.get(fid)!);
@@ -381,18 +398,12 @@ function emitComponent(
       read: (id) => `${(names ?? ctx.fnNames).get(id)!}()`,
       fire: (fn) => `${sup('actions', 'observeCallback')}(${(names ?? ctx.fnNames).get(fn)!}())`,
     });
-  const emitPublish = (
-    writes: readonly { field: string; value: string }[],
-    sc: NameAllocator,
-    skipObs = false
-  ) => {
+  const emitPublish = (writes: readonly { field: string; value: string }[], sc: NameAllocator) => {
     if (!writes.length) return;
-    const obs = skipObs
-      ? []
-      : affectedObservers(
-          analysis.observers,
-          writes.map((x) => x.field)
-        );
+    const obs = affectedObservers(
+      analysis.observers,
+      writes.map((x) => x.field)
+    );
     // Action expressions read staged state; publication observers compare the
     // live values before and after the complete write group is published.
     const diff = obsDiff(obs, sc, liveFnNames);
@@ -426,7 +437,7 @@ function emitComponent(
         vals.push(`${pk(k)}: ${own.value}`);
       }
       w.line(
-        `if (${checks.join(' || ')}) ${held} = Object.freeze({ ${vals.length === cell.fields.length ? '' : `...${held}, `}${vals.join(', ')} });`
+        `if (${checks.join(' || ')}) ${held} = Object.freeze({ ${cell.fields !== joined && vals.length === cell.fields.length ? '' : `...${held}, `}${vals.join(', ')} });`
       );
     }
     diff();
@@ -466,6 +477,7 @@ function emitComponent(
   }
   for (const c of cells) {
     w.block(`interface ${c.type} {`, () => {
+      if (c.fields === joined) w.line(`readonly ${inputKey}: ${inputsType};`);
       for (const fid of c.fields)
         w.line(
           `readonly ${pk(fieldKeys.get(fid)!)}: ${tsType(ctx.fieldsById.get(fid)!.binding.type)};`
@@ -553,9 +565,13 @@ function emitComponent(
         ...app,
       ].join(', ');
       w.line(`const $read = (): ${inputsType} => ({ ${rec} });`);
-      w.line(
-        `const $published = ${fixedProps.length ? `${sup('values', 'acceptedInputs')}($read, ${checkFixed})` : '$read'}; let $inputs!: ${inputsType};`
-      );
+      const admit = fixedProps.length
+        ? `${sup('values', 'acceptedInputs')}($read, ${checkFixed})`
+        : '$read';
+      if (frameCell) {
+        w.line(`const $admit = ${admit}; let $inputs = $admit();`);
+        w.line(`const $published = (): ${inputsType} => ${mem(frameCell, inputKey)};`);
+      } else w.line(`const $published = ${admit}; let $inputs!: ${inputsType};`);
     }
     if (needsOwner)
       w.line(
@@ -616,7 +632,11 @@ function emitComponent(
     }
 
     // Initialize fields in declaration order, then construct reactive refs/cells.
-    if (hasInputs && body.fields.some((f) => analysis.behaviors.get(f.init)?.readsInputs))
+    if (
+      hasInputs &&
+      !joined &&
+      body.fields.some((f) => analysis.behaviors.get(f.init)?.readsInputs)
+    )
       w.line('$inputs = $published();');
     const initVars = new Map<string, string>(),
       initPures = new Map<string, string>();
@@ -656,9 +676,7 @@ function emitComponent(
     }
     if (isVue3) {
       for (const c of cells)
-        w.line(
-          `const ${c.member} = ${vue('shallowRef')}<${c.type}>(Object.freeze({ ${c.fields.map((fid) => `${pk(fieldKeys.get(fid)!)}: ${initVars.get(fid)!}`).join(', ')} }));`
-        );
+        w.line(`const ${c.member} = ${vue('shallowRef')}<${c.type}>(${initialCell(c, initVars)});`);
       for (const f of body.fields) {
         if (!cellByField.has(f.binding.id) && analysis.writtenFields.has(f.binding.id)) {
           w.line(
@@ -671,9 +689,7 @@ function emitComponent(
         vEntries: string[] = [];
       for (const c of cells) {
         tEntries.push(`${c.member}: ${c.type}`);
-        vEntries.push(
-          `${c.member}: Object.freeze({ ${c.fields.map((fid) => `${pk(fieldKeys.get(fid)!)}: ${initVars.get(fid)!}`).join(', ')} })`
-        );
+        vEntries.push(`${c.member}: ${initialCell(c, initVars)}`);
       }
       for (const f of body.fields) {
         if (cellByField.has(f.binding.id) || !analysis.writtenFields.has(f.binding.id)) continue;
@@ -1021,27 +1037,33 @@ function emitComponent(
           }
           if (hasWatch) {
             const deps = analysis.observers.inputDependencies;
-            const srcs = [...new Set([...deps, ...fixedProps.map((p) => p.id)])].map((id) =>
-              ctx.propsById.has(id)
-                ? mem(propsSrc, vueProp(ctx.propsById.get(id)!.name))
-                : readCtx(id)
-            );
+            const srcs = joined
+              ? []
+              : [...new Set([...deps, ...fixedProps.map((p) => p.id)])].map((id) =>
+                  ctx.propsById.has(id)
+                    ? mem(propsSrc, vueProp(ctx.propsById.get(id)!.name))
+                    : readCtx(id)
+                );
             const ctxObs = body.consumes.filter((c) => deps.includes(c.binding.id));
-            const snap = !ctxObs.length
-              ? '$owner.read()'
-              : `({ ${[...(hasInputs ? ['...$owner.read()'] : []), ...ctxObs.map((c) => `${pk(ctxMembers.get(c.binding.id)!)}: ${readCtx(c.binding.id)}`)].join(', ')} })`;
+            const snap = (inputs: string) =>
+              !ctxObs.length
+                ? inputs
+                : `({ ${[...(hasInputs ? [`...${inputs}`] : []), ...ctxObs.map((c) => `${pk(ctxMembers.get(c.binding.id)!)}: ${readCtx(c.binding.id)}`)].join(', ')} })`;
             const oc = sup('actions', 'observeCallback'),
               da = sup('actions', 'dispatchAction');
-            const { controlled: dyn, bindings } = analysis.inputPublication;
+            const { bindings } = analysis.inputPublication;
             const obs = affectedObservers(analysis.observers, bindings);
-            w.line(`let $prevIn = ${snap};`);
-            const hdr = isVue3
-              ? `${vue('watch')}([${srcs.map((s) => `() => ${s}`).join(', ')}], () => {`
-              : `$vm.$watch(() => [${srcs.join(', ')}], () => {`;
+            w.line(`let $prevIn = ${snap('$owner.read()')};`);
+            const hdr = joined
+              ? `${isVue3 ? vue('watch') : '$vm.$watch'}(() => ${snap('$admit()')}, ($after) => {`
+              : isVue3
+                ? `${vue('watch')}([${srcs.map((s) => `() => ${s}`).join(', ')}], () => {`
+                : `$vm.$watch(() => [${srcs.join(', ')}], () => {`;
             w.block(
               hdr,
               () => {
-                w.line(`const $before = $prevIn, $after = ${snap}; $prevIn = $after;`);
+                if (!joined) w.line(`const $after = ${snap('$owner.read()')};`);
+                w.line('const $before = $prevIn; $prevIn = $after;');
                 w.block(
                   `${oc}(${da}($owner, () => {`,
                   () => {
@@ -1063,18 +1085,25 @@ function emitComponent(
                         : undefined;
                       diff = withEnv(ctx, sh('$before'), bMap, () => obsDiff(obs, sc));
                     }
-                    if (dyn.length)
-                      emitPublish(
-                        dyn.map((p) => {
-                          const inp = mem('$after', ctx.propsById.get(p.prop)!.name);
-                          return {
-                            field: p.local,
-                            value: `(${inp}.kind === "present" ? ${inp}.value : ${readField(p.local)})`,
-                          };
-                        }),
-                        sc,
-                        true
+                    if (frameCell) {
+                      const values = [`${inputKey}: $after`];
+                      for (const [field, inputs] of dynamic) {
+                        const type = ctx.fieldsById.get(field)!.binding.type;
+                        const next = controlledValue(
+                          inputs,
+                          identifier('$before'),
+                          identifier('$after'),
+                          hostExpression(readField(field)),
+                          (a, b) => lowerEquality(ctx, type, a, b, true)
+                        );
+                        values.push(`${pk(fieldKeys.get(field)!)}: ${printExpression(next)}`);
+                      }
+                      w.line(
+                        `${frameCell} = Object.freeze({ ...${frameCell}, ${values.join(', ')} });`
                       );
+                      if (hasPres) w.line('$pubView();');
+                      if (nativeCap) w.line('$syncNative();');
+                    }
                     if (obs.length) {
                       if (hasInputs) w.line('$inputs = $after;');
                       const aMap = ctxObs.length

@@ -19,7 +19,7 @@ The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) 
 | Controlled inputs | `middle.ts: lowerControlledInputs` | Fixed mode defaults and dynamic local initialization |
 | Segment realization | `segments.ts: resolveSegments` | Operand captures, staged writes, explicit `commit` and failure exits |
 | Analysis and selection | `middle.ts: analyzeComponent` | Reachability, execution decisions, publication cells, observer plans, task plans and Rust last-use facts |
-| Source emission | `emit/*` | Shared TypeScript expression/import nodes, complete scalar local React AST, and remaining host text shells |
+| Source emission | `emit/*` | Shared TypeScript AST modules for admitted React and Vue owners, plus remaining host shells |
 
 `analyzeComponent` declares the pass plan. Before running a rewrite, `runComponentPasses` checks each pass's prerequisites and produced fact.
 
@@ -29,19 +29,28 @@ The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) 
 
 Host analysis is terminal because task splits, publication selections and native last-use facts refer to exact statement and expression objects. A later rewrite is rejected rather than leaving stale identity-bound facts. The returned unit records its executed pass trace for diagnostics and tests.
 
-Language mechanics and host bindings are separate responsibilities. One language entry supplies the source-file form and move/managed ownership analysis for all hosts using that language. `TargetDescription` selects native capabilities, publication, events and composed-root input routing. The checked host-selection pass admits composed root connections before any printer runs, preserving the verified trigger route, declared trigger route and isolated press distinctions. TypeScript host printers share ordinary expression/type lowering; language AST and host binding migration are still partial. This separation does not introduce a second semantic IR or a new runtime.
+### Language and host ownership
 
-`emit/flow.ts` is the common structural emission traversal for the TypeScript, local React AST, Rust and Dart paths. It consumes checked `TaskPlan` suspension/join partitions and routes lexical scopes, branches and terminal statements to language-specific operations. TypeScript pure/init emission uses the same entry as action/task emission. Rust still emits native continuation methods and Dart/TypeScript native closures; their spelling, captures and host publication remain language/host responsibilities. The obsolete Dart flow walker and separate Rust termination scan are removed. General host shells still use text generation.
+Each language entry owns its source-file form and ownership analysis. `TargetDescription` selects capabilities, publication, events and composed-root input routing. The checked host-selection pass distinguishes verified triggers, declared triggers and isolated presses before emission.
 
-Web commit delivery now uses one ordered effect dispatcher over the resolved `commit.effects`: React, Vue and Web Components supply only signal, task and anatomy bindings (including the host's payload conventions). The dispatcher owns guarded effect callback construction. React and Vue also share structural view traversal and geometry choice construction; `ViewBindings` is separate from behavior/storage `HostHooks`, so a host that builds its own native DOM does not advertise fake render callbacks. These paths still use the existing text shells until native AST migration is complete.
+- `emit/flow.ts` traverses branches, scopes, terminal statements and checked `TaskPlan` suspension and join partitions across TypeScript, Rust and Dart. Rust uses continuation methods. Dart and TypeScript use closures. The earlier Dart walker and separate Rust termination scan have been removed.
+- `emit/typescript-flow.ts` builds declarations, scoped helpers, branches, return and failure exits, joins and await continuations as TypeScript nodes. Pure functions, initializers, actions and tasks use the common traversal. This replaces textual `emitBranch` and the separate React statement switch.
+- The Web dispatcher consumes ordered `commit.effects`. Each host binds signal payloads, task operations and anatomy. React and Vue share structural view traversal and geometry choices. `ViewBindings` separates those operations from behavior and storage in `HostHooks`.
+- Storage assignments use TypeScript expressions. Vue and Web Components provide places. React builds assignments, held values and equality guards as statements. Child name scopes inherit parent names and first-free suffixes to avoid repeated scans.
 
-The TypeScript language backend now constructs declarations, lexical helper scopes, if/match branches, return/failure, and owned-task join/await continuations as official TypeScript statement nodes (`emit/typescript-flow.ts`). General Web emission and local React AST consume the same constructor and shared `emit/flow.ts` traversal. The former textual `emitBranch` and local React statement switch are retired. Remaining host-specific publication/effect callbacks may provide isolated statement fragments, and SDK types/host operations may use the narrow type/expression bridges; these are transitional, not a parser over generated source modules. Whole-module general Web shells and Rust/Dart AST emission are still incomplete. The native local React path never uses the fragment bridge.
+### TypeScript modules and remaining shells
 
-State assignment now consumes a native TypeScript storage-place expression instead of a rendered assignment string. Vue and Web Components bind the place; React constructs the assignment, optional held value and equality-guarded publication as native statements. Name allocation retains the first-free suffix per base within a scope, copying that cursor with the used names into child scopes. This removes repeated prefix scans without changing name or shadowing semantics. The remaining publication/effect fragment bridge is still transitional.
+`emit/typescript-local.ts` builds complete modules for local components, independent readonly inputs and admitted public owners. It uses checked execution, commit, task and storage plans for ordered initializers, retained handles, projections, actions, staged failure, signals, Context and owned tasks with supported externs.
 
-**Orthogonal complete-module slice.** `emit/typescript-local.ts` now owns the complete TypeScript module for admitted `localOnly` units and independent stateless readonly-input units. It consumes checked HIR and facts, allocates behavior functions and captures, lowers values and statements, selects the checked commit and view operations, and assembles the module exports. `hosts/react.ts` and `hosts/vue.ts` receive only native storage places, AST expressions/statements, SDK names and local shell metadata. They do not receive ComponentIR, behavior bodies, or TaskPlan. The public React, Vue 2 and Vue 3 target entries select this path before calling their general legacy generators, with one checked analysis each. The former standalone React AST emitter is deleted. `emit/typescript-data.ts` owns native type declarations and equality helpers for both native modules and remaining text shells, so local pure record/presence/tagged values do not require a second emitter. Local-state scalar, activation and composition exclusions remain governed by checked admission. This is not yet whole-host replacement: nonlocal behavior, exported context keys, composed units, Web Components native DOM patching and native-language backends remain open. The native path is exercised by existing real host tests and a negative test that forbids CodeWriter, rather than a new architecture gate.
+`hosts/react.ts` and `hosts/vue.ts` bind storage, public inputs, callbacks, lifecycle and view operations. React selects its compatibility lease through 19.1 and the retained path at the 19.2 floor. `emit/typescript-data.ts` owns type and equality helpers. Native modules use the TypeScript printer directly. General shells still bridge isolated host expressions, types and publication statements.
 
-The readonly-input slice validates and captures every declared input once per render. `emit/typescript-input.ts` constructs the shared native value reader and input absence/default/presence/enum policy. React and Vue general text shells consume this same constructor, and the Web Components text shell shares the value reader (its private input snapshot still owns the undefined check). Bindings receive only native input type/default metadata, the host storage expression and whether absence is defined by own-property or undefined-value semantics. Existing React and Vue prop-name admission is shared through `targets/host-props.ts`; Vue 2 delegate names avoid normalized public inputs. Fixed-instance or dynamic controlled input modes and retained state combined with public inputs still require the general realization. No new semantic representation or runtime is introduced.
+`targets/host-props.ts` checks public channel names. `emit/typescript-input.ts` supplies value checks, defaults, presence and dynamic input selection. A supplied dynamic value initializes its local before dependent fields. An accepted replacement publishes ordinary inputs and their local values together. An omitted value keeps the local.
+
+- React computes a candidate during render and publishes the live local during insertion, before child layout reads.
+- Vue groups accepted inputs, dynamic locals and transitive co-writes in one reactive cell. Action and task commits preserve its inputs.
+- `publication-cells-vue.node-test.mjs` checks both routes against the independent reference with child layout reads and synchronous Vue watchers. Its generated-only mutation suppresses acceptance and exposes a stale local.
+
+`supportsLocalModule` still selects a whole-module route. Logical children, anatomy families, capabilities, authored observers, richer connections and fixed-instance owners can send ordinary work through the older React and Vue shells. Web Components retains its own class emitter, native setters and private input snapshot.
 
 The validator supplies expression types to segment realization. Unknown references and operations produce diagnostics instead of an absent type that disables later checks. Sequential statements share their block scope; a branch receives a copy, and its declarations do not escape.
 
@@ -145,13 +154,13 @@ Web action outcomes carry the declared return type through both immediate execut
 
 | Target | Current boundary |
 | --- | --- |
-| React | Resolved action/task commits; retained ownership and task support remain on the general path |
+| React | Both routes use checked commits, retained inputs and owned tasks. Composed owners and authored observers still use the general shell. |
 | Vue 3 / Vue 2 | Resolved action/task commits and publication cells; task continuations use shared split plans |
 | Web Components | Resolved action/task commits; element lifecycle, input binding and task support remain |
 | GPUI | Shared commits and task plans; committed observers, dynamic controlled publication, view-epoch cleanup and a bounded native input subset |
 | Flutter | Experimental probe with shared commits, owned tasks, committed observers, focus and explicit remaining capability boundaries |
 
-Shared TypeScript expression and import lowering uses official factory nodes. Scalar local React components construct complete synthetic source files and use the TypeScript printer. General TypeScript shells retain `CodeWriter` and bridge host expression leaves. GPUI and Flutter still construct text; real Rust and Dart AST integration remains outstanding.
+The shared TypeScript backend prints complete factory-built modules for admitted React, Vue 2 and Vue 3 components. The general shells still use `CodeWriter` and host expression bridges. GPUI and Flutter still construct text. Rust and Dart AST integration remains outstanding.
 
 ## Independent reference lowering
 

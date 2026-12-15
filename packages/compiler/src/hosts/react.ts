@@ -32,6 +32,22 @@ const prop = (name: string, type: ts.TypeNode, optional = true) =>
     type
   );
 
+export function reactInputState(
+  hook: ts.Expression,
+  cell: string,
+  rendered: string,
+  previous: string | undefined,
+  inputs: ts.Expression,
+  initial: ts.Expression,
+  select: ts.Expression
+) {
+  const names = previous ? [cell, rendered, previous] : [cell, rendered];
+  return variable(
+    f.createArrayBindingPattern(names.map((n) => f.createBindingElement(undefined, undefined, n))),
+    call(hook, [inputs, arrow(initial), select])
+  );
+}
+
 export function reactLocalBinding(
   {
     names,
@@ -146,7 +162,27 @@ export function reactLocalBinding(
         f.createTypeReferenceNode(react('CSSProperties', true))
       );
     },
-    storage(name, type, writable, hint) {
+    storage(name, type, writable, hint, select) {
+      if (select) {
+        const cell = names.take(`${hint}Cell`);
+        const live = member(id(cell), 'current');
+        return {
+          live,
+          rendered: id(name),
+          initialize: (value) => [
+            reactInputState(
+              id(imports.add('@proto.ui/compiler/support/react', 'useInputState')),
+              cell,
+              name,
+              undefined,
+              select.inputs,
+              value,
+              select.value
+            ),
+          ],
+          write: (value) => [f.createExpressionStatement(f.createAssignment(live, value))],
+        };
+      }
       const setter = writable ? names.take(`set_${hint}`) : undefined;
       const ref = writable ? names.take(`${hint}Ref`) : undefined;
       const live = ref ? member(id(ref), 'current') : id(name);
@@ -177,32 +213,6 @@ export function reactLocalBinding(
       initialize(inputs) {
         const useInputs = id(imports.add(retained, 'useRetainedInputs'));
         return [variable(owner, call(useInputs, [inputs]))];
-      },
-      observe(published, sources, accept) {
-        const hook = id(imports.add('@proto.ui/compiler/support/react', 'useInputPublication'));
-        const after = names.take('$after');
-        const onChange = f.createArrowFunction(
-          undefined,
-          undefined,
-          [param(names.take('_before')), param(after)],
-          undefined,
-          undefined,
-          accept(id(after))
-        );
-        const deps = sources.map(({ value }) =>
-          f.createConditionalExpression(
-            f.createStrictEquality(member(value, 'kind'), f.createStringLiteral('present')),
-            undefined,
-            member(value, 'value'),
-            undefined,
-            id('undefined')
-          )
-        );
-        return [
-          f.createExpressionStatement(
-            call(hook, [published!, onChange, f.createArrayLiteralExpression(deps)])
-          ),
-        ];
       },
     },
     stable,

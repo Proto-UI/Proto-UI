@@ -43,32 +43,32 @@ const Panel = Vue.extend({
     },
     data() {
         const $vm = this;
-        const $owner = new LiveInputs(() => ({
+        const $readInputs = () => ({
             value: $vm.value as unknown === undefined ? omittedInput : presentInput(readText($vm.value, "Panel.value")),
             fallback: $vm.fallback as unknown === undefined ? "init" : readText($vm.fallback, "Panel.fallback"),
             $signal_change: (value: string) => {
                 $vm.$emit("change", value);
             }
-        }));
-        const $initialInputs = $owner.read();
-        const local = Vue.observable({
-            value: initialize_local($initialInputs.value, $initialInputs.fallback) as string
         });
+        const $initialInputs = $readInputs();
+        const local: string = initialize_local($initialInputs.value, $initialInputs.fallback);
+        const stateCell = Vue.observable({
+            value: Object.freeze({ $inputs: $initialInputs, "st_local:1": local }) as {
+                readonly $inputs: typeof $initialInputs;
+                readonly "st_local:1": string;
+            }
+        });
+        const $owner = new LiveInputs(() => stateCell.value.$inputs);
         Object.defineProperty($vm, PanelKey, {
             value: {
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
-                    return h("span", {}, [local.value]);
+                    return h("span", {}, [stateCell.value["st_local:1"]]);
                 })(),
                 created() {
-                    $vm.$watch(() => [$vm.value], () => {
-                        const $after = $owner.read();
-                        observeCallback(dispatchAction($owner, () => {
-                            if ($after.value.kind === "present" && !(local.value === $after.value.value)) {
-                                local.value = $after.value.kind === "present" ? $after.value.value : local.value;
-                            }
-                        }));
-                    });
+                    $vm.$watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
+                        stateCell.value = Object.freeze({ $inputs: $after, "st_local:1": $after.value.kind === "present" && (stateCell.value.$inputs.value.kind === "omitted" || !(stateCell.value.$inputs.value.value === $after.value.value)) ? $after.value.value : stateCell.value["st_local:1"] });
+                    })));
                 },
                 beforeDestroy() {
                     $owner.release();

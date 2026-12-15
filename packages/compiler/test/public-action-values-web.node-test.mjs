@@ -1056,8 +1056,8 @@ test('dynamic selection retains owner values across requests, failures and omiss
       assert.deepEqual(await exercise(generated), expected(target));
       // Suppress only owner publication. Initialization, input reads and dispatch stay intact.
       const dropped = generated.replace(
-        /if \((?=[\w$]+\.selection\.kind === "present" &&)/,
-        'if (false && '
+        /([\w$]+\.selection\.kind === "present" &&)/,
+        'false && $1'
       );
       assert.notEqual(dropped, generated, `${target} missed owner publication`);
       assert.deepEqual(await exercise(dropped), expected(target, true));

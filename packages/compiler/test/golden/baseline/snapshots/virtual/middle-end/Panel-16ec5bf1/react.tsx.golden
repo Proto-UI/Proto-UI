@@ -1,8 +1,7 @@
-import { dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
-import { useInputPublication } from "@proto.ui/compiler/support/react";
+import { useInputState } from "@proto.ui/compiler/support/react";
 import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/compiler/support/values";
-import { createElement, useRef, useState } from "react";
+import { createElement } from "react";
 export interface PanelProps {
     readonly value?: string;
     readonly fallback?: string;
@@ -33,13 +32,7 @@ function Panel(props: PanelProps) {
         $signal_change: readCallback(props.onChange, "Panel.change")
     };
     const $owner = useRetainedInputs($published);
-    const [local, set_local] = useState<string>(() => initialize_local(value, fallback));
-    const localRef = useRef(local);
-    useInputPublication($published, (_before, $after) => observeCallback(dispatchAction($owner, () => {
-        if ($after.value.kind === "present" && !(localRef.current === $after.value.value)) {
-            set_local(localRef.current = $after.value.kind === "present" ? $after.value.value : localRef.current);
-        }
-    })), [value.kind === "present" ? value.value : undefined]);
+    const [localCell, local] = useInputState($published, () => initialize_local(value, fallback), ($before, $after, $local) => $after.value.kind === "present" && ($before.value.kind === "omitted" || !($before.value.value === $after.value.value)) ? $after.value.value : $local);
     return createElement("span", null, local);
 }
 export { Panel };

@@ -229,7 +229,8 @@ const Changed = (Vue as VueConstructor<Vue & { readonly ctx_level: () => number 
     const $init = () => {
       let $prevIn = ({ ...$owner.read(), ctx_level: $vm.ctx_level() });
       $vm.$watch(() => [$vm.active, $vm.disabled, $vm.ctx_level(), $vm.fixed], () => {
-        const $before = $prevIn, $after = ({ ...$owner.read(), ctx_level: $vm.ctx_level() }); $prevIn = $after;
+        const $after = ({ ...$owner.read(), ctx_level: $vm.ctx_level() });
+        const $before = $prevIn; $prevIn = $after;
         observeCallback(dispatchAction($owner, () => {
           $inputs = $before;
           const levelShape = (): Data3 => Object.freeze({ quiet: $before.ctx_level === 0 });

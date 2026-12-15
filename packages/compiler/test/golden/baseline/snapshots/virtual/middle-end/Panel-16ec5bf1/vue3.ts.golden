@@ -34,30 +34,30 @@ const Panel = defineComponent({
         "update:value": (_v: string) => true
     },
     setup(props, { emit: $emit }) {
-        const $owner = new LiveInputs(() => ({
+        const $readInputs = () => ({
             value: props.value as unknown === undefined ? omittedInput : presentInput(readText(props.value, "Panel.value")),
             fallback: props.fallback as unknown === undefined ? "init" : readText(props.fallback, "Panel.fallback"),
             $signal_change: (value: string) => {
                 $emit("change", value);
                 $emit("update:value", value);
             }
-        }));
-        const $initialInputs = $owner.read();
-        const local = shallowRef<string>(initialize_local($initialInputs.value, $initialInputs.fallback));
-        watch([() => props.value], () => {
-            const $after = $owner.read();
-            observeCallback(dispatchAction($owner, () => {
-                if ($after.value.kind === "present" && !(local.value === $after.value.value)) {
-                    local.value = $after.value.kind === "present" ? $after.value.value : local.value;
-                }
-            }));
         });
+        const $initialInputs = $readInputs();
+        const local: string = initialize_local($initialInputs.value, $initialInputs.fallback);
+        const stateCell = shallowRef<{
+            readonly $inputs: typeof $initialInputs;
+            readonly "st_local:1": string;
+        }>(Object.freeze({ $inputs: $initialInputs, "st_local:1": local }));
+        const $owner = new LiveInputs(() => stateCell.value.$inputs);
+        watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
+            stateCell.value = Object.freeze({ $inputs: $after, "st_local:1": $after.value.kind === "present" && (stateCell.value.$inputs.value.kind === "omitted" || !(stateCell.value.$inputs.value.value === $after.value.value)) ? $after.value.value : stateCell.value["st_local:1"] });
+        })));
         onBeforeUnmount(() => {
             $owner.release();
         });
         return () => (() => {
             const $renderInputs = $owner.read();
-            return h("span", null, [local.value]);
+            return h("span", null, [stateCell.value["st_local:1"]]);
         })();
     }
 });

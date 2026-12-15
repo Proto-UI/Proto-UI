@@ -1,5 +1,5 @@
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { type ActionDispatch, type ContextValue, HostValueError, createNativeContext, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, observeNativeActions, omittedInput, presentInput, readBool, readCallback, readNumber, sendSignals, useContextSnapshot, useFixedInputs, useInputPublication, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, type ContextValue, HostValueError, createNativeContext, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, observeNativeActions, omittedInput, presentInput, readBool, readCallback, readNumber, sendSignals, useContextSnapshot, useFixedInputs, useInputPublication, useInputState, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
 
@@ -92,11 +92,11 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>(fun
   }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup))));
   useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
   const $owner = useRetainedInputs($inputs);
-  const [active, setActive] = useState<boolean>(() => initialize_active($inputs.active, $inputs.initial));
+  const [activeCell, active, activeBefore] = useInputState($inputs, () => initialize_active($inputs.active, $inputs.initial), ($before, $after, $local) => $after.active.kind === "present" && ($before.active.kind === "omitted" || !($before.active.value === $after.active.value)) ? $after.active.value : $local);
   const [pressed, setPressed] = useState<boolean>(() => false);
   const [left, setLeft] = useState<number>(() => 0);
   const [right, setRight] = useState<number>(() => 0);
-  const [$self] = useState(() => ({ active, pressed, left, right }));
+  const [$self] = useState(() => ({ pressed, left, right }));
   function publish(value: number): ActionDispatch {
     if ($owner.active()) {
       readNumber(value, "LifecycleProbe.publish.value");
@@ -142,7 +142,7 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>(fun
   }
   function activate(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
-      let w_active = $self.active;
+      let w_active = activeCell.current;
       let pendingEffect: [
           boolean
       ] | undefined;
@@ -151,10 +151,9 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>(fun
           w_active = next;
       }
       pendingEffect = [next];
-      const prev_obs_1 = $self.active;
-      $self.active = w_active;
-      setActive(w_active);
-      const chg_obs_1 = !(prev_obs_1 === $self.active);
+      const prev_obs_1 = activeCell.current;
+      activeCell.current = w_active;
+      const chg_obs_1 = !(prev_obs_1 === activeCell.current);
       if (chg_obs_1)
           observeCallback(observeActive());
       return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: LifecycleProbeInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onRequest?.(prepared[0]); });
@@ -188,7 +187,7 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>(fun
   }
   function observeActive(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
-      const operand = $self.active ? "active" : "inactive";
+      const operand = activeCell.current ? "active" : "inactive";
       return sendSignals($owner, ($i: LifecycleProbeInputs) => { $i.onEntry?.(operand); });
     });
   }
@@ -223,16 +222,11 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>(fun
   }
   useInputPublication($inputs, ($before, $after) => observeCallback(dispatchAction($owner, () => {
     const prev_obs_0 = $before.active;
-    const prev_obs_1 = $self.active;
+    const prev_obs_1 = activeBefore;
     const prev_obs_0_2 = $before.disabled;
     const prev_obs_0_3 = obs_0_5($before.$s0);
-    if ($after.active.kind === "present") {
-      const next = $after.active.value;
-      $self.active = next;
-      setActive(next);
-    }
     const chg_obs_0 = !sameData0(prev_obs_0, $after.active);
-    const chg_obs_1 = !(prev_obs_1 === $self.active);
+    const chg_obs_1 = !(prev_obs_1 === active);
     const chg_obs_0_2 = !(prev_obs_0_2 === $after.disabled);
     const chg_obs_0_3 = !sameData3(prev_obs_0_3, obs_0_5($after.$s0));
     if (chg_obs_0 || chg_obs_1) observeCallback(observeActive());
@@ -242,7 +236,7 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>(fun
   const $view = createElement("button", { type: "button", ref: $bindInputs, style: $inputs.appearance?.(Object.freeze({ active: active, pressed: pressed, left: left, right: right })) }, text(active));
   const $handle = useRef<LifecycleProbeHandle | null>(null);
   return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get active() { $owner.read(); return $self.active; },
+    get active() { $owner.read(); return activeCell.current; },
     get pressed() { $owner.read(); return $self.pressed; },
     get left() { $owner.read(); return $self.left; },
     get right() { $owner.read(); return $self.right; },

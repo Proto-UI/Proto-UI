@@ -227,7 +227,8 @@ const Changed = defineComponent({
     };
     let $prevIn = ({ ...$owner.read(), ctx_level: ctx_level() });
     watch([() => $props.active, () => $props.disabled, () => ctx_level(), () => $props.fixed], () => {
-      const $before = $prevIn, $after = ({ ...$owner.read(), ctx_level: ctx_level() }); $prevIn = $after;
+      const $after = ({ ...$owner.read(), ctx_level: ctx_level() });
+      const $before = $prevIn; $prevIn = $after;
       observeCallback(dispatchAction($owner, () => {
         $inputs = $before;
         const levelShape = (): Data3 => Object.freeze({ quiet: $before.ctx_level === 0 });

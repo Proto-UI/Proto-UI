@@ -347,7 +347,8 @@ const Choice = (Vue as VueConstructor<Vue & { readonly ctx_current_choice: () =>
     const $init = () => {
       let $prevIn = $owner.read();
       $vm.$watch(() => [$vm.disabled], () => {
-        const $before = $prevIn, $after = $owner.read(); $prevIn = $after;
+        const $after = $owner.read();
+        const $before = $prevIn; $prevIn = $after;
         observeCallback(dispatchAction($owner, () => {
           $inputs = $before;
           const prevObs = fn_obs_0();

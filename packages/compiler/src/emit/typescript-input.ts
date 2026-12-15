@@ -126,6 +126,64 @@ export function lowerReadValue(
   );
 }
 
+/** The middle end groups all dynamic locals, including transitive co-writes. */
+export function inputCell(facts: BodyAnalysis) {
+  const first = facts.inputPublication.controlled[0];
+  return first && facts.publicationCells.find((keys) => keys.includes(first.local));
+}
+
+/** Group by local so two legal owners of the same field retain declaration order. */
+export function controlledInputs(body: ComponentBody, facts: BodyAnalysis) {
+  const byLocal = new Map<string, string[]>();
+  for (const { local, prop } of facts.inputPublication.controlled) {
+    const names = byLocal.get(local) ?? [];
+    names.push(body.props.find((p) => p.id === prop)!.name);
+    byLocal.set(local, names);
+  }
+  return byLocal;
+}
+
+/** Fold the checked input publication in declaration order. Withdrawal retains
+ * the local. An unrelated prop update does not replay an unchanged owner value. */
+export function controlledValue(
+  names: readonly string[],
+  before: ts.Expression,
+  after: ts.Expression,
+  local: ts.Expression,
+  same: (left: ts.Expression, right: ts.Expression) => ts.Expression
+) {
+  for (const name of names) {
+    const prior = member(before, name),
+      next = member(after, name);
+    const value = member(next, 'value');
+    const changed = f.createLogicalOr(
+      eq(member(prior, 'kind'), str('omitted')),
+      f.createLogicalNot(same(member(prior, 'value'), value))
+    );
+    local = cond(
+      f.createLogicalAnd(eq(member(next, 'kind'), str('present')), changed),
+      value,
+      local
+    );
+  }
+  return local;
+}
+
+export function inputSelector(
+  names: readonly string[],
+  same: (left: ts.Expression, right: ts.Expression) => ts.Expression
+) {
+  const args = ['$before', '$after', '$local'];
+  return f.createArrowFunction(
+    undefined,
+    undefined,
+    args.map((name) => tsParam(name)),
+    undefined,
+    undefined,
+    controlledValue(names, id('$before'), id('$after'), id('$local'), same)
+  );
+}
+
 /** The checked input contract decides missing/default/presence/enum behavior.
  * A host declares whether absence is observable as a missing own property. */
 export function lowerInputRead(
@@ -146,6 +204,7 @@ export function lowerInputRead(
   ) => ts.Expression = (type, value, label, options, trust) =>
     lowerReadValue(ir, support, type, value, label, options, trust)
 ): ts.Expression {
+  if (input.controlMode === 'dynamic') own = undefined;
   const { inner, presence } = inputShape(ir, input);
   const trustScalar =
     trusted &&

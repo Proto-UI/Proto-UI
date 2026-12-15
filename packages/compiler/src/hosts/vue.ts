@@ -377,23 +377,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           const liveInputs = id(imports.add('@proto.ui/compiler/support/actions', 'LiveInputs'));
           return [variable(owner, f.createNewExpression(liveInputs, undefined, [reader]))];
         },
-        observe(_published, sources, accept) {
-          const getters = sources.map(({ name }) => member(inputSource, vueProp(name)));
-          const snapshot = names.take('$after');
-          const onChange = arrow(
-            [],
-            block([variable(snapshot, call(member(ownerExpr, 'read'))), stmt(accept(id(snapshot)))])
-          );
+        observe(read, accept) {
           const registration = stmt(
-            legacy
-              ? call(member(vm, '$watch'), [
-                  arrow([], f.createArrayLiteralExpression(getters)),
-                  onChange,
-                ])
-              : call(vue('watch'), [
-                  f.createArrayLiteralExpression(getters.map((v) => arrow([], v))),
-                  onChange,
-                ])
+            call(legacy ? member(vm, '$watch') : vue('watch'), [read, accept])
           );
           if (!legacy) return [registration];
           watchers.push(registration);

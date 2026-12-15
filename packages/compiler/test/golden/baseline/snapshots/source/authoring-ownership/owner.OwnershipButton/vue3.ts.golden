@@ -52,6 +52,10 @@ interface OwnershipButtonInputs {
   readonly appearance?: (p: OwnershipButtonProjection) => CSSProperties;
 }
 interface OwnershipButtonState {
+  readonly $inputs: OwnershipButtonInputs;
+  readonly active: boolean;
+}
+interface OwnershipButtonState_2 {
   readonly left: number;
   readonly right: number;
 }
@@ -78,10 +82,10 @@ const OwnershipButton = defineComponent({
     const emit_entry = (v: string) => $emit("entry", v);
     const emit_sample = (v: Data2) => $emit("sample", v);
     const $read = (): OwnershipButtonInputs => ({ active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "OwnershipButton.active"))), initial: ($props.initial as unknown === undefined ? false : readBool($props.initial, "OwnershipButton.initial")), disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "OwnershipButton.disabled")), fixed: ($props.fixed as unknown === undefined ? omittedInput : presentInput(readBool($props.fixed, "OwnershipButton.fixed"))), appearance: readCallback($props.appearance, "OwnershipButton.appearance") });
-    const $published = acceptedInputs($read, checkOwnershipButtonFixed); let $inputs!: OwnershipButtonInputs;
+    const $admit = acceptedInputs($read, checkOwnershipButtonFixed); let $inputs = $admit();
+    const $published = (): OwnershipButtonInputs => stateCell.value.$inputs;
     const $owner = new (LiveInputs)($published);
     const ctx_level = requireProvider(inject(LEVEL, undefined), "level", "OwnershipButton.level");
-    $inputs = $published();
     const i_init_active = (): boolean => $inputs.initial;
     const init_active: boolean = (() => {
       const matched = $inputs.active;
@@ -96,27 +100,27 @@ const OwnershipButton = defineComponent({
     const init_pressed: boolean = false;
     const init_left: number = 0;
     const init_right: number = 0;
-    const stateCell = shallowRef<OwnershipButtonState>(Object.freeze({ left: init_left, right: init_right }));
-    const st_active = shallowRef<boolean>(init_active);
+    const stateCell = shallowRef<OwnershipButtonState>(Object.freeze({ $inputs: $inputs, active: init_active }));
+    const stateCell_2 = shallowRef<OwnershipButtonState_2>(Object.freeze({ left: init_left, right: init_right }));
     const st_pressed = shallowRef<boolean>(init_pressed);
-    const fn_shape = (): Data1 => Object.freeze({ zero: stateCell.value.left === 0 });
-    const fn_obs_0 = (): number => stateCell.value.left;
-    const fn_obs_1 = (): number => stateCell.value.right;
+    const fn_shape = (): Data1 => Object.freeze({ zero: stateCell_2.value.left === 0 });
+    const fn_obs_0 = (): number => stateCell_2.value.left;
+    const fn_obs_1 = (): number => stateCell_2.value.right;
     const fn_obs_0_2 = (): Data1 => fn_shape();
     const fn_obs_0_3 = (): Data0 => $inputs.active;
-    const fn_obs_1_2 = (): boolean => st_active.value;
+    const fn_obs_1_2 = (): boolean => stateCell.value.active;
     const fn_obs_0_4 = (): boolean => $inputs.disabled;
     const fn_levelShape = (): Data3 => Object.freeze({ quiet: ctx_level() === 0 });
     const fn_obs_0_5 = (): Data3 => fn_levelShape();
-    const fn_proj_active = (): boolean => st_active.value;
+    const fn_proj_active = (): boolean => stateCell.value.active;
     const fn_proj_pressed = (): boolean => st_pressed.value;
-    const fn_proj_left = (): number => stateCell.value.left;
-    const fn_proj_right = (): number => stateCell.value.right;
-    const fn_text = (): string => (st_active.value ? "On" : "Off");
+    const fn_proj_left = (): number => stateCell_2.value.left;
+    const fn_proj_right = (): number => stateCell_2.value.right;
+    const fn_text = (): string => (stateCell.value.active ? "On" : "Off");
     const act_activate = (): ActionDispatch => {
       return dispatchAction($owner, ($in: OwnershipButtonInputs) => {
         $inputs = $in;
-        let s_active = st_active.value;
+        let s_active = stateCell.value.active;
         let pendingEffect: [
             boolean
         ] | undefined;
@@ -126,7 +130,8 @@ const OwnershipButton = defineComponent({
         }
         pendingEffect = [next];
         const prevObs = fn_obs_1_2();
-        st_active.value = s_active;
+        if (!(stateCell.value.active === s_active))
+            stateCell.value = Object.freeze({ ...stateCell.value, active: s_active });
         const chgObs = !(prevObs === fn_obs_1_2());
         if (chgObs)
             observeCallback(act_observeActive());
@@ -138,15 +143,15 @@ const OwnershipButton = defineComponent({
         readNumber(value, "OwnershipButton.publish.value");
       }
       return dispatchAction($owner, () => {
-        let s_left = stateCell.value.left;
-        let s_right = stateCell.value.right;
+        let s_left = stateCell_2.value.left;
+        let s_right = stateCell_2.value.right;
         s_left = value;
         s_right = value + 1;
         const prevObs = fn_obs_0();
         const prevObs_2 = fn_obs_1();
         const prevObs_3 = fn_obs_0_2();
-        if (!Object.is(stateCell.value.left, s_left) || !Object.is(stateCell.value.right, s_right))
-            stateCell.value = Object.freeze({ left: s_left, right: s_right });
+        if (!Object.is(stateCell_2.value.left, s_left) || !Object.is(stateCell_2.value.right, s_right))
+            stateCell_2.value = Object.freeze({ left: s_left, right: s_right });
         const chgObs = !Object.is(prevObs, fn_obs_0());
         const chgObs_2 = !Object.is(prevObs_2, fn_obs_1());
         const chgObs_3 = !sameData1(prevObs_3, fn_obs_0_2());
@@ -159,12 +164,12 @@ const OwnershipButton = defineComponent({
     };
     const act_discard = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        let s_left = stateCell.value.left;
+        let s_left = stateCell_2.value.left;
         s_left = 9;
         const prevObs = fn_obs_0();
         const prevObs_2 = fn_obs_0_2();
-        if (!Object.is(stateCell.value.left, s_left))
-            stateCell.value = Object.freeze({ ...stateCell.value, left: s_left });
+        if (!Object.is(stateCell_2.value.left, s_left))
+            stateCell_2.value = Object.freeze({ ...stateCell_2.value, left: s_left });
         const chgObs = !Object.is(prevObs, fn_obs_0());
         const chgObs_2 = !sameData1(prevObs_2, fn_obs_0_2());
         if (chgObs)
@@ -176,7 +181,7 @@ const OwnershipButton = defineComponent({
     };
     const act_observePair = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        const operand = Object.freeze({ left: stateCell.value.left, right: stateCell.value.right });
+        const operand = Object.freeze({ left: stateCell_2.value.left, right: stateCell_2.value.right });
         return sendSignals($owner, () => { emit_sample(operand); });
       });
     };
@@ -187,7 +192,7 @@ const OwnershipButton = defineComponent({
     };
     const act_observeActive = (): ActionDispatch => {
       return dispatchAction($owner, () => {
-        const operand = st_active.value ? "active" : "inactive";
+        const operand = stateCell.value.active ? "active" : "inactive";
         return sendSignals($owner, () => { emit_entry(operand); });
       });
     };
@@ -235,8 +240,8 @@ const OwnershipButton = defineComponent({
       });
     };
     let $prevIn = ({ ...$owner.read(), ctx_level: ctx_level() });
-    watch([() => $props.active, () => $props.disabled, () => ctx_level(), () => $props.fixed], () => {
-      const $before = $prevIn, $after = ({ ...$owner.read(), ctx_level: ctx_level() }); $prevIn = $after;
+    watch(() => ({ ...$admit(), ctx_level: ctx_level() }), ($after) => {
+      const $before = $prevIn; $prevIn = $after;
       observeCallback(dispatchAction($owner, () => {
         $inputs = $before;
         const levelShape = (): Data3 => Object.freeze({ quiet: $before.ctx_level === 0 });
@@ -245,7 +250,7 @@ const OwnershipButton = defineComponent({
         const prevObs_2 = fn_obs_1_2();
         const prevObs_3 = fn_obs_0_4();
         const prevObs_4 = obs_0();
-        st_active.value = ($after.active.kind === "present" ? $after.active.value : st_active.value);
+        stateCell.value = Object.freeze({ ...stateCell.value, $inputs: $after, active: ($after.active.kind === "present" && ($before.active.kind === "omitted" || !($before.active.value === $after.active.value)) ? $after.active.value : stateCell.value.active) });
         $inputs = $after;
         const levelShape_2 = (): Data3 => Object.freeze({ quiet: $after.ctx_level === 0 });
         const obs_0_2 = (): Data3 => levelShape_2();

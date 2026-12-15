@@ -1,6 +1,6 @@
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindInputView, bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, omittedInput, presentInput, readBool, readCallback, sendSignals, useInputPublication } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, omittedInput, presentInput, readBool, readCallback, sendSignals, useInputPublication, useInputState } from "@proto.ui/compiler/support/react";
 import { usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
@@ -71,10 +71,10 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $re
   const $owner = useRetainedInputs($inputs);
   const [focused, setFocused] = useState<boolean>(() => false);
   const [focusVisible, setFocusVisible] = useState<boolean>(() => false);
-  const [active, setActive] = useState<boolean>(() => initialize_active($inputs.active));
+  const [activeCell, active] = useInputState($inputs, () => initialize_active($inputs.active), ($before, $after, $local) => $after.active.kind === "present" && ($before.active.kind === "omitted" || !($before.active.value === $after.active.value)) ? $after.active.value : $local);
   const [pressed, setPressed] = useState<boolean>(() => false);
   const [ended, setEnded] = useState<number>(() => 0);
-  const [$self] = useState(() => ({ focused, focusVisible, active, pressed, ended }));
+  const [$self] = useState(() => ({ focused, focusVisible, pressed, ended }));
   function clear(dispatch = dispatchAction): ActionDispatch {
     return dispatch($owner, () => {
       let w_pressed = $self.pressed;
@@ -104,7 +104,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $re
   }
   function activate(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
-      let w_active = $self.active;
+      let w_active = activeCell.current;
       let pendingEffect: [
           boolean
       ] | undefined;
@@ -116,8 +116,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $re
           w_active = next;
       }
       pendingEffect = [next];
-      $self.active = w_active;
-      setActive(w_active);
+      activeCell.current = w_active;
       return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ToggleInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onRequest?.(prepared[0]); });
     });
   }
@@ -140,11 +139,6 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $re
   }
   useInputPublication($inputs, ($before, $after) => observeCallback(dispatchAction($owner, () => {
     const prev_obs_0 = $before.disabled;
-    if ($after.active.kind === "present") {
-      const next = $after.active.value;
-      $self.active = next;
-      setActive(next);
-    }
     const chg_obs_0 = !(prev_obs_0 === $after.disabled);
     if (chg_obs_0) observeCallback(clear());
   })), [$inputs.disabled, ($inputs.active.kind === "present" ? $inputs.active.value : undefined)]);
@@ -154,7 +148,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $re
     get focused() { $owner.read(); return $self.focused; },
     get focusVisible() { $owner.read(); return $self.focusVisible; },
     get ended() { $owner.read(); return $self.ended; },
-    get active() { $owner.read(); return $self.active; },
+    get active() { $owner.read(); return activeCell.current; },
     get pressed() { $owner.read(); return $self.pressed; },
     focusSelf(options?: FocusRequestOptions) { $focusTarget.focusSelf(options); },
   })), [$owner], $view);

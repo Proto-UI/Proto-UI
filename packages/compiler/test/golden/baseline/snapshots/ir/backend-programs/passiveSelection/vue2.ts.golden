@@ -39,31 +39,31 @@ const PassiveSelection = Vue.extend({
     },
     data() {
         const $vm = this;
-        const $owner = new LiveInputs(() => ({
+        const $readInputs = () => ({
             selection: $vm.selection as unknown === undefined ? omittedInput : presentInput(readText($vm.selection, "PassiveSelection.selection")),
             $signal_request: (value: string) => {
                 $vm.$emit("request", value);
             }
-        }));
-        const $initialInputs = $owner.read();
-        const accepted = Vue.observable({
-            value: initialize_accepted($initialInputs.selection) as string
         });
+        const $initialInputs = $readInputs();
+        const accepted: string = initialize_accepted($initialInputs.selection);
+        const stateCell = Vue.observable({
+            value: Object.freeze({ $inputs: $initialInputs, accepted: accepted }) as {
+                readonly $inputs: typeof $initialInputs;
+                readonly accepted: string;
+            }
+        });
+        const $owner = new LiveInputs(() => stateCell.value.$inputs);
         Object.defineProperty($vm, PassiveSelectionKey, {
             value: {
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
-                    return h("span", {}, [accepted.value]);
+                    return h("span", {}, [stateCell.value.accepted]);
                 })(),
                 created() {
-                    $vm.$watch(() => [$vm.selection], () => {
-                        const $after = $owner.read();
-                        observeCallback(dispatchAction($owner, () => {
-                            if ($after.selection.kind === "present" && !(accepted.value === $after.selection.value)) {
-                                accepted.value = $after.selection.kind === "present" ? $after.selection.value : accepted.value;
-                            }
-                        }));
-                    });
+                    $vm.$watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
+                        stateCell.value = Object.freeze({ $inputs: $after, accepted: $after.selection.kind === "present" && (stateCell.value.$inputs.selection.kind === "omitted" || !(stateCell.value.$inputs.selection.value === $after.selection.value)) ? $after.selection.value : stateCell.value.accepted });
+                    })));
                 },
                 beforeDestroy() {
                     $owner.release();

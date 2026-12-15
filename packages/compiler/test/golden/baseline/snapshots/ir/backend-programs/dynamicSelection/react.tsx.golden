@@ -1,8 +1,8 @@
-import { type ActionDispatch, type ActionResult, actionValue, deferAction, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
-import { useInputPublication } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, type ActionResult, actionValue, deferAction, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { useInputState } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
 export interface DynamicSelectionProps {
     readonly selection?: string;
     readonly onRequest?: (value: string) => void;
@@ -39,20 +39,14 @@ const DynamicSelection = forwardRef<DynamicSelectionHandle, DynamicSelectionProp
         $signal_request: readCallback(props.onRequest, "DynamicSelection.request")
     };
     const $owner = useRetainedInputs($published);
-    const [accepted, set_accepted] = useState<string>(() => initialize_accepted(selection));
-    const acceptedRef = useRef(accepted);
-    useInputPublication($published, (_before, $after) => observeCallback(dispatchAction($owner, () => {
-        if ($after.selection.kind === "present" && !(acceptedRef.current === $after.selection.value)) {
-            set_accepted(acceptedRef.current = $after.selection.kind === "present" ? $after.selection.value : acceptedRef.current);
-        }
-    })), [selection.kind === "present" ? selection.value : undefined]);
+    const [acceptedCell, accepted] = useInputState($published, () => initialize_accepted(selection), ($before, $after, $local) => $after.selection.kind === "present" && ($before.selection.kind === "omitted" || !($before.selection.value === $after.selection.value)) ? $after.selection.value : $local);
     function choose(candidate: string): ActionDispatch<string> {
         if (!$owner.active())
             return disposed;
         readText(candidate, "DynamicSelection.choose.candidate");
         return dispatchAction($owner, (): ActionResult<string> => {
             const operand = candidate;
-            const operand_2 = acceptedRef.current;
+            const operand_2 = acceptedCell.current;
             return actionValue(sendSignals($owner, $inputs => $inputs.$signal_request?.(operand)), operand_2);
         });
     }
@@ -60,7 +54,7 @@ const DynamicSelection = forwardRef<DynamicSelectionHandle, DynamicSelectionProp
         if (!$owner.active())
             return disposed;
         const $run = (): ActionResult<void> => {
-            let accepted_2: string = acceptedRef.current;
+            let accepted_2: string = acceptedCell.current;
             accepted_2 = "unpublished";
             return { status: "failed", reason: "selection-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
         };
@@ -72,7 +66,7 @@ const DynamicSelection = forwardRef<DynamicSelectionHandle, DynamicSelectionProp
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         get current(): string {
             $owner.read();
-            return acceptedRef.current;
+            return acceptedCell.current;
         },
         choose: choose,
         discard: discard

@@ -1,6 +1,6 @@
-import { type ActionDispatch, dispatchAction, observeCallback, omittedInput, presentInput, readCallback, readNumber, sendSignals, useInputPublication } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, dispatchAction, observeCallback, omittedInput, presentInput, readCallback, readNumber, sendSignals, useInputPublication, useInputState } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
 
 type Data0 = {
     readonly kind: "omitted";
@@ -42,14 +42,13 @@ function initialize_local(value: Data0): number {
 const ControlledNumber = forwardRef<ControlledNumberHandle, ControlledNumberProps>(function ControlledNumber($props, $ref) {
   const $inputs = readControlledNumberInputs($props);
   const $owner = useRetainedInputs($inputs);
-  const [local, setLocal] = useState<number>(() => initialize_local($inputs.value));
-  const [$self] = useState(() => ({ local }));
+  const [localCell, local, localBefore] = useInputState($inputs, () => initialize_local($inputs.value), ($before, $after, $local) => $after.value.kind === "present" && ($before.value.kind === "omitted" || !Object.is($before.value.value, $after.value.value)) ? $after.value.value : $local);
   function change(next: number): ActionDispatch {
     if ($owner.active()) {
       readNumber(next, "ControlledNumber.change.next");
     }
     return dispatchAction($owner, ($inputs) => {
-      let w_local = $self.local;
+      let w_local = localCell.current;
       let pendingEffect: [
           number
       ] | undefined;
@@ -57,10 +56,9 @@ const ControlledNumber = forwardRef<ControlledNumberHandle, ControlledNumberProp
           w_local = next;
       }
       pendingEffect = [next];
-      const prev_obs_0 = $self.local;
-      $self.local = w_local;
-      setLocal(w_local);
-      const chg_obs_0 = !Object.is(prev_obs_0, $self.local);
+      const prev_obs_0 = localCell.current;
+      localCell.current = w_local;
+      const chg_obs_0 = !Object.is(prev_obs_0, localCell.current);
       if (chg_obs_0)
           observeCallback(changed());
       return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ControlledNumberInputs) => { const prepared = pendingEffect!; pendingEffect = undefined; $i.onRequest?.(prepared[0]); });
@@ -68,24 +66,19 @@ const ControlledNumber = forwardRef<ControlledNumberHandle, ControlledNumberProp
   }
   function changed(): ActionDispatch {
     return dispatchAction($owner, ($inputs) => {
-      const operand = $self.local;
+      const operand = localCell.current;
       return sendSignals($owner, ($i: ControlledNumberInputs) => { $i.onObserved?.(operand); });
     });
   }
   useInputPublication($inputs, ($before, $after) => observeCallback(dispatchAction($owner, () => {
-    const prev_obs_0 = $self.local;
-    if ($after.value.kind === "present") {
-      const next = $after.value.value;
-      $self.local = next;
-      setLocal(next);
-    }
-    const chg_obs_0 = !Object.is(prev_obs_0, $self.local);
+    const prev_obs_0 = localBefore;
+    const chg_obs_0 = !Object.is(prev_obs_0, local);
     if (chg_obs_0) observeCallback(changed());
   })), [($inputs.value.kind === "present" ? $inputs.value.value : undefined)]);
   const $view = createElement("span", { style: readCallback($props.appearance, "ControlledNumber.appearance")?.(Object.freeze({ local: local })) }, text(local));
   const $handle = useRef<ControlledNumberHandle | null>(null);
   return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get local() { $owner.read(); return $self.local; },
+    get local() { $owner.read(); return localCell.current; },
     change(next: number) { return change(next); },
   })), [$owner], $view);
 });

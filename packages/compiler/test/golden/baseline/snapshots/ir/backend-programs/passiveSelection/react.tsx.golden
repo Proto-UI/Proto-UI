@@ -1,8 +1,7 @@
-import { dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
-import { useInputPublication } from "@proto.ui/compiler/support/react";
+import { useInputState } from "@proto.ui/compiler/support/react";
 import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/compiler/support/values";
-import { createElement, useRef, useState } from "react";
+import { createElement } from "react";
 export interface PassiveSelectionProps {
     readonly selection?: string;
     readonly onRequest?: (value: string) => void;
@@ -30,13 +29,7 @@ function PassiveSelection(props: PassiveSelectionProps) {
         $signal_request: readCallback(props.onRequest, "PassiveSelection.request")
     };
     const $owner = useRetainedInputs($published);
-    const [accepted, set_accepted] = useState<string>(() => initialize_accepted(selection));
-    const acceptedRef = useRef(accepted);
-    useInputPublication($published, (_before, $after) => observeCallback(dispatchAction($owner, () => {
-        if ($after.selection.kind === "present" && !(acceptedRef.current === $after.selection.value)) {
-            set_accepted(acceptedRef.current = $after.selection.kind === "present" ? $after.selection.value : acceptedRef.current);
-        }
-    })), [selection.kind === "present" ? selection.value : undefined]);
+    const [acceptedCell, accepted] = useInputState($published, () => initialize_accepted(selection), ($before, $after, $local) => $after.selection.kind === "present" && ($before.selection.kind === "omitted" || !($before.selection.value === $after.selection.value)) ? $after.selection.value : $local);
     return createElement("span", null, accepted);
 }
 export { PassiveSelection };
