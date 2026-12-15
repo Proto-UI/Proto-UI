@@ -45,7 +45,10 @@ function hasExactNonEmptyStrings<T extends ProtoTarget>(
   return (
     isRecord(value) &&
     Object.keys(value).length === fields.length &&
-    fields.every((field) => typeof value[field] === 'string' && value[field].length > 0)
+    fields.every(
+      (field) =>
+        Object.hasOwn(value, field) && typeof value[field] === 'string' && value[field].length > 0
+    )
   );
 }
 
