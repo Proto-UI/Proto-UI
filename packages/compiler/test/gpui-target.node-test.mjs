@@ -424,7 +424,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ],
     [
       'structured_task_flow',
-      structuredTaskFlow(),
+      structuredTaskFlow(20),
       { 'fixture.capture-step': { path: 'crate::keyed_loader::load_next_item' } },
     ],
     [
@@ -524,6 +524,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test public_action_values::queued_typed_results_become_disposed_when_their_owner_is_released \.\.\. ok\r?$/m,
     /^test public_action_values::another_owners_signal_queues_a_typed_public_result \.\.\. ok\r?$/m,
     /^test structured_flow::helper_exit_preserves_caller_suffix_and_operand_snapshots \.\.\. ok\r?$/m,
+    /^test structured_flow::converging_calls_preserve_each_branch_and_the_caller_suffix \.\.\. ok\r?$/m,
     /^test structured_flow::conditional_await_joins_consume_each_prepared_site_once \.\.\. ok\r?$/m,
     /^test structured_flow::zero_operand_cancel_is_guarded_and_failed_work_does_not_cancel \.\.\. ok\r?$/m,
     /^test structured_flow::nested_joins_preserve_pending_values_without_early_publication \.\.\. ok\r?$/m,

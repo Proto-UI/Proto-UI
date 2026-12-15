@@ -238,6 +238,10 @@ function program(depth = 20) {
         set('value', text('stage-two')),
         set('copied', call('readValue')),
         emit(local('loaded')),
+        stmt('await', { extern: 'load', args: [], binding: binding('second', 'text') }),
+        set('value', local('second')),
+        set('copied', local('loaded')),
+        emit(local('second')),
         returns(),
       ]),
     ],
@@ -278,16 +282,27 @@ function load(sourceText, dependencies = {}, performance = globalThis.performanc
 }
 
 test('converging action calls keep one emitted body per branch depth', (t) => {
+  const options = {
+    bindings: { 'fixture.segment-load': { module: './task-loader', export: 'load' } },
+  };
   for (const [target, emitter] of Object.entries(emitters)) {
     if (!emitter) continue;
-    const sizes = [4, 12, 20].map((depth) =>
-      Buffer.byteLength(
-        emitter(program(depth), {
-          bindings: { 'fixture.segment-load': { module: './task-loader', export: 'load' } },
-        })
-      )
-    );
-    t.diagnostic(`${target} at 4, 12, 20 levels: ${sizes.join(', ')} bytes`);
+    // Warm up each printer. Use size deltas for the growth check, independent of host load.
+    emitter(program(4), options);
+    const sizes = [4, 12, 20].map((depth) => {
+      const ir = program(depth);
+      let output;
+      const times = Array.from({ length: 3 }, () => {
+        const start = performance.now();
+        output = emitter(ir, options);
+        return performance.now() - start;
+      });
+      const median = times.sort((a, b) => a - b)[1];
+      const bytes = Buffer.byteLength(output);
+      t.diagnostic(`${target}: ${depth} levels, ${bytes} bytes, median emit ${median.toFixed(2)} ms`);
+      return bytes;
+    });
+    assert.ok(sizes[0] < sizes[1] && sizes[1] < sizes[2], `${target}: ${sizes}`);
     assert.ok(sizes[2] - sizes[1] <= 1.25 * (sizes[1] - sizes[0]), `${target}: ${sizes}`);
   }
 });
@@ -598,6 +613,14 @@ test('the web targets execute shared helper, failure, publication and task trace
       assert.deepEqual(observation(), { current: 'stage-two', copied: 'stage-two' });
       assert.deepEqual(events.splice(0), [
         { value: 'after-await', current: 'stage-two', copied: 'stage-two' },
+      ]);
+      assert.equal(pending.length, 1);
+      assert.deepEqual(taskOutcomes, []);
+      await update(() => pending.shift()('second-result'));
+      assert.equal(pending.length, 0);
+      assert.deepEqual(observation(), { current: 'second-result', copied: 'after-await' });
+      assert.deepEqual(events.splice(0), [
+        { value: 'second-result', current: 'second-result', copied: 'after-await' },
       ]);
       for (const stop of [true, false]) {
         await run('reset');
