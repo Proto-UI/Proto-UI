@@ -1,20 +1,8 @@
-import { defineAsHook, definePrototype, tw, type DefHandle } from '@proto.ui/core';
+import { defineAsHook, definePrototype, tw, type DefHandle, type RunHandle } from '@proto.ui/core';
 import { asAccessible, asFocusEntry } from '@proto.ui/hooks';
+import { matchesTab } from './selection';
 import { TABS_CONTEXT, TABS_FAMILY, type TabsContextValue } from './shared';
 import type { TabsContentAsHookContract, TabsContentExposes, TabsContentProps } from './types';
-
-function syncCurrentFromContext(
-  nextValue: string,
-  ownValue: string,
-  current: { set(value: boolean, reason?: string): void },
-  hidden: { set(value: boolean, reason?: string): void },
-  focusEntry: { setDisabled(disabled: boolean): void }
-): void {
-  const nextCurrent = !!ownValue && ownValue === nextValue;
-  current.set(nextCurrent, 'reason: tabs context sync => current');
-  hidden.set(!nextCurrent, 'reason: tabs context sync => hidden');
-  focusEntry.setDisabled(!nextCurrent);
-}
 
 function setupTabsContent(def: DefHandle<TabsContentProps, TabsContentExposes>): void {
   const accessible = asAccessible();
@@ -43,8 +31,6 @@ function setupTabsContent(def: DefHandle<TabsContentProps, TabsContentExposes>):
     keepMounted: false,
   });
 
-  let ownValue = '';
-  let keepMounted = false;
   // P-BASE-TABS-CONTENT-CURRENT-EXPOSE
   def.expose.state('current', current);
   def.expose.state('hidden', hidden);
@@ -58,40 +44,31 @@ function setupTabsContent(def: DefHandle<TabsContentProps, TabsContentExposes>):
     target: { kind: 'part', family: TABS_FAMILY, role: 'trigger', key: relationshipKey },
   });
 
-  const syncContext = (
-    next: TabsContextValue,
-    lifecycle: { setPresent(present: boolean): void }
-  ) => {
+  const syncContext = (run: RunHandle<TabsContentProps>, next: TabsContextValue) => {
     // P-BASE-TABS-CONTENT-CONTEXT-CONSUME, P-BASE-TABS-CONTENT-CURRENT-DERIVED
-    syncCurrentFromContext(next.value, ownValue, current, hidden, focusEntry);
-    const nextCurrent = !!ownValue && next.value === ownValue;
+    const props = run.props.get();
+    const nextCurrent = matchesTab(props.value ?? '', next.value);
+    current.set(nextCurrent, 'reason: tabs context sync => current');
+    hidden.set(!nextCurrent, 'reason: tabs context sync => hidden');
+    focusEntry.setDisabled(!nextCurrent);
     // P-BASE-TABS-CONTENT-DEFAULT-L1-DETACH, P-BASE-TABS-CONTENT-PRESENCE-POLICY
-    lifecycle.setPresent(keepMounted || nextCurrent);
+    run.lifecycle.setPresent(props.keepMounted || nextCurrent);
   };
 
-  def.context.subscribe(TABS_CONTEXT, (run, next) => {
-    syncContext(next, run.lifecycle);
-  });
+  def.context.subscribe(TABS_CONTEXT, syncContext);
 
-  const syncProps = (next: Readonly<TabsContentProps>) => {
-    ownValue = next.value ?? '';
-    relationshipKey.set(ownValue, 'reason: tabs relationship key sync');
-    keepMounted = next.keepMounted ?? false;
+  const syncProps = (run: RunHandle<TabsContentProps>) => {
+    relationshipKey.set(run.props.get().value ?? '', 'reason: tabs relationship key sync');
+    syncContext(run, run.context.read(TABS_CONTEXT));
   };
 
-  def.lifecycle.onCreated((run) => {
-    syncProps(run.props.get());
-    syncContext(run.context.read(TABS_CONTEXT), run.lifecycle);
-  });
+  def.lifecycle.onCreated(syncProps);
 
   def.lifecycle.onMounted((run) => {
-    syncContext(run.context.read(TABS_CONTEXT), run.lifecycle);
+    syncContext(run, run.context.read(TABS_CONTEXT));
   });
 
-  def.props.watch(['value', 'keepMounted'], (run, next) => {
-    syncProps(next);
-    syncContext(run.context.read(TABS_CONTEXT), run.lifecycle);
-  });
+  def.props.watch(['value', 'keepMounted'], syncProps);
 
   // TODO(P-BASE-TABS-CONTENT-HIDDEN-WHEN-INACTIVE): Web currently also receives
   // a host hidden attribute from a11y state projection; this style fallback

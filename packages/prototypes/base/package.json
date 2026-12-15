@@ -742,6 +742,7 @@
     "src/tabs/indicator.proto.ts",
     "src/tabs/list.proto.ts",
     "src/tabs/root.proto.ts",
+    "src/tabs/selection.ts",
     "src/tabs/shared.ts",
     "src/tabs/trigger.proto.ts",
     "src/tabs/types.ts",

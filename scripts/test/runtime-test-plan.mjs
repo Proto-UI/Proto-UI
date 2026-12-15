@@ -113,6 +113,7 @@ export const BROWSER_SUITES = Object.freeze([
   'packages/prototypes/shadcn/test/drawer-presence.browser.test.ts',
   'packages/prototypes/shadcn/test/toast-stack.browser.test.ts',
   'packages/prototypes/base/test/async-region.browser.test.ts',
+  'packages/prototypes/base/test/command-ownership.browser.test.ts',
   'packages/prototypes/base/test/dropdown-submenu.browser.test.ts',
   'packages/prototypes/base/test/toast-pointer.browser.test.ts',
   'packages/adapters/base/test/focus-intent-retries.browser.test.ts',

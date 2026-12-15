@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
+import { produceComponentIR } from '@proto.ui/compiler/producer';
+import { lowerReference } from './reference/lower.mjs';
 import {
   analyzeProtoFiles,
   analyzeProtoProgram,
@@ -34,6 +36,65 @@ const errors = (result, rule) =>
     (item) => item.category === 'source-invalid' && (!rule || item.ruleId === rule)
   );
 
+test('Base Tabs uses the production selection helper for controlled and pending inputs', (t) => {
+  const file = path.resolve(import.meta.dirname, '../../prototypes/base/src/tabs/selection.ts');
+  const f = fixture(t);
+  const module = path.relative(f.directory, file).split(path.sep).join('/');
+  writeFileSync(
+    f.file(),
+    `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    import { matchesTab, resolveTabSelection } from ${JSON.stringify(module)};
+    export default definePrototype({ name: 'tab-selection', setup(def) {
+      const p = def.props.define({
+        selected: { type: 'string', default: 'b' },
+        controlled: { type: 'boolean', default: true },
+        enabled: { type: 'boolean', default: false },
+        first: { type: 'string', default: 'a' },
+        pending: { type: 'string', default: '' },
+      });
+      const selection = def.derive('selection', read => resolveTabSelection(
+        read.get(p.selected), read.get(p.controlled), read.get(p.enabled),
+        read.get(p.first), read.get(p.pending)
+      ));
+      const matches = def.derive('matches', read =>
+        matchesTab(read.get(p.selected), read.get(selection).preferredActive));
+      def.expose.state('selection', selection);
+      def.expose.state('matches', matches);
+      return render => render.el('div', {}, [render.get(selection).value]);
+    }});
+  `
+  );
+  const program = createProtoProgram({ rootNames: [f.file()], currentDirectory: f.directory });
+  const result = produceComponentIR(program, {
+    fileName: f.file(),
+    publicName: 'TabSelection',
+    exportName: 'default',
+  });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const member = result.sourceClosure.files.find((source) => source.path === file);
+  assert.equal(member?.sha256, createHash('sha256').update(readFileSync(file)).digest('hex'));
+  const owner = lowerReference(result.component)();
+  t.after(() => owner.dispose());
+  const { controlled, selected, enabled, first, pending } = Object.fromEntries(
+    result.component.props.map(({ name, id }) => [name, id])
+  );
+  const read = () => [
+    owner.handle.selection.value,
+    owner.handle.selection.preferredActive,
+    owner.handle.matches,
+  ];
+  assert.deepEqual(read(), ['b', 'a', false]);
+  owner.updateProps({ [controlled]: false });
+  assert.deepEqual(read(), ['a', 'a', false]);
+  owner.updateProps({ [controlled]: false, [selected]: 'a', [enabled]: true, [pending]: 'late' });
+  assert.deepEqual(read(), ['late', 'late', false]);
+  owner.updateProps({ [controlled]: true, [selected]: 'b', [enabled]: true, [pending]: '' });
+  assert.deepEqual(read(), ['b', 'b', true]);
+  owner.updateProps({ [selected]: '', [first]: '', [enabled]: false });
+  assert.deepEqual(read(), ['', '', false]);
+});
+
 test('only the last bound setup owns persistent writes through reexports and shorthand', (t) => {
   const f = fixture(t, {
     'surface.ts': `export { definePrototype as make } from '@proto.ui/core/authoring';`,
@@ -50,9 +111,14 @@ test('only the last bound setup owns persistent writes through reexports and sho
       export default make({ name: 'owner', ...clean, ...dirty });`,
   });
   const changed = f.analyze();
-  assert.deepEqual(errors(changed).map((d) => [d.code, d.location.line]), [['PUI_PERSISTENT_CAPTURE', 6]]);
+  assert.deepEqual(
+    errors(changed).map((d) => [d.code, d.location.line]),
+    [['PUI_PERSISTENT_CAPTURE', 6]]
+  );
   const original = readFileSync(f.file(), 'utf8');
-  const clean = f.analyze({ sourceOverrides: { [f.file()]: original.replace('...clean, ...dirty', '...dirty, ...clean') } });
+  const clean = f.analyze({
+    sourceOverrides: { [f.file()]: original.replace('...clean, ...dirty', '...dirty, ...clean') },
+  });
   assert.equal(clean.sourceValid, true, JSON.stringify(clean.diagnostics));
 });
 
@@ -73,11 +139,14 @@ test('a typed derivation and an overload use their concrete bodies across module
       export const selected: () => number = () => handlers.read();`,
   });
   const result = f.analyze();
-  assert.deepEqual(errors(result).map((d) => [d.code, path.basename(d.location.file), d.location.line]), [
-    ['PUI_PURE_DERIVATION', 'helper.ts', 4],
-  ]);
+  assert.deepEqual(
+    errors(result).map((d) => [d.code, path.basename(d.location.file), d.location.line]),
+    [['PUI_PURE_DERIVATION', 'helper.ts', 4]]
+  );
   const helper = f.file('helper.ts');
-  const pure = f.analyze({ sourceOverrides: { [helper]: readFileSync(helper, 'utf8').replace('run.now()', '7') } });
+  const pure = f.analyze({
+    sourceOverrides: { [helper]: readFileSync(helper, 'utf8').replace('run.now()', '7') },
+  });
   assert.equal(pure.sourceValid, true, JSON.stringify(pure.diagnostics));
 });
 
