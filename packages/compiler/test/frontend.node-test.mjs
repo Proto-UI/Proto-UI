@@ -314,6 +314,35 @@ test('number arithmetic and same-domain equality are distinct from implicit conv
   assert.equal(result.sourceValid, false);
 });
 
+test('bitwise and shift operators check both operand domains, including compound assignments', (t) => {
+  const ops = ['&', '|', '^', '<<', '>>', '>>>'];
+  const invalid = [
+    '~flag',
+    ...ops.flatMap((op) => [`flag ${op} n`, `n ${op} text`, `flag ${op}= n`, `n ${op}= text`]),
+  ];
+  const unknown = ['~x', ...ops.flatMap((op) => [`x ${op} n`, `n ${op}= x`])];
+  const valid = ['~n', ...ops.flatMap((op) => [`n ${op} 1`, `n ${op}= 1`])];
+  const f = fixture(t, {
+    'entry.ts': [
+      'declare let n: number, flag: boolean, text: string, x: any',
+      ...invalid,
+      ...unknown,
+      ...valid,
+    ].join(';\n'),
+  });
+  const result = f.analyze();
+  assert.deepEqual(
+    errors(result, 'proto/no-implicit-coercion').map((item) => item.location.line),
+    invalid.map((_, i) => i + 2)
+  );
+  assert.deepEqual(
+    result.diagnostics
+      .filter((item) => item.capabilityKey === 'frontend/numeric-operand-domain')
+      .map((item) => item.location.line),
+    unknown.map((_, i) => i + 2 + invalid.length)
+  );
+});
+
 test('== and != are admitted only where both operands have one common scalar type', (t) => {
   const f = fixture(t, {
     'entry.ts': `

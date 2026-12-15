@@ -562,7 +562,11 @@ const hasPrimitive = (type: ts.Type, seen = new Set<ts.Type>()): boolean =>
 const isCompositeOperand = (type: ts.Type, checker: ts.TypeChecker, seen = new Set<ts.Type>()): boolean =>
   seen.has(type) ? false : (seen.add(type), type.isUnion() ? type.types.some((p) => isCompositeOperand(p, checker, new Set(seen))) : type.isIntersection() ? (!isAuthHandle(type, checker) && !hasPrimitive(type) && type.types.some((p) => isCompositeOperand(p, checker, new Set(seen)))) : (type.flags & TF.TypeParameter) ? (type.getConstraint() ? isCompositeOperand(type.getConstraint()!, checker, seen) : false) : Boolean(type.flags & TF.Object) && !isAuthHandle(type, checker));
 
-const ARITH_OPS = new Set([SK.MinusToken, SK.AsteriskToken, SK.SlashToken, SK.PercentToken, SK.AsteriskAsteriskToken, SK.MinusEqualsToken, SK.AsteriskEqualsToken, SK.SlashEqualsToken, SK.PercentEqualsToken, SK.AsteriskAsteriskEqualsToken]);
+const NUMERIC_OPS = new Set([
+  SK.MinusToken, SK.AsteriskToken, SK.SlashToken, SK.PercentToken, SK.AsteriskAsteriskToken, SK.MinusEqualsToken, SK.AsteriskEqualsToken, SK.SlashEqualsToken, SK.PercentEqualsToken, SK.AsteriskAsteriskEqualsToken,
+  SK.AmpersandToken, SK.BarToken, SK.CaretToken, SK.LessThanLessThanToken, SK.GreaterThanGreaterThanToken, SK.GreaterThanGreaterThanGreaterThanToken,
+  SK.AmpersandEqualsToken, SK.BarEqualsToken, SK.CaretEqualsToken, SK.LessThanLessThanEqualsToken, SK.GreaterThanGreaterThanEqualsToken, SK.GreaterThanGreaterThanGreaterThanEqualsToken,
+]);
 const COMPARE_OPS = new Set([SK.LessThanToken, SK.GreaterThanToken, SK.LessThanEqualsToken, SK.GreaterThanEqualsToken]);
 const EQUALITY_OPS = new Set([SK.EqualsEqualsToken, SK.ExclamationEqualsToken, SK.EqualsEqualsEqualsToken, SK.ExclamationEqualsEqualsToken]);
 const DEFINITE_TS_ERRORS = new Set([2300, 2305, 2322, 2345, 2349, 2351, 2353, 2393, 2416, 2430, 2451, 2554, 2555]);
@@ -665,7 +669,7 @@ export function analyzeProtoProgram(program: ts.Program, input: ProtoAnalysisOpt
     else if (ts.isConditionalExpression(node)) requireScalar(node.condition, 'boolean');
     else if (ts.isPrefixUnaryExpression(node)) {
       if (node.operator === SK.ExclamationToken) requireScalar(node.operand, 'boolean');
-      else if ([SK.PlusToken, SK.MinusToken, SK.PlusPlusToken, SK.MinusMinusToken].includes(node.operator)) requireScalar(node.operand, 'number', ts.tokenToString(node.operator) ?? 'op');
+      else if ([SK.PlusToken, SK.MinusToken, SK.TildeToken, SK.PlusPlusToken, SK.MinusMinusToken].includes(node.operator)) requireScalar(node.operand, 'number', ts.tokenToString(node.operator) ?? 'op');
     } else if (ts.isPostfixUnaryExpression(node)) requireScalar(node.operand, 'number', ts.tokenToString(node.operator) ?? 'op');
 
     if (ts.isBinaryExpression(node)) {
@@ -676,7 +680,7 @@ export function analyzeProtoProgram(program: ts.Program, input: ProtoAnalysisOpt
       } else if (op === SK.PlusToken || op === SK.PlusEqualsToken) {
         if (vague) reportMissing('frontend/addition-domains', 'Addition domains unresolved.', node, 'proto/no-implicit-coercion', [fnd('VALUES')]);
         else if (!((isOnly(leftDom, 'number') && isOnly(rightDom, 'number')) || (isOnly(leftDom, 'string') && isOnly(rightDom, 'string')))) reportInvalid('coer', `Cannot convert ${typeText(node.left)} and ${typeText(node.right)}.`, node);
-      } else if (ARITH_OPS.has(op)) { const label = ts.tokenToString(op) ?? 'op'; requireScalar(node.left, 'number', label); requireScalar(node.right, 'number', label); }
+      } else if (NUMERIC_OPS.has(op)) { const label = ts.tokenToString(op) ?? 'op'; requireScalar(node.left, 'number', label); requireScalar(node.right, 'number', label); }
       else if (COMPARE_OPS.has(op)) {
         if (vague) reportMissing('frontend/comparison-domains', 'Comparison domains unresolved.', node, 'proto/no-implicit-coercion', [fnd('VALUES')]);
         else if (isOnly(leftDom, 'string') && isOnly(rightDom, 'string')) reportMissing('frontend/text-ordering', 'Text ordering unadmitted.', node, 'proto/text-api', [fnd('TEXT')]);
