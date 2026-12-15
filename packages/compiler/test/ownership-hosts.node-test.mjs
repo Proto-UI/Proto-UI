@@ -209,3 +209,61 @@ test('compiled change observers, dynamic ownership, and view cleanup follow host
       }
     });
 });
+
+// With no observations or authored cleanup, the native listener alone must
+// acquire and retire a view. Press the old root before any successful press.
+test('fixed ownership keeps pointer input confined to the current view without cleanup actions', async (t) => {
+  const result = authoredSource(source, 'OwnershipButton');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const ir = result.component;
+  delete ir.props[0].controlMode;
+  delete ir.controlled[0].local;
+  delete ir.observers;
+  delete ir.unmounted;
+  const dir = await mkdtemp(path.join(tmpdir(), 'proto-listener-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const host of Object.keys(emitters))
+    await t.test(host, async (child) => {
+      const content = await bundleInputConsumer(
+        dir,
+        host,
+        ir,
+        host === 'react' ? 'ownership-client.tsx' : 'ownership-client.ts',
+        'shared/ownership.ts'
+      );
+      const page = await browser.newPage();
+      child.after(() => page.close());
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.setContent('<main id="app"></main>');
+      await page.addScriptTag({ content });
+      assert.deepEqual(
+        await page.evaluate(async () => {
+          const { handle, show, dispose, events } = window.ownership;
+          const root = document.querySelector('button');
+          const press = (button) => button.dispatchEvent(new PointerEvent('pointerdown'));
+          const trace = [handle.pressed];
+          if (show) {
+            await show(false);
+            press(root);
+            trace.push(handle.pressed);
+            await show(true);
+          }
+          const current = document.querySelector('button');
+          press(current);
+          trace.push(handle.pressed);
+          dispose();
+          await Promise.resolve();
+          press(current);
+          trace.push(handle.activate().status, events);
+          return trace;
+        }),
+        host === 'web-components'
+          ? [false, true, 'disposed', []]
+          : [false, false, true, 'disposed', []]
+      );
+      assert.deepEqual(errors, []);
+    });
+});

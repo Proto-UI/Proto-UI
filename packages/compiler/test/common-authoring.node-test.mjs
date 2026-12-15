@@ -237,6 +237,49 @@ const bindings = {
     const expose = ref => ref.current.getExposes();
     const read = (ref, key) => expose(ref)[key].get();
 
+    window.terminalReturns = async () => {
+      const trace = [], ref = React.createRef(), pending = Promise.withResolvers();
+      const external = declareExtern<[string], number>({ name: 'load-return', targets: ['react'], async: true,
+        effect: 'after-state-commit', lifetime: 'task' });
+      const spec = definePrototype({ name: 'terminal-returns', setup(def) {
+        const first = def.state.define('first', { initialize: () => 1 });
+        const second = def.state.define('second', { initialize: () => 2 });
+        const selected = def.state.define('selected', { initialize: () => first });
+        def.expose.state('selected', selected);
+        def.observe(selected, def.action('changed', run => trace.push(run.get(run.get(selected)))));
+        def.expose.action('select', def.action('select', run => run.set(selected, second)));
+        const direct = def.task('direct', { policy: 'serial' }, async task => task.await(external, 'direct'));
+        const guarded = def.task('guarded', { policy: 'serial' }, async task => {
+          try { return task.await(external, 'guarded'); }
+          catch { trace.push('caught'); }
+          finally { trace.push('finally'); }
+        });
+        def.expose.action('start', def.action('start', run => {
+          run.start(direct);
+          run.start(guarded);
+        }));
+        return r => r.el('span');
+      } });
+      const Probe = adapt(bindAuthoring(spec, {
+        target: 'react', onTaskError: error => trace.push('failed:' + error),
+        bind: bindTaskExtern(external, (_signal, key) => {
+          trace.push('issued:' + key);
+          return key === 'direct' ? Promise.resolve(7) : pending.promise;
+        }),
+      }));
+      const tree = createRoot(document.querySelector('main'));
+      flushSync(() => tree.render(<Probe ref={ref} />));
+      const before = read(ref, 'selected');
+      expose(ref).select();
+      expose(ref).select();
+      trace.push(before !== read(ref, 'selected'));
+      expose(ref).start();
+      pending.reject('host');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      flushSync(() => tree.unmount());
+      return trace;
+    };
+
     window.viewRace = async () => {
       const trace = [], ref = React.createRef(), pending = Promise.withResolvers();
       const external = declareExtern({ name: 'delay', targets: ['react'], async: true,
@@ -703,6 +746,14 @@ test(
           traces[route] = await exercise(t, page, target, pending, requests);
           if (target === 'adapter') {
             assert.equal(await page.evaluate(() => window.unrelated), 22);
+            assert.deepEqual(await page.evaluate(() => window.terminalReturns()), [
+              2,
+              true,
+              'issued:direct',
+              'finally',
+              'issued:guarded',
+              'failed:host',
+            ]);
             assert.deepEqual(await page.evaluate(() => window.viewRace()), [
               'issued',
               true,

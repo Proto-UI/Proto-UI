@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bindTaskExtern,
   createTaskGroup,
   declareExtern,
   delay,
@@ -106,6 +107,21 @@ function flushMicrotasks(): Promise<void> {
     .then(() => undefined);
 }
 
+function returningLoadGroup(host: TaskHost) {
+  return createTaskGroup<[string], string>(
+    host,
+    'return-load',
+    { policy: 'serial' },
+    taskOperators.body(
+      () =>
+        function* (task: TaskContext, key: string): Generator<TaskYield, Promise<string>, unknown> {
+          task.set(state, key);
+          return task.await(load, key);
+        }
+    )
+  );
+}
+
 function viewLoadGroup(host: TaskHost) {
   return createTaskGroup(
     host,
@@ -125,6 +141,108 @@ function viewLoadGroup(host: TaskHost) {
 }
 
 describe('owned task scheduler contract', () => {
+  it('holds the serial queue until a returned task command resolves without another commit', async () => {
+    const { host, events, pending } = harness();
+    const group = returningLoadGroup(host);
+    const outcomes: TaskOutcome<string>[] = [];
+    for (const key of ['first', 'second']) {
+      group.start(
+        (commit) => commit(),
+        [key],
+        (outcome) => outcomes.push(outcome)
+      );
+    }
+    await flushMicrotasks();
+    expect(outcomes).toEqual([]);
+    expect(events).toEqual(['commit:first']);
+    expect(pending.has('second')).toBe(false);
+
+    pending.get('first')!('one');
+    await flushMicrotasks();
+    expect(outcomes).toEqual([{ status: 'completed', value: 'one' }]);
+    pending.get('second')!('two');
+    await flushMicrotasks();
+    expect(outcomes).toEqual([
+      { status: 'completed', value: 'one' },
+      { status: 'completed', value: 'two' },
+    ]);
+    expect(events).toEqual(['commit:first', 'commit:second']);
+  });
+
+  it('fails and reports a rejected return exactly once after commit', async () => {
+    const { host, events } = harness();
+    const outcomes: TaskOutcome<string>[] = [];
+    host.bind = () => () => Promise.reject('unavailable');
+    returningLoadGroup(host).start(
+      (commit) => commit(),
+      ['first'],
+      (outcome) => outcomes.push(outcome)
+    );
+    await flushMicrotasks();
+    expect(outcomes).toEqual([{ status: 'failed', error: 'unavailable' }]);
+    expect(events).toEqual(['commit:first', 'reported:unavailable']);
+  });
+
+  it('invokes a returned command after commit and ignores delivery after cancellation', async () => {
+    const { host, events } = harness();
+    const { promise, resolve } = Promise.withResolvers<string>();
+    const outcomes: TaskOutcome<string>[] = [];
+    host.bind = bindTaskExtern(load, (signal, key) => {
+      events.push(`invoke:${key}`);
+      signal.addEventListener('abort', () => events.push('abort'), { once: true });
+      return promise;
+    });
+    const group = returningLoadGroup(host);
+    group.start(
+      (commit) => commit(),
+      ['first'],
+      (outcome) => outcomes.push(outcome)
+    );
+    expect(events).toEqual(['commit:first', 'invoke:first']);
+    group.cancel((commit) => commit());
+    await flushMicrotasks();
+    expect(outcomes).toEqual([{ status: 'cancelled' }]);
+    resolve('stale');
+    await flushMicrotasks();
+    expect(outcomes).toEqual([{ status: 'cancelled' }]);
+    expect(events).toEqual(['commit:first', 'invoke:first', 'abort']);
+  });
+
+  it('adopts a native return and rejects a skipped owned command without issuing it', async () => {
+    const { host, events, pending } = harness();
+    const outcomes: TaskOutcome<string>[] = [];
+    const group = createTaskGroup<[boolean], string>(
+      host,
+      'adopt',
+      { policy: 'serial' },
+      taskOperators.body(
+        () =>
+          function* (task: TaskContext, skip: boolean) {
+            if (skip) void task.await(load, 'skipped');
+            return Promise.resolve('resolved');
+          }
+      )
+    );
+    for (const skip of [true, false])
+      group.start(
+        (commit) => commit(),
+        [skip],
+        (outcome) => outcomes.push(outcome)
+      );
+    await flushMicrotasks();
+    expect(pending.size).toBe(0);
+    expect(outcomes).toEqual([
+      {
+        status: 'failed',
+        error: expect.objectContaining({
+          message: expect.stringContaining('pending task command'),
+        }),
+      },
+      { status: 'completed', value: 'resolved' },
+    ]);
+    expect(events).toEqual(['discard', 'commit:idle', expect.stringContaining('reported:')]);
+  });
+
   it('keeps public Promise observers outside the resumed writable segment', async () => {
     const { host, state: value, events, pending } = harness();
     const group = createTaskGroup(

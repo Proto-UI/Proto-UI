@@ -5,7 +5,9 @@ import {
   createFocusScopeKey,
   moduleDeclaration,
 } from '@proto.ui/core';
-import { equals } from '@proto.ui/core/authoring';
+import { equals, type StateHandle } from '@proto.ui/core/authoring';
+import { createProjection, deliver, type Effect } from '../src/authoring-publication';
+import { createHandle } from '../src/handle';
 
 describe('@proto.ui/core/authoring equals', () => {
   it('uses IEEE numeric equality for scalars and inside composites', () => {
@@ -121,5 +123,49 @@ describe('@proto.ui/core/authoring equals', () => {
     const scope2 = createFocusScopeKey({ debugLabel: 'dialog' });
     expect(equals(scope1, scope1)).toBe(true);
     expect(equals(scope1, scope2)).toBe(false);
+  });
+});
+
+describe('@proto.ui/core/authoring publication equality', () => {
+  it('publishes nested handle replacements and uses Object.is for committed numbers', () => {
+    const first = createContextKey<{ value: number }>('same');
+    const second = createContextKey<{ value: number }>('same');
+    const plain = { ...second };
+    type State = { entries: [{ key: object; value: number }] };
+    const state = (key: object, value = 0): State => ({ entries: [{ key, value }] });
+    const projection = createProjection(createHandle({}) as StateHandle<State>);
+    const changes: { prev: State; next: State }[] = [];
+    function write(next: State, initial = false) {
+      const effects: Effect[] = [];
+      projection.publish(next, initial, effects);
+      expect(deliver(effects).status).toBe('committed');
+    }
+
+    write(state(first), true);
+    projection.value.subscribe((event) => {
+      if (event.type === 'next') {
+        changes.push({ prev: event.prev as State, next: event.next as State });
+      }
+    });
+    write(state(first));
+    expect(changes).toHaveLength(0);
+    write(state(second));
+    expect(changes).toHaveLength(1);
+    expect(changes[0]!.prev.entries[0].key).toBe(first);
+    expect(changes[0]!.next.entries[0].key).toBe(second);
+    write(state(plain));
+    expect(changes).toHaveLength(2);
+    expect(changes[1]!.prev.entries[0].key).toBe(second);
+    expect(changes[1]!.next.entries[0].key).toBe(plain);
+    write(state({ ...plain }));
+    expect(changes).toHaveLength(2);
+
+    write(state(plain, -0));
+    expect(changes[2]!.prev.entries[0].value).toBe(+0);
+    expect(changes[2]!.next.entries[0].value).toBe(-0);
+    write(state(plain, NaN));
+    write(state(plain, NaN));
+    expect(changes).toHaveLength(4);
+    expect(changes[3]!.next.entries[0].value).toBeNaN();
   });
 });

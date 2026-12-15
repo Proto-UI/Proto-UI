@@ -20,7 +20,7 @@ import type {
   StateHandle,
 } from './authoring-types.ts';
 import { bindings } from './authoring-bindings.ts';
-import { createHandle } from './handle.ts';
+import { createHandle, isCoreHandle } from './handle.ts';
 import { inputValue, InputRejection } from './authoring-input.ts';
 import { createTaskGroup, type TaskGroup, type TaskHost } from './authoring-task.ts';
 import {
@@ -34,27 +34,6 @@ import {
   type Outcome,
 } from './authoring-publication.ts';
 import { equalValues } from './internal/value-equality.ts';
-
-type HandleRegistry = { readonly version?: unknown; is?(value: unknown): boolean };
-
-// Same-realm handle identity ABI owned by `./handle`. Reading it here avoids
-// loading the handle allocator. Before any Core handle exists the registry is absent,
-// so no value is a registered handle.
-const HANDLE_IDENTITY = Symbol.for('@proto.ui/core/handle-identity/v1');
-let registry: HandleRegistry | undefined;
-
-function isCoreHandle(value: object): boolean {
-  if (!registry) {
-    const found = Object.getOwnPropertyDescriptor(globalThis, HANDLE_IDENTITY)?.value as
-      | HandleRegistry
-      | undefined;
-    if (found === undefined) return false;
-    if (found.version !== 1 || typeof found.is !== 'function')
-      throw new TypeError('[Core] incompatible same-realm handle identity ABI; expected v1');
-    registry = found;
-  }
-  return registry.is!(value);
-}
 
 /**
  * Plain data is an object that Core did not allocate as a handle, whose

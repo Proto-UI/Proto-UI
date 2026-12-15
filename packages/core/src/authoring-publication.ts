@@ -1,4 +1,5 @@
 import type { StateEvent } from '@proto.ui/types';
+import { isCoreHandle } from './handle.ts';
 import type { ReadHandle } from './authoring-types.ts';
 
 export type Effect = () => void;
@@ -96,7 +97,7 @@ export function observeDelivery(result: Dispatch) {
 export function unchanged(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a) !== Array.isArray(b) || isCoreHandle(a) || isCoreHandle(b)) return false;
   const keys = Object.keys(a);
   return (
     keys.length === Object.keys(b).length &&

@@ -16,7 +16,7 @@ const factories = new WeakSet<object>();
  * owned task because native Promise reactions cannot identify the task's own
  * continuation from an unrelated observer.
  */
-export const taskOperators = Object.freeze({
+export const taskOperators = /* @__PURE__ */ Object.freeze({
   body<F extends object>(factory: Factory<F>): Factory<F> {
     factories.add(factory);
     return factory;

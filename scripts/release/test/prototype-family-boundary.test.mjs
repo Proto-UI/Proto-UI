@@ -283,8 +283,7 @@ test('packed Button boundary allows its shared style-selection support but rejec
 });
 
 test('packed Button bundle guard admits style IDs while retaining exact family exclusions', async () => {
-  const { default: config } =
-    await import('../consumer-smoke/react-vite/vite.button-boundary.mjs');
+  const { default: config } = await import('../consumer-smoke/react-vite/vite.button-boundary.mjs');
   const guard = config.plugins.find((plugin) => plugin.name === 'proto-ui-button-family-boundary');
   const moduleId = (packageName, path) =>
     `/consumer/node_modules/@proto.ui/${packageName}/dist/${path}`;
@@ -315,6 +314,7 @@ test('packed Button bundle guard admits style IDs while retaining exact family e
     ['prototypes-shadcn', 'style-scope/index.js'],
     ['prototypes-shadcn', 'style-scope/unreviewed.js'],
     ['prototypes-base', 'style-scope/ids.js'],
+    ['prototypes-base', 'behaviors/command-substrate.js'],
   ]) {
     assert.throws(
       () => check([...buttonModules, unexpected]),

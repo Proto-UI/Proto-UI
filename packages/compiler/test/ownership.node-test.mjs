@@ -117,9 +117,6 @@ test('observer comparisons enter only matching publication points and default fi
       output,
       /\b(?:observeCallback|previousInputs|bindInputView|bindViewEpoch|useInputPublication|watch|\$watch)\b/
     );
-    const listenerOnly = emit({ ...legacy, connections: ir.connections });
-    assert.match(listenerOnly, /\bbindInputView\b/);
-    assert.doesNotMatch(listenerOnly, /\b(?:bindViewEpoch|dispatchViewCleanup)\b/);
   }
 });
 

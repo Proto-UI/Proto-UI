@@ -119,11 +119,11 @@ function field(value: object, key: PropertyKey): unknown {
   if (!descriptor || !('value' in descriptor)) return fail();
   return descriptor.value;
 }
-function shape(value: unknown, allowed: readonly string[], required = allowed): object {
+// Required properties are checked by field() when they are read.
+function shape(value: unknown, allowed: readonly string[]): object {
   const result = object(value);
   if (Reflect.ownKeys(result).some((key) => typeof key !== 'string' || !allowed.includes(key)))
     return fail();
-  for (const key of required) field(result, key);
   return result;
 }
 function finite(value: unknown): number {
@@ -141,32 +141,28 @@ function integer(value: unknown): number {
   return n;
 }
 function dense(value: unknown, length: number): unknown[] {
+  // Arrays own 'length'. Reading every required index below rejects holes and
+  // accessors, so one extra own key (including a symbol) cannot be hidden.
   if (
     !Array.isArray(value) ||
     value.length !== length ||
-    Reflect.ownKeys(value).some(
-      (key) =>
-        key !== 'length' && !Array.from({ length }, (_, i) => String(i)).includes(key as string)
-    )
+    Reflect.ownKeys(value).length !== length + 1
   )
     return fail();
   return Array.from({ length }, (_, i) => field(value, String(i)));
 }
-function affine(value: unknown): AffineLength {
-  const v = shape(value, ['px', 'rootText', 'ownBox']);
-  return Object.freeze({
-    px: finite(field(v, 'px')),
-    rootText: finite(field(v, 'rootText')),
-    ownBox: finite(field(v, 'ownBox')),
-  });
-}
-function containingBlockLength(value: unknown): ContainingBlockLength {
-  const v = shape(value, ['px', 'rootText', 'containingBlock']);
-  return Object.freeze({
-    px: finite(field(v, 'px')),
-    rootText: finite(field(v, 'rootText')),
-    containingBlock: finite(field(v, 'containingBlock')),
-  });
+function readLength(value: unknown, basis: 'ownBox'): AffineLength;
+function readLength(value: unknown, basis: 'containingBlock'): ContainingBlockLength;
+function readLength(value: unknown, basis: 'ownBox' | 'containingBlock') {
+  const v = shape(value, ['px', 'rootText', basis]);
+  const px = finite(field(v, 'px'));
+  const rootText = finite(field(v, 'rootText'));
+  const relative = finite(field(v, basis));
+  return Object.freeze(
+    basis === 'ownBox'
+      ? { px, rootText, ownBox: relative }
+      : { px, rootText, containingBlock: relative }
+  );
 }
 function curve(value: unknown): PresentationEasing {
   const easing = dense(value, 4).map(finite);
@@ -175,7 +171,7 @@ function curve(value: unknown): PresentationEasing {
 }
 function translation(value: unknown): Translation {
   const pair = dense(value, 2);
-  return Object.freeze([affine(pair[0]), affine(pair[1])]);
+  return Object.freeze([readLength(pair[0], 'ownBox'), readLength(pair[1], 'ownBox')]);
 }
 function selectedTranslation(value: unknown): Translation | FiniteSelection<Translation> {
   if (Array.isArray(value)) return translation(value);
@@ -191,7 +187,7 @@ function selectedTranslation(value: unknown): Translation | FiniteSelection<Tran
   return Object.freeze({ source, cases: Object.freeze(cases) });
 }
 function endpoint(value: unknown): PresenceEndpoint {
-  const v = shape(value, ['translate', 'opacity', 'top', 'blockSize'], []);
+  const v = shape(value, ['translate', 'opacity', 'top', 'blockSize']);
   const keys = Reflect.ownKeys(v);
   if (!keys.length) return fail();
   const result: {
@@ -206,7 +202,7 @@ function endpoint(value: unknown): PresenceEndpoint {
     if (opacity < 0 || opacity > 1) return fail();
     result.opacity = opacity;
   }
-  if (keys.includes('top')) result.top = containingBlockLength(field(v, 'top'));
+  if (keys.includes('top')) result.top = readLength(field(v, 'top'), 'containingBlock');
   if (keys.includes('blockSize')) {
     const size = field(v, 'blockSize');
     result.blockSize = size === 'intrinsic' ? size : nonnegative(size);
@@ -216,23 +212,20 @@ function endpoint(value: unknown): PresenceEndpoint {
 export function snapshotPresencePresentation(
   value: PresencePresentationDeclaration
 ): PresencePresentationDeclaration {
-  const v = shape(
-    value,
-    ['owner', 'closed', 'entered', 'easing', 'channelEasing'],
-    ['owner', 'closed', 'entered', 'easing']
-  );
+  const v = shape(value, ['owner', 'closed', 'entered', 'easing', 'channelEasing']);
   const owner = object(field(v, 'owner')) as PresentationOwnerRef;
   const closed = endpoint(field(v, 'closed'));
   const entered = endpoint(field(v, 'entered'));
+  const channels = Object.keys(closed);
   if (
-    Object.keys(closed).some((key) => !Object.hasOwn(entered, key)) ||
-    Object.keys(closed).length !== Object.keys(entered).length
+    channels.some((key) => !Object.hasOwn(entered, key)) ||
+    channels.length !== Object.keys(entered).length
   )
     return fail();
   const easing = curve(field(v, 'easing'));
   let channelEasing: PresencePresentationDeclaration['channelEasing'];
   if (Object.hasOwn(v, 'channelEasing')) {
-    const input = shape(field(v, 'channelEasing'), Object.keys(closed), []);
+    const input = shape(field(v, 'channelEasing'), channels);
     const overrides: Partial<Record<PresentationChannel, PresentationEasing>> = {};
     for (const key of Reflect.ownKeys(input) as PresentationChannel[])
       overrides[key] = curve(field(input, key));

@@ -197,7 +197,7 @@ export type TaskPolicy = 'latest' | 'parallel' | 'serial';
 export type IteratorTaskBody<A extends readonly unknown[], R> = (
   task: TaskContext,
   ...args: A
-) => Generator<TaskYield, R, unknown>;
+) => Generator<TaskYield, R | PromiseLike<R>, unknown>;
 type IteratorTaskFactory<A extends readonly unknown[], R> = (
   execution: TaskExecution
 ) => IteratorTaskBody<A, R>;
@@ -295,7 +295,7 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
     }
     let turn: IteratorTurn | undefined;
     let waiting: IteratorRequest | undefined;
-    let iterator: Generator<TaskYield, R, unknown> | undefined;
+    let iterator: ReturnType<IteratorTaskBody<A, R>> | undefined;
 
     const job: Job = {
       epoch,
@@ -337,7 +337,7 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
       return turn;
     }
 
-    function issue(request: IteratorRequest): void {
+    function issue(request: IteratorRequest, terminal = false): void {
       let result: unknown;
       try {
         result = request.invoke(request.controller.signal);
@@ -353,14 +353,16 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
           request.resolve(value);
           waiting = undefined;
           request.detach = undefined;
-          enqueueStep(value, false);
+          if (terminal) finish({ status: 'completed', value: value as R });
+          else enqueueStep(value);
         },
         (error) => {
           if (waiting !== request) return;
           request.reject(error);
           waiting = undefined;
           request.detach = undefined;
-          enqueueStep(error, true);
+          if (terminal) fail(error);
+          else enqueueStep(error, true);
         }
       );
       if (waiting === request) request.detach = detach;
@@ -382,7 +384,7 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
 
     function continueIterator(value: unknown, throwing: boolean): void {
       const current = active();
-      let result: IteratorResult<TaskYield, R>;
+      let result: IteratorResult<TaskYield, R | PromiseLike<R>>;
       try {
         result = throwing ? iterator!.throw!(value) : iterator!.next(value);
       } catch (error) {
@@ -392,7 +394,25 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
       // Calling user code above may have retired this job and released its turn.
       if (turn !== current) return;
       if (result.done) {
-        commit(current, () => finish({ status: 'completed', value: result.value }));
+        // A returned Promise is adopted after the generator's catch/finally has
+        // exited. There is no continuation and no second writable segment.
+        const returned = result.value;
+        if (waiting && waiting.promise !== returned) {
+          void Promise.resolve(returned).catch(() => undefined);
+          fail(new Error(`[Core] ${name} returned before its pending task command`));
+          return;
+        }
+        if (
+          waiting ||
+          (returned !== null &&
+            (typeof returned === 'object' || typeof returned === 'function') &&
+            'then' in returned)
+        ) {
+          const request = waiting ?? makePromiseRequest(returned);
+          commit(current, () => issue(request, true));
+        } else {
+          commit(current, () => finish({ status: 'completed', value: returned as R }));
+        }
         return;
       }
       const yielded = result.value;
