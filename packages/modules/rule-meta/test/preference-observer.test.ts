@@ -7,6 +7,108 @@ const reducedMotion = (value: 'reduce' | 'no-preference'): WebPreferenceSource =
 });
 
 describe('PreferenceObserver lifecycle', () => {
+  it('reads only a mounted lease and replaces retained permission on an unknown remount', () => {
+    const key = 'preference.reducedTransparency';
+    const observer = new PreferenceObserver([key]);
+    const source = reducedMotion('no-preference');
+    const root = document.createElement('div');
+    const published: string[] = [];
+    const publish = (values: readonly string[]) => published.push(values[0]!);
+    observer.update(source);
+    expect(observer.get(key)).toBe('unknown');
+    const first = new AbortController();
+    observer.attach(root, first.signal, publish, source);
+    expect(observer.get(key)).toBe('no-preference');
+    first.abort();
+    observer.update(source);
+    expect(observer.get(key)).toBe('unknown');
+
+    const second = new AbortController();
+    let notify!: () => void;
+    observer.attach(root, second.signal, publish, {
+      get: () => 'unknown',
+      subscribe(_keys, invalidate) {
+        notify = invalidate;
+        return () => {};
+      },
+    });
+    notify();
+    expect(published).toEqual(['no-preference', 'unknown']);
+    second.abort();
+  });
+
+  it('discards a preference read that replaces its own source before returning', () => {
+    const observer = new PreferenceObserver(['preference.reducedTransparency']);
+    const life = new AbortController();
+    const published: string[] = [];
+    const replacement = reducedMotion('reduce');
+    observer.attach(
+      document.createElement('div'),
+      life.signal,
+      (values) => published.push(values[0]!),
+      {
+        get() {
+          observer.update(replacement);
+          return 'no-preference';
+        },
+        subscribe: () => () => {},
+      }
+    );
+    expect(published).toEqual(['reduce']);
+    life.abort();
+  });
+
+  it('moves default observations with an adopted root without rebinding explicit sources', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const life = new AbortController();
+    const source = document.createElement('div');
+    try {
+      const target = frame.contentDocument!;
+      const key = 'preference.reducedTransparency';
+      document.body.append(source);
+      const observer = new PreferenceObserver([key]);
+      const watch = (view: Window, reduce: boolean) => {
+        const native = view.matchMedia.bind(view);
+        const media = new Map<string, MediaQueryList>();
+        vi.spyOn(view, 'matchMedia').mockImplementation((query) => {
+          const list = native(query);
+          Object.defineProperty(list, 'matches', {
+            value: query.endsWith(reduce ? ': reduce)' : ': no-preference)'),
+          });
+          vi.spyOn(list, 'removeEventListener');
+          media.set(query, list);
+          return list;
+        });
+        return media;
+      };
+      const previous = watch(window, false);
+      const next = watch(target.defaultView!, true);
+      const values: string[] = [];
+      observer.attach(source, life.signal, ([value]) => values.push(value!));
+      target.body.append(target.adoptNode(source));
+      observer.update();
+      expect(values).toEqual(['no-preference', 'reduce']);
+      expect(observer.get(key)).toBe('reduce');
+      expect(previous.size).toBe(2);
+      for (const item of previous.values()) expect(item.removeEventListener).toHaveBeenCalledOnce();
+      const custom = reducedMotion('no-preference');
+      const subscribe = vi.spyOn(custom, 'subscribe');
+      observer.update(custom);
+      expect(next.size).toBe(2);
+      for (const item of next.values()) expect(item.removeEventListener).toHaveBeenCalledOnce();
+      observer.update(custom);
+      expect(observer.get(key)).toBe('no-preference');
+      expect(subscribe).toHaveBeenCalledOnce();
+      expect(values).toEqual(['no-preference', 'reduce', 'no-preference']);
+    } finally {
+      source.remove();
+      life.abort();
+      vi.restoreAllMocks();
+      frame.remove();
+    }
+  });
+
   it('republishes unchanged values after abort and reconnect', () => {
     const observer = new PreferenceObserver(['preference.reducedMotion']);
     const root = document.createElement('div');
