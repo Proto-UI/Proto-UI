@@ -1287,9 +1287,11 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           if (c) return c.val;
           const p = props.get(id)!,
             v = mem('$inputs', p.name);
-          return lookupDataType(ir.types, p.type)?.kind === 'presence'
-            ? `(${v}.kind === "present" ? ${v}.value : undefined)`
-            : v;
+          const type = lookupDataType(ir.types, p.type);
+          if (type?.kind !== 'presence') return v;
+          // Present unit and omission both have an undefined payload.
+          if (type.value === 'unit') return `${v}.kind`;
+          return `(${v}.kind === "present" ? ${v}.value : undefined)`;
         });
         const sH = (s: string): ExprHooks => ({
           locals: new Map(),

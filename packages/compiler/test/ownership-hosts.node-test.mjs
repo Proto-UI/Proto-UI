@@ -5,9 +5,61 @@ import path from 'node:path';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { authoredSource } from './fixtures/authoring-source.mjs';
-import { bundleInputConsumer, emitters } from './fixtures/input-consumer.mjs';
+import { localCounter } from './fixtures/backend-programs.ts';
+import { bundleInputConsumer, emitters, inputTraces } from './fixtures/input-consumer.mjs';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const source = new URL('./fixtures/authoring-ownership/owner.proto.ts.txt', import.meta.url);
+
+function observePresence(value) {
+  const ir = localCounter();
+  const { source } = ir;
+  ir.types = [{ kind: 'presence', value, source }];
+  ir.props.push({ id: 'flag', name: 'flag', type: 'data:0', source });
+  ir.behaviors.push({
+    binding: { id: 'watch', name: 'watch', type: 'data:0', source },
+    phase: 'pure',
+    params: [],
+    dependencies: ['flag'],
+    body: [{ kind: 'return', value: { kind: 'prop', id: 'flag' }, source }],
+  });
+  ir.observers = [{ watched: ['watch'], fn: 'increment', source }];
+  return ir;
+}
+
+function reactPresenceTrace({ name }) {
+  const { createRoot, createElement, flushSync, [name]: Component } = window.consumer;
+  const root = createRoot(document.createElement('div'));
+  const ref = { current: null };
+  const values = name === 'numeric' ? [0, 0, 1, 1] : [undefined, undefined];
+  try {
+    return [{}, {}, ...values.map((flag) => ({ flag })), {}, {}].map((props) => {
+      flushSync(() => root.render(createElement(Component, { ...props, ref })));
+      return ref.current.count;
+    });
+  } finally {
+    root.unmount();
+  }
+}
+
+test('React observers distinguish omitted unit from present undefined and track payload changes', async (t) => {
+  const ir = observePresence('unit');
+  const unit = emitters.react(ir);
+  const numeric = emitters.react(observePresence('number'));
+  typecheckNativeModule(unit, 'react');
+  typecheckNativeModule(numeric, 'react');
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const traces = await inputTraces(
+    browser,
+    'react',
+    ir.name,
+    { unit, numeric },
+    reactPresenceTrace
+  );
+  assert.deepEqual(traces.unit, [0, 0, 1, 1, 2, 2]);
+  assert.deepEqual(traces.numeric, [0, 0, 1, 1, 2, 2, 3, 3]);
+});
 
 function commits() {
   const { handle, events } = window.ownership;
