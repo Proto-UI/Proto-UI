@@ -60,6 +60,9 @@ export function textControlSelectionConformance(
           ) as HTMLInputElement;
           expect(editor).toBeTruthy();
           expect(editor.value).toBe('1234');
+          // The host preserves and clamps the active editor's selection on rollback.
+          editor.focus();
+          expect((editor.getRootNode() as Document | ShadowRoot).activeElement).toBe(editor);
           editor.setSelectionRange(1, 3, 'backward');
           await mounted.dispatch(editor, new Event('select', { bubbles: true }));
           await mounted.flush();
