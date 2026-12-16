@@ -210,6 +210,8 @@ jobs:
           node --test packages/compiler/test/canonical-order-property.node-test.mjs \
             packages/compiler/test/reference-lowering.node-test.mjs \
             packages/compiler/test/native-no-legacy-guard.node-test.mjs
+          node --test packages/compiler/test/wc-controlled-input-publication.node-test.mjs
+          node --test --test-name-pattern '^golden (ir/backend-programs/dynamicSelection|ir/backend-programs/passiveSelection|virtual/middle-end/Panel-16ec5bf1)$' packages/compiler/test/golden-snapshot.node-test.mjs
 
       - name: Check generated coverage matrices and style-token presets
         run: |
