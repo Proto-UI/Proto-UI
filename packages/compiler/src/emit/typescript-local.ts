@@ -218,43 +218,51 @@ function ownsInstance(ir: LoweredUnit['ir']): boolean {
   );
 }
 
-export function supportsLocalModule(unit: LoweredUnit): boolean {
+export function localModuleBlocker(unit: LoweredUnit) {
   const ir = unit.ir,
     info = unit.bodies.get(ir.id)!;
+  if (unit.description.language !== 'typescript') return 'language';
+  if (ir.components.length !== 0) return 'components';
+  if (ir.types.some((type) => type.kind === 'part' || type.kind === 'parts')) return 'part-type';
+  if (ir.families?.length) return 'family';
   if (
-    unit.description.language !== 'typescript' ||
-    ir.components.length !== 0 ||
-    ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
-    ir.families?.length ||
     [...info.behaviors.values()].some((facts) =>
       [...facts.capOps].some((op) => !hasTsOperation(op))
     )
   )
-    return false;
-  if (info.localOnly) return !ir.keys.length;
+    return 'capability-op';
+  if (info.localOnly) return ir.keys.length ? 'local-keys' : undefined;
   const pairs = info.inputPublication.controlled;
+  if (ir.capabilities.length) return 'capabilities';
+  // Input acceptance can change a watched local even without an action commit.
   if (
-    ir.capabilities.length ||
-    // Input acceptance can change a watched local even without an action commit.
-    (info.inputPublication.bindings.length &&
-      affectedObservers(info.observers, info.inputPublication.bindings).length) ||
-    ir.props.some((input) => input.controlMode && !inputShape(ir, input).presence) ||
-    (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
+    info.inputPublication.bindings.length &&
+    affectedObservers(info.observers, info.inputPublication.bindings).length
   )
-    return false;
-  if (!ownsInstance(ir))
-    return (
-      ![...viewNodes(ir.view)].some(
+    return 'input-observer';
+  if (ir.props.some((input) => input.controlMode && !inputShape(ir, input).presence))
+    return 'control-presence';
+  if (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
+    return 'shared-controlled-local';
+  if (!ownsInstance(ir)) {
+    if (
+      [...viewNodes(ir.view)].some(
         (node) => node.kind === 'child' || (node.kind === 'element' && node.activate)
-      ) &&
-      ir.behaviors.every(
+      )
+    )
+      return 'view-child-or-activation';
+    if (
+      !ir.behaviors.every(
         (fn) =>
           !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
       )
-    );
-  return (
-    ir.view.kind === 'element' &&
-    ir.tasks.every(({ fn }) => {
+    )
+      return 'reached-effect';
+    return undefined;
+  }
+  if (ir.view.kind !== 'element') return 'root-element';
+  if (
+    !ir.tasks.every(({ fn }) => {
       const facts = info.behaviors.get(fn)!;
       return (
         facts.task &&
@@ -266,17 +274,29 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
           );
         })
       );
-    }) &&
-    ir.behaviors.every(
+    })
+  )
+    return 'task-or-extern';
+  if (
+    !ir.behaviors.every(
       (fn) =>
         fn.phase !== 'action' ||
         !info.reachedBehaviors.has(fn.binding.id) ||
         info.behaviors.get(fn.binding.id)!.execution.resolved
-    ) &&
-    [...viewNodes(ir.view)].every(
+    )
+  )
+    return 'unresolved-action';
+  if (
+    ![...viewNodes(ir.view)].every(
       (node) => node.kind === 'text' || node.kind === 'element' || node.kind === 'slot'
     )
-  );
+  )
+    return 'view-kind';
+  return undefined;
+}
+
+export function supportsLocalModule(unit: LoweredUnit): boolean {
+  return localModuleBlocker(unit) === undefined;
 }
 
 export function lowerLocalModule(
