@@ -1,0 +1,107 @@
+import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+
+function upgradeProperties(host: object, props: readonly string[]): void {
+  for (const name of props) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && "value" in desc) {
+      Reflect.deleteProperty(host, name);
+      (host as Record<string, unknown>)[name] = desc.value;
+    }
+  }
+}
+
+export interface Utf16OrderProjection {
+  readonly order: string;
+  readonly fixed: string;
+}
+interface Utf16OrderInputs {
+  readonly left: string;
+  readonly right: string;
+  readonly appearance?: ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>);
+}
+export class Utf16Order extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["left", "right", "appearance"]); }
+  #p: string | undefined;
+  #p_2: string | undefined;
+  #_app: ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+  #_in: Utf16OrderInputs | undefined;
+  #_with<T>(v: Utf16OrderInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_ret = false;
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #t_2: Text | undefined;
+  #m(): string {
+    const a = this.#_in!.left;
+    const b = this.#_in!.right;
+    return (a < b ? "1" : "0") + (a <= b ? "1" : "0") + (a > b ? "1" : "0") + (a >= b ? "1" : "0");
+  }
+  #m_2(): string {
+    return ("\uD83D\uDE00" < "\uFFFF" ? "lt" : "ge") + ("\uD800\uDC00" < "\uE000" ? "lt" : "ge");
+  }
+  #m_3(): string {
+    return this.#m();
+  }
+  #m_4(): string {
+    return this.#m_2();
+  }
+  get left(): string | undefined { return this.#p; }
+  set left(value: string | undefined) { this.#p = value; this.#_inv(); }
+  get right(): string | undefined { return this.#p_2; }
+  set right(value: string | undefined) { this.#p_2 = value; this.#_inv(); }
+  get appearance(): ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
+  set appearance(value: ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
+  get order(): string {
+    if (this.#_ret) throw new DisposedInstanceError();
+    return this.#_with(this.#_read(), () => this.#m());
+  }
+  get fixed(): string {
+    if (this.#_ret) throw new DisposedInstanceError();
+    return this.#m_2();
+  }
+  #_read(): Utf16OrderInputs {
+    return {
+      left: this.#p === undefined ? "a" : readText(this.#p, "Utf16Order.left"),
+      right: this.#p_2 === undefined ? "a" : readText(this.#p_2, "Utf16Order.right"),
+      appearance: readCallback(this.#_app, "Utf16Order.appearance"),
+    };
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (this.#_ret) {
+      this.#_ret = false;
+    }
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("span");
+      this.#_root = _root;
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
+      this.append(_root);
+      this.#_render();
+    } else if (!(this.#_stale)) {
+      this.#_render();
+    }
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_ret = true;
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#t_2 = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_render(): void {
+    this.#_with(this.#_read(), () => {
+      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ order: this.#m(), fixed: this.#m_2() })));
+      this.#t!.data = this.#m_3();
+      this.#t_2!.data = this.#m_4();
+    });
+  }
+}

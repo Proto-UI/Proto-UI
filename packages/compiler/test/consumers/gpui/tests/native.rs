@@ -19,6 +19,7 @@ mod structured_flow;
 mod sync_retirement;
 mod tabs_source;
 mod task_policy_source;
+mod utf16_order;
 
 use generated_gpui_consumer::{
     delivery_badge::{DeliveryBadge, DeliveryBadgeProps},

@@ -1,0 +1,54 @@
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
+export interface Utf16OrderProps {
+    readonly left?: string;
+    readonly right?: string;
+    readonly appearance?: (projection: Utf16OrderProjection) => CSSProperties;
+    readonly ref?: Ref<Utf16OrderHandle>;
+}
+function order(left_2: string, right_2: string): string {
+    const a = left_2;
+    const b = right_2;
+    return (a < b ? "1" : "0") + (a <= b ? "1" : "0") + (a > b ? "1" : "0") + (a >= b ? "1" : "0");
+}
+function fixed(): string {
+    return ("\uD83D\uDE00" < "\uFFFF" ? "lt" : "ge") + ("\uD800\uDC00" < "\uE000" ? "lt" : "ge");
+}
+function text(left_2: string, right_2: string): string {
+    return order(left_2, right_2);
+}
+function text_2(): string {
+    return fixed();
+}
+export interface Utf16OrderProjection {
+    readonly order: string;
+    readonly fixed: string;
+}
+export interface Utf16OrderHandle extends Utf16OrderProjection {
+}
+const Utf16Order = forwardRef<Utf16OrderHandle, Utf16OrderProps>((props, ref) => {
+    const left = Object.hasOwn(props, "left") ? readText(props.left, "Utf16Order.left") : "a";
+    const right = Object.hasOwn(props, "right") ? readText(props.right, "Utf16Order.right") : "a";
+    const $owner = useRetainedInputs({
+        left: left,
+        right: right
+    });
+    const $handle = useRef<Utf16OrderHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get order(): string {
+            const $inputs = $owner.read();
+            return order($inputs.left, $inputs.right);
+        },
+        get fixed(): string {
+            $owner.read();
+            return fixed();
+        }
+    }), [$owner], createElement("span", {
+        style: readCallback(props.appearance, "Utf16Order.appearance")?.(Object.freeze({
+            order: order(left, right),
+            fixed: fixed()
+        }))
+    }, text(left, right), text_2()));
+});
+export { Utf16Order };
