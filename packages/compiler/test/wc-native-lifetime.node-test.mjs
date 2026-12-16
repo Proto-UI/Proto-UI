@@ -51,9 +51,9 @@ async function evaluate(t, script, run) {
   return result;
 }
 
-const both = (ir) => ({
-  native: emitWebComponents(ir),
-  legacy: emitWebComponentsModule(analyzeComponent(ir, 'web-components')),
+const both = (ir, options) => ({
+  native: emitWebComponents(ir, options),
+  legacy: emitWebComponentsModule(analyzeComponent(ir, 'web-components'), options),
 });
 
 // A plausible hand-written element with the three lifetime faults: it rebuilds
@@ -204,13 +204,19 @@ test('every admitted corpus program behaves as its old Web Components module doe
       assert.throws(() => emitWebComponentsModule(unit), { message: error.message });
       continue;
     }
-    const index = names.push(file) - 1;
-    generated[`native${index}`] = sources.native;
-    generated[`legacy${index}`] = sources.legacy;
     // Each public surface is driven from its declared types: inputs, handle members, events.
+    // An input with a default or an optional type is also left absent.
     const params = (fn) => ir.behaviors.find((item) => item.binding.id === fn).params;
-    surfaces.push({
-      inputs: ir.props.map((input) => [input.name, samples(ir.types, input.type)]),
+    const absent = (input) =>
+      'default' in input ||
+      (input.type.startsWith('data:') &&
+        ir.types[Number(input.type.slice('data:'.length))].kind === 'presence');
+    const clock = JSON.stringify(ir).includes('"cap":"clock"');
+    const surface = {
+      inputs: ir.props.map((input) => {
+        const values = samples(ir.types, input.type);
+        return [input.name, [...values, absent(input) ? undefined : values[0]]];
+      }),
       members: [
         ...ir.projections.map(({ name }) => [name]),
         ...ir.actions.map(({ name, fn }) => [
@@ -220,8 +226,20 @@ test('every admitted corpus program behaves as its old Web Components module doe
       ],
       events: ir.signals.map(({ name }) => name),
       // A clock reading differs between two runs; only its type is compared.
-      clock: JSON.stringify(ir).includes('"cap":"clock"'),
-    });
+      clock,
+      // A projection is styled through the element's appearance callback.
+      appearance: ir.projections.length > 0 && !clock,
+      connections: (ir.connections ?? []).length > 0,
+    };
+    // Trusted host types skip the checked reads, so inputs are compared in both modes.
+    const modes = [[sources, false]];
+    if (ir.props.length) modes.push([both(ir, { trustedHostTypes: true }), true]);
+    for (const [{ native, legacy }, trusted] of modes) {
+      const index = names.push(trusted ? `${file} (trusted)` : file) - 1;
+      generated[`native${index}`] = native;
+      generated[`legacy${index}`] = legacy;
+      surfaces.push({ ...surface, trusted });
+    }
   }
   assert.ok(names.length > 1, 'the corpus holds several admitted programs');
   typecheckNativeModule(
@@ -236,7 +254,7 @@ test('every admitted corpus program behaves as its old Web Components module doe
   };
   const controls = Object.entries(faults).flatMap(([fault, [applies, pattern]]) =>
     names.flatMap((_, index) => {
-      if (!applies(surfaces[index])) return [];
+      if (surfaces[index].trusted || !applies(surfaces[index])) return [];
       const name = `${fault}${index}`;
       generated[name] = generated[`native${index}`].replace(pattern, '');
       assert.notEqual(generated[name], generated[`native${index}`], name);
@@ -250,10 +268,22 @@ test('every admitted corpus program behaves as its old Web Components module doe
     const tick = () => new Promise(resolve => setTimeout(resolve, 0));
     const elementOf = module => Object.values(module).find(value => typeof value === 'function' && value.prototype instanceof HTMLElement);
     const show = value => Object.is(value, -0) ? '-0' : JSON.stringify(value);
-    async function exercise(tag, Element, { inputs, members, events, clock }) {
+    const styles = [projection => ({ outlineWidth: JSON.stringify(projection).length % 7 + 'px' }), () => ({ outlineStyle: 'dotted' }), undefined];
+    // Each connected event is driven on every node: pointer, keyboard and a global key.
+    const pointer = type => new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1, button: 0 });
+    const key = (type, key) => new KeyboardEvent(type, { bubbles: true, key });
+    const drive = node => {
+      for (const type of ['pointerenter', 'pointerdown', 'pointermove', 'pointerup', 'pointerdown', 'pointercancel', 'pointerleave']) node.dispatchEvent(pointer(type));
+      for (const type of ['keydown', 'keyup']) node.dispatchEvent(key(type, 'Enter'));
+      document.body.dispatchEvent(key('keydown', 'a'));
+    };
+    async function exercise(tag, Element, { inputs, members, events, clock, appearance, connections }) {
       // Properties set before the upgrade are replayed through the element's accessors.
       const element = document.createElement(tag), trace = [];
-      const assign = variant => { for (const [name, values] of inputs) element[name] = values[variant]; };
+      const assign = variant => {
+        for (const [name, values] of inputs) element[name] = values[variant];
+        if (appearance) element.appearance = styles[variant];
+      };
       assign(0);
       customElements.define(tag, Element);
       for (const type of events) element.addEventListener(type, event => trace.push(type + ':' + show(event.detail)));
@@ -268,10 +298,11 @@ test('every admitted corpus program behaves as its old Web Components module doe
       const record = () => trace.push(element.innerHTML + '|' + [...element.querySelectorAll('*')].map(node => String(node.disabled) + node.tabIndex).join() + '|' + inputs.map(([name]) => { try { return show(element[name]); } catch (error) { return '!' + error.name; } }).join());
       customElements.upgrade(element); probe();
       host.append(element); record(); await tick(); record();
-      for (let round = 0; round < 6; round++) {
+      for (let round = 0; round < 7; round++) {
         for (const node of element.querySelectorAll('*')) node.click();
-        if (round === 2 || round === 4) assign(round === 2 ? 1 : 0);
-        if (round === 1 || round === 3) probe();
+        if (connections) [element, ...element.querySelectorAll('*')].forEach(drive);
+        if (round === 2 || round === 4 || round === 6) assign(round === 2 ? 1 : round === 4 ? 0 : 2);
+        if (round === 1 || round === 3 || round === 6) probe();
         record(); await tick(); record();
       }
       const retired = [...element.querySelectorAll('*')];

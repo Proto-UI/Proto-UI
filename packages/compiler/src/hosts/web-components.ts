@@ -126,12 +126,16 @@ const method = (name: string, statements: readonly ts.Statement[]) =>
 
 /** Inputs are element properties and handle members are element members. A view
  * without a public owner lives in its connection; a public owner opens one view
- * that outlives moves and serves the handle before the first connection. Context,
- * slots, SVG and inputs published into local state stay on the existing emitter. */
+ * that outlives moves and serves the handle before the first connection. Composition,
+ * Context, slots, SVG and inputs published into local state stay on the existing emitter. */
 export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
   const { ir } = unit,
     inputs = new Set(ir.props.map((input) => input.name));
   return (
+    // Composition, anatomy and capabilities are not realized here, whatever the shared backend lowers.
+    !ir.components.length &&
+    !ir.families?.length &&
+    !ir.capabilities.length &&
     !ir.keys.length &&
     !ir.consumes.length &&
     !ir.provides.length &&
@@ -274,7 +278,7 @@ function eventDeclarations(
       signals.map(({ name, type, unit }) =>
         f.createPropertySignature(
           readonly,
-          name,
+          propertyName(name),
           undefined,
           global('CustomEvent', [unit ? f.createLiteralTypeNode(f.createNull()) : type])
         )
@@ -327,8 +331,10 @@ export function webComponentsLocalBinding({
     scheduler = priv('#invalidate');
   const values = (name: string) => id(imports.add('@proto.ui/compiler/support/values', name));
   const input = ({ name, type, optional, defaultValue, domain }: NativeInput) => {
-    inputs.push({ name, type, field: `#in_${name}` });
-    const raw = priv(`#in_${name}`);
+    // A name that is no identifier keys its private field by position.
+    const field = `#in_${/^[A-Za-z_$][\w$]*$/.test(name) ? name : inputs.length}`;
+    inputs.push({ name, type, field });
+    const raw = priv(field);
     // A trusted scalar skips the checked read and its absence test, which a framework
     // prop would have applied. The property applies it instead.
     if (!trustedHostTypes || !['bool', 'number', 'text-literal'].includes(domain!)) return raw;
@@ -343,7 +349,7 @@ export function webComponentsLocalBinding({
           undefined,
           absent,
           undefined,
-          priv(`#in_${name}`)
+          priv(field)
         )
       : raw;
   };
@@ -865,7 +871,7 @@ export function webComponentsLocalBinding({
                 : [
                     f.createGetAccessorDeclaration(
                       undefined,
-                      name,
+                      propertyName(name),
                       [],
                       optional(type),
                       block([f.createReturnStatement(priv(key))])
@@ -873,7 +879,7 @@ export function webComponentsLocalBinding({
                   ]),
               f.createSetAccessorDeclaration(
                 undefined,
-                name,
+                propertyName(name),
                 [param('value', optional(type))],
                 block([
                   assign(priv(key), id('value')),
