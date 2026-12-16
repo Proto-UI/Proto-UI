@@ -3,6 +3,7 @@ import type { ComponentIR } from '../ir.ts';
 import { analyzeComponent } from '../middle.ts';
 import { emitGpuiModule } from '../emit/gpui.ts';
 import { isValidRustPath } from '../emit/rust-names.ts';
+import { admitGpui } from './gpui-admission.ts';
 import { requireExternBinding, type GpuiExternBindings } from './extern-bindings.ts';
 import { ComponentIRDiagnostic } from './validate.ts';
 
@@ -27,5 +28,6 @@ export function emitGpui(authored: ComponentIR, options: EmitGpuiOptions = {}): 
     }
     paths.set(extern.name, b.path);
   }
+  admitGpui(unit);
   return emitGpuiModule(unit, paths);
 }
