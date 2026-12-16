@@ -89,7 +89,9 @@ async function run(): Promise<Record<string, unknown>> {
   }).$mount(place());
   await Vue.nextTick();
   const retainedReader = retained.$refs.reader as Reader;
-  const retainedInitial = retainedReader.handle.current;
+  const retainedSpan = retained.$el;
+  const retainedBefore = retained.$el.textContent;
+  const retainedInitial = retainedReader.handle.initial;
   retained.active = false;
   await Vue.nextTick();
   retained.level = 'detached';
@@ -98,11 +100,13 @@ async function run(): Promise<Record<string, unknown>> {
   retained.active = true;
   await Vue.nextTick();
   trace.retained = {
+    before: retainedBefore,
     initial: retainedInitial,
     detached: retainedDetached,
+    afterInitial: retainedReader.handle.initial,
     current: retainedReader.handle.current,
     shown: retained.$el.textContent,
-    same: retained.$refs.reader === retainedReader,
+    same: retained.$refs.reader === retainedReader && retained.$el === retainedSpan,
   };
   retained.$destroy();
 
