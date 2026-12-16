@@ -1,0 +1,145 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+function order(left_2: string, right_2: string): string {
+    const a = left_2;
+    const b = right_2;
+    return (a < b ? "1" : "0") + (a <= b ? "1" : "0") + (a > b ? "1" : "0") + (a >= b ? "1" : "0");
+}
+function fixed(): string {
+    return ("\uD83D\uDE00" < "\uFFFF" ? "lt" : "ge") + ("\uD800\uDC00" < "\uE000" ? "lt" : "ge");
+}
+function text(left_2: string, right_2: string): string {
+    return order(left_2, right_2);
+}
+function text_2(): string {
+    return fixed();
+}
+export interface Utf16OrderProjection {
+    readonly order: string;
+    readonly fixed: string;
+}
+export interface Utf16OrderHandle extends Utf16OrderProjection {
+}
+type Utf16OrderView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: Utf16OrderHandle;
+};
+class Utf16Order extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["left", "right", "appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_left: string | undefined;
+    get left(): string | undefined {
+        return this.#in_left;
+    }
+    set left(value: string | undefined) {
+        this.#in_left = value;
+        this.#invalidate?.();
+    }
+    #in_right: string | undefined;
+    get right(): string | undefined {
+        return this.#in_right;
+    }
+    set right(value: string | undefined) {
+        this.#in_right = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: Utf16OrderView | undefined;
+    #open(): Utf16OrderView {
+        const $owner = new LiveInputs(() => ({
+            left: this.#in_left as unknown === undefined ? "a" : readText(this.#in_left, "Utf16Order.left"),
+            right: this.#in_right as unknown === undefined ? "a" : readText(this.#in_right, "Utf16Order.right")
+        }));
+        const $initialInputs = $owner.read();
+        const _root = this.ownerDocument.createElement("span");
+        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "Utf16Order.appearance")?.(Object.freeze({
+                order: order($renderInputs.left, $renderInputs.right),
+                fixed: fixed()
+            })));
+            text_3.data = text($renderInputs.left, $renderInputs.right);
+            text_4.data = text_2();
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get order(): string {
+                    const $inputs = $owner.read();
+                    return order($inputs.left, $inputs.right);
+                },
+                get fixed(): string {
+                    $owner.read();
+                    return fixed();
+                }
+            })
+        };
+    }
+    get order() {
+        return (this.#view ?? this.#open()).handle.order;
+    }
+    get fixed() {
+        return (this.#view ?? this.#open()).handle.fixed;
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { Utf16Order };

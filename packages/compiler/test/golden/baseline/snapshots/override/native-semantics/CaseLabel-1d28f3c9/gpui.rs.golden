@@ -1,48 +1,111 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-#[derive(Clone, Debug)] pub struct CaseLabelProps {  }
-impl CaseLabelProps { pub fn new() -> Self { Self {  } } }
-impl Default for CaseLabelProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct CaseLabelProjection { value: String, matches: bool }
-impl CaseLabelProjection { pub fn value(&self) -> &str { self.value.as_str() } pub fn matches(&self) -> bool { self.matches } }
-pub struct CaseLabel { props: CaseLabelProps, appearance: Option<Box<dyn Fn(&CaseLabelProjection, &mut Sty)>> }
-impl CaseLabel {
-pub fn new(props: CaseLabelProps) -> Self {
-  Self { props, appearance: None }
-}
-pub fn with_appearance(mut self, s: impl Fn(&CaseLabelProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
-pub fn projection(&self) -> CaseLabelProjection { CaseLabelProjection { value: Self::__pui_fn_0(), matches: Self::__pui_fn_1() } }
-pub fn set_props(&mut self, props: CaseLabelProps, cx: &mut Cx<Self>) {
-  let changed = false; self.props = props;
-  if changed {
-    cx.notify();
-  }
-}
-fn __pui_fn_0() -> String {
-  return String::from("éi̇ﬁａ");
-}
-fn __pui_fn_1() -> bool {
-  return ((Self::__pui_fn_0()).as_str()).contains("é");
-}
-fn __pui_fn_2() -> String {
-  return Self::__pui_fn_0();
-}
-}
-impl g::Render for CaseLabel {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    let text_1 = Str::from(Self::__pui_fn_2());
-    {
-      let mut node = g::div().flex().flex_row();
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node = node.child(g::Text::new(("CaseLabel/1", cx.entity_id()).into(), text_1));
-      node
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug)]
+    pub struct CaseLabelProps {}
+
+    impl CaseLabelProps {
+        pub fn new() -> Self {
+            Self {}
+        }
     }
-  }
+
+    impl Default for CaseLabelProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct CaseLabelProjection {
+        value: String,
+        matches: bool,
+    }
+
+    impl CaseLabelProjection {
+        pub fn value(&self) -> &str {
+            self.value.as_str()
+        }
+
+        pub fn matches(&self) -> bool {
+            self.matches
+        }
+    }
+
+    pub struct CaseLabel {
+        props: CaseLabelProps,
+        appearance: Option<Box<dyn Fn(&CaseLabelProjection, &mut Sty)>>,
+    }
+
+    impl CaseLabel {
+        pub fn new(props: CaseLabelProps) -> Self {
+            Self {
+                props,
+                appearance: None,
+            }
+        }
+
+        pub fn with_appearance(
+            mut self,
+            s: impl Fn(&CaseLabelProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.appearance = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> CaseLabelProjection {
+            CaseLabelProjection {
+                value: String::from("éi̇ﬁａ"),
+                matches: Self::__pui_fn_1(),
+            }
+        }
+
+        pub fn set_props(&mut self, props: CaseLabelProps, cx: &mut Cx<Self>) {
+            self.props = props;
+        }
+
+        fn __pui_fn_1() -> bool {
+            "éi̇ﬁａ".contains("é")
+        }
+
+        fn __pui_fn_2() -> String {
+            String::from("éi̇ﬁａ")
+        }
+    }
+
+    impl g::Render for CaseLabel {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(Self::__pui_fn_2());
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(("CaseLabel/1", cx.entity_id()).into(), text_1));
+            node
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;

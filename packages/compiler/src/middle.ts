@@ -52,6 +52,8 @@ export interface BehaviorFacts {
   cancels: ReadonlySet<string>;
   awaits: ReadonlySet<string>;
   capOps: ReadonlySet<string>;
+  /** Live capability-operation expressions of this behavior alone, in source order. */
+  capOpSites: readonly Extract<Expr, { kind: 'capOp' }>[];
   hasEffects: boolean;
   mayFail: boolean;
   readsInputs: boolean;
@@ -111,6 +113,10 @@ export interface BodyAnalysis {
   inputPublication: InputPublication;
   emittedSignals: ReadonlySet<string>;
   observedFields: ReadonlySet<string>;
+  /** Inputs and fields that rendered or projected output reads, so a change must repaint:
+   * projections, providers, observed and response predicates, capability inputs, view nodes
+   * and accepted controlled inputs. */
+  viewReads: ReadonlySet<string>;
   needsSyncRecord: boolean;
   /** No escaped handles, host inputs, effects or lifetime resources; native event callbacks own execution. */
   localOnly: boolean;
@@ -662,6 +668,7 @@ function selectBody(
     mayFail: boolean;
     usedLocals: Set<string>;
     exitedScopes: Set<string>;
+    capOpSites: Extract<Expr, { kind: 'capOp' }>[];
     lastUse: ReadonlySet<Expr>;
   };
   const rawMap = new Map<string, Raw>();
@@ -680,9 +687,16 @@ function selectBody(
       mayFail: false,
       usedLocals: new Set(),
       exitedScopes: new Set(),
+      capOpSites: [],
       lastUse: description.ownership === 'move' ? computeLastUse(fn.body) : new Set(),
     };
-    const scanExpr = (expr: Expr) =>
+    // Arguments before their operation, matching evaluation order.
+    const capOpSites = (expr: Expr): void => {
+      childExprs(expr).forEach(capOpSites);
+      if (expr.kind === 'capOp') raw.capOpSites.push(expr);
+    };
+    const scanExpr = (expr: Expr) => {
+      capOpSites(expr);
       walkExpr(expr, (node) => {
         if (
           node.kind === 'prop' ||
@@ -706,6 +720,7 @@ function selectBody(
             raw.capOps.add(`anatomy:${node.args[0].value.value}`);
         }
       });
+    };
     const walkLive = (stmts: readonly Stmt[]): boolean => {
       for (const stmt of stmts) {
         if (stmt.kind === 'let' || stmt.kind === 'match') scanExpr(stmt.value);
@@ -815,6 +830,22 @@ function selectBody(
     for (const id of rawMap.get(fnId)?.reads ?? []) if (fieldIds.has(id)) observedFields.add(id);
   }
 
+  const viewRoots = [
+    ...body.projections.map((p) => p.fn),
+    ...body.provides.map((p) => p.fn),
+    ...obsList.flatMap((obs) => obs.watched),
+    ...(body.connections?.flatMap((c) => (c.response ? [c.response.when] : [])) ?? []),
+    ...body.capabilities.flatMap((cap) => cap.inputs.map((input) => input.fn)),
+  ];
+  for (const node of viewNodes(body.view)) {
+    if (node.kind === 'text') viewRoots.push(node.value);
+    else if (node.kind === 'child') viewRoots.push(node.key, ...node.props.map((p) => p.fn));
+    else if (node.kind === 'element')
+      for (const id of [node.style, node.disabled, node.tabIndex]) if (id) viewRoots.push(id);
+  }
+  const viewReads = new Set(viewRoots.flatMap((id) => [...(rawMap.get(id)?.reads ?? [])]));
+  for (const id of dynamicProps) viewReads.add(id);
+
   const reachedBehaviors = new Set<string>();
   const reach = (id: string) => {
     if (id && rawMap.has(id)) reachedBehaviors.add(id);
@@ -921,6 +952,7 @@ function selectBody(
     inputPublication: planInputPublication(observers.inputDependencies, controlled),
     emittedSignals,
     observedFields,
+    viewReads,
     needsSyncRecord,
     localOnly,
     publicationCells:
