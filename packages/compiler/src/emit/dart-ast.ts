@@ -196,7 +196,11 @@ function flat(e0: Expr): string {
     case 'int':
       return `${e.value}`;
     case 'string':
-      return dartString(e.value);
+      // Direction controls would reorder the source text a reader sees; Dart warns on them.
+      return dartString(e.value).replace(
+        /[\u202a-\u202e\u2066-\u2069]/g,
+        (c) => `\\u${c.charCodeAt(0).toString(16).toUpperCase()}`
+      );
     case 'name':
       return e.types ? printType({ name: e.name, args: e.types }) : e.name;
     case 'member':
@@ -437,5 +441,5 @@ export function printLibrary(lib: Library): string {
       .map((i) => `import ${dartString(i.uri)}${i.as ? ` as ${i.as}` : ''};\n`)
       .join('');
   const imports = [group(true), group(false)].filter(Boolean).join('\n');
-  return [imports, ...lib.decls.map(printClass)].join('\n');
+  return [imports, ...lib.decls.map(printClass)].filter(Boolean).join('\n');
 }

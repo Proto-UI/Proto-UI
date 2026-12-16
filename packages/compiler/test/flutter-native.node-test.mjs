@@ -130,7 +130,10 @@ test('every native Flutter golden is dart format output and dart analyze clean',
     files.push(file);
   }
   // Control: an old-emitter golden is not format-stable, so the check can fail.
-  const [legacyName] = programs.find(([name]) => !native.some(([n]) => n === name)) ?? [];
+  const [legacyName] =
+    programs.find(
+      ([name]) => !native.some(([n]) => n === name) && baseline.has(`${name}/flutter.dart.golden`)
+    ) ?? [];
   mkdirSync(path.join(env.dir, 'control'));
   writeFileSync(
     path.join(env.dir, 'control/legacy.dart'),

@@ -43,7 +43,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
 
   let usesSupport = false;
   const host: DartHost = {
-    prop: (n) => member(name('widget'), n),
+    prop: (n, self) => member(self ? member(self, 'widget') : name('widget'), n),
     repaint: () => ({
       kind: 'expr',
       expr: call(name('setState'), [{ kind: 'closure', body: [] }]),
@@ -65,7 +65,8 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       ),
     support: (n) => ((usesSupport = true), n),
   };
-  const lowered = lowerDartBody(unit, host, [widget, stateCls, handleCls]);
+  // `_state` is the Handle's own field, so no action parameter may take it.
+  const lowered = lowerDartBody(unit, host, [widget, stateCls, handleCls, '_state']);
   const { body, type } = lowered;
   const isTokens = (t: string) => t === 'tokens';
 
@@ -164,7 +165,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       getter: true,
       ret: type(fn.binding.type),
       name: p.name,
-      body: [guard, { kind: 'return', value: onState(lowered.value(p.fn)) }],
+      body: [guard, { kind: 'return', value: lowered.value(p.fn, state) }],
     });
   }
   for (const a of lowered.actions) {
@@ -291,35 +292,4 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     ],
     decls,
   };
-}
-
-/** A State expression as the Handle reads it through `_state`. */
-function onState(e: Expr): Expr {
-  switch (e.kind) {
-    case 'name':
-      return e.name === 'widget' || e.name.startsWith('_')
-        ? { kind: 'member', on: { kind: 'name', name: '_state' }, name: e.name }
-        : e;
-    case 'member':
-      return { ...e, on: onState(e.on) };
-    case 'call':
-      return {
-        ...e,
-        fn: onState(e.fn),
-        args: e.args.map((a) =>
-          a.kind === 'named' ? { ...a, value: onState(a.value) } : onState(a)
-        ),
-      };
-    case 'unary':
-    case 'postfix':
-      return { ...e, expr: onState(e.expr) };
-    case 'binary':
-      return { ...e, left: onState(e.left), right: onState(e.right) };
-    case 'cond':
-      return { ...e, test: onState(e.test), then: onState(e.then), else: onState(e.else) };
-    case 'list':
-      return { ...e, items: e.items.map(onState) };
-    default:
-      return e;
-  }
 }

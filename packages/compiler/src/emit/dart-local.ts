@@ -85,8 +85,8 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
 }
 
 export interface DartHost {
-  /** The current value of an input. */
-  prop(name: string): Expr;
+  /** The current value of an input, read from the state object or from `self`. */
+  prop(name: string, self?: Expr): Expr;
   /** Statement that publishes a repaint after a commit the view reads. */
   repaint(): Stmt;
   /** Expression thrown by a failed action. */
@@ -112,8 +112,9 @@ export interface DartBody {
   readonly actions: readonly DartAction[];
   type(t: ValueType): Type;
   literal(lit: LiteralValue): Expr;
-  /** A nullary behavior's current value: its leaf inlined, else a call of its method. */
-  value(fn: string): Expr;
+  /** A nullary behavior's current value: its leaf inlined, else a call of its method; read
+   * through `self` when given, from inside the state object otherwise. */
+  value(fn: string, self?: Expr): Expr;
   /** Each field something reads: its private name, type and whether an action writes it. */
   fields(): { id: string; name: string; type: Type; written: boolean; init: Expr }[];
   /** Methods of every behavior a lowered piece reached; call after the host lowered its own. */
@@ -200,9 +201,12 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
   for (const fn of body.behaviors)
     if (!trivialPureValue(fn)) memberName.set(fn.binding.id, `_${members.take(fn.binding.name)}`);
   const methodName = (id: string) => memberName.get(id)!;
+  /** The state object as an outside reader reaches it; undefined inside it. */
+  let self: Expr | undefined;
+  const on = (m: string) => (self ? member(self, m) : name(m));
   const storage = (kind: string, id: string): Expr => {
-    if (kind === 'prop') return host.prop(body.props.find((p) => p.id === id)!.name);
-    return name(memberName.get(id)!);
+    if (kind === 'prop') return host.prop(body.props.find((p) => p.id === id)!.name, self);
+    return on(memberName.get(id)!);
   };
 
   const requested = new Set<string>();
@@ -210,7 +214,7 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
     const leaf = args.length ? undefined : trivialPureValue(byId.get(id));
     if (leaf) return expr(leaf, undefined);
     requested.add(id);
-    return call(name(methodName(id)), args);
+    return call(on(methodName(id)), args);
   };
 
   /** Static type of an expression where lowering depends on it. */
@@ -491,7 +495,14 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
     actions,
     type,
     literal,
-    value: (fn) => invoke(fn, []),
+    value: (fn, receiver) => {
+      self = receiver;
+      try {
+        return invoke(fn, []);
+      } finally {
+        self = undefined;
+      }
+    },
     fields: () =>
       body.fields
         .filter((f) => read.has(f.binding.id))

@@ -1,77 +1,46 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class Panel extends StatefulWidget {
   const Panel({super.key});
-  @override State<Panel> createState() => PanelState();
+
+  @override
+  State<Panel> createState() => PanelState();
 }
 
 class PanelState extends State<Panel> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
   late final PanelHandle handle = PanelHandle._(this);
-  late bool _value;
-
-  @override
-  void initState() {
-    super.initState();
-    _value = _init_value();
-  }
-
-  @override
-  void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  bool _init_value() {
-    return true;
-  }
+  bool _value = true;
 
   ProtoActionDispatch<void> _change(bool next) {
-    return _actions.run<void>(() {
-      _value = next;
-      return;
-    });
-  }
-
-  bool _proj_value() {
-    return _value;
-  }
-
-  String _text() {
-    return 'visible';
+    _value = next;
+    setState(() {});
+    return ProtoActionDispatch<void>.completed(null);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text('visible');
   }
 }
 
 class PanelHandle {
   PanelHandle._(this._state);
+
   final PanelState _state;
-  bool get value { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_value(); }
-  ProtoActionDispatch<void> change(bool next) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._change(next); }
+
+  bool get value {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._value;
+  }
+
+  ProtoActionDispatch<void> change(bool next) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._change(next);
+  }
 }
