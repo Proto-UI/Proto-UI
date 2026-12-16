@@ -11,6 +11,7 @@ mod equals_parity;
 mod keyed_task_source;
 mod observer_probe;
 mod lifecycle_probe;
+mod native_button;
 mod native_inputs;
 mod public_action_values;
 mod pair_source;

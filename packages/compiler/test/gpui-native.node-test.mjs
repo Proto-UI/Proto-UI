@@ -53,7 +53,24 @@ test('programs with compiled GPUI consumers print without the old emitter or Cod
   focused.capabilities = [{ kind: 'focus', inputs: [], source: focused.source }];
   const equals = authoredEqualsSource();
   assert.equal(equals.status, 'produced', JSON.stringify(equals.diagnostics));
+  // Buttons, press commits and disabled values.
+  const { loadProgram } = await import('./golden/harness.mjs');
+  const { MANIFEST } = await import('./golden/manifest.mjs');
+  const buttons = [];
+  for (const id of [
+    'override/local-only-web/NativeLocal-d16d9049',
+    'override/producer-fail-closed/Panel-08be8989',
+    'override/producer-fail-closed/Panel-4351cbeb',
+    'virtual/local-only-react/LocalCounter-106ce5ad',
+    'virtual/middle-end/Panel-753c5a83',
+    'virtual/producer/Panel-5d2ddeaa',
+    'virtual/react-ast/Counter-f2dec403',
+  ]) {
+    const entry = MANIFEST.find((e) => e.id === id);
+    buttons.push([entry.publicName, (await loadProgram(entry)).component]);
+  }
   for (const [name, program] of [
+    ...buttons,
     ['LocalCounter', localCounter()],
     ['LatchedVersion', latchedVersion()],
     ['DeliveryBadge', readonlyBadge()],
