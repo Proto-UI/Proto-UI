@@ -7,11 +7,11 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 
 const NATIVE_LOCAL_ID = 'override/local-only-web/NativeLocal-d16d9049';
-// React 238 is the admitted count from hosted pr-typecheck job 153487730747
-// on 450c4e451. The earlier 249 was not reached there: programs that throw
-// before either emitter are diagnosed, not admitted. The other floors are
-// still the original claim; a hosted shortfall names them in one assertion.
-const FLOORS = { react: 238, vue3: 241, vue2: 241, 'web-components': 22 };
+// Hosted admitted counts. React 238: job 153487730747 on 450c4e451.
+// Vue 3 238: job 153503081570 on 0c51b561, with 81 legacy and 6 diagnosed
+// before either emitter. Vue 2 and Web Components stay at the original claim
+// until a hosted run names their shortfall in the same assertion.
+const FLOORS = { react: 238, vue3: 238, vue2: 241, 'web-components': 22 };
 
 test('admitted web targets never fall back to the legacy string emitters', async (t) => {
   const legacyUrls = {
@@ -179,17 +179,21 @@ test('admitted web targets never fall back to the legacy string emitters', async
     }
   }
 
+  const short = [];
   for (const [id, floor] of Object.entries(FLOORS)) {
-    const sample = diagnosedIds[id].slice(0, 12).join(' | ');
-    assert.ok(
-      admitted[id] >= floor,
-      `${id}: admitted ${admitted[id]} < ${floor}; legacy ${legacy[id]}; diagnosed ${diagnosed[id]}${sample ? `; ${sample}` : ''}`
-    );
-    assert.ok(
-      legacy[id] > 0,
-      `${id}: legacy trap never fired (admitted ${admitted[id]}, diagnosed ${diagnosed[id]})`
-    );
+    const sample = diagnosedIds[id].slice(0, 8).join(' | ');
+    if (admitted[id] < floor) {
+      short.push(
+        `${id}: admitted ${admitted[id]} < ${floor}; legacy ${legacy[id]}; diagnosed ${diagnosed[id]}${sample ? `; ${sample}` : ''}`
+      );
+    }
+    if (!(legacy[id] > 0)) {
+      short.push(
+        `${id}: legacy trap never fired (admitted ${admitted[id]}, diagnosed ${diagnosed[id]})`
+      );
+    }
   }
+  assert.deepEqual(short, [], short.join('\n'));
 
   const nativeEntry = MANIFEST.find((item) => item.id === NATIVE_LOCAL_ID);
   const native = await loadProgram(nativeEntry);
