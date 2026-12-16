@@ -161,13 +161,24 @@ export function eventPropName(
 /** Plain checked data (a material slot or candidate) as a TS literal, keys in their recorded order. */
 export const plainLit = (value: unknown): string => printNode(plainNode(value));
 
+function unboundHostHooks(source: SourceSpan): HostHooks {
+  const missing = (hook: string): never =>
+    reject('host-lowering', source, `Host hook ${hook} is not bound in this TypeScript context.`);
+  return {
+    readProp: () => missing('readProp'),
+    readState: () => missing('readState'),
+    readCapture: () => missing('readCapture'),
+    readContext: () => missing('readContext'),
+    writePlace: () => missing('writePlace'),
+  };
+}
+
 /** A module's context before any body: shared names, imports and data, and empty per-body tables. */
 export function moduleTsContext(
   unit: LoweredUnit,
   names: NameAllocator,
   imports: ImportBag,
   dataUsage: Map<DataRef, DataUsage>,
-  hooks: HostHooks,
   options: TsEmitOptions = {}
 ): TsEmitContext {
   // Legacy rebind callbacks receive the new view and control under fixed parameter names.
@@ -178,7 +189,7 @@ export function moduleTsContext(
     ir: unit.ir,
     body: unit.ir,
     analysis: unit.bodies.get(unit.ir.id)!,
-    hooks,
+    hooks: unboundHostHooks(unit.ir.source),
     names,
     imports,
     trustedHostTypes: options.trustedHostTypes ?? false,
@@ -194,10 +205,15 @@ export function moduleTsContext(
 }
 
 /** `base` narrowed to one body, with that body's tables and fresh local names. */
-export const bodyTsContext = (base: TsEmitContext, body: ComponentBody): TsEmitContext => ({
+export const bodyTsContext = (
+  base: TsEmitContext,
+  body: ComponentBody,
+  hooks: HostHooks = base.hooks
+): TsEmitContext => ({
   ...base,
   body,
   analysis: base.unit.bodies.get(body.id)!,
+  hooks,
   propsById: new Map(body.props.map((prop) => [prop.id, prop])),
   fieldsById: new Map(body.fields.map((field) => [field.binding.id, field])),
   signalsById: new Map(body.signals.map((sig) => [sig.id, sig])),
@@ -209,15 +225,16 @@ export const bodyTsContext = (base: TsEmitContext, body: ComponentBody): TsEmitC
 export function createTsEmitContext(
   unit: LoweredUnit,
   body: ComponentBody,
-  hooks: HostHooks,
+  hooks?: HostHooks,
   options: TsEmitOptions = {}
 ): TsEmitContext {
   const names = new NameAllocator();
   names.take(options.componentName ?? body.name);
   const imports = new ImportBag(names);
   const ctx = bodyTsContext(
-    moduleTsContext(unit, names, imports, allocDataUsage(unit.ir, names), hooks, options),
-    body
+    moduleTsContext(unit, names, imports, allocDataUsage(unit.ir, names), options),
+    body,
+    hooks
   );
   for (const fn of body.behaviors) ctx.fnNames.set(fn.binding.id, names.take(fn.binding.name));
   return ctx;

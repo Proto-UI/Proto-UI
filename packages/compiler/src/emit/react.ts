@@ -94,7 +94,6 @@ import {
   type StmtOps,
   triggerBodyIds,
   viewReadFns,
-  type HostHooks,
 } from './ts-common.ts';
 
 export interface ReactEmitOptions {
@@ -215,7 +214,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
 
   const families = buildAnatomyFamilies(ir, names);
 
-  const tsCtx = moduleTsContext(unit, names, imports, dataUsage, null as never, {
+  const tsCtx = moduleTsContext(unit, names, imports, dataUsage, {
     trustedHostTypes: trusted,
   });
   const externs = bindTaskExterns(unit, tsCtx, names, imports, options.bindings, claim, true);
@@ -434,6 +433,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         mode === 'render' ? ctxs.get(id)!.val : `${inE}.${ctxs.get(id)!.src}.getSnapshot()`,
     });
     const emitNode = (e: Expr, h: ExprHooks) => {
+      const prevHooks = tsCtx.hooks;
       curPart = h.part;
       tsCtx.localNames = h.locals;
       tsCtx.hooks = {
@@ -441,9 +441,15 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         readState: (f) => h.field(f.binding.id),
         readCapture: (f) => h.field(f.binding.id),
         readContext: (c) => h.ctx(c.binding.id),
+        writePlace: () =>
+          reject('host-lowering', body.source, 'React write has no host realization.'),
         anatomyPart: (famId) => h.part?.(famId) ?? `$${families.get(famId)!.slot}`,
-      } as HostHooks;
-      return emitTsExprNode(tsCtx, bindExpr(e));
+      };
+      try {
+        return emitTsExprNode(tsCtx, bindExpr(e));
+      } finally {
+        tsCtx.hooks = prevHooks;
+      }
     };
     const emitExpr = (e: Expr, h: ExprHooks): string => printExpression(emitNode(e, h));
     const callPure = (id: string, h: ExprHooks, args: readonly Expr[] = []) =>
