@@ -149,6 +149,131 @@ test('a native custom element keeps state across a move, resets it after retirem
   );
 });
 
+test('native custom elements suppress retired-enabled and disabled action entry on button and non-button roots', async (t) => {
+  const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
+  const buttonIr = (await loadProgram(entry)).component;
+  const divIr = {
+    ...buttonIr,
+    connections: [],
+    view: { ...buttonIr.view, tag: 'div', activate: buttonIr.connections[0].fn },
+  };
+  assert.equal(supportsWebComponentsLocal(analyzeComponent(divIr, 'web-components')), true);
+  const buttonNative = emitWebComponents(buttonIr);
+  const divNative = emitWebComponents(divIr);
+  const divLegacy = emitWebComponentsModule(analyzeComponent(divIr, 'web-components'));
+  typecheckNativeModule([buttonNative, divNative], 'web-components');
+
+  // Concrete generated-output negative controls: stripping either guard must fail the probe.
+  const dropInactive = buttonNative.replace(/if \(this\.#root !== _root\)\s*return;/, '');
+  const dropDisabled = buttonNative.replace(/if \(disabled_2\(count\)\)\s*return;/, '');
+  const dropDivDisabled = divNative.replace(/if \(disabled_2\(count\)\)\s*return;/, '');
+  assert.notEqual(dropInactive, buttonNative);
+  assert.notEqual(dropDisabled, buttonNative);
+  assert.notEqual(dropDivDisabled, divNative);
+
+  const generated = {
+    buttonNative,
+    divNative,
+    divLegacy,
+    dropInactive,
+    dropDisabled,
+    dropDivDisabled,
+  };
+  const client = `
+    import { NativeLocal as buttonNative } from 'generated:buttonNative';
+    import { NativeLocal as divNative } from 'generated:divNative';
+    import { NativeLocal as divLegacy } from 'generated:divLegacy';
+    import { NativeLocal as dropInactive } from 'generated:dropInactive';
+    import { NativeLocal as dropDisabled } from 'generated:dropDisabled';
+    import { NativeLocal as dropDivDisabled } from 'generated:dropDivDisabled';
+    const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+    function countSteps(match, fn) {
+      const is = Object.is;
+      let hits = 0;
+      Object.is = (old, next) => {
+        if (typeof old === 'number' && typeof next === 'number' && match(old, next)) hits++;
+        return is(old, next);
+      };
+      try { fn(); } finally { Object.is = is; }
+      return hits;
+    }
+    async function probe(name, Element, selector) {
+      customElements.define('guard-' + name, Element);
+      const host = document.body.appendChild(document.createElement('main'));
+      const el = new Element();
+      host.append(el); await tick();
+      const first = el.querySelector(selector);
+      first.click(); first.click(); await tick();
+      // Retire while enabled (count === 2), reconnect a fresh owner, then click the retired node.
+      el.remove(); await tick();
+      host.append(el); await tick();
+      const second = el.querySelector(selector);
+      const retiredEntries = countSteps((old, next) => old === 2 && next === 3, () => {
+        first.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+      // Five synchronous clicks in one task cross count === 4 before microtask render sets .disabled.
+      const preRenderOverflow = countSteps((old, next) => old >= 4 && next === old + 1, () => {
+        for (let i = 0; i < 5; i++) second.click();
+      });
+      await tick();
+      const disabledProp = Boolean(second.disabled);
+      const disabledAttr = selector === 'button' ? second.hasAttribute('disabled') : null;
+      const postRenderOverflow = countSteps((old, next) => old >= 4 && next === old + 1, () => {
+        second.click();
+        second.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+      host.remove();
+      return {
+        fresh: second !== first,
+        retiredEntries,
+        preRenderOverflow,
+        disabledProp,
+        disabledAttr,
+        postRenderOverflow,
+      };
+    }
+    window.guardProbes = async () => ({
+      buttonNative: await probe('btn-native', buttonNative, 'button'),
+      divNative: await probe('div-native', divNative, 'div'),
+      divLegacy: await probe('div-legacy', divLegacy, 'div'),
+      dropInactive: await probe('drop-inactive', dropInactive, 'button'),
+      dropDisabled: await probe('drop-disabled', dropDisabled, 'button'),
+      dropDivDisabled: await probe('drop-div-disabled', dropDivDisabled, 'div'),
+    });
+  `;
+  const result = await evaluate(t, await bundle(client, generated), () => window.guardProbes());
+  assert.deepEqual(result.buttonNative, {
+    fresh: true,
+    retiredEntries: 0,
+    preRenderOverflow: 0,
+    disabledProp: true,
+    disabledAttr: true,
+    postRenderOverflow: 0,
+  });
+  assert.deepEqual(result.divNative, {
+    fresh: true,
+    retiredEntries: 0,
+    preRenderOverflow: 0,
+    disabledProp: true,
+    disabledAttr: null,
+    postRenderOverflow: 0,
+  });
+  assert.deepEqual(result.divNative, result.divLegacy);
+  assert.ok(result.dropInactive.retiredEntries > 0, 'missing inactive guard must be detected');
+  assert.ok(
+    result.dropDisabled.preRenderOverflow > 0,
+    'missing disabled guard must fail sync overflow'
+  );
+  assert.ok(
+    result.dropDisabled.postRenderOverflow > 0,
+    'missing disabled guard must fail synthetic click'
+  );
+  assert.ok(
+    result.dropDivDisabled.preRenderOverflow > 0 && result.dropDivDisabled.postRenderOverflow > 0,
+    'missing disabled guard on non-button element must fail both click paths'
+  );
+});
+
 test('every admitted corpus program behaves as its old Web Components module does', async (t) => {
   const generated = {},
     names = [];

@@ -45,9 +45,7 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
     unit.bodies.get(unit.ir.id)!.localOnly &&
     view.kind === 'element' &&
     [...viewNodes(view)].every(
-      (node) =>
-        node.kind === 'text' ||
-        (node.kind === 'element' && (!node.disabled || node.tag === 'button'))
+      (node) => node.kind === 'text' || (node.kind === 'element' && node.tag !== 'native-control')
     ) &&
     supportsLocalModule(unit)
   );
@@ -117,8 +115,27 @@ export function webComponentsLocalBinding({ names, localName }: LocalHostContext
       const create = (handle: ts.Expression, name: string) => {
         const { tag, attributes, children } = elements.get(handle)!,
           node = id(name);
+        const disabledNonButton =
+          tag !== 'button' && attributes.some(([key]) => key === 'disabled');
+        const nodeType = disabledNonButton
+          ? f.createIntersectionTypeNode([
+              f.createTypeReferenceNode('HTMLElement'),
+              f.createTypeLiteralNode([
+                f.createPropertySignature(
+                  undefined,
+                  'disabled',
+                  f.createToken(ts.SyntaxKind.QuestionToken),
+                  f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword)
+                ),
+              ]),
+            ])
+          : undefined;
         build.push(
-          variable(name, call(member(document, 'createElement'), [f.createStringLiteral(tag)]))
+          variable(
+            name,
+            call(member(document, 'createElement'), [f.createStringLiteral(tag)]),
+            nodeType
+          )
         );
         for (const [key, value] of attributes)
           if (key === 'type') build.push(assign(member(node, key), value));

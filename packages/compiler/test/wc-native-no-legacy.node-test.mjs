@@ -69,6 +69,23 @@ test('the local counter compiles for Web Components without the old emitter or C
   visit(file);
   assert.equal(output, printFile(file), 'the public entrypoint uses the native module path');
 
+  // Non-button disabled elements stay on the native route with strict typing and zero casts.
+  const nonButtonDisabled = {
+    ...ir,
+    connections: [],
+    view: { ...ir.view, tag: 'div', activate: ir.connections[0].fn },
+  };
+  const divUnit = analyzeComponent(nonButtonDisabled, 'web-components');
+  assert.equal(supportsWebComponentsLocal(divUnit), true);
+  const divOutput = emitWebComponents(nonButtonDisabled);
+  assert.equal(trap.calls, 0, 'non-button disabled local element reached the old emitter');
+  assert.match(
+    divOutput,
+    /const _root: HTMLElement & \{\s*disabled\?: boolean;\s*\} = this\.ownerDocument\.createElement\("div"\);/
+  );
+  assert.match(divOutput, /_root\.disabled = disabled_2\(count\);/);
+  visit(lowerLocalModule(divUnit, webComponentsLocalBinding));
+
   // Control: the trap is live, and a public input still selects the old emitter.
   const source = ir.source;
   const withInput = {
