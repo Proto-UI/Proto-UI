@@ -108,12 +108,11 @@ export const EDGE_ROWS = [
   },
   {
     // JavaScript orders strings by UTF-16 code unit: an astral character starts with a
-    // surrogate (0xD83D) and sorts before U+FFFF and U+E000. Rust orders by scalar value.
+    // surrogate (0xD83D) and sorts before U+FFFF and U+E000. Rust's own `str` order is by
+    // scalar value, so GPUI compares `encode_utf16()` sequences (#2646).
     name: 'targets_text_order_of_astral_characters',
     body: `(run, n: number): string => ('😀' < '\\uffff' ? 'lt' : 'ge') + ('\\u{10000}' < '\\ue000' ? 'lt' : 'ge') + ('\\ue000' > '😀' ? 'gt' : 'le') + ('😀' >= '\\uffff' ? 'ge' : 'lt')`,
     args: [[1]],
-    gpuiDebt:
-      'GPUI orders Rust strings by Unicode scalar value; ordinary JavaScript and the four Web targets order by UTF-16 code unit. No diagnostic is reported. The current foundation contract states no string ordering; the retired C-COMPILER-RELATIONAL-0001 required UTF-16 order.',
   },
   {
     name: 'targets_power_and_zero_divisor_remainder',
