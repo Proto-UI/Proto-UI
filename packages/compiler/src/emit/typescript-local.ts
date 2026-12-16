@@ -184,6 +184,8 @@ export interface LocalHost {
   stable(name: string, initializer: ts.Expression): ts.Statement;
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
+  /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
+  render?(setup: readonly ts.Statement[], view: ts.Expression): ts.Expression;
   /** Assemble only the native lifecycle/module shell around already compiled nodes. */
   module(
     body: readonly ts.Statement[],
@@ -204,7 +206,7 @@ export interface LocalPublicHandle {
 /** The checked execution plan owns staging and failure. A stateful public
  * module needs one physical element for its view lifetime. Context and slots
  * do not determine whether its actions can execute transactionally. */
-function ownsInstance(ir: LoweredUnit['ir']): boolean {
+export function ownsInstance(ir: LoweredUnit['ir']): boolean {
   return Boolean(
     ir.connections?.length ||
     ir.observers?.length ||
@@ -1478,9 +1480,10 @@ export function lowerLocalModule(
       : captureInRender
         ? inputs
         : [];
-  const result = renderSetup.length
-    ? call(arrow(block([...renderSetup, f.createReturnStatement(wrappedView)])))
-    : wrappedView;
+  const result = !renderSetup.length
+    ? wrappedView
+    : (host.render?.(renderSetup, wrappedView) ??
+      call(arrow(block([...renderSetup, f.createReturnStatement(wrappedView)]))));
   const components = host.module(body, result, ir.view.kind === 'slot', publicHandle, lifecycle);
   const exports = f.createExportDeclaration(
     undefined,

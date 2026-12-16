@@ -9,6 +9,7 @@ import { emitWebComponentsModule } from '../emit/web-components.ts';
 import {
   WEB_COMPONENT_GLOBALS,
   supportsWebComponentsLocal,
+  validateWebComponentsSurface,
   webComponentsLocalBinding,
 } from '../hosts/web-components.ts';
 
@@ -30,6 +31,7 @@ export function emitWebComponents(
     localName: names.take(publicName),
     bindings: options.bindings,
     trustedHostTypes: options.trustedHostTypes,
+    validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
   });
   if (!native) throw new TypeError('The admitted local Web Components module was not lowered.');
   return printFile(native);

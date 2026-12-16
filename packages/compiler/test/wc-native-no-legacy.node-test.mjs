@@ -36,7 +36,7 @@ test('the local counter compiles for Web Components without the old emitter or C
       throw new Error('A retired text generator was reached by the native module path');
     });
   const { MANIFEST } = await import('./golden/manifest.mjs');
-  const { loadProgram } = await import('./golden/harness.mjs');
+  const { loadProgram, readBaseline, externBindings } = await import('./golden/harness.mjs');
   const { analyzeComponent } = await import('../src/middle.ts');
   const { lowerLocalModule } = await import('../src/emit/typescript-local.ts');
   const { printFile } = await import('../src/emit/typescript-ast.ts');
@@ -69,7 +69,29 @@ test('the local counter compiles for Web Components without the old emitter or C
   visit(file);
   assert.equal(output, printFile(file), 'the public entrypoint uses the native module path');
 
-  // Control: the trap is live, and a public input still selects the old emitter.
+  // Every admitted corpus program, with its public inputs and declared events, avoids it too.
+  const admitted = { programs: 0, inputs: 0, events: 0 };
+  for (const [file, text] of readBaseline()) {
+    if (!file.endsWith('/ir.json.golden')) continue;
+    const program = JSON.parse(text);
+    let analyzed;
+    try {
+      analyzed = analyzeComponent(program, 'web-components');
+    } catch {
+      continue;
+    }
+    if (!supportsWebComponentsLocal(analyzed)) continue;
+    emitWebComponents(program, { bindings: externBindings(program, 'web-components') });
+    admitted.programs++;
+    if (program.props.length) admitted.inputs++;
+    if (program.signals.length) admitted.events++;
+  }
+  assert.equal(trap.calls, 0, 'an admitted corpus program reached the old emitter');
+  assert.ok(admitted.inputs > 0 && admitted.events > 0, JSON.stringify(admitted));
+  t.diagnostic(JSON.stringify(admitted));
+
+  // Control: the trap is live, and a public input that makes the counter own a public
+  // instance still selects the old emitter.
   const source = ir.source;
   const withInput = {
     ...ir,

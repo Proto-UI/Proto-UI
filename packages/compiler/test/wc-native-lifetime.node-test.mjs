@@ -149,9 +149,42 @@ test('a native custom element keeps state across a move, resets it after retirem
   );
 });
 
+/** Two distinct values of a public input, derived from its declared type only. */
+function samples(types, type) {
+  if (type === 'bool') return [true, false];
+  if (type === 'number') return [2.5, -0];
+  if (type === 'text') return ['alpha', 'beta'];
+  if (type === 'tokens') return [['a'], ['b', 'c']];
+  const data = types[Number(type.slice('data:'.length))];
+  if (data.kind === 'text-literal') return [data.value, data.value];
+  if (data.kind === 'text-list') return [['x'], ['x', 'y']];
+  if (data.kind === 'presence') return [samples(types, data.value)[0], undefined];
+  const record = (fields, variant) =>
+    Object.fromEntries(fields.map((field) => [field.name, samples(types, field.type)[variant]]));
+  if (data.kind === 'record') return [record(data.fields, 0), record(data.fields, 1)];
+  const arm = (item, variant) => ({
+    [data.discriminant]: item.tag,
+    ...samples(types, item.payload)[variant],
+  });
+  return [arm(data.cases[0], 0), arm(data.cases.at(-1), 1)];
+}
+
+/** JavaScript source for a sample. JSON would turn -0 into 0 and an omitted value into null. */
+const literal = (value) =>
+  value === undefined
+    ? 'undefined'
+    : Object.is(value, -0)
+      ? '-0'
+      : Array.isArray(value)
+        ? `[${value.map(literal).join()}]`
+        : value && typeof value === 'object'
+          ? `{${Object.entries(value).map(([key, item]) => `${JSON.stringify(key)}: ${literal(item)}`)}}`
+          : JSON.stringify(value);
+
 test('every admitted corpus program behaves as its old Web Components module does', async (t) => {
   const generated = {},
-    names = [];
+    names = [],
+    inputs = [];
   // The stored IR of each corpus program is the producer output the snapshot test verifies.
   for (const [file, text] of readBaseline()) {
     if (!file.endsWith('/ir.json.golden')) continue;
@@ -167,29 +200,44 @@ test('every admitted corpus program behaves as its old Web Components module doe
       sources = both(ir);
     generated[`native${index}`] = sources.native;
     generated[`legacy${index}`] = sources.legacy;
+    inputs.push(ir.props.map((input) => [input.name, samples(ir.types, input.type)]));
   }
   assert.ok(names.length > 1, 'the corpus holds several admitted programs');
   typecheckNativeModule(
     names.map((_, index) => generated[`native${index}`]),
     'web-components'
   );
+  // Negative control: the same elements with input setters that do not schedule a render.
+  const controls = names.flatMap((_, index) => (inputs[index].length ? [index] : []));
+  for (const index of controls)
+    generated[`unscheduled${index}`] = generated[`native${index}`].replaceAll(
+      'this.#invalidate?.();',
+      ''
+    );
   const client = `
     ${names.map((_, index) => `import * as native${index} from 'generated:native${index}'; import * as legacy${index} from 'generated:legacy${index}';`).join('\n')}
+    ${controls.map((index) => `import * as unscheduled${index} from 'generated:unscheduled${index}';`).join('\n')}
+    const inputs = ${literal(inputs)};
     const tick = () => new Promise(resolve => setTimeout(resolve, 0));
     const elementOf = module => Object.values(module).find(value => typeof value === 'function' && value.prototype instanceof HTMLElement);
-    async function exercise(tag, Element) {
+    async function exercise(tag, Element, inputs) {
+      // Properties set before the upgrade are replayed through the element's accessors.
+      const element = document.createElement(tag), trace = [];
+      const assign = variant => { for (const [name, values] of inputs) element[name] = values[variant]; };
+      assign(0);
       customElements.define(tag, Element);
       const host = document.body.appendChild(document.createElement('main'));
-      const element = new Element(), trace = [];
-      const record = () => trace.push(element.innerHTML + '|' + [...element.querySelectorAll('*')].map(node => String(node.disabled) + node.tabIndex).join());
+      const record = () => trace.push(element.innerHTML + '|' + [...element.querySelectorAll('*')].map(node => String(node.disabled) + node.tabIndex).join() + '|' + inputs.map(([name]) => Object.is(element[name], -0) ? '-0' : JSON.stringify(element[name])).join());
       host.append(element); record(); await tick(); record();
       for (let round = 0; round < 6; round++) {
         for (const node of element.querySelectorAll('*')) node.click();
+        if (round === 2 || round === 4) assign(round === 2 ? 1 : 0);
         record(); await tick(); record();
       }
       const retired = [...element.querySelectorAll('*')];
       host.append(element); record(); await tick(); record();
       element.remove(); record(); await tick(); record();
+      assign(1);
       for (const node of retired) node.click();
       await tick(); trace.push(retired.map(node => node.outerHTML).join());
       host.append(element); record(); await tick(); record();
@@ -200,11 +248,17 @@ test('every admitted corpus program behaves as its old Web Components module doe
     }
     window.corpus = async () => {
       const out = [];
-      ${names.map((_, index) => `out.push([await exercise('corpus-native-${index}', elementOf(native${index})), await exercise('corpus-legacy-${index}', elementOf(legacy${index}))]);`).join('\n')}
-      return out;
+      ${names.map((_, index) => `out.push([await exercise('corpus-native-${index}', elementOf(native${index}), inputs[${index}]), await exercise('corpus-legacy-${index}', elementOf(legacy${index}), inputs[${index}])]);`).join('\n')}
+      const controls = [];
+      ${controls.map((index) => `controls.push(await exercise('corpus-unscheduled-${index}', elementOf(unscheduled${index}), inputs[${index}]));`).join('\n')}
+      return { out, controls };
     };
   `;
-  const traces = await evaluate(t, await bundle(client, generated), () => window.corpus());
+  const { out: traces, controls: unscheduled } = await evaluate(
+    t,
+    await bundle(client, generated),
+    () => window.corpus()
+  );
   let interactive = 0;
   traces.forEach(([native, legacy], index) => {
     assert.ok(native[1].length > 1, `${names[index]} rendered nothing`);
@@ -212,5 +266,12 @@ test('every admitted corpus program behaves as its old Web Components module doe
     if (new Set(native).size > 4) interactive++;
   });
   assert.ok(interactive > 0, 'at least one compared program changes under input');
-  t.diagnostic(`${names.length} admitted programs compared, ${interactive} with changing views`);
+  // An input-driven view separates an element that misses a scheduled render.
+  const detected = controls.filter(
+    (index, at) => JSON.stringify(unscheduled[at]) !== JSON.stringify(traces[index][1])
+  );
+  assert.ok(detected.length > 0, 'an unscheduled input write is detected');
+  t.diagnostic(
+    `${names.length} admitted programs compared, ${interactive} with changing views, ${detected.length} of ${controls.length} unscheduled input writes detected`
+  );
 });
