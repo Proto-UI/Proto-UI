@@ -183,6 +183,7 @@ export interface LocalHost {
     admit(read: ts.Expression, check: ts.Expression): ts.Expression;
     initialize(inputs: ts.Expression, reader: ts.Expression): readonly ts.Statement[];
     observe?(read: ts.Expression, accept: ts.Expression): readonly ts.Statement[];
+    observeInput?(name: string, accept: ts.Expression): readonly ts.Statement[];
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
@@ -1026,6 +1027,46 @@ function lowerLocalBody({
         call(actions('dispatchAction'), [owner, commit]),
       ]);
       body.push(...publicOwner.observe!(reader, functionArrow([param(after.text)], accept)));
+    } else if (dynamic.size && !published) {
+      if (!publicOwner.observeInput)
+        throw new TypeError(
+          'A host with dynamic controlled inputs must publish them or implement publicOwner.observeInput.'
+        );
+      const byProp = new Map<string, string[]>();
+      for (const { prop, local } of info.inputPublication.controlled) {
+        const name = controlledNames.get(prop)!;
+        const targets = byProp.get(name);
+        if (targets) targets.push(local);
+        else byProp.set(name, [local]);
+      }
+      for (const [name, targets] of byProp) {
+        const scope = names.scope();
+        const after = id(scope.take('$after'));
+        const input = member(after, name);
+        const commit = arrow(
+          block([
+            f.createIfStatement(
+              f.createStrictEquality(member(input, 'kind'), f.createStringLiteral('present')),
+              block(
+                targets.flatMap((local) => fields.get(local)!.storage.write(member(input, 'value')))
+              )
+            ),
+          ])
+        );
+        const accept = arrow(
+          block([
+            variable(after.text, call(member(owner, 'read'))),
+            f.createIfStatement(
+              f.createLogicalNot(call(member(owner, 'active'))),
+              f.createReturnStatement()
+            ),
+            exprStmt(
+              call(actions('observeCallback'), [call(actions('dispatchAction'), [owner, commit])])
+            ),
+          ])
+        );
+        body.push(...publicOwner.observeInput(name, accept));
+      }
     }
     // Capture live values, never the segment draft. Reserve every changed observer
     // after the entire field group is visible and before effect delivery can reenter.

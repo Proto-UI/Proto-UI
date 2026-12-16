@@ -8,10 +8,9 @@ import test from 'node:test';
 
 const NATIVE_LOCAL_ID = 'override/local-only-web/NativeLocal-d16d9049';
 const COHORT_URL = new URL('./golden/no-legacy-cohort.json', import.meta.url);
-// #2670 native coverage is still 201. Its 94 legacy figure was 295 produced
-// programs. This manifest produces 325: native 201, legacy 112, and 12
-// ComponentIRDiagnostic results. Any other throw fails the test.
-const WC_NATIVE = 201;
+// This manifest produces 325 programs for web-components: native 204,
+// legacy 109, and 12 ComponentIRDiagnostic results. Any other throw fails the test.
+const WC_NATIVE = 204;
 
 test('admitted web targets never fall back to the legacy string emitters', async (t) => {
   const legacyUrls = {
@@ -194,7 +193,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
   assert.equal(
     wc.native.length,
     WC_NATIVE,
-    `web-components native ${wc.native.length} is not #2670's 201`
+    `web-components native ${wc.native.length} is not ${WC_NATIVE}`
   );
   assert.deepEqual(cohort, JSON.parse(readFileSync(COHORT_URL, 'utf8')));
 

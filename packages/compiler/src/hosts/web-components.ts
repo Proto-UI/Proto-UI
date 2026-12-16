@@ -127,7 +127,7 @@ const method = (name: string, statements: readonly ts.Statement[]) =>
 /** Inputs are element properties and handle members are element members. A view
  * without a public owner lives in its connection; a public owner opens one view
  * that outlives moves and serves the handle before the first connection. Composition,
- * Context, slots, SVG and inputs published into local state stay on the existing emitter. */
+ * Context, slots and SVG stay on the existing emitter. */
 export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
   const { ir } = unit,
     inputs = new Set(ir.props.map((input) => input.name));
@@ -139,8 +139,6 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
     !ir.keys.length &&
     !ir.consumes.length &&
     !ir.provides.length &&
-    // Input publication into local state needs a selecting cell this host does not realize.
-    !unit.bodies.get(ir.id)!.inputPublication.controlled.length &&
     !ir.actions.some((action) => inputs.has(action.name)) &&
     ir.view.kind === 'element' &&
     [...viewNodes(ir.view)].every(
@@ -328,6 +326,7 @@ export function webComponentsLocalBinding({
   const inputs: { name: string; type: ts.TypeNode; field: string }[] = [],
     signals: NativeSignal[] = [],
     renderSetup: ts.Statement[] = [],
+    acceptors = new Map<string, ts.Identifier>(),
     scheduler = priv('#invalidate');
   const values = (name: string) => id(imports.add('@proto.ui/compiler/support/values', name));
   const input = ({ name, type, optional, defaultValue, domain }: NativeInput) => {
@@ -430,6 +429,11 @@ export function webComponentsLocalBinding({
           )
         ),
       ],
+      observeInput(name, accept) {
+        const fn = names.take(`$accept_${name}`);
+        acceptors.set(name, id(fn));
+        return [variable(fn, accept)];
+      },
     },
     storage(name, type, writable, _hint, select) {
       if (select) refuse('input-selected storage');
@@ -556,6 +560,23 @@ export function webComponentsLocalBinding({
       let connect: ts.Statement[], retired: ts.Statement[];
       const detach: ts.Statement[] = [],
         types: ts.Statement[] = [];
+      let current = '',
+        changed = '';
+      const activeView = () =>
+        f.createCallChain(
+          f.createPropertyAccessChain(
+            f.createPropertyAccessChain(
+              id(current),
+              f.createToken(ts.SyntaxKind.QuestionDotToken),
+              'owner'
+            ),
+            undefined,
+            'active'
+          ),
+          undefined,
+          undefined,
+          []
+        );
       if (hasOwner) {
         // Like the existing emitter, a move detaches view listeners and view tasks at once
         // unless detaching runs authored cleanup, which waits for retirement.
@@ -627,6 +648,24 @@ export function webComponentsLocalBinding({
                 ],
               ] as const)
             : []),
+          ...(acceptors.size
+            ? ([
+                [
+                  'accept',
+                  f.createTypeLiteralNode(
+                    [...acceptors.keys()].map((name) =>
+                      f.createPropertySignature(readonly, propertyName(name), undefined, thunk())
+                    )
+                  ),
+                  f.createObjectLiteralExpression(
+                    [...acceptors].map(([name, fn]) =>
+                      f.createPropertyAssignment(propertyName(name), fn)
+                    ),
+                    true
+                  ),
+                ],
+              ] as const)
+            : []),
           ['retire', thunk(), arrow(release)],
         ];
         const viewName = names.take(`${localName}View`),
@@ -653,7 +692,8 @@ export function webComponentsLocalBinding({
             ])
           )
         );
-        const current = names.take('view');
+        current = names.take('view');
+        if (acceptors.size) changed = names.take('$changed');
         const instance = f.createBinaryExpression(
           opened,
           ts.SyntaxKind.QuestionQuestionToken,
@@ -766,22 +806,7 @@ export function webComponentsLocalBinding({
               ]
             : []),
           f.createIfStatement(
-            f.createLogicalNot(
-              f.createCallChain(
-                f.createPropertyAccessChain(
-                  f.createPropertyAccessChain(
-                    id(current),
-                    f.createToken(ts.SyntaxKind.QuestionDotToken),
-                    'owner'
-                  ),
-                  undefined,
-                  'active'
-                ),
-                undefined,
-                undefined,
-                []
-              )
-            ),
+            f.createLogicalNot(activeView()),
             assign(id(current), call(priv('#open')))
           ),
           assign(mounted, member(id(current), 'root')),
@@ -816,7 +841,7 @@ export function webComponentsLocalBinding({
           stmt(call(member(id(current), 'retire'))),
         ];
       } else {
-        if (handle || lifecycle) refuse('a lifecycle without a public owner');
+        if (handle || lifecycle || acceptors.size) refuse('a lifecycle without a public owner');
         connect = [
           ...body,
           ...build,
@@ -881,17 +906,49 @@ export function webComponentsLocalBinding({
                 undefined,
                 propertyName(name),
                 [param('value', optional(type))],
-                block([
-                  assign(priv(key), id('value')),
-                  stmt(
-                    f.createCallChain(
-                      scheduler,
-                      f.createToken(ts.SyntaxKind.QuestionDotToken),
-                      undefined,
-                      []
-                    )
-                  ),
-                ])
+                block(
+                  acceptors.has(name)
+                    ? [
+                        variable(
+                          changed,
+                          f.createLogicalNot(
+                            call(member(id('Object'), 'is'), [
+                              priv(key),
+                              f.createAssignment(priv(key), id('value')),
+                            ])
+                          )
+                        ),
+                        variable(current, opened),
+                        f.createIfStatement(
+                          activeView(),
+                          stmt(call(member(member(id(current), 'accept'), name)))
+                        ),
+                        f.createIfStatement(
+                          id(changed),
+                          block([
+                            stmt(
+                              f.createCallChain(
+                                scheduler,
+                                f.createToken(ts.SyntaxKind.QuestionDotToken),
+                                undefined,
+                                []
+                              )
+                            ),
+                          ])
+                        ),
+                      ]
+                    : [
+                        assign(priv(key), id('value')),
+                        stmt(
+                          f.createCallChain(
+                            scheduler,
+                            f.createToken(ts.SyntaxKind.QuestionDotToken),
+                            undefined,
+                            []
+                          )
+                        ),
+                      ]
+                )
               ),
             ]),
             field('#root', optional(typeRef('HTMLElement'))),
