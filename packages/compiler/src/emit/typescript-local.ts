@@ -294,10 +294,10 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
         facts.task &&
         [...facts.awaits].every((key) => {
           const extern = unit.ir.externs.find((ext) => ext.binding.id === key)!;
-          return (
-            extern.targets.includes(unit.target) &&
-            (!extern.intrinsic || (extern.intrinsic === 'delay' && extern.params.length === 1))
-          );
+          // Binding rejects a reached extern this target does not declare.
+          return extern.intrinsic
+            ? extern.intrinsic === 'delay' && extern.params.length === 1
+            : unit.reachedExterns.some((reached) => reached.extern === extern);
         })
       );
     }) &&
