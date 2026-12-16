@@ -4,6 +4,7 @@ import { analyzeComponent } from '../middle.ts';
 import { NameAllocator } from '../emit/code-writer.ts';
 import type { TsEmitOptions } from '../emit/ts-common.ts';
 import { printFile } from '../emit/typescript-ast.ts';
+import { checkTaskExterns, moduleExports } from '../emit/typescript-extern.ts';
 import { lowerLocalModule } from '../emit/typescript-local.ts';
 import { emitWebComponentsModule } from '../emit/web-components.ts';
 import {
@@ -11,6 +12,7 @@ import {
   supportsWebComponentsLocal,
   validateWebComponentsSurface,
   webComponentsLocalBinding,
+  webComponentsMissesOnlyExternTargets,
 } from '../hosts/web-components.ts';
 
 export type WebComponentsEmitOptions = TsEmitOptions;
@@ -21,7 +23,17 @@ export function emitWebComponents(
   options: WebComponentsEmitOptions = {}
 ): string {
   const unit = analyzeComponent(authored, 'web-components');
-  if (!supportsWebComponentsLocal(unit)) return emitWebComponentsModule(unit, options);
+  if (!supportsWebComponentsLocal(unit)) {
+    if (webComponentsMissesOnlyExternTargets(unit)) {
+      const claim = moduleExports(unit);
+      const pubClassName = options.componentName ?? unit.ir.name;
+      claim(pubClassName, unit.ir.id, unit.ir.source);
+      if (unit.ir.projections.length)
+        claim(`${pubClassName}Projection`, unit.ir.id, unit.ir.source);
+      checkTaskExterns(unit, options.bindings, claim);
+    }
+    return emitWebComponentsModule(unit, options);
+  }
   const publicName = options.componentName ?? authored.name;
   // The class is named before the host binds, so reserve the shell's globals first.
   const names = new NameAllocator();

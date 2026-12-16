@@ -1,11 +1,13 @@
 /** Checked ESM task bindings and result declarations for TypeScript modules. */
 import ts from 'typescript';
-import type { SourceSpan } from '../ir.ts';
+import type { ExternIR, SourceSpan } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import {
   isEsmTarget,
   requireExternBinding,
+  type EsmBinding,
   type EsmExternBindings,
+  type EsmTarget,
 } from '../targets/extern-bindings.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
 import { IDENT_RE, type ImportBag, type NameAllocator } from './code-writer.ts';
@@ -32,6 +34,46 @@ export function moduleExports(unit: LoweredUnit) {
   return claim;
 }
 
+function validateExternBinding(
+  extern: ExternIR,
+  target: EsmTarget,
+  bindings: EsmExternBindings | undefined,
+  source: SourceSpan,
+  callPath: readonly string[],
+  claim: ReturnType<typeof moduleExports>,
+  identifierExports: boolean
+): { binding: EsmBinding; result: string } {
+  const b = requireExternBinding(extern, target, bindings, source, callPath);
+  if (
+    identifierExports &&
+    (!IDENT_RE.test(b.export) || !b.module.trim() || /[\u0000-\u001f\u007f]/u.test(b.module))
+  )
+    unsupportedHostName(
+      target,
+      extern.name,
+      source,
+      'Use a nonempty module specifier and a native export identifier.',
+      [...callPath]
+    );
+  const { binding } = extern;
+  const result = `${binding.name.slice(0, 1).toUpperCase()}${binding.name.slice(1)}Result`;
+  claim(result, binding.id, binding.source);
+  return { binding: b, result };
+}
+
+/** Diagnose reached task extern bindings in legacy order without invoking a legacy emitter. */
+export function checkTaskExterns(
+  unit: LoweredUnit,
+  bindings: EsmExternBindings | undefined,
+  claim: ReturnType<typeof moduleExports>,
+  identifierExports = false
+): void {
+  const { target } = unit;
+  if (!isEsmTarget(target)) throw new TypeError('Expected an ESM target.');
+  for (const { extern, source, callPath } of unit.reachedExterns)
+    validateExternBinding(extern, target, bindings, source, callPath, claim, identifierExports);
+}
+
 export function bindTaskExterns(
   unit: LoweredUnit,
   data: DataContext,
@@ -47,25 +89,20 @@ export function bindTaskExterns(
   const locals = new Map<string, string>();
   const declarations: ts.Statement[] = [];
   for (const { extern, source, callPath } of unit.reachedExterns) {
-    const b = requireExternBinding(extern, target, bindings, source, callPath);
-    if (
-      identifierExports &&
-      (!IDENT_RE.test(b.export) || !b.module.trim() || /[\u0000-\u001f\u007f]/u.test(b.module))
-    )
-      unsupportedHostName(
-        target,
-        extern.name,
-        source,
-        'Use a nonempty module specifier and a native export identifier.',
-        [...callPath]
-      );
+    const { binding: b, result } = validateExternBinding(
+      extern,
+      target,
+      bindings,
+      source,
+      callPath,
+      claim,
+      identifierExports
+    );
     const { binding } = extern;
     locals.set(
       binding.id,
       imports.add(b.module, b.export, identifierExports ? `${binding.name}Extern` : binding.name)
     );
-    const result = `${binding.name.slice(0, 1).toUpperCase()}${binding.name.slice(1)}Result`;
-    claim(result, binding.id, binding.source);
     const local = names.take(result);
     declarations.push(
       f.createTypeAliasDeclaration(

@@ -261,8 +261,6 @@
     ],
     "legacy": [
       "ir/flutter-segment-programs/flutterViewTaskProbe",
-      "ir/structured-task-flow/conditionalTaskFlow",
-      "ir/structured-task-flow/structuredTaskFlow",
       "override/anatomy/Selector-5853daa2",
       "override/domain-lowering/DomainPanel-6890aa76",
       "override/native-controls/Picker-2d8ef987",
@@ -316,7 +314,6 @@
       "source/authoring-traits/controls.Label",
       "source/authoring-traits/controls.Toggle",
       "source/authoring-traits/controls.TraitControls",
-      "source/authoring-vue-task-policies/owner.PropTaskPolicies",
       "virtual/producer/Panel-20117d5e",
       "virtual/producer/Panel-48d71ace",
       "virtual/producer/Panel-4e56dcb1",
@@ -328,12 +325,24 @@
     ],
     "diagnostic": [
       {
+        "id": "ir/structured-task-flow/conditionalTaskFlow",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/structured-task-flow/structuredTaskFlow",
+        "code": "extern-unbound"
+      },
+      {
         "id": "source/authoring-pointer/panel.Panel",
         "code": "host-lowering"
       },
       {
         "id": "source/authoring-shelf/shelf.Shelf",
         "code": "host-lowering"
+      },
+      {
+        "id": "source/authoring-vue-task-policies/owner.PropTaskPolicies",
+        "code": "extern-unbound"
       },
       {
         "id": "virtual/source-cli/default-66c972db",
@@ -586,13 +595,7 @@
       "virtual/wave9-probes-regressions/default-dcb92a65"
     ],
     "legacy": [
-      "ir/backend-programs/directPair",
-      "ir/backend-programs/resumedFailure",
       "ir/flutter-segment-programs/flutterViewTaskProbe",
-      "ir/gpui-v6-programs/directPair",
-      "ir/gpui-v6-programs/resumedFailure",
-      "ir/structured-task-flow/conditionalTaskFlow",
-      "ir/structured-task-flow/structuredTaskFlow",
       "override/anatomy/Selector-5853daa2",
       "override/domain-lowering/DomainPanel-6890aa76",
       "override/native-controls/Picker-2d8ef987",
@@ -601,7 +604,6 @@
       "override/producer-evaluation-provenance/Probe-05447789",
       "override/producer-evaluation-provenance/Probe-223f6c63",
       "override/producer-evaluation-provenance/Probe-2d52d80d",
-      "override/producer-evaluation-provenance/Probe-5d855f18",
       "override/producer-evaluation-provenance/Probe-6591c0f8",
       "override/producer-evaluation-provenance/Probe-8002a1ac",
       "override/producer-evaluation-provenance/Probe-86100ccd",
@@ -640,7 +642,6 @@
       "source/authoring-ownership/owner.LifecycleProbe",
       "source/authoring-ownership/owner.ObserverProbe",
       "source/authoring-ownership/owner.OwnershipButton",
-      "source/authoring-pair/owner.PairReader",
       "source/authoring-presentation/presentation.Axis",
       "source/authoring-presentation/presentation.Exact",
       "source/authoring-presentation/presentation.Fade",
@@ -649,15 +650,12 @@
       "source/authoring-presentation/presentation.Rows",
       "source/authoring-sync-retirement/owner.SyncTree",
       "source/authoring-sync-retirement/owner.default~packages/compiler",
-      "source/authoring-target-symbols/owner.TaskNames",
-      "source/authoring-task-policies/owner.PolicyReader",
       "source/authoring-traits/controls.Label",
       "source/authoring-traits/controls.Toggle",
       "source/authoring-traits/controls.TraitControls",
       "source/examples/context-owned-async-tabs.AsyncTabsOwner",
       "source/examples/context-owned-async-tabs.AuthoringTabs",
       "source/examples/context-owned-async-tabs.TabsOwner",
-      "virtual/extern-bindings-cli/Label-435f1f7b",
       "virtual/producer/Panel-20117d5e",
       "virtual/producer/Panel-48d71ace",
       "virtual/producer/Panel-4e56dcb1",
@@ -670,12 +668,56 @@
     ],
     "diagnostic": [
       {
+        "id": "ir/backend-programs/directPair",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/backend-programs/resumedFailure",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/gpui-v6-programs/directPair",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/gpui-v6-programs/resumedFailure",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/structured-task-flow/conditionalTaskFlow",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/structured-task-flow/structuredTaskFlow",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "override/producer-evaluation-provenance/Probe-5d855f18",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "source/authoring-pair/owner.PairReader",
+        "code": "extern-unbound"
+      },
+      {
         "id": "source/authoring-pointer/panel.Panel",
         "code": "host-lowering"
       },
       {
         "id": "source/authoring-shelf/shelf.Shelf",
         "code": "host-lowering"
+      },
+      {
+        "id": "source/authoring-target-symbols/owner.TaskNames",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "source/authoring-task-policies/owner.PolicyReader",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "virtual/extern-bindings-cli/Label-435f1f7b",
+        "code": "extern-unbound"
       },
       {
         "id": "virtual/source-cli/default-66c972db",
@@ -928,13 +970,7 @@
       "virtual/wave9-probes-regressions/default-dcb92a65"
     ],
     "legacy": [
-      "ir/backend-programs/directPair",
-      "ir/backend-programs/resumedFailure",
       "ir/flutter-segment-programs/flutterViewTaskProbe",
-      "ir/gpui-v6-programs/directPair",
-      "ir/gpui-v6-programs/resumedFailure",
-      "ir/structured-task-flow/conditionalTaskFlow",
-      "ir/structured-task-flow/structuredTaskFlow",
       "override/anatomy/Selector-5853daa2",
       "override/domain-lowering/DomainPanel-6890aa76",
       "override/native-controls/Picker-2d8ef987",
@@ -943,7 +979,6 @@
       "override/producer-evaluation-provenance/Probe-05447789",
       "override/producer-evaluation-provenance/Probe-223f6c63",
       "override/producer-evaluation-provenance/Probe-2d52d80d",
-      "override/producer-evaluation-provenance/Probe-5d855f18",
       "override/producer-evaluation-provenance/Probe-6591c0f8",
       "override/producer-evaluation-provenance/Probe-8002a1ac",
       "override/producer-evaluation-provenance/Probe-86100ccd",
@@ -982,7 +1017,6 @@
       "source/authoring-ownership/owner.LifecycleProbe",
       "source/authoring-ownership/owner.ObserverProbe",
       "source/authoring-ownership/owner.OwnershipButton",
-      "source/authoring-pair/owner.PairReader",
       "source/authoring-presentation/presentation.Axis",
       "source/authoring-presentation/presentation.Exact",
       "source/authoring-presentation/presentation.Fade",
@@ -991,15 +1025,12 @@
       "source/authoring-presentation/presentation.Rows",
       "source/authoring-sync-retirement/owner.SyncTree",
       "source/authoring-sync-retirement/owner.default~packages/compiler",
-      "source/authoring-target-symbols/owner.TaskNames",
-      "source/authoring-task-policies/owner.PolicyReader",
       "source/authoring-traits/controls.Label",
       "source/authoring-traits/controls.Toggle",
       "source/authoring-traits/controls.TraitControls",
       "source/examples/context-owned-async-tabs.AsyncTabsOwner",
       "source/examples/context-owned-async-tabs.AuthoringTabs",
       "source/examples/context-owned-async-tabs.TabsOwner",
-      "virtual/extern-bindings-cli/Label-435f1f7b",
       "virtual/producer/Panel-20117d5e",
       "virtual/producer/Panel-48d71ace",
       "virtual/producer/Panel-4e56dcb1",
@@ -1012,12 +1043,56 @@
     ],
     "diagnostic": [
       {
+        "id": "ir/backend-programs/directPair",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/backend-programs/resumedFailure",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/gpui-v6-programs/directPair",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/gpui-v6-programs/resumedFailure",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/structured-task-flow/conditionalTaskFlow",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/structured-task-flow/structuredTaskFlow",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "override/producer-evaluation-provenance/Probe-5d855f18",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "source/authoring-pair/owner.PairReader",
+        "code": "extern-unbound"
+      },
+      {
         "id": "source/authoring-pointer/panel.Panel",
         "code": "host-lowering"
       },
       {
         "id": "source/authoring-shelf/shelf.Shelf",
         "code": "host-lowering"
+      },
+      {
+        "id": "source/authoring-target-symbols/owner.TaskNames",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "source/authoring-task-policies/owner.PolicyReader",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "virtual/extern-bindings-cli/Label-435f1f7b",
+        "code": "extern-unbound"
       },
       {
         "id": "virtual/source-cli/default-86f0b3dd",
@@ -1239,8 +1314,6 @@
       "ir/flutter-segment-programs/flutterViewTaskProbe",
       "ir/gpui-v6-programs/directPair",
       "ir/gpui-v6-programs/resumedFailure",
-      "ir/structured-task-flow/conditionalTaskFlow",
-      "ir/structured-task-flow/structuredTaskFlow",
       "override/anatomy/Selector-5853daa2",
       "override/domain-lowering/DomainPanel-6890aa76",
       "override/feedback/Dynamic-e2bdcbbf",
@@ -1255,7 +1328,6 @@
       "override/producer-evaluation-provenance/Probe-05447789",
       "override/producer-evaluation-provenance/Probe-223f6c63",
       "override/producer-evaluation-provenance/Probe-2d52d80d",
-      "override/producer-evaluation-provenance/Probe-5d855f18",
       "override/producer-evaluation-provenance/Probe-6591c0f8",
       "override/producer-evaluation-provenance/Probe-8002a1ac",
       "override/producer-evaluation-provenance/Probe-86100ccd",
@@ -1316,18 +1388,15 @@
       "source/authoring-shelf/shelf.Shelf",
       "source/authoring-sync-retirement/owner.SyncTree",
       "source/authoring-sync-retirement/owner.default~packages/compiler",
-      "source/authoring-target-symbols/owner.TaskNames",
       "source/authoring-task-policies/owner.PolicyReader",
       "source/authoring-traits/controls.Label",
       "source/authoring-traits/controls.Toggle",
       "source/authoring-traits/controls.TraitControls",
-      "source/authoring-vue-task-policies/owner.PropTaskPolicies",
       "source/examples/context-owned-async-tabs.AsyncTabPanel",
       "source/examples/context-owned-async-tabs.AsyncTabsOwner",
       "source/examples/context-owned-async-tabs.AuthoringTabs",
       "source/examples/context-owned-async-tabs.TabsOwner",
       "virtual/differential/P-854d987f",
-      "virtual/extern-bindings-cli/Label-435f1f7b",
       "virtual/middle-end/Panel-16ec5bf1",
       "virtual/producer/Panel-20117d5e",
       "virtual/producer/Panel-48d71ace",
@@ -1353,6 +1422,14 @@
         "code": "host-name"
       },
       {
+        "id": "ir/structured-task-flow/conditionalTaskFlow",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/structured-task-flow/structuredTaskFlow",
+        "code": "extern-unbound"
+      },
+      {
         "id": "ir/vue-backend-programs/controlledSelection",
         "code": "host-name"
       },
@@ -1361,8 +1438,24 @@
         "code": "host-name"
       },
       {
+        "id": "override/producer-evaluation-provenance/Probe-5d855f18",
+        "code": "extern-unbound"
+      },
+      {
         "id": "source/authoring-pointer/panel.Panel",
         "code": "host-lowering"
+      },
+      {
+        "id": "source/authoring-target-symbols/owner.TaskNames",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "source/authoring-vue-task-policies/owner.PropTaskPolicies",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "virtual/extern-bindings-cli/Label-435f1f7b",
+        "code": "extern-unbound"
       },
       {
         "id": "virtual/source-cli/default-35caa3a6",

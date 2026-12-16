@@ -9,7 +9,7 @@ import test from 'node:test';
 const NATIVE_LOCAL_ID = 'override/local-only-web/NativeLocal-d16d9049';
 const COHORT_URL = new URL('./golden/no-legacy-cohort.json', import.meta.url);
 // #2670 native coverage is still 201. Its 94 legacy figure was 295 produced
-// programs. This manifest produces 325: native 201, legacy 112, and 12
+// programs. This manifest produces 325: native 201, legacy 106, and 18
 // ComponentIRDiagnostic results. Any other throw fails the test.
 const WC_NATIVE = 201;
 

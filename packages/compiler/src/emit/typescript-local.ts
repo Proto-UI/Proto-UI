@@ -228,6 +228,21 @@ function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | unde
 }
 
 export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
+  return admitsLocalModule(unit, keyedChildren, true);
+}
+
+/** True when the sole native-admission failure is a non-intrinsic extern omitting `unit.target`. */
+export function missesOnlyExternTargets(unit: LoweredUnit, keyedChildren = false): boolean {
+  return (
+    !admitsLocalModule(unit, keyedChildren, true) && admitsLocalModule(unit, keyedChildren, false)
+  );
+}
+
+function admitsLocalModule(
+  unit: LoweredUnit,
+  keyedChildren: boolean,
+  checkExternTargets: boolean
+): boolean {
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
 
@@ -256,11 +271,15 @@ export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): b
   }
   return (
     children.size === referenced.size &&
-    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body))
+    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body, checkExternTargets))
   );
 }
 
-function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
+function supportsLocalBody(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  checkExternTargets = true
+): boolean {
   const info = unit.bodies.get(ir.id)!;
   if (
     unit.ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
@@ -297,10 +316,9 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
         facts.task &&
         [...facts.awaits].every((key) => {
           const extern = unit.ir.externs.find((ext) => ext.binding.id === key)!;
-          return (
-            extern.targets.includes(unit.target) &&
-            (!extern.intrinsic || (extern.intrinsic === 'delay' && extern.params.length === 1))
-          );
+          return extern.intrinsic
+            ? extern.intrinsic === 'delay' && extern.params.length === 1
+            : !checkExternTargets || extern.targets.includes(unit.target);
         })
       );
     }) &&

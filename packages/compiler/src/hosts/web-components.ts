@@ -4,6 +4,7 @@ import { viewNodes, type ComponentBody } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
 import {
+  missesOnlyExternTargets,
   supportsLocalModule,
   type LocalHost,
   type LocalHostContext,
@@ -128,7 +129,7 @@ const method = (name: string, statements: readonly ts.Statement[]) =>
  * without a public owner lives in its connection; a public owner opens one view
  * that outlives moves and serves the handle before the first connection. Composition,
  * Context, slots, SVG and inputs published into local state stay on the existing emitter. */
-export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
+function supportsWebComponentsHost(unit: LoweredUnit): boolean {
   const { ir } = unit,
     inputs = new Set(ir.props.map((input) => input.name));
   return (
@@ -147,9 +148,17 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
       (node) =>
         node.kind === 'text' ||
         (node.kind === 'element' && (!node.disabled || node.tag === 'button'))
-    ) &&
-    supportsLocalModule(unit)
+    )
   );
+}
+
+export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
+  return supportsWebComponentsHost(unit) && supportsLocalModule(unit);
+}
+
+/** True when Web Components native admission fails solely on a non-intrinsic extern target list. */
+export function webComponentsMissesOnlyExternTargets(unit: LoweredUnit): boolean {
+  return supportsWebComponentsHost(unit) && missesOnlyExternTargets(unit);
 }
 
 /** Every identifier the generated shell leaves unbound. Module names may not shadow one. */

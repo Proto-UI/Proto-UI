@@ -1,8 +1,9 @@
-import type { ComponentIR } from '../ir.ts';
+import { componentBodies, type ComponentIR } from '../ir.ts';
 import { emitReactModule, supportsEarlierReact, type ReactEmitOptions } from '../emit/react.ts';
 
 import { analyzeComponent } from '../middle.ts';
-import { lowerLocalModule } from '../emit/typescript-local.ts';
+import { checkTaskExterns, moduleExports } from '../emit/typescript-extern.ts';
+import { lowerLocalModule, missesOnlyExternTargets } from '../emit/typescript-local.ts';
 import { printFile } from '../emit/typescript-ast.ts';
 import { validateReactProps } from './host-props.ts';
 import { reactLocalBinding } from '../hosts/react.ts';
@@ -29,5 +30,19 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
     keyedChildren: true,
     trustedHostTypes: options.trustedHostTypes,
   });
-  return native ? printFile(native) : emitReactModule(unit, options);
+  if (native) return printFile(native);
+  if (missesOnlyExternTargets(unit, true)) {
+    const claim = moduleExports(unit);
+    for (const body of componentBodies(unit.ir)) {
+      const pub = body === unit.ir && options.componentName ? options.componentName : body.name;
+      validateReactProps(body, unit.bodies.get(body.id)!);
+      claim(pub, body.id, body.source);
+      claim(`${pub}Props`, body.id, body.source);
+      if (body.projections.length) claim(`${pub}Projection`, body.id, body.source);
+      if (body.projections.length || body.actions.length)
+        claim(`${pub}Handle`, body.id, body.source);
+    }
+    checkTaskExterns(unit, options.bindings, claim, true);
+  }
+  return emitReactModule(unit, options);
 }
