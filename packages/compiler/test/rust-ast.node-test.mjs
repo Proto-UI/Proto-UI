@@ -500,11 +500,14 @@ function sampleModule() {
       },
       block([], lam(['x'], bin('*', ref('x'), int(2)), { move: true }))
     ),
+    ...layoutItems(),
     {
       kind: 'mod',
       name: 'inner',
       items: [
         { kind: 'use', tree: { path: ['super', 'HashMap'] } },
+        { kind: 'use', global: true, tree: { path: ['std', 'cmp', 'Ordering'], alias: 'Order' } },
+        { kind: 'use', tree: { path: ['std', 'ops'], glob: true } },
         { kind: 'fn', name: 'unwrap_or_zero', params: [], ret: i64, body: block([], int(0)) },
         fnItem(
           'get',
@@ -515,6 +518,100 @@ function sampleModule() {
       ],
     },
   ];
+}
+
+/** Wrapping layouts, else-if, nested match, the remaining patterns and nodes. */
+function layoutItems() {
+  const lit = (value) => ({ kind: 'lit', value });
+  const code = ref('code');
+  const holder = ty('Holder', [{ kind: 'lifetime', name: 'a' }, ty('T')]);
+  const generics = [
+    { kind: 'lifetime', name: 'a' },
+    { kind: 'type', name: 'T', bounds: [{ kind: 'path', path: p('Clone') }] },
+  ];
+  const sign = {
+    kind: 'if',
+    cond: bin('<', code, int(0)),
+    then: block([], un('-', int(1))),
+    else: {
+      kind: 'if',
+      cond: bin('==', code, int(0)),
+      then: block([], int(0)),
+      else: block([], int(1)),
+    },
+  };
+  const kind = {
+    kind: 'match',
+    on: code,
+    arms: [
+      {
+        pat: { kind: 'or', alts: [lit(int(0)), lit(int(1))] },
+        body: { kind: 'str', value: 'small' },
+      },
+      {
+        pat: lit(int(2)),
+        body: {
+          kind: 'match',
+          on: ref('flags'),
+          arms: [
+            {
+              pat: { kind: 'tuple', items: [lit(bool(true)), { kind: 'wild' }] },
+              body: { kind: 'str', value: 't' },
+            },
+            { pat: { kind: 'wild' }, body: { kind: 'str', value: 'f' } },
+          ],
+        },
+      },
+      { pat: { kind: 'wild' }, body: { kind: 'str', value: 'big' } },
+    ],
+  };
+  const sized = {
+    kind: 'match',
+    on: ref('shape'),
+    arms: [
+      {
+        pat: { kind: 'struct', path: p('Shape::Rect'), fields: [{ name: 'w' }], rest: true },
+        body: ref('w'),
+      },
+      {
+        pat: { kind: 'tupleStruct', path: p('Shape::Circle'), items: [ident('r')] },
+        body: ref('r'),
+      },
+      { pat: { kind: 'wild' }, body: { kind: 'float', value: 0 } },
+    ],
+  };
+  const adjust = {
+    kind: 'closure',
+    params: [{ pat: ident('x'), type: i64 }],
+    ret: i64,
+    body: bin('+', ref('x'), code),
+  };
+  const many = ['first', 'second', 'adjusted', 'code'].map(ref);
+  const chain = many.concat(many, many).reduce((l, r) => bin('+', l, r));
+  return [
+    { kind: 'struct', vis: pub, name: 'Holder', generics, fields: { kind: 'named', fields: [{ vis: pub, name: 'value', type: refTy(ty('T'), { lifetime: 'a' }) }] } },
+    { kind: 'impl', generics, self: holder, items: [
+      fnItem('get', [selfRef], refTy(ty('T'), { lifetime: 'a' }), block([], field(self, 'value'))),
+    ] },
+    fnItem('sum_of_several_values', ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((n) => param(n, i64)), i64, block([], ref('a'))),
+    {
+      ...fnItem('classify', [
+        param('code', i64), param('flags', { kind: 'tuple', items: [ty('bool'), ty('bool')] }),
+        param('shape', ty('Shape')), param('name', refTy(ty('str'))),
+      ], ty('Vec', [i64]), block([
+        { kind: 'item', item: { kind: 'fn', name: 'local', params: [param('x', i64)], ret: i64, body: block([], ref('x')) } },
+        letStmt('first', sign),
+        letStmt('label', kind),
+        letStmt('size', sized),
+        { kind: 'let', pat: { kind: 'ref', pat: { kind: 'tuple', items: [ident('a'), ident('b')] } }, init: un('&', ref('flags')) },
+        letStmt('adjust', adjust),
+        letStmt('adjusted', call(ref('adjust'), code)),
+        letStmt('second', call('sum_of_several_values', ref('first'), call('local', code), ref('adjusted'), bin('*', code, int(2)), bin('*', code, int(3)), bin('*', code, int(4)), int(5), int(6))),
+        letStmt('long', chain),
+      ], { kind: 'macro', path: p('vec'), brackets: true, args: [ref('first'), ref('second'), ref('long')] })),
+      attrs: [attr('allow', 'non_snake_case', 'non_camel_case_types', 'non_upper_case_globals', 'unused_variables', 'unused_mut')],
+    },
+  ]; // prettier-ignore
 }
 
 test('a module with every item kind prints as rustfmt-stable Rust that compiles', (t) => {

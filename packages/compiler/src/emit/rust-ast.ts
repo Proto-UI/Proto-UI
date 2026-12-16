@@ -71,7 +71,7 @@ export type Stmt =
 
 export type Vis = 'pub' | 'pub(crate)' | 'pub(super)';
 export type Meta = { path: Path; args?: Meta[]; value?: Literal };
-export type Attr = { meta: Meta; inner?: boolean };
+export type Attr = { meta: Meta };
 type Decorated = { doc?: string; attrs?: Attr[] };
 type Common = Decorated & { vis?: Vis };
 export type GenericParam = Lifetime | { kind: 'type'; name: string; bounds?: Bound[] };
@@ -103,7 +103,7 @@ export type Item = Common &
         params: Param[];
         ret?: Type;
         where?: WherePred[];
-        body?: Block;
+        body: Block;
         const?: boolean;
       }
     | {
@@ -179,6 +179,8 @@ function literal(l: Literal): string {
     case 'str':
       return strLit(l.value);
     case 'int':
+      if (typeof l.value === 'number' && !Number.isSafeInteger(l.value))
+        throw new Error('Integer literal must be a safe integer or a bigint');
       if (l.value < 0) throw new Error('Negative integer literal; use unary minus');
       return (l.hex ? `0x${l.value.toString(16)}` : String(l.value)) + suffix;
     case 'float': {
@@ -387,10 +389,9 @@ function arm(a: Arm, ind: number): string {
   const body = a.body;
   if (body.kind === 'block' && !body.label) return `${head} ${block(body.block, ind)}`;
   const text = stmtExpr(body, ind);
-  const open = ['struct', 'call', 'method', 'macro'].includes(body.kind);
+  const open = ['struct', 'call', 'method', 'macro', 'match'].includes(body.kind);
   if (
     body.kind !== 'if' &&
-    body.kind !== 'match' &&
     fits(`${head} ${text.split('\n')[0]},`, { ind }) &&
     (open || !text.includes('\n'))
   )
@@ -473,16 +474,32 @@ function expr(e: Expr, c: Ctx): Out {
         if (c.flat || fits(text, c)) return text;
       }
       if (c.flat) return undefined;
-      const left = operand(e.left, lmin, c, true)!;
+      // Break before every operator of a same-precedence chain, as rustfmt does.
+      const rest: [BinaryOp, Expr][] = [];
+      let first: Expr = e;
+      while (
+        first.kind === 'binary' &&
+        BIN[first.op] === p &&
+        (first === e || (p !== 1 && p !== 5))
+      ) {
+        rest.unshift([first.op, first.right]);
+        first = first.left;
+      }
+      const left = operand(first, lmin, c, true)!;
       const right = operand(e.right, rmin, { ...c, flat: true });
       const last = left.slice(left.lastIndexOf('\n') + 1);
       if (
+        rest.length === 1 &&
         right !== undefined &&
         left.includes('\n') &&
         fits(`${last} ${e.op} ${right}`, { ind: 0 })
       )
         return `${left} ${e.op} ${right}`;
-      return `${left}\n${pad(c.ind + 1)}${e.op} ${operand(e.right, rmin, { ...c, ind: c.ind + 1 })!}`;
+      const inner = { ...c, ind: c.ind + 1, lead: false };
+      return (
+        left +
+        rest.map(([op, r]) => `\n${pad(c.ind + 1)}${op} ${operand(r, rmin, inner)!}`).join('')
+      );
     }
     case 'struct': {
       const head = pathText(e.path, true);
@@ -503,7 +520,7 @@ function expr(e: Expr, c: Ctx): Out {
     }
     case 'tuple':
       if (e.items.length === 1) {
-        const one = expr(e.items[0]!, c);
+        const one = expr(e.items[0]!, { ind: c.ind, flat: c.flat });
         return one === undefined ? undefined : `(${one},)`;
       }
       return list(e.items, c, '(', ')');
@@ -527,7 +544,9 @@ function expr(e: Expr, c: Ctx): Out {
       if (e.ret) {
         head += ` -> ${type(e.ret)}`;
         const b = e.body.kind === 'block' ? e.body.block : { stmts: [], tail: e.body };
-        body = c.flat && (b.stmts.length || b.tail) ? undefined : block(b, c.ind);
+        const tail = !b.stmts.length && b.tail && expr(b.tail, { ind: c.ind, flat: true });
+        if (tail) body = `{ ${tail} }`;
+        else body = c.flat && (b.stmts.length || b.tail) ? undefined : block(b, c.ind);
       } else body = operand(e.body, 0, c);
       return body === undefined ? undefined : `${head} ${body}`;
     }
@@ -580,8 +599,7 @@ function decorations(d: Decorated, ind: number): string {
   if (d.doc !== undefined)
     for (const line of d.doc.split(/\r\n|\r|\n/))
       out += `///${line ? ` ${line}` : ''}\n${pad(ind)}`;
-  for (const a of d.attrs ?? [])
-    out += `#${a.inner ? '!' : ''}[${meta(a.meta, ind, ATTR)}]\n${pad(ind)}`;
+  for (const a of d.attrs ?? []) out += `#[${meta(a.meta, ind, ATTR)}]\n${pad(ind)}`;
   return out;
 }
 
@@ -664,10 +682,9 @@ function item(it: Item, ind: number): string {
       const params = it.params.map(param);
       const where = whereClause(it.where, ind);
       let sig = `${name}(${join(params)})${ret}`;
-      const line = sig.slice(sig.lastIndexOf('\n') + 1) + (where ? '' : it.body ? ' {' : ';');
+      const line = sig.slice(sig.lastIndexOf('\n') + 1) + (where ? '' : ' {');
       if (pad(ind).length + line.length > MAX)
         sig = `${name}(\n${params.map((p) => `${pad(ind + 1)}${p},`).join('\n')}\n${pad(ind)})${ret}`;
-      if (!it.body) return `${sig}${where};`;
       const body = block(it.body, ind);
       return `${sig}${where}${where ? body.replace(/^\{\}$/, `{\n${pad(ind)}}`) : ` ${body}`}`;
     }
