@@ -448,23 +448,7 @@ export function createReferenceFactory(root) {
       retire,
       mount() {
         try {
-          const busy = domain.busy;
-          domain.busy = true;
-          let failure;
-          try {
-            refresh(inputs, inherited);
-          } catch (error) {
-            failure = { error };
-          } finally {
-            domain.busy = busy;
-          }
-          try {
-            drain();
-          } catch (error) {
-            if (!failure) throw error;
-            throw new AggregateError([failure.error, error], 'Reference turn and drain failed');
-          }
-          if (failure) throw failure.error;
+          drive(() => refresh(inputs, inherited));
         } catch (error) {
           try {
             dispose();
