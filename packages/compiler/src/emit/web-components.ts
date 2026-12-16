@@ -1427,7 +1427,9 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
           const off = names.take(`$off_${cf}`);
           const ctxObs = affectedObservers(analysis.observers, [c.binding.id]);
           const stale = `if (${epoch} !== this.#_ver) return;`;
-          out.line(`this.#u_${cf}?.(); this.#u_${cf} = undefined;`);
+          out.line(
+            `{ const $previous = this.#u_${cf}; this.#u_${cf} = undefined; $previous?.(); } ${stale}`
+          );
           out.block(
             `const ${off} = ${useElements('requestContext')}(this, ${keyNames.get(c.key)!}, (read) => {`,
             () => {
