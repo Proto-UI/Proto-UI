@@ -1,12 +1,13 @@
 /**
  * Web Components (Custom Elements) emitter over Structured HIR v6.
- * Emits standalone HTMLElement classes directly via CodeWriter + ts-common.ts
- * with pay-only-for-what-you-use runtime glue.
+ * Lower checked local buttons directly to a TypeScript AST. Other surfaces
+ * still use the legacy HTMLElement emitter below.
  */
 import ts from 'typescript';
+import { nativeButtonModule } from '../hosts/web-components.ts';
 import { fixedInputCheck } from './typescript-input.ts';
 import { tsParam, type TsDelivery } from './typescript-flow.ts';
-import { call, identifier, member, printNode, property } from './typescript-ast.ts';
+import { call, identifier, member, printFile, printNode, property } from './typescript-ast.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { svgAttributeName } from '../capabilities.ts';
 import {
@@ -141,6 +142,8 @@ export function emitWebComponentsModule(
   options: TsEmitOptions = {}
 ): string {
   const unit = analyzeComponent(authored, 'web-components');
+  const local = nativeButtonModule(unit, options.componentName);
+  if (local) return printFile(local);
   const { ir } = unit;
   const bodies = [...ir.components, ir];
   const names = new NameAllocator(),
