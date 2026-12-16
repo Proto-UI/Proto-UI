@@ -24,6 +24,7 @@ import {
   authoredSource,
   authoredSyncRetirementSource,
   authoredTaskPolicySource,
+  authoredUtf16OrderSource,
 } from './fixtures/authoring-source.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
@@ -103,6 +104,15 @@ function equalsCases(cases) {
     };
     return `Case { props: EqualsParityProps { leftNum: ${f64(input.leftNum)}, rightNum: ${f64(input.rightNum)}, leftText: ${JSON.stringify(input.leftText)}.into(), rightText: ${JSON.stringify(input.rightText)}.into(), optA: ${optional(input.optA)}, optB: ${optional(input.optB)}, ok: ${input.ok} }, records: ${flag(expected.records)}, presence: ${flag(expected.presence)}, outcome: ${flag(expected.outcome)}, branded: ${flag(expected.branded)} }`;
   });
+  return `vec![\n${rows.map((row) => `    ${row},`).join('\n')}\n]\n`;
+}
+
+// Expected flags come from JavaScript's own relational operators on the same strings.
+function utf16OrderCases(pairs) {
+  const flags = (a, b) => [a < b, a <= b, a > b, a >= b].map((holds) => (holds ? '1' : '0'));
+  const rows = pairs.map(
+    ([a, b]) => `(${JSON.stringify(a)}, ${JSON.stringify(b)}, "${flags(a, b).join('')}")`
+  );
   return `vec![\n${rows.map((row) => `    ${row},`).join('\n')}\n]\n`;
 }
 
@@ -349,6 +359,20 @@ test('external Rust consumer renders and interacts with generated views in headl
     ]),
     { flag: 'wx' }
   );
+  const utf16Order = authoredUtf16OrderSource();
+  assert.equal(utf16Order.status, 'produced', JSON.stringify(utf16Order.diagnostics));
+  writeFileSync(
+    join(crate, 'tests', 'utf16_order', 'cases.rs'),
+    utf16OrderCases([
+      ['\u{1F600}', '\uFFFF'],
+      ['\u{10000}', '\uE000'],
+      ['\uE000', '\u{10000}'],
+      ['ab', 'b'],
+      ['b', 'ab'],
+      ['same', 'same'],
+    ]),
+    { flag: 'wx' }
+  );
   const tabsFile = 'context-owned-async-tabs.proto.ts.txt';
   const tabsOwner = authoredSource(tabsFile, 'AsyncTabsOwner', 'default');
   const tabsPanel = authoredSource(tabsFile, 'AsyncTabPanel', 'AsyncTabPanel');
@@ -454,6 +478,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['policy_reader', policyReader.component, keyedFileBinding],
     ['sync_tree', syncTree.component],
     ['equals_parity', equalsParity.component],
+    ['utf16_order', utf16Order.component],
     ['bidi_text', bidiText.component],
     [
       'tabs_owner',
@@ -543,6 +568,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test keyed_task_source::releasing_the_parent_ends_retained_keyed_tasks_before_their_files_can_publish \.\.\. ok\r?$/m,
     /^test direct_pair::original_parameter_is_first_read_after_two_awaits_and_a_jump \.\.\. ok\r?$/m,
     /^test equals_parity::generated_equals_matches_runtime_equals_for_composites \.\.\. ok\r?$/m,
+    /^test utf16_order::string_relations_order_by_utf16_code_unit_like_javascript \.\.\. ok\r?$/m,
     /^test bidi_text::bidi_controls_in_authored_text_compile_and_render_unchanged \.\.\. ok\r?$/m,
     /^test direct_pair::superseded_second_read_cannot_publish_its_prefix_on_the_same_reader \.\.\. ok\r?$/m,
     /^test pair_source::two_file_awaits_publish_each_stage_and_read_current_context \.\.\. ok\r?$/m,

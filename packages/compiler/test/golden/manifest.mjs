@@ -1700,6 +1700,15 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'source/authoring-utf16-order/order.Utf16Order',
+    kind: 'source',
+    origin: 'gpui-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-utf16-order/tsconfig.json',
+    publicName: 'Utf16Order',
+    exportName: 'default',
+  },
+  {
     id: 'source/authoring-vue-task-policies/owner.PropTaskPolicies',
     kind: 'source',
     origin: 'authored-task-policies-vue.node-test.mjs',

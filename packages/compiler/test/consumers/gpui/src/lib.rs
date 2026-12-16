@@ -28,3 +28,4 @@ pub mod structured_task_flow;
 pub mod sync_tree;
 pub mod tabs_loader;
 pub mod tabs_owner;
+pub mod utf16_order;

@@ -107,6 +107,14 @@ export function authoredEqualsSource() {
   );
 }
 
+export function authoredUtf16OrderSource() {
+  return compileSource(
+    new URL('./authoring-utf16-order/order.proto.ts.txt', import.meta.url),
+    'Utf16Order',
+    'default'
+  );
+}
+
 export function authoredBidiTextSource() {
   return compileSource(
     new URL('./authoring-bidi-text/text.proto.ts.txt', import.meta.url),
