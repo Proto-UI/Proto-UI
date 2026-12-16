@@ -1,7 +1,8 @@
 /**
  * Native Rust lowering of one unscoped component body whose entries commit directly: no
- * context, children, tasks, observers, input events, staged writes or delivery queue. A host
- * binds the lowered pieces to its framework; behaviors and data stay plain Rust.
+ * context, children, tasks, observers, staged writes or delivery queue, and no input event but
+ * a plain press commit. A host binds the lowered pieces to its framework; behaviors and data
+ * stay plain Rust.
  */
 import { componentBodies, viewNodes, type ComponentBody, type ValueType } from '../ir.ts';
 import { trivialPureValue, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
@@ -37,7 +38,14 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     ir.created.length ||
     ir.unmounted?.length ||
     ir.observers?.length ||
-    ir.connections?.length ||
+    ir.connections?.some(
+      (c) =>
+        c.event !== 'press.commit' ||
+        c.scope ||
+        c.payload ||
+        c.response ||
+        ir.behaviors.some((fn) => fn.binding.id === c.fn && fn.params.length)
+    ) ||
     ir.types.some((t) => t.kind === 'part' || t.kind === 'parts') ||
     ir.props.some((p) => p.controlMode === 'fixed-instance') ||
     ir.capabilities.some((c) => !CAPABILITIES.has(c.kind) || c.callback)
@@ -45,14 +53,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     return false;
   for (const node of viewNodes(ir.view)) {
     if (node.kind === 'text') continue;
-    if (
-      node.kind !== 'element' ||
-      node.tag === 'native-control' ||
-      node.tag === 'button' ||
-      node.activate ||
-      node.disabled
-    )
-      return false;
+    if (node.kind !== 'element' || node.tag === 'native-control' || node.activate) return false;
   }
   return ir.behaviors.every((fn) => {
     const facts = info.behaviors.get(fn.binding.id);
@@ -69,9 +70,8 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
   });
 }
 
-export interface RustAction {
-  /** Public facade name and the private method index. */
-  name: string;
+/** One private entry method; public actions and input connections may share it. */
+export interface RustEntry {
   index: number;
   params: Param[];
   args: Expr[];
@@ -80,6 +80,14 @@ export interface RustAction {
   /** The method body in direct or value mode. */
   body: Block;
 }
+
+export interface RustAction extends RustEntry {
+  /** Public facade name. */
+  name: string;
+}
+
+/** Where storage is read: the instance, a listener's view, or the new props at construction. */
+export type Receiver = 'self' | 'view' | 'new';
 
 /** One lowered component, read by its host. */
 export interface RustBody {
@@ -93,11 +101,15 @@ export interface RustBody {
   readonly projectionIds: readonly string[];
   readonly signalIds: readonly string[];
   readonly actions: readonly RustAction[];
+  /** Every private entry, once per behavior: public actions first, then input connections. */
+  readonly entries: readonly RustEntry[];
   readonly mayFail: boolean;
+  /** The private entry of an action behavior. */
+  entry(fn: string): RustEntry;
   ty(t: ValueType): Type;
-  /** A root behavior's value, reading storage from the instance or, at construction, from
-   * the new props and the fields initialized before it. */
-  value(fn: string, at: 'self' | 'new'): Val;
+  /** A root behavior's value, reading storage from a receiver or, at construction, from the
+   * new props and the fields initialized before it. */
+  value(fn: string, at: Receiver): Val;
   fieldInits(): Stmt[];
   /** Whether a new props value changes anything a host repaints; undefined: nothing can. */
   propsChanged(): Expr | undefined;
@@ -168,19 +180,19 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
   };
   const x = rustExprs(types, body.source, call);
 
-  const storage = (id: string, at: 'self' | 'new'): Expr => {
-    const p = places.get(id)!;
-    if (p.kind === 'p')
-      return rField(rPath(at === 'self' ? 'self.props' : 'props'), propIds[p.index]!);
-    return at === 'self' ? rPath(`self.field_${p.index}`) : rPath(`field_${p.index}`);
+  const storage = (id: string, at: Receiver): Expr => {
+    const p = places.get(id)!,
+      on = at === 'new' ? '' : `${at}.`;
+    if (p.kind === 'p') return rField(rPath(`${on}props`), propIds[p.index]!);
+    return rPath(`${on}field_${p.index}`);
   };
-  const env = (at: 'self' | 'new', lastUse: RustEnv['lastUse'] = new Set()): RustEnv => ({
+  const env = (at: Receiver, lastUse: RustEnv['lastUse'] = new Set()): RustEnv => ({
     locals: new Map(),
     narrowed: new Map(),
     read: (id) => asInput(storage(id, at), places.get(id)!.type),
     lastUse,
   });
-  const value = (fn: string, at: 'self' | 'new') => call(fn, [], env(at));
+  const value = (fn: string, at: Receiver) => call(fn, [], env(at));
 
   const flowHost = (observed: ReadonlySet<string>): RustFlowHost => ({
     write: (field, v) => ({ kind: 'binary', op: '=', left: storage(field, 'self'), right: v }),
@@ -210,14 +222,20 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
   const lowerFlow = (id: string, mode: FlowMode, observed: ReadonlySet<string>, base: RustEnv) =>
     rustFlow(types, x, flowHost(observed), facts(id), fnInfo)(beh(id).body, mode, base);
 
-  const actions = body.actions.map((a, i): RustAction => {
-    const fn = beh(a.fn),
-      f = facts(a.fn),
-      index = behIdx.get(a.fn)!;
+  const lowered = new Map<number, RustEntry>();
+  const entry = (id: string): RustEntry => {
+    const index = behIdx.get(id)!;
+    let e = lowered.get(index);
+    if (!e) lowered.set(index, (e = lowerEntry(id, index)));
+    return e;
+  };
+  const lowerEntry = (id: string, index: number): RustEntry => {
+    const fn = beh(id),
+      f = facts(id);
     const observed = new Set([...f.writes].filter((w) => info.viewReads.has(w)));
-    const prev: Stmt[] = [...observed].map((id) => {
-      const p = places.get(id)!;
-      const current = storage(id, 'self');
+    const prev: Stmt[] = [...observed].map((w) => {
+      const p = places.get(w)!;
+      const current = storage(w, 'self');
       return {
         kind: 'let',
         pat: rIdent(`__prev_${p.index}`),
@@ -230,9 +248,8 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
     fn.params.forEach((p, j) =>
       locals.set(p.id, { e: rPath(argument(j)), t: p.type, owned: true })
     );
-    const { stmts, terminal } = lowerFlow(a.fn, mode, observed, base);
+    const { stmts, terminal } = lowerFlow(id, mode, observed, base);
     return {
-      name: actionIds[i]!,
       index,
       params: fn.params.map((p, j) => ({
         kind: 'param',
@@ -247,7 +264,10 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
         terminal ? undefined : rPath('ActionOutcome::Committed')
       ),
     };
-  });
+  };
+  const actions = body.actions.map((a, i): RustAction => ({ name: actionIds[i]!, ...entry(a.fn) }));
+  for (const c of body.connections ?? []) entry(c.fn);
+  const entries = [...lowered.values()];
 
   const helper = (i: number): Item => {
     const fn = body.behaviors[i]!;
@@ -299,7 +319,9 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
     projectionIds,
     signalIds,
     actions,
-    mayFail: actions.some((a) => a.mayFail),
+    entries,
+    mayFail: entries.some((e) => e.mayFail),
+    entry,
     ty,
     value,
     fieldInits: () =>

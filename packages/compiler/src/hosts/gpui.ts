@@ -199,9 +199,6 @@ function component(b: RustBody): Item[] {
               rPath('__pui_c'),
               ...a.args,
             ]);
-            const report: Expr = a.mayFail
-              ? closure(['f', 'c'], rMethod(rPath('c'), 'emit', [rPath('f')]))
-              : closure(['_', '_'], { kind: 'block', block: { stmts: [] } });
             return pubFn(a.name, ps, outcome, {
               stmts: [],
               tail: rCall('p::dispatch_action', [
@@ -209,7 +206,7 @@ function component(b: RustBody): Item[] {
                 owner,
                 ctx,
                 closure(['__pui_v', '__pui_c'], run, true),
-                report,
+                report(a.mayFail),
               ]),
             });
           }
@@ -311,7 +308,7 @@ function component(b: RustBody): Item[] {
         }),
       ]
     : [assign(rField(self, 'props'), rPath('props'))];
-  const hasEntries = b.actions.length > 0;
+  const hasEntries = b.entries.length > 0;
   methods.push(
     pubFn(
       'set_props',
@@ -345,11 +342,7 @@ function component(b: RustBody): Item[] {
         { generics: [lt('a'), lt('app')] }
       )
     );
-  const lowered = new Set<number>();
-  for (const a of b.actions) {
-    // Public names may share one behavior; it has one private entry.
-    if (lowered.has(a.index)) continue;
-    lowered.add(a.index);
+  for (const a of b.entries) {
     const ps = [selfRef(true), param('cx', cxType), ...a.params];
     if (a.type === 'unit') {
       methods.push(fn(`__pui_action_${a.index}`, ps, outcome, a.body));
@@ -376,12 +369,17 @@ function component(b: RustBody): Item[] {
   }
 
   // Render tree: text values are read first, then the element builders in view order.
+  // Text under a button is its bare label child and names it.
   const texts: Stmt[] = [];
+  const labels: string[] = [];
   let seq = 0;
-  const element = (view: ViewNode, root: boolean): Block => {
+  const element = (view: ViewNode, root: boolean, inButton: boolean): Block => {
     const i = seq++;
     const id = i === 0 ? body.name : `${body.name}/${i}`;
     const el = view as HtmlView;
+    const presses = root ? (body.connections ?? []) : [];
+    const button = el.tag === 'button' || Boolean(el.disabled) || presses.length > 0;
+    const named = labels.length;
     const children = el.children.map((child): Expr => {
       if (child.kind === 'text') {
         const t = seq++;
@@ -391,19 +389,39 @@ function component(b: RustBody): Item[] {
           pat: rIdent(name),
           init: rCall('Str::from', [b.value(child.value, 'self').e]),
         });
+        if (button || inButton) {
+          labels.push(name);
+          return rPath(name);
+        }
         return rCall('g::Text::new', [elementId(x.text(`${body.name}/${t}`)), rPath(name)]);
       }
-      return { kind: 'block', block: element(child, false) };
+      return { kind: 'block', block: element(child, false, button || inButton) };
     });
+    const label = labels.slice(named);
+    if (!inButton) labels.length = named;
     let base: Expr = rCall('g::div');
     if (el.tag === 'span' || el.tag === 'i') base = rMethod(rMethod(base, 'flex'), 'flex_row');
-    if (el.tag === 'section' || (root && focus)) {
+    if (button || el.tag === 'section' || (root && focus)) {
       base = rMethod(base, 'id', [
         { kind: 'tuple', items: [x.text(id), rMethod(cx, 'entity_id')] },
       ]);
-      if (el.tag === 'section') base = rMethod(base, 'role', [rPath('g::Role::Section')]);
+      if (button || el.tag === 'section')
+        base = rMethod(base, 'role', [rPath(button ? 'g::Role::Button' : 'g::Role::Section')]);
     }
     const lines: Stmt[] = [{ kind: 'let', pat: rIdent('node', true), init: base }];
+    if (button && label.length)
+      lines.push(
+        setNode(
+          rMethod(node, 'aria_label', [
+            label.length === 1
+              ? rMethod(rPath(label[0]!), 'clone')
+              : rMethod(
+                  { kind: 'array', items: label.map((n) => rMethod(rPath(n), 'as_str')) },
+                  'concat'
+                ),
+          ])
+        )
+      );
     if (el.style) {
       lines.push(
         { kind: 'let', pat: rIdent('tokens'), init: b.value(el.style, 'self').e },
@@ -468,10 +486,92 @@ function component(b: RustBody): Item[] {
           ])
         )
       );
+    // A button is focusable and commits on click unless its disabled value holds, which the
+    // listener reads again from the view it is delivered to.
+    const inputs: Stmt[] = [];
+    if (button && !el.tabIndex)
+      inputs.push(setNode(rMethod(node, 'tab_index', [{ kind: 'int', value: 0 }])));
+    if (presses.length) {
+      const guard: Stmt[] = el.disabled
+        ? [
+            stmt({
+              kind: 'if',
+              cond: b.value(el.disabled, 'view').e,
+              then: { stmts: [stmt({ kind: 'return' })] },
+            }),
+          ]
+        : [];
+      const listener: Expr = {
+        kind: 'closure',
+        params: [
+          { pat: rIdent('view') },
+          { pat: { kind: 'wild' }, type: { kind: 'ref', to: rType('g::ClickEvent') } },
+          { pat: { kind: 'wild' } },
+          { pat: rIdent('cx') },
+        ],
+        body: { kind: 'block', block: { stmts: [...guard, ...presses.map((c) => press(c.fn))] } },
+      };
+      inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
+    }
+    if (el.disabled) {
+      lines.push({ kind: 'let', pat: rIdent('disabled'), init: b.value(el.disabled, 'self').e });
+      if (inputs.length)
+        lines.push(
+          stmt({
+            kind: 'if',
+            cond: { kind: 'unary', op: '!', expr: rPath('disabled') },
+            then: { stmts: inputs },
+          })
+        );
+    } else lines.push(...inputs);
     for (const child of children) lines.push(setNode(rMethod(node, 'child', [child])));
-    return { stmts: lines, tail: node };
+    return {
+      stmts: lines,
+      tail: el.disabled ? rCall('p::button_availability', [node, rPath('disabled')]) : node,
+    };
   };
-  const root = element(body.view, true);
+  // One delivered commit: the entry runs now, or after the delivery in progress.
+  const press = (fnId: string): Stmt => {
+    const e = b.entry(fnId);
+    const v = rPath('__pui_v'),
+      c = rPath('__pui_c');
+    const run: Expr =
+      e.type === 'unit'
+        ? rMethod(v, `__pui_action_${e.index}`, [c])
+        : {
+            kind: 'if',
+            cond: {
+              kind: 'let',
+              pat: {
+                kind: 'tupleStruct',
+                path: path('p::ValueCompletion::Failed'),
+                items: [rIdent('f')],
+              },
+              expr: rMethod(v, `__pui_value_${e.index}`, [c]),
+            },
+            then: { stmts: [], tail: rCall('ActionOutcome::Failed', [rPath('f')]) },
+            else: { stmts: [], tail: rPath('ActionOutcome::Committed') },
+          };
+    const call = rCall('p::dispatch_action', [
+      { kind: 'bool', value: true },
+      rPath('view'),
+      cx,
+      closure(['__pui_v', '__pui_c'], run, true),
+      report(e.mayFail),
+    ]);
+    return e.mayFail
+      ? stmt({
+          kind: 'if',
+          cond: {
+            kind: 'let',
+            pat: { kind: 'tupleStruct', path: path('ActionOutcome::Failed'), items: [rIdent('f')] },
+            expr: call,
+          },
+          then: { stmts: [stmt(rMethod(cx, 'emit', [rPath('f')]))] },
+        })
+      : stmt(call);
+  };
+  const root = element(body.view, true, false);
   const traits = [
     'InteractiveElement',
     'IntoElement',
@@ -530,6 +630,11 @@ const closure = (params: string[], body: Expr, move = false): Expr => ({
   params: params.map((p) => ({ pat: p === '_' ? { kind: 'wild' } : rIdent(p) })),
   body,
 });
+/** A deferred entry's failure is emitted once it runs. */
+const report = (mayFail: boolean): Expr =>
+  mayFail
+    ? closure(['f', 'c'], rMethod(rPath('c'), 'emit', [rPath('f')]))
+    : closure(['_', '_'], { kind: 'block', block: { stmts: [] } });
 const elementId = (id: Expr) =>
   rMethod({ kind: 'tuple', items: [id, rMethod(cx, 'entity_id')] }, 'into');
 const emitter = (event: Type, owner: string): Item => ({

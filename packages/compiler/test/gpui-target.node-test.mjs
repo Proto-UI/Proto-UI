@@ -36,6 +36,8 @@ import {
 } from './fixtures/native-inputs.mjs';
 import { returnedValues } from './fixtures/public-action-values.mjs';
 import { conditionalTaskFlow, structuredTaskFlow } from './fixtures/structured-task-flow.ts';
+import { loadProgram } from './golden/harness.mjs';
+import { MANIFEST } from './golden/manifest.mjs';
 
 const sdkRepository = 'https://github.com/zed-industries/zed';
 const sdkRevision = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
@@ -433,7 +435,12 @@ test('external Rust consumer renders and interacts with generated views in headl
   right.name = '__pui_c';
   const focused = readonlyBadge();
   focused.capabilities = [{ kind: 'focus', inputs: [], source: focused.source }];
+  // Native buttons: a value-returning press entry with disabled, two labels, a nested button.
+  const corpus = async (id) => (await loadProgram(MANIFEST.find((e) => e.id === id))).component;
   const programs = [
+    ['native_local', await corpus('override/local-only-web/NativeLocal-d16d9049')],
+    ['native_counter', await corpus('virtual/react-ast/Counter-f2dec403')],
+    ['native_panel', await corpus('override/producer-fail-closed/Panel-4351cbeb')],
     ['observer_probe', observerProbe()],
     ['lifecycle_probe', lifecycleProbe()],
     ['lifecycle_tree', lifecycleTree()],
@@ -542,6 +549,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test observer_probe::later_native_submissions_cannot_overtake_reserved_change_observers \.\.\. ok\r?$/m,
     /^test lifecycle_probe::view_epochs_cleanup_detach_and_remount_without_recreation_or_move_cleanup \.\.\. ok\r?$/m,
     /^test lifecycle_probe::keyed_retirement_runs_cleanup_after_parent_effects_before_withdrawing_context \.\.\. ok\r?$/m,
+    /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
     /^test native_inputs::native_input_deadlines_use_entry_state_and_pointer_facts_are_honest \.\.\. ok\r?$/m,
     /^test native_inputs::global_pointer_input_observes_its_window_outside_the_root_and_retires_with_the_view \.\.\. ok\r?$/m,
     /^test public_action_values::public_actions_preserve_scalar_text_record_and_early_return_values \.\.\. ok\r?$/m,
