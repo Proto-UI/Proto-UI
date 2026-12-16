@@ -40,6 +40,7 @@ import {
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
+  checkViewChildParents,
   collectAnatomyClaims,
   collectPresViewVals,
   collectTraitPropTypes,
@@ -197,27 +198,17 @@ export function emitWebComponentsModule(
 
   /** Validates custom element surface constraints (unique child parent & DOM member collisions). */
   function validateSurface(body: ComponentBody, byId: ReadonlyMap<string, Behavior>): void {
-    if (body.view.kind !== 'slot') {
-      const seenParents = new Map<string, ElementView>();
-      const walk = (el: ElementView) => {
-        for (const child of el.children) {
-          if (child.kind === 'child') {
-            if (seenParents.has(child.component) && seenParents.get(child.component) !== el) {
-              reject(
-                'host-lowering',
-                body.source,
-                `Web Components cannot compose ${JSON.stringify(child.component)} under two host elements.`,
-                [body.id]
-              );
-            }
-            seenParents.set(child.component, el);
-          } else if (child.kind === 'element' || child.kind === 'svg') {
-            walk(child);
-          }
-        }
-      };
-      walk(body.view);
-    }
+    checkViewChildParents(
+      body.view,
+      (_, child) =>
+        reject(
+          'host-lowering',
+          body.source,
+          `Web Components cannot compose ${JSON.stringify(child.component)} under two host elements.`,
+          [body.id]
+        ),
+      true
+    );
     const dom = htmlElementMembers();
     const reserved: readonly string[] = unit.bodies.get(body.id)!.reservedProps;
     const propNames = new Set(body.props.map((p) => p.name));
