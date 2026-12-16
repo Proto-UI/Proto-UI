@@ -23,12 +23,11 @@ import { argument, publicIdent } from './rust-names.ts';
 const CAPABILITIES = new Set(['focus', 'positioning']);
 const OPERATIONS = new Set(['text.contains', 'clock.now']);
 
-/** Whether this unit is inside the native Rust cohort; decided from structure and facts only. */
+/** Whether a GPUI unit is inside the native Rust cohort; decided from structure and facts only. */
 export function supportsRustModule(unit: LoweredUnit): boolean {
   const ir = unit.ir,
     info = unit.bodies.get(ir.id)!;
   if (
-    unit.target !== 'gpui' ||
     componentBodies(ir).length !== 1 ||
     ir.keys.length ||
     ir.families?.length ||
