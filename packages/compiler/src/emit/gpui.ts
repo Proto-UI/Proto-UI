@@ -798,6 +798,13 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
                 : `${bor(l)} ${op} ${bor(r)}`;
           return [`(${expr})`, 'bool', true];
         }
+        // JavaScript orders strings by UTF-16 code unit, not Rust's scalar order.
+        if (/^(lt|lte|gt|gte)$/.test(e.op) && l[1] === 'text')
+          return [
+            `${str(l)}.encode_utf16().cmp(${str(r)}.encode_utf16()).is_${e.op.replace('te', 'e')}()`,
+            'bool',
+            true,
+          ];
         const retTy: ValueType = /^(lt|lte|gt|gte|and|or)$/.test(e.op) ? 'bool' : 'number';
         return [`((${l[0]}) ${BIN_OPS[e.op]} (${r[0]}))`, retTy, true];
       }
