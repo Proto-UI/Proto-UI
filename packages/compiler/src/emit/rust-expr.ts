@@ -310,6 +310,12 @@ export function rustExprs(
           const [a, b] = t === 'text' ? [str(l), str(r)] : copy(t) ? [l.e, r.e] : [bor(l), bor(r)];
           return { e: rBin(op, a, b), t: 'bool', owned: true };
         }
+        // Text order is JS's UTF-16 code-unit order, not Rust's UTF-8 byte order.
+        if (/^(lt|lte|gt|gte)$/.test(e.op) && (e.operandType ?? l.t) === 'text') {
+          const units = (x: typeof l) => rMethod(str(x), 'encode_utf16');
+          const order = rMethod(units(l), 'cmp', [units(r)]);
+          return { e: rMethod(order, `is_${e.op.replace('te', 'e')}`), t: 'bool', owned: true };
+        }
         const bool = /^(lt|lte|gt|gte|and|or)$/.test(e.op);
         return { e: rBin(OPS[e.op]!, l.e, r.e), t: bool ? 'bool' : 'number', owned: true };
       }

@@ -569,32 +569,26 @@ function expr(e: Expr, c: Ctx): Out {
         rest.unshift([first.op, first.right]);
         first = first.left;
       }
-      const left = operand(first, first === e.left ? lm : lmin, { ...c, trail: 0 }, true)!;
-      const right = operand(e.right, rmin, { ...c, flat: true });
-      const last = left.slice(left.lastIndexOf('\n') + 1);
-      // rustfmt keeps the next operand on a broken operand's closing line (`) + b`) only when
-      // that line is short, so the operand would otherwise be orphaned.
-      if (
-        rest.length === 1 &&
-        right !== undefined &&
-        left.includes('\n') &&
-        last.trimStart().length <= 4 &&
-        fits(`${last} ${e.op} ${right}`, { ind: 0, trail: c.trail })
-      )
-        return `${left} ${e.op} ${right}`;
-      return (
-        left +
-        rest
-          .map(([op, r], i) => {
-            const inner = {
-              ind: c.ind + 1,
-              used: op.length + 1,
-              trail: i === rest.length - 1 ? c.trail : 0,
-            };
-            return `\n${pad(c.ind + 1)}${op} ${operand(r, rmin, inner)!}`;
-          })
-          .join('')
-      );
+      let out = operand(first, first === e.left ? lm : lmin, { ...c, trail: 0 }, true)!;
+      rest.forEach(([op, r], i) => {
+        const trail = i === rest.length - 1 ? c.trail : 0;
+        // rustfmt (`rewrite_pairs_multiline`) keeps an operand, possibly multi-line, on the
+        // previous line when that line ends before the nested indent (`}) + if …`), so the
+        // operand would otherwise be orphaned.
+        const broken = out.includes('\n');
+        const last = broken ? out.slice(out.lastIndexOf('\n') + 1).trimStart() : out;
+        const width = last.length + (broken ? 0 : (c.used ?? 0));
+        if (width <= 4) {
+          const snug = operand(r, rmin, { ind: c.ind, used: width + op.length + 2, trail });
+          if (snug !== undefined) {
+            out += ` ${op} ${snug}`;
+            return;
+          }
+        }
+        const inner = { ind: c.ind + 1, used: op.length + 1, trail };
+        out += `\n${pad(c.ind + 1)}${op} ${operand(r, rmin, inner)!}`;
+      });
+      return out;
     }
     case 'struct': {
       const head = pathText(e.path, true);
