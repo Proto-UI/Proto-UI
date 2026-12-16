@@ -60,7 +60,7 @@ function competingKeys(mode) {
   if (mode === 'failure')
     increment.body.splice(2, 1, { kind: 'fail', reason: 'rolled back', source });
   if (mode === 'legacy') {
-    // Watching the unchanged input retains the host route and its normal detach timing.
+    // Watching the unchanged input keeps the native route and its normal detach timing.
     const initial = ir.behaviors.find((b) => b.binding.id === 'initialCount');
     ir.behaviors.push({
       ...initial,
@@ -208,7 +208,7 @@ test('same-scope Web responses precede independent actions in both emitting path
       ]) {
         const ir = competingKeys(mode);
         if (target !== 'web-components')
-          assert.equal(supportsLocalModule(analyzeComponent(ir, target)), mode !== 'legacy');
+          assert.ok(supportsLocalModule(analyzeComponent(ir, target)), mode);
         modules[mode] = emit(ir);
       }
       typecheckNativeModule(Object.values(modules), target);

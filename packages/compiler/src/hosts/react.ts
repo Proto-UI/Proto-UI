@@ -176,15 +176,17 @@ export function reactLocalBinding(
       if (select) {
         const cell = names.take(`${hint}Cell`);
         const live = member(id(cell), 'current');
+        const previous = select.previous ? names.take(`${hint}Before`) : undefined;
         return {
           live,
           rendered: id(name),
+          ...(previous && { previous: id(previous) }),
           initialize: (value) => [
             reactInputState(
               id(imports.add('@proto.ui/compiler/support/react', 'useInputState')),
               cell,
               name,
-              undefined,
+              previous,
               select.inputs,
               value,
               select.value
@@ -230,6 +232,15 @@ export function reactLocalBinding(
       initialize(inputs) {
         const useInputs = id(imports.add(retained, 'useRetainedInputs'));
         return [variable(owner, call(useInputs, [inputs]))];
+      },
+      published(inputs, accept, dependencies) {
+        return f.createExpressionStatement(
+          call(id(imports.add('@proto.ui/compiler/support/react', 'useInputPublication')), [
+            inputs,
+            accept,
+            f.createArrayLiteralExpression([...dependencies]),
+          ])
+        );
       },
     },
     stable,

@@ -34,8 +34,9 @@ function produce(file, publicName, exportName = publicName) {
   return result.component;
 }
 
-function checkRoute(ir, target, native, watched) {
-  if (!native) {
+// An observer of a watched input is part of the native module route.
+function checkRoute(ir, target, observed, watched, native = true) {
+  if (observed) {
     const { source } = ir;
     ir.signals.push({ id: 'changed', name: 'changed', type: 'text', source });
     ir.behaviors.push({
@@ -116,19 +117,19 @@ function compileReact(ir) {
   return module.exports[ir.name];
 }
 
-for (const route of ['native', 'fallback']) {
-  const native = route === 'native';
+for (const route of ['native', 'observed']) {
+  const observed = route === 'observed';
   for (const [target, emit] of Object.entries({ vue2: emitVue2, vue3: emitVue3 })) {
     test(`${target} ${route} reports both normalized props at the second declaration`, () => {
       const ir = collidingBadge();
-      checkRoute(ir, target, native, 'availableValue');
+      checkRoute(ir, target, observed, 'availableValue');
       assertHostNameFailure(emit, ir, ir.props.slice(-2));
     });
   }
 
   test(`React ${route} keeps foo-bar and fooBar distinct in the public projection`, () => {
     const ir = collidingBadge();
-    checkRoute(ir, 'react', native, 'availableValue');
+    checkRoute(ir, 'react', observed, 'availableValue');
     const Badge = compileReact(ir);
     for (const [connected, label] of [
       [true, 'Ready ✓'],
@@ -157,7 +158,8 @@ for (const route of ['native', 'fallback']) {
     const [input] = ir.props;
     input.name = 'children';
     input.source = { ...ir.source, start: 36, end: 44 };
-    checkRoute(ir, 'react', native, 'providedLevel');
+    // An owner with a slot root keeps the older shell.
+    checkRoute(ir, 'react', observed, 'providedLevel', !observed);
     assertHostNameFailure(emitReact, ir, [input]);
   });
 
@@ -170,7 +172,7 @@ for (const route of ['native', 'fallback']) {
       source: ir.source,
       children: [{ kind: 'text', value: 'providedLevel', source: ir.source }],
     };
-    checkRoute(ir, 'react', native, 'providedLevel');
+    checkRoute(ir, 'react', observed, 'providedLevel');
     const Provider = compileReact(ir);
     assert.equal(
       renderToStaticMarkup(createElement(Provider, { children: 'A&B' })),
