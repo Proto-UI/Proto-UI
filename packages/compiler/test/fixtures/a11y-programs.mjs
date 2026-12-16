@@ -29,6 +29,21 @@ const button = `
   });
 `;
 
+const pressableLabel = `
+  import { asControlLabel, definePrototype } from '@proto.ui/core/authoring';
+  export default definePrototype({
+    name: 'a11y-pressable-label',
+    setup(def) {
+      const count = def.state.define<number>('count', { initialize: () => 0 });
+      asControlLabel().label({ naming: true, activation: true });
+      const add = def.action('add', (run) => { run.set(count, run.get(count) + 1); });
+      def.event.on('press.commit', add);
+      def.expose.state('count', count);
+      return (view) => view.el('button', {}, ['Enable alerts']);
+    },
+  });
+`;
+
 function produce(publicName, exportName, source) {
   const program = createProtoProgram({
     rootNames: [fileName],
@@ -40,8 +55,9 @@ function produce(publicName, exportName, source) {
   return result.component;
 }
 
-/** An accessible stateful button and the authored naming and activating label. */
+/** An accessible stateful button, the authored label, and a label that is itself a pressable button. */
 export const a11yPrograms = () => ({
   button: produce('MuteButton', 'default', button),
   label: produce('Label', 'Label'),
+  pressableLabel: produce('PressLabel', 'default', pressableLabel),
 });

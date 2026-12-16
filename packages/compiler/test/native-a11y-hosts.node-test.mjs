@@ -50,7 +50,7 @@ async function traceButton({ target, name, mount }) {
 }
 
 async function traceLabel({ target, name, mount }) {
-  if (name === 'native') return null;
+  if (!name.startsWith('probe')) return null;
   const settle = () =>
     new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const sdk = window.consumer,
@@ -67,7 +67,7 @@ async function traceLabel({ target, name, mount }) {
       if (live()) activations++;
     });
     participant.update({ controlLabel });
-    const [label, , dispose] = new Function(`return ${mount}`)()(
+    const [label, handle, dispose] = new Function(`return ${mount}`)()(
       target,
       sdk,
       Native,
@@ -85,7 +85,7 @@ async function traceLabel({ target, name, mount }) {
     label.dispatchEvent(new PointerEvent('pointerdown', pointer));
     label.dispatchEvent(new PointerEvent('pointerup', pointer));
     label.dispatchEvent(new PointerEvent('click', { ...pointer, detail: 1 }));
-    steps.push([named(), activations]);
+    steps.push([named(), activations, handle()?.count ?? null]);
     dispose();
     await settle();
     steps.push([named(), activations]);
@@ -94,6 +94,21 @@ async function traceLabel({ target, name, mount }) {
   }
   return steps;
 }
+
+/** A handwritten module pairing one generated label with the association runtime. */
+const labelProbe = (component, module) => `
+  import { ${component} as Native } from 'generated:${module}';
+  import { createControlLabelRef, createLabelParticipant } from '@proto.ui/compiler/support/control-label';
+  export const ${component} = { Native, createControlLabelRef, createLabelParticipant };
+`;
+const tracer = (browser, target, mount) => (trace, component, modules) =>
+  inputTraces(
+    browser,
+    target,
+    component,
+    modules,
+    new Function('options', `return (${trace})({ ...options, mount: ${JSON.stringify(mount)} })`)
+  );
 
 test('native accessible roots and control labels behave as declared in Chromium', async (t) => {
   const { button, label } = a11yPrograms();
@@ -107,17 +122,7 @@ test('native accessible roots and control labels behave as declared in Chromium'
       const unguarded = original.replace(/return !\$inputs\.disabled;/, 'return true;');
       assert.notEqual(unguarded, original, 'expected an accessible press guard');
       typecheckNativeModule(original, target);
-      const run = (trace, component, modules) =>
-        inputTraces(
-          browser,
-          target,
-          component,
-          modules,
-          new Function(
-            'options',
-            `return (${trace})({ ...options, mount: ${JSON.stringify(mount)} })`
-          )
-        );
+      const run = tracer(browser, target, mount);
       const buttons = await run(traceButton, button.name, { original, unguarded });
       assert.deepEqual(buttons.original, [
         ['button', 'Mute', 'false', 'true', false],
@@ -129,18 +134,50 @@ test('native accessible roots and control labels behave as declared in Chromium'
 
       const native = emitters[target](label);
       typecheckNativeModule(native, target);
-      const probe = `
-        import { Label as Native } from 'generated:native';
-        import { createControlLabelRef, createLabelParticipant } from '@proto.ui/compiler/support/control-label';
-        export const Label = { Native, createControlLabelRef, createLabelParticipant };
-      `;
-      const labels = await run(traceLabel, label.name, { native, probe });
+      const labels = await run(traceLabel, label.name, {
+        native,
+        probe: labelProbe(label.name, 'native'),
+      });
       assert.deepEqual(labels.probe, [
-        ['Enable alerts', 1],
+        ['Enable alerts', 1, null],
         [null, 1],
         // Without the host association the same label neither names nor activates.
-        [null, 0],
+        [null, 0, null],
         [null, 0],
       ]);
+    });
+});
+
+test('a native label that is a pressable button commits one press and still labels', async (t) => {
+  const { pressableLabel } = a11yPrograms();
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of nativeInputTargets)
+    await t.test(target, async () => {
+      const native = emitters[target](pressableLabel);
+      assert.doesNotMatch(
+        native,
+        /\bonClick\b|\bclick:/,
+        'the press stays on the shared recognizer'
+      );
+      // Keep the label attachment and drop only the press recognizer.
+      const pressless = native.replace(/\bbindPress\(_root/, '((..._: unknown[]) => {})(_root');
+      assert.notEqual(pressless, native, 'expected a shared press recognizer');
+      typecheckNativeModule(native, target);
+      const { name } = pressableLabel;
+      const traces = await tracer(browser, target, mountProbe.toString())(traceLabel, name, {
+        native,
+        pressless,
+        probe: labelProbe(name, 'native'),
+        probePressless: labelProbe(name, 'pressless'),
+      });
+      // One gesture: the control is named and activated once, and the press commits once.
+      assert.deepEqual(traces.probe, [
+        ['Enable alerts', 1, 1],
+        [null, 1],
+        [null, 0, 1],
+        [null, 0],
+      ]);
+      assert.deepEqual(traces.probePressless[0], ['Enable alerts', 1, 0]);
     });
 });
