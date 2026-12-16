@@ -52,11 +52,10 @@ test('every recorded GPUI host-lowering rejection is decided before the printer'
     const { code, category, message } = error;
     assert.equal(`${JSON.stringify({ code, category, message }, null, 2)}\n`, text, dir);
   }
-  // Rust identifier spelling is still decided while printing names.
-  assert.deepEqual(
-    entered.map(({ code, message }) => [code, /as a Rust identifier\.$/.test(message)]),
-    [['host-name', true]]
-  );
+  // No recorded rejection reaches the legacy printer. Rust identifier spelling (the one
+  // `host-name` golden) is still decided while the native printer names items; its
+  // diagnostic is compared with its golden above.
+  assert.deepEqual(entered, []);
 });
 
 test('unrecorded GPUI admission classes keep their diagnostics and bindings', () => {

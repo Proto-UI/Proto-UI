@@ -349,11 +349,13 @@ test('actual GPUI-generated string functions preserve backslashes, controls and 
     const fn = ir.projections.find((projection) => projection.name === name).fn;
     const index = ir.behaviors.findIndex((behavior) => behavior.binding.id === fn);
     const symbol = `__pui_fn_${index}`;
-    const declaration = generated.match(
-      new RegExp(`^fn ${symbol}\\(\\) -> String \\{[\\s\\S]*?^\\}`, 'm')
-    )?.[0];
-    assert.ok(declaration, `Missing generated function for ${name}`);
-    declarations.push(declaration);
+    // The native backend inlines nullary string derivations into the projection; compile the
+    // exact emitted field initializer as a function body.
+    const value = generated.match(
+      new RegExp(`^\\s*${name}: (String::from\\("(?:[^"\\\\]|\\\\.)*"\\)),$`, 'm')
+    )?.[1];
+    assert.ok(value, `Missing generated projection value for ${name}`);
+    declarations.push(`fn ${symbol}() -> String {\n${value}\n}`);
     checks.push(
       `let expected: &[u8] = &[${[...Buffer.from(expected, 'utf8')].join(', ')}];\nassert_eq!(Strings::${symbol}().as_bytes(), expected, "${name}");`
     );

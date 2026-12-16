@@ -1,55 +1,186 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-#[derive(Clone, Debug)] pub struct Utf16OrderProps { pub left: String, pub right: String }
-impl Utf16OrderProps { pub fn new() -> Self { Self { left: String::from("a"), right: String::from("a") } } }
-impl Default for Utf16OrderProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct Utf16OrderProjection { order: String, fixed: String }
-impl Utf16OrderProjection { pub fn order(&self) -> &str { self.order.as_str() } pub fn fixed(&self) -> &str { self.fixed.as_str() } }
-pub struct Utf16Order { props: Utf16OrderProps, appearance: Option<Box<dyn Fn(&Utf16OrderProjection, &mut Sty)>> }
-impl Utf16Order {
-pub fn new(props: Utf16OrderProps) -> Self {
-  Self { props, appearance: None }
-}
-pub fn with_appearance(mut self, s: impl Fn(&Utf16OrderProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
-pub fn projection(&self) -> Utf16OrderProjection { Utf16OrderProjection { order: Self::__pui_fn_0((&self.props.left).as_str(), (&self.props.right).as_str()), fixed: Self::__pui_fn_1() } }
-pub fn set_props(&mut self, props: Utf16OrderProps, cx: &mut Cx<Self>) {
-  let changed = (self.props.left != props.left) || (self.props.right != props.right); self.props = props;
-  if changed {
-    cx.notify();
-  }
-}
-fn __pui_fn_0(p0: &str, p1: &str) -> String {
-  let local_1: String = String::from(p0);
-  let local_2: String = String::from(p1);
-  return (((((((if local_1.as_str().encode_utf16().cmp(local_2.as_str().encode_utf16()).is_lt() { String::from("1") } else { String::from("0") })) + (if local_1.as_str().encode_utf16().cmp(local_2.as_str().encode_utf16()).is_le() { "1" } else { "0" }))) + (if local_1.as_str().encode_utf16().cmp(local_2.as_str().encode_utf16()).is_gt() { "1" } else { "0" }))) + (if local_1.as_str().encode_utf16().cmp(local_2.as_str().encode_utf16()).is_ge() { "1" } else { "0" }));
-}
-fn __pui_fn_1() -> String {
-  return (((if "😀".encode_utf16().cmp("￿".encode_utf16()).is_lt() { String::from("lt") } else { String::from("ge") })) + (if "𐀀".encode_utf16().cmp("".encode_utf16()).is_lt() { "lt" } else { "ge" }));
-}
-fn __pui_fn_2(p0: &str, p1: &str) -> String {
-  return Self::__pui_fn_0(p0, p1);
-}
-fn __pui_fn_3() -> String {
-  return Self::__pui_fn_1();
-}
-}
-impl g::Render for Utf16Order {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    let text_1 = Str::from(Self::__pui_fn_2((&self.props.left).as_str(), (&self.props.right).as_str()));
-    let text_2 = Str::from(Self::__pui_fn_3());
-    {
-      let mut node = g::div().flex().flex_row();
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node = node.child(g::Text::new(("Utf16Order/1", cx.entity_id()).into(), text_1));
-      node = node.child(g::Text::new(("Utf16Order/2", cx.entity_id()).into(), text_2));
-      node
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug)]
+    pub struct Utf16OrderProps {
+        pub left: String,
+        pub right: String,
     }
-  }
+
+    impl Utf16OrderProps {
+        pub fn new() -> Self {
+            Self {
+                left: String::from("a"),
+                right: String::from("a"),
+            }
+        }
+    }
+
+    impl Default for Utf16OrderProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct Utf16OrderProjection {
+        order: String,
+        fixed: String,
+    }
+
+    impl Utf16OrderProjection {
+        pub fn order(&self) -> &str {
+            self.order.as_str()
+        }
+
+        pub fn fixed(&self) -> &str {
+            self.fixed.as_str()
+        }
+    }
+
+    pub struct Utf16Order {
+        props: Utf16OrderProps,
+        appearance: Option<Box<dyn Fn(&Utf16OrderProjection, &mut Sty)>>,
+    }
+
+    impl Utf16Order {
+        pub fn new(props: Utf16OrderProps) -> Self {
+            Self {
+                props,
+                appearance: None,
+            }
+        }
+
+        pub fn with_appearance(
+            mut self,
+            s: impl Fn(&Utf16OrderProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.appearance = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> Utf16OrderProjection {
+            Utf16OrderProjection {
+                order: Self::__pui_fn_0(self.props.left.as_str(), self.props.right.as_str()),
+                fixed: Self::__pui_fn_1(),
+            }
+        }
+
+        pub fn set_props(&mut self, props: Utf16OrderProps, cx: &mut Cx<Self>) {
+            let changed = self.props.left != props.left || self.props.right != props.right;
+            self.props = props;
+            if changed {
+                cx.notify();
+            }
+        }
+
+        fn __pui_fn_0(p0: &str, p1: &str) -> String {
+            let local_1: String = String::from(p0);
+            let local_2: String = String::from(p1);
+            (if local_1
+                .as_str()
+                .encode_utf16()
+                .cmp(local_2.as_str().encode_utf16())
+                .is_lt()
+            {
+                String::from("1")
+            } else {
+                String::from("0")
+            }) + if local_1
+                .as_str()
+                .encode_utf16()
+                .cmp(local_2.as_str().encode_utf16())
+                .is_le()
+            {
+                "1"
+            } else {
+                "0"
+            } + if local_1
+                .as_str()
+                .encode_utf16()
+                .cmp(local_2.as_str().encode_utf16())
+                .is_gt()
+            {
+                "1"
+            } else {
+                "0"
+            } + if local_1
+                .as_str()
+                .encode_utf16()
+                .cmp(local_2.as_str().encode_utf16())
+                .is_ge()
+            {
+                "1"
+            } else {
+                "0"
+            }
+        }
+
+        fn __pui_fn_1() -> String {
+            (if "😀".encode_utf16().cmp("￿".encode_utf16()).is_lt() {
+                String::from("lt")
+            } else {
+                String::from("ge")
+            }) + if "𐀀".encode_utf16().cmp("".encode_utf16()).is_lt() {
+                "lt"
+            } else {
+                "ge"
+            }
+        }
+
+        fn __pui_fn_2(p0: &str, p1: &str) -> String {
+            Self::__pui_fn_0(p0, p1)
+        }
+
+        fn __pui_fn_3() -> String {
+            Self::__pui_fn_1()
+        }
+    }
+
+    impl g::Render for Utf16Order {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(Self::__pui_fn_2(
+                self.props.left.as_str(),
+                self.props.right.as_str(),
+            ));
+            let text_2 = Str::from(Self::__pui_fn_3());
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(
+                ("Utf16Order/1", cx.entity_id()).into(),
+                text_1,
+            ));
+            node = node.child(g::Text::new(
+                ("Utf16Order/2", cx.entity_id()).into(),
+                text_2,
+            ));
+            node
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;
