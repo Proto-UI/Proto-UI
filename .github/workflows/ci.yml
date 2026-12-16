@@ -209,7 +209,8 @@ jobs:
         run: |
           node --test packages/compiler/test/canonical-order-property.node-test.mjs \
             packages/compiler/test/reference-lowering.node-test.mjs \
-            packages/compiler/test/native-no-legacy-guard.node-test.mjs
+            packages/compiler/test/native-no-legacy-guard.node-test.mjs \
+            packages/compiler/test/web-extern-unbound-before-legacy.node-test.mjs
 
       - name: Check generated coverage matrices and style-token presets
         run: |
