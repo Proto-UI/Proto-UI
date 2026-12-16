@@ -230,15 +230,20 @@ function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | unde
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
 }
 
-/** Capability shapes the native backend realises. Activation callbacks keep the earlier emitter. */
+/** A capability without an activation callback, attached to the HTML root of an uncomposed module. */
+const rootTrait = (use: CapabilityUse, body: ComponentBody, unit: LoweredUnit) =>
+  !use.callback && body.view.kind === 'element' && !unit.ir.components.length;
+/** Capability shapes the native backend realises, by kind. Every other use keeps the earlier emitter. */
 export const NATIVE_CAPABILITIES: {
-  readonly [K in CapabilityKind]?: (use: CapabilityUse<K>) => boolean;
+  readonly [K in CapabilityKind]?: (
+    use: CapabilityUse<K>,
+    body: ComponentBody,
+    unit: LoweredUnit
+  ) => boolean;
 } = {
-  accessible: (use) => !use.callback,
-  'control-label': (use) => !use.callback,
+  accessible: rootTrait,
+  'control-label': rootTrait,
 };
-const nativeCapability = <K extends CapabilityKind>(use: CapabilityUse<K>) =>
-  NATIVE_CAPABILITIES[use.kind as K]?.(use) ?? false;
 
 export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
   const { ir } = unit;
@@ -286,9 +291,10 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
   if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
   if (
-    !ir.capabilities.every(nativeCapability) ||
-    // Capabilities attach to one HTML root; composed capability routing is not native yet.
-    (ir.capabilities.length && (ir.view.kind !== 'element' || unit.ir.components.length)) ||
+    !ir.capabilities.every(
+      <K extends CapabilityKind>(use: CapabilityUse<K>) =>
+        NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false
+    ) ||
     // Input acceptance can change a watched local even without an action commit.
     (info.inputPublication.bindings.length &&
       affectedObservers(info.observers, info.inputPublication.bindings).length) ||
@@ -391,10 +397,12 @@ export function lowerLocalModule(
         'A component export requires a native identifier.',
         [body.id]
       );
-    // An accessible root keeps the shared press recognizer and its eligibility.
-    const click = capabilityOf(body.capabilities, 'accessible')
-      ? undefined
-      : buttonCommit(component);
+    // An accessible or labelling root keeps the shared press recognizer and its eligibility.
+    const click =
+      capabilityOf(body.capabilities, 'accessible') ||
+      capabilityOf(body.capabilities, 'control-label')
+        ? undefined
+        : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
     if (inputGroups && inputGroups.size !== body.connections?.length) names.take('globalThis');
 
