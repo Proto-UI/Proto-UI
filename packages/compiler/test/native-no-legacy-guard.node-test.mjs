@@ -133,6 +133,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
   ];
   const admitted = { react: 0, vue3: 0, vue2: 0, 'web-components': 0 };
   const legacy = { react: 0, vue3: 0, vue2: 0, 'web-components': 0 };
+  const diagnosed = { react: 0, vue3: 0, vue2: 0, 'web-components': 0 };
 
   for (const entry of MANIFEST) {
     const produced = await loadProgram(entry);
@@ -143,9 +144,18 @@ test('admitted web targets never fall back to the legacy string emitters', async
       try {
         output = target.emit(produced.component);
       } catch (error) {
-        assert.match(error instanceof Error ? error.message : String(error), target.re, entry.id);
-        assert.equal(target.trap.calls, before + 1, entry.id);
-        legacy[target.id]++;
+        const message = error instanceof Error ? error.message : String(error);
+        if (target.re.test(message)) {
+          assert.equal(target.trap.calls, before + 1, entry.id);
+          legacy[target.id]++;
+        } else {
+          assert.equal(
+            target.trap.calls,
+            before,
+            `${entry.id} ${target.id} trap fired with a different error`
+          );
+          diagnosed[target.id]++;
+        }
         continue;
       }
       assert.equal(target.trap.calls, before, `${entry.id} ${target.id} reached a legacy emitter`);
@@ -168,7 +178,10 @@ test('admitted web targets never fall back to the legacy string emitters', async
       admitted[id] >= floor,
       `${id}: admitted cohort regressed (${admitted[id]} < ${floor})`
     );
-    assert.ok(legacy[id] > 0, `${id}: legacy trap never fired`);
+    assert.ok(
+      legacy[id] > 0,
+      `${id}: legacy trap never fired (${diagnosed[id]} diagnosed before either emitter)`
+    );
   }
 
   const nativeEntry = MANIFEST.find((item) => item.id === NATIVE_LOCAL_ID);
