@@ -129,8 +129,7 @@ const method = (name: string, statements: readonly ts.Statement[]) =>
  * that outlives moves and serves the handle before the first connection. Composition,
  * Context, slots, SVG and inputs published into local state stay on the existing emitter. */
 export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
-  const { ir } = unit,
-    inputs = new Set(ir.props.map((input) => input.name));
+  const { ir } = unit;
   return (
     // Composition, anatomy and capabilities are not realized here, whatever the shared backend lowers.
     !ir.components.length &&
@@ -141,7 +140,6 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
     !ir.provides.length &&
     // Input publication into local state needs a selecting cell this host does not realize.
     !unit.bodies.get(ir.id)!.inputPublication.controlled.length &&
-    !ir.actions.some((action) => inputs.has(action.name)) &&
     ir.view.kind === 'element' &&
     [...viewNodes(ir.view)].every(
       (node) =>
