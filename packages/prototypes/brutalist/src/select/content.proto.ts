@@ -24,7 +24,7 @@ const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSele
     def.rule({
       when: (w) =>
         w.all(
-          w.any(w.state(transitionState).eq('entering'), w.state(transitionState).eq('entered')),
+          w.state(transitionState).eq('entering'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),
       intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
@@ -37,7 +37,7 @@ const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSele
     def.rule({
       when: (w) =>
         w.all(
-          w.state(open).eq(true),
+          w.state(transitionState).eq('entering'),
           w.prop('side').eq('bottom'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),
@@ -46,7 +46,7 @@ const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSele
     def.rule({
       when: (w) =>
         w.all(
-          w.state(open).eq(true),
+          w.state(transitionState).eq('entering'),
           w.prop('side').eq('top'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),
@@ -55,7 +55,7 @@ const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSele
     def.rule({
       when: (w) =>
         w.all(
-          w.state(open).eq(true),
+          w.state(transitionState).eq('entering'),
           w.prop('side').eq('left'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),
@@ -64,7 +64,7 @@ const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSele
     def.rule({
       when: (w) =>
         w.all(
-          w.state(open).eq(true),
+          w.state(transitionState).eq('entering'),
           w.prop('side').eq('right'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),
