@@ -1,36 +1,37 @@
-import { readCallback } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
-
-export interface PanelProjection {
-  readonly count: number;
-}
 export interface PanelProps {
-  readonly onAnnounced?: (value: string) => void;
-  readonly appearance?: (projection: PanelProjection) => CSSProperties;
-  readonly ref?: Ref<PanelHandle>;
+    readonly onAnnounced?: (value: string) => void;
+    readonly appearance?: (projection: PanelProjection) => CSSProperties;
+    readonly ref?: Ref<PanelHandle>;
+}
+export interface InnerProps {
+}
+export interface PanelProjection {
+    readonly count: number;
 }
 export interface PanelHandle extends PanelProjection {
 }
-function readPanelInputs($props: PanelProps) {
-  return { onAnnounced: readCallback($props.onAnnounced, "Panel.onAnnounced") };
-}
-type PanelInputs = ReturnType<typeof readPanelInputs>;
-const Panel = forwardRef<PanelHandle, PanelProps>(function Panel($props, $ref) {
-  const $inputs = readPanelInputs($props);
-  const $owner = useRetainedInputs($inputs);
-  const [count] = useState<number>(() => 0);
-  const $view = createElement("span", { style: readCallback($props.appearance, "Panel.appearance")?.(Object.freeze({ count: count })) }, createElement(Inner, { key: "inner" }));
-  const $handle = useRef<PanelHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get count() { $owner.read(); return count; },
-  })), [$owner], $view);
+const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
+    const $owner = useRetainedInputs({
+        $signal_announced: readCallback(_props.onAnnounced, "Panel.onAnnounced")
+    });
+    const [count] = useState<number>(() => 0);
+    const $handle = useRef<PanelHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get count(): number {
+            $owner.read();
+            return count;
+        }
+    }), [$owner], createElement("span", {
+        style: readCallback(_props.appearance, "Panel.appearance")?.(Object.freeze({
+            count: count
+        }))
+    }, createElement(Inner, { key: "inner" })));
 });
 export { Panel };
-
-export interface InnerProps {
-}
-function Inner($props: InnerProps) {
-  return createElement("i", null, "inner");
+function Inner(_props_2: InnerProps) {
+    return createElement("i", null, "inner");
 }
 export { Inner };
