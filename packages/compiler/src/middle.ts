@@ -113,6 +113,10 @@ export interface BodyAnalysis {
   inputPublication: InputPublication;
   emittedSignals: ReadonlySet<string>;
   observedFields: ReadonlySet<string>;
+  /** Inputs and fields that rendered or projected output reads, so a change must repaint:
+   * projections, providers, observed and response predicates, capability inputs, view nodes
+   * and accepted controlled inputs. */
+  viewReads: ReadonlySet<string>;
   needsSyncRecord: boolean;
   /** No escaped handles, host inputs, effects or lifetime resources; native event callbacks own execution. */
   localOnly: boolean;
@@ -826,6 +830,22 @@ function selectBody(
     for (const id of rawMap.get(fnId)?.reads ?? []) if (fieldIds.has(id)) observedFields.add(id);
   }
 
+  const viewRoots = [
+    ...body.projections.map((p) => p.fn),
+    ...body.provides.map((p) => p.fn),
+    ...obsList.flatMap((obs) => obs.watched),
+    ...(body.connections?.flatMap((c) => (c.response ? [c.response.when] : [])) ?? []),
+    ...body.capabilities.flatMap((cap) => cap.inputs.map((input) => input.fn)),
+  ];
+  for (const node of viewNodes(body.view)) {
+    if (node.kind === 'text') viewRoots.push(node.value);
+    else if (node.kind === 'child') viewRoots.push(node.key, ...node.props.map((p) => p.fn));
+    else if (node.kind === 'element')
+      for (const id of [node.style, node.disabled, node.tabIndex]) if (id) viewRoots.push(id);
+  }
+  const viewReads = new Set(viewRoots.flatMap((id) => [...(rawMap.get(id)?.reads ?? [])]));
+  for (const id of dynamicProps) viewReads.add(id);
+
   const reachedBehaviors = new Set<string>();
   const reach = (id: string) => {
     if (id && rawMap.has(id)) reachedBehaviors.add(id);
@@ -932,6 +952,7 @@ function selectBody(
     inputPublication: planInputPublication(observers.inputDependencies, controlled),
     emittedSignals,
     observedFields,
+    viewReads,
     needsSyncRecord,
     localOnly,
     publicationCells:
