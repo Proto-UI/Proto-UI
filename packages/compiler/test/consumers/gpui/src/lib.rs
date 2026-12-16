@@ -1,6 +1,7 @@
 pub mod accessible_toggle;
 pub mod async_tab_panel;
 pub mod authoring_badge;
+pub mod bidi_text;
 pub mod captured_pair;
 pub mod conditional_task_flow;
 pub mod context_owner;

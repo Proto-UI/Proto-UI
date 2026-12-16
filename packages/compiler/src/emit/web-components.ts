@@ -19,13 +19,12 @@ import {
   type CapabilityUse,
   type ChildView,
   type ComponentBody,
-  type ComponentIR,
   type ElementView,
   type Geometry,
   type InputBinding,
   type ValueType,
 } from '../ir.ts';
-import { affectedObservers, analyzeComponent, propPublication } from '../middle.ts';
+import { affectedObservers, propPublication, type LoweredUnit } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import {
   CodeWriter,
@@ -136,11 +135,7 @@ function htmlElementMembers(): ReadonlySet<string> {
 }
 
 /** Emits a complete TypeScript Web Components module from Structured HIR v6. */
-export function emitWebComponentsModule(
-  authored: ComponentIR,
-  options: TsEmitOptions = {}
-): string {
-  const unit = analyzeComponent(authored, 'web-components');
+export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOptions = {}): string {
   const { ir } = unit;
   const bodies = [...ir.components, ir];
   const names = new NameAllocator(),

@@ -10,7 +10,6 @@ import {
   viewNodes,
   type CapabilityKind,
   type CapabilityUse,
-  type ComponentBody,
   type ComponentIR,
   type DataRef,
   type ElementView,
