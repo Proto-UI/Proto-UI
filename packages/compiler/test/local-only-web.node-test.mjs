@@ -181,17 +181,41 @@ const client = `
       trace.push(live.textContent);
       if (first.element) {
         first.element.remove(); await tick();
-        button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         first.host.append(first.element);
         await expectText(first, 'zero:+0:copied:idle');
         const fresh = first.host.querySelector('button');
         if (fresh === button) throw new Error('Retired button reused on reconnect.');
-        button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        await tick();
-        await expectText(first, 'zero:+0:copied:idle');
         trace.push('initialized-after-retirement');
       }
       const retired = second.host.querySelector('button');
+      if (second.element) {
+        if (retired.disabled) throw new Error('Retired-button probe must start enabled.');
+        second.element.remove(); await tick();
+        second.host.append(second.element);
+        await expectText(second, 'zero:+0:copied:idle');
+        const fresh = second.host.querySelector('button');
+        if (fresh === retired || !second.element.isConnected)
+          throw new Error('Expected a fresh connected owner for the stale-listener probe.');
+
+        // This action compares changed fields with Object.is synchronously, before
+        // any queued repaint. Count only the known change to the counter, and
+        // restore the built-in before any other work in the browser page.
+        const is = Object.is;
+        let countComparisons = 0;
+        try {
+          Object.is = (old, next) => {
+            if (old === 1 && next === 2) countComparisons++;
+            return is(old, next);
+          };
+          retired.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+          if (countComparisons !== 0) throw new Error('Retired button entered its old action.');
+          fresh.click(); fresh.click();
+          if (countComparisons === 0) throw new Error('Enabled fresh action escaped the probe.');
+        } finally {
+          Object.is = is;
+        }
+        await expectText(second, 'two:NaN:copied:active');
+      }
       second.dispose();
       retired.click(); await tick();
       if (retired.textContent !== 'one:-0:copied:active') throw new Error('Retired native listener mutated its old view.');
