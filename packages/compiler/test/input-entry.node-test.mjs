@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
+import { emitReactModule } from '../src/emit/react.ts';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { emitVueModule } from '../src/emit/vue.ts';
+import { vue2LocalBinding, vue3LocalBinding } from '../src/hosts/vue.ts';
 import { localCounter } from './fixtures/backend-programs.ts';
 import { emitters, inputTraces } from './fixtures/input-consumer.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
@@ -60,7 +63,7 @@ function competingKeys(mode) {
   if (mode === 'failure')
     increment.body.splice(2, 1, { kind: 'fail', reason: 'rolled back', source });
   if (mode === 'legacy') {
-    // Watching the unchanged input keeps the native route and its normal detach timing.
+    // The watched input is admitted natively; this mode emits through the older shell directly.
     const initial = ir.behaviors.find((b) => b.binding.id === 'initialCount');
     ir.behaviors.push({
       ...initial,
@@ -71,6 +74,12 @@ function competingKeys(mode) {
   }
   return ir;
 }
+
+const older = {
+  react: (ir) => emitReactModule(analyzeComponent(ir, 'react'), {}),
+  vue2: (ir) => emitVueModule(analyzeComponent(ir, 'vue2'), vue2LocalBinding, {}),
+  vue3: (ir) => emitVueModule(analyzeComponent(ir, 'vue3'), vue3LocalBinding, {}),
+};
 
 function dispatchKeys({ target, name }) {
   const sdk = window.consumer,
@@ -209,7 +218,7 @@ test('same-scope Web responses precede independent actions in both emitting path
         const ir = competingKeys(mode);
         if (target !== 'web-components')
           assert.ok(supportsLocalModule(analyzeComponent(ir, target)), mode);
-        modules[mode] = emit(ir);
+        modules[mode] = mode === 'legacy' ? (older[target] ?? emit)(ir) : emit(ir);
       }
       typecheckNativeModule(Object.values(modules), target);
       const traces = await inputTraces(

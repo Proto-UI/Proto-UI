@@ -305,7 +305,7 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
           // Binding rejects a reached extern this target does not declare.
           return extern.intrinsic
             ? extern.intrinsic === 'delay' && extern.params.length === 1
-            : unit.reachedExterns.some((reached) => reached.extern === extern);
+            : unit.reachedExterns.some((reached) => reached.extern.binding.id === key);
         })
       );
     }) &&

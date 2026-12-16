@@ -3,7 +3,7 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { authoredSource } from './fixtures/authoring-source.mjs';
-import { localCounter } from './fixtures/backend-programs.ts';
+import { contextReader, localCounter } from './fixtures/backend-programs.ts';
 
 const fixture = (name) => new URL(`./fixtures/${name}/`, import.meta.url);
 const produced = (directory, file, name, selection) => {
@@ -33,6 +33,32 @@ function watchedInput() {
     body: [{ kind: 'return', value: { kind: 'prop', id: 'flag' }, source }],
   });
   ir.observers = [{ watched: ['watch'], fn: 'increment', source }];
+  return ir;
+}
+
+// A Context value watched by an owner that has no public input at all.
+function watchedContext() {
+  const ir = contextReader();
+  const counter = localCounter();
+  const { source } = ir;
+  ir.name = counter.name;
+  ir.fields = counter.fields;
+  ir.projections = counter.projections;
+  ir.actions = counter.actions;
+  ir.behaviors.push(...counter.behaviors.filter((fn) => fn.binding.id !== 'initialCount'), {
+    binding: { id: 'initialCount', name: 'initialCount', type: 'number', source },
+    phase: 'init',
+    params: [],
+    dependencies: [],
+    body: [
+      {
+        kind: 'return',
+        value: { kind: 'lit', value: { kind: 'number', bits: '0000000000000000' } },
+        source,
+      },
+    ],
+  });
+  ir.observers = [{ watched: ['visibleLevel'], fn: 'increment', source }];
   return ir;
 }
 
@@ -74,7 +100,13 @@ test('input observers and undeclared task externs compile without the old React 
   const fixed = ownership();
   fixed.props[0].controlMode = 'fixed-instance';
   delete fixed.controlled[0].local;
-  for (const component of [ownership(), fixed, controlledNumber(), watchedInput()])
+  for (const component of [
+    ownership(),
+    fixed,
+    controlledNumber(),
+    watchedInput(),
+    watchedContext(),
+  ])
     for (const emit of emitters) assert.ok(emit(component).includes('observeCallback'));
   // An undeclared target is rejected by the shared binding boundary itself.
   const policies = produced(
@@ -97,43 +129,60 @@ test('input observers and undeclared task externs compile without the old React 
 async function traceInputs({ target, name }) {
   const { createRoot, createElement, flushSync, Vue, createApp, nextTick } = window.consumer;
   const Component = window.consumer[name];
-  if (name === 'vue') return null;
+  if (name === 'vue' || name.endsWith('Key')) return null;
   const host = document.body.appendChild(document.createElement('div'));
+  // Each generated module exports its own key.
+  const LEVEL = window.consumer[`${name}Key`];
+  const provided = name.startsWith('context');
   const events = [];
   const listeners = {
     onRequest: (value) => events.push(['request', value]),
     onObserved: (value) => events.push(['observed', value]),
   };
-  let handle, set, dispose;
+  let handle, set, dispose, publish;
   if (target === 'react') {
     const root = createRoot(host);
     const ref = { current: null };
+    const level = provided && LEVEL.createProvider('a');
+    const owner = (props) => createElement(Component, { ...props, ...listeners, ref });
     set = (props) =>
-      flushSync(() => root.render(createElement(Component, { ...props, ...listeners, ref })));
+      flushSync(() =>
+        root.render(
+          level ? createElement(LEVEL.Provider, { value: level }, owner(props)) : owner(props)
+        )
+      );
+    publish = (value) => flushSync(() => level.publish(value));
     set({});
     handle = ref.current;
     dispose = () => root.unmount();
   } else if (target === 'vue2') {
     const on = { request: listeners.onRequest, observed: listeners.onObserved };
     const vm = new Vue({
-      data: () => ({ inputs: {} }),
+      data: () => ({ inputs: {}, level: 'a' }),
+      provide() {
+        return provided ? { [LEVEL]: () => this.level } : {};
+      },
       render(h) {
         return h(Component, { ref: 'owner', props: this.inputs, on });
       },
     }).$mount(host.appendChild(document.createElement('div')));
     handle = vm.$refs.owner.handle;
     set = (props) => ((vm.inputs = props), Vue.nextTick());
+    publish = (value) => ((vm.level = value), Vue.nextTick());
     dispose = () => vm.$destroy();
   } else {
     const { h, shallowRef } = window.consumer.vue;
     const inputs = shallowRef({});
+    const level = shallowRef('a');
     const owner = shallowRef(null);
     const app = createApp({
       setup: () => () => h(Component, { ref: owner, ...inputs.value, ...listeners }),
     });
+    if (provided) app.provide(LEVEL, () => level.value);
     app.mount(host);
     handle = owner.value;
     set = (props) => ((inputs.value = props), nextTick());
+    publish = (value) => ((level.value = value), nextTick());
     dispose = () => app.unmount();
   }
   const settle = async (props) => {
@@ -142,6 +191,14 @@ async function traceInputs({ target, name }) {
   };
   const trace = [];
   try {
+    if (provided) {
+      for (const value of ['a', 'b', 'b', 'c']) {
+        await publish(value);
+        await Promise.resolve();
+        trace.push(handle.count);
+      }
+      return trace;
+    }
     if (name === 'watched' || name === 'unwatched') {
       for (const props of [{}, {}, { flag: 0 }, { flag: 1 }, { flag: 1 }, { flag: 2 }, {}, {}]) {
         await settle(props);
@@ -175,6 +232,8 @@ test('accepted inputs notify observers of watched inputs and controlled locals',
   delete silent.observers;
   const unwatched = watchedInput();
   delete unwatched.observers;
+  const contextSilent = watchedContext();
+  delete contextSilent.observers;
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   // Loaded after the first test has trapped the old emitters.
@@ -190,8 +249,12 @@ test('accepted inputs notify observers of watched inputs and controlled locals',
         silent: emit(silent),
         watched: emit(watchedInput()).replaceAll('LocalCounter', 'ControlledNumber'),
         unwatched: emit(unwatched).replaceAll('LocalCounter', 'ControlledNumber'),
+        context: emit(watchedContext()).replaceAll('LocalCounter', 'ControlledNumber'),
+        contextSilent: emit(contextSilent).replaceAll('LocalCounter', 'ControlledNumber'),
+        contextKey: "export { LEVEL as ControlledNumber } from 'generated:context';",
+        contextSilentKey: "export { LEVEL as ControlledNumber } from 'generated:contextSilent';",
       };
-      typecheckNativeModule([modules.controlled, modules.watched], target);
+      typecheckNativeModule([modules.controlled, modules.watched, modules.context], target);
       const traces = await inputTraces(browser, target, 'ControlledNumber', modules, traceInputs);
       const request = (value) => ['request', value];
       const observed = (value) => ['observed', value];
@@ -215,5 +278,8 @@ test('accepted inputs notify observers of watched inputs and controlled locals',
       );
       assert.notDeepEqual(traces.silent, traces.controlled);
       assert.deepEqual(traces.unwatched, [0, 0, 0, 0, 0, 0, 0, 0]);
+      // Only a different provided value is a change.
+      assert.deepEqual(traces.context, [0, 1, 1, 2]);
+      assert.deepEqual(traces.contextSilent, [0, 0, 0, 0]);
     });
 });

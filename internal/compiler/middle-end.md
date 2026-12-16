@@ -52,7 +52,7 @@ The module compiler uses checked execution, commit, task and storage plans for o
 - React computes a candidate during render and publishes the live local during insertion, before child layout reads.
 - Vue groups accepted inputs, dynamic locals and transitive co-writes in one reactive cell. Action and task commits preserve its inputs.
 - Observers of watched inputs, observed Context and dynamic locals compare each accepted input record with its predecessor in one owner dispatch. `inputPublication.bindings` selects them; no backend derives the set.
-- React compares after the render commits. Vue compares around the cell commit, and a rejected fixed candidate does not delay an observed Context value.
+- React compares after the render commits. Vue compares around the cell commit; only its watch samples an observed Context value, so owner reads stay lazy.
 - An action or task commit that wakes a watched value reading inputs samples the owner's accepted record, as `readsInputs` states, never a render capture.
 - `native-input-observers.node-test.mjs` traps the old React and Vue emitters and checks the accepted traces in Chromium; removing the observers changes them.
 - `publication-cells-vue.node-test.mjs` checks both routes against the independent reference with child layout reads and synchronous Vue watchers. Its generated-only mutation suppresses acceptance and exposes a stale local.
