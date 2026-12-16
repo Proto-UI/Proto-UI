@@ -140,6 +140,53 @@ test('GPUI rejects event realizations it does not implement', () => {
     supported.connections = [{ event, scope: 'global', fn: 'noop', source: supported.source }];
     assert.match(emitGpui(supported), /global_pointer_input/);
   }
+
+  const boundary = localComponent();
+  boundary.behaviors.push({
+    binding: { id: 'allowEscape', name: 'allowEscape', type: 'bool', source: boundary.source },
+    phase: 'pure',
+    params: [],
+    dependencies: [],
+    body: [
+      {
+        kind: 'return',
+        value: { kind: 'lit', value: { kind: 'bool', value: true } },
+        source: boundary.source,
+      },
+    ],
+  });
+  boundary.capabilities = [
+    {
+      kind: 'boundary',
+      inputs: [{ name: 'closeOnEscape', fn: 'allowEscape', source: boundary.source }],
+      callback: 'noop',
+      source: boundary.source,
+    },
+  ];
+  const boundaryOnly = emitGpui(boundary);
+  assert.doesNotMatch(boundaryOnly, /__pui_close_escape/);
+
+  boundary.connections = [{ event: 'key.down', fn: 'noop', source: boundary.source }];
+  const checkEscapeOrdering = (rust) => {
+    const keyDown = rust.indexOf('on_key_down');
+    const snap = rust.indexOf('let __pui_close_escape =', keyDown);
+    const dispatch = rust.indexOf('p::dispatch_action(', keyDown);
+    const guard = rust.indexOf('ev.keystroke.key == "escape" && __pui_close_escape', keyDown);
+    assert.ok(
+      keyDown >= 0 && snap > keyDown && snap < dispatch && dispatch < guard,
+      'closeOnEscape must be sampled before key.down actions run'
+    );
+  };
+  const keyedBoundary = emitGpui(boundary);
+  checkEscapeOrdering(keyedBoundary);
+
+  // Negative control: reverting closeOnEscape to post-action evaluation must fail.
+  const mutated = keyedBoundary.replace(/let __pui_close_escape = [^;]+; /, '');
+  assert.notEqual(mutated, keyedBoundary);
+  assert.throws(
+    () => checkEscapeOrdering(mutated),
+    /closeOnEscape must be sampled before key\.down actions run/
+  );
 });
 
 test('GPUI carry bindings do not shadow the continuation parameters they read', () => {
