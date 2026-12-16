@@ -113,7 +113,15 @@ test('reference mount preserves both child creation and child cleanup ReferenceF
   });
   const mount = createReferenceFactory(
     model({
-      children: [{ model: child, key: () => 'only', inputs: new Map() }],
+      children: [
+        {
+          model: child,
+          key: function* () {
+            return 'only';
+          },
+          inputs: new Map(),
+        },
+      ],
     })
   );
   assert.throws(
