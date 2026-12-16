@@ -1,144 +1,164 @@
-import { type ActionDispatch, type ActionResult, DisposedInstanceError, LiveInputs, actionValue, committed, deferAction, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
-export interface ListenerErrorsProjection {
-  readonly current: number;
-}
-interface ListenerErrorsInputs {
-  readonly appearance?: ((projection: ListenerErrorsProjection) => Partial<CSSStyleDeclaration>);
-}
-export class ListenerErrors extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["appearance"]); }
-  #_app: ((projection: ListenerErrorsProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: number;
-  #_in: ListenerErrorsInputs | undefined;
-  #_with<T>(v: ListenerErrorsInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ListenerErrorsInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #m(): number {
-    return 0;
-  }
-  #m_2(): number {
-    return this.#s;
-  }
-  get appearance(): ((projection: ListenerErrorsProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: ListenerErrorsProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get current(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_2();
-  }
-  increment(amount: number): ActionDispatch<number> {
-    if (!this.#_owner.active()) return disposed;
-    const amountV = readNumber(amount, "ListenerErrors.increment.amount");
-    const $run = ($inputs: ListenerErrorsInputs): ActionResult<number> => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        this.#s = this.#s + amountV;
-        const operand = this.#s;
-        const $previous0 = before;
-        const $c0 = !Object.is($previous0, this.#s);
-        if ($c0)
-            this.#_inv();
-        return actionValue(committed, operand);
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read());
-  }
-  announce(amount: number): ActionDispatch<number> {
-    if (!this.#_owner.active()) return disposed;
-    const amountV = readNumber(amount, "ListenerErrors.announce.amount");
-    return dispatchAction(this.#_owner, ($inputs): ActionResult<number> => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        const before_2 = pending;
-        pending = before_2 + amountV;
-        const operand = before_2;
-        const operand_2 = pending;
-        const operand_3 = pending;
-        const $previous0 = before;
-        this.#s = pending;
-        const $c0 = !Object.is($previous0, this.#s);
-        if ($c0)
-            this.#_inv();
-        return actionValue(sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("first", { detail: operand, bubbles: true, cancelable: true }));
-        }, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("second", { detail: operand_2, bubbles: true, cancelable: true }));
-        }), operand_3);
-      });
-    });
-  }
-  #_read(): ListenerErrorsInputs {
-    return {
-      appearance: readCallback(this.#_app, "ListenerErrors.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-    }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ current: this.#m_2() })));
-    });
-  }
-}
 interface ListenerErrorsEvents {
-  readonly first: globalThis.CustomEvent<number>;
-  readonly second: globalThis.CustomEvent<number>;
+    readonly first: globalThis.CustomEvent<number>;
+    readonly second: globalThis.CustomEvent<number>;
 }
 type ListenerErrorsKey = keyof ListenerErrorsEvents | keyof globalThis.HTMLElementEventMap;
-export interface ListenerErrors {
-  addEventListener<K extends ListenerErrorsKey>(type: K, listener: ((this: ListenerErrors, event: (K extends keyof ListenerErrorsEvents ? ListenerErrorsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ListenerErrorsEvents ? ListenerErrorsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends ListenerErrorsKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends ListenerErrorsKey>(type: K, listener: ((this: ListenerErrors, event: (K extends keyof ListenerErrorsEvents ? ListenerErrorsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ListenerErrorsEvents ? ListenerErrorsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends ListenerErrorsKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+interface ListenerErrors {
+    addEventListener<K extends ListenerErrorsKey>(type: K, listener: ((this: ListenerErrors, event: (K extends keyof ListenerErrorsEvents ? ListenerErrorsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof ListenerErrorsEvents ? ListenerErrorsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends ListenerErrorsKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends ListenerErrorsKey>(type: K, listener: ((this: ListenerErrors, event: (K extends keyof ListenerErrorsEvents ? ListenerErrorsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof ListenerErrorsEvents ? ListenerErrorsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends ListenerErrorsKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
+export interface ListenerErrorsProjection {
+    readonly current: number;
+}
+export interface ListenerErrorsHandle extends ListenerErrorsProjection {
+    increment(amount: number): ActionDispatch<number>;
+    announce(amount: number): ActionDispatch<number>;
+}
+type ListenerErrorsView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: ListenerErrorsHandle;
+};
+class ListenerErrors extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_appearance: ((projection: ListenerErrorsProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: ListenerErrorsProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: ListenerErrorsProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: ListenerErrorsView | undefined;
+    #open(): ListenerErrorsView {
+        const $host = this;
+        const $owner = new LiveInputs(() => undefined);
+        let count: number = 0;
+        function increment(amount: number): ActionDispatch<number> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(amount, "ListenerErrors.increment.amount");
+            const $run = (): ActionResult<number> => {
+                if (!Object.is(count, count = count + amount))
+                    $invalidate();
+                const operand = count;
+                return actionValue(committed, operand);
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        function announce(amount: number): ActionDispatch<number> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(amount, "ListenerErrors.announce.amount");
+            return dispatchAction($owner, (): ActionResult<number> => {
+                let count_2: number = count;
+                const before = count_2;
+                count_2 = before + amount;
+                const operand = before;
+                const operand_2 = count_2;
+                const operand_3 = count_2;
+                if (!Object.is(count, count = count_2))
+                    $invalidate();
+                return actionValue(sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("first", { detail: operand, bubbles: true, cancelable: true }));
+                }, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("second", { detail: operand_2, bubbles: true, cancelable: true }));
+                }), operand_3);
+            });
+        }
+        const _root = this.ownerDocument.createElement("span");
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "ListenerErrors.appearance")?.(Object.freeze({
+                current: count
+            })));
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get current(): number {
+                    $owner.read();
+                    return count;
+                },
+                increment: increment,
+                announce: announce
+            })
+        };
+    }
+    get current() {
+        return (this.#view ?? this.#open()).handle.current;
+    }
+    increment(...args: Parameters<ListenerErrorsHandle["increment"]>) {
+        return (this.#view ?? this.#open()).handle.increment(...args);
+    }
+    announce(...args: Parameters<ListenerErrorsHandle["announce"]>) {
+        return (this.#view ?? this.#open()).handle.announce(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { ListenerErrors };

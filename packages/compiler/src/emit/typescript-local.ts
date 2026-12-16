@@ -126,7 +126,8 @@ export interface NativeContextProvider {
   wrap(view: ts.Expression): ts.Expression;
 }
 export interface NativeLifecycle {
-  bind: { name: string; initializer: ts.Expression } | undefined;
+  /** `cleanup`: detaching the view runs authored cleanup actions. */
+  bind: { name: string; initializer: ts.Expression; cleanup: boolean } | undefined;
   created: readonly ts.Statement[];
   retire: readonly ts.Statement[];
 }
@@ -206,7 +207,7 @@ export interface LocalPublicHandle {
 /** The checked execution plan owns staging and failure. A stateful public
  * module needs one physical element for its view lifetime. Context and slots
  * do not determine whether its actions can execute transactionally. */
-export function ownsInstance(ir: LoweredUnit['ir']): boolean {
+function ownsInstance(ir: LoweredUnit['ir']): boolean {
   return Boolean(
     ir.connections?.length ||
     ir.observers?.length ||
@@ -1332,6 +1333,7 @@ export function lowerLocalModule(
       viewGroups.length || cleanup.length
         ? {
             name: names.take('$bindView'),
+            cleanup: cleanup.length > 0,
             initializer: call(
               id(imports.add('@proto.ui/compiler/support/elements', 'bindViewEpoch')),
               [

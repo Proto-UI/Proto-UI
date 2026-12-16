@@ -158,7 +158,7 @@ function samples(types, type) {
   const data = types[Number(type.slice('data:'.length))];
   if (data.kind === 'text-literal') return [data.value, data.value];
   if (data.kind === 'text-list') return [['x'], ['x', 'y']];
-  if (data.kind === 'presence') return [samples(types, data.value)[0], undefined];
+  if (data.kind === 'presence') return samples(types, data.value);
   const record = (fields, variant) =>
     Object.fromEntries(fields.map((field) => [field.name, samples(types, field.type)[variant]]));
   if (data.kind === 'record') return [record(data.fields, 0), record(data.fields, 1)];
@@ -184,7 +184,7 @@ const literal = (value) =>
 test('every admitted corpus program behaves as its old Web Components module does', async (t) => {
   const generated = {},
     names = [],
-    inputs = [];
+    surfaces = [];
   // The stored IR of each corpus program is the producer output the snapshot test verifies.
   for (const [file, text] of readBaseline()) {
     if (!file.endsWith('/ir.json.golden')) continue;
@@ -196,51 +196,91 @@ test('every admitted corpus program behaves as its old Web Components module doe
       continue;
     }
     if (!supportsWebComponentsLocal(unit)) continue;
-    const index = names.push(file) - 1,
+    let sources;
+    try {
       sources = both(ir);
+    } catch (error) {
+      // A rejected public name is rejected identically by the old emitter.
+      assert.throws(() => emitWebComponentsModule(unit), { message: error.message });
+      continue;
+    }
+    const index = names.push(file) - 1;
     generated[`native${index}`] = sources.native;
     generated[`legacy${index}`] = sources.legacy;
-    inputs.push(ir.props.map((input) => [input.name, samples(ir.types, input.type)]));
+    // Each public surface is driven from its declared types: inputs, handle members, events.
+    const params = (fn) => ir.behaviors.find((item) => item.binding.id === fn).params;
+    surfaces.push({
+      inputs: ir.props.map((input) => [input.name, samples(ir.types, input.type)]),
+      members: [
+        ...ir.projections.map(({ name }) => [name]),
+        ...ir.actions.map(({ name, fn }) => [
+          name,
+          params(fn).map((param) => samples(ir.types, param.type)[0]),
+        ]),
+      ],
+      events: ir.signals.map(({ name }) => name),
+      // A clock reading differs between two runs; only its type is compared.
+      clock: JSON.stringify(ir).includes('"cap":"clock"'),
+    });
   }
   assert.ok(names.length > 1, 'the corpus holds several admitted programs');
   typecheckNativeModule(
     names.map((_, index) => generated[`native${index}`]),
     'web-components'
   );
-  // Negative control: the same elements with input setters that do not schedule a render.
-  const controls = names.flatMap((_, index) => (inputs[index].length ? [index] : []));
-  for (const index of controls)
-    generated[`unscheduled${index}`] = generated[`native${index}`].replaceAll(
-      'this.#invalidate?.();',
-      ''
-    );
+  // Negative controls: the same elements with one fault each. Input setters that do
+  // not schedule a render, and a retirement that leaves the public owner live.
+  const faults = {
+    unscheduled: [(surface) => surface.inputs.length, /this\.#invalidate\?\.\(\);/g],
+    unreleased: [(surface) => surface.members.length, /\$owner\w*\.release\(\);/g],
+  };
+  const controls = Object.entries(faults).flatMap(([fault, [applies, pattern]]) =>
+    names.flatMap((_, index) => {
+      if (!applies(surfaces[index])) return [];
+      const name = `${fault}${index}`;
+      generated[name] = generated[`native${index}`].replace(pattern, '');
+      assert.notEqual(generated[name], generated[`native${index}`], name);
+      return [{ fault, index, name }];
+    })
+  );
   const client = `
     ${names.map((_, index) => `import * as native${index} from 'generated:native${index}'; import * as legacy${index} from 'generated:legacy${index}';`).join('\n')}
-    ${controls.map((index) => `import * as unscheduled${index} from 'generated:unscheduled${index}';`).join('\n')}
-    const inputs = ${literal(inputs)};
+    ${controls.map(({ name }) => `import * as ${name} from 'generated:${name}';`).join('\n')}
+    const surfaces = ${literal(surfaces)};
     const tick = () => new Promise(resolve => setTimeout(resolve, 0));
     const elementOf = module => Object.values(module).find(value => typeof value === 'function' && value.prototype instanceof HTMLElement);
-    async function exercise(tag, Element, inputs) {
+    const show = value => Object.is(value, -0) ? '-0' : JSON.stringify(value);
+    async function exercise(tag, Element, { inputs, members, events, clock }) {
       // Properties set before the upgrade are replayed through the element's accessors.
       const element = document.createElement(tag), trace = [];
       const assign = variant => { for (const [name, values] of inputs) element[name] = values[variant]; };
       assign(0);
       customElements.define(tag, Element);
+      for (const type of events) element.addEventListener(type, event => trace.push(type + ':' + show(event.detail)));
+      // The handle answers before the first connection and is released by retirement.
+      const probe = () => trace.push(members.map(([name, args]) => {
+        try {
+          const value = args ? element[name](...args) : element[name];
+          return clock ? JSON.stringify(value, (_, item) => typeof item === 'number' ? 'number' : item) : show(value);
+        } catch (error) { return '!' + error.name; }
+      }).join());
       const host = document.body.appendChild(document.createElement('main'));
-      const record = () => trace.push(element.innerHTML + '|' + [...element.querySelectorAll('*')].map(node => String(node.disabled) + node.tabIndex).join() + '|' + inputs.map(([name]) => Object.is(element[name], -0) ? '-0' : JSON.stringify(element[name])).join());
+      const record = () => trace.push(element.innerHTML + '|' + [...element.querySelectorAll('*')].map(node => String(node.disabled) + node.tabIndex).join() + '|' + inputs.map(([name]) => { try { return show(element[name]); } catch (error) { return '!' + error.name; } }).join());
+      customElements.upgrade(element); probe();
       host.append(element); record(); await tick(); record();
       for (let round = 0; round < 6; round++) {
         for (const node of element.querySelectorAll('*')) node.click();
         if (round === 2 || round === 4) assign(round === 2 ? 1 : 0);
+        if (round === 1 || round === 3) probe();
         record(); await tick(); record();
       }
       const retired = [...element.querySelectorAll('*')];
       host.append(element); record(); await tick(); record();
-      element.remove(); record(); await tick(); record();
+      element.remove(); record(); await tick(); record(); probe();
       assign(1);
       for (const node of retired) node.click();
       await tick(); trace.push(retired.map(node => node.outerHTML).join());
-      host.append(element); record(); await tick(); record();
+      host.append(element); record(); await tick(); record(); probe();
       for (const node of element.querySelectorAll('*')) node.click();
       await tick(); record();
       host.remove();
@@ -248,16 +288,14 @@ test('every admitted corpus program behaves as its old Web Components module doe
     }
     window.corpus = async () => {
       const out = [];
-      ${names.map((_, index) => `out.push([await exercise('corpus-native-${index}', elementOf(native${index}), inputs[${index}]), await exercise('corpus-legacy-${index}', elementOf(legacy${index}), inputs[${index}])]);`).join('\n')}
+      ${names.map((_, index) => `out.push([await exercise('corpus-native-${index}', elementOf(native${index}), surfaces[${index}]), await exercise('corpus-legacy-${index}', elementOf(legacy${index}), surfaces[${index}])]);`).join('\n')}
       const controls = [];
-      ${controls.map((index) => `controls.push(await exercise('corpus-unscheduled-${index}', elementOf(unscheduled${index}), inputs[${index}]));`).join('\n')}
+      ${controls.map(({ index, name }) => `controls.push(await exercise('corpus-${name}', elementOf(${name}), surfaces[${index}]));`).join('\n')}
       return { out, controls };
     };
   `;
-  const { out: traces, controls: unscheduled } = await evaluate(
-    t,
-    await bundle(client, generated),
-    () => window.corpus()
+  const { out: traces, controls: broken } = await evaluate(t, await bundle(client, generated), () =>
+    window.corpus()
   );
   let interactive = 0;
   traces.forEach(([native, legacy], index) => {
@@ -266,12 +304,19 @@ test('every admitted corpus program behaves as its old Web Components module doe
     if (new Set(native).size > 4) interactive++;
   });
   assert.ok(interactive > 0, 'at least one compared program changes under input');
-  // An input-driven view separates an element that misses a scheduled render.
-  const detected = controls.filter(
-    (index, at) => JSON.stringify(unscheduled[at]) !== JSON.stringify(traces[index][1])
+  // Each fault is separated from the old module's trace by some program it applies to.
+  const detected = Object.fromEntries(
+    Object.keys(faults).map((fault) => [
+      fault,
+      controls.filter(
+        (control, at) =>
+          control.fault === fault &&
+          JSON.stringify(broken[at]) !== JSON.stringify(traces[control.index][1])
+      ).length,
+    ])
   );
-  assert.ok(detected.length > 0, 'an unscheduled input write is detected');
+  for (const fault of Object.keys(faults)) assert.ok(detected[fault] > 0, `${fault} is detected`);
   t.diagnostic(
-    `${names.length} admitted programs compared, ${interactive} with changing views, ${detected.length} of ${controls.length} unscheduled input writes detected`
+    `${names.length} admitted programs compared, ${interactive} with changing views; faults detected ${JSON.stringify(detected)} of ${controls.length} controls`
   );
 });
