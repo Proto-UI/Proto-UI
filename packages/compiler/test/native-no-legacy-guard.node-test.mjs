@@ -7,11 +7,11 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 
 const NATIVE_LOCAL_ID = 'override/local-only-web/NativeLocal-d16d9049';
-// Hosted admitted counts. React 238: job 153487730747 on 450c4e451.
-// Vue 3 238: job 153503081570 on 0c51b561, with 81 legacy and 6 diagnosed
-// before either emitter. Vue 2 and Web Components stay at the original claim
-// until a hosted run names their shortfall in the same assertion.
-const FLOORS = { react: 238, vue3: 238, vue2: 241, 'web-components': 22 };
+const COHORT_URL = new URL('./golden/no-legacy-cohort.json', import.meta.url);
+// #2670 native coverage is still 201. Its 94 legacy figure was 295 produced
+// programs. This manifest produces 325: native 201, legacy 112, and 12
+// ComponentIRDiagnostic results. Any other throw fails the test.
+const WC_NATIVE = 201;
 
 test('admitted web targets never fall back to the legacy string emitters', async (t) => {
   const legacyUrls = {
@@ -104,7 +104,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
   }
 
   const { MANIFEST } = await import('./golden/manifest.mjs');
-  const { loadProgram, normalize } = await import('./golden/harness.mjs');
+  const { externBindings, loadProgram, normalize } = await import('./golden/harness.mjs');
   const targets = [
     {
       id: 'react',
@@ -135,33 +135,37 @@ test('admitted web targets never fall back to the legacy string emitters', async
       re: /unexpected legacy web-components emission/,
     },
   ];
-  const admitted = { react: 0, vue3: 0, vue2: 0, 'web-components': 0 };
-  const legacy = { react: 0, vue3: 0, vue2: 0, 'web-components': 0 };
-  const diagnosed = { react: 0, vue3: 0, vue2: 0, 'web-components': 0 };
-  const diagnosedIds = { react: [], vue3: [], vue2: [], 'web-components': [] };
+  const cohort = {
+    react: { native: [], legacy: [], diagnostic: [] },
+    vue3: { native: [], legacy: [], diagnostic: [] },
+    vue2: { native: [], legacy: [], diagnostic: [] },
+    'web-components': { native: [], legacy: [], diagnostic: [] },
+  };
 
   for (const entry of MANIFEST) {
     const produced = await loadProgram(entry);
     if (produced.status !== 'produced') continue;
     for (const target of targets) {
       const before = target.trap.calls;
+      const bindings = externBindings(produced.component, target.id);
+      const options = Object.keys(bindings).length > 0 ? { bindings } : {};
       let output;
       try {
-        output = target.emit(produced.component);
+        output = target.emit(produced.component, options);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        if (target.re.test(message)) {
-          assert.equal(target.trap.calls, before + 1, entry.id);
-          legacy[target.id]++;
-        } else {
+        if (error?.name === 'ComponentIRDiagnostic' && typeof error.code === 'string') {
           assert.equal(
             target.trap.calls,
             before,
-            `${entry.id} ${target.id} trap fired with a different error`
+            `${entry.id} ${target.id} diagnostic reached legacy`
           );
-          diagnosed[target.id]++;
-          diagnosedIds[target.id].push(`${entry.id}: ${message.split('\n')[0]}`);
+          cohort[target.id].diagnostic.push({ id: entry.id, code: error.code });
+          continue;
         }
+        if (!target.re.test(message)) throw error;
+        assert.equal(target.trap.calls, before + 1, entry.id);
+        cohort[target.id].legacy.push(entry.id);
         continue;
       }
       assert.equal(target.trap.calls, before, `${entry.id} ${target.id} reached a legacy emitter`);
@@ -175,25 +179,24 @@ test('admitted web targets never fall back to the legacy string emitters', async
         normalize(readFileSync(goldenUrl, 'utf8')),
         `${entry.id} ${target.id} drifted from its golden`
       );
-      admitted[target.id]++;
+      cohort[target.id].native.push(entry.id);
     }
   }
 
-  const short = [];
-  for (const [id, floor] of Object.entries(FLOORS)) {
-    const sample = diagnosedIds[id].slice(0, 8).join(' | ');
-    if (admitted[id] < floor) {
-      short.push(
-        `${id}: admitted ${admitted[id]} < ${floor}; legacy ${legacy[id]}; diagnosed ${diagnosed[id]}${sample ? `; ${sample}` : ''}`
-      );
-    }
-    if (!(legacy[id] > 0)) {
-      short.push(
-        `${id}: legacy trap never fired (admitted ${admitted[id]}, diagnosed ${diagnosed[id]})`
-      );
-    }
+  for (const group of Object.values(cohort)) {
+    group.native.sort();
+    group.legacy.sort();
+    group.diagnostic.sort(
+      (left, right) => left.id.localeCompare(right.id) || left.code.localeCompare(right.code)
+    );
   }
-  assert.deepEqual(short, [], short.join('\n'));
+  const wc = cohort['web-components'];
+  assert.equal(
+    wc.native.length,
+    WC_NATIVE,
+    `web-components native ${wc.native.length} is not #2670's 201`
+  );
+  assert.deepEqual(cohort, JSON.parse(readFileSync(COHORT_URL, 'utf8')));
 
   const nativeEntry = MANIFEST.find((item) => item.id === NATIVE_LOCAL_ID);
   const native = await loadProgram(nativeEntry);
