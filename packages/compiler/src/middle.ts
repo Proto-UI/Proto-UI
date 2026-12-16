@@ -52,6 +52,8 @@ export interface BehaviorFacts {
   cancels: ReadonlySet<string>;
   awaits: ReadonlySet<string>;
   capOps: ReadonlySet<string>;
+  /** Live capability-operation expressions of this behavior alone, in source order. */
+  capOpSites: readonly Extract<Expr, { kind: 'capOp' }>[];
   hasEffects: boolean;
   mayFail: boolean;
   readsInputs: boolean;
@@ -662,6 +664,7 @@ function selectBody(
     mayFail: boolean;
     usedLocals: Set<string>;
     exitedScopes: Set<string>;
+    capOpSites: Extract<Expr, { kind: 'capOp' }>[];
     lastUse: ReadonlySet<Expr>;
   };
   const rawMap = new Map<string, Raw>();
@@ -680,9 +683,16 @@ function selectBody(
       mayFail: false,
       usedLocals: new Set(),
       exitedScopes: new Set(),
+      capOpSites: [],
       lastUse: description.ownership === 'move' ? computeLastUse(fn.body) : new Set(),
     };
-    const scanExpr = (expr: Expr) =>
+    // Arguments before their operation, matching evaluation order.
+    const capOpSites = (expr: Expr): void => {
+      childExprs(expr).forEach(capOpSites);
+      if (expr.kind === 'capOp') raw.capOpSites.push(expr);
+    };
+    const scanExpr = (expr: Expr) => {
+      capOpSites(expr);
       walkExpr(expr, (node) => {
         if (
           node.kind === 'prop' ||
@@ -706,6 +716,7 @@ function selectBody(
             raw.capOps.add(`anatomy:${node.args[0].value.value}`);
         }
       });
+    };
     const walkLive = (stmts: readonly Stmt[]): boolean => {
       for (const stmt of stmts) {
         if (stmt.kind === 'let' || stmt.kind === 'match') scanExpr(stmt.value);
