@@ -15,6 +15,7 @@ export type Type =
   | { kind: 'path'; path: Path }
   | { kind: 'ref'; to: Type; mut?: boolean; lifetime?: string }
   | { kind: 'tuple'; items: Type[] }
+  | { kind: 'slice'; of: Type }
   | { kind: 'fn'; params: Type[]; ret?: Type }
   | { kind: 'impl' | 'dyn'; bounds: Bound[] };
 
@@ -45,7 +46,10 @@ export type Expr =
   | { kind: 'binary'; op: BinaryOp; left: Expr; right: Expr }
   | { kind: 'struct'; path: Path; fields: { name: string; value?: Expr }[] }
   | { kind: 'tuple'; items: Expr[] }
+  | { kind: 'array'; items: Expr[] }
+  | { kind: 'cast'; expr: Expr; to: Type }
   | { kind: 'block'; block: Block; label?: string }
+  | { kind: 'for'; pat: Pat; iter: Expr; body: Block }
   | { kind: 'match'; on: Expr; arms: Arm[] }
   | { kind: 'closure'; params: ClosureParam[]; body: Expr; ret?: Type; move?: boolean }
   | { kind: 'macro'; path: Path; args: Expr[]; brackets?: boolean }
@@ -83,7 +87,7 @@ export type Fields =
   | { kind: 'unit' };
 export type Variant = Decorated & { name: string; fields: Fields };
 export type Param =
-  | { kind: 'self'; ref?: boolean; mut?: boolean }
+  | { kind: 'self'; ref?: boolean; mut?: boolean; lifetime?: string }
   | { kind: 'param'; pat: Pat; type: Type };
 export type UseTree = { path: string[] } & (
   | { alias?: string }
@@ -95,7 +99,7 @@ export type Item = Common &
     | { kind: 'struct'; name: string; generics?: GenericParam[]; fields: Fields }
     | { kind: 'enum'; name: string; generics?: GenericParam[]; variants: Variant[] }
     | { kind: 'type'; name: string; generics?: GenericParam[]; type: Type }
-    | { kind: 'const'; name: string; type: Type; value: Expr }
+    | { kind: 'const' | 'static'; name: string; type: Type; value: Expr }
     | {
         kind: 'fn';
         name: string;
@@ -219,6 +223,8 @@ export function type(t: Type): string {
     }
     case 'tuple':
       return t.items.length === 1 ? `(${type(t.items[0]!)},)` : `(${join(t.items.map(type))})`;
+    case 'slice':
+      return `[${type(t.of)}]`;
     case 'fn':
       return `fn(${join(t.params.map(type))})${t.ret ? ` -> ${type(t.ret)}` : ''}`;
     case 'impl':
@@ -267,6 +273,7 @@ const BIN: Record<BinaryOp, number> = {
   '=': 1, '+=': 1, '-=': 1, '*=': 1, '/=': 1, '%=': 1, '&=': 1, '^=': 1, '|=': 1, '<<=': 1, '>>=': 1,
 };
 const UNARY = 13;
+const CAST = 12;
 const POSTFIX = 14;
 
 function prec(e: Expr): number {
@@ -275,6 +282,8 @@ function prec(e: Expr): number {
       return BIN[e.op];
     case 'unary':
       return UNARY;
+    case 'cast':
+      return CAST;
     case 'field':
     case 'method':
     case 'call':
@@ -289,7 +298,8 @@ function prec(e: Expr): number {
   }
 }
 
-const blockLike = (e: Expr) => e.kind === 'if' || e.kind === 'match' || e.kind === 'block';
+const blockLike = (e: Expr) =>
+  e.kind === 'if' || e.kind === 'match' || e.kind === 'block' || e.kind === 'for';
 
 /** `let ... else` forbids an initializer that ends in `}`. */
 function endsWithBrace(e: Expr): boolean {
@@ -303,46 +313,104 @@ function endsWithBrace(e: Expr): boolean {
 
 /** `flat`: return a single line or undefined. `noStruct`: an `if`/`match` head. `stmt`: an
  * expression in statement, tail or arm position, where an `if` never takes the one-line form.
- * `lead`: the leftmost operand of such an expression, where a block-like operand would end it. */
-type Ctx = { ind: number; flat?: boolean; noStruct?: boolean; stmt?: boolean; lead?: boolean };
+ * `lead`: the leftmost operand of such an expression, where a block-like operand would end it.
+ * `used`: columns already taken on the first line after the indentation; `trail`: columns the
+ * enclosing syntax still needs after the expression (`;`, `,`, `)` or ` {`). */
+type Ctx = {
+  ind: number;
+  flat?: boolean;
+  noStruct?: boolean;
+  stmt?: boolean;
+  lead?: boolean;
+  used?: number;
+  trail?: number;
+  /** The outermost argument list must break: its one-line form was already refused. */
+  brk?: boolean;
+};
 type Out = string | undefined;
 
+const start = (c: Ctx) => pad(c.ind).length + (c.used ?? 0);
 const fits = (text: string, c: Ctx, limit = MAX) =>
-  !text.includes('\n') && pad(c.ind).length + text.length <= limit;
+  !text.includes('\n') && start(c) + text.length + (c.trail ?? 0) <= limit;
+const firstFits = (text: string, c: Ctx) => start(c) + text.split('\n')[0]!.length <= MAX;
+const lineCount = (text: string) => text.split('\n').length;
+/** The context continuing on the same line after `prefix`. */
+function after(c: Ctx, prefix: string, trail = c.trail): Ctx {
+  const nl = prefix.lastIndexOf('\n');
+  const used = nl < 0 ? (c.used ?? 0) + prefix.length : prefix.length - nl - 1 - pad(c.ind).length;
+  return { ...c, used, trail };
+}
 
 function operand(e: Expr, min: number, c: Ctx, leading = false): Out {
   const lead = leading && c.lead;
   if (prec(e) >= min && !(c.noStruct && e.kind === 'struct') && !(lead && blockLike(e)))
-    return expr(e, { ...c, stmt: false, lead });
-  const inner = expr(e, { ind: c.ind, flat: c.flat });
+    return expr(e, { ...c, stmt: false, lead, brk: false });
+  const inner = expr(e, {
+    ind: c.ind,
+    flat: c.flat,
+    used: (c.used ?? 0) + 1,
+    trail: (c.trail ?? 0) + 1,
+  });
   return inner === undefined ? undefined : `(${inner})`;
 }
 
-function stmtExpr(e: Expr, ind: number): string {
-  return expr(e, { ind, stmt: true, lead: !blockLike(e) })!;
+function stmtExpr(e: Expr, ind: number, trail = 0, used = 0): string {
+  return expr(e, { ind, stmt: true, lead: !blockLike(e), used, trail })!;
+}
+
+/** `lhs = rhs`: the value on the same line when its first line fits, else on the next line
+ * when that is a single line or saves more than one line, as rustfmt does. A struct field
+ * (`field`) moves its value to the next line only when the same line cannot hold it. */
+function assign(lhs: string, e: Expr, c: Ctx, field = false): string {
+  const same = expr(e, after({ ...c, stmt: false, lead: false }, `${lhs} `));
+  if (same !== undefined && fits(`${lhs} ${same}`, c)) return `${lhs} ${same}`;
+  const nextCtx: Ctx = { ind: c.ind + 1, trail: c.trail };
+  const next = expr(e, nextCtx)!;
+  const broken = `${lhs}\n${pad(c.ind + 1)}${next}`;
+  if (same === undefined || !firstFits(`${lhs} ${same}`, c)) return broken;
+  if (field) return `${lhs} ${same}`;
+  if (fits(next, nextCtx) || lineCount(same) > lineCount(next) + 1) return broken;
+  return `${lhs} ${same}`;
+}
+
+/** Closure and arm bodies may span lines only as these expressions; others take a block. */
+function multiLineBody(e: Expr): boolean {
+  if (e.kind === 'match' || e.kind === 'block' || e.kind === 'struct') return true;
+  if (e.kind === 'unary') return multiLineBody(e.expr);
+  if (e.kind === 'cast') return multiLineBody(e.expr);
+  if (e.kind === 'try') return multiLineBody(e.expr);
+  return false;
 }
 
 /** Call-like argument list: one line within `limit`, else overflow a trailing block-like
  * argument, else one argument per line with a trailing comma. */
 function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL): Out {
+  if (!items.length) return `${open}${close}`;
   const flat = items.map((a) => expr(a, { ind: c.ind, flat: true }));
-  if (flat.every((a) => a !== undefined)) {
+  if (!c.brk && flat.every((a) => a !== undefined)) {
     const text = join(flat as string[]);
-    if (text.length <= limit) return `${open}${text}${close}`;
+    if (text.length <= limit && (c.flat || fits(`${open}${text}${close}`, c)))
+      return `${open}${text}${close}`;
   }
   if (c.flat) return undefined;
   const last = items.at(-1);
   const head = flat.slice(0, -1);
-  if (
+  // rustfmt overflows a trailing closure or block-like argument, and the only argument when
+  // it is itself a call, literal or tuple.
+  const overflow =
     last &&
-    head.every((a) => a !== undefined) &&
-    ['closure', 'struct', 'block', 'match'].includes(last.kind)
-  ) {
-    const tail = expr(last, { ind: c.ind })!;
-    const text = `${open}${join([...(head as string[]), tail])}${close}`;
-    if (tail.includes('\n') && fits(text.split('\n')[0]!, c)) return text;
+    (['closure', 'struct', 'block', 'match'].includes(last.kind) ||
+      (items.length === 1 && ['call', 'method', 'macro', 'tuple', 'array'].includes(last.kind)));
+  if (overflow && head.every((a) => a !== undefined)) {
+    const lead = `${open}${head.length ? `${join(head as string[])}, ` : ''}`;
+    const tail = expr(last, {
+      ...after({ ind: c.ind, used: c.used }, lead, (c.trail ?? 0) + close.length),
+      brk: true,
+    })!;
+    const text = `${lead}${tail}${close}`;
+    if (tail.includes('\n') && firstFits(text, c)) return text;
   }
-  const lines = items.map((a) => `${pad(c.ind + 1)}${expr(a, { ind: c.ind + 1 })!},`);
+  const lines = items.map((a) => `${pad(c.ind + 1)}${expr(a, { ind: c.ind + 1, trail: 1 })!},`);
   return `${open}\n${lines.join('\n')}\n${pad(c.ind)}${close}`;
 }
 
@@ -352,13 +420,13 @@ function block(b: Block, ind: number, label?: string): string {
   const lines = b.stmts.map((s) => pad(ind + 1) + stmt(s, ind + 1));
   if (b.tail) {
     const diverges = b.tail.kind === 'return' || b.tail.kind === 'break';
-    lines.push(pad(ind + 1) + stmtExpr(b.tail, ind + 1) + (diverges ? ';' : ''));
+    lines.push(pad(ind + 1) + stmtExpr(b.tail, ind + 1, diverges ? 1 : 0) + (diverges ? ';' : ''));
   }
   return `${head}{\n${lines.join('\n')}\n${pad(ind)}}`;
 }
 
 function cond(k: Cond, c: Ctx): Out {
-  const head = { ind: c.ind, flat: c.flat, noStruct: true };
+  const head = { ind: c.ind, flat: c.flat, noStruct: true, used: c.used, trail: c.trail };
   if (k.kind !== 'let') return operand(k, 0, head);
   const value = operand(k.expr, 5, head);
   return value === undefined ? undefined : `let ${pat(k.pat)} = ${value}`;
@@ -377,9 +445,11 @@ function ifExpr(e: If, c: Ctx): Out {
     }
   }
   if (c.flat) return undefined;
-  let text = `if ${cond(e.cond, c)!} ${block(e.then, c.ind)}`;
+  // A condition that spans lines puts the opening brace on its own line.
+  const head = cond(e.cond, after({ ind: c.ind, used: c.used }, 'if ', 2))!;
+  let text = `if ${head}${head.includes('\n') ? `\n${pad(c.ind)}` : ' '}${block(e.then, c.ind)}`;
   if (els)
-    text += ` else ${'kind' in els ? ifExpr(els, { ind: c.ind, stmt: true })! : block(els, c.ind)}`;
+    text += ` else ${'kind' in els ? ifExpr(els, { ind: c.ind, stmt: true, used: c.used })! : block(els, c.ind)}`;
   return text;
 }
 
@@ -388,15 +458,15 @@ function arm(a: Arm, ind: number): string {
   const head = `${pat(a.pat)}${a.guard ? ` if ${expr(a.guard, { ind })!}` : ''} =>`;
   const body = a.body;
   if (body.kind === 'block' && !body.label) return `${head} ${block(body.block, ind)}`;
-  const text = stmtExpr(body, ind);
+  const text = stmtExpr(body, ind, 1, head.length + 1);
+  const next = stmtExpr(body, ind + 1);
+  const wrapped = `${head} {\n${pad(ind + 1)}${next}\n${pad(ind)}}`;
+  if (body.kind === 'if') return wrapped;
+  if (fits(`${head} ${text},`, { ind })) return `${head} ${text},`;
+  if (!next.includes('\n')) return wrapped;
   const open = ['struct', 'call', 'method', 'macro', 'match'].includes(body.kind);
-  if (
-    body.kind !== 'if' &&
-    fits(`${head} ${text.split('\n')[0]},`, { ind }) &&
-    (open || !text.includes('\n'))
-  )
-    return `${head} ${text},`;
-  return `${head} {\n${pad(ind + 1)}${stmtExpr(body, ind + 1)}\n${pad(ind)}}`;
+  if (open && fits(`${head} ${text.split('\n')[0]}`, { ind })) return `${head} ${text},`;
+  return wrapped;
 }
 
 function chainLength(e: Expr): number {
@@ -417,20 +487,25 @@ function method(e: Extract<Expr, { kind: 'method' }>, c: Ctx): Out {
     if ((!chained || text.length <= CALL) && (c.flat || fits(text, c))) return text;
   }
   if (c.flat) return undefined;
-  if (!chained)
-    return `${operand(e.on, POSTFIX, c, true)!}${suffix(e)}${list(e.args, c, '(', ')')!}`;
+  if (!chained) {
+    const on = `${operand(e.on, POSTFIX, { ...c, trail: 0, brk: false }, true)!}${suffix(e)}`;
+    return `${on}${list(e.args, after(c, on), '(', ')')!}`;
+  }
   const parts: Extract<Expr, { kind: 'method' | 'field' | 'try' }>[] = [];
   let root: Expr = e;
   while (root.kind === 'method' || root.kind === 'field' || root.kind === 'try') {
     parts.unshift(root);
     root = root.kind === 'try' ? root.expr : root.on;
   }
-  const inner = { ind: c.ind + 1 };
-  let out = operand(root, POSTFIX, c, true)!;
+  let out = operand(root, POSTFIX, { ...c, trail: 0 }, true)!;
   for (const part of parts) {
     if (part.kind === 'try') out += '?';
     else if (part.kind === 'field') out += `.${part.name}`;
-    else out += `\n${pad(c.ind + 1)}${suffix(part)}${list(part.args, inner, '(', ')')!}`;
+    else {
+      const name = suffix(part);
+      const args = list(part.args, { ind: c.ind + 1, used: name.length, trail: c.trail }, '(', ')');
+      out += `\n${pad(c.ind + 1)}${name}${args!}`;
+    }
   }
   return out;
 }
@@ -453,8 +528,13 @@ function expr(e: Expr, c: Ctx): Out {
       return on === undefined ? undefined : `${on}?`;
     }
     case 'call': {
-      const callee = operand(e.fn, e.fn.kind === 'field' ? 16 : POSTFIX, c, true);
-      const args = callee === undefined ? undefined : list(e.args, c, '(', ')');
+      const callee = operand(
+        e.fn,
+        e.fn.kind === 'field' ? 16 : POSTFIX,
+        { ...c, trail: 0, brk: false },
+        true
+      );
+      const args = callee === undefined ? undefined : list(e.args, after(c, callee), '(', ')');
       return args === undefined ? undefined : `${callee}${args}`;
     }
     case 'method':
@@ -467,13 +547,17 @@ function expr(e: Expr, c: Ctx): Out {
       const p = BIN[e.op];
       const [lmin, rmin] = p === 1 ? [2, 1] : p === 5 ? [6, 6] : [p, p + 1];
       const flat = { ...c, flat: true };
-      const l = operand(e.left, lmin, flat, true);
+      // `a as T < b` would open generic arguments on `T`.
+      const lm = e.left.kind === 'cast' && (e.op === '<' || e.op === '<<') ? CAST + 1 : lmin;
+      const l = operand(e.left, lm, flat, true);
       const r = l === undefined ? undefined : operand(e.right, rmin, flat);
       if (r !== undefined) {
         const text = `${l} ${e.op} ${r}`;
         if (c.flat || fits(text, c)) return text;
       }
       if (c.flat) return undefined;
+      if (p === 1)
+        return assign(`${operand(e.left, lmin, { ...c, trail: 0 }, true)!} ${e.op}`, e.right, c);
       // Break before every operator of a same-precedence chain, as rustfmt does.
       const rest: [BinaryOp, Expr][] = [];
       let first: Expr = e;
@@ -485,20 +569,31 @@ function expr(e: Expr, c: Ctx): Out {
         rest.unshift([first.op, first.right]);
         first = first.left;
       }
-      const left = operand(first, lmin, c, true)!;
+      const left = operand(first, first === e.left ? lm : lmin, { ...c, trail: 0 }, true)!;
       const right = operand(e.right, rmin, { ...c, flat: true });
       const last = left.slice(left.lastIndexOf('\n') + 1);
+      // rustfmt keeps the next operand on a broken operand's closing line (`) + b`) only when
+      // that line is short, so the operand would otherwise be orphaned.
       if (
         rest.length === 1 &&
         right !== undefined &&
         left.includes('\n') &&
-        fits(`${last} ${e.op} ${right}`, { ind: 0 })
+        last.trimStart().length <= 4 &&
+        fits(`${last} ${e.op} ${right}`, { ind: 0, trail: c.trail })
       )
         return `${left} ${e.op} ${right}`;
-      const inner = { ...c, ind: c.ind + 1, lead: false };
       return (
         left +
-        rest.map(([op, r]) => `\n${pad(c.ind + 1)}${op} ${operand(r, rmin, inner)!}`).join('')
+        rest
+          .map(([op, r], i) => {
+            const inner = {
+              ind: c.ind + 1,
+              used: op.length + 1,
+              trail: i === rest.length - 1 ? c.trail : 0,
+            };
+            return `\n${pad(c.ind + 1)}${op} ${operand(r, rmin, inner)!}`;
+          })
+          .join('')
       );
     }
     case 'struct': {
@@ -512,10 +607,14 @@ function expr(e: Expr, c: Ctx): Out {
       const flat = e.fields.map((f) => field(f, { ind: c.ind, flat: true }));
       if (flat.every((f) => f !== undefined)) {
         const body = join(flat as string[]);
-        if (body.length <= STRUCT_LIT) return `${head} { ${body} }`;
+        const text = `${head} { ${body} }`;
+        if (body.length <= STRUCT_LIT && (c.flat || fits(text, c))) return text;
       }
       if (c.flat) return undefined;
-      const lines = e.fields.map((f) => `${pad(c.ind + 1)}${field(f, { ind: c.ind + 1 })!},`);
+      const lines = e.fields.map((f) => {
+        const k = { ind: c.ind + 1, trail: 1 };
+        return `${pad(c.ind + 1)}${f.value ? assign(`${f.name}:`, f.value, k, true) : f.name},`;
+      });
       return `${head} {\n${lines.join('\n')}\n${pad(c.ind)}}`;
     }
     case 'tuple':
@@ -524,6 +623,17 @@ function expr(e: Expr, c: Ctx): Out {
         return one === undefined ? undefined : `(${one},)`;
       }
       return list(e.items, c, '(', ')');
+    case 'array':
+      return list(e.items, c, '[', ']');
+    case 'cast': {
+      const inner = operand(e.expr, CAST, c, true);
+      return inner === undefined ? undefined : `${inner} as ${type(e.to)}`;
+    }
+    case 'for': {
+      if (c.flat) return undefined;
+      const iter = operand(e.iter, 0, { ind: c.ind, noStruct: true })!;
+      return `for ${pat(e.pat)} in ${iter} ${block(e.body, c.ind)}`;
+    }
     case 'block':
       return c.flat && (e.block.stmts.length || e.block.tail)
         ? undefined
@@ -547,7 +657,14 @@ function expr(e: Expr, c: Ctx): Out {
         const tail = !b.stmts.length && b.tail && expr(b.tail, { ind: c.ind, flat: true });
         if (tail) body = `{ ${tail} }`;
         else body = c.flat && (b.stmts.length || b.tail) ? undefined : block(b, c.ind);
-      } else body = operand(e.body, 0, c);
+      } else {
+        body = operand(e.body, 0, { ...c, flat: true });
+        if (body === undefined || (!c.flat && !fits(`${head} ${body}`, c))) {
+          if (c.flat) return undefined;
+          const inline = multiLineBody(e.body) && operand(e.body, 0, after(c, `${head} `));
+          body = inline || block({ stmts: [], tail: e.body }, c.ind);
+        }
+      }
       return body === undefined ? undefined : `${head} ${body}`;
     }
     case 'macro': {
@@ -572,10 +689,10 @@ function expr(e: Expr, c: Ctx): Out {
 function stmt(s: Stmt, ind: number): string {
   if (s.kind === 'item') return item(s.item, ind);
   if (s.kind === 'expr')
-    return blockLike(s.expr) ? stmtExpr(s.expr, ind) : `${stmtExpr(s.expr, ind)};`;
+    return blockLike(s.expr) ? stmtExpr(s.expr, ind) : `${stmtExpr(s.expr, ind, 1)};`;
   let text = `let ${pat(s.pat)}${s.type ? `: ${type(s.type)}` : ''}`;
   if (!s.init) return `${text};`;
-  if (!s.else) return `${text} = ${expr(s.init, { ind })!};`;
+  if (!s.else) return `${assign(`${text} =`, s.init, { ind, trail: 1 })};`;
   const wrap = endsWithBrace(s.init) || (s.init.kind === 'binary' && BIN[s.init.op] <= 4);
   const init = wrap ? `(${expr(s.init, { ind })!})` : expr(s.init, { ind })!;
   text += ` = ${init} else `;
@@ -642,7 +759,8 @@ function fields(f: Fields, ind: number, limit: number): string {
 
 function param(p: Param): string {
   if (p.kind === 'param') return `${pat(p.pat)}: ${type(p.type)}`;
-  return `${p.ref ? '&' : ''}${p.mut ? 'mut ' : ''}self`;
+  const ref = p.ref ? `&${p.lifetime ? `${lifetime(p.lifetime)} ` : ''}` : '';
+  return `${ref}${p.mut ? 'mut ' : ''}self`;
 }
 
 function useTree(u: UseTree): string {
@@ -675,7 +793,8 @@ function item(it: Item, ind: number): string {
     case 'type':
       return `${head}type ${it.name}${generics(it.generics)} = ${type(it.type)};`;
     case 'const':
-      return `${head}const ${it.name}: ${type(it.type)} = ${expr(it.value, { ind })!};`;
+    case 'static':
+      return `${assign(`${head}${it.kind} ${it.name}: ${type(it.type)} =`, it.value, { ind, trail: 1 })};`;
     case 'fn': {
       const name = `${head}${it.const ? 'const ' : ''}fn ${it.name}${generics(it.generics)}`;
       const ret = it.ret ? ` -> ${type(it.ret)}` : '';
