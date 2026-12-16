@@ -1,92 +1,277 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-#[derive(Clone, Debug, PartialEq)] pub struct NestedTaggedProbeData0 { pub value: f64 }
-fn __pui_changed_0(l: &NestedTaggedProbeData0, r: &NestedTaggedProbeData0) -> bool { p::diff_f64(l.value, r.value) }
-#[derive(Clone, Debug, PartialEq)] pub struct NestedTaggedProbeData1 { pub error: String }
-fn __pui_changed_1(l: &NestedTaggedProbeData1, r: &NestedTaggedProbeData1) -> bool { (l.error != r.error) }
-#[derive(Clone, Debug, PartialEq)] pub enum NestedTaggedProbeData2 { Case0(NestedTaggedProbeData1), Case1(NestedTaggedProbeData0) }
-impl NestedTaggedProbeData2 {
-  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "err", Self::Case1(_) => "ok" } }
-  pub fn err(a0: String) -> Self { Self::Case0(NestedTaggedProbeData1 { error: a0 }) }
-  pub fn as_err(&self) -> Option<&NestedTaggedProbeData1> { match self { Self::Case0(p) => Some(p), _ => None } }
-  pub fn ok(a0: f64) -> Self { Self::Case1(NestedTaggedProbeData0 { value: a0 }) }
-  pub fn as_ok(&self) -> Option<&NestedTaggedProbeData0> { match self { Self::Case1(p) => Some(p), _ => None } }
-}
-fn __pui_changed_2(l: &NestedTaggedProbeData2, r: &NestedTaggedProbeData2) -> bool { match (l, r) { (NestedTaggedProbeData2::Case0(a), NestedTaggedProbeData2::Case0(b)) => __pui_changed_1(a, b), (NestedTaggedProbeData2::Case1(a), NestedTaggedProbeData2::Case1(b)) => __pui_changed_0(a, b), _ => true } }
-#[derive(Clone, Debug, PartialEq)] pub struct NestedTaggedProbeData3 { pub outcome: NestedTaggedProbeData2 }
-fn __pui_changed_3(l: &NestedTaggedProbeData3, r: &NestedTaggedProbeData3) -> bool { __pui_changed_2(&(l.outcome), &(r.outcome)) }
-#[derive(Clone, Debug)] pub struct NestedTaggedProbeProps {  }
-impl NestedTaggedProbeProps { pub fn new() -> Self { Self {  } } }
-impl Default for NestedTaggedProbeProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct NestedTaggedProbeProjection { value: f64, error: String, aliasedValue: f64, missing: bool }
-impl NestedTaggedProbeProjection { pub fn value(&self) -> f64 { self.value } pub fn error(&self) -> &str { self.error.as_str() } pub fn aliasedValue(&self) -> f64 { self.aliasedValue } pub fn missing(&self) -> bool { self.missing } }
-pub struct NestedTaggedProbe { props: NestedTaggedProbeProps, appearance: Option<Box<dyn Fn(&NestedTaggedProbeProjection, &mut Sty)>>, field_0: NestedTaggedProbeData2 }
-pub struct NestedTaggedProbeActions<'a, 'app> { owner: &'a mut NestedTaggedProbe, cx: &'a mut Cx<'app, NestedTaggedProbe> }
-impl NestedTaggedProbeActions<'_, '_> {
-  pub fn apply(&mut self, arg_0: NestedTaggedProbeData2) -> ActionOutcome { p::dispatch_action(true, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_action_6(__pui_c, arg_0), |_, _| {}) }
-}
-impl NestedTaggedProbe {
-pub fn new(props: NestedTaggedProbeProps) -> Self {
-  let field_0 = Self::__pui_fn_0();
-  Self { props, appearance: None, field_0 }
-}
-pub fn with_appearance(mut self, s: impl Fn(&NestedTaggedProbeProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
-pub fn projection(&self) -> NestedTaggedProbeProjection { NestedTaggedProbeProjection { value: Self::__pui_fn_2(&self.field_0), error: Self::__pui_fn_3(&self.field_0), aliasedValue: Self::__pui_fn_4(&self.field_0), missing: Self::__pui_fn_5(&self.field_0) } }
-pub fn set_props(&mut self, props: NestedTaggedProbeProps, cx: &mut Cx<Self>) -> ActionOutcome {
-  let changed = false; self.props = props;
-  if changed {
-    cx.notify();
-  }
-  Committed
-}
-pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> NestedTaggedProbeActions<'a, 'app> { NestedTaggedProbeActions { owner: self, cx } }
-fn __pui_action_6(&mut self, cx: &mut Cx<Self>, arg_0: NestedTaggedProbeData2) -> ActionOutcome {
-  let __prev_0 = self.field_0.clone();
-  self.field_0 = arg_0;
-  let mut changed = false;
-  changed |= __pui_changed_2(&(__prev_0), &(self.field_0));
-  if changed {
-    if changed { cx.notify(); }
-  }
-  return Committed;
-}
-fn __pui_fn_0() -> NestedTaggedProbeData2 {
-  return NestedTaggedProbeData2::Case1(NestedTaggedProbeData0 { value: f64::from_bits(0x401c000000000000_u64) });
-}
-fn __pui_fn_1(f0: &NestedTaggedProbeData2) -> NestedTaggedProbeData3 {
-  return NestedTaggedProbeData3 { outcome: (f0).clone() };
-}
-fn __pui_fn_2(f0: &NestedTaggedProbeData2) -> f64 {
-  let local_1: NestedTaggedProbeData3 = Self::__pui_fn_1(f0);
-  return (if ((&(&local_1).outcome).kind() == "ok") { ((&(&local_1).outcome).as_ok().unwrap()).value } else { f64::from_bits(0x0000000000000000_u64) });
-}
-fn __pui_fn_3(f0: &NestedTaggedProbeData2) -> String {
-  let local_1: NestedTaggedProbeData2 = (f0).clone();
-  return (if ((&local_1).kind() != "ok") { String::from(((&local_1).as_err().unwrap()).error.as_str()) } else { String::from("") });
-}
-fn __pui_fn_4(f0: &NestedTaggedProbeData2) -> f64 {
-  let local_1: NestedTaggedProbeData2 = (f0).clone();
-  let local_2: String = String::from((&local_1).kind());
-  return (if (local_2.as_str() == "ok") { ((&local_1).as_ok().unwrap()).value } else { f64::from_bits(0x0000000000000000_u64) });
-}
-fn __pui_fn_5(f0: &NestedTaggedProbeData2) -> bool {
-  let local_1: NestedTaggedProbeData2 = (f0).clone();
-  return ((&local_1).kind() == "missing");
-}
-}
-impl g::Render for NestedTaggedProbe {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    {
-      let mut node = g::div().flex().flex_row();
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct NestedTaggedProbeData0 {
+        pub value: f64,
     }
-  }
+
+    fn __pui_changed_0(l: &NestedTaggedProbeData0, r: &NestedTaggedProbeData0) -> bool {
+        p::diff_f64(l.value, r.value)
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct NestedTaggedProbeData1 {
+        pub error: String,
+    }
+
+    fn __pui_changed_1(l: &NestedTaggedProbeData1, r: &NestedTaggedProbeData1) -> bool {
+        l.error != r.error
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum NestedTaggedProbeData2 {
+        Case0(NestedTaggedProbeData1),
+        Case1(NestedTaggedProbeData0),
+    }
+
+    impl NestedTaggedProbeData2 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "err",
+                Self::Case1(_) => "ok",
+            }
+        }
+
+        pub fn err(a0: String) -> Self {
+            Self::Case0(NestedTaggedProbeData1 { error: a0 })
+        }
+
+        pub fn as_err(&self) -> Option<&NestedTaggedProbeData1> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn ok(a0: f64) -> Self {
+            Self::Case1(NestedTaggedProbeData0 { value: a0 })
+        }
+
+        pub fn as_ok(&self) -> Option<&NestedTaggedProbeData0> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
+    }
+
+    fn __pui_changed_2(l: &NestedTaggedProbeData2, r: &NestedTaggedProbeData2) -> bool {
+        match (l, r) {
+            (NestedTaggedProbeData2::Case0(a), NestedTaggedProbeData2::Case0(b)) => {
+                __pui_changed_1(a, b)
+            }
+            (NestedTaggedProbeData2::Case1(a), NestedTaggedProbeData2::Case1(b)) => {
+                __pui_changed_0(a, b)
+            }
+            _ => true,
+        }
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct NestedTaggedProbeData3 {
+        pub outcome: NestedTaggedProbeData2,
+    }
+
+    fn __pui_changed_3(l: &NestedTaggedProbeData3, r: &NestedTaggedProbeData3) -> bool {
+        __pui_changed_2(&l.outcome, &r.outcome)
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct NestedTaggedProbeProps {}
+
+    impl NestedTaggedProbeProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for NestedTaggedProbeProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct NestedTaggedProbeProjection {
+        value: f64,
+        error: String,
+        aliasedValue: f64,
+        missing: bool,
+    }
+
+    impl NestedTaggedProbeProjection {
+        pub fn value(&self) -> f64 {
+            self.value
+        }
+
+        pub fn error(&self) -> &str {
+            self.error.as_str()
+        }
+
+        pub fn aliasedValue(&self) -> f64 {
+            self.aliasedValue
+        }
+
+        pub fn missing(&self) -> bool {
+            self.missing
+        }
+    }
+
+    pub struct NestedTaggedProbe {
+        props: NestedTaggedProbeProps,
+        appearance: Option<Box<dyn Fn(&NestedTaggedProbeProjection, &mut Sty)>>,
+        field_0: NestedTaggedProbeData2,
+    }
+
+    pub struct NestedTaggedProbeActions<'a, 'app> {
+        owner: &'a mut NestedTaggedProbe,
+        cx: &'a mut Cx<'app, NestedTaggedProbe>,
+    }
+
+    impl NestedTaggedProbeActions<'_, '_> {
+        pub fn apply(&mut self, arg_0: NestedTaggedProbeData2) -> ActionOutcome {
+            p::dispatch_action(
+                true,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_action_6(__pui_c, arg_0),
+                |_, _| {},
+            )
+        }
+    }
+
+    impl NestedTaggedProbe {
+        pub fn new(props: NestedTaggedProbeProps) -> Self {
+            let field_0 = Self::__pui_fn_0();
+            Self {
+                props,
+                appearance: None,
+                field_0,
+            }
+        }
+
+        pub fn with_appearance(
+            mut self,
+            s: impl Fn(&NestedTaggedProbeProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.appearance = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> NestedTaggedProbeProjection {
+            NestedTaggedProbeProjection {
+                value: Self::__pui_fn_2(&self.field_0),
+                error: Self::__pui_fn_3(&self.field_0),
+                aliasedValue: Self::__pui_fn_4(&self.field_0),
+                missing: Self::__pui_fn_5(&self.field_0),
+            }
+        }
+
+        pub fn set_props(
+            &mut self,
+            props: NestedTaggedProbeProps,
+            cx: &mut Cx<Self>,
+        ) -> ActionOutcome {
+            self.props = props;
+            ActionOutcome::Committed
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> NestedTaggedProbeActions<'a, 'app> {
+            NestedTaggedProbeActions { owner: self, cx }
+        }
+
+        fn __pui_action_6(
+            &mut self,
+            cx: &mut Cx<Self>,
+            arg_0: NestedTaggedProbeData2,
+        ) -> ActionOutcome {
+            let __prev_0 = self.field_0.clone();
+            self.field_0 = arg_0;
+            if __pui_changed_2(&__prev_0, &self.field_0) {
+                cx.notify();
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_fn_0() -> NestedTaggedProbeData2 {
+            NestedTaggedProbeData2::Case1(NestedTaggedProbeData0 { value: 7.0 })
+        }
+
+        fn __pui_fn_1(f0: &NestedTaggedProbeData2) -> NestedTaggedProbeData3 {
+            NestedTaggedProbeData3 {
+                outcome: f0.clone(),
+            }
+        }
+
+        fn __pui_fn_2(f0: &NestedTaggedProbeData2) -> f64 {
+            let local_1: NestedTaggedProbeData3 = Self::__pui_fn_1(f0);
+            if (&local_1.outcome).kind() == "ok" {
+                (&local_1.outcome).as_ok().unwrap().value
+            } else {
+                0.0
+            }
+        }
+
+        fn __pui_fn_3(f0: &NestedTaggedProbeData2) -> String {
+            let local_1: NestedTaggedProbeData2 = f0.clone();
+            if (&local_1).kind() != "ok" {
+                String::from((&local_1).as_err().unwrap().error.as_str())
+            } else {
+                String::from("")
+            }
+        }
+
+        fn __pui_fn_4(f0: &NestedTaggedProbeData2) -> f64 {
+            let local_1: NestedTaggedProbeData2 = f0.clone();
+            let local_2: String = String::from((&local_1).kind());
+            if local_2.as_str() == "ok" {
+                (&local_1).as_ok().unwrap().value
+            } else {
+                0.0
+            }
+        }
+
+        fn __pui_fn_5(f0: &NestedTaggedProbeData2) -> bool {
+            let local_1: NestedTaggedProbeData2 = f0.clone();
+            (&local_1).kind() == "missing"
+        }
+    }
+
+    impl g::Render for NestedTaggedProbe {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;

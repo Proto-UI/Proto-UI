@@ -640,15 +640,20 @@ test('the tree reproduces data types and helpers of a GPUI golden up to formatti
   const golden = readBaseline().get(
     'source/authoring-flutter-composite/nested-tagged.NestedTaggedProbe/gpui.rs.golden'
   );
-  const lines = golden.split('\n');
-  const line = (start) => lines.find((l) => l.startsWith(start));
-  const implStart = lines.indexOf('impl NestedTaggedProbeData2 {');
+  // The golden is the native module: items sit one level deep inside `mod __pui_generated`.
+  const lines = golden.split('\n').map((l) => l.replace(/^ {4}/, ''));
+  const item = (start) => {
+    const at = lines.findIndex((l) => l.startsWith(start));
+    assert.ok(at > 0, `missing ${start}`);
+    const from = lines[at - 1].startsWith('#[') ? at - 1 : at;
+    return lines.slice(from, lines.indexOf('}', at) + 1).join('\n');
+  };
   const slice = [
-    line('#[derive(Clone, Debug, PartialEq)] pub struct NestedTaggedProbeData0 '),
-    line('fn __pui_changed_0('),
-    line('#[derive(Clone, Debug, PartialEq)] pub enum NestedTaggedProbeData2 '),
-    ...lines.slice(implStart, lines.indexOf('}', implStart) + 1),
-    line('fn __pui_changed_2('),
+    item('pub struct NestedTaggedProbeData0 '),
+    item('fn __pui_changed_0('),
+    item('pub enum NestedTaggedProbeData2 '),
+    item('impl NestedTaggedProbeData2 {'),
+    item('fn __pui_changed_2('),
   ].join('\n');
 
   const derive = [attr('derive', 'Clone', 'Debug', 'PartialEq')];

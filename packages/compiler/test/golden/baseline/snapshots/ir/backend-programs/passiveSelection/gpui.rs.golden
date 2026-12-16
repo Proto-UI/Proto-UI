@@ -1,61 +1,131 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-pub type PassiveSelectionData0 = Option<String>;
-fn __pui_changed_0(l: &PassiveSelectionData0, r: &PassiveSelectionData0) -> bool { match (l, r) { (Some(a), Some(b)) => (*a != *b), (None, None) => false, _ => true } }
-#[derive(Clone, Debug)] pub struct PassiveSelectionProps { pub selection: PassiveSelectionData0 }
-impl PassiveSelectionProps { pub fn new() -> Self { Self { selection: None } } }
-impl Default for PassiveSelectionProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct PassiveSelectionProjection {  }
-impl PassiveSelectionProjection {  }
-#[derive(Clone, Debug)] pub enum PassiveSelectionSignal { request(String) }
-impl g::EventEmitter<PassiveSelectionSignal> for PassiveSelection {}
-pub struct PassiveSelection { props: PassiveSelectionProps, appearance: Option<Box<dyn Fn(&PassiveSelectionProjection, &mut Sty)>>, field_0: String }
-impl PassiveSelection {
-pub fn new(props: PassiveSelectionProps) -> Self {
-  let field_0 = Self::__pui_fn_2(&props.selection);
-  Self { props, appearance: None, field_0 }
-}
-pub fn with_appearance(mut self, s: impl Fn(&PassiveSelectionProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
-pub fn projection(&self) -> PassiveSelectionProjection { PassiveSelectionProjection {  } }
-pub fn set_props(&mut self, props: PassiveSelectionProps, cx: &mut Cx<Self>) {
-  let changed = __pui_changed_0(&(self.props.selection), &(props.selection)); self.props = props;
-  if changed {
-    if let Some(value) = &self.props.selection { self.field_0 = value.clone(); }
-    cx.notify();
-  }
-}
-fn __pui_fn_0() -> String {
-  return String::from("initial");
-}
-fn __pui_fn_1(f0: &str) -> String {
-  return String::from(f0);
-}
-fn __pui_fn_2(p0: &PassiveSelectionData0) -> String {
-  match p0 {
-    Some(local_1) => {
-      return String::from(local_1.as_str());
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+    pub type PassiveSelectionData0 = Option<String>;
+
+    fn __pui_changed_0(l: &PassiveSelectionData0, r: &PassiveSelectionData0) -> bool {
+        match (l, r) {
+            (Some(a), Some(b)) => a != b,
+            (None, None) => false,
+            _ => true,
+        }
     }
-    None => {
-      return Self::__pui_fn_0();
+
+    #[derive(Clone, Debug)]
+    pub struct PassiveSelectionProps {
+        pub selection: PassiveSelectionData0,
     }
-  }
-}
-}
-impl g::Render for PassiveSelection {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    let text_1 = Str::from(Self::__pui_fn_1((&self.field_0).as_str()));
-    {
-      let mut node = g::div().flex().flex_row();
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node = node.child(g::Text::new(("PassiveSelection/1", cx.entity_id()).into(), text_1));
-      node
+
+    impl PassiveSelectionProps {
+        pub fn new() -> Self {
+            Self { selection: None }
+        }
     }
-  }
+
+    impl Default for PassiveSelectionProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct PassiveSelectionProjection {}
+
+    impl PassiveSelectionProjection {}
+
+    #[derive(Clone, Debug)]
+    pub enum PassiveSelectionSignal {
+        request(String),
+    }
+
+    impl g::EventEmitter<PassiveSelectionSignal> for PassiveSelection {}
+
+    pub struct PassiveSelection {
+        props: PassiveSelectionProps,
+        appearance: Option<Box<dyn Fn(&PassiveSelectionProjection, &mut Sty)>>,
+        field_0: String,
+    }
+
+    impl PassiveSelection {
+        pub fn new(props: PassiveSelectionProps) -> Self {
+            let field_0 = Self::__pui_fn_2(&props.selection);
+            Self {
+                props,
+                appearance: None,
+                field_0,
+            }
+        }
+
+        pub fn with_appearance(
+            mut self,
+            s: impl Fn(&PassiveSelectionProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.appearance = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> PassiveSelectionProjection {
+            PassiveSelectionProjection {}
+        }
+
+        pub fn set_props(&mut self, props: PassiveSelectionProps, cx: &mut Cx<Self>) {
+            let changed = __pui_changed_0(&self.props.selection, &props.selection);
+            self.props = props;
+            if changed {
+                if let Some(value) = &self.props.selection {
+                    self.field_0 = value.clone();
+                }
+                cx.notify();
+            }
+        }
+
+        fn __pui_fn_2(p0: &PassiveSelectionData0) -> String {
+            match p0 {
+                Some(local_1) => {
+                    return String::from(local_1.as_str());
+                }
+                None => {
+                    return String::from("initial");
+                }
+            }
+        }
+    }
+
+    impl g::Render for PassiveSelection {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(self.field_0.as_str());
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(
+                ("PassiveSelection/1", cx.entity_id()).into(),
+                text_1,
+            ));
+            node
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;
