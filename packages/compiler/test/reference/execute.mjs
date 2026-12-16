@@ -207,6 +207,27 @@ export function createReferenceFactory(root) {
       const result = errors.length ? { status: 'effect-failed', errors } : { status: 'committed' };
       return fn.returnsValue ? { ...result, value } : result;
     }
+    function drive(work) {
+      const busy = domain.busy;
+      domain.busy = true;
+      let failure;
+      let result;
+      try {
+        result = work();
+      } catch (error) {
+        failure = { error };
+      } finally {
+        domain.busy = busy;
+      }
+      try {
+        drain();
+      } catch (error) {
+        if (!failure) throw error;
+        throw new AggregateError([failure.error, error], 'Reference turn and drain failed');
+      }
+      if (failure) throw failure.error;
+      return result;
+    }
     function submit(fn, args, source) {
       if (!alive || closing || (source && source !== input)) return withdrawn();
       if (domain.busy) {
@@ -220,13 +241,7 @@ export function createReferenceFactory(root) {
         });
         return { status: 'queued', completion: promise };
       }
-      domain.busy = true;
-      try {
-        return action(fn, args);
-      } finally {
-        domain.busy = false;
-        drain();
-      }
+      return drive(() => action(fn, args));
     }
     function cancel(id) {
       for (const run of taskRuns.get(id) ?? []) {
@@ -346,14 +361,7 @@ export function createReferenceFactory(root) {
     function dispose() {
       const work = [];
       retire(work);
-      const busy = domain.busy;
-      domain.busy = true;
-      try {
-        release(work);
-      } finally {
-        domain.busy = busy;
-        drain();
-      }
+      drive(() => release(work));
     }
     function setAttached(attached) {
       enqueue(() => {
