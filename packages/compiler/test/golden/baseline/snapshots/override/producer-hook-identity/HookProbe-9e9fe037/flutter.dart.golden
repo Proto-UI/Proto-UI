@@ -18,7 +18,6 @@ class HookProbeState extends State<HookProbe> {
   ProtoActionDispatch<double> _increment() {
     _count = _count + 1.0;
     final operand = _count;
-    setState(() {});
     return ProtoActionDispatch<double>.completed(operand);
   }
 

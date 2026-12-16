@@ -117,6 +117,10 @@ export interface BodyAnalysis {
    * projections, providers, observed and response predicates, capability inputs, view nodes
    * and accepted controlled inputs. */
   viewReads: ReadonlySet<string>;
+  /** Inputs and fields that the host's own render reads: view nodes, providers and capability
+   * inputs. Projections, observers and responses are excluded; a host whose handle and observers
+   * read state directly repaints only on this set. */
+  renderReads: ReadonlySet<string>;
   needsSyncRecord: boolean;
   /** No escaped handles, host inputs, effects or lifetime resources; native event callbacks own execution. */
   localOnly: boolean;
@@ -830,20 +834,25 @@ function selectBody(
     for (const id of rawMap.get(fnId)?.reads ?? []) if (fieldIds.has(id)) observedFields.add(id);
   }
 
-  const viewRoots = [
-    ...body.projections.map((p) => p.fn),
+  const renderRoots = [
     ...body.provides.map((p) => p.fn),
-    ...obsList.flatMap((obs) => obs.watched),
-    ...(body.connections?.flatMap((c) => (c.response ? [c.response.when] : [])) ?? []),
     ...body.capabilities.flatMap((cap) => cap.inputs.map((input) => input.fn)),
   ];
   for (const node of viewNodes(body.view)) {
-    if (node.kind === 'text') viewRoots.push(node.value);
-    else if (node.kind === 'child') viewRoots.push(node.key, ...node.props.map((p) => p.fn));
+    if (node.kind === 'text') renderRoots.push(node.value);
+    else if (node.kind === 'child') renderRoots.push(node.key, ...node.props.map((p) => p.fn));
     else if (node.kind === 'element')
-      for (const id of [node.style, node.disabled, node.tabIndex]) if (id) viewRoots.push(id);
+      for (const id of [node.style, node.disabled, node.tabIndex]) if (id) renderRoots.push(id);
   }
-  const viewReads = new Set(viewRoots.flatMap((id) => [...(rawMap.get(id)?.reads ?? [])]));
+  const readsOf = (roots: readonly string[]) =>
+    new Set(roots.flatMap((id) => [...(rawMap.get(id)?.reads ?? [])]));
+  const renderReads = readsOf(renderRoots);
+  const viewReads = readsOf([
+    ...body.projections.map((p) => p.fn),
+    ...obsList.flatMap((obs) => obs.watched),
+    ...(body.connections?.flatMap((c) => (c.response ? [c.response.when] : [])) ?? []),
+    ...renderRoots,
+  ]);
   for (const id of dynamicProps) viewReads.add(id);
 
   const reachedBehaviors = new Set<string>();
@@ -953,6 +962,7 @@ function selectBody(
     emittedSignals,
     observedFields,
     viewReads,
+    renderReads,
     needsSyncRecord,
     localOnly,
     publicationCells:

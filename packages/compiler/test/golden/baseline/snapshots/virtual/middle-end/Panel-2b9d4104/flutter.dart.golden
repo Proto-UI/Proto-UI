@@ -20,7 +20,6 @@ class PanelState extends State<Panel> {
     final n = widget.base + 5.0;
     _first = n;
     _second = n + 1.0;
-    setState(() {});
     return ProtoActionDispatch<void>.completed(null);
   }
 

@@ -15,7 +15,6 @@ class PanelState extends State<Panel> {
 
   ProtoActionDispatch<void> _change(double next) {
     _value = next;
-    setState(() {});
     return ProtoActionDispatch<void>.completed(null);
   }
 

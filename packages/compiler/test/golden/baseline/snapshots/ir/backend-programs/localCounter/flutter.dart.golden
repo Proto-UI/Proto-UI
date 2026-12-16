@@ -23,7 +23,6 @@ class LocalCounterState extends State<LocalCounter> {
 
   ProtoActionDispatch<void> _increment() {
     _count = _count + 1.0;
-    setState(() {});
     return ProtoActionDispatch<void>.completed(null);
   }
 

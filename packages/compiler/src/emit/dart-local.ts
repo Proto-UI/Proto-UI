@@ -393,7 +393,7 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
         } else if (s.kind === 'commit') {
           if (s.effects.length)
             throw new Error('committed effects are not admitted to Dart lowering');
-          if (s.fields.some((id) => info.viewReads.has(id))) ctx.out.push(host.repaint());
+          if (s.fields.some((id) => info.renderReads.has(id))) ctx.out.push(host.repaint());
         } else if (s.kind === 'fail') {
           ctx.out.push({ kind: 'expr', expr: { kind: 'throw', expr: host.failure(s.reason) } });
         } else if (s.kind === 'return') {

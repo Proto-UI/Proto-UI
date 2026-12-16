@@ -25,7 +25,6 @@ class ProbeState extends State<Probe> {
     final value = _readBoth() + extra;
     _count = value;
     final operand = _readBoth_2();
-    setState(() {});
     return ProtoActionDispatch<double>.completed(operand);
   }
 
