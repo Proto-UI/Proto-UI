@@ -6,6 +6,7 @@ import {
   lookupDataType,
   type Expr,
   type Binding,
+  type ComponentBody,
   type ContextKeyIR,
   type Stmt,
   type ViewNode,
@@ -165,6 +166,7 @@ export interface LocalHost {
     select?: { inputs: ts.Expression; value: ts.Expression }
   ): LocalStorage;
   slot(): ts.Expression;
+  keyedChild?(component: ts.Expression, key: string): ts.Expression;
   element(
     tag: string,
     svg: boolean,
@@ -207,7 +209,7 @@ export interface LocalPublicHandle {
 /** The checked execution plan owns staging and failure. A stateful public
  * module needs one physical element for its view lifetime. Context and slots
  * do not determine whether its actions can execute transactionally. */
-function ownsInstance(ir: LoweredUnit['ir']): boolean {
+function ownsInstance(ir: ComponentBody): boolean {
   return Boolean(
     ir.connections?.length ||
     ir.observers?.length ||
@@ -221,35 +223,67 @@ function ownsInstance(ir: LoweredUnit['ir']): boolean {
   );
 }
 
-export function supportsLocalModule(unit: LoweredUnit): boolean {
-  const ir = unit.ir,
-    info = unit.bodies.get(ir.id)!;
+function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | undefined {
+  return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
+}
+
+export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
+  const { ir } = unit;
+  if (unit.description.language !== 'typescript') return false;
+
+  // Only React's native binding has keyed children today. Retire the legacy
+  // path for a root composing static, prop-free leaves; no prop/event/slot
+  // routing or window inheritance is implied by this admission.
+  const children = new Map(ir.components.map((body) => [body.id, body]));
+  if (children.size && !keyedChildren) return false;
+  const referenced = new Set<string>();
+  for (const node of viewNodes(ir.view)) {
+    if (node.kind !== 'child') continue;
+    const child = children.get(node.component);
+    if (
+      staticChildKey(trivialPureValue(ir.behaviors.find((fn) => fn.binding.id === node.key))) ===
+        undefined ||
+      node.props.length ||
+      !child ||
+      child.props.length ||
+      child.signals.length ||
+      hasSlot(child.view) ||
+      unit.bodies.get(child.id)!.rendersWindow ||
+      [...viewNodes(child.view)].some((nested) => nested.kind === 'child')
+    )
+      return false;
+    referenced.add(child.id);
+  }
+  return (
+    children.size === referenced.size &&
+    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body))
+  );
+}
+
+function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
+  const info = unit.bodies.get(ir.id)!;
   if (
-    unit.description.language !== 'typescript' ||
-    ir.components.length !== 0 ||
-    ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
-    ir.families?.length ||
+    unit.ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
+    unit.ir.families?.length ||
     [...info.behaviors.values()].some((facts) =>
       [...facts.capOps].some((op) => !hasTsOperation(op))
     )
   )
     return false;
-  if (info.localOnly) return !ir.keys.length;
+  if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
   if (
     ir.capabilities.length ||
     // Input acceptance can change a watched local even without an action commit.
     (info.inputPublication.bindings.length &&
       affectedObservers(info.observers, info.inputPublication.bindings).length) ||
-    ir.props.some((input) => input.controlMode && !inputShape(ir, input).presence) ||
+    ir.props.some((input) => input.controlMode && !inputShape(unit.ir, input).presence) ||
     (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
   )
     return false;
   if (!ownsInstance(ir))
     return (
-      ![...viewNodes(ir.view)].some(
-        (node) => node.kind === 'child' || (node.kind === 'element' && node.activate)
-      ) &&
+      ![...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.activate) &&
       ir.behaviors.every(
         (fn) =>
           !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
@@ -262,7 +296,7 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
       return (
         facts.task &&
         [...facts.awaits].every((key) => {
-          const extern = ir.externs.find((ext) => ext.binding.id === key)!;
+          const extern = unit.ir.externs.find((ext) => ext.binding.id === key)!;
           return (
             extern.targets.includes(unit.target) &&
             (!extern.intrinsic || (extern.intrinsic === 'delay' && extern.params.length === 1))
@@ -277,7 +311,11 @@ export function supportsLocalModule(unit: LoweredUnit): boolean {
         info.behaviors.get(fn.binding.id)!.execution.resolved
     ) &&
     [...viewNodes(ir.view)].every(
-      (node) => node.kind === 'text' || node.kind === 'element' || node.kind === 'slot'
+      (node) =>
+        node.kind === 'text' ||
+        node.kind === 'element' ||
+        node.kind === 'slot' ||
+        node.kind === 'child'
     )
   );
 }
@@ -292,21 +330,11 @@ export function lowerLocalModule(
     publicName?: string;
     localName?: string;
     trustedHostTypes?: boolean;
+    keyedChildren?: boolean;
   } = {}
 ): ts.SourceFile | undefined {
-  if (!supportsLocalModule(unit)) return undefined;
-  const ir = unit.ir,
-    info = unit.bodies.get(ir.id)!;
-  options.validate?.(ir, info);
-  const publicName = options.publicName ?? ir.name;
-  if (!IDENT_RE.test(publicName))
-    unsupportedHostName(
-      unit.target,
-      publicName,
-      ir.source,
-      'A component export requires a native identifier.',
-      [ir.id]
-    );
+  if (!supportsLocalModule(unit, options.keyedChildren)) return undefined;
+  const ir = unit.ir;
   const names = new NameAllocator();
   for (const name of [
     'Object',
@@ -323,37 +351,75 @@ export function lowerLocalModule(
     'HTMLElement',
   ])
     names.take(name);
-  const click = buttonCommit(ir);
-  const inputGroups = !click && ir.connections ? domInputGroups(ir.connections) : undefined;
-  if (inputGroups && inputGroups.size !== ir.connections?.length) names.take('globalThis');
-  // Reserve public type names before a user key, function or private local can take them.
-  const hasHandle = ir.projections.length || ir.actions.length;
-  const propsName = names.take(`${publicName}Props`),
-    handleTypeName = hasHandle ? names.take(`${publicName}Handle`) : '',
-    projectionName = hasHandle ? names.take(`${publicName}Projection`) : '',
-    localName = names.take(options.localName ?? publicName);
   const imports = new ImportBag(names);
-  const hasChildren = hasSlot(ir.view);
-  const props = names.take(hasChildren || ir.props.length ? 'props' : '_props');
-  const hasEvents = Boolean(
-    click || [...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.activate)
-  );
-  const isPublicModule = !info.localOnly && ownsInstance(ir);
-  const host = bindHost({
-    names,
-    imports,
-    localName,
-    authoredName: ir.name,
-    propsName,
-    props,
-    hasChildren,
-    hasEvents,
-    hasOwner: isPublicModule,
-    projectsInputs: !inputCell(info) && projectsInputs(ir, info),
-    trustedHostTypes: options.trustedHostTypes ?? false,
+  const claim = moduleExports(unit);
+  const components = [ir, ...ir.components].map((body) => {
+    const component =
+      body === ir
+        ? ir
+        : ({
+            ...body,
+            version: ir.version,
+            types: ir.types,
+            keys: ir.keys,
+            externs: ir.externs,
+            components: [],
+          } satisfies LoweredUnit['ir']);
+    const info = unit.bodies.get(body.id)!;
+    options.validate?.(component, info);
+    const publicName = body === ir ? (options.publicName ?? ir.name) : body.name;
+    if (!IDENT_RE.test(publicName))
+      unsupportedHostName(
+        unit.target,
+        publicName,
+        body.source,
+        'A component export requires a native identifier.',
+        [body.id]
+      );
+    const click = buttonCommit(component);
+    const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
+    if (inputGroups && inputGroups.size !== body.connections?.length) names.take('globalThis');
+
+    // Reserve exported bindings before allocating module keys or private locals.
+    const hasHandle = body.projections.length || body.actions.length;
+    const propsName = names.take(`${publicName}Props`);
+    const handleTypeName = hasHandle ? names.take(`${publicName}Handle`) : '';
+    const projectionName = hasHandle ? names.take(`${publicName}Projection`) : '';
+    const localName = names.take((body === ir ? options.localName : undefined) ?? publicName);
+    const hasChildren = hasSlot(body.view);
+    const props = names.take(hasChildren || body.props.length ? 'props' : '_props');
+    const isPublicModule = !info.localOnly && ownsInstance(body);
+    const host = bindHost({
+      names,
+      imports,
+      localName,
+      authoredName: body.name,
+      propsName,
+      props,
+      hasChildren,
+      hasEvents: Boolean(
+        click || [...viewNodes(body.view)].some((node) => node.kind === 'element' && node.activate)
+      ),
+      hasOwner: isPublicModule,
+      projectsInputs: !inputCell(info) && projectsInputs(component, info),
+      trustedHostTypes: options.trustedHostTypes ?? false,
+    });
+    return {
+      ir: component,
+      info,
+      publicName,
+      propsName,
+      handleTypeName,
+      projectionName,
+      localName,
+      host,
+      click,
+      inputGroups,
+      isPublicModule,
+      hasHandle,
+    };
   });
-  const publicOwner = isPublicModule ? host.publicOwner : undefined;
-  const captureInRender = !publicOwner && host.inputAbsence === 'defined-value';
+  const root = components[0]!;
   const data: DataContext = {
     ir,
     dataUsage: allocDataUsage(ir, names),
@@ -364,7 +430,6 @@ export function lowerLocalModule(
   const support = (name: string) =>
     id(imports.add('@proto.ui/compiler/support/values', name, name));
   const readValue = moduleValueReader(data, support);
-  const claim = moduleExports(unit);
   const externs = bindTaskExterns(
     unit,
     data,
@@ -374,11 +439,21 @@ export function lowerLocalModule(
     claim,
     options.identifierExports
   );
-  claim(publicName, ir.id, ir.source);
-  if (host.inputAbsence === 'own-property') claim(propsName, ir.id, ir.source);
-  if (hasHandle) {
-    claim(handleTypeName, ir.id, ir.source);
-    claim(projectionName, ir.id, ir.source);
+  for (const {
+    ir: component,
+    publicName,
+    propsName,
+    host,
+    hasHandle,
+    handleTypeName,
+    projectionName,
+  } of components) {
+    claim(publicName, component.id, component.source);
+    if (host.inputAbsence === 'own-property') claim(propsName, component.id, component.source);
+    if (hasHandle) {
+      claim(handleTypeName, component.id, component.source);
+      claim(projectionName, component.id, component.source);
+    }
   }
   const contextKeys = new Map<string, ts.Expression>();
   for (const key of ir.keys) {
@@ -402,8 +477,87 @@ export function lowerLocalModule(
         undefined,
         lowerEquality(data, key.binding.type, left, right, true)
       );
-    contextKeys.set(key.binding.id, host.contextKey(key, typeOf(key.binding.type), check, same));
+    contextKeys.set(
+      key.binding.id,
+      root.host.contextKey(key, typeOf(key.binding.type), check, same)
+    );
   }
+  const componentNames = new Map(components.map(({ ir, localName }) => [ir.id, localName]));
+  const bodies = components.map((component) =>
+    lowerLocalBody({
+      ...component,
+      unit,
+      names,
+      imports,
+      data,
+      externs,
+      contextKeys,
+      componentNames,
+      trustedHostTypes: options.trustedHostTypes ?? false,
+    })
+  );
+  const hostDeclarations = components.flatMap(({ host }) => host.declarations?.() ?? []);
+  return sourceFile(
+    [
+      ...imports.declarations(),
+      ...hostDeclarations,
+      ...lowerDataDeclarations(data),
+      ...externs.declarations,
+      ...bodies.flat(),
+    ],
+    `${root.publicName}${unit.description.fileExtension}`
+  );
+}
+
+function lowerLocalBody({
+  ir,
+  info,
+  publicName,
+  propsName,
+  handleTypeName,
+  projectionName,
+  localName,
+  host,
+  click,
+  inputGroups,
+  isPublicModule,
+  hasHandle,
+  unit,
+  names,
+  imports,
+  data,
+  externs,
+  contextKeys,
+  componentNames,
+  trustedHostTypes,
+}: {
+  ir: LoweredUnit['ir'];
+  unit: LoweredUnit;
+  info: BodyAnalysis;
+  publicName: string;
+  propsName: string;
+  handleTypeName: string;
+  projectionName: string;
+  localName: string;
+  host: LocalHost;
+  click: ReturnType<typeof buttonCommit>;
+  inputGroups: ReturnType<typeof domInputGroups> | undefined;
+  isPublicModule: boolean;
+  hasHandle: number;
+  names: NameAllocator;
+  imports: ImportBag;
+  data: DataContext;
+  externs: ReturnType<typeof bindTaskExterns>;
+  contextKeys: ReadonlyMap<string, ts.Expression>;
+  componentNames: ReadonlyMap<string, string>;
+  trustedHostTypes: boolean;
+}): readonly ts.Statement[] {
+  const publicOwner = isPublicModule ? host.publicOwner : undefined;
+  const captureInRender = !publicOwner && host.inputAbsence === 'defined-value';
+  const typeOf = (type: ValueType) => tsTypeNode(data, type);
+  const support = (name: string) =>
+    id(imports.add('@proto.ui/compiler/support/values', name, name));
+  const readValue = moduleValueReader(data, support);
   const functions = new Map(
     ir.behaviors
       .filter((fn) => info.reachedBehaviors.has(fn.binding.id))
@@ -474,7 +628,7 @@ export function lowerLocalModule(
         `${host.inputAbsence === 'own-property' ? publicName : localName}.${input.name}`
       ),
       support,
-      options.trustedHostTypes ?? false,
+      trustedHostTypes,
       host.inputAbsence,
       host.hasOwnInput?.(input.name),
       readValue
@@ -1361,8 +1515,13 @@ export function lowerLocalModule(
   const view = (node: ViewNode): ts.Expression => {
     if (node.kind === 'text') return read(node.value);
     if (node.kind === 'slot') return host.slot();
-    if (node.kind === 'child')
-      throw new TypeError('Local TypeScript backend cannot construct a logical child.');
+    if (node.kind === 'child') {
+      const name = componentNames.get(node.component);
+      const key = staticChildKey(trivialPureValue(functions.get(node.key)));
+      if (!name || key === undefined || !host.keyedChild)
+        throw new TypeError('Expected an admitted native keyed child.');
+      return host.keyedChild(id(name), key);
+    }
     if (node.kind === 'geometry-choice') {
       const selector = names.take('geometry');
       const cases: ts.CaseOrDefaultClause[] = node.cases.map((arm) =>
@@ -1498,17 +1657,5 @@ export function lowerLocalModule(
       ),
     ])
   );
-  const hostDeclarations = host.declarations?.() ?? [];
-  return sourceFile(
-    [
-      ...imports.declarations(),
-      ...hostDeclarations,
-      ...lowerDataDeclarations(data),
-      ...externs.declarations,
-      ...declarations,
-      ...components,
-      exports,
-    ],
-    `${publicName}${unit.description.fileExtension}`
-  );
+  return [...declarations, ...components, exports];
 }
