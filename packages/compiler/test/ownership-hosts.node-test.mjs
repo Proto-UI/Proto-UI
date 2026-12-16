@@ -112,6 +112,33 @@ async function moveDuringRelay() {
   return { seen, moved, stale, live, releases };
 }
 
+async function moveDuringRelease() {
+  const { dispose, events, levelParent } = window.ownership;
+  const take = () => events.splice(0);
+  const latest = levelParent(0);
+  const intermediate = levelParent(1);
+  let reentered = false;
+  const initial = levelParent(0, () => {
+    if (reentered) return;
+    reentered = true;
+    latest.move();
+  });
+  initial.move();
+  const initialEvents = take();
+  intermediate.move();
+  const moved = take();
+  initial.publish(1);
+  intermediate.publish(0);
+  const stale = take();
+  latest.publish(1);
+  const live = take();
+  const releases = [[initial.releases, intermediate.releases, latest.releases]];
+  dispose();
+  await Promise.resolve();
+  releases.push([initial.releases, intermediate.releases, latest.releases]);
+  return { initialEvents, moved, stale, live, releases };
+}
+
 async function moveContextReader() {
   const { levelParent, events, setLevel, dispose, handle } = window.ownership;
   const take = () => events.splice(0);
@@ -261,6 +288,19 @@ test('compiled change observers, dynamic ownership, and view cleanup follow host
             moved: ['quiet'],
             stale: [],
             live: ['busy'],
+          });
+          await page.goto('about:blank');
+          await page.setContent('<main id="app"></main>');
+          await page.addScriptTag({ content });
+          assert.deepEqual(await page.evaluate(moveDuringRelease), {
+            initialEvents: [],
+            moved: [],
+            stale: [],
+            live: ['busy'],
+            releases: [
+              [1, 0, 0],
+              [1, 0, 1],
+            ],
           });
           await page.goto('about:blank');
           await page.setContent('<main id="app"></main>');

@@ -36,7 +36,7 @@ test('the local counter compiles for Web Components without the old emitter or C
       throw new Error('A retired text generator was reached by the native module path');
     });
   const { MANIFEST } = await import('./golden/manifest.mjs');
-  const { loadProgram } = await import('./golden/harness.mjs');
+  const { loadProgram, readBaseline, externBindings } = await import('./golden/harness.mjs');
   const { analyzeComponent } = await import('../src/middle.ts');
   const { lowerLocalModule } = await import('../src/emit/typescript-local.ts');
   const { printFile } = await import('../src/emit/typescript-ast.ts');
@@ -69,21 +69,50 @@ test('the local counter compiles for Web Components without the old emitter or C
   visit(file);
   assert.equal(output, printFile(file), 'the public entrypoint uses the native module path');
 
-  // Control: the trap is live, and a public input still selects the old emitter.
-  const source = ir.source;
-  const withInput = {
+  // Every admitted corpus program avoids it too: public inputs, handles, events and tasks.
+  const admitted = { programs: 0, inputs: 0, handles: 0, events: 0, tasks: 0, rejected: 0 };
+  for (const [file, text] of readBaseline()) {
+    if (!file.endsWith('/ir.json.golden')) continue;
+    const program = JSON.parse(text);
+    let analyzed;
+    try {
+      analyzed = analyzeComponent(program, 'web-components');
+    } catch {
+      continue;
+    }
+    if (!supportsWebComponentsLocal(analyzed)) continue;
+    try {
+      emitWebComponents(program, { bindings: externBindings(program, 'web-components') });
+    } catch (error) {
+      // A public name an element cannot expose is rejected by the native lowering itself.
+      assert.equal(error.code, 'host-name', error.message);
+      admitted.rejected++;
+      continue;
+    }
+    admitted.programs++;
+    if (program.props.length) admitted.inputs++;
+    if (program.actions.length || program.projections.length) admitted.handles++;
+    if (program.signals.length) admitted.events++;
+    if (program.tasks.length) admitted.tasks++;
+  }
+  assert.equal(trap.calls, 0, 'an admitted corpus program reached the old emitter');
+  assert.ok(
+    admitted.inputs && admitted.handles && admitted.events && admitted.tasks,
+    JSON.stringify(admitted)
+  );
+  t.diagnostic(JSON.stringify(admitted));
+
+  // Control: the trap is live, and a Context key still selects the old emitter.
+  const withKey = {
     ...ir,
-    props: [
+    keys: [
       {
-        id: 'enabled',
-        name: 'enabled',
-        type: 'bool',
-        source,
-        default: { kind: 'bool', value: true },
+        binding: { id: 'key', name: 'key', type: 'number', source: ir.source },
+        debugName: 'key',
       },
     ],
   };
-  assert.equal(supportsWebComponentsLocal(analyzeComponent(withInput, 'web-components')), false);
-  assert.throws(() => emitWebComponents(withInput), /unexpected legacy Web Components emission/);
+  assert.equal(supportsWebComponentsLocal(analyzeComponent(withKey, 'web-components')), false);
+  assert.throws(() => emitWebComponents(withKey), /unexpected legacy Web Components emission/);
   assert.equal(trap.calls, 1);
 });

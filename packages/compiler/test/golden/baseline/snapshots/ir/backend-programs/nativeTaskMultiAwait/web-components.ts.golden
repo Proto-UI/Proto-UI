@@ -1,175 +1,187 @@
-import { type ActionDispatch, type ActionResult, DisposedInstanceError, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-import { OwnedTaskGroup, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
 import { readCallback } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
-export interface NativeTaskMultiAwaitProjection {
-  readonly status: string;
-}
-interface NativeTaskMultiAwaitInputs {
-  readonly appearance?: ((projection: NativeTaskMultiAwaitProjection) => Partial<CSSStyleDeclaration>);
-}
-interface NativeTaskMultiAwaitTaskView { s: string; $deliver?: () => ActionResult; $publication?: number }
-export class NativeTaskMultiAwait extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["appearance"]); }
-  #_app: ((projection: NativeTaskMultiAwaitProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: string;
-  #_in: NativeTaskMultiAwaitInputs | undefined;
-  #_with<T>(v: NativeTaskMultiAwaitInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<NativeTaskMultiAwaitInputs>(() => this.#_read()); }
-  #_tasks = this.#_newTasks();
-  #_newTasks() {
-    const owner = this.#_owner;
-    return {
-      t_2: new OwnedTaskGroup<NativeTaskMultiAwaitTaskView, number>("latest", ($enter) => dispatchAction(owner, ($inputs) => $enter(($body) => {
-        return this.#_with($inputs, () => {
-          const $view: NativeTaskMultiAwaitTaskView = { s: this.#s };
-          $body($view);
-          switch ($view.$publication) {
-            case 1: {
-              const $before0 = this.#s;
-              this.#s = $view.s;
-              const $c0 = !($before0 === this.#s);
-              if ($c0) this.#_inv();
-              break;
-            }
-          }
-          return $view.$deliver?.() ?? finishAction(owner);
-        });
-      })), true),
-    };
-  }
-  #_st_t_2(amount: number): void {
-    this.#_tasks.t_2.start((cb) => cb(), ($view, $task) => {
-      let $tv = $view;
-      $tv.$publication = 0;
-      const arg: number = 0;
-      return $task.await($signal => ownedDelay(arg, $signal), ($nv, $nt) => {
-          $tv = $nv;
-          $task = $nt;
-          $tv.s = "first";
-          $tv.$publication = 1;
-          $tv.$deliver = () => sendSignals(this.#_owner, () => {
-              this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("finished", { detail: 7, bubbles: true, cancelable: true }));
-          });
-          const arg_2: number = 0;
-          return $task.await($signal_2 => ownedDelay(arg_2, $signal_2), ($nv, $nt) => {
-              $tv = $nv;
-              $task = $nt;
-              $tv.s = "done";
-              $tv.$publication = 1;
-              $tv.$deliver = () => sendSignals(this.#_owner, () => {
-                  this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("finished", { detail: 8, bubbles: true, cancelable: true }));
-              });
-              return $task.complete(8);
-          });
-      });
-    }, observeNativeTask);
-  }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #_bind = bindInputView((root, signal) => {
-    this.#_tasks.t_2.bindView(signal);
-  });
-  #m(): string {
-    return "idle";
-  }
-  #m_2(): string {
-    return this.#s;
-  }
-  get appearance(): ((projection: NativeTaskMultiAwaitProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: NativeTaskMultiAwaitProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get status(): string {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_2();
-  }
-  begin(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        return sendSignals(this.#_owner, () => {
-            this.#_st_t_2(7);
-        });
-      });
-    });
-  }
-  #_read(): NativeTaskMultiAwaitInputs {
-    return {
-      appearance: readCallback(this.#_app, "NativeTaskMultiAwait.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-      this.#_tasks = this.#_newTasks();
-    }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("button");
-      _root.type = "button";
-      this.#_root = _root;
-      _root.addEventListener("click", () => { if (this.#_root !== _root) return; observeNativeAction(this.begin()); });
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    this.#_bind(null);
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const $t = this.#_tasks;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-      $t.t_2.dispose();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ status: this.#m_2() })));
-      this.#t!.data = this.#m_2();
-    });
-  }
-}
 interface NativeTaskMultiAwaitEvents {
-  readonly finished: globalThis.CustomEvent<number>;
+    readonly finished: globalThis.CustomEvent<number>;
 }
 type NativeTaskMultiAwaitKey = keyof NativeTaskMultiAwaitEvents | keyof globalThis.HTMLElementEventMap;
-export interface NativeTaskMultiAwait {
-  addEventListener<K extends NativeTaskMultiAwaitKey>(type: K, listener: ((this: NativeTaskMultiAwait, event: (K extends keyof NativeTaskMultiAwaitEvents ? NativeTaskMultiAwaitEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof NativeTaskMultiAwaitEvents ? NativeTaskMultiAwaitEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends NativeTaskMultiAwaitKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends NativeTaskMultiAwaitKey>(type: K, listener: ((this: NativeTaskMultiAwait, event: (K extends keyof NativeTaskMultiAwaitEvents ? NativeTaskMultiAwaitEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof NativeTaskMultiAwaitEvents ? NativeTaskMultiAwaitEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends NativeTaskMultiAwaitKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+interface NativeTaskMultiAwait {
+    addEventListener<K extends NativeTaskMultiAwaitKey>(type: K, listener: ((this: NativeTaskMultiAwait, event: (K extends keyof NativeTaskMultiAwaitEvents ? NativeTaskMultiAwaitEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof NativeTaskMultiAwaitEvents ? NativeTaskMultiAwaitEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends NativeTaskMultiAwaitKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends NativeTaskMultiAwaitKey>(type: K, listener: ((this: NativeTaskMultiAwait, event: (K extends keyof NativeTaskMultiAwaitEvents ? NativeTaskMultiAwaitEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof NativeTaskMultiAwaitEvents ? NativeTaskMultiAwaitEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends NativeTaskMultiAwaitKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
+type loadView = {
+    status: string;
+    $outcome: ActionResult;
+};
+export interface NativeTaskMultiAwaitProjection {
+    readonly status: string;
+}
+export interface NativeTaskMultiAwaitHandle extends NativeTaskMultiAwaitProjection {
+    begin(): ActionDispatch<void>;
+}
+type NativeTaskMultiAwaitView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+    readonly handle: NativeTaskMultiAwaitHandle;
+};
+class NativeTaskMultiAwait extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_appearance: ((projection: NativeTaskMultiAwaitProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: NativeTaskMultiAwaitProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: NativeTaskMultiAwaitProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: NativeTaskMultiAwaitView | undefined;
+    #open(): NativeTaskMultiAwaitView {
+        const $host = this;
+        const $owner = new LiveInputs(() => undefined);
+        let status: string = "idle";
+        function load($view: loadView, $task: TaskControl<loadView, number>, amount: number): TaskExit<loadView, number> {
+            const arg: number = 0;
+            return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task) => {
+                $view.status = "first";
+                if (!Object.is(status, status = $view.status))
+                    $invalidate();
+                $view.$outcome = sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("finished", { detail: 7, bubbles: true, cancelable: true }));
+                });
+                const arg_2: number = 0;
+                return $task.await($signal_3 => ownedDelay(arg_2, $signal_3), ($view, $task) => {
+                    $view.status = "done";
+                    if (!Object.is(status, status = $view.status))
+                        $invalidate();
+                    $view.$outcome = sendSignals($owner, () => {
+                        $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("finished", { detail: 8, bubbles: true, cancelable: true }));
+                    });
+                    return $task.complete(8);
+                });
+            });
+        }
+        const $loadTasks = new OwnedTaskGroup<loadView, number>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+            const $view: loadView = {
+                status: status,
+                $outcome: committed
+            };
+            $body($view);
+            return $view.$outcome;
+        })), true);
+        function begin(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2, 7), observeNativeTask);
+                });
+            });
+        }
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $loadTasks.bindView($signal);
+        });
+        const _root = this.ownerDocument.createElement("button");
+        _root.type = "button";
+        _root.addEventListener("click", () => {
+            if (this.#root !== _root)
+                return;
+            if (!$owner.active())
+                return;
+            observeNativeAction(begin());
+        });
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "NativeTaskMultiAwait.appearance")?.(Object.freeze({
+                status: status
+            })));
+            text.data = status;
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+                $loadTasks.dispose();
+            },
+            handle: Object.freeze({
+                get status(): string {
+                    $owner.read();
+                    return status;
+                },
+                begin: begin
+            })
+        };
+    }
+    get status() {
+        return (this.#view ?? this.#open()).handle.status;
+    }
+    begin(...args: Parameters<NativeTaskMultiAwaitHandle["begin"]>) {
+        return (this.#view ?? this.#open()).handle.begin(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.bind(view.root);
+    }
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { NativeTaskMultiAwait };

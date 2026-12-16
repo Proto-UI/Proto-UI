@@ -53,7 +53,7 @@ export class SpanReader extends HTMLElement {
       this.#_ret = false;
     }
     const $epoch = ++this.#_ver;
-    this.#u_c?.(); this.#u_c = undefined;
+    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
     const $off_c = requestContext(this, SPAN, (read) => {
       if ($epoch !== this.#_ver) return;
       this.#c = read; this.#_inv();
