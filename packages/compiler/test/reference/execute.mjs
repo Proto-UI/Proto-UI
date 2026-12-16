@@ -448,10 +448,29 @@ export function createReferenceFactory(root) {
       retire,
       mount() {
         try {
-          refresh(inputs, inherited);
-          drain();
+          const busy = domain.busy;
+          domain.busy = true;
+          let failure;
+          try {
+            refresh(inputs, inherited);
+          } catch (error) {
+            failure = { error };
+          } finally {
+            domain.busy = busy;
+          }
+          try {
+            drain();
+          } catch (error) {
+            if (!failure) throw error;
+            throw new AggregateError([failure.error, error], 'Reference turn and drain failed');
+          }
+          if (failure) throw failure.error;
         } catch (error) {
-          dispose();
+          try {
+            dispose();
+          } catch (rollback) {
+            throw new AggregateError([error, rollback], 'Reference mount and rollback failed');
+          }
           throw error;
         }
         return Object.assign(surface, {
