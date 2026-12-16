@@ -1,11 +1,16 @@
 /** Web Components (Custom Elements) target entrypoint. */
 import type { ComponentIR } from '../ir.ts';
 import { analyzeComponent } from '../middle.ts';
+import { NameAllocator } from '../emit/code-writer.ts';
 import type { TsEmitOptions } from '../emit/ts-common.ts';
 import { printFile } from '../emit/typescript-ast.ts';
 import { lowerLocalModule } from '../emit/typescript-local.ts';
 import { emitWebComponentsModule } from '../emit/web-components.ts';
-import { supportsWebComponentsLocal, webComponentsLocalBinding } from '../hosts/web-components.ts';
+import {
+  WEB_COMPONENT_GLOBALS,
+  supportsWebComponentsLocal,
+  webComponentsLocalBinding,
+} from '../hosts/web-components.ts';
 
 export type WebComponentsEmitOptions = TsEmitOptions;
 
@@ -16,11 +21,13 @@ export function emitWebComponents(
 ): string {
   const unit = analyzeComponent(authored, 'web-components');
   if (!supportsWebComponentsLocal(unit)) return emitWebComponentsModule(unit, options);
-  const name = options.componentName ?? authored.name;
+  const publicName = options.componentName ?? authored.name;
+  // The class is named before the host binds, so reserve the shell's globals first.
+  const names = new NameAllocator();
+  for (const name of WEB_COMPONENT_GLOBALS) names.take(name);
   const native = lowerLocalModule(unit, webComponentsLocalBinding, {
-    publicName: name,
-    // The class may not shadow the global its own lifecycle schedules with.
-    ...(name === 'queueMicrotask' && { localName: `${name}Element` }),
+    publicName,
+    localName: names.take(publicName),
     bindings: options.bindings,
     trustedHostTypes: options.trustedHostTypes,
   });

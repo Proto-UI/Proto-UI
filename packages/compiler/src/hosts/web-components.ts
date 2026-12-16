@@ -53,12 +53,14 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
   );
 }
 
+/** Every identifier the generated shell leaves unbound. Module names may not shadow one. */
+export const WEB_COMPONENT_GLOBALS = ['HTMLElement', 'queueMicrotask', 'String', 'undefined'];
+
 export function webComponentsLocalBinding({ names, localName }: LocalHostContext): LocalHost {
   const refuse = (subject: string): never => {
     throw new TypeError(`The local Web Components host does not admit ${subject}.`);
   };
-  // The shell calls this global beside authored module names.
-  if (names.take('queueMicrotask') !== 'queueMicrotask') refuse('a module named queueMicrotask');
+  for (const name of WEB_COMPONENT_GLOBALS) if (!names.has(name)) names.take(name);
   const root = names.take('_root'),
     render = names.take('$render'),
     invalidate = names.take('$invalidate'),

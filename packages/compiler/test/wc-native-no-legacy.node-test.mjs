@@ -53,6 +53,11 @@ test('the local counter compiles for Web Components without the old emitter or C
   assert.match(output, /class NativeLocal extends HTMLElement \{/);
   assert.match(output, /export \{ NativeLocal \};/);
   assert.doesNotMatch(output, /customElements|@proto\.ui\/compiler\/support/);
+  // A public name equal to a global of the shell renames the class, not the export.
+  assert.match(
+    emitWebComponents(ir, { componentName: 'queueMicrotask' }),
+    /class queueMicrotask_2 extends HTMLElement \{[^]*export \{ queueMicrotask_2 as queueMicrotask \};/
+  );
   const unit = analyzeComponent(ir, 'web-components');
   assert.equal(supportsWebComponentsLocal(unit), true);
   const file = lowerLocalModule(unit, webComponentsLocalBinding);
