@@ -36,6 +36,7 @@ import {
 } from './fixtures/native-inputs.mjs';
 import { returnedValues } from './fixtures/public-action-values.mjs';
 import { conditionalTaskFlow, structuredTaskFlow } from './fixtures/structured-task-flow.ts';
+import { latchedVersion, localCounter } from './fixtures/backend-programs.ts';
 import { loadProgram } from './golden/harness.mjs';
 import { MANIFEST } from './golden/manifest.mjs';
 
@@ -115,6 +116,55 @@ function utf16OrderCases(pairs) {
     ([a, b]) => `(${JSON.stringify(a)}, ${JSON.stringify(b)}, "${flags(a, b).join('')}")`
   );
   return `vec![\n${rows.map((row) => `    ${row},`).join('\n')}\n]\n`;
+}
+
+// Press shapes no corpus program has: a failing entry, two presses, tabIndex and focus on the
+// root, and a nested element whose disabled value makes it a button of its own.
+function pressProbe() {
+  const ir = localCounter(),
+    source = ir.source;
+  const check = structuredClone(latchedVersion().behaviors.find((b) => b.binding.id === 'verify'));
+  check.binding = { ...check.binding, id: 'check', name: 'check' };
+  check.params = [];
+  const two = { kind: 'lit', value: { kind: 'number', bits: '4000000000000000' } };
+  check.body[0].test.right = two;
+  const pure = (id, type, value, dependencies = []) => ({
+    binding: { id, name: id, type, source },
+    phase: 'pure',
+    dependencies,
+    params: [],
+    body: [{ kind: 'return', value, source }],
+  });
+  const text = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
+  const off = { kind: 'bin', op: 'eq', left: { kind: 'state', id: 'count' }, right: two };
+  ir.id = 'press-probe';
+  ir.name = 'PressProbe';
+  ir.behaviors.push(
+    check,
+    pure('off', 'bool', { ...off, type: 'number' }, ['count']),
+    pure('tab', 'number', two),
+    pure('first', 'text', text('go')),
+    pure('second', 'text', text('!'))
+  );
+  ir.view = {
+    kind: 'element',
+    tag: 'button',
+    tabIndex: 'tab',
+    source,
+    children: [
+      {
+        kind: 'element',
+        tag: 'span',
+        disabled: 'off',
+        source,
+        children: [{ kind: 'text', value: 'first', source }],
+      },
+      { kind: 'text', value: 'second', source },
+    ],
+  };
+  ir.connections = ['increment', 'check'].map((fn) => ({ event: 'press.commit', fn, source }));
+  ir.capabilities = [{ kind: 'focus', inputs: [], source }];
+  return ir;
 }
 
 function packageSources(tables, name) {
@@ -435,12 +485,18 @@ test('external Rust consumer renders and interacts with generated views in headl
   right.name = '__pui_c';
   const focused = readonlyBadge();
   focused.capabilities = [{ kind: 'focus', inputs: [], source: focused.source }];
-  // Native buttons: a value-returning press entry with disabled, two labels, a nested button.
+  // Native buttons from the corpus (NativeLocal is driven; the others compile) and a probe
+  // with a failing press entry, two presses, tabIndex, focus and a nested disabled element.
   const corpus = async (id) => (await loadProgram(MANIFEST.find((e) => e.id === id))).component;
   const programs = [
     ['native_local', await corpus('override/local-only-web/NativeLocal-d16d9049')],
     ['native_counter', await corpus('virtual/react-ast/Counter-f2dec403')],
     ['native_panel', await corpus('override/producer-fail-closed/Panel-4351cbeb')],
+    ['native_panel_b', await corpus('override/producer-fail-closed/Panel-08be8989')],
+    ['native_local_counter', await corpus('virtual/local-only-react/LocalCounter-106ce5ad')],
+    ['native_inc_panel', await corpus('virtual/middle-end/Panel-753c5a83')],
+    ['native_styled_panel', await corpus('virtual/producer/Panel-5d2ddeaa')],
+    ['press_probe', pressProbe()],
     ['observer_probe', observerProbe()],
     ['lifecycle_probe', lifecycleProbe()],
     ['lifecycle_tree', lifecycleTree()],
@@ -494,6 +550,8 @@ test('external Rust consumer renders and interacts with generated views in headl
       { 'authoring.load-tab': { path: 'crate::tabs_loader::load_panel_tab' } },
     ],
   ];
+  // The native printer opens the module with a wrapped attribute; the old emitter cannot.
+  assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {
     const rust = emitGpui(program, bindings ? { bindings } : undefined);
     writeFileSync(join(crate, 'src', `${module}.rs`), rust, { flag: 'wx' });

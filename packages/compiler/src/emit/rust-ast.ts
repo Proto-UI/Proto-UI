@@ -445,9 +445,14 @@ function ifExpr(e: If, c: Ctx): Out {
     }
   }
   if (c.flat) return undefined;
-  // A condition that spans lines puts the opening brace on its own line.
+  // A condition that spans lines puts the opening brace on its own line, unless its last line
+  // only closes brackets at the `if` indentation.
   const head = cond(e.cond, after({ ind: c.ind, used: c.used }, 'if ', 2))!;
-  let text = `if ${head}${head.includes('\n') ? `\n${pad(c.ind)}` : ' '}${block(e.then, c.ind)}`;
+  const last = head.slice(head.lastIndexOf('\n') + 1);
+  const own =
+    head.includes('\n') &&
+    (!/^\s*[)\]}?>]+$/.test(last) || /^\s*/.exec(last)![0].length > pad(c.ind).length);
+  let text = `if ${head}${own ? `\n${pad(c.ind)}` : ' '}${block(e.then, c.ind)}`;
   if (els)
     text += ` else ${'kind' in els ? ifExpr(els, { ind: c.ind, stmt: true, used: c.used })! : block(els, c.ind)}`;
   return text;
