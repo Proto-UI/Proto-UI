@@ -381,14 +381,24 @@ test('GPUI executes the C01 rows natively with the values ordinary JavaScript co
 });
 
 test('GPUI negative controls: edited generated Rust still compiles and fails its own row only', (t) => {
+  const scalarOrder = { lt: '<', le: '<=', gt: '>', ge: '>=' };
   const edits = {
     // The early return of the tagged switch yields a different value.
     switch_tagged_with_default: (text) =>
       text.replace('String::from("early")', 'String::from("late")'),
     // The second factory closure reads the first closure's capture: the historical
     // "helper cache keyed by declaration" aliasing, reproduced in the artifact (22 becomes 11).
+    // Matches both legacy `f64::from_bits(0x4036..._u64)` and native Rust AST `22.0` literals.
     factory_closures_keep_their_own_captures: (text) =>
-      text.replace(/0x4036000000000000_u64/, '0x4026000000000000_u64'),
+      text.replace(/0x4036000000000000_u64|\b22\.0\b/, (match) =>
+        match === '22.0' ? '11.0' : '0x4026000000000000_u64'
+      ),
+    // Revert UTF-16 code-unit ordering back to Rust's native `str` scalar-value operators.
+    targets_text_order_of_astral_characters: (text) =>
+      text.replace(
+        /("[^"]+")\s*\.encode_utf16\(\)\s*\.cmp\(\s*("[^"]+")\s*\.encode_utf16\(\)\s*,?\s*\)\s*\.is_(lt|le|gt|ge)\(\)/g,
+        (_, left, right, op) => `(${left} ${scalarOrder[op]} ${right})`
+      ),
   };
   const mutated = { ...modules };
   for (const [name, edit] of Object.entries(edits)) {
