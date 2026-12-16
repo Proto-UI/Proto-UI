@@ -1,0 +1,24 @@
+import { definePrototype } from '@proto.ui/core/authoring';
+
+// JavaScript orders strings by UTF-16 code unit. Each flag is "1" when the
+// relation holds, so a host can compare the compiled result with JavaScript.
+export default definePrototype({
+  name: 'utf16-order',
+  setup(def) {
+    const props = def.props.define({
+      left: { type: 'string', default: 'a' },
+      right: { type: 'string', default: 'a' },
+    });
+    const order = def.derive<string>('order', (read) => {
+      const a = read.get(props.left);
+      const b = read.get(props.right);
+      return (a < b ? '1' : '0') + (a <= b ? '1' : '0') + (a > b ? '1' : '0') + (a >= b ? '1' : '0');
+    });
+    const fixed = def.derive<string>('fixed', () => {
+      return ('😀' < '￿' ? 'lt' : 'ge') + ('\u{10000}' < '' ? 'lt' : 'ge');
+    });
+    def.expose.state('order', order);
+    def.expose.state('fixed', fixed);
+    return (view) => view.el('span', {}, [view.get(order), view.get(fixed)]);
+  },
+});

@@ -107,6 +107,14 @@ export function authoredEqualsSource() {
   );
 }
 
+export function authoredUtf16OrderSource() {
+  return compileSource(
+    new URL('./authoring-utf16-order/order.proto.ts.txt', import.meta.url),
+    'Utf16Order',
+    'default'
+  );
+}
+
 export function authoredTransitionSource() {
   return compileSource(
     new URL('./authoring-transition/transition.proto.ts.txt', import.meta.url),
