@@ -1,0 +1,42 @@
+import 'package:flutter/widgets.dart';
+
+class Utf16Order extends StatefulWidget {
+  const Utf16Order({super.key, this.left = 'a', this.right = 'a'});
+  final String left;
+  final String right;
+  @override State<Utf16Order> createState() => Utf16OrderState();
+}
+
+class Utf16OrderState extends State<Utf16Order> {
+  late final Utf16OrderHandle handle = Utf16OrderHandle._(this);
+
+  String _order() {
+    final a = widget.left;
+    final b = widget.right;
+    return (((((a < b) ? '1' : '0') + ((a <= b) ? '1' : '0')) + ((a > b) ? '1' : '0')) + ((a >= b) ? '1' : '0'));
+  }
+
+  String _fixed() {
+    return ((('😀' < '￿') ? 'lt' : 'ge') + (('𐀀' < '') ? 'lt' : 'ge'));
+  }
+
+  String _text() {
+    return _order();
+  }
+
+  String _text_2() {
+    return _fixed();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [Text(_text()), Text(_text_2())]);
+  }
+}
+
+class Utf16OrderHandle {
+  Utf16OrderHandle._(this._state);
+  final Utf16OrderState _state;
+  String get order { if (!_state.mounted) throw StateError('Disposed.'); return _state._order(); }
+  String get fixed { if (!_state.mounted) throw StateError('Disposed.'); return _state._fixed(); }
+}

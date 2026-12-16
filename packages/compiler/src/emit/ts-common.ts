@@ -76,7 +76,6 @@ import {
   identifier,
   literalNode,
   lowerExpression,
-  member,
   plainNode,
   printExpression,
   printNode,
