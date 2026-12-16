@@ -253,10 +253,13 @@ export function lowerInputRead(
   )
     return value;
   const missing = () => call(support('missingInput'), [origin]);
+  // The absence test widens its operand to unknown, which does not narrow a trusted value.
   const presentValue =
     own && valid
       ? f.createBinaryExpression(raw, ts.SyntaxKind.QuestionQuestionToken, missing())
-      : value;
+      : valid && !own && absence === 'defined-value'
+        ? f.createNonNullExpression(value)
+        : value;
   const present = presence ? call(support('presentInput'), [presentValue]) : presentValue;
   const omitted = presence
     ? support('omittedInput')
