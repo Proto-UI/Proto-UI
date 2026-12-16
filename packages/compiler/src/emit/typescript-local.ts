@@ -6,6 +6,7 @@ import {
   lookupDataType,
   type Expr,
   type Binding,
+  type CapabilityKind,
   type ComponentBody,
   type ContextKeyIR,
   type Stmt,
@@ -224,6 +225,11 @@ function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | unde
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
 }
 
+/** Capability kinds the native lowering realizes; a body using any other kind is not admitted. */
+export const NATIVE_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<CapabilityKind>([
+  'style-rule',
+]);
+
 export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
@@ -270,7 +276,7 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
   if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
   if (
-    ir.capabilities.length ||
+    ir.capabilities.some((cap) => !NATIVE_CAPABILITIES.has(cap.kind)) ||
     // Input acceptance can change a watched local even without an action commit.
     (info.inputPublication.bindings.length &&
       affectedObservers(info.observers, info.inputPublication.bindings).length) ||
@@ -1548,13 +1554,41 @@ function lowerLocalBody({
       );
     else {
       if (node.tag === 'button') attributes.push(['type', f.createStringLiteral('button')]);
-      if (node.style) {
-        const style = trivialPureValue(functions.get(node.style));
+      // Rules contribute to the root in authored order; a withdrawn rule restores earlier tokens.
+      const rules =
+        node === ir.view ? ir.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
+      if (node.style || rules.length) {
+        const style = trivialPureValue(functions.get(node.style ?? ''));
+        const input = (rule: (typeof rules)[number], name: string) =>
+          read(rule.inputs.find((item) => item.name === name)!.fn);
+        const tokens = rules.length
+          ? member(
+              call(id(imports.add('@proto.ui/compiler/support/traits', 'mergeTwTokensV0')), [
+                f.createArrayLiteralExpression([
+                  ...(node.style ? [f.createSpreadElement(read(node.style))] : []),
+                  ...rules.map((rule) =>
+                    f.createSpreadElement(
+                      f.createParenthesizedExpression(
+                        f.createConditionalExpression(
+                          input(rule, 'when'),
+                          undefined,
+                          input(rule, 'style'),
+                          undefined,
+                          f.createArrayLiteralExpression()
+                        )
+                      )
+                    )
+                  ),
+                ]),
+              ]),
+              'tokens'
+            )
+          : read(node.style!);
         attributes.push([
           'className',
-          style?.kind === 'lit' && style.value.kind === 'tokens'
+          !rules.length && style?.kind === 'lit' && style.value.kind === 'tokens'
             ? f.createStringLiteral(style.value.values.join(' '))
-            : call(member(read(node.style), 'join'), [f.createStringLiteral(' ')]),
+            : call(member(tokens, 'join'), [f.createStringLiteral(' ')]),
         ]);
       }
       if (node === ir.view && publicAppearance)
