@@ -29,6 +29,7 @@ export function authoredPairSource(): AuthoringResult;
 export function authoredSyncRetirementSource(): AuthoringResult;
 export function authoredBadgeSource(): ProducedAuthoringResult;
 export function authoredEqualsSource(): AuthoringResult;
+export function authoredBidiTextSource(): AuthoringResult;
 export function authoredTransitionSource(): AuthoringResult;
 export function authoredCreatedSource(): AuthoringResult;
 export function authoredControlledSwitchSource(): ProducedAuthoringResult;

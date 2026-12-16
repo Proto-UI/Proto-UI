@@ -16,6 +16,7 @@ import {
 } from './fixtures/gpui-v6-programs.ts';
 import {
   authoredBadgeSource,
+  authoredBidiTextSource,
   authoredContextSource,
   authoredEqualsSource,
   authoredKeyedTaskSource,
@@ -320,6 +321,8 @@ test('external Rust consumer renders and interacts with generated views in headl
   assert.equal(syncTree.status, 'produced', JSON.stringify(syncTree.diagnostics));
   const equalsParity = authoredEqualsSource();
   assert.equal(equalsParity.status, 'produced', JSON.stringify(equalsParity.diagnostics));
+  const bidiText = authoredBidiTextSource();
+  assert.equal(bidiText.status, 'produced', JSON.stringify(bidiText.diagnostics));
   const scopedEffects = authoredSource(
     new URL('./fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt', import.meta.url),
     'ScopedEffects',
@@ -451,6 +454,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['policy_reader', policyReader.component, keyedFileBinding],
     ['sync_tree', syncTree.component],
     ['equals_parity', equalsParity.component],
+    ['bidi_text', bidiText.component],
     [
       'tabs_owner',
       tabsOwner.component,
@@ -539,6 +543,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test keyed_task_source::releasing_the_parent_ends_retained_keyed_tasks_before_their_files_can_publish \.\.\. ok\r?$/m,
     /^test direct_pair::original_parameter_is_first_read_after_two_awaits_and_a_jump \.\.\. ok\r?$/m,
     /^test equals_parity::generated_equals_matches_runtime_equals_for_composites \.\.\. ok\r?$/m,
+    /^test bidi_text::bidi_controls_in_authored_text_compile_and_render_unchanged \.\.\. ok\r?$/m,
     /^test direct_pair::superseded_second_read_cannot_publish_its_prefix_on_the_same_reader \.\.\. ok\r?$/m,
     /^test pair_source::two_file_awaits_publish_each_stage_and_read_current_context \.\.\. ok\r?$/m,
     /^test pair_source::ending_the_owner_during_the_second_await_isolates_its_replacement \.\.\. ok\r?$/m,

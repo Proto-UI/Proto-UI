@@ -107,6 +107,14 @@ export function authoredEqualsSource() {
   );
 }
 
+export function authoredBidiTextSource() {
+  return compileSource(
+    new URL('./authoring-bidi-text/text.proto.ts.txt', import.meta.url),
+    'BidiText',
+    'default'
+  );
+}
+
 export function authoredTransitionSource() {
   return compileSource(
     new URL('./authoring-transition/transition.proto.ts.txt', import.meta.url),
