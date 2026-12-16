@@ -121,7 +121,7 @@ const WRAPPED = {
   '/src/targets/gpui.ts': ['emitGpui', 'gpui'],
   '/src/targets/vue3.ts': ['emitVue3', 'vue3'],
   '/src/targets/vue2.ts': ['emitVue2', 'vue2'],
-  '/src/emit/web-components.ts': ['emitWebComponentsModule', 'web-components'],
+  '/src/targets/web-components.ts': ['emitWebComponents', 'web-components'],
   '/src/emit/flutter.ts': ['emitFlutter', 'flutter'],
 };
 
