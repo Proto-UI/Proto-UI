@@ -68,7 +68,15 @@ function rStr(value: string, source?: SourceSpan): string {
     else if (character === '\n') literal += '\\n';
     else if (character === '\r') literal += '\\r';
     else if (character === '\t') literal += '\\t';
-    else if (code < 0x20 || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029)
+    // rustc denies raw bidirectional controls (U+202A-E, U+2066-9) in literals.
+    else if (
+      code < 0x20 ||
+      (code >= 0x7f && code <= 0x9f) ||
+      code === 0x2028 ||
+      code === 0x2029 ||
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2066 && code <= 0x2069)
+    )
       literal += `\\u{${code.toString(16)}}`;
     else literal += character;
   }
