@@ -108,8 +108,8 @@ jobs:
             fi
             BASE="$replay"
           fi
-          if ! git merge-base --is-ancestor "$BASE" "$CYCLE_SHA"; then
-            echo "::error::Green baseline $BASE is not an ancestor of $CYCLE_SHA."
+          if [[ "$BASE" == "$CYCLE_SHA" ]] || ! git merge-base --is-ancestor "$BASE" "$CYCLE_SHA"; then
+            echo "::error::Green baseline $BASE must be a distinct ancestor of $CYCLE_SHA."
             exit 1
           fi
           echo "spec_base=$BASE" >> "$GITHUB_OUTPUT"
