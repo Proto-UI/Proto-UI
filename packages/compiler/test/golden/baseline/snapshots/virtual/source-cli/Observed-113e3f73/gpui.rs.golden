@@ -1,157 +1,346 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-#[derive(Clone, Debug, PartialEq)] pub struct ObservedData0 { pub active: bool }
-fn __pui_changed_0(l: &ObservedData0, r: &ObservedData0) -> bool { (l.active != r.active) }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
-#[derive(Clone, Copy)] pub struct __PuiContextKey0(());
-impl pc::NominalKey for __PuiContextKey0 { type Value = ObservedData0; fn changed(a: &ObservedData0, b: &ObservedData0) -> bool { __pui_changed_0(a, b) } }
-impl __PuiContextKey0 {
-  pub(super) const KEY: Self = Self(());
-  pub const fn binding_id(self) -> &'static str { "ctxk:0" }
-  pub fn provider(self, v: ObservedData0) -> pc::Provider<Self> { pc::Provider::new(v) }
-}
-impl ScopeKey for __PuiContextKey0 { fn bind(self, s: &mut ContextScope, v: Prov<Self>) { s.provider_0 = Some(v); } }
-#[derive(Clone)] pub struct ContextScope { provider_0: Option<Prov<__PuiContextKey0>> }
-impl Default for ContextScope { fn default() -> Self { Self { provider_0: None } } }
-pub trait ScopeKey: pc::NominalKey { fn bind(self, s: &mut ContextScope, v: Prov<Self>); }
-impl ContextScope { pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self { let mut s = self.clone(); k.bind(&mut s, e); s } }
-impl ContextScope {
-  fn same(&self, o: &Self) -> bool { self.provider_0 == o.provider_0 }
-  fn withdraw(&mut self, cx: &mut g::App) { self.provider_0.take(); }
-}
-#[derive(Clone, Debug)] pub struct ObservedProps {  }
-impl ObservedProps { pub fn new() -> Self { Self {  } } }
-impl Default for ObservedProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct ObservedProjection {  }
-impl ObservedProjection {  }
-#[derive(Clone, Debug)] pub enum ObservedSignal { changed(bool), ready(String) }
-impl g::EventEmitter<ObservedSignal> for Observed {}
-pub struct Observed { props: ObservedProps, appearance: Option<Box<dyn Fn(&ObservedProjection, &mut Sty)>>, field_0: bool, publication: p::PublicationQueue<ObservedCommand>, scope: ContextScope, retired: bool, provider_0: Option<Prov<__PuiContextKey0>> }
-pub struct ObservedActions<'a, 'app> { owner: &'a mut Observed, cx: &'a mut Cx<'app, Observed> }
-impl ObservedActions<'_, '_> {
-  pub fn toggle(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(ObservedCommand::Action2(), __pui_c), |_, _| {}) }
-}
-enum ObservedCommand { Sync(Option<ContextScope>, Option<ObservedProps>), Action2(), Action1() }
-impl Observed {
-fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
-fn __pui_release(&mut self, app: &mut g::App) {
-  if ::core::mem::replace(&mut self.retired, true) { return; }
-  self.publication.retire(app);
-  self.provider_0.take();
-  self.scope.withdraw(app);
-  p::replace_opt(app, &mut self.appearance, None);
-}
-fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
-pub fn mount(props: ObservedProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
-  Ok(Self::__pui_mount(props, scope, app))
-}
-fn __pui_mount(props: ObservedProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
-  use g::AppContext as _;
-  app.new(|cx| {
-    let field_0 = Self::__pui_fn_0();
-    let provider_0 = { let v = Self::__pui_fn_3(*(&field_0)); cx.new(|_| __PuiContextKey0::KEY.provider(v)) };
-    let mut owner = Self { props, appearance: None, field_0, publication: p::PublicationQueue::new(), scope: scope.clone(), retired: false, provider_0: Some(provider_0) };
-    let weak = cx.weak_entity();
-    cx.defer(move |a| if let Some(o) = weak.upgrade() { o.update(a, |o, cx| { p::dispatch_action(!o.retired && !o.publication.publishing, o, cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(ObservedCommand::Action1(), __pui_c), |_, _| {}); }); });
-    owner
-  })
-}
-pub fn set_appearance(&mut self, style: impl Fn(&ObservedProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
-  if self.retired { p::release_after_update(cx, style); return; }
-  if self.appearance.is_none() { Self::__pui_observe_release(cx); }
-  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
-  cx.notify();
-}
-pub fn child_scope(&self) -> ContextScope { ContextScope { provider_0: self.provider_0.clone() } }
-pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
-  if !(self.retired) { self.__pui_submit(ObservedCommand::Sync(Some(scope.clone()), None), cx); }
-  Ok(())
-}
-fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<ObservedProps>, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else {  self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
-  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
-  if changed {
-    p::begin_delivery(cx);
-    self.__pui_refresh(moved, cx); cx.notify();
-    self.publication.mark(cx, true, Self::__pui_resume);
-  }
-}
-fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  { let v = Self::__pui_fn_3(*(&self.field_0)); self.provider_0.as_ref().unwrap().update(cx, |p, cx| p.publish(v, cx)); }
-}
-fn __pui_link(&mut self, props: ObservedProps, scope: &ContextScope, cx: &mut Cx<Self>) {
-  self.__pui_submit(ObservedCommand::Sync(Some(scope.clone()), Some(props)), cx);
-}
-pub fn projection(&self) -> ObservedProjection { ObservedProjection {  } }
-pub fn set_props(&mut self, props: ObservedProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(ObservedCommand::Sync(None, Some(props)), cx) }
-pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> ObservedActions<'a, 'app> { ObservedActions { owner: self, cx } }
-fn __pui_submit(&mut self, cmd: ObservedCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  if self.retired { return Disposed; }
-  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
-  self.__pui_run(cmd, cx)
-}
-fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  self.publication.publishing = false;
-  while !self.publication.publishing {
-    let Some(cmd) = self.publication.q.pop_front() else { break; };
-    self.__pui_run(cmd, cx);
-  }
-}
-fn __pui_run(&mut self, cmd: ObservedCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  match cmd {
-    ObservedCommand::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }
-    ObservedCommand::Action2() => {
-      let mut pending_0 = p::PendingWrite::new(&self.field_0);
-      pending_0.write(true);
-      let mut changed = false;
-      if let Some(next) = pending_0.finish() {
-        changed |= (self.field_0 != next);
-        self.field_0 = next;
-      }
-      p::begin_delivery(cx);
-      if changed { self.__pui_refresh(false, cx); cx.notify(); }
-      cx.emit(ObservedSignal::changed(true));
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, context as pc, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Prov<K> = g::Entity<pc::Provider<K>>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ObservedData0 {
+        pub active: bool,
     }
-    ObservedCommand::Action1() => {
-      p::begin_delivery(cx);
-      cx.emit(ObservedSignal::ready(String::from("settled")));
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+
+    fn __pui_changed_0(l: &ObservedData0, r: &ObservedData0) -> bool {
+        l.active != r.active
     }
-  }
-}
-fn __pui_fn_0() -> bool {
-  return false;
-}
-fn __pui_fn_3(f0: bool) -> ObservedData0 {
-  return ObservedData0 { active: f0 };
-}
-fn __pui_fn_4() -> String {
-  return String::from("Toggle");
-}
-}
-impl g::Render for Observed {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    let text_1 = Str::from(Self::__pui_fn_4());
-    {
-      let mut node = g::div().id(("Observed", cx.entity_id())).role(g::Role::Button);
-      node = node.aria_label(text_1.clone());
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node = node.tab_index(0);
-      node = node.child(text_1);
-      node
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
     }
-  }
+
+    #[derive(Clone, Copy)]
+    pub struct __PuiContextKey0(());
+
+    impl pc::NominalKey for __PuiContextKey0 {
+        type Value = ObservedData0;
+
+        fn changed(a: &ObservedData0, b: &ObservedData0) -> bool {
+            __pui_changed_0(&*a, &*b)
+        }
+    }
+
+    impl __PuiContextKey0 {
+        pub(super) const KEY: Self = Self(());
+
+        pub const fn binding_id(self) -> &'static str {
+            "ctxk:0"
+        }
+
+        pub fn provider(self, v: ObservedData0) -> pc::Provider<Self> {
+            pc::Provider::new(v)
+        }
+    }
+
+    impl ScopeKey for __PuiContextKey0 {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
+            s.provider_0 = Some(v);
+        }
+    }
+
+    #[derive(Clone, Default)]
+    pub struct ContextScope {
+        provider_0: Option<Prov<__PuiContextKey0>>,
+    }
+
+    pub trait ScopeKey: pc::NominalKey {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
+    }
+
+    impl ContextScope {
+        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
+            let mut s = self.clone();
+            k.bind(&mut s, e);
+            s
+        }
+
+        fn same(&self, o: &Self) -> bool {
+            self.provider_0 == o.provider_0
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ObservedProps {}
+
+    impl ObservedProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for ObservedProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ObservedProjection {}
+
+    impl ObservedProjection {}
+
+    #[derive(Clone, Debug)]
+    pub enum ObservedSignal {
+        changed(bool),
+        ready(String),
+    }
+
+    impl g::EventEmitter<ObservedSignal> for Observed {}
+
+    pub struct Observed {
+        props: ObservedProps,
+        appearance: Option<Box<dyn Fn(&ObservedProjection, &mut Sty)>>,
+        field_0: bool,
+        publication: p::PublicationQueue<ObservedCommand>,
+        scope: ContextScope,
+        provider_0: Prov<__PuiContextKey0>,
+    }
+
+    pub struct ObservedActions<'a, 'app> {
+        owner: &'a mut Observed,
+        cx: &'a mut Cx<'app, Observed>,
+    }
+
+    impl ObservedActions<'_, '_> {
+        pub fn toggle(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(ObservedCommand::Action2, __pui_c),
+                |_, _| {},
+            )
+        }
+    }
+
+    enum ObservedCommand {
+        Props(ObservedProps),
+        Scope(ContextScope),
+        Action2,
+        Action1,
+    }
+
+    impl Observed {
+        pub fn mount(
+            props: ObservedProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            use g::AppContext as _;
+            Ok(app.new(|cx| {
+                let field_0 = false;
+                let provider_0 =
+                    cx.new(|_| __PuiContextKey0::KEY.provider(Self::__pui_fn_3(field_0)));
+                let weak = cx.weak_entity();
+                cx.defer(move |app| {
+                    if let Some(owner) = weak.upgrade() {
+                        owner.update(app, |owner, cx| {
+                            p::dispatch_action(
+                                !owner.publication.publishing,
+                                owner,
+                                cx,
+                                move |__pui_v, __pui_c| {
+                                    __pui_v.__pui_submit(ObservedCommand::Action1, __pui_c)
+                                },
+                                |_, _| {},
+                            );
+                        });
+                    }
+                });
+                Self {
+                    props,
+                    appearance: None,
+                    field_0,
+                    publication: p::PublicationQueue::new(),
+                    scope: scope.clone(),
+                    provider_0,
+                }
+            }))
+        }
+
+        pub fn set_appearance(
+            &mut self,
+            style: impl Fn(&ObservedProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.appearance.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                provider_0: Some(self.provider_0.clone()),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            self.__pui_submit(ObservedCommand::Scope(scope.clone()), cx);
+            Ok(())
+        }
+
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            cx.on_release(|owner: &mut Self, app| owner.__pui_release(app))
+                .detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            self.publication.retire(app);
+            p::replace_opt(app, &mut self.appearance, None);
+        }
+
+        fn __pui_rebind(&mut self, scope: ContextScope, cx: &mut Cx<Self>) {
+            if self.scope.same(&scope) {
+                return;
+            }
+            self.scope = scope;
+            self.__pui_publish(cx);
+        }
+
+        fn __pui_publish(&mut self, cx: &mut Cx<Self>) {
+            p::begin_delivery(cx);
+            self.__pui_refresh(cx);
+            cx.notify();
+            self.publication.mark(cx, true, Self::__pui_resume);
+        }
+
+        fn __pui_refresh(&mut self, cx: &mut Cx<Self>) {
+            let value = Self::__pui_fn_3(self.field_0);
+            self.provider_0
+                .update(cx, |provider, cx| provider.publish(value, cx));
+        }
+
+        pub fn projection(&self) -> ObservedProjection {
+            ObservedProjection {}
+        }
+
+        pub fn set_props(&mut self, props: ObservedProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(ObservedCommand::Props(props), cx)
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> ObservedActions<'a, 'app> {
+            ObservedActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: ObservedCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: ObservedCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                ObservedCommand::Props(props) => {
+                    self.props = props;
+                    ActionOutcome::Committed
+                }
+                ObservedCommand::Scope(scope) => {
+                    self.__pui_rebind(scope, cx);
+                    ActionOutcome::Committed
+                }
+                ObservedCommand::Action2 => self.__pui_action_2(cx),
+                ObservedCommand::Action1 => self.__pui_action_1(cx),
+            }
+        }
+
+        fn __pui_action_2(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            pending_0.write(true);
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            p::begin_delivery(cx);
+            if changed {
+                self.__pui_refresh(cx);
+                cx.notify();
+            }
+            cx.emit(ObservedSignal::changed(true));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_1(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            p::begin_delivery(cx);
+            cx.emit(ObservedSignal::ready(String::from("settled")));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_fn_3(f0: bool) -> ObservedData0 {
+            ObservedData0 { active: f0 }
+        }
+    }
+
+    impl g::Render for Observed {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from("Toggle");
+            let mut node = g::div()
+                .id(("Observed", cx.entity_id()))
+                .role(g::Role::Button);
+            node = node.aria_label(text_1.clone());
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.tab_index(0);
+            node = node.child(text_1);
+            node
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;

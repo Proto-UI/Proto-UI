@@ -1,6 +1,14 @@
 /** GPUI bindings for a lowered native Rust component: entity state, construction, props,
  * appearance, the actions facade and the render tree. Behaviors arrive already lowered. */
-import { capabilityOf, viewNodes, type HtmlView, type ViewNode } from '../ir.ts';
+import {
+  capabilityOf,
+  componentBodies,
+  viewNodes,
+  type HtmlView,
+  type SourceSpan,
+  type ViewNode,
+} from '../ir.ts';
+import type { LoweredUnit } from '../middle.ts';
 import {
   path,
   type Block,
@@ -10,9 +18,19 @@ import {
   type Stmt,
   type Type,
 } from '../emit/rust-ast.ts';
-import { rBorrow, rCall, rField, rIdent, rMethod, rPath, rType } from '../emit/rust-data.ts';
+import {
+  rBorrow,
+  rCall,
+  rField,
+  rIdent,
+  rMethod,
+  rPath,
+  rType,
+  type RustTypes,
+} from '../emit/rust-data.ts';
 import type { RustEnv } from '../emit/rust-expr.ts';
-import type { RustBody, RustHost } from '../emit/rust-local.ts';
+import { rustName } from '../emit/rust-names.ts';
+import type { RustBody, RustEntry, RustHost } from '../emit/rust-local.ts';
 
 const stmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
 const assign = (left: Expr, right: Expr): Stmt => stmt({ kind: 'binary', op: '=', left, right });
@@ -76,6 +94,19 @@ function component(b: RustBody): Item[] {
     p.controlMode === 'fixed-instance' ? [{ name: p.name, id: b.propIds[i]! }] : []
   );
   const inputError = rType(`${N}InputError`);
+  // A scoped body mounts into a ContextScope: it reads and provides context and runs its
+  // lifecycle hooks. Only a parent's retirement could end it before release, and a root has none.
+  const scoped = isScoped(b.unit);
+  const keyed = b.unit.ir.keys.length > 0;
+  const cleanup = b.unmounted.length > 0;
+  if (cleanup && !queued)
+    throw new Error(`GPUI internal error: ${N} has unmounted hooks outside a publication queue.`);
+  const repaint = repaintStmts(b.provides.some((p) => !p.fixed));
+  // One accepted publication of new inputs, a new scope or a changed context value.
+  const publish = (deliver: boolean): Stmt[] =>
+    deliver
+      ? [stmt(rCall('p::begin_delivery', [cx])), ...b.acceptInputs(), ...repaint, mark(self, true)]
+      : [...b.acceptInputs(), ...repaint];
 
   // Props and their constructor.
   const required: Param[] = [];
@@ -191,6 +222,19 @@ function component(b: RustBody): Item[] {
     { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
     ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
     ...(queued ? [{ name: 'publication', type: rType('p::PublicationQueue', [command]) }] : []),
+    ...(cleanup
+      ? [
+          { name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') },
+          { name: 'cleanup_pending', type: rType('usize') },
+          { name: 'cleanup_owner', type: rType('Option', [rType('g::Entity', [rType('Self')])]) },
+        ]
+      : []),
+    ...(keyed ? [{ name: 'scope', type: rType('ContextScope') }] : []),
+    ...b.contexts.map((k) => ({
+      name: `context_${k}`,
+      type: rType('pc::BoundContext', [keyType(k)]),
+    })),
+    ...b.provides.map((pr) => ({ name: `provider_${pr.key}`, type: provType(pr.key) })),
     ...(focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
     ...(styled
       ? [
@@ -288,8 +332,476 @@ function component(b: RustBody): Item[] {
     );
   }
 
+  // Scoped mount: the scope supplies every required provider before the entity exists, and
+  // the mounted body keeps its scope only when the unit has context keys to forward.
+  function scopedConstruction(): Item[] {
+    const missing = b.contexts.filter((k) => !b.requirements.some((r) => r.index === k));
+    if (missing.length)
+      throw new Error(`GPUI internal error: ${N} reads context keys it does not require.`);
+    const scopeRef = rPath('scope');
+    const upstream = (k: number) => rPath(`upstream_${k}`);
+    const err = (r: { key: string; source: SourceSpan }): Stmt =>
+      stmt({
+        kind: 'return',
+        value: rCall('Err', [
+          {
+            kind: 'struct',
+            path: path('MissingContext'),
+            fields: [
+              { name: 'key', value: x.text(r.key) },
+              { name: 'file', value: x.text(r.source.file) },
+              { name: 'start', value: { kind: 'int', value: r.source.start } },
+              { name: 'end', value: { kind: 'int', value: r.source.end } },
+            ],
+          },
+        ]),
+      });
+    // Mount binds each consumed provider; a rebind only checks presence.
+    const preflight = (bind: boolean): Stmt[] =>
+      b.requirements.map((r): Stmt => {
+        const field = rField(scopeRef, `provider_${r.index}`);
+        return bind && b.contexts.includes(r.index)
+          ? {
+              kind: 'let',
+              pat: {
+                kind: 'tupleStruct',
+                path: path('Some'),
+                items: [rIdent(`upstream_${r.index}`)],
+              },
+              init: rBorrow(field),
+              else: { stmts: [err(r)] },
+            }
+          : stmt({ kind: 'if', cond: rMethod(field, 'is_none'), then: { stmts: [err(r)] } });
+      });
+    const observeRelease = stmt(rCall('Self::__pui_observe_release', [cx]));
+    const created: Stmt[] = b.created.length
+      ? [
+          { kind: 'let', pat: rIdent('weak'), init: rMethod(cx, 'weak_entity') },
+          stmt(
+            rMethod(cx, 'defer', [
+              closure(
+                ['app'],
+                {
+                  kind: 'block',
+                  block: {
+                    stmts: [
+                      stmt({
+                        kind: 'if',
+                        cond: {
+                          kind: 'let',
+                          pat: {
+                            kind: 'tupleStruct',
+                            path: path('Some'),
+                            items: [rIdent('owner')],
+                          },
+                          expr: rMethod(rPath('weak'), 'upgrade'),
+                        },
+                        then: {
+                          stmts: [
+                            stmt(
+                              rMethod(rPath('owner'), 'update', [
+                                rPath('app'),
+                                closure(['owner', 'cx'], {
+                                  kind: 'block',
+                                  block: { stmts: b.created.map((e) => press(e, rPath('owner'))) },
+                                }),
+                              ])
+                            ),
+                          ],
+                        },
+                      }),
+                    ],
+                  },
+                },
+                true
+              ),
+            ])
+          ),
+        ]
+      : [];
+    const construct: Block = {
+      stmts: [
+        ...b.contexts.map(
+          (k): Stmt => ({
+            kind: 'let',
+            pat: rIdent(`context_${k}`),
+            init: rCall(`Self::__pui_bind_${k}`, [upstream(k), cx]),
+          })
+        ),
+        ...b.fieldInits(),
+        ...b.provides.map(
+          (pr): Stmt => ({
+            kind: 'let',
+            pat: rIdent(`provider_${pr.key}`),
+            init: rMethod(cx, 'new', [
+              closure(
+                ['_'],
+                rMethod(rPath(`__PuiContextKey${pr.key}::KEY`), 'provider', [
+                  x.own(b.value(pr.fn, 'new')),
+                ])
+              ),
+            ]),
+          })
+        ),
+        ...(cleanup ? [observeRelease] : []),
+        ...created,
+      ],
+      tail: {
+        kind: 'struct',
+        path: path('Self'),
+        fields: [
+          { name: 'props' },
+          { name: 'appearance', value: rPath('None') },
+          ...body.fields.map((_, i) => ({ name: `field_${i}` })),
+          ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
+          ...(cleanup
+            ? [
+                { name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') },
+                { name: 'cleanup_pending', value: { kind: 'int' as const, value: 0 } },
+                { name: 'cleanup_owner', value: rPath('None') },
+              ]
+            : []),
+          ...(keyed ? [{ name: 'scope', value: rMethod(scopeRef, 'clone') }] : []),
+          ...b.contexts.map((k) => ({ name: `context_${k}` })),
+          ...b.provides.map((pr) => ({ name: `provider_${pr.key}` })),
+        ],
+      },
+    };
+    const out: Item[] = [
+      pubFn(
+        'mount',
+        [
+          param('props', rType(`${N}Props`)),
+          param('scope', { kind: 'ref', to: rType('ContextScope') }),
+          param('app', { kind: 'ref', mut: true, to: rType('g::App') }),
+        ],
+        rType('Result', [rType('g::Entity', [rType('Self')]), rType('MissingContext')]),
+        {
+          stmts: [
+            {
+              kind: 'item',
+              item: { kind: 'use', tree: { path: ['g', 'AppContext'], alias: '_' } },
+            },
+            ...preflight(true),
+          ],
+          tail: rCall('Ok', [
+            rMethod(rPath('app'), 'new', [closure(['cx'], { kind: 'block', block: construct })]),
+          ]),
+        }
+      ),
+      pubFn(
+        'set_appearance',
+        [
+          selfRef(true),
+          param('style', {
+            kind: 'impl',
+            bounds: [fnBound([{ kind: 'ref', to: projection }, sty]), lt('static')],
+          }),
+          param('cx', cxType),
+        ],
+        undefined,
+        {
+          stmts: [
+            // Release is observed from mount when cleanup needs it, otherwise once a host
+            // capture exists.
+            ...(cleanup
+              ? []
+              : [
+                  stmt({
+                    kind: 'if',
+                    cond: rMethod(rField(self, 'appearance'), 'is_none'),
+                    then: { stmts: [observeRelease] },
+                  }),
+                ]),
+            stmt(
+              rCall('p::replace_opt', [
+                cx,
+                { kind: 'unary', op: '&mut', expr: rField(self, 'appearance') },
+                rCall('Some', [rCall('Box::new', [rPath('style')])]),
+              ])
+            ),
+            notify,
+          ],
+        }
+      ),
+      pubFn('child_scope', [selfRef()], rType('ContextScope'), {
+        stmts: [],
+        tail: {
+          kind: 'struct',
+          path: path('ContextScope'),
+          fields: b.unit.ir.keys.map((_, k) => {
+            const own = b.provides.some((pr) => pr.key === k);
+            return {
+              name: `provider_${k}`,
+              value: own
+                ? rCall('Some', [rMethod(rField(self, `provider_${k}`), 'clone')])
+                : rMethod(rField(rField(self, 'scope'), `provider_${k}`), 'clone'),
+            };
+          }),
+        },
+      }),
+      pubFn(
+        'rebind',
+        [
+          selfRef(true),
+          param('scope', { kind: 'ref', to: rType('ContextScope') }),
+          param('cx', cxType),
+        ],
+        rType('Result', [{ kind: 'tuple', items: [] }, rType('MissingContext')]),
+        {
+          stmts: [
+            ...preflight(false),
+            ...(keyed
+              ? [
+                  stmt(
+                    queued
+                      ? enqueue(self, variant('Scope', [rMethod(scopeRef, 'clone')]), cx)
+                      : rMethod(self, '__pui_rebind', [rMethod(scopeRef, 'clone'), cx])
+                  ),
+                ]
+              : []),
+          ],
+          tail: rCall('Ok', [{ kind: 'tuple', items: [] }]),
+        }
+      ),
+      fn(
+        '__pui_observe_release',
+        [param('cx', { kind: 'ref', to: rType('Cx', [rType('Self')]) })],
+        undefined,
+        {
+          stmts: [
+            stmt(
+              rMethod(
+                rMethod(cx, 'on_release', [
+                  {
+                    kind: 'closure',
+                    params: [
+                      { pat: rIdent('owner'), type: { kind: 'ref', mut: true, to: rType('Self') } },
+                      { pat: rIdent('app') },
+                    ],
+                    body: rMethod(rPath('owner'), '__pui_release', [rPath('app')]),
+                  },
+                ]),
+                'detach'
+              )
+            ),
+          ],
+        }
+      ),
+      // Host captures are dropped after the update that releases the entity.
+      fn(
+        '__pui_release',
+        [selfRef(true), param('app', { kind: 'ref', mut: true, to: rType('g::App') })],
+        undefined,
+        {
+          stmts: [
+            ...(queued
+              ? [stmt(rMethod(rField(self, 'publication'), 'retire', [rPath('app')]))]
+              : []),
+            stmt(
+              rCall('p::replace_opt', [
+                rPath('app'),
+                { kind: 'unary', op: '&mut', expr: rField(self, 'appearance') },
+                rPath('None'),
+              ])
+            ),
+          ],
+        }
+      ),
+    ];
+    if (keyed) {
+      // A different scope rebinds each consumed context whose provider changed, then publishes.
+      const rebinds = b.contexts.map((k) =>
+        stmt({
+          kind: 'if',
+          cond: {
+            kind: 'let',
+            pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('provider')] },
+            expr: rBorrow(rField(scopeRef, `provider_${k}`)),
+          },
+          then: {
+            stmts: [
+              stmt({
+                kind: 'if',
+                cond: {
+                  kind: 'binary',
+                  op: '!=',
+                  left: rMethod(rField(self, `context_${k}`), 'provider'),
+                  right: rCall('Some', [rPath('provider')]),
+                },
+                then: {
+                  stmts: [
+                    assign(
+                      rField(self, `context_${k}`),
+                      rCall(`Self::__pui_bind_${k}`, [rPath('provider'), cx])
+                    ),
+                  ],
+                },
+              }),
+            ],
+          },
+        })
+      );
+      out.push(
+        fn(
+          '__pui_rebind',
+          [selfRef(true), param('scope', rType('ContextScope')), param('cx', cxType)],
+          undefined,
+          {
+            stmts: [
+              stmt({
+                kind: 'if',
+                cond: rMethod(rField(self, 'scope'), 'same', [rBorrow(scopeRef)]),
+                then: { stmts: [stmt({ kind: 'return' })] },
+              }),
+              ...rebinds,
+              assign(rField(self, 'scope'), scopeRef),
+              stmt(rMethod(self, '__pui_publish', [cx])),
+            ],
+          }
+        ),
+        fn('__pui_publish', [selfRef(true), param('cx', cxType)], undefined, {
+          stmts: publish(queued),
+        })
+      );
+    }
+    // A provider notification for the context still bound publishes it.
+    for (const k of b.contexts) {
+      const provider = rPath('provider'),
+        owner = rPath('owner');
+      const current: Expr = {
+        kind: 'binary',
+        op: '==',
+        left: rMethod(rField(owner, `context_${k}`), 'provider'),
+        right: rCall('Some', [rBorrow(provider)]),
+      };
+      out.push(
+        fn(
+          `__pui_bind_${k}`,
+          [param('provider', { kind: 'ref', to: provType(k) }), param('cx', cxType)],
+          rType('pc::BoundContext', [keyType(k)]),
+          {
+            stmts: [],
+            tail: rCall('pc::BoundContext::bind', [
+              provider,
+              cx,
+              {
+                kind: 'closure',
+                params: [
+                  { pat: rIdent('owner'), type: { kind: 'ref', mut: true, to: rType('Self') } },
+                  { pat: rIdent('provider') },
+                  { pat: rIdent('cx') },
+                ],
+                body: {
+                  kind: 'block',
+                  block: {
+                    stmts: [
+                      stmt({
+                        kind: 'if',
+                        cond: current,
+                        then: {
+                          stmts: [
+                            stmt(
+                              queued
+                                ? enqueue(owner, variant(`Provider${k}`, [provider]), cx)
+                                : rMethod(owner, '__pui_publish', [cx])
+                            ),
+                          ],
+                        },
+                      }),
+                    ],
+                  },
+                },
+              },
+            ]),
+          }
+        )
+      );
+    }
+    if (repaint.length > 1)
+      out.push(
+        fn('__pui_refresh', [selfRef(true), param('cx', cxType)], undefined, {
+          stmts: b.provides
+            .filter((pr) => !pr.fixed)
+            .flatMap((pr): Stmt[] => [
+              { kind: 'let', pat: rIdent('value'), init: x.own(b.value(pr.fn, 'self')) },
+              stmt(
+                rMethod(rField(self, `provider_${pr.key}`), 'update', [
+                  cx,
+                  closure(
+                    ['provider', 'cx'],
+                    rMethod(rPath('provider'), 'publish', [rPath('value'), cx])
+                  ),
+                ])
+              ),
+            ]),
+        })
+      );
+    if (cleanup) {
+      const q = rField(rField(self, 'publication'), 'q');
+      const pending = rField(self, 'cleanup_pending');
+      out.push(
+        // The view left its window: the entity keeps itself alive until its hooks have run.
+        fn('__pui_unmounted', [selfRef(true), param('cx', cxType)], undefined, {
+          stmts: [
+            assign(rField(self, 'cleanup_owner'), rCall('Some', [rMethod(cx, 'entity')])),
+            stmt({ kind: 'binary', op: '+=', left: pending, right: { kind: 'int', value: 1 } }),
+            stmt(
+              rCall('p::dispatch_action', [
+                { kind: 'bool', value: true },
+                self,
+                cx,
+                closure(['owner', 'cx'], {
+                  kind: 'block',
+                  block: {
+                    stmts: [stmt(rMethod(rPath('owner'), '__pui_queue_unmounted', [cx]))],
+                    tail: rPath('ActionOutcome::Committed'),
+                  },
+                }),
+                report(b.unmounted.some((e) => e.mayFail)),
+              ])
+            ),
+          ],
+        }),
+        fn('__pui_queue_unmounted', [selfRef(true), param('cx', cxType)], undefined, {
+          stmts: [
+            stmt({ kind: 'binary', op: '-=', left: pending, right: { kind: 'int', value: 1 } }),
+            ...b.unmounted.map((e) =>
+              stmt(rMethod(q, 'push_back', [variant(`Unmounted${e.index}`, [])]))
+            ),
+            stmt({
+              kind: 'if',
+              cond: { kind: 'unary', op: '!', expr: publishing(self) },
+              then: { stmts: [stmt(rMethod(self, '__pui_resume', [cx]))] },
+            }),
+          ],
+        }),
+        fn('__pui_finish_cleanup', [selfRef(true), param('cx', cxType)], undefined, {
+          stmts: [
+            stmt({
+              kind: 'if',
+              cond: { kind: 'binary', op: '==', left: pending, right: { kind: 'int', value: 0 } },
+              then: {
+                stmts: [
+                  stmt(
+                    rCall('p::replace_opt', [
+                      cx,
+                      { kind: 'unary', op: '&mut', expr: rField(self, 'cleanup_owner') },
+                      rPath('None'),
+                    ])
+                  ),
+                ],
+              },
+            }),
+          ],
+        })
+      );
+    }
+    return out;
+  }
+
   // Construction, appearance, projection and props.
-  methods.push(
+  const unscopedConstruction = () => [
     pubFn(
       'new',
       [
@@ -337,6 +849,9 @@ function component(b: RustBody): Item[] {
         tail: self,
       }
     ),
+  ];
+  methods.push(
+    ...(scoped ? scopedConstruction() : unscopedConstruction()),
     pubFn('projection', [selfRef()], projection, {
       stmts: [],
       tail: {
@@ -358,14 +873,7 @@ function component(b: RustBody): Item[] {
             kind: 'if',
             cond: rPath('changed'),
             then: {
-              stmts: deliver
-                ? [
-                    stmt(rCall('p::begin_delivery', [cx])),
-                    ...b.acceptInputs(),
-                    notify,
-                    mark(self, true),
-                  ]
-                : [...b.acceptInputs(), notify],
+              stmts: keyed ? [stmt(rMethod(self, '__pui_publish', [cx]))] : publish(deliver),
             },
           }),
         ]
@@ -450,12 +958,34 @@ function component(b: RustBody): Item[] {
     const cmd = rPath('cmd'),
       q = rField(rField(self, 'publication'), 'q');
     const run = rMethod(self, '__pui_run', [cmd, cx]);
+    // An unmounted hook has its own command unless something also dispatches it as an action.
+    const dispatched = new Set(
+      [
+        ...b.actions,
+        ...b.created,
+        ...(body.connections ?? []).map((c) => b.entry(c.fn)),
+        ...[...viewNodes(body.view)].flatMap((n) =>
+          n.kind === 'element' && n.activate ? [b.entry(n.activate)] : []
+        ),
+      ].map((e) => e.index)
+    );
+    const hooks = [...new Set(b.unmounted.map((e) => e.index))];
+    const commandEntries = b.entries.filter(
+      (e) => dispatched.has(e.index) || !hooks.includes(e.index)
+    );
+    const tuple = (...types: Type[]) => ({
+      kind: 'tuple' as const,
+      fields: types.map((type) => ({ type })),
+    });
     items.push({
       kind: 'enum',
       name: `${N}Command`,
       variants: [
-        { name: 'Props', fields: { kind: 'tuple', fields: [{ type: rType(`${N}Props`) }] } },
-        ...b.entries.map((e) => ({
+        { name: 'Props', fields: tuple(rType(`${N}Props`)) },
+        ...(keyed ? [{ name: 'Scope', fields: tuple(rType('ContextScope')) }] : []),
+        ...b.contexts.map((k) => ({ name: `Provider${k}`, fields: tuple(provType(k)) })),
+        ...hooks.map((i) => ({ name: `Unmounted${i}`, fields: { kind: 'unit' as const } })),
+        ...commandEntries.map((e) => ({
           name: `${e.type === 'unit' ? 'Action' : 'Value'}${e.index}`,
           fields:
             e.params.length || e.type !== 'unit'
@@ -526,6 +1056,20 @@ function component(b: RustBody): Item[] {
               ],
             },
           }),
+          ...(cleanup
+            ? [
+                stmt({
+                  kind: 'if',
+                  cond: {
+                    kind: 'binary',
+                    op: '&&',
+                    left: { kind: 'unary', op: '!', expr: publishing(self) },
+                    right: rMethod(q, 'is_empty'),
+                  },
+                  then: { stmts: [stmt(rMethod(self, '__pui_finish_cleanup', [cx]))] },
+                }),
+              ]
+            : []),
         ],
       }),
       fn('__pui_run', [selfRef(true), param('cmd', command), param('cx', cxType)], outcome, {
@@ -541,7 +1085,46 @@ function component(b: RustBody): Item[] {
                 block: { stmts: accept(true), tail: rPath('ActionOutcome::Committed') },
               },
             },
-            ...b.entries.map((e) =>
+            ...(keyed
+              ? [
+                  {
+                    pat: pattern('Scope', [rIdent('scope')]),
+                    body: {
+                      kind: 'block' as const,
+                      block: {
+                        stmts: [stmt(rMethod(self, '__pui_rebind', [rPath('scope'), cx]))],
+                        tail: rPath('ActionOutcome::Committed'),
+                      },
+                    },
+                  },
+                ]
+              : []),
+            ...b.contexts.map((k) => ({
+              pat: pattern(`Provider${k}`, [rIdent('provider')]),
+              body: {
+                kind: 'block' as const,
+                block: {
+                  stmts: [
+                    stmt({
+                      kind: 'if',
+                      cond: {
+                        kind: 'binary',
+                        op: '==',
+                        left: rMethod(rField(self, `context_${k}`), 'provider'),
+                        right: rCall('Some', [rBorrow(rPath('provider'))]),
+                      },
+                      then: { stmts: [stmt(rMethod(self, '__pui_publish', [cx]))] },
+                    }),
+                  ],
+                  tail: rPath('ActionOutcome::Committed'),
+                },
+              },
+            })),
+            ...hooks.map((i) => ({
+              pat: pattern(`Unmounted${i}`, []),
+              body: rMethod(self, `__pui_action_${i}`, [cx]),
+            })),
+            ...commandEntries.map((e) =>
               e.type === 'unit'
                 ? {
                     pat: pattern(`Action${e.index}`, binders(e)),
@@ -758,7 +1341,10 @@ function component(b: RustBody): Item[] {
           { pat: { kind: 'wild' } },
           { pat: rIdent('cx') },
         ],
-        body: { kind: 'block', block: { stmts: [...guard, ...presses.map(press)] } },
+        body: {
+          kind: 'block',
+          block: { stmts: [...guard, ...presses.map((id) => press(b.entry(id)))] },
+        },
       };
       inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
     }
@@ -780,8 +1366,7 @@ function component(b: RustBody): Item[] {
     };
   };
   // One delivered commit: the entry runs now, or after the delivery in progress.
-  const press = (fnId: string): Stmt => {
-    const e = b.entry(fnId);
+  function press(e: RustEntry, owner: Expr = rPath('view')): Stmt {
     const v = rPath('__pui_v'),
       c = rPath('__pui_c');
     const run: Expr =
@@ -804,8 +1389,8 @@ function component(b: RustBody): Item[] {
             else: { stmts: [], tail: rPath('ActionOutcome::Committed') },
           };
     const call = rCall('p::dispatch_action', [
-      idle(rPath('view')),
-      rPath('view'),
+      idle(owner),
+      owner,
       cx,
       closure(['__pui_v', '__pui_c'], run, true),
       report(e.mayFail),
@@ -821,12 +1406,12 @@ function component(b: RustBody): Item[] {
           then: {
             stmts: [
               stmt(rMethod(cx, 'emit', [rPath('f')])),
-              ...(queued ? [mark(rPath('view'), false)] : []),
+              ...(queued ? [mark(owner, false)] : []),
             ],
           },
         })
       : stmt(call);
-  };
+  }
   const root = element(body.view, true, false);
   const traits = [
     'InteractiveElement',
@@ -859,12 +1444,210 @@ function component(b: RustBody): Item[] {
             ...texts,
             ...root.stmts,
           ],
-          tail: root.tail,
+          // A view epoch reports when the rendered view leaves its window.
+          tail: cleanup
+            ? rCall('p::view_epoch::view_epoch', [
+                root.tail!,
+                rMethod(rField(self, 'view_epoch'), 'clone'),
+                rMethod(cx, 'entity'),
+                rPath('Self::__pui_unmounted'),
+              ])
+            : root.tail,
         }
       ),
     ],
   };
   items.push({ kind: 'impl', self: rType(N), items: [...methods, ...b.helpers()] }, render);
+  return items;
+}
+
+/** Whether a unit's components mount into a ContextScope rather than being constructed. */
+export const isScoped = (unit: LoweredUnit) =>
+  unit.ir.keys.length > 0 ||
+  componentBodies(unit.ir).some((b) => b.created.length > 0 || (b.unmounted?.length ?? 0) > 0);
+const keyType = (k: number) => rType(`__PuiContextKey${k}`);
+const provType = (k: number) => rType('Prov', [keyType(k)]);
+const repaintStmts = (publishes: boolean): Stmt[] =>
+  publishes ? [stmt(rMethod(rPath('self'), '__pui_refresh', [cx])), notify] : [notify];
+
+/** The scope a scoped unit mounts into: one provider slot per context key, the nominal key
+ * types a host uses to supply them, and the error a mount reports for a missing one. */
+function scopeItems(unit: LoweredUnit, types: RustTypes): Item[] {
+  if (!isScoped(unit)) return [];
+  const keys = unit.ir.keys;
+  const scope = rType('ContextScope');
+  const sRef = (mut = false): Type => ({ kind: 'ref', mut, to: scope });
+  const staticStr: Type = { kind: 'ref', lifetime: 'static', to: rType('str') };
+  const items: Item[] = [
+    {
+      kind: 'struct',
+      vis: 'pub',
+      attrs: derive('Clone', 'Copy', 'Debug', 'PartialEq', 'Eq'),
+      name: 'MissingContext',
+      fields: {
+        kind: 'named',
+        fields: [
+          { vis: 'pub', name: 'key', type: staticStr },
+          { vis: 'pub', name: 'file', type: staticStr },
+          { vis: 'pub', name: 'start', type: rType('u64') },
+          { vis: 'pub', name: 'end', type: rType('u64') },
+        ],
+      },
+    },
+  ];
+  const slot = (k: number) => rField(rPath('s'), `provider_${k}`);
+  keys.forEach((key, k) => {
+    const K = `__PuiContextKey${k}`;
+    const value = types.type(key.binding.type);
+    const ref: Type = { kind: 'ref', to: value };
+    items.push(
+      {
+        kind: 'struct',
+        vis: 'pub',
+        attrs: derive('Clone', 'Copy'),
+        name: K,
+        fields: { kind: 'tuple', fields: [{ type: { kind: 'tuple', items: [] } }] },
+      },
+      {
+        kind: 'impl',
+        trait: path('pc::NominalKey'),
+        self: rType(K),
+        items: [
+          { kind: 'type', name: 'Value', type: value },
+          fn('changed', [param('a', ref), param('b', ref)], rType('bool'), {
+            stmts: [],
+            tail: types.differs(
+              key.binding.type,
+              { kind: 'unary', op: '*', expr: rPath('a') },
+              { kind: 'unary', op: '*', expr: rPath('b') }
+            ),
+          }),
+        ],
+      },
+      {
+        kind: 'impl',
+        self: rType(K),
+        items: [
+          {
+            kind: 'const',
+            vis: 'pub(super)',
+            name: 'KEY',
+            type: rType('Self'),
+            value: rCall('Self', [{ kind: 'tuple', items: [] }]),
+          },
+          {
+            ...pubFn('binding_id', [{ kind: 'self' }], staticStr, {
+              stmts: [],
+              tail: { kind: 'str', value: key.binding.id },
+            }),
+            const: true,
+          } as Item,
+          pubFn(
+            'provider',
+            [{ kind: 'self' }, param('v', value)],
+            rType('pc::Provider', [rType('Self')]),
+            {
+              stmts: [],
+              tail: rCall('pc::Provider::new', [rPath('v')]),
+            }
+          ),
+        ],
+      },
+      {
+        kind: 'impl',
+        trait: path('ScopeKey'),
+        self: rType(K),
+        items: [
+          fn(
+            'bind',
+            [{ kind: 'self' }, param('s', sRef(true)), param('v', rType('Prov', [rType('Self')]))],
+            undefined,
+            {
+              stmts: [assign(slot(k), rCall('Some', [rPath('v')]))],
+            }
+          ),
+        ],
+      }
+    );
+  });
+  items.push({
+    kind: 'struct',
+    vis: 'pub',
+    attrs: derive('Clone', 'Default'),
+    name: 'ContextScope',
+    fields: {
+      kind: 'named',
+      fields: keys.map((_, k) => ({
+        name: `provider_${k}`,
+        type: rType('Option', [provType(k)]),
+      })),
+    },
+  });
+  if (keys.length) {
+    const kParam = {
+      kind: 'type' as const,
+      name: 'K',
+      bounds: [{ kind: 'path' as const, path: path('ScopeKey') }],
+    };
+    items.push(
+      {
+        kind: 'trait',
+        vis: 'pub',
+        name: 'ScopeKey',
+        supertraits: [{ kind: 'path', path: path('pc::NominalKey') }],
+        items: [
+          {
+            kind: 'fn',
+            name: 'bind',
+            params: [
+              { kind: 'self' },
+              param('s', sRef(true)),
+              param('v', rType('Prov', [rType('Self')])),
+            ],
+          },
+        ],
+      },
+      {
+        kind: 'impl',
+        self: scope,
+        items: [
+          {
+            ...pubFn(
+              'with',
+              [selfRef(), param('k', rType('K')), param('e', rType('Prov', [rType('K')]))],
+              rType('Self'),
+              {
+                stmts: [
+                  { kind: 'let', pat: rIdent('s', true), init: rMethod(rPath('self'), 'clone') },
+                  stmt(
+                    rMethod(rPath('k'), 'bind', [
+                      { kind: 'unary', op: '&mut', expr: rPath('s') },
+                      rPath('e'),
+                    ])
+                  ),
+                ],
+                tail: rPath('s'),
+              }
+            ),
+            generics: [kParam],
+          } as Item,
+          fn('same', [selfRef(), param('o', { kind: 'ref', to: rType('Self') })], rType('bool'), {
+            stmts: [],
+            tail: keys
+              .map(
+                (_, k): Expr => ({
+                  kind: 'binary',
+                  op: '==',
+                  left: rField(rPath('self'), `provider_${k}`),
+                  right: rField(rPath('o'), `provider_${k}`),
+                })
+              )
+              .reduce((l, r) => ({ kind: 'binary', op: '&&', left: l, right: r })),
+          }),
+        ],
+      }
+    );
+  }
   return items;
 }
 
@@ -914,7 +1697,7 @@ const ALLOW = [
 ];
 
 export const gpuiHost: RustHost = {
-  repaint: () => notify,
+  repaint: repaintStmts,
   delivery: () => [
     [stmt(rCall('p::begin_delivery', [cx]))],
     [
@@ -938,8 +1721,9 @@ export const gpuiHost: RustHost = {
       { name: 'end', value: { kind: 'int', value: end } },
     ],
   }),
+  unit: scopeItems,
   component,
-  module: (name, items) => [
+  module: (name, items, unit) => [
     {
       kind: 'mod',
       attrs: [{ meta: { path: path('allow'), args: ALLOW.map((a) => ({ path: path(a) })) } }],
@@ -951,7 +1735,12 @@ export const gpuiHost: RustHost = {
           global: true,
           tree: {
             path: ['proto_ui_gpui_support'],
-            group: [{ path: ['self'], alias: 'p' }, { path: ['ActionOutcome'] }],
+            // rustfmt order: `self`, then lower-case names, then types.
+            group: [
+              { path: ['self'], alias: 'p' },
+              ...(unit.ir.keys.length ? [{ path: ['context'], alias: 'pc' }] : []),
+              { path: ['ActionOutcome'] },
+            ],
           },
         },
         {
@@ -960,11 +1749,38 @@ export const gpuiHost: RustHost = {
           generics: [lt('a'), { kind: 'type', name: 'T' }],
           type: rType('g::Context', [lt('a'), rType('T')]),
         },
+        ...(unit.ir.keys.length
+          ? [
+              {
+                kind: 'type' as const,
+                name: 'Prov',
+                generics: [{ kind: 'type' as const, name: 'K' }],
+                type: rType('g::Entity', [rType('pc::Provider', [rType('K')])]),
+              },
+            ]
+          : []),
         { kind: 'type', name: 'Str', type: rType('g::SharedString') },
         { kind: 'type', name: 'Sty', type: rType('g::StyleRefinement') },
         ...items,
       ],
     },
     { kind: 'use', vis: 'pub', tree: { path: ['self', name], glob: true } },
+    // Exported context keys are constants of their nominal key types.
+    ...unit.ir.keys.flatMap((key, k): Item[] =>
+      key.exportName
+        ? [
+            {
+              kind: 'const',
+              vis: 'pub',
+              attrs: [
+                { meta: { path: path('allow'), args: [{ path: path('non_upper_case_globals') }] } },
+              ],
+              name: rustName(key.exportName),
+              type: rType(`${name}::__PuiContextKey${k}`),
+              value: rPath(`${name}::__PuiContextKey${k}::KEY`),
+            },
+          ]
+        : []
+    ),
   ],
 };

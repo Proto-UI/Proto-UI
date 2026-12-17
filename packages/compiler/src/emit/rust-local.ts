@@ -1,13 +1,18 @@
 /**
- * Native Rust lowering of one unscoped component body: no context, children, tasks or
- * observers, no input event but a plain press commit or element activation, and no committed
- * effect but a signal.
- * Entries commit directly or through staged writes; a serialized body (middle-end fact) runs
- * them behind its host's publication queue. A host binds the lowered pieces to its framework;
- * behaviors and data stay plain Rust.
+ * Native Rust lowering of one component body: no children, tasks or observers, no input event
+ * but a plain press commit or element activation, and no committed effect but a signal.
+ * Context reads, context provision and lifecycle hooks are allowed; a host binds them to its own
+ * scope and mount. Entries commit directly or through staged writes; a serialized body
+ * (middle-end fact) runs them behind its host's publication queue. Behaviors and data stay
+ * plain Rust.
  */
 import { componentBodies, viewNodes, type ComponentBody, type ValueType } from '../ir.ts';
-import { trivialPureValue, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
+import {
+  trivialPureValue,
+  type BodyAnalysis,
+  type ContextRequirement,
+  type LoweredUnit,
+} from '../middle.ts';
 import {
   path,
   type Block,
@@ -19,7 +24,7 @@ import {
 } from './rust-ast.ts';
 import { rustExprs, type RustEnv, type RustExprs, type Val } from './rust-expr.ts';
 import { finishBlock, rustFlow, type FlowMode, type RustFlowHost } from './rust-flow.ts';
-import { rBorrow, rCall, rField, rIdent, rMethod, rPath, RustTypes } from './rust-data.ts';
+import { rBorrow, rCall, rDeref, rField, rIdent, rMethod, rPath, RustTypes } from './rust-data.ts';
 import { argument, rustName } from './rust-names.ts';
 
 /** Capability realizations a body may use here; every other kind stays with its old printer. */
@@ -34,24 +39,26 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     ir.behaviors.some((fn) => fn.binding.id === id && fn.binding.type !== 'unit');
   const paramsOf = (id: string) =>
     ir.behaviors.some((fn) => fn.binding.id === id && fn.params.length);
+  // A committed entry the host dispatches: no arguments, and a value only when it can return
+  // it directly.
+  const plainEntry = (id: string) => !paramsOf(id) && !(info.serialized && valueEntry(id));
+  // A scoped body mounts into a context scope; its scope carries no style resolver and its
+  // mount takes no focus handle or fixed-instance inputs yet.
+  const scoped = Boolean(ir.keys.length || ir.created.length || ir.unmounted?.length);
   if (
     componentBodies(ir).length !== 1 ||
-    ir.keys.length ||
     ir.families?.length ||
     ir.domains?.length ||
     unit.reachedExterns.length ||
     ir.tasks.length ||
-    ir.created.length ||
-    ir.unmounted?.length ||
     ir.observers?.length ||
+    ![...ir.created, ...(ir.unmounted ?? [])].every(plainEntry) ||
+    (scoped &&
+      (ir.capabilities.length ||
+        ir.props.some((p) => p.controlMode === 'fixed-instance') ||
+        [...viewNodes(ir.view)].some((n) => n.kind === 'element' && n.style))) ||
     ir.connections?.some(
-      (c) =>
-        c.event !== 'press.commit' ||
-        c.scope ||
-        c.payload ||
-        c.response ||
-        paramsOf(c.fn) ||
-        (info.serialized && valueEntry(c.fn))
+      (c) => c.event !== 'press.commit' || c.scope || c.payload || c.response || !plainEntry(c.fn)
     ) ||
     ir.types.some((t) => t.kind === 'part' || t.kind === 'parts') ||
     ir.capabilities.some((c) => !CAPABILITIES.has(c.kind) || c.callback)
@@ -60,11 +67,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
   for (const node of viewNodes(ir.view)) {
     if (node.kind === 'text') continue;
     if (node.kind !== 'element' || node.tag === 'native-control') return false;
-    if (
-      node.activate &&
-      (paramsOf(node.activate) || (info.serialized && valueEntry(node.activate)))
-    )
-      return false;
+    if (node.activate && !plainEntry(node.activate)) return false;
   }
   return ir.behaviors.every((fn) => {
     const facts = info.behaviors.get(fn.binding.id);
@@ -115,8 +118,20 @@ export interface RustBody {
   readonly projectionIds: readonly string[];
   readonly signalIds: readonly string[];
   readonly actions: readonly RustAction[];
-  /** Every private entry, once per behavior: public actions first, then input connections. */
+  /** Every private entry, once per behavior: public actions first, then input connections,
+   * activations and lifecycle hooks. */
   readonly entries: readonly RustEntry[];
+  /** Hooks run once after mount, in declaration order; a repeated hook runs again. */
+  readonly created: readonly RustEntry[];
+  /** Hooks run when the rendered view leaves its window, in declaration order. */
+  readonly unmounted: readonly RustEntry[];
+  /** Consumed context keys (indices into the unit's keys), each once, in read order. Storage
+   * reads them from a host cell `context_<key>` whose `read()` dereferences to the value. */
+  readonly contexts: readonly number[];
+  /** Provided context keys and the value each publishes; `fixed` values read no storage. */
+  readonly provides: readonly { key: number; fn: string; fixed: boolean }[];
+  /** Keys the mount must find in its scope, in first-need order (middle-end fact). */
+  readonly requirements: readonly (ContextRequirement & { index: number })[];
   readonly mayFail: boolean;
   /** The private entry of an action behavior. */
   entry(fn: string): RustEntry;
@@ -134,18 +149,21 @@ export interface RustBody {
 }
 
 export interface RustHost {
-  /** Statement that publishes a repaint after a commit. */
-  repaint(): Stmt;
+  /** Statements that publish a repaint after a commit; `publishes`: some provided context
+   * value reads storage and is published with it. */
+  repaint(publishes: boolean): Stmt[];
   /** Statements opening and closing one delivered publication of a serialized body. */
   delivery(): [open: Stmt[], close: Stmt[]];
   /** Delivery of a committed signal value. */
   emit(signal: Expr): Stmt;
   failure(reason: Expr, file: Expr, start: number, end: number): Expr;
+  /** Unit-level items shared by every component, after the data types. */
+  unit(unit: LoweredUnit, types: RustTypes): Item[];
   component(body: RustBody): Item[];
-  module(name: string, items: Item[]): Item[];
+  module(name: string, items: Item[], unit: LoweredUnit): Item[];
 }
 
-type Place = { kind: 'p' | 'f'; index: number; type: ValueType };
+type Place = { kind: 'p' | 'f' | 'c'; index: number; type: ValueType };
 const orChanged = (changed: Expr, test: Expr): Stmt => ({
   kind: 'expr',
   expr: { kind: 'binary', op: '|=', left: changed, right: test },
@@ -167,6 +185,13 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
   body.fields.forEach((f, index) =>
     places.set(f.binding.id, { kind: 'f', index, type: f.binding.type })
   );
+  const keyIdx = new Map(unit.ir.keys.map((k, i) => [k.binding.id, i]));
+  const contexts: number[] = [];
+  for (const c of body.consumes) {
+    const index = keyIdx.get(c.key)!;
+    if (!contexts.includes(index)) contexts.push(index);
+    places.set(c.binding.id, { kind: 'c', index, type: c.binding.type });
+  }
   const reads = (id: string) => [...facts(id).reads].filter((r) => places.has(r));
   const ty = (t: ValueType) => types.type(t);
   const copy = (t: ValueType) => types.copy(t);
@@ -204,6 +229,7 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
     const p = places.get(id)!,
       on = at === 'new' ? '' : `${at}.`;
     if (p.kind === 'p') return rField(rPath(`${on}props`), propIds[p.index]!);
+    if (p.kind === 'c') return rDeref(rMethod(rPath(`${on}context_${p.index}`), 'read'));
     return rPath(`${on}field_${p.index}`);
   };
   const pending = (id: string) => rPath(`pending_${places.get(id)!.index}`);
@@ -228,6 +254,7 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
   const value = (fn: string, at: Receiver) => call(fn, [], env(at));
 
   const [open, close] = info.serialized ? host.delivery() : [[], []];
+  const repaintStmts = host.repaint(body.provides.some((p) => reads(p.fn).length > 0));
   const flowHost = (
     observed: ReadonlySet<string>,
     staged: ReadonlySet<string> = new Set()
@@ -283,14 +310,8 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
         expr: { kind: 'if', cond: test!, then: { stmts } },
       });
       if (effects.length)
-        return [
-          ...out,
-          ...open,
-          ...(test ? [repaint([host.repaint()])] : []),
-          ...effects,
-          ...close,
-        ];
-      return test ? [...out, repaint([...open, host.repaint(), ...close])] : out;
+        return [...out, ...open, ...(test ? [repaint(repaintStmts)] : []), ...effects, ...close];
+      return test ? [...out, repaint([...open, ...repaintStmts, ...close])] : out;
     },
     emit: (signal, v) =>
       host.emit(
@@ -365,6 +386,8 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
   for (const c of body.connections ?? []) entry(c.fn);
   for (const node of viewNodes(body.view))
     if (node.kind === 'element' && node.activate) entry(node.activate);
+  const created = body.created.map(entry);
+  const unmounted = (body.unmounted ?? []).map(entry);
   const entries = [...lowered.values()];
 
   const helper = (i: number): Item => {
@@ -418,6 +441,18 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
     signalIds,
     actions,
     entries,
+    created,
+    unmounted,
+    contexts,
+    provides: body.provides.map((p) => ({
+      key: keyIdx.get(p.key)!,
+      fn: p.fn,
+      fixed: reads(p.fn).length === 0,
+    })),
+    requirements: (unit.contextRequirements.get(body.id) ?? []).map((r) => ({
+      ...r,
+      index: keyIdx.get(r.key)!,
+    })),
     mayFail: entries.some((e) => e.mayFail),
     entry,
     ty,
@@ -492,8 +527,12 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
 export function lowerRustModule(unit: LoweredUnit, host: RustHost): Item[] {
   const name = rustName(unit.ir.name);
   const types = new RustTypes(unit.ir, name);
-  const items = [...types.items(), ...host.component(lowerBody(unit, host, types))];
+  const items = [
+    ...types.items(),
+    ...host.unit(unit, types),
+    ...host.component(lowerBody(unit, host, types)),
+  ];
   let mod = '__pui_generated';
   while (mod === name) mod += '_';
-  return host.module(mod, items);
+  return host.module(mod, items, unit);
 }
