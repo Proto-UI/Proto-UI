@@ -1,13 +1,11 @@
-import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-
-const InnerKey = Symbol();
-const readInnerOwner = (vm: object) => (vm as {
-    [InnerKey]: {
-        readonly render: (h: CreateElement) => VNode;
-    };
-})[InnerKey];
+export interface PanelProjection {
+    readonly count: number;
+}
+export interface PanelHandle extends PanelProjection {
+}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -16,68 +14,70 @@ const readPanelOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[PanelKey];
-
-const Inner = Vue.extend({
-  name: "Inner",
-  data() {
-    const $vm = this;
-    const fn_text = (): string => "inner";
-    const $render = (h: CreateElement): VNode => {
-      return h("i", {  }, [fn_text()]);
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: PanelProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const count: number = 0;
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("span", {
+                    style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
+                        count: count
+                    }))
+                }, [h(Inner, { key: ":inner" })]),
+                handle: Object.freeze({
+                    get count(): number {
+                        $owner.read();
+                        return count;
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    computed: {
+        handle(): PanelHandle {
+            return readPanelOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
+});
+export { Panel };
+const InnerKey = Symbol();
+const readInnerOwner = (vm: object) => (vm as {
+    [InnerKey]: {
+        readonly render: (h: CreateElement) => VNode;
     };
-    Object.defineProperty($vm, InnerKey, { value: { render: $render } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readInnerOwner(this).render(h);
-  },
+})[InnerKey];
+const Inner = Vue.extend({
+    name: "Inner",
+    data() {
+        const $vm_2 = this;
+        Object.defineProperty($vm_2, InnerKey, {
+            value: {
+                render: (h_2: CreateElement): VNode => h_2("i", {}, ["inner"])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readInnerOwner(this).render(h);
+    }
 });
 export { Inner };
-
-interface PanelProjection {
-  readonly count: number;
-}
-interface PanelHandle extends PanelProjection {
-}
-interface PanelInputs {
-  readonly appearance?: (p: PanelProjection) => Partial<CSSStyleDeclaration>;
-}
-const Panel = Vue.extend({
-  name: "Panel",
-  props: {
-    appearance: { type: Function as PropType<(p: PanelProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): PanelInputs => ({ appearance: readCallback($vm.appearance, "Panel.appearance") });
-    const $published = $read; let $inputs!: PanelInputs;
-    let $alive = true;
-    const st_count: number = 0;
-    const fn_proj_count = (): number => st_count;
-    const fn_child_key = (): string => "inner";
-    const $handle: PanelHandle = {
-      get count() {
-        if (!$alive) throw new (DisposedInstanceError)();
-        return fn_proj_count();
-      },
-    };
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("span", { style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })) }, [h(Inner, { key: ":" + fn_child_key(), props: {  } })]);
-    };
-    Object.defineProperty($vm, PanelKey, { value: { render: $render, handle: $handle, beforeDestroy() { $alive = false; } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readPanelOwner(this).render(h);
-  },
-  computed: {
-      handle(): PanelHandle {
-          return readPanelOwner(this).handle;
-      }
-  },
-  beforeDestroy() {
-      readPanelOwner(this).beforeDestroy();
-  },
-});
-export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

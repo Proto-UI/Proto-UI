@@ -82,8 +82,12 @@ const CleanupOwner = Vue.extend({
                     $viewEpoch(null);
                 },
                 beforeDestroy() {
-                    $viewEpoch(null);
-                    $owner.release();
+                    try {
+                        $viewEpoch(null);
+                    }
+                    finally {
+                        $owner.release();
+                    }
                 }
             }
         });

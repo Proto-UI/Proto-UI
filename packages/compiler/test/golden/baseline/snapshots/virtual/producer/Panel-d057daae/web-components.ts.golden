@@ -1,97 +1,101 @@
-import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
 export interface PanelProjection {
-  readonly s: number;
+    readonly s: number;
 }
-interface PanelInputs {
-  readonly appearance?: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>);
+export interface PanelHandle extends PanelProjection {
 }
-export class Panel extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["appearance"]); }
-  #_app: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: number;
-  #s_2!: number;
-  #_in: PanelInputs | undefined;
-  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false; #_ret = false;
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): number {
-    return 1;
-  }
-  #m_2(): number {
-    return 3;
-  }
-  #m_3(): number {
-    return this.#s_2;
-  }
-  #m_4(): string {
-    return "mk";
-  }
-  get appearance(): ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get s(): number {
-    if (this.#_ret) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_3();
-  }
-  #_read(): PanelInputs {
-    return {
-      appearance: readCallback(this.#_app, "Panel.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#s_2 = this.#m_2();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (this.#_ret) {
-      this.#_ret = false;
-      this.#_created = false;
+type PanelView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: PanelHandle;
+};
+class Panel extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["appearance"]);
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("section");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    #invalidate: (() => void) | undefined;
+    #in_appearance: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_ret = true;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ s: this.#m_3() })));
-      this.#t!.data = this.#m_4();
-    });
-  }
+    set appearance(value: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: PanelView | undefined;
+    #open(): PanelView {
+        const $owner = new LiveInputs(() => undefined);
+        const a: number = 1;
+        const s: number = 3;
+        const _root = this.ownerDocument.createElement("section");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "Panel.appearance")?.(Object.freeze({
+                s: s
+            })));
+            text_2.data = "mk";
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get s(): number {
+                    $owner.read();
+                    return s;
+                }
+            })
+        };
+    }
+    get s() {
+        return (this.#view ?? this.#open()).handle.s;
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
 }
+export { Panel };

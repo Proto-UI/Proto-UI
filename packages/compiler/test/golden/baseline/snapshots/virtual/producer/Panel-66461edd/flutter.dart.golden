@@ -2,39 +2,25 @@ import 'package:flutter/widgets.dart';
 
 class Panel extends StatefulWidget {
   const Panel({super.key});
-  @override State<Panel> createState() => PanelState();
+
+  @override
+  State<Panel> createState() => PanelState();
 }
 
 class PanelState extends State<Panel> {
   late final PanelHandle handle = PanelHandle._(this);
-  late final double _a;
-  late final double _b;
-
-  @override
-  void initState() {
-    super.initState();
-    _a = _init_a();
-    _b = _init_b();
-  }
-
-  double _init_a() {
-    return 1.0;
-  }
-
-  double _init_b() {
-    return 5.0;
-  }
+  final double _b = 5.0;
 
   double _m_2() {
-    return (_b * 2.0);
+    return _b * 2.0;
   }
 
   double _depth(double n) {
-    if ((n <= 0.0)) {
+    if (n <= 0.0) {
       return 0.0;
     }
-    final rest = _depth((n - 1.0));
-    return (rest + 1.0);
+    final rest = _depth(n - 1.0);
+    return rest + 1.0;
   }
 
   double _depthOf(double n) {
@@ -42,7 +28,7 @@ class PanelState extends State<Panel> {
   }
 
   String _text() {
-    return ((_depthOf(3.0) > 2.0) ? 'deep' : 'shallow');
+    return _depthOf(3.0) > 2.0 ? 'deep' : 'shallow';
   }
 
   @override
@@ -53,6 +39,13 @@ class PanelState extends State<Panel> {
 
 class PanelHandle {
   PanelHandle._(this._state);
+
   final PanelState _state;
-  double get mb { if (!_state.mounted) throw StateError('Disposed.'); return _state._m_2(); }
+
+  double get mb {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._m_2();
+  }
 }

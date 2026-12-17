@@ -387,8 +387,11 @@ test('GPUI negative controls: edited generated Rust still compiles and fails its
       text.replace('String::from("early")', 'String::from("late")'),
     // The second factory closure reads the first closure's capture: the historical
     // "helper cache keyed by declaration" aliasing, reproduced in the artifact (22 becomes 11).
+    // The legacy printer spells 22.0 by its bits, the native one as a decimal literal.
     factory_closures_keep_their_own_captures: (text) =>
-      text.replace(/0x4036000000000000_u64/, '0x4026000000000000_u64'),
+      text.replace(/0x4036000000000000_u64|(?<=\{ value: )22\.0(?= \})/, (m) =>
+        m.startsWith('0x') ? '0x4026000000000000_u64' : '11.0'
+      ),
   };
   const mutated = { ...modules };
   for (const [name, edit] of Object.entries(edits)) {

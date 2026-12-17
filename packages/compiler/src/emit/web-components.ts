@@ -25,7 +25,8 @@ import {
   type ValueType,
 } from '../ir.ts';
 import { affectedObservers, propPublication, type LoweredUnit } from '../middle.ts';
-import { reject, unsupportedHostName } from '../targets/validate.ts';
+import { reject } from '../targets/validate.ts';
+import { checkWebComponentsName, validateWebComponentsSurface } from '../hosts/web-components.ts';
 import {
   CodeWriter,
   ImportBag,
@@ -101,39 +102,6 @@ const CAP_FIELDS: readonly [CapabilityKind, string, string, string][] = [
   ['material', '_mat', 'material', '+MaterialSurface()'],
 ];
 
-let cachedDomMembers: Set<string> | undefined;
-
-/** Collects built-in HTMLElement member names and Custom Element lifecycle callbacks. */
-function htmlElementMembers(): ReadonlySet<string> {
-  if (cachedDomMembers) return cachedDomMembers;
-  const opts: ts.CompilerOptions = {
-    lib: ['lib.dom.d.ts', 'lib.es2022.d.ts'],
-    types: [],
-    noEmit: true,
-  };
-  const host = ts.createCompilerHost(opts);
-  const probe = '__pui_el__.ts';
-  const origGet = host.getSourceFile.bind(host);
-  host.getSourceFile = (name, ...rest) =>
-    name === probe
-      ? ts.createSourceFile(probe, 'declare const el: HTMLElement;', ts.ScriptTarget.ES2022)
-      : origGet(name, ...rest);
-  const program = ts.createProgram([probe], opts, host);
-  const checker = program.getTypeChecker();
-  const decl = (program.getSourceFile(probe)!.statements[0] as ts.VariableStatement).declarationList
-    .declarations[0]!;
-  cachedDomMembers = new Set([
-    'constructor',
-    'connectedCallback',
-    'disconnectedCallback',
-    'connectedMoveCallback',
-    'adoptedCallback',
-    'attributeChangedCallback',
-    ...checker.getPropertiesOfType(checker.getTypeAtLocation(decl.name)).map((sym) => sym.name),
-  ]);
-  return cachedDomMembers;
-}
-
 /** Emits a complete TypeScript Web Components module from Structured HIR v6. */
 export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOptions = {}): string {
   const { ir } = unit;
@@ -172,7 +140,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
     })
   );
   const dataUsage = allocDataUsage(ir, names);
-  const shared = moduleTsContext(unit, names, imports, dataUsage, {} as HostHooks, options);
+  const shared = moduleTsContext(unit, names, imports, dataUsage, options);
   const keyNames = new Map(
     ir.keys.map((key) => [key.binding.id, names.take(key.exportName ?? key.binding.name)])
   );
@@ -191,7 +159,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
   ) => emitReadValue(shared, type, raw, quoteStr(origin), opts, trusted);
 
   /** Validates custom element surface constraints (unique child parent & DOM member collisions). */
-  function validateSurface(body: ComponentBody, byId: ReadonlyMap<string, Behavior>): void {
+  function validateSurface(body: ComponentBody): void {
     if (body.view.kind !== 'slot') {
       const seenParents = new Map<string, ElementView>();
       const walk = (el: ElementView) => {
@@ -213,32 +181,18 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       };
       walk(body.view);
     }
-    const dom = htmlElementMembers();
-    const reserved: readonly string[] = unit.bodies.get(body.id)!.reservedProps;
-    const propNames = new Set(body.props.map((p) => p.name));
-    const projNames = new Set(body.projections.map((p) => p.name));
-    const msg =
-      'HTMLElement member, lifecycle callback, or reserved property already uses this name.';
-    const check = (name: string, src: ComponentBody['source'], id: string, conflict = false) => {
-      if (conflict || dom.has(name) || name === 'appearance' || reserved.includes(name)) {
-        unsupportedHostName('web-components', name, src, msg, [id]);
-      }
-    };
-    body.props.forEach((p) => check(p.name, p.source, p.id));
-    body.projections.forEach((p) =>
-      check(p.name, byId.get(p.fn)?.binding.source ?? body.source, p.fn)
-    );
-    body.actions.forEach((a) =>
-      check(
-        a.name,
-        byId.get(a.fn)?.binding.source ?? body.source,
-        a.fn,
-        propNames.has(a.name) && !projNames.has(a.name)
-      )
-    );
+    const { reservedProps } = unit.bodies.get(body.id)!;
+    validateWebComponentsSurface(body, reservedProps);
     const nc = body.capabilities.find((c) => c.kind === 'file-picker');
     const resetCmd = nc?.meta?.reset;
-    if (nc && resetCmd !== undefined) check(resetCmd, nc.source, body.id, propNames.has(resetCmd));
+    if (nc && resetCmd !== undefined)
+      checkWebComponentsName(
+        resetCmd,
+        reservedProps,
+        nc.source,
+        body.id,
+        body.props.some((p) => p.name === resetCmd)
+      );
   }
 
   /** Emits one Custom Element class, supporting types, and event-map declaration merging. */
@@ -261,7 +215,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       view,
     } = body;
     const byId = new Map(behaviors.map((b) => [b.binding.id, b]));
-    validateSurface(body, byId);
+    validateSurface(body);
 
     const analysis = unit.bodies.get(body.id)!;
     const { className, pubClassName, projType } = compNames.get(body.id)!;
@@ -337,13 +291,12 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       ...nodes.flatMap((n) => (n.kind === 'element' && n.activate ? [n.activate] : [])),
     ]);
     const needsLease =
-      !analysis.localOnly &&
-      (actionIds.size > 0 ||
-        signals.length > 0 ||
-        hasTasks ||
-        fixedProps.length > 0 ||
-        analysis.observers.observers.length > 0 ||
-        claims.length > 0);
+      actionIds.size > 0 ||
+      signals.length > 0 ||
+      hasTasks ||
+      fixedProps.length > 0 ||
+      analysis.observers.observers.length > 0 ||
+      claims.length > 0;
     const trackRetired = !needsLease && (fields.length > 0 || projections.length > 0);
 
     // Allocate private field & method identifiers inside the Custom Element class.
@@ -394,12 +347,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
           ts.factory.createPrivateIdentifier(`#${idOf(id, 's')}`)
         ),
       anatomyPart: (famId) => `this.#${families.get(famId)!.slot}`,
-      callCapOp: (c, op) =>
-        c === 'focus'
-          ? `this.#_foc.${op === 'focused' ? 'focused' : 'focusVisible'}`
-          : c === 'preferences'
-            ? `this.#_pref.get(${quoteStr(op)})`
-            : 'undefined',
     };
 
     const ctx = Object.assign(bodyTsContext(shared, body), { hooks, fnNames });
@@ -627,9 +574,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
               'if (this.#_root !== _root) return;',
               ...(composes ? [`if (!${useElements('ownsInput')}(this, $ev)) return;`] : []),
               ...(node.disabled ? [`if (${callFn(node.disabled)}) return;`] : []),
-              analysis.localOnly
-                ? `${fnNames.get(activateFn)!}();`
-                : `${useActions('observeNativeAction')}(${fnNames.get(activateFn)!}());`,
+              `${useActions('observeNativeAction')}(${fnNames.get(activateFn)!}());`,
             ].join(' ');
             const bodyCode =
               node.disabled && readsInputs(node.disabled)
@@ -1282,18 +1227,15 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
           type: emitType(p.type),
         }));
         const paramSig = rawParams.map((r) => `${r.name}: ${r.type}`).join(', ');
-        const carriesValue = !analysis.localOnly && fn.binding.type !== 'unit';
-        const retType = analysis.localOnly
-          ? 'void'
-          : `${useActions('ActionDispatch', true)}${carriesValue ? `<${emitType(fn.binding.type)}>` : ''}`;
+        const carriesValue = fn.binding.type !== 'unit';
+        const retType = `${useActions('ActionDispatch', true)}${carriesValue ? `<${emitType(fn.binding.type)}>` : ''}`;
         const written = [...facts.writes];
         const reenter = facts.execution.reenter;
 
         out.block(
           `${isPriv ? methodRef : propKey(pubNames[0]!)}(${paramSig}): ${retType} {`,
           () => {
-            if (!analysis.localOnly)
-              out.line(`if (!this.#_owner.active()) return ${useActions('disposed')};`);
+            out.line(`if (!this.#_owner.active()) return ${useActions('disposed')};`);
             for (const { p, name } of rawParams) {
               const valVar = sc.take(`${p.name}V`);
               ctx.localNames.set(p.id, valVar);
@@ -1336,7 +1278,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
                         : `return { status: "failed", reason: ${quoteStr(statement.reason)}, source: ${spanLit(statement.source)} } as const;`
                     ),
                   delivery,
-                  result: carriesValue ? 'value' : analysis.localOnly ? 'void' : 'unit',
+                  result: carriesValue ? 'value' : 'unit',
                   publish(fields) {
                     const notify = obsDiff(affectedObservers(analysis.observers, fields));
                     fields.forEach((field, index) =>
@@ -1356,26 +1298,24 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
             };
             const via = unmounted.includes(id) && useActions('dispatchViewCleanup'),
               param = reenter ? '$inputs' : hasSnap ? `$inputs: ${inputsType}` : '';
-            if (analysis.localOnly) emitBody();
-            else
-              emitDispatchShell(
-                out,
-                {
-                  reenter,
-                  owner: 'this.#_owner',
-                  sup: useActions,
-                  via,
-                  param,
-                  guarded: true,
-                  ...(carriesValue && {
-                    result: `${useActions('ActionResult', true)}<${emitType(fn.binding.type)}>`,
-                  }),
-                },
-                () =>
-                  hasSnap
-                    ? out.block('return this.#_with($inputs, () => {', emitBody, '});')
-                    : emitBody()
-              );
+            emitDispatchShell(
+              out,
+              {
+                reenter,
+                owner: 'this.#_owner',
+                sup: useActions,
+                via,
+                param,
+                guarded: true,
+                ...(carriesValue && {
+                  result: `${useActions('ActionResult', true)}<${emitType(fn.binding.type)}>`,
+                }),
+              },
+              () =>
+                hasSnap
+                  ? out.block('return this.#_with($inputs, () => {', emitBody, '});')
+                  : emitBody()
+            );
           }
         );
         if (isPriv) {
@@ -1473,7 +1413,9 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
           const off = names.take(`$off_${cf}`);
           const ctxObs = affectedObservers(analysis.observers, [c.binding.id]);
           const stale = `if (${epoch} !== this.#_ver) return;`;
-          out.line(`this.#u_${cf}?.(); this.#u_${cf} = undefined;`);
+          out.line(
+            `{ const $previous = this.#u_${cf}; this.#u_${cf} = undefined; $previous?.(); } ${stale}`
+          );
           out.block(
             `const ${off} = ${useElements('requestContext')}(this, ${keyNames.get(c.key)!}, (read) => {`,
             () => {

@@ -1,0 +1,48 @@
+/** Dart names a generated Flutter library must not claim, shared by its printers. */
+import type { SourceSpan } from '../ir.ts';
+import { unsupportedHostName } from '../targets/validate.ts';
+import { IDENT_RE } from './code-writer.ts';
+
+const wordSet = (words: string, extra?: Iterable<string>) =>
+  new Set([...(extra ?? []), ...words.split(' ')]);
+
+export const RESERVED = wordSet(
+  'assert break case catch class const continue default do else enum extends false final finally for if in is new null rethrow return super switch this throw true try var void while with'
+);
+export const KEYWORDS = wordSet(
+  'abstract as async await covariant deferred dynamic export extension external factory Function get hide implements import interface late library mixin on operator part required sealed set show static sync typedef when yield',
+  RESERVED
+);
+export const OBJECT_MEMBERS = wordSet('hashCode runtimeType toString noSuchMethod');
+export const WIDGET_MEMBERS = wordSet(
+  'key createState createElement toStringShort toDiagnosticsNode debugFillProperties debugDescribeChildren',
+  OBJECT_MEMBERS
+);
+export const DATA_MEMBERS = wordSet(
+  'Object bool int double num String List Type Null Never sameTokens',
+  OBJECT_MEMBERS
+);
+export const CLASS_RESERVED = wordSet(
+  'Error StateError ArgumentError FlutterError FlutterErrorDetails Future Widget StatefulWidget State BuildContext Key GlobalKey ValueKey VoidCallback ValueChanged ProtoContextKey ProtoContextSource ProtoViewEpoch OwnedTaskGroup TaskPolicy TokenStyle ProtoActionFailure ProtoActionDispatch ProtoActionDispatcher ProtoTaskInvocation ProtoPostCommitFailure sameValue sameNumber sameOptNumber',
+  new Set([...KEYWORDS, ...DATA_MEMBERS])
+);
+export const LOCAL_RESERVED = [
+  ...KEYWORDS,
+  ...OBJECT_MEMBERS,
+  'widget',
+  'context',
+  'mounted',
+  'setState',
+];
+
+export function checkDartName(
+  name: string,
+  blocked: ReadonlySet<string>,
+  reason: string,
+  source: SourceSpan,
+  bindings: string[]
+): void {
+  if (name[0] === '_' || !IDENT_RE.test(name) || RESERVED.has(name) || blocked.has(name)) {
+    unsupportedHostName('Flutter', name, source, reason, bindings);
+  }
+}

@@ -1,80 +1,24 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class HookProbe extends StatefulWidget {
   const HookProbe({super.key, this.onEmpty});
+
   final VoidCallback? onEmpty;
-  @override State<HookProbe> createState() => HookProbeState();
+
+  @override
+  State<HookProbe> createState() => HookProbeState();
 }
 
 class HookProbeState extends State<HookProbe> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
   late final HookProbeHandle handle = HookProbeHandle._(this);
-  late double _count;
-
-  @override
-  void initState() {
-    super.initState();
-    _count = _init_count();
-  }
-
-  @override
-  void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  double _init_count() {
-    return 0.0;
-  }
+  double _count = 0.0;
 
   ProtoActionDispatch<double> _increment() {
-    return _actions.run<double>(() {
-      _count = (_count + 1.0);
-      final operand = _count;
-      return operand;
-    });
-  }
-
-  double _proj_current() {
-    return _count;
-  }
-
-  double _proj_direct() {
-    return _count;
-  }
-
-  double _proj_aliased() {
-    return _count;
-  }
-
-  double _proj_nested() {
-    return _count;
-  }
-
-  double _proj_nestedAgain() {
-    return _count;
+    _count = _count + 1.0;
+    final operand = _count;
+    return ProtoActionDispatch<double>.completed(operand);
   }
 
   @override
@@ -85,11 +29,48 @@ class HookProbeState extends State<HookProbe> {
 
 class HookProbeHandle {
   HookProbeHandle._(this._state);
+
   final HookProbeState _state;
-  double get current { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_current(); }
-  double get direct { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_direct(); }
-  double get aliased { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_aliased(); }
-  double get nested { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_nested(); }
-  double get nestedAgain { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_nestedAgain(); }
-  ProtoActionDispatch<double> increment() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._increment(); }
+
+  double get current {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._count;
+  }
+
+  double get direct {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._count;
+  }
+
+  double get aliased {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._count;
+  }
+
+  double get nested {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._count;
+  }
+
+  double get nestedAgain {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._count;
+  }
+
+  ProtoActionDispatch<double> increment() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._increment();
+  }
 }

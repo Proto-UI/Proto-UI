@@ -29,6 +29,7 @@ const readCustomEventOwner = (vm: object) => (vm as {
     [CustomEventKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: CustomEventHandle;
+        readonly created: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
@@ -56,12 +57,21 @@ const CustomEvent = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            active: $vm.active,
+            defaultActive: $vm.defaultActive,
+            disabled: $vm.disabled,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         let $viewActive = true;
         const $owner = new LiveInputs(acceptedInputs(() => ({
-            active: $vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "CustomEvent.active")),
-            defaultActive: $vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "CustomEvent.defaultActive"),
-            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "CustomEvent.disabled"),
-            appearance: readCallback($vm.appearance, "CustomEvent.appearance")
+            active: publishedProps.value.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value.active, "CustomEvent.active")),
+            defaultActive: publishedProps.value.defaultActive as unknown === undefined ? false : readBool(publishedProps.value.defaultActive, "CustomEvent.defaultActive"),
+            disabled: publishedProps.value.disabled as unknown === undefined ? false : readBool(publishedProps.value.disabled, "CustomEvent.disabled"),
+            appearance: readCallback(publishedProps.value.appearance, "CustomEvent.appearance")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "CustomEvent.active");
@@ -125,6 +135,11 @@ const CustomEvent = Vue.extend({
                     },
                     activate: activate
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 activated() {
                     $viewActive = true;
                 },
@@ -146,6 +161,9 @@ const CustomEvent = Vue.extend({
         handle(): CustomEventHandle {
             return readCustomEventOwner(this).handle;
         }
+    },
+    created() {
+        readCustomEventOwner(this).created();
     },
     activated() {
         readCustomEventOwner(this).activated();
