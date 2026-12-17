@@ -311,6 +311,10 @@ function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | unde
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
 }
 
+/** Whether the root component lowers with a public owner. */
+export const ownsPublicInstance = ({ ir, bodies }: LoweredUnit): boolean =>
+  !bodies.get(ir.id)!.localOnly && ownsInstance(ir);
+
 export interface LocalAdmissionOptions {
   keyedChildren?: boolean;
   capabilities?: readonly CapabilityKind[];
