@@ -1,0 +1,182 @@
+import {
+  createElement,
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
+import type { CSSProperties } from 'react';
+
+type LeftPayload = { readonly pressed: boolean };
+type Projection = {
+  readonly hovered: boolean;
+  readonly pressed: boolean;
+  readonly moves: number;
+  readonly leaves: number;
+  readonly commits: number;
+};
+type State = { readonly hovered: boolean; readonly pressed: boolean; readonly commits: number };
+type Props = {
+  readonly disabled?: boolean;
+  readonly onLeft?: (payload: LeftPayload) => void;
+  readonly appearance?: (projection: Projection) => CSSProperties;
+};
+type Handle = Projection;
+
+function label(hovered: boolean, pressed: boolean): string {
+  if (pressed) return 'pressed';
+  if (hovered) return 'hovered';
+  return 'resting';
+}
+
+function released(): Error {
+  return Object.assign(new Error('This component handle has been released.'), {
+    name: 'DisposedInstanceError',
+    code: 'disposed',
+  });
+}
+
+// Independent React implementation of the authored Base Button transient
+// interaction states fixture: pointer enter/move/down/up/leave/cancel, disabled
+// gating, the frozen left payload and frozen appearance projection without
+// compiler support.
+export const Pressable = forwardRef<Handle, Props>(function Pressable(props, ref) {
+  const [hovered, setHovered] = useState<boolean>(false);
+  const hoveredRef = useRef(hovered);
+  const [pressed, setPressed] = useState<boolean>(false);
+  const pressedRef = useRef(pressed);
+  const [moves, setMoves] = useState<number>(0);
+  const movesRef = useRef(moves);
+  const [leaves, setLeaves] = useState<number>(0);
+  const leavesRef = useRef(leaves);
+  const [commits, setCommits] = useState<number>(0);
+  const commitsRef = useRef(commits);
+  const live = useRef(true);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+
+  const blocked = () => props.disabled === true;
+  const projection = (): Projection =>
+    Object.freeze({
+      hovered,
+      pressed,
+      moves,
+      leaves,
+      commits,
+    });
+  function enter(): void {
+    if (blocked()) return;
+    hoveredRef.current = true;
+    setHovered(true);
+  }
+  function leave(): void {
+    const abandoned = pressedRef.current;
+    hoveredRef.current = false;
+    pressedRef.current = false;
+    setHovered(false);
+    setPressed(false);
+    props.onLeft?.(Object.freeze({ pressed: abandoned }));
+  }
+  function countLeave(): void {
+    leavesRef.current = leavesRef.current + 1;
+    setLeaves(leavesRef.current);
+  }
+  function leaveAll(): void {
+    leave();
+    countLeave();
+  }
+  function down(): void {
+    if (blocked()) return;
+    pressedRef.current = true;
+    setPressed(true);
+  }
+  function up(): void {
+    pressedRef.current = false;
+    setPressed(false);
+  }
+  function move(): void {
+    movesRef.current = movesRef.current + 1;
+    setMoves(movesRef.current);
+  }
+  function cancel(): void {
+    hoveredRef.current = false;
+    pressedRef.current = false;
+    setHovered(false);
+    setPressed(false);
+  }
+  function commit(): void {
+    pressedRef.current = false;
+    setPressed(false);
+    commitsRef.current = commitsRef.current + 1;
+    setCommits(commitsRef.current);
+  }
+
+  useEffect(() => {
+    const button = buttonRef.current;
+    if (!button) return;
+    button.addEventListener('pointerenter', enter);
+    button.addEventListener('pointerleave', leaveAll);
+    button.addEventListener('pointerdown', down);
+    button.addEventListener('pointerup', up);
+    button.addEventListener('pointermove', move);
+    button.addEventListener('pointercancel', cancel);
+    return () => {
+      button.removeEventListener('pointerenter', enter);
+      button.removeEventListener('pointerleave', leaveAll);
+      button.removeEventListener('pointerdown', down);
+      button.removeEventListener('pointerup', up);
+      button.removeEventListener('pointermove', move);
+      button.removeEventListener('pointercancel', cancel);
+    };
+  }, [props.disabled, props.onLeft]);
+
+  useEffect(
+    () => () => {
+      live.current = false;
+    },
+    []
+  );
+
+  useImperativeHandle(
+    ref,
+    () =>
+      Object.freeze({
+        get hovered(): boolean {
+          if (!live.current) throw released();
+          return hoveredRef.current;
+        },
+        get pressed(): boolean {
+          if (!live.current) throw released();
+          return pressedRef.current;
+        },
+        get moves(): number {
+          if (!live.current) throw released();
+          return movesRef.current;
+        },
+        get leaves(): number {
+          if (!live.current) throw released();
+          return leavesRef.current;
+        },
+        get commits(): number {
+          if (!live.current) throw released();
+          return commitsRef.current;
+        },
+      }),
+    []
+  );
+
+  return createElement(
+    'button',
+    {
+      ref: buttonRef,
+      type: 'button',
+      className: 'pressable',
+      style: props.appearance?.(projection()),
+      onClick: (event: MouseEvent) => {
+        if (!event.detail) commit();
+      },
+    },
+    [label(hovered, pressed)]
+  );
+});
+export default Pressable;

@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
-import { missingProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 const Flag = Symbol("flag");
@@ -70,9 +70,9 @@ const readInputOwner = (vm: object) => (vm as {
     };
 })[InputKey];
 const Input = (Vue as VueConstructor<Vue & {
-    readonly context_flag_2: () => boolean;
-    readonly context_maybe_2: () => Data0;
-    readonly context_outcome_2: () => Data3;
+    readonly context_flag_2?: () => boolean;
+    readonly context_maybe_2?: () => Data0;
+    readonly context_outcome_2?: () => Data3;
 }>).extend({
     name: "Input",
     props: {
@@ -84,22 +84,22 @@ const Input = (Vue as VueConstructor<Vue & {
     inject: {
         context_flag_2: {
             from: Flag,
-            default: () => missingProvider("flag", "Input.flag")
+            default: undefined
         },
         context_maybe_2: {
             from: Maybe,
-            default: () => missingProvider("maybe", "Input.maybe")
+            default: undefined
         },
         context_outcome_2: {
             from: Outcome,
-            default: () => missingProvider("outcome", "Input.outcome")
+            default: undefined
         }
     },
     data() {
         const $vm = this;
-        const context_flag = $vm.context_flag_2;
-        const context_maybe = $vm.context_maybe_2;
-        const context_outcome = $vm.context_outcome_2;
+        const context_flag = requireContextReader($vm.context_flag_2, "flag", "Input.flag", $contextValue => readBool($contextValue, "Context \"flag\""));
+        const context_maybe = requireContextReader($vm.context_maybe_2, "maybe", "Input.maybe", $contextValue => readData0($contextValue, "Context \"maybe\""));
+        const context_outcome = requireContextReader($vm.context_outcome_2, "outcome", "Input.outcome", $contextValue => readData3($contextValue, "Context \"outcome\""));
         const $owner = new LiveInputs(() => ({
             context_flag: context_flag,
             context_maybe: context_maybe,
