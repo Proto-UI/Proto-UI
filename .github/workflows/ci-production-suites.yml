@@ -88,6 +88,23 @@ jobs:
           printf '%s\n' "$CANDIDATE_SHA" > "$PROTO_UI_MATERIAL_EVIDENCE_DIR/source-sha.txt"
           node scripts/test/run-production-browser-shard.mjs --shard ${{ matrix.shard }}/6
 
+      - name: Retain Brutalist Item contrast traces on the owning shard
+        if: always()
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/homepage-evidence/brutalist-action-motion"
+          dst="$RUNNER_TEMP/production-browser-material/brutalist-action-motion"
+          for theme in light dark; do
+            report="$src/items-$theme.json"
+            [[ -f "$report" ]] || continue
+            [[ "$(realpath "$report")" == "$report" ]]
+            [[ "$(realpath -m "$dst")" == "$dst" ]]
+            jq -e --arg sha "$CANDIDATE_SHA" '.source.sha == $sha and .source.dirty == false' "$report" >/dev/null
+            mkdir -p "$dst"
+            [[ ! -e "$dst/items-$theme.json" && ! -L "$dst/items-$theme.json" ]]
+            cp "$report" "$dst/"
+          done
+
       - name: Preserve exact-head native material evidence
         if: always()
         uses: actions/upload-artifact@v4

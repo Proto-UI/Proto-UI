@@ -29,6 +29,7 @@ const readqueueMicrotaskOwner = (vm: object) => (vm as {
     [queueMicrotaskKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: queueMicrotaskHandle;
+        readonly created: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
@@ -56,12 +57,21 @@ const queueMicrotask = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            active: $vm.active,
+            defaultActive: $vm.defaultActive,
+            disabled: $vm.disabled,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         let $viewActive = true;
         const $owner = new LiveInputs(acceptedInputs(() => ({
-            active: $vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "queueMicrotask.active")),
-            defaultActive: $vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "queueMicrotask.defaultActive"),
-            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "queueMicrotask.disabled"),
-            appearance: readCallback($vm.appearance, "queueMicrotask.appearance")
+            active: publishedProps.value.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value.active, "queueMicrotask.active")),
+            defaultActive: publishedProps.value.defaultActive as unknown === undefined ? false : readBool(publishedProps.value.defaultActive, "queueMicrotask.defaultActive"),
+            disabled: publishedProps.value.disabled as unknown === undefined ? false : readBool(publishedProps.value.disabled, "queueMicrotask.disabled"),
+            appearance: readCallback(publishedProps.value.appearance, "queueMicrotask.appearance")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "queueMicrotask.active");
@@ -125,6 +135,11 @@ const queueMicrotask = Vue.extend({
                     },
                     activate: activate
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 activated() {
                     $viewActive = true;
                 },
@@ -146,6 +161,9 @@ const queueMicrotask = Vue.extend({
         handle(): queueMicrotaskHandle {
             return readqueueMicrotaskOwner(this).handle;
         }
+    },
+    created() {
+        readqueueMicrotaskOwner(this).created();
     },
     activated() {
         readqueueMicrotaskOwner(this).activated();
