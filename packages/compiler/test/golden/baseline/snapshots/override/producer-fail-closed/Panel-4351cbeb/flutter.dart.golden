@@ -2,21 +2,17 @@ import 'package:flutter/widgets.dart';
 
 class Panel extends StatefulWidget {
   const Panel({super.key});
-  @override State<Panel> createState() => PanelState();
+
+  @override
+  State<Panel> createState() => PanelState();
 }
 
 class PanelState extends State<Panel> {
-
-  String _text() {
-    return 'a';
-  }
-
-  String _text_2() {
-    return 'b';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Column(mainAxisSize: MainAxisSize.min, children: [Text(_text()), Text(_text_2())]);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [Text('a'), Text('b')],
+    );
   }
 }

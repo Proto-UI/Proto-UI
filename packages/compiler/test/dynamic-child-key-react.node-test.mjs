@@ -61,12 +61,12 @@ export default definePrototype({
   name: 'dynamic-tab-owner',
   setup(def) {
     const selected = def.state.define<string>('selected', { initialize: () => 'alpha' });
-    const tick = def.state.define<number>('tick', { initialize: () => 0 });
+    const tick = def.state.define<string>('tick', { initialize: () => '0' });
     const select = def.action('select', (run, next: string) => {
       run.set(selected, next);
     });
     const bump = def.action('bump', (run) => {
-      run.set(tick, run.get(tick) + 1);
+      run.set(tick, '1');
     });
     def.context.provide(ACTIVE_TAB, (read) => read.get(selected));
     def.expose.state('selected', selected);

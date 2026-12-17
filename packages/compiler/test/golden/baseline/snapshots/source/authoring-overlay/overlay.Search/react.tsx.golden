@@ -1,26 +1,24 @@
-import { readText } from "@proto.ui/compiler/support/react";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { readText } from "@proto.ui/compiler/support/values";
 import { createElement } from "react";
-
 export interface SearchProps {
-  readonly item?: string;
-  readonly query?: string;
+    readonly item?: string;
+    readonly query?: string;
 }
-function readSearchInputs($props: SearchProps) {
-  return { item: (Object.hasOwn($props, "item") ? readText($props.item, "Search.item") : ""), query: (Object.hasOwn($props, "query") ? readText($props.query, "Search.query") : "") };
+function matches(item_2: string, query_2: string): boolean {
+    return item_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(query_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
 }
-type SearchInputs = ReturnType<typeof readSearchInputs>;
-function matches(item: string, query: string): boolean {
-  return item.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(query.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
+function when(item_2: string, query_2: string): boolean {
+    return matches(item_2, query_2);
 }
-function when(item: string, query: string): boolean {
-  return matches(item, query);
+function text(item_2: string, query_2: string): string {
+    return matches(item_2, query_2) ? item_2 : "";
 }
-function text(item: string, query: string): string {
-  return matches(item, query) ? item : "";
-}
-function Search($props: SearchProps) {
-  const $inputs = readSearchInputs($props);
-  return createElement("span", { className: mergeTwTokensV0([...(when($inputs.item, $inputs.query) ? Object.freeze(["match"]) : [])]).tokens.join(" ") }, text($inputs.item, $inputs.query));
+function Search(props: SearchProps) {
+    const item = Object.hasOwn(props, "item") ? readText(props.item, "Search.item") : "";
+    const query = Object.hasOwn(props, "query") ? readText(props.query, "Search.query") : "";
+    return createElement("span", {
+        className: mergeTwTokensV0([...(when(item, query) ? Object.freeze(["match"]) : [])]).tokens.join(" ")
+    }, text(item, query));
 }
 export { Search };

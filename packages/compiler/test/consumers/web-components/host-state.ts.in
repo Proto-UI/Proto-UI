@@ -283,6 +283,15 @@ async function propertyUpgrade() {
   host.append(attached);
   const detached = document.createElement('proto-late-badge') as AuthoringBadge;
   detached.label = 'before explicit upgrade';
+  const accessor = document.createElement('proto-late-badge') as AuthoringBadge;
+  Object.defineProperty(accessor, 'label', {
+    configurable: true,
+    get: () => 'before accessor upgrade',
+    set: () => {
+      throw new Error('pre-upgrade accessor was not replaced');
+    },
+  });
+  host.append(accessor);
 
   customElements.define('proto-late-badge', class extends AuthoringBadge {});
   customElements.upgrade(detached);
@@ -293,7 +302,7 @@ async function propertyUpgrade() {
   control.appearance = () => ({ color: 'red' });
   host.append(control);
 
-  const badges = [attached, detached, control];
+  const badges = [attached, detached, control, accessor];
   const read = () => badges.map(badge => ({
     own: Object.hasOwn(badge, 'label'),
     text: badge.textContent,
@@ -303,6 +312,7 @@ async function propertyUpgrade() {
   attached.label = 'updated after definition';
   detached.label = 'updated after explicit upgrade';
   control.label = 'updated control';
+  accessor.label = 'updated after accessor upgrade';
   await settled();
   const later = read();
   host.remove();

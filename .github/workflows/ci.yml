@@ -96,7 +96,22 @@ jobs:
             BASE="$(git rev-parse "${INTRO}^1")"
           fi
           [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
-          git merge-base --is-ancestor "$BASE" "$CYCLE_SHA"
+          # Bridge only the last pre-compaction green snapshot. Remove after a new green schedule.
+          if [[ "$BASE" == 3b619728a9a790a4d1252e3841db0db83b03f4af ]] &&
+            ! git merge-base --is-ancestor "$BASE" "$CYCLE_SHA" 2>/dev/null; then
+            replay=dd8b26a8542fab1d6155c7196e3e6b25320ed920
+            tree="$(gh api "repos/${{ github.repository }}/git/commits/$BASE" --jq .tree.sha)"
+            if [[ "$tree" != 92d17f4a3ac24be71af573c4ad6cfb9650f13dc8 ||
+              "$tree" != "$(git rev-parse "$replay^{tree}")" ]]; then
+              echo "::error::The replay baseline does not match the exact pre-compaction green tree."
+              exit 1
+            fi
+            BASE="$replay"
+          fi
+          if [[ "$BASE" == "$CYCLE_SHA" ]] || ! git merge-base --is-ancestor "$BASE" "$CYCLE_SHA"; then
+            echo "::error::Green baseline $BASE must be a distinct ancestor of $CYCLE_SHA."
+            exit 1
+          fi
           echo "spec_base=$BASE" >> "$GITHUB_OUTPUT"
 
   lockstep-check:
