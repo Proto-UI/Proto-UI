@@ -1,9 +1,11 @@
 /** Complete native TypeScript modules for the checked local component slice. */
 import ts from 'typescript';
 import {
+  capabilityOf,
   hasSlot,
   viewNodes,
   lookupDataType,
+  type CapabilityKind,
   type Expr,
   type Binding,
   type ComponentBody,
@@ -12,6 +14,7 @@ import {
   type ViewNode,
   type ValueType,
 } from '../ir.ts';
+import { isNativeControl } from '../capabilities.ts';
 import {
   affectedObservers,
   buttonCommit,
@@ -185,6 +188,8 @@ export interface LocalHost {
     observe?(read: ts.Expression, accept: ts.Expression): readonly ts.Statement[];
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
+  /** Run `effect` before paint (every commit when `dependencies` is omitted, or when any dependency changes). */
+  sync?(effect: ts.Expression, dependencies?: readonly ts.Expression[]): readonly ts.Statement[];
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
@@ -211,6 +216,7 @@ export interface LocalPublicHandle {
  * do not determine whether its actions can execute transactionally. */
 function ownsInstance(ir: ComponentBody): boolean {
   return Boolean(
+    ir.capabilities.some(isNativeControl) ||
     ir.connections?.length ||
     ir.observers?.length ||
     ir.controlled?.length ||
@@ -227,9 +233,86 @@ function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | unde
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
 }
 
-export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
+export interface LocalAdmissionOptions {
+  keyedChildren?: boolean;
+  capabilities?: readonly CapabilityKind[];
+}
+
+/**
+ * Bounded native capability admission driven by `TargetDescription.realizations` and
+ * `BodyAnalysis`: admits standalone `file-picker` and `text-control` native controls on an
+ * empty `native-control` root when the selected target description supplies the DOM control
+ * realization (`tag`, `factory`, and `multiline`/`inputType` when required).
+ */
+function supportsNativeCapabilities(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  info: BodyAnalysis,
+  admitted: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!ir.capabilities.length) return true;
+  if (
+    unit.ir.components.length ||
+    ir.capabilities.length !== 1 ||
+    ir.view.kind !== 'element' ||
+    ir.view.tag !== 'native-control' ||
+    ir.view.children.length ||
+    ir.view.activate
+  )
+    return false;
+  const cap = ir.capabilities[0]!;
+  if ((cap.kind !== 'file-picker' && cap.kind !== 'text-control') || !admitted.has(cap.kind))
+    return false;
+  const realization = unit.description.realizations[cap.kind];
+  if (realization.role === 'unsupported' || info.realizations.get(cap.kind) !== realization)
+    return false;
+  if (!realization.tag || !realization.factory) return false;
+  if (cap.mode === 'multiline' && !realization.multiline) return false;
+  if (cap.kind === 'file-picker' && realization.inputType !== 'file') return false;
+  if (realization.roots && !realization.roots.includes('native-control')) return false;
+  const allowedInputs = realization.inputs;
+  if (allowedInputs && cap.inputs.some((input) => !allowedInputs.includes(input.name)))
+    return false;
+  if (cap.mode && realization.modes && !realization.modes.includes(cap.mode)) return false;
+  if (cap.meta) {
+    for (const [key, value] of Object.entries(cap.meta)) {
+      if (value === undefined) continue;
+      if (realization.metadata && !realization.metadata.includes(key)) return false;
+      const allowed = realization.metadataValues?.[key];
+      if (allowed && !allowed.some((candidate) => candidate === value)) return false;
+    }
+  }
+  const reservedProps = realization.reservedProps;
+  if (reservedProps?.length && reservedProps.some((prop) => !info.reservedProps.includes(prop)))
+    return false;
+  if (cap.callback) {
+    if (realization.callback === 'none' || realization.callback === 'nullary') return false;
+    const callback = ir.behaviors.find((fn) => fn.binding.id === cap.callback);
+    if (
+      !callback ||
+      callback.phase !== 'action' ||
+      callback.params.length !== 1 ||
+      callback.binding.type !== 'unit'
+    )
+      return false;
+  }
+  if (
+    cap.kind === 'file-picker' &&
+    cap.meta?.reset !== undefined &&
+    (typeof cap.meta.reset !== 'string' || !cap.meta.reset.trim())
+  )
+    return false;
+  return true;
+}
+
+export function supportsLocalModule(
+  unit: LoweredUnit,
+  options: boolean | LocalAdmissionOptions = false
+): boolean {
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
+  const keyedChildren = typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
+  const capabilities = new Set(typeof options === 'boolean' ? [] : (options.capabilities ?? []));
 
   // Only React's native binding has keyed children today. Retire the legacy
   // path for a root composing static, prop-free leaves; no prop/event/slot
@@ -256,11 +339,15 @@ export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): b
   }
   return (
     children.size === referenced.size &&
-    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body))
+    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body, capabilities))
   );
 }
 
-function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
+function supportsLocalBody(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
   const info = unit.bodies.get(ir.id)!;
   if (
     unit.ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
@@ -273,7 +360,7 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
   if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
   if (
-    ir.capabilities.length ||
+    !supportsNativeCapabilities(unit, ir, info, capabilities) ||
     // Input acceptance can change a watched local even without an action commit.
     (info.inputPublication.bindings.length &&
       affectedObservers(info.observers, info.inputPublication.bindings).length) ||
@@ -331,9 +418,16 @@ export function lowerLocalModule(
     localName?: string;
     trustedHostTypes?: boolean;
     keyedChildren?: boolean;
+    capabilities?: readonly CapabilityKind[];
   } = {}
 ): ts.SourceFile | undefined {
-  if (!supportsLocalModule(unit, options.keyedChildren)) return undefined;
+  if (
+    !supportsLocalModule(unit, {
+      keyedChildren: options.keyedChildren,
+      capabilities: options.capabilities,
+    })
+  )
+    return undefined;
   const ir = unit.ir;
   const names = new NameAllocator();
   for (const name of [
@@ -381,13 +475,16 @@ export function lowerLocalModule(
     if (inputGroups && inputGroups.size !== body.connections?.length) names.take('globalThis');
 
     // Reserve exported bindings before allocating module keys or private locals.
-    const hasHandle = body.projections.length || body.actions.length;
+    const resetCmd = capabilityOf(body.capabilities, 'file-picker')?.meta?.reset;
+    const hasHandle = Boolean(body.projections.length || body.actions.length || resetCmd);
     const propsName = names.take(`${publicName}Props`);
     const handleTypeName = hasHandle ? names.take(`${publicName}Handle`) : '';
     const projectionName = hasHandle ? names.take(`${publicName}Projection`) : '';
     const localName = names.take((body === ir ? options.localName : undefined) ?? publicName);
     const hasChildren = hasSlot(body.view);
-    const props = names.take(hasChildren || body.props.length ? 'props' : '_props');
+    const props = names.take(
+      hasChildren || body.props.length || info.reservedProps.length ? 'props' : '_props'
+    );
     const isPublicModule = !info.localOnly && ownsInstance(body);
     const host = bindHost({
       names,
@@ -543,7 +640,7 @@ function lowerLocalBody({
   click: ReturnType<typeof buttonCommit>;
   inputGroups: ReturnType<typeof domInputGroups> | undefined;
   isPublicModule: boolean;
-  hasHandle: number;
+  hasHandle: boolean;
   names: NameAllocator;
   imports: ImportBag;
   data: DataContext;
@@ -996,6 +1093,19 @@ function lowerLocalBody({
   const actions = (name: string, typeOnly = false) =>
     id(imports.add('@proto.ui/compiler/support/actions', name, name, typeOnly));
   let publicHandle: LocalPublicHandle | undefined, publicAppearance: ts.Expression | undefined;
+  const nativeCap = ir.capabilities.find(isNativeControl);
+  const resetCmd = capabilityOf(ir.capabilities, 'file-picker')?.meta?.reset;
+  const nativeRealization = nativeCap ? unit.description.realizations[nativeCap.kind] : undefined;
+  const nativeControlTag =
+    nativeCap && nativeRealization && nativeRealization.role !== 'unsupported'
+      ? nativeCap.mode === 'multiline' && nativeRealization.multiline
+        ? nativeRealization.multiline
+        : nativeRealization.tag
+      : undefined;
+  const nativeInputType =
+    nativeCap && nativeRealization && nativeRealization.role !== 'unsupported'
+      ? nativeRealization.inputType
+      : undefined;
   if (publicOwner) {
     const owner = publicOwner.expression,
       exported = [f.createModifier(ts.SyntaxKind.ExportKeyword)],
@@ -1027,14 +1137,87 @@ function lowerLocalBody({
       ]);
       body.push(...publicOwner.observe!(reader, functionArrow([param(after.text)], accept)));
     }
+    let nativeControlVar: ts.Identifier | undefined;
+    let updateNativeControl: ts.Identifier | undefined;
+    const nativeInputFields = new Set<string>();
+    const nativeInputsObject = (environment: Environment) =>
+      f.createObjectLiteralExpression(
+        nativeCap!.inputs.map((input) => property(input.name, read(input.fn, environment)))
+      );
+    if (nativeCap) {
+      const sync = host.sync;
+      if (!sync)
+        reject(
+          'host-lowering',
+          nativeCap.source,
+          `${unit.description.name} host binding has no sync realization for ${nativeCap.kind}.`,
+          [ir.id]
+        );
+      if (
+        !nativeRealization ||
+        nativeRealization.role === 'unsupported' ||
+        !nativeRealization.factory ||
+        !nativeRealization.tag ||
+        (nativeCap.mode === 'multiline' && !nativeRealization.multiline)
+      )
+        reject(
+          'host-lowering',
+          nativeCap.source,
+          `${unit.description.name} has no native control realization for ${nativeCap.kind}.`,
+          [ir.id]
+        );
+      nativeControlVar = id(names.take('$nativeControl'));
+      const nativeFactory = id(
+        imports.add('@proto.ui/compiler/support/native-controls', nativeRealization.factory)
+      );
+      body.push(
+        host.stable(nativeControlVar.text, call(nativeFactory)),
+        ...sync(
+          arrow(
+            block([
+              exprStmt(call(member(nativeControlVar, 'update'), [nativeInputsObject(rendered)])),
+            ])
+          )
+        )
+      );
+      for (const input of nativeCap.inputs)
+        for (const dep of info.behaviors.get(input.fn)!.reads)
+          if (info.writtenFields.has(dep)) nativeInputFields.add(dep);
+      if (nativeInputFields.size) {
+        const updateName = names.take('$updateNativeControl');
+        updateNativeControl = id(updateName);
+        const readsInputs = nativeCap.inputs.some(
+          (input) => info.behaviors.get(input.fn)!.readsInputs
+        );
+        body.push(
+          f.createFunctionDeclaration(
+            undefined,
+            undefined,
+            updateName,
+            undefined,
+            [],
+            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+            block([
+              ...(readsInputs ? [variable(current, call(member(owner, 'read')))] : []),
+              exprStmt(call(member(nativeControlVar, 'update'), [nativeInputsObject(snapshot)])),
+            ])
+          )
+        );
+      }
+    }
+    const syncNativeControl = (keys: readonly string[]): readonly ts.Statement[] =>
+      updateNativeControl && keys.some((key) => nativeInputFields.has(key))
+        ? [exprStmt(call(updateNativeControl))]
+        : [];
     // Capture live values, never the segment draft. Reserve every changed observer
     // after the entire field group is visible and before effect delivery can reenter.
     const publishSegment =
       (values: Environment): NonNullable<TsCommit['publish']> =>
       (keys, scope) => {
-        if (!info.observers.observers.length) return publish(keys, values);
+        const synced = syncNativeControl(keys);
+        if (!info.observers.observers.length) return [...publish(keys, values), ...synced];
         const observed = affectedObservers(info.observers, keys);
-        if (!observed.length) return publish(keys, values);
+        if (!observed.length) return [...publish(keys, values), ...synced];
         const nodes: ts.Statement[] = [];
         const reserve = lowerObserverDiff(observed, (key) => {
           const before = scope.take('previous');
@@ -1053,7 +1236,7 @@ function lowerLocalBody({
             return id(changed);
           };
         });
-        nodes.push(...publish(keys, values));
+        nodes.push(...publish(keys, values), ...synced);
         reserve((fn, changed) =>
           nodes.push(
             f.createIfStatement(
@@ -1276,6 +1459,31 @@ function lowerLocalBody({
         );
       }
     }
+    if (nativeCap && nativeControlVar) {
+      const callback = nativeCap.callback;
+      let onFact: ts.Expression | undefined;
+      if (callback) {
+        const factScope = names.scope();
+        const factName = factScope.take('$facts');
+        onFact = functionArrow(
+          [param(factName)],
+          block([
+            exprStmt(
+              call(actions('observeNativeAction'), [invoke(callback, [id(factName)], snapshot)])
+            ),
+          ])
+        );
+      }
+      viewGroups.push(
+        exprStmt(
+          call(member(nativeControlVar, 'attach'), [
+            id(root),
+            id(signal),
+            ...(onFact ? [onFact] : []),
+          ])
+        )
+      );
+    }
     const projectionFields = ir.projections.map(({ name, fn }) => {
       const type = typeOf(functions.get(fn)!.binding.type);
       properties.push(
@@ -1407,7 +1615,11 @@ function lowerLocalBody({
             commit: {
               delivery,
               result: implicitUnit ? 'void' : fn.binding.type === 'unit' ? 'unit' : 'value',
-              ...(stageWrites && { publish: publishSegment(environment) }),
+              ...(stageWrites
+                ? { publish: publishSegment(environment) }
+                : updateNativeControl
+                  ? { publish: (keys) => syncNativeControl(keys) }
+                  : {}),
             },
           }
         )
@@ -1458,6 +1670,35 @@ function lowerLocalBody({
           implementationParams,
           dispatchType,
           block(prefix)
+        )
+      );
+    }
+    if (resetCmd && nativeControlVar) {
+      handleMembers.push(
+        f.createMethodSignature(
+          undefined,
+          propertyName(resetCmd),
+          undefined,
+          undefined,
+          [],
+          f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+        )
+      );
+      properties.push(
+        property(
+          resetCmd,
+          arrow(
+            block([
+              f.createIfStatement(
+                f.createPrefixUnaryExpression(
+                  ts.SyntaxKind.ExclamationToken,
+                  call(member(owner, 'active'))
+                ),
+                f.createReturnStatement()
+              ),
+              exprStmt(call(member(nativeControlVar, 'reset'))),
+            ])
+          )
         )
       );
     }
@@ -1552,6 +1793,8 @@ function lowerLocalBody({
       );
     else {
       if (node.tag === 'button') attributes.push(['type', f.createStringLiteral('button')]);
+      if (node === ir.view && nativeInputType)
+        attributes.push(['type', f.createStringLiteral(nativeInputType)]);
       if (node.style) {
         const style = trivialPureValue(functions.get(node.style));
         attributes.push([
@@ -1608,7 +1851,7 @@ function lowerLocalBody({
       }
     }
     return host.element(
-      node.tag,
+      node === ir.view && nativeControlTag ? nativeControlTag : node.tag,
       node.kind === 'svg',
       attributes,
       node.children.map((child) =>
