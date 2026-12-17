@@ -14,6 +14,7 @@ export function emitVue(authored: ComponentIR, host: VueApi, options: EmitVueOpt
     bindings: options.bindings,
     capabilities: ['scroll'],
     trustedHostTypes: options.trustedHostTypes,
+    keyedChildren: true,
   });
   return native ? printFile(native) : emitVueModule(unit, host, options);
 }
