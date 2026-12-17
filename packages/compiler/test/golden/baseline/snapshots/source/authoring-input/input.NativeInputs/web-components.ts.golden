@@ -1,12 +1,40 @@
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, bindInputView, bindPress, createElementContext, keyFacts, pointerFacts, requestContext } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, bindPress, bindViewEpoch, createElementContext, keyFacts, pointerFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
-
+const SAMPLE = createElementContext<string>("sample");
+export { SAMPLE };
+const ELIGIBLE = createElementContext<boolean>("eligible");
+export { ELIGIBLE };
+interface NativeInputsEvents {
+    readonly point: globalThis.CustomEvent<Data0>;
+    readonly keys: globalThis.CustomEvent<Data1>;
+    readonly entry: globalThis.CustomEvent<string>;
+}
+type NativeInputsKey = keyof NativeInputsEvents | keyof globalThis.HTMLElementEventMap;
+interface NativeInputs {
+    addEventListener<K extends NativeInputsKey>(type: K, listener: ((this: NativeInputs, event: (K extends keyof NativeInputsEvents ? NativeInputsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof NativeInputsEvents ? NativeInputsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends NativeInputsKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends NativeInputsKey>(type: K, listener: ((this: NativeInputs, event: (K extends keyof NativeInputsEvents ? NativeInputsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof NativeInputsEvents ? NativeInputsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends NativeInputsKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 type Data0 = {
     readonly pointerButtons: string;
     readonly pointerType: string;
 };
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ pointerButtons: readText(ownMember(o, "pointerButtons", $o), $o + ".pointerButtons"), pointerType: readText(ownMember(o, "pointerType", $o), $o + ".pointerType") }))(readObject($v, $o));
+}
 type Data1 = {
     readonly altKey: boolean;
     readonly code: string;
@@ -16,419 +44,387 @@ type Data1 = {
     readonly repeat: boolean;
     readonly shiftKey: boolean;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
+function readData1($v: unknown, $o: string): Data1 {
+    return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), code: readText(ownMember(o, "code", $o), $o + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), key: readText(ownMember(o, "key", $o), $o + ".key"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), repeat: readBool(ownMember(o, "repeat", $o), $o + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey") }))(readObject($v, $o));
 }
-
-export const SAMPLE = createElementContext<string>("sample");
-export const ELIGIBLE = createElementContext<boolean>("eligible");
-
+function preventDefault(eligible_2: boolean, peer_2: boolean, facts: Data1): boolean {
+    return facts.key === " " ? eligible_2 : facts.key === "Pair" && !(eligible_2 === peer_2);
+}
 export interface NativeInputsProjection {
-  readonly eligible: boolean;
+    readonly eligible: boolean;
 }
-interface NativeInputsInputs {
-  readonly appearance?: ((projection: NativeInputsProjection) => Partial<CSSStyleDeclaration>);
+export interface NativeInputsHandle extends NativeInputsProjection {
+    enable(): ActionDispatch<void>;
+    disable(): ActionDispatch<void>;
+    sample(): ActionDispatch<void>;
+    sampleOnce(): ActionDispatch<void>;
 }
-export class NativeInputs extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["appearance"]); }
-  #_app: ((projection: NativeInputsProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: boolean;
-  #s_2!: boolean;
-  #_in: NativeInputsInputs | undefined;
-  #_with<T>(v: NativeInputsInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #c: () => string = missingProvider("sample", "NativeInputs.sample"); #u_c: (() => void) | undefined;
-  readonly #pv = new ElementProvider(this, ELIGIBLE, () => {
-    this.#_create();
-    return this.#m_3();
-  });
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<NativeInputsInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #_bind = bindInputView((root, signal) => {
-    root.ownerDocument.defaultView?.addEventListener("keydown", sample => {
-    const snap = this.#s;
-    const snap_2 = this.#s_2;
-    const preventDefault = (facts_2: Data1): boolean => {
-        return facts_2.key === " " ? snap : facts_2.key === "Pair" && !(snap === snap_2);
-    };
-    const facts = keyFacts(sample);
-    if (signal.aborted)
-        return;
-    if (preventDefault(facts) && sample.cancelable) {
-        if (signal.aborted)
+type NativeInputsView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+    readonly handle: NativeInputsHandle;
+};
+class NativeInputs extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_appearance: ((projection: NativeInputsProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: NativeInputsProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: NativeInputsProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: NativeInputsView | undefined;
+    #open(): NativeInputsView {
+        const $host = this;
+        const context_sample = () => {
+            return this.#context0();
+        };
+        const $owner = new LiveInputs(() => ({
+            context_sample: context_sample
+        }));
+        let eligible: boolean = true;
+        let peer: boolean = true;
+        function pointer(facts: Data0): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            facts = readData0(facts, "NativeInputs.pointer.facts");
+            return dispatchAction($owner, () => {
+                const operand = facts;
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("point", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function keyDown(facts: Data1): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            facts = readData1(facts, "NativeInputs.keyDown.facts");
+            return dispatchAction($owner, () => {
+                const label = eligible ? "key-enabled" : "key-disabled";
+                const operand = facts;
+                const operand_2 = label;
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("keys", { detail: operand, bubbles: true, cancelable: true }));
+                }, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand_2, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function keyUp(facts: Data1): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            facts = readData1(facts, "NativeInputs.keyUp.facts");
+            return dispatchAction($owner, () => {
+                const operand = facts;
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("keys", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function rootUp(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "root-up", bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function rootDown(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "root-down", bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function start(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "start", bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function end(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "end", bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function cancel(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "cancel", bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function commit(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "commit", bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function enable(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                if (!Object.is(eligible, eligible = true)) {
+                    $invalidate();
+                    $host.#provider0.publish();
+                }
+                if (!Object.is(peer, peer = true))
+                    $invalidate();
+                return;
+            });
+        }
+        function disable(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                if (!Object.is(eligible, eligible = false)) {
+                    $invalidate();
+                    $host.#provider0.publish();
+                }
+                if (!Object.is(peer, peer = false))
+                    $invalidate();
+                return;
+            });
+        }
+        function sample(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let eligible_2: boolean = eligible;
+                eligible_2 = false;
+                const operand = $inputs.context_sample();
+                if (!Object.is(eligible, eligible = eligible_2)) {
+                    $invalidate();
+                    $host.#provider0.publish();
+                }
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand, bubbles: true, cancelable: true }));
+                }, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "tail", bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function sampleOnce(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let eligible_2: boolean = eligible;
+                eligible_2 = false;
+                const operand = $inputs.context_sample();
+                if (!Object.is(eligible, eligible = eligible_2)) {
+                    $invalidate();
+                    $host.#provider0.publish();
+                }
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        this.#provide0 = () => eligible;
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            _root_2.ownerDocument.defaultView?.addEventListener("keydown", sample_2 => {
+                const snap = eligible;
+                const snap_2 = peer;
+                const facts = keyFacts(sample_2);
+                if ($signal.aborted)
+                    return;
+                if (preventDefault(snap, snap_2, facts) && sample_2.cancelable) {
+                    if ($signal.aborted)
+                        return;
+                    sample_2.preventDefault();
+                }
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(keyDown(facts));
+            }, { signal: $signal });
+            _root_2.ownerDocument.defaultView?.addEventListener("keyup", sample_2 => {
+                const facts = keyFacts(sample_2);
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(keyUp(facts));
+            }, { signal: $signal });
+            _root_2.addEventListener("keyup", () => {
+                observeNativeAction(rootUp());
+            }, { signal: $signal });
+            _root_2.addEventListener("keydown", () => {
+                observeNativeAction(rootDown());
+            }, { signal: $signal });
+            _root_2.addEventListener("pointerdown", sample_2 => {
+                const facts = pointerFacts(sample_2);
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(pointer(facts));
+            }, { signal: $signal });
+            _root_2.addEventListener("pointermove", sample_2 => {
+                const facts = pointerFacts(sample_2);
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(pointer(facts));
+            }, { signal: $signal });
+            _root_2.addEventListener("pointerup", sample_2 => {
+                const facts = pointerFacts(sample_2);
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(pointer(facts));
+            }, { signal: $signal });
+            _root_2.addEventListener("pointercancel", sample_2 => {
+                const facts = pointerFacts(sample_2);
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(pointer(facts));
+            }, { signal: $signal });
+            _root_2.addEventListener("pointerenter", sample_2 => {
+                const facts = pointerFacts(sample_2);
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(pointer(facts));
+            }, { signal: $signal });
+            _root_2.addEventListener("pointerleave", sample_2 => {
+                const facts = pointerFacts(sample_2);
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(pointer(facts));
+            }, { signal: $signal });
+            _root_2.ownerDocument.defaultView?.addEventListener("pointerenter", sample_2 => {
+                const facts = pointerFacts(sample_2);
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(pointer(facts));
+            }, { signal: $signal, capture: true });
+            bindPress(_root_2, $signal, { start: [() => {
+                        observeNativeAction(start());
+                    }], end: [() => {
+                        observeNativeAction(end());
+                    }], cancel: [() => {
+                        observeNativeAction(cancel());
+                    }], commit: [() => {
+                        observeNativeAction(commit());
+                    }] });
+        });
+        const _root = this.ownerDocument.createElement("button");
+        _root.type = "button";
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "NativeInputs.appearance")?.(Object.freeze({
+                eligible: eligible
+            })));
+            text_2.data = "Input";
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get eligible(): boolean {
+                    $owner.read();
+                    return eligible;
+                },
+                enable: enable,
+                disable: disable,
+                sample: sample,
+                sampleOnce: sampleOnce
+            })
+        };
+    }
+    get eligible() {
+        return (this.#view ?? this.#open()).handle.eligible;
+    }
+    enable(...args: Parameters<NativeInputsHandle["enable"]>) {
+        return (this.#view ?? this.#open()).handle.enable(...args);
+    }
+    disable(...args: Parameters<NativeInputsHandle["disable"]>) {
+        return (this.#view ?? this.#open()).handle.disable(...args);
+    }
+    sample(...args: Parameters<NativeInputsHandle["sample"]>) {
+        return (this.#view ?? this.#open()).handle.sample(...args);
+    }
+    sampleOnce(...args: Parameters<NativeInputsHandle["sampleOnce"]>) {
+        return (this.#view ?? this.#open()).handle.sampleOnce(...args);
+    }
+    #context0: () => string = missingProvider("sample", "NativeInputs.sample");
+    #off0: (() => void) | undefined;
+    #provide0: (() => boolean) | undefined;
+    readonly #provider0 = new ElementProvider(this, ELIGIBLE, () => {
+        if (!this.#view)
+            this.#open();
+        return this.#provide0!();
+    });
+    connectedCallback(): void {
+        if (!this.isConnected)
             return;
-        sample.preventDefault();
+        const $epoch_2 = ++this.#epoch;
+        {
+            const $previous = this.#off0;
+            this.#off0 = undefined;
+            $previous?.();
+        }
+        if ($epoch_2 !== this.#epoch)
+            return;
+        const $off = requestContext(this, SAMPLE, read => {
+            if ($epoch_2 !== this.#epoch)
+                return;
+            this.#context0 = read;
+            this.#invalidate?.();
+        });
+        if ($epoch_2 !== this.#epoch) {
+            $off?.();
+            return;
+        }
+        this.#off0 = $off;
+        if ($off === undefined)
+            this.#context0 = missingProvider("sample", "NativeInputs.sample");
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.bind(view.root);
     }
-    if (signal.aborted)
-        return;
-    observeNativeAction(this.#a(facts));
-}, { signal: signal });
-    root.ownerDocument.defaultView?.addEventListener("keyup", sample => {
-    const facts = keyFacts(sample);
-    if (signal.aborted)
-        return;
-    observeNativeAction(this.#a_2(facts));
-}, { signal: signal });
-    root.addEventListener("keyup", () => {
-    observeNativeAction(this.#a_3());
-}, { signal: signal });
-    root.addEventListener("keydown", () => {
-    observeNativeAction(this.#a_4());
-}, { signal: signal });
-    root.addEventListener("pointerdown", sample => {
-    const facts = pointerFacts(sample);
-    if (signal.aborted)
-        return;
-    observeNativeAction(this.#a_5(facts));
-}, { signal: signal });
-    root.addEventListener("pointermove", sample => {
-    const facts = pointerFacts(sample);
-    if (signal.aborted)
-        return;
-    observeNativeAction(this.#a_5(facts));
-}, { signal: signal });
-    root.addEventListener("pointerup", sample => {
-    const facts = pointerFacts(sample);
-    if (signal.aborted)
-        return;
-    observeNativeAction(this.#a_5(facts));
-}, { signal: signal });
-    root.addEventListener("pointercancel", sample => {
-    const facts = pointerFacts(sample);
-    if (signal.aborted)
-        return;
-    observeNativeAction(this.#a_5(facts));
-}, { signal: signal });
-    root.addEventListener("pointerenter", sample => {
-    const facts = pointerFacts(sample);
-    if (signal.aborted)
-        return;
-    observeNativeAction(this.#a_5(facts));
-}, { signal: signal });
-    root.addEventListener("pointerleave", sample => {
-    const facts = pointerFacts(sample);
-    if (signal.aborted)
-        return;
-    observeNativeAction(this.#a_5(facts));
-}, { signal: signal });
-    root.ownerDocument.defaultView?.addEventListener("pointerenter", sample => {
-    const facts = pointerFacts(sample);
-    if (signal.aborted)
-        return;
-    observeNativeAction(this.#a_5(facts));
-}, { signal: signal, capture: true });
-    bindPress(root, signal, { start: [() => {
-    observeNativeAction(this.#a_6());
-}], end: [() => {
-    observeNativeAction(this.#a_7());
-}], cancel: [() => {
-    observeNativeAction(this.#a_8());
-}], commit: [() => {
-    observeNativeAction(this.#a_9());
-}] });
-  });
-  #m(): boolean {
-    return true;
-  }
-  #m_2(): boolean {
-    return true;
-  }
-  #m_3(): boolean {
-    return this.#s;
-  }
-  #m_4(): boolean {
-    return this.#s;
-  }
-  #m_5(facts: Data1): boolean {
-    return facts.key === " " ? this.#s : facts.key === "Pair" && !(this.#s === this.#s_2);
-  }
-  #m_6(): string {
-    return "Input";
-  }
-  get appearance(): ((projection: NativeInputsProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: NativeInputsProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get eligible(): boolean {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_4();
-  }
-  enable(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        const before_2 = this.#s_2;
-        this.#s = true;
-        this.#s_2 = true;
-        const $previous0 = before;
-        const $previous1 = before_2;
-        const $c0 = !($previous0 === this.#s);
-        const $c1 = !($previous1 === this.#s_2);
-        if ($c0)
-            this.#_inv();
-        if ($c0)
-            this.#pv.publish();
-        return committed;
-      });
-    });
-  }
-  disable(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        const before_2 = this.#s_2;
-        this.#s = false;
-        this.#s_2 = false;
-        const $previous0 = before;
-        const $previous1 = before_2;
-        const $c0 = !($previous0 === this.#s);
-        const $c1 = !($previous1 === this.#s_2);
-        if ($c0)
-            this.#_inv();
-        if ($c0)
-            this.#pv.publish();
-        return committed;
-      });
-    });
-  }
-  sample(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        pending = false;
-        const operand = this.#c();
-        const $previous0 = before;
-        this.#s = pending;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        if ($c0)
-            this.#pv.publish();
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand, bubbles: true, cancelable: true }));
-        }, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "tail", bubbles: true, cancelable: true }));
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root = this.#root;
+        if (!_root) {
+            this.#off0?.();
+            return;
+        }
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#off0?.();
+            this.#off0 = undefined;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
         });
-      });
-    });
-  }
-  sampleOnce(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        pending = false;
-        const operand = this.#c();
-        const $previous0 = before;
-        this.#s = pending;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        if ($c0)
-            this.#pv.publish();
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand, bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #a(facts: Data1): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const factsV = (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", "NativeInputs.keyDown.facts"), "NativeInputs.keyDown.facts" + ".altKey"), code: readText(ownMember(o, "code", "NativeInputs.keyDown.facts"), "NativeInputs.keyDown.facts" + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", "NativeInputs.keyDown.facts"), "NativeInputs.keyDown.facts" + ".ctrlKey"), key: readText(ownMember(o, "key", "NativeInputs.keyDown.facts"), "NativeInputs.keyDown.facts" + ".key"), metaKey: readBool(ownMember(o, "metaKey", "NativeInputs.keyDown.facts"), "NativeInputs.keyDown.facts" + ".metaKey"), repeat: readBool(ownMember(o, "repeat", "NativeInputs.keyDown.facts"), "NativeInputs.keyDown.facts" + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", "NativeInputs.keyDown.facts"), "NativeInputs.keyDown.facts" + ".shiftKey") }))(readObject(facts, "NativeInputs.keyDown.facts"));
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const label = this.#s ? "key-enabled" : "key-disabled";
-        const operand = factsV;
-        const operand_2 = label;
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("keys", { detail: operand, bubbles: true, cancelable: true }));
-        }, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand_2, bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #a_2(facts: Data1): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const factsV = (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", "NativeInputs.keyUp.facts"), "NativeInputs.keyUp.facts" + ".altKey"), code: readText(ownMember(o, "code", "NativeInputs.keyUp.facts"), "NativeInputs.keyUp.facts" + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", "NativeInputs.keyUp.facts"), "NativeInputs.keyUp.facts" + ".ctrlKey"), key: readText(ownMember(o, "key", "NativeInputs.keyUp.facts"), "NativeInputs.keyUp.facts" + ".key"), metaKey: readBool(ownMember(o, "metaKey", "NativeInputs.keyUp.facts"), "NativeInputs.keyUp.facts" + ".metaKey"), repeat: readBool(ownMember(o, "repeat", "NativeInputs.keyUp.facts"), "NativeInputs.keyUp.facts" + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", "NativeInputs.keyUp.facts"), "NativeInputs.keyUp.facts" + ".shiftKey") }))(readObject(facts, "NativeInputs.keyUp.facts"));
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const operand = factsV;
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("keys", { detail: operand, bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #a_3(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "root-up", bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #a_4(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "root-down", bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #a_5(facts: Data0): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const factsV = (o => Object.freeze({ pointerButtons: readText(ownMember(o, "pointerButtons", "NativeInputs.pointer.facts"), "NativeInputs.pointer.facts" + ".pointerButtons"), pointerType: readText(ownMember(o, "pointerType", "NativeInputs.pointer.facts"), "NativeInputs.pointer.facts" + ".pointerType") }))(readObject(facts, "NativeInputs.pointer.facts"));
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const operand = factsV;
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("point", { detail: operand, bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #a_6(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "start", bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #a_7(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "end", bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #a_8(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "cancel", bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #a_9(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: "commit", bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #_read(): NativeInputsInputs {
-    return {
-      appearance: readCallback(this.#_app, "NativeInputs.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#s_2 = this.#m_2();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
     }
-    const $epoch = ++this.#_ver;
-    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
-    const $off_c = requestContext(this, SAMPLE, (read) => {
-      if ($epoch !== this.#_ver) return;
-      this.#c = read; this.#_inv();
-    });
-    if ($epoch !== this.#_ver) { $off_c?.(); return; }
-    this.#u_c = $off_c;
-    if ($off_c === undefined) this.#c = missingProvider("sample", "NativeInputs.sample");
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("button");
-      _root.type = "button";
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    this.#_bind(null);
-    if (!this.#_root) { this.#u_c?.(); return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      this.#u_c?.(); this.#u_c = undefined; 
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ eligible: this.#m_4() })));
-      this.#t!.data = this.#m_6();
-    });
-  }
 }
-interface NativeInputsEvents {
-  readonly point: globalThis.CustomEvent<Data0>;
-  readonly keys: globalThis.CustomEvent<Data1>;
-  readonly entry: globalThis.CustomEvent<string>;
-}
-type NativeInputsKey = keyof NativeInputsEvents | keyof globalThis.HTMLElementEventMap;
-export interface NativeInputs {
-  addEventListener<K extends NativeInputsKey>(type: K, listener: ((this: NativeInputs, event: (K extends keyof NativeInputsEvents ? NativeInputsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof NativeInputsEvents ? NativeInputsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends NativeInputsKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends NativeInputsKey>(type: K, listener: ((this: NativeInputs, event: (K extends keyof NativeInputsEvents ? NativeInputsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof NativeInputsEvents ? NativeInputsEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends NativeInputsKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
+export { NativeInputs };

@@ -1,10 +1,11 @@
 /** Custom-element binding for an already compiled local TypeScript module. */
 import ts from 'typescript';
 import { viewNodes, type ComponentBody } from '../ir.ts';
-import type { LoweredUnit } from '../middle.ts';
+import { affectedObservers, type LoweredUnit } from '../middle.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
 import { svgAttributeName } from '../capabilities.ts';
 import {
+  ownsPublicInstance,
   supportsLocalModule,
   type LocalHost,
   type LocalHostContext,
@@ -129,18 +130,26 @@ const method = (name: string, statements: readonly ts.Statement[]) =>
 /** Inputs are element properties and handle members are element members. A view
  * without a public owner lives in its connection; a public owner opens one view
  * that outlives moves and serves the handle before the first connection. Composition,
- * Context, slots, SVG and inputs published into local state stay on the existing emitter. */
+ * nested slots, and Context that an observer watches stay on the existing emitter. */
 export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
   const { ir } = unit,
-    inputs = new Set(ir.props.map((input) => input.name));
+    inputs = new Set(ir.props.map((input) => input.name)),
+    inputIds = new Set(ir.props.map((input) => input.id));
   return (
     // Composition, anatomy and capabilities are not realized here, whatever the shared backend lowers.
     !ir.components.length &&
     !ir.families?.length &&
     !ir.capabilities.length &&
-    !ir.keys.length &&
-    !ir.consumes.length &&
-    !ir.provides.length &&
+    // Without a public owner a provided value reads inputs only.
+    (ownsPublicInstance(unit) ||
+      ir.provides.every(({ fn }) =>
+        [...unit.bodies.get(ir.id)!.behaviors.get(fn)!.reads].every((read) => inputIds.has(read))
+      )) &&
+    // A Context change reaches renders and providers here, not observers.
+    !affectedObservers(
+      unit.bodies.get(ir.id)!.observers,
+      ir.consumes.map((item) => item.binding.id)
+    ).length &&
     !ir.actions.some((action) => inputs.has(action.name)) &&
     // A root slot keeps the element's own children; a nested one is not realized here.
     [...viewNodes(ir.view)].every(
@@ -328,15 +337,42 @@ export function webComponentsLocalBinding({
     { tag: string; svg: boolean; attributes: Attributes; children: readonly ts.Expression[] }
   >();
   let invalidates = false,
-    dispatches = false;
+    capturesHost = false;
   // Inputs are element properties. A write schedules a render of the mounted view.
   const inputs: { name: string; type: ts.TypeNode; field: string }[] = [],
     signals: NativeSignal[] = [],
+    keyDeclarations: ts.Statement[] = [],
+    keyTypes = new Map<ts.Expression, ts.TypeNode>(),
+    readers: {
+      key: ts.Expression;
+      type: ts.TypeNode;
+      missing: ts.Expression;
+      providers: number[];
+    }[] = [],
+    providers: {
+      index: number;
+      key: ts.Expression;
+      type: ts.TypeNode;
+      read: ts.Expression | undefined;
+    }[] = [],
+    inputProviders = new Map<string, number[]>(),
     // Controlled inputs: the view member that publishes each write into local state.
     publishers = new Map<string, [string, ts.Expression]>(),
     renderSetup: ts.Statement[] = [],
     scheduler = priv('#invalidate');
   const values = (name: string) => id(imports.add('@proto.ui/compiler/support/values', name));
+  const elements_ = (name: string) => id(imports.add('@proto.ui/compiler/support/elements', name));
+  // Storage is written inside function declarations, where only the captured host is the element.
+  const publish = (index: number, host: ts.Expression = f.createThis()) =>
+    stmt(
+      call(
+        member(
+          f.createPropertyAccessExpression(host, f.createPrivateIdentifier(`#provider${index}`)),
+          'publish'
+        ),
+        []
+      )
+    );
   const input = ({ name, type, optional, defaultValue, domain }: NativeInput) => {
     // A name that is no identifier keys its private field by position.
     const field = `#in_${/^[A-Za-z_$][\w$]*$/.test(name) ? name : inputs.length}`;
@@ -360,6 +396,10 @@ export function webComponentsLocalBinding({
         )
       : raw;
   };
+  const captured = () => {
+    capturesHost = true;
+    return id(self);
+  };
   const notify = () => {
     invalidates = true;
     return stmt(call(id(invalidate)));
@@ -371,7 +411,7 @@ export function webComponentsLocalBinding({
     signal(spec, _component) {
       signals.push(spec);
       if (!hasOwner) return undefined;
-      dispatches = true;
+      capturesHost = true;
       const window = f.createPropertyAccessChain(
         member(member(id(self), 'ownerDocument'), 'defaultView'),
         f.createToken(ts.SyntaxKind.QuestionDotToken),
@@ -396,18 +436,79 @@ export function webComponentsLocalBinding({
       renderSetup.push(...setup);
       return view;
     },
-    declarations: () =>
-      signals.length
+    declarations: () => [
+      ...keyDeclarations,
+      ...(signals.length
         ? eventDeclarations(
             localName,
             names.take(`${localName}Events`),
             names.take(`${localName}Key`),
             signals
           )
-        : [],
-    contextKey: () => refuse('Context keys'),
-    contextRead: () => refuse('Context reads'),
-    contextProvide: () => refuse('Context providers'),
+        : []),
+    ],
+    // Context follows the context-request protocol of the existing emitter: a key is an
+    // element context, a reader subscribes on every connection, and a provider answers
+    // from the element itself and notifies its subscribers when what it reads changes.
+    contextKey(key, type) {
+      const local = names.take(key.exportName ?? key.binding.name);
+      keyDeclarations.push(
+        variable(
+          local,
+          f.createCallExpression(
+            elements_('createElementContext'),
+            [type],
+            [f.createStringLiteral(key.debugName)]
+          )
+        )
+      );
+      if (key.exportName)
+        keyDeclarations.push(
+          f.createExportDeclaration(
+            undefined,
+            false,
+            f.createNamedExports([
+              f.createExportSpecifier(
+                false,
+                local === key.exportName ? undefined : id(local),
+                id(key.exportName)
+              ),
+            ])
+          )
+        );
+      const handle = id(local);
+      keyTypes.set(handle, type);
+      return handle;
+    },
+    contextRead(key, type, debugName, origin) {
+      const index = readers.length,
+        missing = call(id(imports.add('@proto.ui/compiler/support/context', 'missingProvider')), [
+          f.createStringLiteral(debugName),
+          f.createStringLiteral(origin),
+        ]);
+      readers.push({ key, type, missing, providers: [] });
+      // A stable source: logical reads and renders reach the current provider.
+      return {
+        initialize: arrow([f.createReturnStatement(call(priv(`#context${index}`)))]),
+        value: (source) => call(source),
+      };
+    },
+    contextProvide(key, _rendered, read, { index, inputs: reads, contexts }) {
+      providers.push({
+        index,
+        key,
+        type: keyTypes.get(key) ?? refuse('a foreign Context key'),
+        // Without a public owner the value reads inputs only, so the element answers directly.
+        read: hasOwner ? undefined : read,
+      });
+      for (const name of reads)
+        (inputProviders.get(name) ?? inputProviders.set(name, []).get(name)!).push(index);
+      for (const at of contexts) readers[at]!.providers.push(index);
+      return {
+        setup: hasOwner ? [assign(priv(`#provide${index}`), read)] : [],
+        wrap: (view) => view,
+      };
+    },
     appearance(type, origin) {
       const raw = input({
         name: 'appearance',
@@ -442,8 +543,9 @@ export function webComponentsLocalBinding({
         ),
       ],
     },
-    storage(name, type, writable, _hint, select) {
+    storage(name, type, writable, _hint, select, dependents = []) {
       if (select) refuse('input-selected storage');
+      if (dependents.length && !hasOwner) refuse('a provider of unwritten state');
       const place = id(name);
       return {
         live: place,
@@ -457,7 +559,9 @@ export function webComponentsLocalBinding({
                   f.createLogicalNot(
                     call(member(id('Object'), 'is'), [place, f.createAssignment(place, value)])
                   ),
-                  notify()
+                  dependents.length
+                    ? block([notify(), ...dependents.map((at) => publish(at, captured()))])
+                    : notify()
                 ),
               ]
             : [assign(place, value)],
@@ -606,7 +710,7 @@ export function webComponentsLocalBinding({
       else create(view, root);
       const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
       // A root slot draws nothing, so its inputs schedule no render.
-      const schedules = inputs.length > 0 && !rootSlot;
+      const schedules = (inputs.length > 0 || readers.length > 0) && !rootSlot;
       if (!rootSlot) patch.unshift(...renderSetup);
       if (schedules) invalidates = true;
       const draws = invalidates || patch.length > 0;
@@ -647,6 +751,95 @@ export function webComponentsLocalBinding({
       // A public owner outlives a move and serves its handle before the first connection.
       // Retirement releases it; the next connection opens a new view and state.
       const shell: ts.ClassElement[] = [];
+      // Readers subscribe per connection under the element's epoch, which a nested
+      // connection or disconnection during delivery advances.
+      const version = names.take('$epoch');
+      const superseded = () => f.createStrictInequality(id(version), epoch);
+      const unsubscribe = (clear: boolean) =>
+        readers.flatMap((_, index) => [
+          stmt(
+            f.createCallChain(
+              priv(`#off${index}`),
+              f.createToken(ts.SyntaxKind.QuestionDotToken),
+              undefined,
+              []
+            )
+          ),
+          ...(clear ? [assign(priv(`#off${index}`), id('undefined'))] : []),
+        ]);
+      const subscribe: ts.Statement[] = readers.length
+        ? [variable(version, f.createPrefixIncrement(epoch))]
+        : [];
+      readers.forEach(({ key, missing, providers: dependents }, index) => {
+        const off = priv(`#off${index}`),
+          previous = names.take('$previous'),
+          release = names.take('$off');
+        subscribe.push(
+          block([
+            variable(previous, off),
+            assign(off, id('undefined')),
+            stmt(
+              f.createCallChain(
+                id(previous),
+                f.createToken(ts.SyntaxKind.QuestionDotToken),
+                undefined,
+                []
+              )
+            ),
+          ]),
+          leave(superseded()),
+          variable(
+            release,
+            call(elements_('requestContext'), [
+              f.createThis(),
+              key,
+              f.createArrowFunction(
+                undefined,
+                undefined,
+                [param('read')],
+                undefined,
+                undefined,
+                block([
+                  leave(superseded()),
+                  assign(priv(`#context${index}`), id('read')),
+                  ...(schedules
+                    ? [
+                        stmt(
+                          f.createCallChain(
+                            scheduler,
+                            f.createToken(ts.SyntaxKind.QuestionDotToken),
+                            undefined,
+                            []
+                          )
+                        ),
+                      ]
+                    : []),
+                  ...dependents.flatMap((at) => [publish(at), leave(superseded())]),
+                ])
+              ),
+            ])
+          ),
+          f.createIfStatement(
+            superseded(),
+            block([
+              stmt(
+                f.createCallChain(
+                  id(release),
+                  f.createToken(ts.SyntaxKind.QuestionDotToken),
+                  undefined,
+                  []
+                )
+              ),
+              f.createReturnStatement(),
+            ])
+          ),
+          assign(off, id(release)),
+          f.createIfStatement(
+            f.createStrictEquality(id(release), id('undefined')),
+            assign(priv(`#context${index}`), missing)
+          )
+        );
+      });
       let connect: ts.Statement[], retired: ts.Statement[];
       const detach: ts.Statement[] = [],
         types: ts.Statement[] = [];
@@ -767,7 +960,7 @@ export function webComponentsLocalBinding({
             [],
             viewType,
             block([
-              ...(dispatches ? [variable(self, f.createThis())] : []),
+              ...(capturesHost ? [variable(self, f.createThis())] : []),
               ...body,
               ...(bind ? [variable(bind.name, bind.initializer)] : []),
               ...(mount.length ? [variable(done, f.createFalse(), undefined, true)] : []),
@@ -906,6 +1099,7 @@ export function webComponentsLocalBinding({
           ...(bind?.cleanup
             ? [rebind(f.createNull()), leave(member(f.createThis(), 'isConnected'))]
             : []),
+          ...unsubscribe(true),
           assign(mounted, id('undefined')),
           stmt(call(member(id(root), 'remove'))),
           stmt(call(member(id(current), 'retire'))),
@@ -920,12 +1114,54 @@ export function webComponentsLocalBinding({
           ...(draws ? [stmt(call(id(render)))] : []),
         ];
         retired = [
+          ...unsubscribe(true),
           assign(mounted, id('undefined')),
           ...(rootSlot ? [] : [stmt(call(member(id(root), 'remove')))]),
         ];
       }
+      const contextFields: ts.ClassElement[] = [
+        ...readers.flatMap(({ type, missing }, index) => [
+          f.createPropertyDeclaration(
+            undefined,
+            f.createPrivateIdentifier(`#context${index}`),
+            undefined,
+            f.createFunctionTypeNode(undefined, [], type),
+            missing
+          ),
+          field(`#off${index}`, optional(f.createParenthesizedType(thunk()))),
+        ]),
+        ...providers.flatMap(({ index, key, type, read }) => [
+          ...(read
+            ? []
+            : [
+                field(
+                  `#provide${index}`,
+                  optional(f.createParenthesizedType(f.createFunctionTypeNode(undefined, [], type)))
+                ),
+              ]),
+          // The element answers its descendants for its whole life. With a public owner the
+          // read follows the current view, which a request before the first connection opens.
+          f.createPropertyDeclaration(
+            readonly,
+            f.createPrivateIdentifier(`#provider${index}`),
+            undefined,
+            undefined,
+            f.createNewExpression(elements_('ElementProvider'), undefined, [
+              f.createThis(),
+              key,
+              read ??
+                arrow([
+                  f.createIfStatement(f.createLogicalNot(opened), stmt(call(priv('#open')))),
+                  f.createReturnStatement(
+                    call(f.createNonNullExpression(priv(`#provide${index}`)))
+                  ),
+                ]),
+            ])
+          ),
+        ]),
+      ];
       // A transparent view with nothing to draw or hold has no lifetime to observe.
-      const inert = rootSlot && !draws && !body.length;
+      const inert = rootSlot && !draws && !body.length && !readers.length;
       const lifetime = ([name, statements]: [string, ts.Statement[]]) =>
         inert ? [] : [method(name, statements)];
       return [
@@ -962,10 +1198,10 @@ export function webComponentsLocalBinding({
                       ),
                     ])
                   ),
-                  ...(schedules
-                    ? [field('#invalidate', optional(f.createParenthesizedType(thunk())))]
-                    : []),
                 ]
+              : []),
+            ...(schedules
+              ? [field('#invalidate', optional(f.createParenthesizedType(thunk())))]
               : []),
             // A projection that shares an input's name reads the projection; writes set the input.
             ...inputs.flatMap(({ name, type, field: key }) => [
@@ -999,6 +1235,7 @@ export function webComponentsLocalBinding({
                         ),
                       ]
                     : []),
+                  ...(inputProviders.get(name) ?? []).map((at) => publish(at)),
                   // An open view publishes the write, like the existing emitter's setter.
                   ...(publishers.has(name)
                     ? [
@@ -1027,14 +1264,24 @@ export function webComponentsLocalBinding({
                 ]),
             ...shell,
             // One view owns its state. A move keeps both; retirement drops both.
+            ...contextFields,
             ...lifetime([
               'connectedCallback',
               [
-                leave(
-                  hasOwner && (bind || created.length)
-                    ? f.createLogicalNot(member(f.createThis(), 'isConnected'))
-                    : either(f.createLogicalNot(member(f.createThis(), 'isConnected')), mounted)
-                ),
+                // Every connection, a move included, asks its current providers again.
+                ...(hasOwner && (bind || created.length)
+                  ? [leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))), ...subscribe]
+                  : subscribe.length
+                    ? [
+                        leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))),
+                        ...subscribe,
+                        leave(mounted),
+                      ]
+                    : [
+                        leave(
+                          either(f.createLogicalNot(member(f.createThis(), 'isConnected')), mounted)
+                        ),
+                      ]),
                 ...connect,
               ],
             ]),
@@ -1043,7 +1290,12 @@ export function webComponentsLocalBinding({
               [
                 ...detach,
                 variable(root, mounted),
-                leave(f.createLogicalNot(id(root))),
+                readers.length
+                  ? f.createIfStatement(
+                      f.createLogicalNot(id(root)),
+                      block([...unsubscribe(false), f.createReturnStatement()])
+                    )
+                  : leave(f.createLogicalNot(id(root))),
                 variable(pending, f.createPrefixIncrement(epoch)),
                 microtask([
                   leave(

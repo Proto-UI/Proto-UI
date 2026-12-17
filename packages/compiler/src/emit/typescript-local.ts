@@ -126,6 +126,15 @@ export interface NativeContextProvider {
   setup: readonly ts.Statement[];
   wrap(view: ts.Expression): ts.Expression;
 }
+/** What a provided value reads, for a host that notifies its subscribers itself. */
+export interface ContextPublication {
+  /** Declaration order among the component's providers. */
+  index: number;
+  /** Input names the provided value reads. */
+  inputs: readonly string[];
+  /** Consumed contexts, by declaration order, the provided value reads. */
+  contexts: readonly number[];
+}
 export interface NativeLifecycle {
   /** `cleanup`: detaching the view runs authored cleanup actions. */
   bind: { name: string; initializer: ts.Expression; cleanup: boolean } | undefined;
@@ -154,7 +163,8 @@ export interface LocalHost {
   contextProvide(
     key: ts.Expression,
     rendered: ts.Expression,
-    read: ts.Expression
+    read: ts.Expression,
+    publication: ContextPublication
   ): NativeContextProvider;
   inputAbsence: 'own-property' | 'defined-value';
   hasOwnInput?: (name: string) => ts.Expression;
@@ -163,7 +173,9 @@ export interface LocalHost {
     type: ts.TypeNode,
     writable: boolean,
     hint: string,
-    select?: { inputs: ts.Expression; value: ts.Expression }
+    select?: { inputs: ts.Expression; value: ts.Expression },
+    /** Providers, by `ContextPublication.index`, whose value reads this storage. */
+    providers?: readonly number[]
   ): LocalStorage;
   slot(): ts.Expression;
   keyedChild?(component: ts.Expression, key: string): ts.Expression;
@@ -228,6 +240,10 @@ function ownsInstance(ir: ComponentBody): boolean {
 function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | undefined {
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
 }
+
+/** Whether the root component lowers with a public owner. */
+export const ownsPublicInstance = ({ ir, bodies }: LoweredUnit): boolean =>
+  !bodies.get(ir.id)!.localOnly && ownsInstance(ir);
 
 export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
   const { ir } = unit;
@@ -583,6 +599,7 @@ function lowerLocalBody({
         }
       : undefined;
   };
+  const providerReads = ir.provides.map(({ fn }) => info.behaviors.get(fn)!.reads);
   const fields = new Map(
     ir.fields.map((field) => {
       const key = field.binding.id;
@@ -595,7 +612,8 @@ function lowerLocalBody({
             typeOf(field.binding.type),
             info.writtenFields.has(key) && !grouped.has(key),
             field.binding.name,
-            select(field.binding)
+            select(field.binding),
+            providerReads.flatMap((reads, index) => (reads.has(key) ? [index] : []))
           ),
         },
       ] as const;
@@ -1657,8 +1675,9 @@ function lowerLocalBody({
     );
   };
   let wrappedView = view(ir.view);
-  for (const provide of ir.provides.toReversed()) {
+  for (const [index, provide] of [...ir.provides.entries()].toReversed()) {
     const key = contextKeys.get(provide.key)!,
+      reads = providerReads[index]!,
       currentValue = read(provide.fn, accepted),
       reader =
         publicOwner && info.behaviors.get(provide.fn)!.readsInputs
@@ -1669,7 +1688,11 @@ function lowerLocalBody({
               ])
             )
           : arrow(currentValue);
-    const provider = host.contextProvide(key, read(provide.fn), reader);
+    const provider = host.contextProvide(key, read(provide.fn), reader, {
+      index,
+      inputs: ir.props.flatMap((input) => (reads.has(input.id) ? [input.name] : [])),
+      contexts: ir.consumes.flatMap((item, at) => (reads.has(item.binding.id) ? [at] : [])),
+    });
     body.push(...provider.setup);
     wrappedView = provider.wrap(wrappedView);
   }

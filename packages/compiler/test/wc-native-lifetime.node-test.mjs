@@ -233,6 +233,16 @@ test('every admitted corpus program behaves as its old Web Components module doe
       // A projection is styled through the element's appearance callback.
       appearance: ir.projections.length > 0 && !clock,
       connections: (ir.connections ?? []).length > 0,
+      // Consumed Context is answered by the surrounding providers, a value per variant.
+      contexts: ir.consumes.map(({ key }) => {
+        const declared = ir.keys.find((item) => item.binding.id === key);
+        return [declared.debugName, samples(ir.types, declared.binding.type)];
+      }),
+      // Provided Context is requested by a child through the module's exported key.
+      provided: ir.provides.flatMap(({ key }) => {
+        const declared = ir.keys.find((item) => item.binding.id === key);
+        return declared.exportName ? [[declared.exportName, declared.debugName]] : [];
+      }),
     };
     // Trusted host types skip the checked reads, so inputs are compared in both modes.
     const modes = [[sources, false]];
@@ -259,6 +269,9 @@ test('every admitted corpus program behaves as its old Web Components module doe
     unreleased: [(surface) => surface.members.length, /\$owner\w*\.release\(\);/g],
     accumulated: [() => true, /\$r\w*\.deleteContents\(\);/g],
     unpublished: [() => true, /this\.#view\?\.publish\d+\(\);/g],
+    // A reader that keeps its old subscriptions, and a provider that never notifies.
+    unsubscribed: [() => true, /this\.#off\d+\?\.\(\);/g],
+    silent: [() => true, /(this|\$host\w*)\.#provider\d+\.publish\(\);/g],
   };
   const controls = Object.entries(faults).flatMap(([fault, [applies, pattern]]) =>
     names.flatMap((_, index) => {
@@ -292,9 +305,43 @@ test('every admitted corpus program behaves as its old Web Components module doe
       for (const type of ['keydown', 'keyup']) node.dispatchEvent(key(type, 'Enter'));
       document.body.dispatchEvent(key('keydown', 'a'));
     };
-    async function exercise(tag, Element, { inputs, members, events, clock, appearance, connections }) {
+    // A context-request provider for every consumed key, answering by debug name.
+    const provider = (contexts, variant) => {
+      const node = document.body.appendChild(document.createElement('main')), subscribers = new Set();
+      node.addEventListener('context-request', event => {
+        const entry = contexts.find(([name]) => name === event.context.debugName);
+        if (!entry) return;
+        event.stopPropagation();
+        const notify = () => event.callback(() => entry[1][node.variant], release);
+        const release = () => void subscribers.delete(notify);
+        subscribers.add(notify);
+        notify();
+      });
+      node.variant = variant;
+      node.publish = next => { node.variant = next; for (const notify of [...subscribers]) notify(); };
+      node.subscribers = subscribers;
+      return node;
+    };
+    let trace;
+    // An error a callback reports is part of the trace, not a page failure.
+    window.addEventListener('error', event => { trace?.push('error:' + event.error?.name); event.preventDefault(); });
+    async function exercise(tag, module, { inputs, members, events, clock, appearance, connections, contexts, provided }) {
+      const Element = elementOf(module);
       // Properties set before the upgrade are replayed through the element's accessors.
-      const element = document.createElement(tag), trace = [];
+      const element = document.createElement(tag);
+      trace = [];
+      const log = trace;
+      // A child that requests each provided key, before connection and on every delivery.
+      const child = provided.length ? element.appendChild(document.createElement('span')) : undefined;
+      const request = () => {
+        for (const [name, debugName] of provided) {
+          const event = new Event('context-request', { bubbles: true, composed: true });
+          Object.assign(event, { context: module[name], contextTarget: child, subscribe: true, callback: read => {
+            try { log.push(debugName + '=' + show(read())); } catch (error) { log.push(debugName + '!' + error.name); }
+          } });
+          child.dispatchEvent(event);
+        }
+      };
       const assign = variant => {
         for (const [name, values] of inputs) element[name] = values[variant];
         if (appearance) element.appearance = styles[variant];
@@ -309,9 +356,9 @@ test('every admitted corpus program behaves as its old Web Components module doe
           return clock ? JSON.stringify(value, (_, item) => typeof item === 'number' ? 'number' : item) : show(value);
         } catch (error) { return '!' + error.name; }
       }).join());
-      const host = document.body.appendChild(document.createElement('main'));
-      const record = () => trace.push(element.innerHTML + '|' + [...element.querySelectorAll('*')].map(node => String(node.disabled) + node.tabIndex).join() + '|' + inputs.map(([name]) => { try { return show(element[name]); } catch (error) { return '!' + error.name; } }).join());
-      customElements.upgrade(element); probe();
+      const host = provider(contexts, 0), aside = provider(contexts, 1);
+      const record = () => trace.push(host.subscribers.size + ':' + aside.subscribers.size + '|' + element.innerHTML + '|' + [...element.querySelectorAll('*')].map(node => String(node.disabled) + node.tabIndex).join() + '|' + inputs.map(([name]) => { try { return show(element[name]); } catch (error) { return '!' + error.name; } }).join());
+      customElements.upgrade(element); probe(); request();
       host.append(element); record(); await tick(); record();
       for (let round = 0; round < 7; round++) {
         for (const node of element.querySelectorAll('*')) press(node);
@@ -319,6 +366,11 @@ test('every admitted corpus program behaves as its old Web Components module doe
         // Round 5 writes the same values again after clicks: a controlled input republishes.
         if (round >= 2 && round !== 3) assign(round === 2 ? 1 : round === 6 ? 2 : 0);
         if (round === 1 || round === 3 || round === 6) probe();
+        // Context: a provider publishes, a same-task move between providers, a move to none.
+        if (round === 1) host.publish(1);
+        if (round === 3) { aside.append(element); host.append(element); aside.append(element); }
+        if (round === 4) { aside.publish(0); document.body.append(element); }
+        if (round === 5) host.append(element);
         record(); await tick(); record();
       }
       const retired = [...element.querySelectorAll('*')];
@@ -330,14 +382,16 @@ test('every admitted corpus program behaves as its old Web Components module doe
       host.append(element); record(); await tick(); record(); probe();
       for (const node of element.querySelectorAll('*')) press(node);
       await tick(); record();
-      host.remove();
-      return trace;
+      host.publish(0); aside.publish(1); await tick(); record();
+      host.remove(); aside.remove();
+      trace = undefined;
+      return log;
     }
     window.corpus = async () => {
       const out = [];
-      ${names.map((_, index) => `out.push([await exercise('corpus-native-${index}', elementOf(native${index}), surfaces[${index}]), await exercise('corpus-legacy-${index}', elementOf(legacy${index}), surfaces[${index}])]);`).join('\n')}
+      ${names.map((_, index) => `out.push([await exercise('corpus-native-${index}', native${index}, surfaces[${index}]), await exercise('corpus-legacy-${index}', legacy${index}, surfaces[${index}])]);`).join('\n')}
       const controls = [];
-      ${controls.map(({ index, name }) => `controls.push(await exercise('corpus-${name}', elementOf(${name}), surfaces[${index}]));`).join('\n')}
+      ${controls.map(({ index, name }) => `controls.push(await exercise('corpus-${name}', ${name}, surfaces[${index}]));`).join('\n')}
       return { out, controls };
     };
   `;
@@ -345,11 +399,19 @@ test('every admitted corpus program behaves as its old Web Components module doe
     window.corpus()
   );
   let interactive = 0;
+  const reported = new Set(),
+    delivered = new Set();
   traces.forEach(([native, legacy], index) => {
     assert.ok(native[1].length > 1, `${names[index]} rendered nothing`);
     assert.deepEqual(native, legacy, names[index]);
     if (new Set(native).size > 4) interactive++;
+    for (const entry of native)
+      if (entry.startsWith('error:')) reported.add(entry.slice('error:'.length));
+      else if (/^\w+[=!]/.test(entry) && surfaces[index].provided.length) delivered.add(index);
   });
+  // Readers outside any provider report it; provider children receive values.
+  assert.ok(reported.has('MissingProviderError'), [...reported].join());
+  assert.ok(delivered.size > 0, 'a provided Context reached its child');
   assert.ok(interactive > 0, 'at least one compared program changes under input');
   // Each fault is separated from the old module's trace by some program it applies to.
   const detected = Object.fromEntries(
@@ -364,6 +426,6 @@ test('every admitted corpus program behaves as its old Web Components module doe
   );
   for (const fault of Object.keys(faults)) assert.ok(detected[fault] > 0, `${fault} is detected`);
   t.diagnostic(
-    `${names.length} admitted programs compared, ${interactive} with changing views; faults detected ${JSON.stringify(detected)} of ${controls.length} controls`
+    `${names.length} admitted programs compared, ${interactive} with changing views, ${delivered.size} providing; reported ${[...reported].join()}; faults detected ${JSON.stringify(detected)} of ${controls.length} controls`
   );
 });

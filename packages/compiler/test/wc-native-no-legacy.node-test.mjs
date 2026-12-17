@@ -69,8 +69,21 @@ test('the local counter compiles for Web Components without the old emitter or C
   visit(file);
   assert.equal(output, printFile(file), 'the public entrypoint uses the native module path');
 
-  // Every admitted corpus program avoids it too: public inputs, handles, events and tasks.
-  const admitted = { programs: 0, inputs: 0, handles: 0, events: 0, tasks: 0, rejected: 0 };
+  // Every admitted corpus program avoids it too: public inputs, handles, events, tasks,
+  // Context, SVG, root slots and controlled inputs.
+  const admitted = {
+    programs: 0,
+    inputs: 0,
+    handles: 0,
+    events: 0,
+    tasks: 0,
+    readers: 0,
+    providers: 0,
+    svg: 0,
+    slots: 0,
+    controlled: 0,
+    rejected: 0,
+  };
   for (const [file, text] of readBaseline()) {
     if (!file.endsWith('/ir.json.golden')) continue;
     const program = JSON.parse(text);
@@ -94,25 +107,29 @@ test('the local counter compiles for Web Components without the old emitter or C
     if (program.actions.length || program.projections.length) admitted.handles++;
     if (program.signals.length) admitted.events++;
     if (program.tasks.length) admitted.tasks++;
+    if (program.consumes.length) admitted.readers++;
+    if (program.provides.length) admitted.providers++;
+    if (JSON.stringify(program.view).includes('"kind":"svg"')) admitted.svg++;
+    if (program.view.kind === 'slot') admitted.slots++;
+    if (analyzed.bodies.get(program.id).inputPublication.controlled.length) admitted.controlled++;
   }
   assert.equal(trap.calls, 0, 'an admitted corpus program reached the old emitter');
-  assert.ok(
-    admitted.inputs && admitted.handles && admitted.events && admitted.tasks,
-    JSON.stringify(admitted)
-  );
+  for (const [kind, count] of Object.entries(admitted))
+    if (kind !== 'rejected') assert.ok(count > 0, `${kind}: ${JSON.stringify(admitted)}`);
   t.diagnostic(JSON.stringify(admitted));
 
-  // Control: the trap is live, and a Context key still selects the old emitter.
-  const withKey = {
+  // Control: the trap is live, and a capability still selects the old emitter.
+  const withCapability = {
     ...ir,
-    keys: [
-      {
-        binding: { id: 'key', name: 'key', type: 'number', source: ir.source },
-        debugName: 'key',
-      },
-    ],
+    capabilities: [{ kind: 'preferences', inputs: [], source: ir.source }],
   };
-  assert.equal(supportsWebComponentsLocal(analyzeComponent(withKey, 'web-components')), false);
-  assert.throws(() => emitWebComponents(withKey), /unexpected legacy Web Components emission/);
+  assert.equal(
+    supportsWebComponentsLocal(analyzeComponent(withCapability, 'web-components')),
+    false
+  );
+  assert.throws(
+    () => emitWebComponents(withCapability),
+    /unexpected legacy Web Components emission/
+  );
   assert.equal(trap.calls, 1);
 });
