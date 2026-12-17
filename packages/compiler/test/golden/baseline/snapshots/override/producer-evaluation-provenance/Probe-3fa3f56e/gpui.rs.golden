@@ -1,74 +1,147 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-#[derive(Clone, Debug)] pub struct ProbeProps {  }
-impl ProbeProps { pub fn new() -> Self { Self {  } } }
-impl Default for ProbeProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct ProbeProjection { count: f64 }
-impl ProbeProjection { pub fn count(&self) -> f64 { self.count } }
-pub struct Probe { props: ProbeProps, appearance: Option<Box<dyn Fn(&ProbeProjection, &mut Sty)>>, field_0: f64 }
-pub struct ProbeActions<'a, 'app> { owner: &'a mut Probe, cx: &'a mut Cx<'app, Probe> }
-impl ProbeActions<'_, '_> {
-  pub fn exercise(&mut self, arg_0: f64) -> p::ValueOutcome<f64> {
-    if !p::is_delivering(self.cx) { return self.owner.__pui_value_4(self.cx, arg_0).into(); }
-    p::queue_value(true, self.owner, self.cx, move |owner, cx, reply| owner.__pui_submit_value_4(cx, arg_0, reply))
-  }
-}
-impl Probe {
-pub fn new(props: ProbeProps) -> Self {
-  let field_0 = Self::__pui_fn_0();
-  Self { props, appearance: None, field_0 }
-}
-pub fn with_appearance(mut self, s: impl Fn(&ProbeProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
-pub fn projection(&self) -> ProbeProjection { ProbeProjection { count: Self::__pui_fn_5(*(&self.field_0)) } }
-pub fn set_props(&mut self, props: ProbeProps, cx: &mut Cx<Self>) -> ActionOutcome {
-  let changed = false; self.props = props;
-  if changed {
-    cx.notify();
-  }
-  Committed
-}
-pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> ProbeActions<'a, 'app> { ProbeActions { owner: self, cx } }
-fn __pui_value_4(&mut self, cx: &mut Cx<Self>, arg_0: f64) -> p::ValueCompletion<f64> {
-  let __prev_0 = self.field_0.clone();
-  let local_1: f64 = ((Self::__pui_fn_1(*(&self.field_0))) + (arg_0));
-  self.field_0 = local_1;
-  let local_2: f64 = Self::__pui_fn_3(*(&self.field_0));
-  let mut changed = false;
-  changed |= p::diff_f64(__prev_0, self.field_0);
-  if changed {
-    if changed { cx.notify(); }
-  }
-  return p::ValueCompletion::Committed(local_2);
-}
-fn __pui_submit_value_4(&mut self, cx: &mut Cx<Self>, arg_0: f64, reply: p::ValueReply<f64>) {
-  let result = self.__pui_value_4(cx, arg_0); reply.complete(result);
-}
-fn __pui_fn_0() -> f64 {
-  return f64::from_bits(0x4008000000000000_u64);
-}
-fn __pui_fn_1(f0: f64) -> f64 {
-  return ((f0) + (f0));
-}
-fn __pui_fn_3(f0: f64) -> f64 {
-  return ((f0) + (f0));
-}
-fn __pui_fn_5(f0: f64) -> f64 {
-  return f0;
-}
-}
-impl g::Render for Probe {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    {
-      let mut node = g::div().flex().flex_row();
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug)]
+    pub struct ProbeProps {}
+
+    impl ProbeProps {
+        pub fn new() -> Self {
+            Self {}
+        }
     }
-  }
+
+    impl Default for ProbeProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ProbeProjection {
+        count: f64,
+    }
+
+    impl ProbeProjection {
+        pub fn count(&self) -> f64 {
+            self.count
+        }
+    }
+
+    pub struct Probe {
+        props: ProbeProps,
+        appearance: Option<Box<dyn Fn(&ProbeProjection, &mut Sty)>>,
+        field_0: f64,
+    }
+
+    pub struct ProbeActions<'a, 'app> {
+        owner: &'a mut Probe,
+        cx: &'a mut Cx<'app, Probe>,
+    }
+
+    impl ProbeActions<'_, '_> {
+        pub fn exercise(&mut self, arg_0: f64) -> p::ValueOutcome<f64> {
+            if !p::is_delivering(self.cx) {
+                return self.owner.__pui_value_4(self.cx, arg_0).into();
+            }
+            p::queue_value(true, self.owner, self.cx, move |owner, cx, reply| {
+                owner.__pui_submit_value_4(cx, arg_0, reply)
+            })
+        }
+    }
+
+    impl Probe {
+        pub fn new(props: ProbeProps) -> Self {
+            let field_0 = 3.0;
+            Self {
+                props,
+                appearance: None,
+                field_0,
+            }
+        }
+
+        pub fn with_appearance(mut self, s: impl Fn(&ProbeProjection, &mut Sty) + 'static) -> Self {
+            self.appearance = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> ProbeProjection {
+            ProbeProjection {
+                count: self.field_0,
+            }
+        }
+
+        pub fn set_props(&mut self, props: ProbeProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.props = props;
+            ActionOutcome::Committed
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> ProbeActions<'a, 'app> {
+            ProbeActions { owner: self, cx }
+        }
+
+        fn __pui_value_4(&mut self, cx: &mut Cx<Self>, arg_0: f64) -> p::ValueCompletion<f64> {
+            let __prev_0 = self.field_0;
+            let local_1: f64 = Self::__pui_fn_1(self.field_0) + arg_0;
+            self.field_0 = local_1;
+            let local_2: f64 = Self::__pui_fn_3(self.field_0);
+            if p::diff_f64(__prev_0, self.field_0) {
+                cx.notify();
+            }
+            p::ValueCompletion::Committed(local_2)
+        }
+
+        fn __pui_submit_value_4(
+            &mut self,
+            cx: &mut Cx<Self>,
+            arg_0: f64,
+            reply: p::ValueReply<f64>,
+        ) {
+            reply.complete(self.__pui_value_4(cx, arg_0));
+        }
+
+        fn __pui_fn_1(f0: f64) -> f64 {
+            f0 + f0
+        }
+
+        fn __pui_fn_3(f0: f64) -> f64 {
+            f0 + f0
+        }
+    }
+
+    impl g::Render for Probe {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;

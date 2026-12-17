@@ -2,17 +2,14 @@ import 'package:flutter/widgets.dart';
 
 class Panel extends StatefulWidget {
   const Panel({super.key});
-  @override State<Panel> createState() => PanelState();
+
+  @override
+  State<Panel> createState() => PanelState();
 }
 
 class PanelState extends State<Panel> {
-
-  String _text() {
-    return 'x';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text('x');
   }
 }
