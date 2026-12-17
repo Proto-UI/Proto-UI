@@ -1,9 +1,12 @@
 /** Complete native TypeScript modules for the checked local component slice. */
 import ts from 'typescript';
 import {
+  capabilityOf,
   hasSlot,
   viewNodes,
   lookupDataType,
+  type CapabilityKind,
+  type CapabilityUse,
   type Expr,
   type Binding,
   type ComponentBody,
@@ -132,6 +135,13 @@ export interface NativeLifecycle {
   created: readonly ts.Statement[];
   retire: readonly ts.Statement[];
 }
+/** Host hooks for view-commit-bound capabilities such as presence exit retention. */
+export interface NativeViewCommitHost {
+  /** Schedule a re-render from a view-lifetime callback. */
+  refresh(): { setup: readonly ts.Statement[]; trigger: ts.Expression };
+  /** Publish pending view inputs before layout and commit the rendered revision after layout. */
+  commit(publish: readonly ts.Statement[], layout: readonly ts.Statement[]): readonly ts.Statement[];
+}
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
   /** Input callback (React) or instance-bound event delivery (Vue). */
@@ -185,6 +195,7 @@ export interface LocalHost {
     observe?(read: ts.Expression, accept: ts.Expression): readonly ts.Statement[];
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
+  viewCommit?: NativeViewCommitHost;
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
@@ -211,6 +222,7 @@ export interface LocalPublicHandle {
  * do not determine whether its actions can execute transactionally. */
 function ownsInstance(ir: ComponentBody): boolean {
   return Boolean(
+    ir.capabilities.length ||
     ir.connections?.length ||
     ir.observers?.length ||
     ir.controlled?.length ||
@@ -227,9 +239,41 @@ function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | unde
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
 }
 
-export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
+export interface LocalAdmissionOptions {
+  keyedChildren?: boolean;
+  capabilities?: readonly CapabilityKind[];
+}
+
+function supportsNativeCapability(
+  cap: CapabilityUse,
+  ir: ComponentBody,
+  info: BodyAnalysis,
+  admitted: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!admitted.has(cap.kind)) return false;
+  const realization = info.realizations.get(cap.kind);
+  if (!realization || realization.role === 'unsupported') return false;
+  if (cap.kind === 'presence') {
+    const callback = cap.callback
+      ? ir.behaviors.find((fn) => fn.binding.id === cap.callback)
+      : undefined;
+    return (
+      ir.view.kind === 'element' &&
+      ir.view.tag !== 'native-control' &&
+      (!callback || callback.params.length <= 1)
+    );
+  }
+  return false;
+}
+
+export function supportsLocalModule(
+  unit: LoweredUnit,
+  options: boolean | LocalAdmissionOptions = false
+): boolean {
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
+  const keyedChildren = typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
+  const capabilities = new Set(typeof options === 'boolean' ? [] : (options.capabilities ?? []));
 
   // Only React's native binding has keyed children today. Retire the legacy
   // path for a root composing static, prop-free leaves; no prop/event/slot
@@ -256,11 +300,15 @@ export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): b
   }
   return (
     children.size === referenced.size &&
-    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body))
+    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body, capabilities))
   );
 }
 
-function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
+function supportsLocalBody(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
   const info = unit.bodies.get(ir.id)!;
   if (
     unit.ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
@@ -273,7 +321,7 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
   if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
   if (
-    ir.capabilities.length ||
+    !ir.capabilities.every((cap) => supportsNativeCapability(cap, ir, info, capabilities)) ||
     // Input acceptance can change a watched local even without an action commit.
     (info.inputPublication.bindings.length &&
       affectedObservers(info.observers, info.inputPublication.bindings).length) ||
@@ -331,9 +379,16 @@ export function lowerLocalModule(
     localName?: string;
     trustedHostTypes?: boolean;
     keyedChildren?: boolean;
+    capabilities?: readonly CapabilityKind[];
   } = {}
 ): ts.SourceFile | undefined {
-  if (!supportsLocalModule(unit, options.keyedChildren)) return undefined;
+  if (
+    !supportsLocalModule(unit, {
+      keyedChildren: options.keyedChildren,
+      capabilities: options.capabilities,
+    })
+  )
+    return undefined;
   const ir = unit.ir;
   const names = new NameAllocator();
   for (const name of [
@@ -376,7 +431,7 @@ export function lowerLocalModule(
         'A component export requires a native identifier.',
         [body.id]
       );
-    const click = buttonCommit(component);
+    const click = body.capabilities.length ? undefined : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
     if (inputGroups && inputGroups.size !== body.connections?.length) names.take('globalThis');
 
@@ -995,9 +1050,12 @@ function lowerLocalBody({
     for (const [key, value] of inputReads) accepted.set(key, value);
   const actions = (name: string, typeOnly = false) =>
     id(imports.add('@proto.ui/compiler/support/actions', name, name, typeOnly));
-  let publicHandle: LocalPublicHandle | undefined, publicAppearance: ts.Expression | undefined;
+  let publicHandle: LocalPublicHandle | undefined,
+    publicAppearance: ts.Expression | undefined,
+    presenceGate: ts.Expression | undefined;
   if (publicOwner) {
     const owner = publicOwner.expression,
+      readOwner = () => call(member(owner, 'read')),
       exported = [f.createModifier(ts.SyntaxKind.ExportKeyword)],
       handleMembers: ts.TypeElement[] = [],
       properties: ts.ObjectLiteralElementLike[] = [],
@@ -1027,14 +1085,130 @@ function lowerLocalBody({
       ]);
       body.push(...publicOwner.observe!(reader, functionArrow([param(after.text)], accept)));
     }
+    const presenceCap = capabilityOf(ir.capabilities, 'presence');
+    let publishView: ts.Identifier | undefined;
+    let attachPresence: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
+    let commitPresence: (() => readonly ts.Statement[]) | undefined;
+    if (presenceCap) {
+      if (!host.viewCommit)
+        reject(
+          'host-lowering',
+          presenceCap.source,
+          `${unit.description.name} host binding has no view-commit realization for presence.`,
+          [ir.id]
+        );
+      const viewCommit = host.viewCommit;
+      const presentInput = presenceCap.inputs.find((input) => input.name === 'present')!;
+      const geometryName = names.take('$geometry');
+      const geometry = id(geometryName);
+      const presenceName = names.take('$presence');
+      const presence = id(presenceName);
+      const viewGeometry = id(
+        imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')
+      );
+      const structuralPresence = id(
+        imports.add('@proto.ui/compiler/support/structural-presence', 'StructuralPresence')
+      );
+      const refresh = viewCommit.refresh();
+      body.push(
+        host.stable(geometryName, f.createNewExpression(viewGeometry, undefined, [])),
+        host.stable(presenceName, f.createNewExpression(structuralPresence, undefined, [])),
+        ...refresh.setup
+      );
+      const presenceReadsInputs = presenceCap.inputs.some(
+        (input) => info.behaviors.get(input.fn)!.readsInputs
+      );
+      const presenceValues = (environment: Environment) =>
+        presenceCap.inputs.map((input) => read(input.fn, environment));
+      const publishInputsStmt = (environment: Environment) =>
+        exprStmt(call(member(geometry, 'publishInputs'), presenceValues(environment)));
+      if (info.writtenFields.size > 0) {
+        publishView = id(names.take('$publishView'));
+        body.push(
+          f.createFunctionDeclaration(
+            undefined,
+            undefined,
+            publishView,
+            undefined,
+            [],
+            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+            block([
+              ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
+              publishInputsStmt(snapshot),
+            ])
+          )
+        );
+      }
+      attachPresence = (rootName, signalName) => {
+        const readOptions = block([
+          ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
+          f.createReturnStatement(
+            f.createObjectLiteralExpression(
+              presenceCap.inputs.map((input) => property(input.name, read(input.fn, snapshot)))
+            )
+          ),
+        ]);
+        let reportSample: ts.Expression = id('undefined');
+        if (presenceCap.callback) {
+          const callbackFn = functions.get(presenceCap.callback)!;
+          const callbackId = id(fnNames.get(presenceCap.callback)!);
+          if (callbackFn.params.length === 0) {
+            reportSample = arrow(
+              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
+            );
+          } else {
+            const sampleParam = names.scope().take('$sample');
+            reportSample = functionArrow(
+              [param(sampleParam)],
+              block([
+                exprStmt(
+                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
+                ),
+              ])
+            );
+          }
+        }
+        return [
+          exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])),
+          ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
+          publishInputsStmt(snapshot),
+          exprStmt(
+            call(member(presence, 'attach'), [
+              geometry,
+              id(signalName),
+              f.createStringLiteral(presenceCap.mode ?? ''),
+              arrow(readOptions),
+              refresh.trigger,
+              reportSample,
+            ])
+          ),
+        ];
+      };
+      commitPresence = () => {
+        const revisionName = names.take('$revision');
+        return [
+          variable(revisionName, call(member(geometry, 'revisionFor'), presenceValues(rendered))),
+          ...viewCommit.commit(
+            [publishInputsStmt(rendered)],
+            [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))]
+          ),
+        ];
+      };
+      presenceGate = call(member(presence, 'keepsContent'), [read(presentInput.fn, rendered)]);
+    }
+    const viewPublisher = publishView;
     // Capture live values, never the segment draft. Reserve every changed observer
     // after the entire field group is visible and before effect delivery can reenter.
     const publishSegment =
       (values: Environment): NonNullable<TsCommit['publish']> =>
       (keys, scope) => {
-        if (!info.observers.observers.length) return publish(keys, values);
+        const publishAll = () => [
+          ...publish(keys, values),
+          ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
+        ];
+        if (!info.observers.observers.length) return publishAll();
         const observed = affectedObservers(info.observers, keys);
-        if (!observed.length) return publish(keys, values);
+        if (!observed.length) return publishAll();
         const nodes: ts.Statement[] = [];
         const reserve = lowerObserverDiff(observed, (key) => {
           const before = scope.take('previous');
@@ -1053,7 +1227,7 @@ function lowerLocalBody({
             return id(changed);
           };
         });
-        nodes.push(...publish(keys, values));
+        nodes.push(...publishAll());
         reserve((fn, changed) =>
           nodes.push(
             f.createIfStatement(
@@ -1218,7 +1392,6 @@ function lowerLocalBody({
       if (viewOwned) viewGroups.push(exprStmt(call(member(group, 'bindView'), [id(signal)])));
       retire.push(exprStmt(call(member(group, 'dispose'))));
     }
-    const readOwner = () => call(member(owner, 'read'));
     const root = names.take('_root');
     if (inputGroups) {
       const elements = (name: string) =>
@@ -1276,6 +1449,7 @@ function lowerLocalBody({
         );
       }
     }
+    if (attachPresence) viewGroups.push(...attachPresence(root, signal));
     const projectionFields = ir.projections.map(({ name, fn }) => {
       const type = typeOf(functions.get(fn)!.binding.type);
       properties.push(
@@ -1407,7 +1581,11 @@ function lowerLocalBody({
             commit: {
               delivery,
               result: implicitUnit ? 'void' : fn.binding.type === 'unit' ? 'unit' : 'value',
-              ...(stageWrites && { publish: publishSegment(environment) }),
+              ...(stageWrites
+                ? { publish: publishSegment(environment) }
+                : viewPublisher
+                  ? { publish: () => [exprStmt(call(viewPublisher))] }
+                  : {}),
             },
           }
         )
@@ -1477,6 +1655,7 @@ function lowerLocalBody({
       );
       publicHandle = { owner, typeName: handleTypeName, properties };
     }
+    if (commitPresence) body.push(...commitPresence());
     const created = ir.created.map((key) =>
       exprStmt(call(actions('observeNativeAction'), [call(id(fnNames.get(key)!))]))
     );
@@ -1607,15 +1786,30 @@ function lowerLocalBody({
         attributes.push(['onClick', arrow(block(steps))]);
       }
     }
+    const children = node.children.map((child) =>
+      child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
+        ? f.createSpreadElement(view(child))
+        : view(child)
+    );
     return host.element(
       node.tag,
       node.kind === 'svg',
       attributes,
-      node.children.map((child) =>
-        child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
-          ? f.createSpreadElement(view(child))
-          : view(child)
-      )
+      node === ir.view && presenceGate && children.length
+        ? [
+            f.createSpreadElement(
+              f.createParenthesizedExpression(
+                f.createConditionalExpression(
+                  presenceGate,
+                  undefined,
+                  f.createArrayLiteralExpression(children),
+                  undefined,
+                  f.createArrayLiteralExpression([])
+                )
+              )
+            ),
+          ]
+        : children
     );
   };
   let wrappedView = view(ir.view);

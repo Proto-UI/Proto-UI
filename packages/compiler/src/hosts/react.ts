@@ -233,6 +233,43 @@ export function reactLocalBinding(
       },
     },
     stable,
+    viewCommit: {
+      refresh() {
+        const refresh = names.take('$refresh');
+        return {
+          setup: [
+            variable(
+              refresh,
+              f.createElementAccessExpression(
+                call(react('useReducer'), [
+                  f.createArrowFunction(
+                    undefined,
+                    undefined,
+                    [param('v', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))],
+                    undefined,
+                    undefined,
+                    f.createBinaryExpression(
+                      id('v'),
+                      ts.SyntaxKind.PlusToken,
+                      f.createNumericLiteral(1)
+                    )
+                  ),
+                  f.createNumericLiteral(0),
+                ]),
+                1
+              )
+            ),
+          ],
+          trigger: id(refresh),
+        };
+      },
+      commit(publish, layout) {
+        return [
+          f.createExpressionStatement(call(react('useInsertionEffect'), [arrow(block(publish))])),
+          f.createExpressionStatement(call(react('useLayoutEffect'), [arrow(block(layout))])),
+        ];
+      },
+    },
     keyedChild(component, key) {
       return call(h, [
         component,
