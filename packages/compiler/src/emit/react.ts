@@ -215,7 +215,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
 
   const families = buildAnatomyFamilies(ir, names);
 
-  const tsCtx = moduleTsContext(unit, names, imports, dataUsage, null as never, {
+  const tsCtx = moduleTsContext(unit, names, imports, dataUsage, {} as HostHooks, {
     trustedHostTypes: trusted,
   });
   const externs = bindTaskExterns(unit, tsCtx, names, imports, options.bindings, claim, true);

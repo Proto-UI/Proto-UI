@@ -3411,12 +3411,16 @@ class ModuleProducer {
     }
     if (ns === 'view' && Object.hasOwn(CAPABILITY_REGISTRY, method)) {
       const o = a[0],
-        val = (k: string) => this.dataOf(pick(o, k), `The ${k}`, this.at(o, k, site)) as never;
+        val = (k: string) => this.dataOf(pick(o, k), `The ${k}`, this.at(o, k, site)),
+        textVal = (k: string) => {
+          const v = val(k);
+          return typeof v === 'string' ? v : undefined;
+        };
       if (method === 'overlay') {
         const fv = pick(o, 'family'),
           fam = fv === undefined ? undefined : this.familyOf(fv, this.at(o, 'family', site)),
-          trigger = fam && val('trigger'),
-          anchor = fam && val('anchor');
+          trigger = fam && textVal('trigger'),
+          anchor = fam && textVal('anchor');
         this.lowerCap(
           comp,
           'overlay',

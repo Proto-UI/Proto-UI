@@ -4,7 +4,7 @@
  */
 import type { Stmt as IrStmt, ValueType } from '../ir.ts';
 import type { BehaviorFacts } from '../middle.ts';
-import { path, type Block, type Expr, type Stmt } from './rust-ast.ts';
+import { path, type Arm, type Block, type Expr, type Stmt } from './rust-ast.ts';
 import { emitFlow } from './flow.ts';
 import type { RustEnv, RustExprs, Val } from './rust-expr.ts';
 import { rCall, rIdent, rPath, type RustTypes } from './rust-data.ts';
@@ -182,7 +182,7 @@ export function rustFlow(
         >;
         const surviving: string[] = [];
         let all = true;
-        const arms = s.cases.map((c) => {
+        const arms = s.cases.map((c): Arm => {
           const j = dt.cases.findIndex((d) => d.tag === c.tag);
           const name = `arm_${++ctx.seq.n}`;
           const locals = new Map(ctx.locals);
@@ -207,7 +207,7 @@ export function rustFlow(
         if (s.cases.length < dt.cases.length) {
           const [stmts, done] = sub([]);
           if (!done) all = false;
-          arms.push({ pat: { kind: 'wild' } as never, body: { kind: 'block', block: { stmts } } });
+          arms.push({ pat: { kind: 'wild' }, body: { kind: 'block', block: { stmts } } });
         }
         ctx.out.push(exprStmt({ kind: 'match', on, arms }));
         if (id && surviving.length === 1 && s.cases.length === dt.cases.length)
