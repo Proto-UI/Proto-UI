@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync, watch as watchDirectory, type FSWatcher } from 'node:fs';
+import {
+  lstatSync,
+  readFileSync,
+  statSync,
+  watch as watchDirectory,
+  type FSWatcher,
+} from 'node:fs';
 import path from 'node:path';
 import type { Seen } from './compile.ts';
 import { discoveredUnits, projectPath, scanSources, type Project } from './project.ts';
@@ -43,6 +49,14 @@ function entry(file: string) {
   }
 }
 
+function linkEntry(file: string) {
+  try {
+    return lstatSync(file, { throwIfNoEntry: false });
+  } catch {
+    return undefined;
+  }
+}
+
 const isDirectory = (file: string) => entry(file)?.isDirectory() ?? false;
 
 /** True when `file` is still what a compile saw there. */
@@ -51,6 +65,16 @@ function unchanged(file: string, seen: Seen): boolean {
   if (seen.file !== undefined && seen.file !== (now?.isFile() ?? false)) return false;
   if (seen.directory !== undefined && seen.directory !== (now?.isDirectory() ?? false)) {
     return false;
+  }
+  if (seen.present !== undefined || seen.symbolicLink !== undefined) {
+    const link = linkEntry(file);
+    if (seen.present !== undefined && seen.present !== (link !== undefined)) return false;
+    if (
+      seen.symbolicLink !== undefined &&
+      seen.symbolicLink !== (link?.isSymbolicLink() ?? false)
+    ) {
+      return false;
+    }
   }
   if (seen.sha256 === undefined) return true;
   try {
@@ -125,7 +149,7 @@ export async function watch(project: Project, options: WatchOptions = {}): Promi
     // Linux reports the removal of a watched directory as an event with that directory's name.
     if (
       !isDirectory(directory) ||
-      (name === path.basename(directory) && !entry(path.join(directory, name)))
+      (name === path.basename(directory) && !linkEntry(path.join(directory, name)))
     ) {
       drop(directory);
       return;
