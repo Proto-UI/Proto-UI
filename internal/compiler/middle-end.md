@@ -51,6 +51,10 @@ The module compiler uses checked execution, commit, task and storage plans for o
 - Fixed-instance inputs keep their first accepted presence. The shared presence check rejects the complete candidate before publishing new props, appearance or dynamic locals. React validates listener props with that candidate. Vue listeners remain native event channels.
 - React computes a candidate during render and publishes the live local during insertion, before child layout reads.
 - Vue groups accepted inputs, dynamic locals and transitive co-writes in one reactive cell. Action and task commits preserve its inputs.
+- Observers of watched inputs, observed Context and dynamic locals compare each accepted input record with its predecessor in one owner dispatch. `inputPublication.bindings` selects them; no backend derives the set.
+- React compares after the render commits. Vue compares around the cell commit; only its watch samples an observed Context value, so owner reads stay lazy.
+- An action or task commit that wakes a watched value reading inputs samples the owner's accepted record, as `readsInputs` states, never a render capture.
+- `native-input-observers.node-test.mjs` traps the old React and Vue emitters and checks the accepted traces in Chromium; removing the observers changes them.
 - `publication-cells-vue.node-test.mjs` checks both routes against the independent reference with child layout reads and synchronous Vue watchers. Its generated-only mutation suppresses acceptance and exposes a stale local.
 
 ### Button activation and event delivery
@@ -61,7 +65,7 @@ The module compiler uses checked execution, commit, task and storage plans for o
 
 `emit/typescript-input.ts` builds the native event listener. A response captures committed dependencies before reading native facts. Nested pure calls use the same values even when a getter reenters the component. The action runs after any cancellation and reads current state. Retiring the view during sampling or cancellation stops delivery.
 
-`supportsLocalModule` still selects a whole-module route. Logical children, anatomy families, capabilities, authored observers and richer connections can send ordinary work through the older React and Vue shells. Web Components retains its own class emitter, native setters and private input snapshot.
+`supportsLocalModule` still selects a whole-module route. A task extern that does not declare the target is admitted and rejected by the shared binding as `extern-unbound`. Logical children, anatomy families, capabilities and richer connections can send ordinary work through the older React and Vue shells. Web Components retains its own class emitter, native setters and private input snapshot.
 
 The validator supplies expression types to segment realization. Unknown references and operations produce diagnostics instead of an absent type that disables later checks. Sequential statements share their block scope; a branch receives a copy, and its declarations do not escape.
 

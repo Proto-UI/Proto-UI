@@ -442,11 +442,13 @@ test('Web Components print resolved segments on private fields and observe the s
       { own: false, text: 'before definition', color: 'red' },
       { own: false, text: 'before explicit upgrade', color: '' },
       { own: false, text: 'after definition', color: 'red' },
+      { own: false, text: 'before accessor upgrade', color: '' },
     ]);
     assert.deepEqual(later, [
       { own: false, text: 'updated after definition', color: 'red' },
       { own: false, text: 'updated after explicit upgrade', color: '' },
       { own: false, text: 'updated control', color: 'red' },
+      { own: false, text: 'updated after accessor upgrade', color: '' },
     ]);
     assert.deepEqual(errors, []);
   });
