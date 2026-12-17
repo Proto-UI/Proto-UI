@@ -51,6 +51,7 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     if (node.kind === 'text') continue;
     if (
       node.kind !== 'element' ||
+      node.tag === 'native-control' ||
       node.tag === 'button' ||
       node.activate ||
       node.disabled ||
@@ -70,6 +71,7 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
       fn.phase === 'action' &&
       !facts.execution.reenter &&
       !facts.execution.stageWrites &&
+      !facts.execution.effects &&
       // A list argument would need a snapshot of the caller's list.
       fn.params.every((p) => p.type !== 'tokens')
     );
