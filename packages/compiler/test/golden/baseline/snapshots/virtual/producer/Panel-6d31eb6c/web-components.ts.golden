@@ -1,51 +1,30 @@
-export class Panel extends HTMLElement {
-  #s!: string;
-  #_stale = false; #_ver = 0; #_created = false; #_ret = false;
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): string {
-    return "clean";
-  }
-  #m_2(): string {
-    return this.#s;
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (this.#_ret) {
-      this.#_ret = false;
-      this.#_created = false;
+class Panel extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const label: string = "clean";
+        const _root = this.ownerDocument.createElement("span");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $render = () => {
+            text_2.data = label;
+        };
+        this.#root = _root;
+        this.append(_root);
+        $render();
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_ret = true;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#t!.data = this.#m_2();
-  }
 }
+export { Panel };

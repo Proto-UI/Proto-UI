@@ -1,0 +1,14 @@
+import { definePrototype } from '@proto.ui/core/authoring';
+
+// Authored text carrying every bidirectional embedding, override and isolate
+// control, U+202A-U+202E and U+2066-U+2069, rendered and exposed as state.
+export default definePrototype({
+  name: 'bidi-text',
+  setup(def) {
+    const label = def.derive<string>('label', () => {
+      return 'a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c';
+    });
+    def.expose.state('label', label);
+    return (view) => view.el('span', {}, [view.get(label)]);
+  },
+});

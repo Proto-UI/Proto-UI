@@ -43,6 +43,13 @@ export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
   };
 }
 export const bindInputView = (fn: Attach) => bindViewEpoch(fn);
+// A property set before the class upgraded the element shadows its accessor. Replay it.
+export function upgradeProperties(host: object, names: readonly string[]) {
+  for (const name of names) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (desc?.configurable && 'value' in desc) { Reflect.deleteProperty(host, name); (host as Record<string, unknown>)[name] = desc.value; }
+  }
+}
 
 export function pointerFacts(e: PointerEvent) {
   let pt: 'mouse' | 'touch' | 'pen' | 'unknown' = 'unknown', pb: 'none' | 'active' | 'unknown' = 'unknown';

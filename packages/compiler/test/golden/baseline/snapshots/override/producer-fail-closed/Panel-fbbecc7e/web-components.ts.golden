@@ -1,44 +1,68 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
-
-export class Panel extends HTMLElement {
-  #_stale = false; #_ver = 0;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
-  #_root: HTMLElement | undefined;
-  read(): ActionDispatch<number> {
-    if (!this.#_owner.active()) return disposed;
-    const $run = (): ActionResult<number> => {
-      return actionValue(committed, 7);
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run();
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-    }
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-  }
+export interface PanelProjection {
 }
+export interface PanelHandle extends PanelProjection {
+    read(): ActionDispatch<number>;
+}
+type PanelView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly retire: () => void;
+    readonly handle: PanelHandle;
+};
+class Panel extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: PanelView | undefined;
+    #open(): PanelView {
+        const $owner = new LiveInputs(() => undefined);
+        function read(): ActionDispatch<number> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<number> => {
+                return actionValue(committed, 7);
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const _root = this.ownerDocument.createElement("div");
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                read: read
+            })
+        };
+    }
+    read(...args: Parameters<PanelHandle["read"]>) {
+        return (this.#view ?? this.#open()).handle.read(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { Panel };

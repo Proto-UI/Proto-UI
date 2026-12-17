@@ -159,6 +159,7 @@ test('both original Tabs exports compile to native React clients using a loopbac
     ['AsyncTabPanel', 'AsyncTabPanel', 'tabs-panel-source.json'],
   ];
   const bindings = { [loaderName]: { module: './tabs-loader', export: 'loadTab' } };
+  let ownerModule;
   for (const [publicName, exportName, receipt] of selections) {
     const result = authoredSource(input, publicName, exportName);
     if (retained) await writeFile(path.join(directory, receipt), JSON.stringify(result));
@@ -167,10 +168,9 @@ test('both original Tabs exports compile to native React clients using a loopbac
     await t.test(`${publicName} requires a located binding for its reached loader`, () =>
       assertUnbound(result.component)
     );
-    await writeFile(
-      path.join(directory, `${publicName}.tsx`),
-      emitReact(result.component, { bindings })
-    );
+    const compiled = emitReact(result.component, { bindings });
+    if (exportName === 'default') ownerModule = compiled;
+    await writeFile(path.join(directory, `${publicName}.tsx`), compiled);
   }
   for (const name of ['tabs-loader.ts', 'tabs-source.tsx']) {
     await copyFile(
@@ -199,13 +199,15 @@ test('both original Tabs exports compile to native React clients using a loopbac
       getNewLine: () => '\n',
     })
   );
-  const bundle = await build({
-    entryPoints: [app],
-    bundle: true,
-    write: false,
-    jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"development"' },
-  });
+  const buildApp = () =>
+    build({
+      entryPoints: [app],
+      bundle: true,
+      write: false,
+      jsx: 'automatic',
+      define: { 'process.env.NODE_ENV': '"development"' },
+    });
+  const bundle = await buildApp();
   const server = await openTabsServer(t);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
@@ -235,6 +237,40 @@ test('both original Tabs exports compile to native React clients using a loopbac
       assert.equal(settled.aborted, false);
     }
   );
+
+  await t.test('a changed generated child key breaks the pending-owner invariant', async (t) => {
+    const ownerFile = path.join(directory, 'AsyncTabsOwner.tsx');
+    const key = /\bkey:\s*"panel"/g;
+    assert.equal(
+      [...ownerModule.matchAll(key)].length,
+      1,
+      'only the authored child key is mutated'
+    );
+    const mutant = 'let __identity = 0;\n' + ownerModule.replace(key, 'key: ++__identity');
+    let bundle;
+    try {
+      await writeFile(ownerFile, mutant);
+      bundle = await buildApp();
+    } finally {
+      await writeFile(ownerFile, ownerModule);
+    }
+    const page = await openConsumer(t, browser, server.origin, bundle.outputFiles[0].text);
+    const old = server.resource('alpha', 'the previous child');
+    const current = server.resource('beta', 'the remounted child');
+    await enqueue(page, old);
+    await enqueue(page, current);
+    await page.evaluate(() => window.tabsTrace.mountOwner());
+    assert.equal(await old.requested(), 'alpha');
+    await expectOwner(page, 'alpha', 'Loading');
+    assert.equal(await page.evaluate(() => window.tabsTrace.select('beta')), 'committed');
+    assert.equal(await current.requested(), 'beta');
+    assert.deepEqual(await old.closed(), { finished: false });
+    const [retired, replacement] = await calls(page, 2);
+    assert.deepEqual(retired.reason, { status: 'owner-ended' });
+    assert.equal(replacement.aborted, false);
+    current.release();
+    await expectOwner(page, 'beta', 'the remounted child');
+  });
 
   await t.test(
     'the real loader sees committed loading for pending and already-ready results and returns a typed business error',

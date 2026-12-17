@@ -2,18 +2,16 @@ import 'package:flutter/widgets.dart';
 
 class Sample extends StatefulWidget {
   const Sample({super.key, this.label = 'hi'});
+
   final String label;
-  @override State<Sample> createState() => SampleState();
+
+  @override
+  State<Sample> createState() => SampleState();
 }
 
 class SampleState extends State<Sample> {
-
-  String _text() {
-    return widget.label;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(widget.label);
   }
 }

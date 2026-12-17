@@ -233,6 +233,12 @@ export function reactLocalBinding(
       },
     },
     stable,
+    keyedChild(component, key) {
+      return call(h, [
+        component,
+        f.createObjectLiteralExpression([property('key', f.createStringLiteral(key))]),
+      ]);
+    },
     element(tag, _svg, attributes, children) {
       return call(h, [
         f.createStringLiteral(tag),

@@ -2,7 +2,11 @@
 import type { ComponentIR } from '../ir.ts';
 import { analyzeComponent } from '../middle.ts';
 import { emitGpuiModule } from '../emit/gpui.ts';
+import { printItems } from '../emit/rust-ast.ts';
+import { lowerRustModule, supportsRustModule } from '../emit/rust-local.ts';
+import { gpuiHost } from '../hosts/gpui.ts';
 import { isValidRustPath } from '../emit/rust-names.ts';
+import { admitGpui } from './gpui-admission.ts';
 import { requireExternBinding, type GpuiExternBindings } from './extern-bindings.ts';
 import { ComponentIRDiagnostic } from './validate.ts';
 
@@ -27,5 +31,8 @@ export function emitGpui(authored: ComponentIR, options: EmitGpuiOptions = {}): 
     }
     paths.set(extern.name, b.path);
   }
-  return emitGpuiModule(unit, paths);
+  admitGpui(unit);
+  return supportsRustModule(unit)
+    ? printItems(lowerRustModule(unit, gpuiHost))
+    : emitGpuiModule(unit, paths);
 }
