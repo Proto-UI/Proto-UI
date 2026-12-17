@@ -3,6 +3,7 @@ import ts from 'typescript';
 import { viewNodes, type ComponentBody } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
+import { svgAttributeName } from '../capabilities.ts';
 import {
   supportsLocalModule,
   type LocalHost,
@@ -23,6 +24,7 @@ import {
   tsParam as param,
 } from '../emit/typescript-flow.ts';
 
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 let cachedDomMembers: Set<string> | undefined;
 
 function htmlElementMembers(): ReadonlySet<string> {
@@ -142,10 +144,12 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
     // Input publication into local state needs a selecting cell this host does not realize.
     !unit.bodies.get(ir.id)!.inputPublication.controlled.length &&
     !ir.actions.some((action) => inputs.has(action.name)) &&
-    ir.view.kind === 'element' &&
+    ir.view.kind !== 'slot' &&
     [...viewNodes(ir.view)].every(
       (node) =>
         node.kind === 'text' ||
+        node.kind === 'svg' ||
+        node.kind === 'geometry-choice' ||
         (node.kind === 'element' && (!node.disabled || node.tag === 'button'))
     ) &&
     supportsLocalModule(unit)
@@ -161,6 +165,7 @@ export const WEB_COMPONENT_GLOBALS = [
   'CSSStyleDeclaration',
   'Parameters',
   'Element',
+  'SVGElement',
   'queueMicrotask',
   'String',
   'undefined',
@@ -320,7 +325,7 @@ export function webComponentsLocalBinding({
   // Children are lowered before their parent, so names wait for the known root.
   const elements = new Map<
     ts.Expression,
-    { tag: string; attributes: Attributes; children: readonly ts.Expression[] }
+    { tag: string; svg: boolean; attributes: Attributes; children: readonly ts.Expression[] }
   >();
   let invalidates = false,
     dispatches = false;
@@ -455,23 +460,78 @@ export function webComponentsLocalBinding({
     inactive: detached,
     notify,
     element(tag, svg, attributes, children) {
-      if (svg) refuse('SVG');
       const handle = f.createIdentifier(tag);
-      elements.set(handle, { tag, attributes, children });
+      elements.set(handle, { tag, svg, attributes, children });
       return handle;
     },
     module(body, view, rootSlot, handle, lifecycle) {
       if (rootSlot || !elements.has(view)) refuse('this module shell');
       const build: ts.Statement[] = [],
         patch: ts.Statement[] = [];
-      const create = (handle: ts.Expression, name: string) => {
-        const { tag, attributes, children } = elements.get(handle)!,
-          node = id(name);
-        build.push(
-          variable(name, call(member(document, 'createElement'), [f.createStringLiteral(tag)]))
+      const make = (tag: string, svg: boolean) =>
+        svg
+          ? call(member(document, 'createElementNS'), [
+              f.createStringLiteral(SVG_NAMESPACE),
+              f.createStringLiteral(tag),
+            ])
+          : call(member(document, 'createElement'), [f.createStringLiteral(tag)]);
+      const setAttribute = (node: ts.Expression, key: string, value: ts.Expression) =>
+        stmt(
+          call(member(node, 'setAttribute'), [
+            f.createStringLiteral(svgAttributeName(key)),
+            ts.isStringLiteral(value)
+              ? value
+              : ts.isNumericLiteral(value)
+                ? f.createStringLiteral(String(Number(value.text)))
+                : call(id('String'), [value]),
+          ])
         );
+      // A geometry choice is rebuilt between two markers on every render, as before.
+      const construct = (expression: ts.Expression): ts.Expression =>
+        ts.transform(expression, [
+          (context) => {
+            const visit = (node: ts.Node): ts.Node => {
+              const shape = elements.get(node as ts.Expression);
+              if (!shape) return ts.visitEachChild(node, visit, context);
+              if (!shape.svg) refuse('an HTML element inside a geometry choice');
+              const local = names.take('g');
+              return call(
+                arrow([
+                  variable(local, make(shape.tag, true)),
+                  ...shape.attributes.map(([key, value]) =>
+                    key === 'ref'
+                      ? refuse('a reference inside SVG')
+                      : setAttribute(id(local), key, value)
+                  ),
+                  ...(shape.children.length
+                    ? [
+                        stmt(
+                          call(
+                            member(id(local), 'append'),
+                            shape.children.map((child) => {
+                              if (!elements.has(child) && !ts.isSpreadElement(child))
+                                refuse('text inside SVG');
+                              return visit(child) as ts.Expression;
+                            })
+                          )
+                        ),
+                      ]
+                    : []),
+                  f.createReturnStatement(id(local)),
+                ])
+              );
+            };
+            return (node) => visit(node) as ts.Expression;
+          },
+        ]).transformed[0]!;
+      const create = (handle: ts.Expression, name: string) => {
+        const { tag, svg, attributes, children } = elements.get(handle)!,
+          node = id(name);
+        build.push(variable(name, make(tag, svg)));
         for (const [key, value] of attributes)
-          if (key === 'type') build.push(assign(member(node, key), value));
+          if (key === 'ref') continue;
+          else if (svg) patch.push(setAttribute(node, key, value));
+          else if (key === 'type') build.push(assign(member(node, key), value));
           else if (key === 'onClick')
             build.push(
               stmt(call(member(node, 'addEventListener'), [f.createStringLiteral('click'), value]))
@@ -499,6 +559,29 @@ export function webComponentsLocalBinding({
             const inner = names.take('node');
             create(child, inner);
             build.push(stmt(call(member(node, 'append'), [id(inner)])));
+          } else if (ts.isSpreadElement(child)) {
+            const [start, end, shapes, range] = ['start', 'end', '$s', '$r'].map((hint) =>
+              names.take(hint)
+            ) as [string, string, string, string];
+            for (const marker of [start, end])
+              build.push(
+                variable(
+                  marker,
+                  call(member(node, 'appendChild'), [
+                    call(member(document, 'createTextNode'), [f.createStringLiteral('')]),
+                  ])
+                )
+              );
+            patch.push(
+              block([
+                variable(shapes, construct(child.expression)),
+                variable(range, call(member(document, 'createRange'))),
+                stmt(call(member(id(range), 'setStartAfter'), [id(start)])),
+                stmt(call(member(id(range), 'setEndBefore'), [id(end)])),
+                stmt(call(member(id(range), 'deleteContents'))),
+                stmt(call(member(id(end), 'before'), [f.createSpreadElement(id(shapes))])),
+              ])
+            );
           } else {
             const text = names.take('text');
             build.push(
@@ -513,6 +596,7 @@ export function webComponentsLocalBinding({
           }
       };
       create(view, root);
+      const rootType = typeRef(elements.get(view)!.svg ? 'SVGElement' : 'HTMLElement');
       patch.unshift(...renderSetup);
       if (inputs.length) invalidates = true;
       const draws = invalidates || patch.length > 0;
@@ -574,7 +658,7 @@ export function webComponentsLocalBinding({
               ]
             : [];
         const members: (readonly [string, ts.TypeNode, ts.Expression])[] = [
-          ['root', typeRef('HTMLElement'), id(root)],
+          ['root', rootType, id(root)],
           [
             'owner',
             typeRef(
@@ -894,7 +978,7 @@ export function webComponentsLocalBinding({
                 ])
               ),
             ]),
-            field('#root', optional(typeRef('HTMLElement'))),
+            field('#root', optional(rootType)),
             field('#epoch', typeRef('number'), f.createNumericLiteral(0)),
             ...shell,
             // One view owns its state. A move keeps both; retirement drops both.

@@ -214,7 +214,10 @@ test('every admitted corpus program behaves as its old Web Components module doe
     const clock = JSON.stringify(ir).includes('"cap":"clock"');
     const surface = {
       inputs: ir.props.map((input) => {
-        const values = samples(ir.types, input.type);
+        // A text input restricted to options takes its first and last option.
+        const values = input.options
+          ? [input.options[0], input.options.at(-1)]
+          : samples(ir.types, input.type);
         return [input.name, [...values, absent(input) ? undefined : values[0]]];
       }),
       members: [
@@ -248,13 +251,21 @@ test('every admitted corpus program behaves as its old Web Components module doe
   );
   // Negative controls: the same elements with one fault each. Input setters that do
   // not schedule a render, and a retirement that leaves the public owner live.
+  // A geometry choice that keeps its previous shapes. A fault applies where its
+  // pattern occurs in the native module.
   const faults = {
     unscheduled: [(surface) => surface.inputs.length, /this\.#invalidate\?\.\(\);/g],
     unreleased: [(surface) => surface.members.length, /\$owner\w*\.release\(\);/g],
+    accumulated: [() => true, /\$r\w*\.deleteContents\(\);/g],
   };
   const controls = Object.entries(faults).flatMap(([fault, [applies, pattern]]) =>
     names.flatMap((_, index) => {
-      if (surfaces[index].trusted || !applies(surfaces[index])) return [];
+      if (
+        surfaces[index].trusted ||
+        !applies(surfaces[index]) ||
+        !generated[`native${index}`].match(pattern)
+      )
+        return [];
       const name = `${fault}${index}`;
       generated[name] = generated[`native${index}`].replace(pattern, '');
       assert.notEqual(generated[name], generated[`native${index}`], name);
@@ -272,6 +283,8 @@ test('every admitted corpus program behaves as its old Web Components module doe
     // Each connected event is driven on every node: pointer, keyboard and a global key.
     const pointer = type => new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1, button: 0 });
     const key = (type, key) => new KeyboardEvent(type, { bubbles: true, key });
+    // SVG nodes have no click(); they receive the same event a pointer would send.
+    const press = node => node.click ? node.click() : node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     const drive = node => {
       for (const type of ['pointerenter', 'pointerdown', 'pointermove', 'pointerup', 'pointerdown', 'pointercancel', 'pointerleave']) node.dispatchEvent(pointer(type));
       for (const type of ['keydown', 'keyup']) node.dispatchEvent(key(type, 'Enter'));
@@ -299,7 +312,7 @@ test('every admitted corpus program behaves as its old Web Components module doe
       customElements.upgrade(element); probe();
       host.append(element); record(); await tick(); record();
       for (let round = 0; round < 7; round++) {
-        for (const node of element.querySelectorAll('*')) node.click();
+        for (const node of element.querySelectorAll('*')) press(node);
         if (connections) [element, ...element.querySelectorAll('*')].forEach(drive);
         if (round === 2 || round === 4 || round === 6) assign(round === 2 ? 1 : round === 4 ? 0 : 2);
         if (round === 1 || round === 3 || round === 6) probe();
@@ -309,10 +322,10 @@ test('every admitted corpus program behaves as its old Web Components module doe
       host.append(element); record(); await tick(); record();
       element.remove(); record(); await tick(); record(); probe();
       assign(1);
-      for (const node of retired) node.click();
+      for (const node of retired) press(node);
       await tick(); trace.push(retired.map(node => node.outerHTML).join());
       host.append(element); record(); await tick(); record(); probe();
-      for (const node of element.querySelectorAll('*')) node.click();
+      for (const node of element.querySelectorAll('*')) press(node);
       await tick(); record();
       host.remove();
       return trace;
