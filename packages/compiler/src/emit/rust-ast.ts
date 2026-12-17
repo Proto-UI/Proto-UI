@@ -108,7 +108,8 @@ export type Item = Common &
         params: Param[];
         ret?: Type;
         where?: WherePred[];
-        body: Block;
+        /** Absent in a trait's required method. */
+        body?: Block;
         const?: boolean;
       }
     | {
@@ -119,6 +120,7 @@ export type Item = Common &
         where?: WherePred[];
         items: Item[];
       }
+    | { kind: 'trait'; name: string; supertraits?: Bound[]; items: Item[] }
     | { kind: 'mod'; name: string; items?: Item[] }
     | { kind: 'use'; tree: UseTree; global?: boolean }
   );
@@ -409,6 +411,12 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
   const overflow =
     ['closure', 'struct', 'block', 'match'].includes(inner.kind) ||
     (items.length === 1 && ['call', 'method', 'macro', 'tuple', 'array'].includes(inner.kind));
+  // A lone closure that does not overflow stays on one line whenever the line holds it,
+  // beyond the argument width.
+  if (items.length === 1 && inner.kind === 'closure' && flat[0] !== undefined) {
+    const text = `${open}${flat[0]}${close}`;
+    if (!c.brk && fits(text, c)) return text;
+  }
   if (overflow && head.every((a) => a !== undefined)) {
     const lead = `${open}${head.length ? `${join(head as string[])}, ` : ''}`;
     // A chain that must break is not overflowed: the arguments go one per line.
@@ -522,7 +530,17 @@ function method(e: Extract<Expr, { kind: 'method' }>, c: Ctx): Out {
         ? `\n${pad(c.ind)}`
         : '';
     const on = `${receiver}${broken}${suffix(e)}`;
-    return `${on}${list(e.args, after(c, on), '(', ')')!}`;
+    const over = `${on}${list(e.args, after(c, on), '(', ')')!}`;
+    // rustfmt (`format_last_child`): a receiver wider than one indent starts a chain whose
+    // one call overflows only when that spans five lines or the call alone on the next line
+    // takes as many lines.
+    if (receiver.includes('\n') || receiver.length <= 4) return over;
+    const lines = lineCount(over);
+    if (firstFits(over, c) && lines >= 5) return over;
+    const name = suffix(e);
+    const ind = c.ind + 1;
+    const own = `${name}${list(e.args, { ind, used: name.length, trail: c.trail }, '(', ')')!}`;
+    return !firstFits(over, c) || lineCount(own) < lines ? `${receiver}\n${pad(ind)}${own}` : over;
   }
   const parts: Extract<Expr, { kind: 'method' | 'field' | 'try' }>[] = [];
   let root: Expr = e;
@@ -629,12 +647,13 @@ function expr(e: Expr, c: Ctx): Out {
       rest.forEach(([op, r], i) => {
         const trail = i === rest.length - 1 ? c.trail : 0;
         // rustfmt (`rewrite_pairs_multiline`) keeps an operand, possibly multi-line, on the
-        // previous line when that line ends before the nested indent (`}) + if …`), so the
-        // operand would otherwise be orphaned.
+        // previous line when that line, indentation included, ends before the nested indent
+        // (`}) + if …`), so the operand would otherwise be orphaned.
         const broken = out.includes('\n');
-        const last = broken ? out.slice(out.lastIndexOf('\n') + 1).trimStart() : out;
+        const line = broken ? out.slice(out.lastIndexOf('\n') + 1) : out;
+        const last = line.trimStart();
         const width = last.length + (broken ? 0 : (c.used ?? 0));
-        if (width <= 4) {
+        if ((broken ? line.length : start(c) + line.length) <= pad(c.ind + 1).length) {
           const snug = operand(r, rmin, { ind: c.ind, used: width + op.length + 2, trail });
           if (snug !== undefined) {
             out += ` ${op} ${snug}`;
@@ -848,16 +867,18 @@ function item(it: Item, ind: number): string {
       return `${head}type ${it.name}${generics(it.generics)} = ${type(it.type)};`;
     case 'const':
     case 'static':
-      return `${assign(`${head}${it.kind} ${it.name}: ${type(it.type)} =`, it.value, { ind, trail: 1 })};`;
+      // Attributes sit on their own lines; only the declaration counts toward its width.
+      return `${decorations(it, ind)}${assign(`${it.vis ? `${it.vis} ` : ''}${it.kind} ${it.name}: ${type(it.type)} =`, it.value, { ind, trail: 1 })};`;
     case 'fn': {
       const name = `${head}${it.const ? 'const ' : ''}fn ${it.name}${generics(it.generics)}`;
       const ret = it.ret ? ` -> ${type(it.ret)}` : '';
       const params = it.params.map(param);
       const where = whereClause(it.where, ind);
       let sig = `${name}(${join(params)})${ret}`;
-      const line = sig.slice(sig.lastIndexOf('\n') + 1) + (where ? '' : ' {');
+      const line = sig.slice(sig.lastIndexOf('\n') + 1) + (where ? '' : it.body ? ' {' : ';');
       if (pad(ind).length + line.length > MAX)
         sig = `${name}(\n${params.map((p) => `${pad(ind + 1)}${p},`).join('\n')}\n${pad(ind)})${ret}`;
+      if (!it.body) return `${sig}${where};`;
       const body = block(it.body, ind);
       return `${sig}${where}${where ? body.replace(/^\{\}$/, `{\n${pad(ind)}}`) : ` ${body}`}`;
     }
@@ -866,6 +887,11 @@ function item(it: Item, ind: number): string {
       const where = whereClause(it.where, ind);
       const body = items(it.items, ind + 1);
       return `${head}impl${generics(it.generics)} ${target}${where}${where ? '' : ' '}${body ? `{\n${body}\n${pad(ind)}}` : '{}'}`;
+    }
+    case 'trait': {
+      const supers = it.supertraits?.length ? `: ${bounds(it.supertraits)}` : '';
+      const body = items(it.items, ind + 1);
+      return `${head}trait ${it.name}${supers} ${body ? `{\n${body}\n${pad(ind)}}` : '{}'}`;
     }
     case 'mod': {
       if (!it.items) return `${head}mod ${it.name};`;
