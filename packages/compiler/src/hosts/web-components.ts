@@ -144,12 +144,13 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
     // Input publication into local state needs a selecting cell this host does not realize.
     !unit.bodies.get(ir.id)!.inputPublication.controlled.length &&
     !ir.actions.some((action) => inputs.has(action.name)) &&
-    ir.view.kind !== 'slot' &&
+    // A root slot keeps the element's own children; a nested one is not realized here.
     [...viewNodes(ir.view)].every(
       (node) =>
         node.kind === 'text' ||
         node.kind === 'svg' ||
         node.kind === 'geometry-choice' ||
+        (node.kind === 'slot' && node === ir.view) ||
         (node.kind === 'element' && (!node.disabled || node.tag === 'button'))
     ) &&
     supportsLocalModule(unit)
@@ -323,6 +324,7 @@ export function webComponentsLocalBinding({
   const detached = f.createStrictInequality(mounted, id(root));
   const attached = f.createStrictEquality(mounted, id(root));
   // Children are lowered before their parent, so names wait for the known root.
+  const transparent = f.createIdentifier('slot');
   const elements = new Map<
     ts.Expression,
     { tag: string; svg: boolean; attributes: Attributes; children: readonly ts.Expression[] }
@@ -420,7 +422,8 @@ export function webComponentsLocalBinding({
         ? raw
         : call(values('readCallback'), [raw, f.createStringLiteral(origin)]);
     },
-    slot: () => refuse('slots'),
+    // Only a root slot is admitted: the element itself is the view and its children stay.
+    slot: () => transparent,
     stable: (name, initializer) => variable(name, initializer),
     publicOwner: {
       expression: id(owner),
@@ -465,7 +468,8 @@ export function webComponentsLocalBinding({
       return handle;
     },
     module(body, view, rootSlot, handle, lifecycle) {
-      if (rootSlot || !elements.has(view)) refuse('this module shell');
+      if (rootSlot ? view !== transparent || hasOwner : !elements.has(view))
+        refuse('this module shell');
       const build: ts.Statement[] = [],
         patch: ts.Statement[] = [];
       const make = (tag: string, svg: boolean) =>
@@ -595,10 +599,13 @@ export function webComponentsLocalBinding({
             patch.push(assign(member(id(text), 'data'), child));
           }
       };
-      create(view, root);
-      const rootType = typeRef(elements.get(view)!.svg ? 'SVGElement' : 'HTMLElement');
-      patch.unshift(...renderSetup);
-      if (inputs.length) invalidates = true;
+      if (rootSlot) build.push(variable(root, f.createThis()));
+      else create(view, root);
+      const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
+      // A root slot draws nothing, so its inputs schedule no render.
+      const schedules = inputs.length > 0 && !rootSlot;
+      if (!rootSlot) patch.unshift(...renderSetup);
+      if (schedules) invalidates = true;
       const draws = invalidates || patch.length > 0;
       if (invalidates)
         build.push(
@@ -614,7 +621,7 @@ export function webComponentsLocalBinding({
               ]),
             ])
           ),
-          ...(inputs.length ? [assign(scheduler, id(invalidate))] : [])
+          ...(schedules ? [assign(scheduler, id(invalidate))] : [])
         );
       if (draws) build.push(variable(render, arrow(patch)));
       const pending = names.take('$epoch');
@@ -905,11 +912,18 @@ export function webComponentsLocalBinding({
           ...body,
           ...build,
           assign(mounted, id(root)),
-          stmt(call(member(f.createThis(), 'append'), [id(root)])),
+          ...(rootSlot ? [] : [stmt(call(member(f.createThis(), 'append'), [id(root)]))]),
           ...(draws ? [stmt(call(id(render)))] : []),
         ];
-        retired = [assign(mounted, id('undefined')), stmt(call(member(id(root), 'remove')))];
+        retired = [
+          assign(mounted, id('undefined')),
+          ...(rootSlot ? [] : [stmt(call(member(id(root), 'remove')))]),
+        ];
       }
+      // A transparent view with nothing to draw or hold has no lifetime to observe.
+      const inert = rootSlot && !draws && !body.length;
+      const lifetime = ([name, statements]: [string, ts.Statement[]]) =>
+        inert ? [] : [method(name, statements)];
       return [
         ...types,
         f.createClassDeclaration(
@@ -944,7 +958,9 @@ export function webComponentsLocalBinding({
                       ),
                     ])
                   ),
-                  field('#invalidate', optional(f.createParenthesizedType(thunk()))),
+                  ...(schedules
+                    ? [field('#invalidate', optional(f.createParenthesizedType(thunk())))]
+                    : []),
                 ]
               : []),
             // A projection that shares an input's name reads the projection; writes set the input.
@@ -967,43 +983,57 @@ export function webComponentsLocalBinding({
                 [param('value', optional(type))],
                 block([
                   assign(priv(key), id('value')),
-                  stmt(
-                    f.createCallChain(
-                      scheduler,
-                      f.createToken(ts.SyntaxKind.QuestionDotToken),
-                      undefined,
-                      []
-                    )
-                  ),
+                  ...(schedules
+                    ? [
+                        stmt(
+                          f.createCallChain(
+                            scheduler,
+                            f.createToken(ts.SyntaxKind.QuestionDotToken),
+                            undefined,
+                            []
+                          )
+                        ),
+                      ]
+                    : []),
                 ])
               ),
             ]),
-            field('#root', optional(rootType)),
-            field('#epoch', typeRef('number'), f.createNumericLiteral(0)),
+            ...(inert
+              ? []
+              : [
+                  field('#root', optional(rootType)),
+                  field('#epoch', typeRef('number'), f.createNumericLiteral(0)),
+                ]),
             ...shell,
             // One view owns its state. A move keeps both; retirement drops both.
-            method('connectedCallback', [
-              leave(
-                hasOwner && (bind || created.length)
-                  ? f.createLogicalNot(member(f.createThis(), 'isConnected'))
-                  : either(f.createLogicalNot(member(f.createThis(), 'isConnected')), mounted)
-              ),
-              ...connect,
-            ]),
-            method('disconnectedCallback', [
-              ...detach,
-              variable(root, mounted),
-              leave(f.createLogicalNot(id(root))),
-              variable(pending, f.createPrefixIncrement(epoch)),
-              microtask([
+            ...lifetime([
+              'connectedCallback',
+              [
                 leave(
-                  either(
-                    f.createStrictInequality(id(pending), epoch),
-                    member(f.createThis(), 'isConnected')
-                  )
+                  hasOwner && (bind || created.length)
+                    ? f.createLogicalNot(member(f.createThis(), 'isConnected'))
+                    : either(f.createLogicalNot(member(f.createThis(), 'isConnected')), mounted)
                 ),
-                ...retired,
-              ]),
+                ...connect,
+              ],
+            ]),
+            ...lifetime([
+              'disconnectedCallback',
+              [
+                ...detach,
+                variable(root, mounted),
+                leave(f.createLogicalNot(id(root))),
+                variable(pending, f.createPrefixIncrement(epoch)),
+                microtask([
+                  leave(
+                    either(
+                      f.createStrictInequality(id(pending), epoch),
+                      member(f.createThis(), 'isConnected')
+                    )
+                  ),
+                  ...retired,
+                ]),
+              ],
             ]),
           ]
         ),
