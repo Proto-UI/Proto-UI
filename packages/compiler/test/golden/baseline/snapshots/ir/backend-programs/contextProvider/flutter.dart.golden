@@ -1,25 +1,35 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
-final class ContextProviderContext0 { const ContextProviderContext0._(); }
-const LEVEL = ProtoContextKey<ContextProviderContext0, String>('level', sameValue);
+final class ContextProviderContext0 {
+  const ContextProviderContext0._();
+}
+
+const LEVEL = ProtoContextKey<ContextProviderContext0, String>(
+  'level',
+  sameValue,
+);
 
 class ContextProvider extends StatefulWidget {
   const ContextProvider({super.key, required this.value, this.child});
+
   final String value;
   final Widget? child;
-  @override State<ContextProvider> createState() => ContextProviderState();
+
+  @override
+  State<ContextProvider> createState() => ContextProviderState();
 }
 
 class ContextProviderState extends State<ContextProvider> {
-
-  String _providedLevel() {
-    return widget.value;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final p0 = _providedLevel();
-    return LEVEL.provideValue(sourceToken: this, value: p0, read: () => mounted ? _providedLevel() : p0, child: widget.child ?? const SizedBox.shrink());
+    final p0 = widget.value;
+    return LEVEL.provideValue(
+      sourceToken: this,
+      value: p0,
+      read: () => mounted ? widget.value : p0,
+      child: widget.child ?? const SizedBox.shrink(),
+    );
   }
 }

@@ -93,9 +93,9 @@ test('focus eligibility and preferences share one native owner on the web hosts'
   );
   assert.match(
     generated,
-    /\(\) => \{\s*const ([A-Za-z0-9_$]+) = \$owner\.read\(\);\s*return !\(\1\.focusDisabled\);\s*\}/
+    /\(\) => \{\s*const ([A-Za-z0-9_$]+) = \$owner\.read\(\);\s*return !\(?\1\.focusDisabled\)?;\s*\}/
   );
-  assert.match(generated, /\$preferences\.attach\(_root, \$signal, \(\$preferenceValues\) => \{/);
+  assert.match(generated, /\$preferences\.attach\(_root, \$signal, \(?\$preferenceValues\)? => \{/);
   assert.match(
     generated,
     /observeNativeAction\(publishPreferences\(\$preferenceValues\[0\], \$preferenceValues\[1\]\)\);/
@@ -119,12 +119,12 @@ test('the focus and preferences contracts use the shared Vue bindings', () => {
     assert.match(generated, /\$preferences\.update\(/, target);
     assert.match(
       generated,
-      /\$preferences\.attach\(_root, \$signal, \(\$preferenceValues\) => \{/,
+      /\$preferences\.attach\(_root, \$signal, \(?\$preferenceValues\)? => \{/,
       target
     );
     assert.match(
       generated,
-      /\(\) => \{\s*const ([A-Za-z0-9_$]+) = \$owner\.read\(\);\s*return !\(\1\.focusDisabled\);\s*\}/,
+      /\(\) => \{\s*const ([A-Za-z0-9_$]+) = \$owner\.read\(\);\s*return !\(?\1\.focusDisabled\)?;\s*\}/,
       target
     );
     assert.match(

@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
-import { requireProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, shallowRef } from "vue";
 const A: InjectionKey<() => number> = Symbol("a");
@@ -30,8 +30,8 @@ const Input = defineComponent({
         }
     },
     setup(_props, { expose: $expose }) {
-        const context_a = requireProvider(inject(A, undefined), "a", "Input.a");
-        const context_b = requireProvider(inject(B, undefined), "b", "Input.b");
+        const context_a = requireContextReader(inject(A, undefined), "a", "Input.a", $contextValue => readNumber($contextValue, "Context \"a\""));
+        const context_b = requireContextReader(inject(B, undefined), "b", "Input.b", $contextValue => readNumber($contextValue, "Context \"b\""));
         const $owner = new LiveInputs(() => ({
             context_a: context_a,
             context_b: context_b
