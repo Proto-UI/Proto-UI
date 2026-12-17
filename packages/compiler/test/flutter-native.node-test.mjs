@@ -81,6 +81,23 @@ test('programs in the native Flutter cohort print without the old emitter or Cod
   )[1];
   assert.throws(() => emitFlutter(outside), /unexpected legacy Flutter emission/);
   assert.equal(old.calls, 1);
+  // Control: a union whose cases carry one field name needs a switch expression to read it, so
+  // declaring one moves a native program out of the cohort; distinct names keep it in.
+  const { supportsDartModule } = await import('../src/emit/dart-local.ts');
+  const nested = program('source/authoring-flutter-composite/nested-tagged.NestedTaggedProbe');
+  const withUnion = (payload) => {
+    const ir = structuredClone(nested);
+    const [a, b] = ir.types[2].cases;
+    ir.types.push({
+      ...ir.types[2],
+      cases: [
+        { ...a, payload: 'data:0' },
+        { ...b, payload },
+      ],
+    });
+    return supportsDartModule(analyzeComponent(ir, 'flutter'));
+  };
+  assert.deepEqual([withUnion('data:1'), withUnion('data:0')], [true, false]);
   t.diagnostic(`${native.length} programs take the native Flutter path`);
 });
 
@@ -213,7 +230,7 @@ test('native Flutter widgets render, commit, fail and dispose like the old emitt
     expect(find.text('Offline'), findsOneWidget);
     expect(key.currentState!.handle.available, isFalse);
   });
-  testWidgets('${p}: union values construct, match their case and read its payload', (tester) async {
+  testWidgets('${p}: union values construct, compare and read their payload', (tester) async {
     final key = GlobalKey<${p}n.NestedTaggedProbeState>();
     await tester.pumpWidget(wrap(${p}n.NestedTaggedProbe(key: key)));
     final handle = key.currentState!.handle;
@@ -223,6 +240,8 @@ test('native Flutter widgets render, commit, fail and dispose like the old emitt
     const ok = ${p}n.NestedTaggedProbeData2_ok(${p}n.NestedTaggedProbeData0(value: 1.0));
     expect(ok, const ${p}n.NestedTaggedProbeData2_ok(${p}n.NestedTaggedProbeData0(value: 1.0)));
     expect(ok == const ${p}n.NestedTaggedProbeData2_ok(${p}n.NestedTaggedProbeData0(value: 2.0)), isFalse);
+  });
+  testWidgets('${p}: a union match takes its case', (tester) async {
     final switchKey = GlobalKey<${p}u.SwitchProbeState>();
     await tester.pumpWidget(wrap(${p}u.SwitchProbe(key: switchKey)));
     final probe = switchKey.currentState!.handle;
@@ -280,12 +299,14 @@ void main() {${suite('native')}${suite('legacy')}
   const passed = flutterTest();
   assert.equal(passed.status, 0, passed.stdout + passed.stderr);
   t.diagnostic(passed.stdout.trim().split('\n').at(-1));
-  // Controls, one per widget: without its repaint the native widget keeps the old text, without
-  // its first case's body the union match answers like the other cases, and without its gate the
-  // disabled root still takes taps; each fails its own test.
+  // Controls, one per widget, each failing its own test: without its repaint the native widget
+  // keeps the old text; without its first case's body the union match answers like the other
+  // cases; a wrong payload read answers the wrong error; a record comparing list identity loses
+  // equality with a copy; and without its gate the disabled root still takes taps.
   const mutants = {
     choice: ['setState(() {});', ''],
     union: ["_log = 'a';", ''],
+    nested: ['(current as NestedTaggedProbeData2_err).payload.error', "'?'"],
     record: ['sameTokens(captured, other.captured)', 'identical(captured, other.captured)'],
     press: ['_disabled_2() ? null : ', ''],
   };
@@ -299,8 +320,9 @@ void main() {${suite('native')}${suite('legacy')}
   assert.match(failed.stdout, /native: an action commits, repaints and returns its value \[E\]/);
   assert.match(
     failed.stdout,
-    /native: union values construct, match their case and read its payload \[E\]/
+    /native: union values construct, compare and read their payload \[E\]/
   );
+  assert.match(failed.stdout, /native: a union match takes its case \[E\]/);
   assert.match(
     failed.stdout,
     /native: a record copies its lists and compares and hashes their items \[E\]/

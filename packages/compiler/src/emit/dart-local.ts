@@ -102,7 +102,14 @@ function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
   if (dt.kind === 'text-literal') return true;
   if (dt.kind === 'presence') return value(dt.value, false);
   if (dt.kind === 'record') return dt.fields.every((f) => f.type === 'tokens' || value(f.type));
-  if (dt.kind === 'tagged') return dt.cases.every((c) => value(c.payload));
+  // A field two cases carry is read through a switch expression, which this lowering lacks.
+  if (dt.kind === 'tagged') {
+    const fields = dt.cases.flatMap((c) => {
+      const payload = lookupDataType(types, c.payload);
+      return payload?.kind === 'record' ? payload.fields.map((f) => f.name) : [];
+    });
+    return new Set(fields).size === fields.length && dt.cases.every((c) => value(c.payload));
+  }
   return false;
 }
 
@@ -354,6 +361,8 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
       case 'tag': {
         const dt = dataOf(typeOf(e.value, env));
         if (dt?.kind === 'tagged') return member(sub(e.value), dt.discriminant);
+        if (dt?.kind !== 'presence')
+          throw new Error('a tag of an untyped value reached Dart lowering');
         return {
           kind: 'cond',
           test: isNull(sub(e.value), true),
