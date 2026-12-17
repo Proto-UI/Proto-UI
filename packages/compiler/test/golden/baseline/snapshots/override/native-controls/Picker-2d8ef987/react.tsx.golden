@@ -1,9 +1,16 @@
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFilePicker } from "@proto.ui/compiler/support/native-controls";
-import { type ActionDispatch, dispatchAction, observeNativeAction, ownMember, readBool, readCallback, readNumber, readObject, readText, readTextList, sendSignals } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { type Ref, createElement, forwardRef, useLayoutEffect, useRef, useState } from "react";
-
+import { ownMember, readBool, readCallback, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
+import { type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
+export interface PickerProps {
+    readonly accept?: string;
+    readonly multiple?: boolean;
+    readonly disabled?: boolean;
+    readonly onSelected?: (value: Data1) => void;
+    readonly ref?: Ref<PickerHandle>;
+}
 type Data0 = readonly string[];
 type Data1 = {
     readonly count: number;
@@ -13,48 +20,52 @@ type Data1 = {
 function readData1($v: unknown, $o: string): Data1 {
     return (o => Object.freeze({ count: readNumber(ownMember(o, "count", $o), $o + ".count"), names: readTextList(ownMember(o, "names", $o), $o + ".names"), totalBytes: readNumber(ownMember(o, "totalBytes", $o), $o + ".totalBytes") }))(readObject($v, $o));
 }
-
-export interface PickerProps {
-  readonly accept?: string;
-  readonly multiple?: boolean;
-  readonly disabled?: boolean;
-  readonly onSelected?: (value: Data1) => void;
-  readonly ref?: Ref<PickerHandle>;
+export interface PickerProjection {
 }
-export interface PickerHandle {
-  readonly connectedCallback: () => void;
+export interface PickerHandle extends PickerProjection {
+    connectedCallback(): void;
 }
-function readPickerInputs($props: PickerProps) {
-  return { accept: (Object.hasOwn($props, "accept") ? readText($props.accept, "Picker.accept") : ""), multiple: (Object.hasOwn($props, "multiple") ? readBool($props.multiple, "Picker.multiple") : false), disabled: (Object.hasOwn($props, "disabled") ? readBool($props.disabled, "Picker.disabled") : false), onSelected: readCallback($props.onSelected, "Picker.onSelected") };
-}
-type PickerInputs = ReturnType<typeof readPickerInputs>;
-const Picker = forwardRef<PickerHandle, PickerProps>(function Picker($props, $ref) {
-  const [$nativeControl] = useState(() => createFilePicker());
-  const $inputs = readPickerInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $nativeControl.attach($root, $signal, ($f) => { observeNativeAction(observe($f)); });
-  }));
-  const $owner = useRetainedInputs($inputs);
-  function $updateNativeControl(): void {
-    const $inputs = $owner.read();
-    $nativeControl.update({ accept: $inputs.accept, multiple: $inputs.multiple, disabled: $inputs.disabled });
-  }
-  function observe(facts: Data1): ActionDispatch {
-    if ($owner.active()) {
-      facts = readData1(facts, "Picker.observe.facts");
-    }
-    return dispatchAction($owner, ($inputs) => {
-      const operand = facts;
-      return sendSignals($owner, ($i: PickerInputs) => {
-          $i.onSelected?.(operand);
-      });
+const Picker = forwardRef<PickerHandle, PickerProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $nativeControl.attach(_root, $signal, $facts => {
+            observeNativeAction(observe($facts));
+        });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const accept = Object.hasOwn(props, "accept") ? readText(props.accept, "Picker.accept") : "";
+    const multiple = Object.hasOwn(props, "multiple") ? readBool(props.multiple, "Picker.multiple") : false;
+    const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Picker.disabled") : false;
+    const $owner = useRetainedInputs({
+        accept: accept,
+        multiple: multiple,
+        disabled: disabled,
+        $signal_selected: readCallback(props.onSelected, "Picker.onSelected")
     });
-  }
-  useLayoutEffect(() => { $nativeControl.update({ accept: $inputs.accept, multiple: $inputs.multiple, disabled: $inputs.disabled }); });
-  const $view = createElement("input", { type: "file", ref: $bindInputs });
-  const $handle = useRef<PickerHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    connectedCallback() { $nativeControl.reset(); },
-  })), [$owner], $view);
+    const [$nativeControl] = useState(() => createFilePicker());
+    useLayoutEffect(() => {
+        $nativeControl.update({ accept: accept, multiple: multiple, disabled: disabled });
+    });
+    function observe(facts: Data1): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        facts = readData1(facts, "Picker.observe.facts");
+        return dispatchAction($owner, () => {
+            const operand = facts;
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_selected?.(operand);
+            });
+        });
+    }
+    const $handle = useRef<PickerHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        connectedCallback: () => {
+            if (!$owner.active())
+                return;
+            $nativeControl.reset();
+        }
+    }), [$owner], createElement("input", {
+        ref: $bindView,
+        type: "file"
+    }));
 });
 export { Picker };
