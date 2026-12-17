@@ -187,7 +187,9 @@ test('Flutter realizes effectful transactions through the shared commit boundary
   ];
   const dart = emitFlutter(component);
   assert.match(dart, /ProtoActionDispatch/);
-  assert.ok(dart.indexOf('_first = pending_first;') < dart.indexOf('widget.onChanged?.call'));
+  // The staged write becomes visible before the signal goes out.
+  const write = dart.search(/_first = (pending_)?first;/);
+  assert.ok(write >= 0 && write < dart.indexOf('widget.onChanged?.call'), dart);
 });
 
 // Execute the small realized-IR subset used here against independently stated outcomes.

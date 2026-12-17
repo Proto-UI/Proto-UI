@@ -78,12 +78,13 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
   return ir.behaviors.every((fn) => {
     const facts = info.behaviors.get(fn.binding.id);
     if (!facts) return true;
-    // Every capability operation is an expression site, never a capability statement, so a
-    // committed effect is a signal: tasks neither start nor cancel.
-    const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
-    if (![...facts.capOps].every((op) => OPERATIONS.has(op) && sites.has(op))) return false;
+    if (![...facts.capOps].every((op) => OPERATIONS.has(op))) return false;
     if (fn.phase === 'pure' || fn.phase === 'init') return true;
+    // Every capability operation of an entry is an expression site, never a capability
+    // statement, so a committed effect is a signal: tasks neither start nor cancel.
+    const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
     return (
+      [...facts.capOps].every((op) => sites.has(op)) &&
       fn.phase === 'action' &&
       facts.execution.resolved &&
       !facts.starts.size &&

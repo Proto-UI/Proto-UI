@@ -193,6 +193,7 @@ test('native Flutter widgets render, commit, fail, signal and dispose like the o
     record: 'override/producer-evaluation-provenance/Probe-c722035b',
     // Serialized bodies: staged writes, signals, re-entry, activation, fixed inputs, clock.now.
     staged: 'ir/backend-programs/orderedSignalLedger',
+    order: 'ir/backend-programs/orderedSignalLedger',
     queue: 'ir/gpui-v6-programs/orderedSignalLedger',
     effects: 'ir/vue-backend-programs/orderedSignalLedger',
     fixed: 'source/examples/controlled-toggle.ControlledToggle',
@@ -278,17 +279,20 @@ test('native Flutter widgets render, commit, fail, signal and dispose like the o
     expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.button == true && w.properties.enabled == false), findsOneWidget);
     expect(tester.widget<GestureDetector>(find.byType(GestureDetector)).onTap, isNull);
   });
-  testWidgets('${p}: a failed staged entry publishes nothing; a commit signals in order', (tester) async {
+  testWidgets('${p}: a failed staged entry publishes nothing', (tester) async {
     final key = GlobalKey<${p}s.LedgerState>();
     final events = <String>[];
-    Widget ledger(String next) => wrap(${p}s.Ledger(key: key, allowed: 'ok', next: next, locked: false, initial: 'start',
-        onChanged: (v) => events.add('changed:\$v:\${key.currentState!.handle.count}'), onAudit: (n) => events.add('audit:\$n')));
-    await tester.pumpWidget(ledger('bad'));
+    await tester.pumpWidget(wrap(${p}s.Ledger(key: key, allowed: 'ok', next: 'bad', locked: false, initial: 'start', onChanged: events.add)));
     final handle = key.currentState!.handle;
     expect(() => handle.apply(), throwsA(isA<ProtoActionFailure>()));
     expect([handle.value, handle.count, events], ['start', 0.0, isEmpty]);
-    await tester.pumpWidget(ledger('ok'));
-    expect(handle.ordered().outcome!.status, ProtoActionStatus.completed);
+  });
+  testWidgets('${p}: a commit signals its pending values in order once they are visible', (tester) async {
+    final key = GlobalKey<${p}o.LedgerState>();
+    final events = <String>[];
+    await tester.pumpWidget(wrap(${p}o.Ledger(key: key, allowed: 'ok', next: 'ok', locked: false, initial: 'start',
+        onChanged: (v) => events.add('changed:\$v:\${key.currentState!.handle.count}'), onAudit: (n) => events.add('audit:\$n'))));
+    expect(key.currentState!.handle.ordered().outcome!.status, ProtoActionStatus.completed);
     expect(events, ['changed:ok:1.0', 'audit:1.0']);
     await tester.pump();
     expect(find.text('ok'), findsOneWidget);
@@ -396,6 +400,8 @@ void main() {${suite('native')}${suite('legacy')}
     staged: [
       ['      value = widget.next;\n', '      _value = value = widget.next;\n'],
       ['onTap: widget.locked ? null : _guarded', 'onTap: _guarded'],
+    ],
+    order: [
       [
         '_ordered() {',
         after('_ordered() {', 'pendingEffect_2 = (count,);', 'pendingEffect_2 = (_count,);'),
@@ -450,7 +456,8 @@ void main() {${suite('native')}${suite('legacy')}
   );
   for (const name of [
     'a press commits its entry until the root disables itself',
-    'a failed staged entry publishes nothing; a commit signals in order',
+    'a failed staged entry publishes nothing',
+    'a commit signals its pending values in order once they are visible',
     'an activated root takes taps until it disables itself',
     'a listener that re-enters waits for the publication in progress',
     'a throwing listener does not hide the next signal',
