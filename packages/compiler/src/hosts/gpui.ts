@@ -1,6 +1,13 @@
 /** GPUI bindings for a lowered native Rust component: entity state, construction, props,
  * appearance, the actions facade and the render tree. Behaviors arrive already lowered. */
-import { capabilityOf, viewNodes, type HtmlView, type ViewNode } from '../ir.ts';
+import {
+  capabilityOf,
+  viewNodes,
+  type EventConnection,
+  type HtmlView,
+  type ValueType,
+  type ViewNode,
+} from '../ir.ts';
 import {
   path,
   type Block,
@@ -10,9 +17,9 @@ import {
   type Stmt,
   type Type,
 } from '../emit/rust-ast.ts';
-import { rBorrow, rCall, rField, rIdent, rMethod, rPath, rType } from '../emit/rust-data.ts';
-import type { RustEnv } from '../emit/rust-expr.ts';
-import type { RustBody, RustHost } from '../emit/rust-local.ts';
+import { rBorrow, rCall, rField, rIdent, rMethod, rPath, rStr, rType } from '../emit/rust-data.ts';
+import type { RustEnv, Val } from '../emit/rust-expr.ts';
+import { NATIVE_POINTER_EVENTS, type RustBody, type RustHost } from '../emit/rust-local.ts';
 
 const stmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
 const assign = (left: Expr, right: Expr): Stmt => stmt({ kind: 'binary', op: '=', left, right });
@@ -373,11 +380,91 @@ function component(b: RustBody): Item[] {
   const texts: Stmt[] = [];
   const labels: string[] = [];
   let seq = 0;
+  const pointerButtons = (event: string): Expr =>
+    event === 'pointer.move'
+      ? {
+          kind: 'if',
+          cond: rMethod(rField(rPath('ev'), 'pressed_button'), 'is_some'),
+          then: { stmts: [], tail: rStr('active') },
+          else: { stmts: [], tail: rStr('none') },
+        }
+      : event === 'pointer.down'
+        ? rStr('active')
+        : event === 'pointer.up'
+          ? rStr('unknown')
+          : rField(rPath('ev'), 'buttons');
+  const pointerRecord = (event: string, payloadType: ValueType): Expr => {
+    const index = b.types.index(payloadType);
+    const record = b.types.record(payloadType);
+    const members = b.types.members[index]!;
+    const pointerType =
+      event === 'pointer.enter' || event === 'pointer.leave' ? 'unknown' : 'mouse';
+    return {
+      kind: 'struct',
+      path: path(b.types.names[index]!),
+      fields: record.fields.map((field, j) => ({
+        name: members[j]!,
+        value: rCall('String::from', [
+          field.name === 'pointerButtons' ? pointerButtons(event) : rStr(pointerType),
+        ]),
+      })),
+    };
+  };
+  const eventStatements = (
+    event: string,
+    connections: readonly EventConnection[],
+    guard?: Expr
+  ): Stmt[] => {
+    const stmts: Stmt[] = [];
+    if (guard)
+      stmts.push(
+        stmt({
+          kind: 'if',
+          cond: guard,
+          then: { stmts: [stmt({ kind: 'return' })] },
+        })
+      );
+    const inputs: (Val | undefined)[] = [];
+    connections.forEach((connection, i) => {
+      if (!connection.payload) {
+        inputs.push(undefined);
+        return;
+      }
+      const name = `input_${i}`;
+      stmts.push({
+        kind: 'let',
+        pat: rIdent(name),
+        init: pointerRecord(event, connection.payload),
+      });
+      inputs.push({ e: rPath(name), t: connection.payload, owned: true });
+    });
+    connections.forEach((connection, i) => {
+      if (!connection.response) return;
+      const when = b.body.behaviors.find((fn) => fn.binding.id === connection.response!.when);
+      const arg = inputs[i];
+      const args = when && when.params.length > 0 && arg ? [arg] : [];
+      stmts.push(
+        stmt({
+          kind: 'if',
+          cond: b.value(connection.response.when, 'view', args).e,
+          then: { stmts: [stmt(rMethod(rPath('window'), 'prevent_default'))] },
+        })
+      );
+    });
+    connections.forEach((connection, i) => {
+      const entry = b.entry(connection.fn);
+      const input = inputs[i];
+      stmts.push(dispatchEntry(connection.fn, input && entry.params.length > 0 ? [input.e] : []));
+    });
+    return stmts;
+  };
   const element = (view: ViewNode, root: boolean, inButton: boolean): Block => {
     const i = seq++;
     const id = i === 0 ? body.name : `${body.name}/${i}`;
     const el = view as HtmlView;
-    const presses = root ? (body.connections ?? []) : [];
+    const rootConnections = root ? (body.connections ?? []) : [];
+    const presses = rootConnections.filter((c) => c.event === 'press.commit');
+    const pointerConnections = rootConnections.filter((c) => NATIVE_POINTER_EVENTS.has(c.event));
     const button = el.tag === 'button' || Boolean(el.disabled) || presses.length > 0;
     const named = labels.length;
     const children = el.children.map((child): Expr => {
@@ -401,7 +488,7 @@ function component(b: RustBody): Item[] {
     if (!inButton) labels.length = named;
     let base: Expr = rCall('g::div');
     if (el.tag === 'span' || el.tag === 'i') base = rMethod(rMethod(base, 'flex'), 'flex_row');
-    if (button || el.tag === 'section' || (root && focus)) {
+    if (button || el.tag === 'section' || (root && (focus || rootConnections.length > 0))) {
       base = rMethod(base, 'id', [
         { kind: 'tuple', items: [x.text(id), rMethod(cx, 'entity_id')] },
       ]);
@@ -509,9 +596,58 @@ function component(b: RustBody): Item[] {
           { pat: { kind: 'wild' } },
           { pat: rIdent('cx') },
         ],
-        body: { kind: 'block', block: { stmts: [...guard, ...presses.map((c) => press(c.fn))] } },
+        body: {
+          kind: 'block',
+          block: { stmts: [...guard, ...presses.map((c) => dispatchEntry(c.fn))] },
+        },
       };
       inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
+    }
+    if (root && pointerConnections.length) {
+      const guard = el.disabled ? b.value(el.disabled, 'view').e : undefined;
+      const pointerListener = (
+        event: string,
+        eventType: Type,
+        connections: readonly EventConnection[]
+      ): Expr =>
+        rMethod(cx, 'listener', [
+          {
+            kind: 'closure',
+            params: [
+              { pat: rIdent('view') },
+              { pat: rIdent('ev'), type: { kind: 'ref', to: eventType } },
+              { pat: rIdent('window') },
+              { pat: rIdent('cx') },
+            ],
+            body: {
+              kind: 'block',
+              block: { stmts: eventStatements(event, connections, guard) },
+            },
+          },
+        ]);
+      for (const [event, method, eventType] of [
+        ['pointer.down', 'on_any_mouse_down', 'g::MouseDownEvent'],
+        ['pointer.move', 'on_mouse_move', 'g::MouseMoveEvent'],
+      ] as const) {
+        const connections = pointerConnections.filter((c) => c.event === event);
+        if (connections.length)
+          inputs.push(
+            setNode(
+              rMethod(node, method, [
+                pointerListener(event, rType(eventType), connections),
+              ])
+            )
+          );
+      }
+      const up = pointerConnections.filter((c) => c.event === 'pointer.up');
+      if (up.length)
+        inputs.push(
+          stmt(
+            rMethod(rMethod(node, 'interactivity'), 'on_any_mouse_up', [
+              pointerListener('pointer.up', rType('g::MouseUpEvent'), up),
+            ])
+          )
+        );
     }
     if (el.disabled) {
       lines.push({ kind: 'let', pat: rIdent('disabled'), init: b.value(el.disabled, 'self').e });
@@ -525,19 +661,60 @@ function component(b: RustBody): Item[] {
         );
     } else lines.push(...inputs);
     for (const child of children) lines.push(setNode(rMethod(node, 'child', [child])));
-    return {
-      stmts: lines,
-      tail: el.disabled ? rCall('p::button_availability', [node, rPath('disabled')]) : node,
-    };
+    let tail: Expr = el.disabled ? rCall('p::button_availability', [node, rPath('disabled')]) : node;
+    const enters = pointerConnections.filter((c) => c.event === 'pointer.enter');
+    const leaves = pointerConnections.filter((c) => c.event === 'pointer.leave');
+    if (enters.length || leaves.length) {
+      const guard = el.disabled ? b.value(el.disabled, 'view').e : undefined;
+      const boundary = rMethod(cx, 'listener', [
+        {
+          kind: 'closure',
+          params: [
+            { pat: rIdent('view') },
+            {
+              pat: rIdent('ev'),
+              type: { kind: 'ref', to: rType('p::input_boundary::PointerBoundaryEvent') },
+            },
+            { pat: rIdent('window') },
+            { pat: rIdent('cx') },
+          ],
+          body: {
+            kind: 'block',
+            block: {
+              stmts: [
+                ...(guard
+                  ? [
+                      stmt({
+                        kind: 'if',
+                        cond: guard,
+                        then: { stmts: [stmt({ kind: 'return' })] },
+                      }),
+                    ]
+                  : []),
+                stmt({
+                  kind: 'if',
+                  cond: rField(rPath('ev'), 'entered'),
+                  then: { stmts: eventStatements('pointer.enter', enters) },
+                  else: { stmts: eventStatements('pointer.leave', leaves) },
+                }),
+              ],
+            },
+          },
+        },
+      ]);
+      tail = rCall('p::input_boundary::pointer_boundary', [tail, boundary]);
+    }
+    return { stmts: lines, tail };
   };
-  // One delivered commit: the entry runs now, or after the delivery in progress.
-  const press = (fnId: string): Stmt => {
+  // One delivered commit with optional connection arguments: the entry runs now, or after
+  // the delivery in progress.
+  const dispatchEntry = (fnId: string, args: readonly Expr[] = []): Stmt => {
     const e = b.entry(fnId);
     const v = rPath('__pui_v'),
       c = rPath('__pui_c');
     const run: Expr =
       e.type === 'unit'
-        ? rMethod(v, `__pui_action_${e.index}`, [c])
+        ? rMethod(v, `__pui_action_${e.index}`, [c, ...args])
         : {
             kind: 'if',
             cond: {
@@ -547,7 +724,7 @@ function component(b: RustBody): Item[] {
                 path: path('p::ValueCompletion::Failed'),
                 items: [rIdent('f')],
               },
-              expr: rMethod(v, `__pui_value_${e.index}`, [c]),
+              expr: rMethod(v, `__pui_value_${e.index}`, [c, ...args]),
             },
             then: { stmts: [], tail: rCall('ActionOutcome::Failed', [rPath('f')]) },
             else: { stmts: [], tail: rPath('ActionOutcome::Committed') },

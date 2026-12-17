@@ -1,10 +1,18 @@
 /**
  * Native Rust lowering of one unscoped component body whose entries commit directly: no
  * context, children, tasks, observers, staged writes or delivery queue, and no input event but
- * a plain press commit. A host binds the lowered pieces to its framework; behaviors and data
- * stay plain Rust.
+ * a plain press commit or a local pointer connection. A host binds the lowered pieces to its
+ * framework; behaviors and data stay plain Rust.
  */
-import { componentBodies, viewNodes, type ComponentBody, type ValueType } from '../ir.ts';
+import {
+  componentBodies,
+  lookupDataType,
+  viewNodes,
+  type ComponentBody,
+  type ComponentIR,
+  type EventConnection,
+  type ValueType,
+} from '../ir.ts';
 import { trivialPureValue, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
 import {
   path,
@@ -24,6 +32,55 @@ import { argument, publicIdent } from './rust-names.ts';
 const CAPABILITIES = new Set(['focus', 'positioning']);
 const OPERATIONS = new Set(['text.contains', 'clock.now']);
 
+/** Local pointer events a native host binds through mouse listeners; global and key stay legacy. */
+export const NATIVE_POINTER_EVENTS = new Set([
+  'pointer.down',
+  'pointer.move',
+  'pointer.up',
+  'pointer.enter',
+  'pointer.leave',
+]);
+
+/** Whether one event connection is inside the native Rust cohort; decided from structure only. */
+function supportsRustConnection(ir: ComponentIR, connection: EventConnection): boolean {
+  if (connection.scope) return false;
+  const fn = ir.behaviors.find((behavior) => behavior.binding.id === connection.fn);
+  if (!fn) return false;
+  if (connection.event === 'press.commit')
+    return !connection.payload && !connection.response && fn.params.length === 0;
+  if (!NATIVE_POINTER_EVENTS.has(connection.event)) return false;
+  if (connection.payload !== undefined) {
+    const payload = lookupDataType(ir.types, connection.payload);
+    if (
+      payload?.kind !== 'record' ||
+      payload.fields.length !== 2 ||
+      new Set(payload.fields.map((field) => field.name)).size !== 2 ||
+      payload.fields.some(
+        (field) =>
+          field.type !== 'text' ||
+          (field.name !== 'pointerType' && field.name !== 'pointerButtons')
+      )
+    )
+      return false;
+    if (
+      fn.params.length > 1 ||
+      (fn.params.length === 1 && fn.params[0]!.type !== connection.payload)
+    )
+      return false;
+  } else if (fn.params.length) return false;
+  if (connection.response) {
+    if (connection.event === 'pointer.enter' || connection.event === 'pointer.leave') return false;
+    const when = ir.behaviors.find((behavior) => behavior.binding.id === connection.response!.when);
+    if (!when || when.params.length > 1) return false;
+    if (
+      when.params.length === 1 &&
+      (connection.payload === undefined || when.params[0]!.type !== connection.payload)
+    )
+      return false;
+  }
+  return true;
+}
+
 /** Whether a GPUI unit is inside the native Rust cohort; decided from structure and facts only. */
 export function supportsRustModule(unit: LoweredUnit): boolean {
   const ir = unit.ir,
@@ -38,14 +95,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     ir.created.length ||
     ir.unmounted?.length ||
     ir.observers?.length ||
-    ir.connections?.some(
-      (c) =>
-        c.event !== 'press.commit' ||
-        c.scope ||
-        c.payload ||
-        c.response ||
-        ir.behaviors.some((fn) => fn.binding.id === c.fn && fn.params.length)
-    ) ||
+    ir.connections?.some((c) => !supportsRustConnection(ir, c)) ||
     ir.types.some((t) => t.kind === 'part' || t.kind === 'parts') ||
     ir.props.some((p) => p.controlMode === 'fixed-instance') ||
     ir.capabilities.some((c) => !CAPABILITIES.has(c.kind) || c.callback)
@@ -108,8 +158,8 @@ export interface RustBody {
   entry(fn: string): RustEntry;
   ty(t: ValueType): Type;
   /** A root behavior's value, reading storage from a receiver or, at construction, from the
-   * new props and the fields initialized before it. */
-  value(fn: string, at: Receiver): Val;
+   * new props and the fields initialized before it. Extra args match the behavior's params. */
+  value(fn: string, at: Receiver, args?: readonly Val[]): Val;
   fieldInits(): Stmt[];
   /** Whether a new props value changes anything a host repaints; undefined: nothing can. */
   propsChanged(): Expr | undefined;
@@ -192,7 +242,12 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
     read: (id) => asInput(storage(id, at), places.get(id)!.type),
     lastUse,
   });
-  const value = (fn: string, at: Receiver) => call(fn, [], env(at));
+  const value = (fn: string, at: Receiver, args: readonly Val[] = []) =>
+    call(
+      fn,
+      args.map((arg) => x.bor(arg)),
+      env(at)
+    );
 
   const flowHost = (observed: ReadonlySet<string>): RustFlowHost => ({
     write: (field, v) => ({ kind: 'binary', op: '=', left: storage(field, 'self'), right: v }),
