@@ -66,6 +66,18 @@ test('programs in the native Flutter cohort print without the old emitter or Cod
   assert.ok(targetWired, 'the guard intercepts the Flutter target import');
   const native = await cohort();
   assert.ok(native.length > 100, `${native.length} native programs`);
+  for (const id of [
+    'ir/backend-programs/contextProvider',
+    'ir/backend-programs/contextReader',
+    'source/authoring-feedback/feedback.OnlyContent',
+    'virtual/react-ast/Content-3d3b8296',
+    'virtual/react-ast/Reader-a5737087',
+  ]) {
+    assert.ok(
+      native.some(([name]) => name === id),
+      `${id} should take the native Flutter path`
+    );
+  }
   for (const [name, ir] of native) {
     try {
       assert.match(emitFlutter(ir), new RegExp(`^class ${ir.name} extends`, 'm'), name);
@@ -80,6 +92,197 @@ test('programs in the native Flutter cohort print without the old emitter or Cod
   assert.throws(() => emitFlutter(outside), /unexpected legacy Flutter emission/);
   assert.equal(old.calls, 1);
   t.diagnostic(`${native.length} programs take the native Flutter path`);
+});
+
+test('native Flutter Context and slot lowering preserves key identity, lifecycle order and diagnostics', async () => {
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  const { supportsDartModule } = await import('../src/emit/dart-local.ts');
+
+  // Key comparators, private vs exported keys, and unreferenced private key omission.
+  const multiKey = structuredClone(program('ir/backend-programs/contextReader'));
+  const span = multiKey.source;
+  multiKey.types = [{ kind: 'presence', value: 'number', source: span }];
+  multiKey.keys = [
+    { binding: { id: 'kNum', name: 'NUM', type: 'number', source: span }, debugName: 'num', exportName: 'NUM' },
+    {
+      binding: { id: 'kOpt', name: 'OPT_NUM', type: 'data:0', source: span },
+      debugName: 'optNum',
+      exportName: 'OPT_NUM',
+    },
+    {
+      binding: { id: 'kTok', name: 'TOKENS', type: 'tokens', source: span },
+      debugName: 'tokens',
+      exportName: 'TOKENS',
+    },
+    { binding: { id: 'kPriv', name: 'PRIV', type: 'bool', source: span }, debugName: 'priv' },
+    { binding: { id: 'kUnused', name: 'UNUSED', type: 'text', source: span }, debugName: 'unused' },
+  ];
+  multiKey.consumes = [
+    { key: 'kPriv', binding: { id: 'flag', name: 'flag', type: 'bool', source: span } },
+  ];
+  multiKey.behaviors = [
+    {
+      binding: { id: 'visibleLevel', name: 'visibleLevel', type: 'text', source: span },
+      phase: 'pure',
+      params: [],
+      dependencies: ['flag'],
+      body: [
+        {
+          kind: 'return',
+          source: span,
+          value: {
+            kind: 'cond',
+            test: { kind: 'context', id: 'flag' },
+            then: { kind: 'lit', value: { kind: 'text', value: 'on' } },
+            else: { kind: 'lit', value: { kind: 'text', value: 'off' } },
+          },
+        },
+      ],
+    },
+  ];
+  const multiDart = emitFlutter(multiKey);
+  assert.match(multiDart, /const NUM = ProtoContextKey<ContextReaderContext0, double>\(\s*'num',\s*sameNumber,?\s*\);/);
+  assert.match(multiDart, /const OPT_NUM = ProtoContextKey<ContextReaderContext1, double\?>\(\s*'optNum',\s*sameOptNumber,?\s*\);/);
+  assert.match(multiDart, /const TOKENS = ProtoContextKey<ContextReaderContext2, List<String>>\(\s*'tokens',\s*sameTokens,?\s*\);/);
+  assert.match(multiDart, /final class _ContextMarker3 \{\n  const _ContextMarker3\._\(\);\n\}/);
+  assert.match(multiDart, /const _contextKey3 = ProtoContextKey<_ContextMarker3, bool>\(\s*'priv',\s*sameValue,?\s*\);/);
+  assert.doesNotMatch(multiDart, /_ContextMarker4|_contextKey4|unused/);
+
+  // Consuming Context in a field initializer initializes readOnce before fields, and Handle reads `_state._ctx_*`.
+  const captureInit = structuredClone(program('ir/backend-programs/contextReader'));
+  captureInit.fields = [
+    {
+      kind: 'capture',
+      binding: { id: 'initial', name: 'initial', type: 'text', source: captureInit.source },
+      init: 'initInitial',
+    },
+  ];
+  captureInit.projections = [
+    { name: 'initial', fn: 'readInitial' },
+    { name: 'current', fn: 'visibleLevel' },
+  ];
+  captureInit.behaviors.push(
+    {
+      binding: { id: 'initInitial', name: 'initInitial', type: 'text', source: captureInit.source },
+      phase: 'init',
+      params: [],
+      dependencies: ['level'],
+      body: [{ kind: 'return', value: { kind: 'context', id: 'level' }, source: captureInit.source }],
+    },
+    {
+      binding: { id: 'readInitial', name: 'readInitial', type: 'text', source: captureInit.source },
+      phase: 'pure',
+      params: [],
+      dependencies: ['initial'],
+      body: [{ kind: 'return', value: { kind: 'capture', id: 'initial' }, source: captureInit.source }],
+    }
+  );
+  const captureDart = emitFlutter(captureInit);
+  const readOnceAt = captureDart.indexOf(
+    "_ctx_level = LEVEL.readOnce(context, 'ContextReader.level');"
+  );
+  const fieldInitAt = captureDart.indexOf('_initial = _ctx_level.read();');
+  assert.ok(readOnceAt >= 0 && fieldInitAt > readOnceAt, 'readOnce must precede field initializers in initState');
+  assert.match(captureDart, /return _state\._ctx_level\.read\(\);/);
+  assert.match(captureDart, /return _state\._initial;/);
+
+  // An unread consumed Context still subscribes in initState/didChangeDependencies without an unused field.
+  const unreadCtx = structuredClone(program('ir/backend-programs/contextReader'));
+  unreadCtx.behaviors[0].dependencies = [];
+  unreadCtx.behaviors[0].body = [
+    { kind: 'return', value: { kind: 'lit', value: { kind: 'text', value: 'fixed' } }, source: unreadCtx.source },
+  ];
+  const unreadDart = emitFlutter(unreadCtx);
+  assert.doesNotMatch(unreadDart, /ProtoContextSource/);
+  assert.match(unreadDart, /LEVEL\.readOnce\(context, 'ContextReader\.level'\);/);
+  assert.match(unreadDart, /LEVEL\.depend\(context, 'ContextReader\.level'\);/);
+  assert.doesNotMatch(unreadDart, /class ContextReaderState extends State<ContextReader> \{\n\n/);
+
+  // Multiple providers nest in declaration order and avoid colliding with an exported key named `p0`.
+  const multiProv = structuredClone(program('ir/backend-programs/contextProvider'));
+  const pSpan = multiProv.source;
+  multiProv.keys = [
+    { binding: { id: 'k0', name: 'p0', type: 'text', source: pSpan }, debugName: 'outer', exportName: 'p0' },
+    { binding: { id: 'k1', name: 'INNER', type: 'text', source: pSpan }, debugName: 'inner', exportName: 'INNER' },
+  ];
+  multiProv.props.push({ id: 'other', name: 'other', type: 'text', source: pSpan });
+  multiProv.provides = [
+    { key: 'k0', fn: 'providedLevel', source: pSpan },
+    { key: 'k1', fn: 'providedInner', source: pSpan },
+  ];
+  multiProv.behaviors.push({
+    binding: { id: 'providedInner', name: 'providedInner', type: 'text', source: pSpan },
+    phase: 'pure',
+    params: [],
+    dependencies: ['other'],
+    body: [{ kind: 'return', value: { kind: 'prop', id: 'other' }, source: pSpan }],
+  });
+  const multiProvDart = emitFlutter(multiProv);
+  assert.match(multiProvDart, /final p0_2 = widget\.value;/);
+  assert.match(multiProvDart, /final p1 = widget\.other;/);
+  const outerAt = multiProvDart.indexOf('p0.provideValue(');
+  const innerAt = multiProvDart.indexOf('INNER.provideValue(');
+  assert.ok(outerAt >= 0 && innerAt > outerAt, 'outer provider wraps inner provider');
+
+  // An exported key named like a Flutter widget triggers the `widgets.` import prefix.
+  const prefixedKey = structuredClone(program('ir/backend-programs/contextReader'));
+  prefixedKey.keys[0].exportName = 'Text';
+  const prefixedDart = emitFlutter(prefixedKey);
+  assert.match(prefixedDart, /import 'package:flutter\/widgets\.dart' as widgets;/);
+  assert.match(prefixedDart, /return widgets\.Text\(_ctx_level\.read\(\)\);/);
+
+  // Host-name collisions reject natively without reaching the legacy emitter.
+  for (const bad of ['class', 'sameValue', 'ContextReader']) {
+    const invalidKey = structuredClone(program('ir/backend-programs/contextReader'));
+    invalidKey.keys[0].exportName = bad;
+    assert.throws(() => emitFlutter(invalidKey), (err) => err.code === 'host-name');
+  }
+  const dupKey = structuredClone(program('ir/backend-programs/contextReader'));
+  dupKey.keys.push({
+    binding: { id: 'otherKey', name: 'LEVEL', type: 'text', source: dupKey.source },
+    debugName: 'dup',
+    exportName: 'LEVEL',
+  });
+  assert.throws(() => emitFlutter(dupKey), (err) => err.code === 'host-name');
+
+  const slotConflict = structuredClone(program('source/authoring-feedback/feedback.OnlyContent'));
+  slotConflict.props.push({ id: 'child', name: 'child', type: 'text', source: slotConflict.source });
+  assert.throws(() => emitFlutter(slotConflict), (err) => err.code === 'host-name');
+
+  // Admission negative controls stay outside native lowering.
+  assert.equal(
+    supportsDartModule(
+      analyzeComponent(program('override/wave5-middle-producer-regressions/default-9f654c05'), 'flutter')
+    ),
+    false,
+    'Context consumer with staged-write actions stays on legacy'
+  );
+  const provWithAction = structuredClone(program('ir/backend-programs/contextProvider'));
+  provWithAction.actions = [{ name: 'ping', fn: 'pingAct' }];
+  provWithAction.behaviors.push({
+    binding: { id: 'pingAct', name: 'pingAct', type: 'unit', source: provWithAction.source },
+    phase: 'action',
+    params: [],
+    dependencies: [],
+    body: [{ kind: 'return', source: provWithAction.source }],
+  });
+  assert.equal(
+    supportsDartModule(analyzeComponent(provWithAction, 'flutter')),
+    false,
+    'Context provider with reentrant action stays on legacy'
+  );
+  const unitKey = structuredClone(program('ir/backend-programs/contextReader'));
+  unitKey.keys[0].binding.type = 'unit';
+  unitKey.consumes = [];
+  unitKey.behaviors[0].dependencies = [];
+  unitKey.behaviors[0].body = [
+    { kind: 'return', value: { kind: 'lit', value: { kind: 'text', value: 'ok' } }, source: unitKey.source },
+  ];
+  assert.equal(
+    supportsDartModule(analyzeComponent(unitKey, 'flutter')),
+    false,
+    'unit-typed Context key stays on legacy'
+  );
 });
 
 const flutter = process.env.PUI_FLUTTER;
@@ -167,13 +370,17 @@ test('native Flutter widgets render, commit, fail and dispose like the old emitt
     choice: 'override/source-switch/SwitchProbe-000bac0e',
     latched: 'ir/gpui-v6-programs/latchedVersion',
     badge: 'ir/gpui-v6-programs/readonlyBadge',
+    provider: 'ir/backend-programs/contextProvider',
+    reader: 'ir/backend-programs/contextReader',
+    numreader: 'virtual/react-ast/Reader-a5737087',
+    slot: 'source/authoring-feedback/feedback.OnlyContent',
   };
-  const write = (mutate = (text) => text) => {
+  const write = (mutate = (text, _key) => text) => {
     for (const [key, id] of Object.entries(ids)) {
       const ir = program(id);
       const text = emitFlutter(ir);
       assert.ok(!text.includes('ProtoActionDispatcher'), `${id} is native`);
-      writeFileSync(path.join(env.dir, `lib/native_${key}.dart`), mutate(text));
+      writeFileSync(path.join(env.dir, `lib/native_${key}.dart`), mutate(text, key));
       const old = emitFlutterModule(analyzeComponent(ir, 'flutter'));
       writeFileSync(path.join(env.dir, `lib/legacy_${key}.dart`), old);
     }
@@ -206,10 +413,61 @@ test('native Flutter widgets render, commit, fail and dispose like the old emitt
     await tester.pumpWidget(wrap(${p}b.DeliveryBadge(key: key, connected: false, caption: 'Ready')));
     expect(find.text('Offline'), findsOneWidget);
     expect(key.currentState!.handle.available, isFalse);
+  });
+  testWidgets('${p}: a provider exposes its context and renders its slot', (tester) async {
+    late ProtoContextSource<String> captured;
+    Widget host(String value) => wrap(${p}p.ContextProvider(
+      value: value,
+      child: Builder(builder: (context) {
+        captured = ${p}p.LEVEL.depend(context, 'probe');
+        return Text(captured.read());
+      }),
+    ));
+    await tester.pumpWidget(host('alpha'));
+    expect(find.text('alpha'), findsOneWidget);
+    expect(captured.read(), 'alpha');
+    await tester.pumpWidget(host('beta'));
+    expect(find.text('beta'), findsOneWidget);
+    expect(captured.read(), 'beta');
+    await tester.pumpWidget(const SizedBox());
+    expect(captured.read(), 'beta');
+  });
+  testWidgets('${p}: a reader tracks its context and fails when missing', (tester) async {
+    await tester.pumpWidget(wrap(const ${p}r.ContextReader()));
+    final missing = tester.takeException();
+    expect(missing, isA<MissingProviderError>());
+    expect((missing as MissingProviderError).code, 'missing-provider');
+    expect(identical(missing.key, ${p}r.LEVEL), isTrue);
+    final ctrl = ${p}r.LEVEL.createProvider('alpha');
+    await tester.pumpWidget(wrap(${p}r.LEVEL.provide(
+      provider: ctrl,
+      child: const ${p}r.ContextReader(),
+    )));
+    expect(find.text('alpha'), findsOneWidget);
+    ctrl.publish('beta');
+    await tester.pump();
+    expect(find.text('beta'), findsOneWidget);
+  });
+  testWidgets('${p}: a numeric context reader distinguishes values', (tester) async {
+    final ctrl = ${p}n.LEVEL.createProvider(1.0);
+    await tester.pumpWidget(wrap(${p}n.LEVEL.provide(
+      provider: ctrl,
+      child: const ${p}n.Reader(),
+    )));
+    expect(find.text('one'), findsOneWidget);
+    ctrl.publish(2.0);
+    await tester.pump();
+    expect(find.text('many'), findsOneWidget);
+  });
+  testWidgets('${p}: a slot renders its child or shrinks when absent', (tester) async {
+    await tester.pumpWidget(wrap(const ${p}s.OnlyContent()));
+    expect(find.byType(SizedBox), findsOneWidget);
+    await tester.pumpWidget(wrap(const ${p}s.OnlyContent(child: Text('slotted'))));
+    expect(find.text('slotted'), findsOneWidget);
   });`;
   const imports = ['native', 'legacy']
     .flatMap((p) =>
-      ['choice', 'latched', 'badge'].map(
+      Object.keys(ids).map(
         (k) => `import 'package:ledger_probe/${p}_${k}.dart' as ${p}${k[0]};`
       )
     )
@@ -237,9 +495,23 @@ void main() {${suite('native')}${suite('legacy')}
   const passed = flutterTest();
   assert.equal(passed.status, 0, passed.stdout + passed.stderr);
   t.diagnostic(passed.stdout.trim().split('\n').at(-1));
-  // Control: without its repaint the native widget keeps the old text, and the suite fails.
-  write((text) => text.replace('setState(() {});', ''));
+  // Controls, one per widget, each failing its own native test while legacy stays green.
+  const mutants = {
+    choice: ['setState(() {});', ''],
+    provider: ['mounted ? widget.value : p0', "'stale'"],
+    reader: ["_ctx_level = LEVEL.depend(context, 'ContextReader.level');", ''],
+    slot: ['widget.child ?? const SizedBox.shrink()', 'const SizedBox.shrink()'],
+  };
+  write((text, key) => {
+    if (!mutants[key]) return text;
+    assert.ok(text.includes(mutants[key][0]), `${key} mutant applies`);
+    return text.replace(...mutants[key]);
+  });
   const failed = flutterTest();
-  assert.notEqual(failed.status, 0, 'the suite passed without the repaint');
+  assert.notEqual(failed.status, 0, 'the suite passed with mutants applied');
   assert.match(failed.stdout, /native: an action commits, repaints and returns its value \[E\]/);
+  assert.match(failed.stdout, /native: a provider exposes its context and renders its slot \[E\]/);
+  assert.match(failed.stdout, /native: a reader tracks its context and fails when missing \[E\]/);
+  assert.match(failed.stdout, /native: a slot renders its child or shrinks when absent \[E\]/);
+  assert.doesNotMatch(failed.stdout, /legacy: [^\n]*\[E\]/);
 });

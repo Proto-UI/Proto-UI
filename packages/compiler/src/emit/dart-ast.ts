@@ -8,7 +8,7 @@
 export type Type = { name: string; args?: Type[]; nullable?: boolean };
 // prettier-ignore
 export type BinaryOp =
-  | '*' | '/' | '+' | '-' | '<' | '>' | '<=' | '>=' | '==' | '!=' | '&&' | '||' | '=';
+  | '*' | '/' | '+' | '-' | '<' | '>' | '<=' | '>=' | '==' | '!=' | '&&' | '||' | '??' | '=';
 export type Arg = Expr | { kind: 'named'; name: string; value: Expr };
 export type Expr =
   | { kind: 'null' }
@@ -25,7 +25,7 @@ export type Expr =
   | { kind: 'binary'; op: BinaryOp; left: Expr; right: Expr }
   | { kind: 'cond'; test: Expr; then: Expr; else: Expr }
   | { kind: 'list'; type?: Type; items: Expr[]; const?: boolean }
-  | { kind: 'closure'; body: Stmt[] }
+  | { kind: 'closure'; body: Stmt[] | Expr }
   | { kind: 'throw'; expr: Expr }
   /** Inserted by the printer where precedence requires it; lowering never builds one. */
   | { kind: 'paren'; expr: Expr };
@@ -74,7 +74,9 @@ export type Class = {
   /** Members; `undefined` prints a blank line between groups. */
   members: (Member | undefined)[];
 };
-export type Library = { imports: { uri: string; as?: string }[]; decls: Class[] };
+export type Const = { kind: 'const'; name: string; type?: Type; init: Expr };
+export type Decl = Class | Const;
+export type Library = { imports: { uri: string; as?: string }[]; decls: Decl[] };
 
 // ---------------------------------------------------------------------------
 // Literals and types
@@ -110,6 +112,7 @@ export function printType(t: Type): string {
 const WIDTH = 80;
 const PREC: Record<string, number> = {
   '=': 1,
+  '??': 3,
   '||': 4,
   '&&': 5,
   '==': 6,
@@ -128,6 +131,8 @@ function prec(e: Expr): number {
   switch (e.kind) {
     case 'throw':
       return 0;
+    case 'closure':
+      return Array.isArray(e.body) ? 16 : 0;
     case 'binary':
       return PREC[e.op]!;
     case 'cond':
@@ -218,7 +223,11 @@ function flat(e0: Expr): string {
     case 'list':
       return `${listHead(e)}${e.items.map(flat).join(', ')}]`;
     case 'closure':
-      return e.body.length ? '() {...}' : '() {}';
+      return Array.isArray(e.body)
+        ? e.body.length
+          ? '() {...}'
+          : '() {}'
+        : `() => ${flat(e.body)}`;
     case 'throw':
       return `throw ${flat(e.expr)}`;
   }
@@ -258,7 +267,9 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
       return `${head}\n${e.items.map((x) => `${pad(indent + 2)}${layout(x, indent + 2, indent + 2, 1)},\n`).join('')}${pad(indent)}]`;
     }
     case 'closure':
-      return `() {\n${printStmts(e.body, indent + 2)}${pad(indent)}}`;
+      return Array.isArray(e.body)
+        ? `() {\n${printStmts(e.body, indent + 2)}${pad(indent)}}`
+        : `() =>${assigned(e.body, indent, col + 6, tail)}`;
     case 'cond': {
       const inner = indent + 4;
       return [
@@ -303,7 +314,7 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
 
 /** Closures with statements always print as blocks. */
 function hasBlock(e: Expr): boolean {
-  if (e.kind === 'closure') return e.body.length > 0;
+  if (e.kind === 'closure') return Array.isArray(e.body) ? e.body.length > 0 : hasBlock(e.body);
   if (e.kind === 'call') return e.args.some((a) => hasBlock(argValue(a)));
   return false;
 }
@@ -320,12 +331,19 @@ function exprLine(prefix: string, e: Expr, suffix: string, indent: number): stri
 }
 
 /** The value of `name = value` from column `col`: an operator chain or a leaf that does not
- * fit moves to its own lines; a call or a conditional stays after the `=`. */
+ * fit moves to its own lines; a call with arguments or a conditional stays after the `=`. */
 function assigned(e: Expr, indent: number, col: number, tail: number): string {
   const text = flat(e);
-  if (fits(col, text, tail) || /^(call|cond|list|closure)$/.test(e.kind))
+  if (fits(col, text, tail) && !hasBlock(e)) return ` ${text}`;
+  if (
+    (e.kind === 'call' &&
+      e.args.length > 0 &&
+      col + (e.const ? 6 : 0) + callHead(e).length + 1 <= WIDTH) ||
+    /^(cond|list|closure)$/.test(e.kind)
+  )
     return ` ${layout(e, indent, col, tail)}`;
-  return `\n${pad(indent + 4)}${layout(e, indent, indent + 4, tail)}`;
+  const next = e.kind === 'call' ? indent + 4 : indent;
+  return `\n${pad(indent + 4)}${layout(e, next, indent + 4, tail)}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -433,6 +451,12 @@ function printClass(c: Class): string {
   return `${head} {\n${body}}\n`;
 }
 
+function printDecl(d: Decl): string {
+  if (d.kind === 'class') return printClass(d);
+  const decl = `const ${d.type ? `${printType(d.type)} ` : ''}${d.name}`;
+  return `${decl} =${assigned(d.init, 0, decl.length + 3, 1)};\n`;
+}
+
 /** The library as `dart format` prints it. */
 export function printLibrary(lib: Library): string {
   const group = (pkg: boolean) =>
@@ -441,5 +465,5 @@ export function printLibrary(lib: Library): string {
       .map((i) => `import ${dartString(i.uri)}${i.as ? ` as ${i.as}` : ''};\n`)
       .join('');
   const imports = [group(true), group(false)].filter(Boolean).join('\n');
-  return [imports, ...lib.decls.map(printClass)].filter(Boolean).join('\n');
+  return [imports, ...lib.decls.map(printDecl)].filter(Boolean).join('\n');
 }

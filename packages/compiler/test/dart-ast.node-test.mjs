@@ -296,3 +296,156 @@ final class Sample {
 `
   );
 });
+
+test('the Dart printer formats top-level consts, arrow closures and null-coalescing', () => {
+  const n = (name) => ({ kind: 'name', name });
+  const m = (on, name) => ({ kind: 'member', on, name });
+  const bin = (op, left, right) => ({ kind: 'binary', op, left, right });
+  const call = (fn, args) => ({ kind: 'call', fn: typeof fn === 'string' ? n(fn) : fn, args });
+  const lib = {
+    imports: [{ uri: 'package:flutter/widgets.dart' }, { uri: 'proto_support.dart' }],
+    decls: [
+      {
+        kind: 'class',
+        mods: 'final',
+        name: 'Marker',
+        members: [{ kind: 'ctor', const: true, name: 'Marker._', params: [] }],
+      },
+      {
+        kind: 'const',
+        name: 'SHORT',
+        init: call(
+          { kind: 'name', name: 'ProtoContextKey', types: [{ name: 'Marker' }, { name: 'double' }] },
+          [{ kind: 'string', value: 'short' }, n('sameNumber')]
+        ),
+      },
+      {
+        kind: 'const',
+        name: 'LONG_CONTEXT_KEY',
+        init: call(
+          {
+            kind: 'name',
+            name: 'ProtoContextKey',
+            types: [{ name: 'ContextProviderContext0' }, { name: 'String' }],
+          },
+          [{ kind: 'string', value: 'level' }, n('sameValue')]
+        ),
+      },
+      {
+        kind: 'const',
+        name: 'VERY_LONG_CONTEXT_KEY_NAME',
+        init: call(
+          {
+            kind: 'name',
+            name: 'ProtoContextKey',
+            types: [{ name: 'VeryLongProviderNameContext0' }, { name: 'String' }],
+          },
+          [{ kind: 'string', value: 'v' }, n('sameValue')]
+        ),
+      },
+      {
+        kind: 'class',
+        name: 'Host',
+        members: [
+          {
+            kind: 'method',
+            ret: { name: 'Widget' },
+            name: 'build',
+            params: [{ name: 'context', type: { name: 'BuildContext' } }],
+            body: [
+              { kind: 'final', name: 'p0', init: m(n('widget'), 'value') },
+              {
+                kind: 'return',
+                value: call(m(n('LONG_CONTEXT_KEY'), 'provideValue'), [
+                  { kind: 'named', name: 'sourceToken', value: n('this') },
+                  { kind: 'named', name: 'value', value: n('p0') },
+                  {
+                    kind: 'named',
+                    name: 'read',
+                    value: {
+                      kind: 'closure',
+                      body: {
+                        kind: 'cond',
+                        test: n('mounted'),
+                        then: m(n('widget'), 'value'),
+                        else: n('p0'),
+                      },
+                    },
+                  },
+                  {
+                    kind: 'named',
+                    name: 'child',
+                    value: bin('??', bin('??', m(n('widget'), 'first'), m(n('widget'), 'second')), {
+                      kind: 'call',
+                      const: true,
+                      fn: m(n('SizedBox'), 'shrink'),
+                      args: [],
+                    }),
+                  },
+                ]),
+              },
+            ],
+          },
+          undefined,
+          {
+            kind: 'method',
+            ret: { name: 'bool' },
+            name: 'precedence',
+            params: [
+              { name: 'a', type: { name: 'bool', nullable: true } },
+              { name: 'b', type: { name: 'bool', nullable: true } },
+              { name: 'c', type: { name: 'bool' } },
+            ],
+            body: [
+              {
+                kind: 'return',
+                value: bin(
+                  '??',
+                  { kind: 'cond', test: n('c'), then: n('a'), else: n('b') },
+                  bin('??', n('b'), bin('||', n('c'), { kind: 'bool', value: false }))
+                ),
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  assert.equal(
+    printLibrary(lib),
+    String.raw`import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+final class Marker {
+  const Marker._();
+}
+
+const SHORT = ProtoContextKey<Marker, double>('short', sameNumber);
+
+const LONG_CONTEXT_KEY = ProtoContextKey<ContextProviderContext0, String>(
+  'level',
+  sameValue,
+);
+
+const VERY_LONG_CONTEXT_KEY_NAME =
+    ProtoContextKey<VeryLongProviderNameContext0, String>('v', sameValue);
+
+class Host {
+  Widget build(BuildContext context) {
+    final p0 = widget.value;
+    return LONG_CONTEXT_KEY.provideValue(
+      sourceToken: this,
+      value: p0,
+      read: () => mounted ? widget.value : p0,
+      child: widget.first ?? widget.second ?? const SizedBox.shrink(),
+    );
+  }
+
+  bool precedence(bool? a, bool? b, bool c) {
+    return (c ? a : b) ?? (b ?? c || false);
+  }
+}
+`
+  );
+});
