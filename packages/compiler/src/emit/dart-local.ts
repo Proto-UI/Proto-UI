@@ -33,18 +33,13 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     componentBodies(ir).length !== 1 ||
     ir.keys.length ||
     ir.families?.length ||
-    ir.domains?.length ||
-    unit.reachedExterns.length ||
     ir.tasks.length ||
     ir.created.length ||
     ir.unmounted?.length ||
     ir.observers?.length ||
     ir.connections?.length ||
     ir.capabilities.length ||
-    ir.consumes.length ||
-    ir.provides.length ||
     ir.controlled?.length ||
-    info.inputPublication.controlled.length ||
     ir.props.some((p) => p.controlMode === 'fixed-instance') ||
     // Data classes stay with the old printer; a presence holds a scalar only.
     ir.types.some(
@@ -56,7 +51,6 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     if (node.kind === 'text') continue;
     if (
       node.kind !== 'element' ||
-      node.tag === 'native-control' ||
       node.tag === 'button' ||
       node.activate ||
       node.disabled ||
@@ -74,10 +68,8 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     if (fn.phase === 'pure' || fn.phase === 'init') return true;
     return (
       fn.phase === 'action' &&
-      facts.execution.resolved &&
       !facts.execution.reenter &&
       !facts.execution.stageWrites &&
-      !facts.execution.effects &&
       // A list argument would need a snapshot of the caller's list.
       fn.params.every((p) => p.type !== 'tokens')
     );

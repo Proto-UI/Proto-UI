@@ -32,8 +32,6 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     componentBodies(ir).length !== 1 ||
     ir.keys.length ||
     ir.families?.length ||
-    ir.domains?.length ||
-    unit.reachedExterns.length ||
     ir.tasks.length ||
     ir.created.length ||
     ir.unmounted?.length ||
@@ -48,25 +46,19 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     ) ||
     ir.types.some((t) => t.kind === 'part' || t.kind === 'parts') ||
     ir.props.some((p) => p.controlMode === 'fixed-instance') ||
-    ir.capabilities.some((c) => !CAPABILITIES.has(c.kind) || c.callback)
+    ir.capabilities.some((c) => !CAPABILITIES.has(c.kind))
   )
     return false;
   for (const node of viewNodes(ir.view)) {
     if (node.kind === 'text') continue;
-    if (node.kind !== 'element' || node.tag === 'native-control' || node.activate) return false;
+    if (node.kind !== 'element' || node.activate) return false;
   }
   return ir.behaviors.every((fn) => {
     const facts = info.behaviors.get(fn.binding.id);
     if (!facts) return true;
     if (![...facts.capOps].every((op) => OPERATIONS.has(op))) return false;
     if (fn.phase === 'pure' || fn.phase === 'init') return true;
-    return (
-      fn.phase === 'action' &&
-      facts.execution.resolved &&
-      !facts.execution.reenter &&
-      !facts.execution.stageWrites &&
-      !facts.execution.effects
-    );
+    return fn.phase === 'action' && !facts.execution.reenter && !facts.execution.stageWrites;
   });
 }
 
