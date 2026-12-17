@@ -1,0 +1,530 @@
+/**
+ * GPUI SDK bindings separated from the component owner shell: storage place layout,
+ * entity field wiring, root event listeners, and all GPUI-admitted capabilities.
+ * Verified against pinned GPUI SDK traits (Styled, InteractiveElement,
+ * StatefulInteractiveElement, IntoElement, Context::listener) and proto_ui_gpui_support.
+ */
+import {
+  capabilityOf,
+  viewNodes,
+  type CapabilityUse,
+  type ComponentBody,
+  type EventConnection,
+  type HtmlView,
+} from '../ir.ts';
+import type { BodyAnalysis } from '../middle.ts';
+import { hasButtonRole } from '../targets/gpui-admission.ts';
+import {
+  path,
+  type Expr,
+  type Field,
+  type Param,
+  type Stmt,
+  type Type,
+} from '../emit/rust-ast.ts';
+import {
+  rBin,
+  rBorrow,
+  rCall,
+  rField,
+  rIdent,
+  rMethod,
+  rPath,
+  rStr,
+  rType,
+} from '../emit/rust-data.ts';
+import type { RustBody, RustStorageBinding } from '../emit/rust-local.ts';
+
+export const gpuiStmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
+export const gpuiAssign = (left: Expr, right: Expr): Stmt =>
+  gpuiStmt({ kind: 'binary', op: '=', left, right });
+export const gpuiLifetime = (name: string) => ({ kind: 'lifetime' as const, name });
+export const gpuiCx = rPath('cx');
+export const gpuiCxType: Type = { kind: 'ref', mut: true, to: rType('Cx', [rType('Self')]) };
+export const gpuiStyType: Type = { kind: 'ref', mut: true, to: rType('Sty') };
+export const gpuiOutcomeType = rType('ActionOutcome');
+export const gpuiNotify = gpuiStmt(rMethod(gpuiCx, 'notify'));
+export const gpuiFnBound = (params: Type[]) => ({
+  kind: 'path' as const,
+  path: { segments: [{ name: 'Fn', fn: { params } }] },
+});
+
+export const gpuiClosure = (params: string[], body: Expr, move = false): Expr => ({
+  kind: 'closure',
+  move,
+  params: params.map((p) => ({ pat: p === '_' ? { kind: 'wild' } : rIdent(p) })),
+  body,
+});
+
+/** A deferred entry's failure is emitted once it runs. */
+export const gpuiReportFailure = (mayFail: boolean): Expr =>
+  mayFail
+    ? gpuiClosure(['f', 'c'], rMethod(rPath('c'), 'emit', [rPath('f')]))
+    : gpuiClosure(['_', '_'], { kind: 'block', block: { stmts: [] } });
+
+const node = rPath('node');
+const setNode = (value: Expr) => gpuiAssign(node, value);
+const capInput = (cap: CapabilityUse | undefined, name: string) =>
+  cap?.inputs.find((input) => input.name === name)?.fn;
+
+/** GPUI entity storage layout for props (`props.<name>`) and state (`field_<i>`). */
+export const gpuiStorage: RustStorageBinding = {
+  prop: (name, at) => rField(at === 'new' ? rPath('props') : rField(rPath(at), 'props'), name),
+  field: (index, at) =>
+    at === 'new' ? rPath(`field_${index}`) : rField(rPath(at), `field_${index}`),
+  writeField: (index, value) => ({
+    kind: 'binary',
+    op: '=',
+    left: rField(rPath('self'), `field_${index}`),
+    right: value,
+  }),
+};
+
+/** Resolved native GPUI capability declarations for one component body. */
+export interface GpuiCapabilities {
+  readonly focus: boolean;
+  readonly styled: boolean;
+  readonly accessible: CapabilityUse | undefined;
+  readonly accessibleName: string | undefined;
+  readonly accessiblePressed: string | undefined;
+  readonly accessibleDisabled: string | undefined;
+  readonly styleRules: readonly { readonly when: string; readonly style: string }[];
+  readonly positioning: { readonly x?: string; readonly y?: string } | undefined;
+  readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
+  readonly boundary: { readonly callback?: string; readonly closeOnEscape?: string } | undefined;
+}
+
+export function resolveGpuiCapabilities(
+  body: ComponentBody,
+  info: BodyAnalysis
+): GpuiCapabilities {
+  const accessible = capabilityOf(body.capabilities, 'accessible');
+  const positioning = capabilityOf(body.capabilities, 'positioning');
+  const overlay = capabilityOf(body.capabilities, 'overlay');
+  const boundary = capabilityOf(body.capabilities, 'boundary');
+  const styleRules = body.capabilities.flatMap((cap) => {
+    if (cap.kind !== 'style-rule') return [];
+    const when = capInput(cap, 'when');
+    const style = capInput(cap, 'style');
+    return when && style ? [{ when, style }] : [];
+  });
+  const hasElementStyle = [...viewNodes(body.view)].some(
+    (viewNode) => viewNode.kind === 'element' && Boolean(viewNode.style)
+  );
+  return {
+    focus: info.realizations.has('focus'),
+    styled: hasElementStyle || styleRules.length > 0,
+    accessible,
+    accessibleName: capInput(accessible, 'name'),
+    accessiblePressed: capInput(accessible, 'pressed'),
+    accessibleDisabled: capInput(accessible, 'disabled'),
+    styleRules,
+    positioning: positioning
+      ? { x: capInput(positioning, 'x'), y: capInput(positioning, 'y') }
+      : undefined,
+    overlay: overlay
+      ? { open: capInput(overlay, 'open'), portal: capInput(overlay, 'portal') }
+      : undefined,
+    boundary: boundary
+      ? { callback: boundary.callback, closeOnEscape: capInput(boundary, 'closeOnEscape') }
+      : undefined,
+  };
+}
+
+/** Entity struct fields and constructor bindings for GPUI storage and capabilities. */
+export function gpuiEntityStorage(
+  b: RustBody,
+  appearance: Type,
+  caps: GpuiCapabilities
+): {
+  fields: Field[];
+  ctorParams: Param[];
+  ctorFields: { name: string; value?: Expr }[];
+} {
+  const { body, name: N, ty } = b;
+  const param = (name: string, type: Type): Param => ({ kind: 'param', pat: rIdent(name), type });
+  const fields: Field[] = [
+    { name: 'props', type: rType(`${N}Props`) },
+    { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
+    ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
+    ...(caps.focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
+    ...(caps.styled
+      ? [
+          {
+            name: 'resolve_token',
+            type: rType('Box', [
+              {
+                kind: 'dyn',
+                bounds: [gpuiFnBound([{ kind: 'ref', to: rType('str') }, gpuiStyType])],
+              },
+            ]),
+          },
+        ]
+      : []),
+  ];
+  const ctorParams: Param[] = [
+    param('props', rType(`${N}Props`)),
+    ...(caps.styled
+      ? [
+          param('resolve_token', {
+            kind: 'impl',
+            bounds: [
+              gpuiFnBound([{ kind: 'ref', to: rType('str') }, gpuiStyType]),
+              gpuiLifetime('static'),
+            ],
+          } as Type),
+        ]
+      : []),
+    ...(caps.focus ? [param('cx', gpuiCxType)] : []),
+  ];
+  const ctorFields: { name: string; value?: Expr }[] = [
+    { name: 'props' },
+    { name: 'appearance', value: rPath('None') },
+    ...body.fields.map((_, i) => ({ name: `field_${i}` })),
+    ...(caps.focus ? [{ name: 'focus_handle', value: rMethod(gpuiCx, 'focus_handle') }] : []),
+    ...(caps.styled
+      ? [{ name: 'resolve_token', value: rCall('Box::new', [rPath('resolve_token')]) }]
+      : []),
+  ];
+  return { fields, ctorParams, ctorFields };
+}
+
+/**
+ * Whether an element must call `.id(...)` to become `Stateful<Div>`.
+ * GPUI implements `StatefulInteractiveElement` (`role`, `aria_label`, `aria_toggled`, `on_click`)
+ * only for `Stateful<E>`, not plain `Div`.
+ */
+export function gpuiNeedsStatefulId(
+  el: HtmlView,
+  root: boolean,
+  button: boolean,
+  caps: GpuiCapabilities
+): boolean {
+  return (
+    button ||
+    el.tag === 'section' ||
+    (root &&
+      (caps.focus ||
+        Boolean(caps.boundary) ||
+        Boolean(caps.accessibleName) ||
+        Boolean(caps.accessiblePressed)))
+  );
+}
+
+export function gpuiElementButtonRole(
+  el: HtmlView,
+  root: boolean,
+  presses: readonly EventConnection[],
+  caps: GpuiCapabilities
+): boolean {
+  return hasButtonRole(el, root ? caps.accessible : undefined, presses);
+}
+
+export function gpuiDisabledFn(
+  el: HtmlView,
+  root: boolean,
+  caps: GpuiCapabilities
+): string | undefined {
+  return el.disabled ?? (root ? caps.accessibleDisabled : undefined);
+}
+
+function applyGpuiTokens(tokens: Expr): Stmt[] {
+  return [
+    { kind: 'let', pat: rIdent('tokens'), init: tokens },
+    gpuiStmt({
+      kind: 'for',
+      pat: rIdent('t'),
+      iter: rMethod(rPath('tokens'), 'iter'),
+      body: {
+        stmts: [
+          gpuiStmt(
+            rCall(rField(rPath('self'), 'resolve_token'), [
+              rMethod(rPath('t'), 'as_str'),
+              rMethod(node, 'style'),
+            ])
+          ),
+        ],
+      },
+    }),
+  ];
+}
+
+/** Apply a11y, style, positioning, focus, appearance and tabIndex bindings before children. */
+export function applyGpuiPreChildCapabilities(
+  b: RustBody,
+  el: HtmlView,
+  root: boolean,
+  button: boolean,
+  label: readonly string[],
+  caps: GpuiCapabilities
+): Stmt[] {
+  const self = rPath('self');
+  const lines: Stmt[] = [];
+  if (root && caps.accessiblePressed) {
+    lines.push(
+      setNode(
+        rMethod(node, 'aria_toggled', [
+          {
+            kind: 'if',
+            cond: b.value(caps.accessiblePressed, 'self').e,
+            then: { stmts: [], tail: rPath('g::Toggled::True') },
+            else: { stmts: [], tail: rPath('g::Toggled::False') },
+          },
+        ])
+      )
+    );
+  }
+  if (root && caps.accessibleName) {
+    lines.push(
+      setNode(
+        rMethod(node, 'aria_label', [rCall('Str::from', [b.value(caps.accessibleName, 'self').e])])
+      )
+    );
+  } else if (button && label.length) {
+    lines.push(
+      setNode(
+        rMethod(node, 'aria_label', [
+          label.length === 1
+            ? rMethod(rPath(label[0]!), 'clone')
+            : rMethod(
+                { kind: 'array', items: label.map((n) => rMethod(rPath(n), 'as_str')) },
+                'concat'
+              ),
+        ])
+      )
+    );
+  }
+  if (el.style) lines.push(...applyGpuiTokens(b.value(el.style, 'self').e));
+  if (root) {
+    for (const rule of caps.styleRules) {
+      lines.push(
+        gpuiStmt({
+          kind: 'if',
+          cond: b.value(rule.when, 'self').e,
+          then: { stmts: applyGpuiTokens(b.value(rule.style, 'self').e) },
+        })
+      );
+    }
+  }
+  if (root && caps.positioning) {
+    lines.push(setNode(rMethod(node, 'absolute')));
+    if (caps.positioning.x)
+      lines.push(
+        setNode(
+          rMethod(node, 'left', [
+            rCall('g::px', [
+              { kind: 'cast', expr: b.value(caps.positioning.x, 'self').e, to: rType('f32') },
+            ]),
+          ])
+        )
+      );
+    if (caps.positioning.y)
+      lines.push(
+        setNode(
+          rMethod(node, 'top', [
+            rCall('g::px', [
+              { kind: 'cast', expr: b.value(caps.positioning.y, 'self').e, to: rType('f32') },
+            ]),
+          ])
+        )
+      );
+  }
+  if (root && caps.focus)
+    lines.push(setNode(rMethod(node, 'track_focus', [rBorrow(rField(self, 'focus_handle'))])));
+  if (root)
+    lines.push(
+      gpuiStmt({
+        kind: 'if',
+        cond: {
+          kind: 'let',
+          pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('a')] },
+          expr: rBorrow(rField(self, 'appearance')),
+        },
+        then: {
+          stmts: [
+            gpuiStmt(rCall('a', [rBorrow(rMethod(self, 'projection')), rMethod(node, 'style')])),
+          ],
+        },
+      })
+    );
+  if (el.tabIndex)
+    lines.push(
+      setNode(
+        rMethod(node, 'tab_index', [
+          { kind: 'cast', expr: b.value(el.tabIndex, 'self').e, to: rType('isize') },
+        ])
+      )
+    );
+  return lines;
+}
+
+/** One delivered entry: runs immediately, or queues after an active delivery. */
+export function dispatchGpuiEntry(b: RustBody, fnId: string): Stmt {
+  const e = b.entry(fnId);
+  const v = rPath('__pui_v'),
+    c = rPath('__pui_c');
+  const run: Expr =
+    e.type === 'unit'
+      ? rMethod(v, `__pui_action_${e.index}`, [c])
+      : {
+          kind: 'if',
+          cond: {
+            kind: 'let',
+            pat: {
+              kind: 'tupleStruct',
+              path: path('p::ValueCompletion::Failed'),
+              items: [rIdent('f')],
+            },
+            expr: rMethod(v, `__pui_value_${e.index}`, [c]),
+          },
+          then: { stmts: [], tail: rCall('ActionOutcome::Failed', [rPath('f')]) },
+          else: { stmts: [], tail: rPath('ActionOutcome::Committed') },
+        };
+  const call = rCall('p::dispatch_action', [
+    { kind: 'bool', value: true },
+    rPath('view'),
+    gpuiCx,
+    gpuiClosure(['__pui_v', '__pui_c'], run, true),
+    gpuiReportFailure(e.mayFail),
+  ]);
+  return e.mayFail
+    ? gpuiStmt({
+        kind: 'if',
+        cond: {
+          kind: 'let',
+          pat: { kind: 'tupleStruct', path: path('ActionOutcome::Failed'), items: [rIdent('f')] },
+          expr: call,
+        },
+        then: { stmts: [gpuiStmt(rMethod(gpuiCx, 'emit', [rPath('f')]))] },
+      })
+    : gpuiStmt(call);
+}
+
+/** Bind tab stops, click activation (`press.commit` / `activate`) and boundary escape listeners. */
+export function bindGpuiElementEvents(
+  b: RustBody,
+  el: HtmlView,
+  root: boolean,
+  button: boolean,
+  disabledFn: string | undefined,
+  presses: readonly EventConnection[],
+  caps: GpuiCapabilities
+): Stmt[] {
+  const guard = (): Stmt[] =>
+    disabledFn
+      ? [
+          gpuiStmt({
+            kind: 'if',
+            cond: b.value(disabledFn, 'view').e,
+            then: { stmts: [gpuiStmt({ kind: 'return' })] },
+          }),
+        ]
+      : [];
+  const inputs: Stmt[] = [];
+  if (button && !el.tabIndex)
+    inputs.push(setNode(rMethod(node, 'tab_index', [{ kind: 'int', value: 0 }])));
+  if (presses.length || el.activate) {
+    const listener: Expr = {
+      kind: 'closure',
+      params: [
+        { pat: rIdent('view') },
+        { pat: { kind: 'wild' }, type: { kind: 'ref', to: rType('g::ClickEvent') } },
+        { pat: { kind: 'wild' } },
+        { pat: rIdent('cx') },
+      ],
+      body: {
+        kind: 'block',
+        block: {
+          stmts: [
+            ...guard(),
+            ...presses.map((c) => dispatchGpuiEntry(b, c.fn)),
+            ...(el.activate ? [dispatchGpuiEntry(b, el.activate)] : []),
+          ],
+        },
+      },
+    };
+    inputs.push(setNode(rMethod(node, 'on_click', [rMethod(gpuiCx, 'listener', [listener])])));
+  }
+  const dismiss = caps.boundary?.callback;
+  if (root && dismiss) {
+    const isEscape = rBin('==', rField(rField(rPath('ev'), 'keystroke'), 'key'), rStr('escape'));
+    const cond = caps.boundary?.closeOnEscape
+      ? rBin('&&', b.value(caps.boundary.closeOnEscape, 'view').e, isEscape)
+      : isEscape;
+    const listener: Expr = {
+      kind: 'closure',
+      params: [
+        { pat: rIdent('view') },
+        { pat: rIdent('ev'), type: { kind: 'ref', to: rType('g::KeyDownEvent') } },
+        { pat: { kind: 'wild' } },
+        { pat: rIdent('cx') },
+      ],
+      body: {
+        kind: 'block',
+        block: {
+          stmts: [
+            ...guard(),
+            gpuiStmt({
+              kind: 'if',
+              cond,
+              then: { stmts: [dispatchGpuiEntry(b, dismiss)] },
+            }),
+          ],
+        },
+      },
+    };
+    inputs.push(setNode(rMethod(node, 'on_key_down', [rMethod(gpuiCx, 'listener', [listener])])));
+  }
+  if (disabledFn) {
+    return [
+      { kind: 'let', pat: rIdent('disabled'), init: b.value(disabledFn, 'self').e },
+      ...(inputs.length
+        ? [
+            gpuiStmt({
+              kind: 'if',
+              cond: { kind: 'unary', op: '!', expr: rPath('disabled') },
+              then: { stmts: inputs },
+            }),
+          ]
+        : []),
+    ];
+  }
+  return inputs;
+}
+
+/** Apply post-child overlay visibility (`Styled::invisible`). */
+export function applyGpuiPostChildCapabilities(
+  b: RustBody,
+  root: boolean,
+  caps: GpuiCapabilities
+): Stmt[] {
+  const open = caps.overlay?.open;
+  if (!root || !open) return [];
+  return [
+    gpuiStmt({
+      kind: 'if',
+      cond: { kind: 'unary', op: '!', expr: b.value(open, 'self').e },
+      then: { stmts: [setNode(rMethod(node, 'invisible'))] },
+    }),
+  ];
+}
+
+/** Wrap the element with disabled availability and optional `g::deferred` portal presentation. */
+export function wrapGpuiElement(
+  b: RustBody,
+  root: boolean,
+  disabledFn: string | undefined,
+  caps: GpuiCapabilities
+): Expr {
+  const available: Expr = disabledFn
+    ? rCall('p::button_availability', [node, rPath('disabled')])
+    : node;
+  const portal = caps.overlay?.portal;
+  if (!root || !portal) return available;
+  return {
+    kind: 'if',
+    cond: b.value(portal, 'self').e,
+    then: { stmts: [], tail: rMethod(rCall('g::deferred', [available]), 'into_any_element') },
+    else: { stmts: [], tail: rMethod(available, 'into_any_element') },
+  };
+}

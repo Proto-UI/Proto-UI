@@ -17,11 +17,18 @@ import {
 } from './rust-ast.ts';
 import { rustExprs, type RustEnv, type RustExprs, type Val } from './rust-expr.ts';
 import { finishBlock, rustFlow, type FlowMode, type RustFlowHost } from './rust-flow.ts';
-import { rBorrow, rField, rIdent, rMethod, rPath, RustTypes } from './rust-data.ts';
+import { rBorrow, rIdent, rMethod, rPath, RustTypes } from './rust-data.ts';
 import { argument, publicIdent } from './rust-names.ts';
 
 /** Capability realizations a body may use here; every other kind stays with its old printer. */
-const CAPABILITIES = new Set(['focus', 'positioning']);
+const CAPABILITIES = new Set([
+  'focus',
+  'positioning',
+  'accessible',
+  'style-rule',
+  'overlay',
+  'boundary',
+]);
 const OPERATIONS = new Set(['text.contains', 'clock.now']);
 
 /** Whether a GPUI unit is inside the native Rust cohort; decided from structure and facts only. */
@@ -48,12 +55,24 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     ) ||
     ir.types.some((t) => t.kind === 'part' || t.kind === 'parts') ||
     ir.props.some((p) => p.controlMode === 'fixed-instance') ||
-    ir.capabilities.some((c) => !CAPABILITIES.has(c.kind) || c.callback)
+    ir.capabilities.some(
+      (c) =>
+        !CAPABILITIES.has(c.kind) ||
+        (c.callback !== undefined &&
+          (c.kind !== 'boundary' ||
+            ir.behaviors.some((fn) => fn.binding.id === c.callback && fn.params.length)))
+    )
   )
     return false;
   for (const node of viewNodes(ir.view)) {
     if (node.kind === 'text') continue;
-    if (node.kind !== 'element' || node.tag === 'native-control' || node.activate) return false;
+    if (
+      node.kind !== 'element' ||
+      node.tag === 'native-control' ||
+      (node.activate &&
+        ir.behaviors.some((fn) => fn.binding.id === node.activate && fn.params.length))
+    )
+      return false;
   }
   return ir.behaviors.every((fn) => {
     const facts = info.behaviors.get(fn.binding.id);
@@ -119,9 +138,22 @@ export interface RustBody {
   helpers(): Item[];
 }
 
+/** Host storage layout for component inputs and instance state places. */
+export interface RustStorageBinding {
+  /** Place expression reading a component prop on `at`. */
+  prop(name: string, at: Receiver): Expr;
+  /** Place expression reading an instance state field on `at`. */
+  field(index: number, at: Receiver): Expr;
+  /** Assignment expression writing an owned value into an instance state field on `self`. */
+  writeField(index: number, value: Expr): Expr;
+}
+
 export interface RustHost {
+  readonly storage: RustStorageBinding;
   /** Statement that publishes a repaint after a commit. */
   repaint(): Stmt;
+  /** Terminal outcome expression of a directly committed unit action. */
+  committed(): Expr;
   failure(reason: Expr, file: Expr, start: number, end: number): Expr;
   component(body: RustBody): Item[];
   module(name: string, items: Item[]): Item[];
@@ -181,10 +213,10 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
   const x = rustExprs(types, body.source, call);
 
   const storage = (id: string, at: Receiver): Expr => {
-    const p = places.get(id)!,
-      on = at === 'new' ? '' : `${at}.`;
-    if (p.kind === 'p') return rField(rPath(`${on}props`), propIds[p.index]!);
-    return rPath(`${on}field_${p.index}`);
+    const p = places.get(id)!;
+    return p.kind === 'p'
+      ? host.storage.prop(propIds[p.index]!, at)
+      : host.storage.field(p.index, at);
   };
   const env = (at: Receiver, lastUse: RustEnv['lastUse'] = new Set()): RustEnv => ({
     locals: new Map(),
@@ -195,7 +227,7 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
   const value = (fn: string, at: Receiver) => call(fn, [], env(at));
 
   const flowHost = (observed: ReadonlySet<string>): RustFlowHost => ({
-    write: (field, v) => ({ kind: 'binary', op: '=', left: storage(field, 'self'), right: v }),
+    write: (field, v) => host.storage.writeField(places.get(field)!.index, v),
     commit: (fields) => {
       const tests = fields.flatMap((id) => {
         const p = places.get(id)!;
@@ -259,14 +291,14 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
       args: fn.params.map((_, j) => rPath(argument(j))),
       type: fn.binding.type,
       mayFail: f.mayFail,
-      body: finishBlock(
-        [...prev, ...stmts],
-        terminal ? undefined : rPath('ActionOutcome::Committed')
-      ),
+      body: finishBlock([...prev, ...stmts], terminal ? undefined : host.committed()),
     };
   };
   const actions = body.actions.map((a, i): RustAction => ({ name: actionIds[i]!, ...entry(a.fn) }));
   for (const c of body.connections ?? []) entry(c.fn);
+  for (const cap of body.capabilities) if (cap.callback) entry(cap.callback);
+  for (const node of viewNodes(body.view))
+    if (node.kind === 'element' && node.activate) entry(node.activate);
   const entries = [...lowered.values()];
 
   const helper = (i: number): Item => {
@@ -336,8 +368,8 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
           ? [
               types.differs(
                 p.type,
-                rField(rPath('self.props'), propIds[i]!),
-                rField(rPath('props'), propIds[i]!)
+                host.storage.prop(propIds[i]!, 'self'),
+                host.storage.prop(propIds[i]!, 'new')
               ),
             ]
           : []
@@ -363,14 +395,10 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
               stmts: [
                 {
                   kind: 'expr',
-                  expr: {
-                    kind: 'binary',
-                    op: '=',
-                    left: storage(pair.local, 'self'),
-                    right: copy(local.type)
-                      ? { kind: 'unary', op: '*', expr: v }
-                      : rMethod(v, 'clone'),
-                  },
+                  expr: host.storage.writeField(
+                    local.index,
+                    copy(local.type) ? { kind: 'unary', op: '*', expr: v } : rMethod(v, 'clone')
+                  ),
                 },
               ],
             },
