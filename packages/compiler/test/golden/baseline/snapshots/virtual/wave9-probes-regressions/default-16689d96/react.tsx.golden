@@ -1,26 +1,24 @@
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { createContext, createElement, useState } from "react";
-
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createContext, createElement, useInsertionEffect, useState } from "react";
 interface Wave9_probe_familyParts {
-  readonly root: {  };
+    readonly root: {};
 }
 const Wave9_probe_familyDomain = createContext<PartDomain<Wave9_probe_familyParts> | undefined>(undefined);
-
 export interface SampleProps {
 }
-function readSampleInputs($props: SampleProps, $part_fam_0: PartParticipant<Wave9_probe_familyParts, "root">) {
-  return { part_fam_0: $part_fam_0 };
-}
-type SampleInputs = ReturnType<typeof readSampleInputs>;
-function Sample($props: SampleProps) {
-  const [$part_fam_0] = useState(() => new (PartParticipant)<Wave9_probe_familyParts, "root">("root", true));
-  const $inputs = readSampleInputs($props, $part_fam_0);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $part_fam_0.attach($root, $signal, {  });
-  }));
-  const $owner = usePublishedInputs($inputs);
-  return createElement(Wave9_probe_familyDomain.Provider, { value: $part_fam_0.domain }, createElement("div", { ref: $bindInputs }, "ok"));
+function Sample(_props: SampleProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $part_fam_0.attach(_root, $signal, {});
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<Wave9_probe_familyParts, "root">("root", true));
+    const $owner = useRetainedInputs(undefined);
+    return createElement(Wave9_probe_familyDomain.Provider, {
+        value: $part_fam_0.domain
+    }, createElement("div", {
+        ref: $bindView
+    }, "ok"));
 }
 export { Sample };
