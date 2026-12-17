@@ -172,6 +172,14 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       origin: string;
     }[] = [];
     let contextProviders: ts.PropertyAssignment[] | undefined;
+    let ownerBinding:
+      | {
+          readonly statement: ts.Statement;
+          readonly liveInputs: ts.Identifier;
+          readonly reader: ts.Expression;
+          published?: ts.Identifier;
+        }
+      | undefined;
     const assignActive = (on: ts.Expression) => stmt(f.createAssignment(active, on));
     const children = (value: ts.Expression) =>
       f.createBinaryExpression(
@@ -305,6 +313,11 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           wrap: (view) => view,
         };
       },
+      contextInputs() {
+        if (!ownerBinding) return call(member(ownerExpr, 'read'));
+        ownerBinding.published ??= id(names.take('$publishedInputs'));
+        return call(ownerBinding.published);
+      },
       appearance(type, origin) {
         const styleType = legacy
           ? f.createTypeReferenceNode(id('Partial'), [
@@ -379,7 +392,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         },
         initialize(_inputs, reader) {
           const liveInputs = id(imports.add('@proto.ui/compiler/support/actions', 'LiveInputs'));
-          return [variable(owner, f.createNewExpression(liveInputs, undefined, [reader]))];
+          const statement = variable(owner, f.createNewExpression(liveInputs, undefined, [reader]));
+          ownerBinding = { statement, liveInputs, reader };
+          return [statement];
         },
         observe(read, accept) {
           const registration = stmt(
@@ -421,6 +436,18 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         ]);
       },
       module(body, view, rootSlot, handle, lifetime) {
+        const published = ownerBinding?.published;
+        if (ownerBinding && published) {
+          const { statement, liveInputs, reader } = ownerBinding;
+          body = body.flatMap((entry) =>
+            entry === statement
+              ? [
+                  variable(published, reader),
+                  variable(owner, f.createNewExpression(liveInputs, undefined, [published])),
+                ]
+              : [entry]
+          );
+        }
         const { bind, created, retire } = lifetime ?? { created: [], retire: [] };
         const epoch = bind && id(names.take('$viewEpoch'));
         const bindRoot = (on: boolean) =>

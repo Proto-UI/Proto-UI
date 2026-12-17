@@ -156,6 +156,8 @@ export interface LocalHost {
     rendered: ts.Expression,
     read: ts.Expression
   ): NativeContextProvider;
+  /** Read accepted inputs for a provided Context getter, even during descendant teardown. */
+  contextInputs?(): ts.Expression;
   inputAbsence: 'own-property' | 'defined-value';
   hasOwnInput?: (name: string) => ts.Expression;
   storage(
@@ -1626,7 +1628,10 @@ function lowerLocalBody({
         publicOwner && info.behaviors.get(provide.fn)!.readsInputs
           ? arrow(
               block([
-                variable(current, call(member(publicOwner.expression, 'read'))),
+                variable(
+                  current,
+                  host.contextInputs?.() ?? call(member(publicOwner.expression, 'read'))
+                ),
                 f.createReturnStatement(currentValue),
               ])
             )
