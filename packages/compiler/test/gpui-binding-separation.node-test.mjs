@@ -14,7 +14,7 @@ import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { printItems } from '../src/emit/rust-ast.ts';
 import { rCall, rField, rMethod, rPath, rType } from '../src/emit/rust-data.ts';
 import { lowerRustModule, supportsRustModule } from '../src/emit/rust-local.ts';
-import { localCounter, mixedLedger, readonlyBadge } from './fixtures/gpui-v6-programs.ts';
+import { latchedVersion, localCounter, readonlyBadge } from './fixtures/gpui-v6-programs.ts';
 
 const pureLit = (id, type, lit, source) => ({
   binding: { id, name: id, type, source },
@@ -32,10 +32,12 @@ const pureProp = (id, type, propId, source) => ({
   body: [{ kind: 'return', value: { kind: 'prop', id: propId }, source }],
 });
 
-test('rust-local delegates storage layout and committed outcome to RustHost', () => {
+test('rust-local delegates storage layout and outcomes to RustHost', () => {
   const ir = localCounter();
   const unit = analyzeComponent(ir, 'gpui');
+  const explicitOutcomeUnit = analyzeComponent(latchedVersion(), 'gpui');
   assert.equal(supportsRustModule(unit), true);
+  assert.equal(supportsRustModule(explicitOutcomeUnit), true);
 
   // A custom host with distinct storage paths and outcome types proves rust-local.ts carries
   // no hardcoded GPUI storage (`self.props.*`, `self.field_*`) or `ActionOutcome::Committed`.
@@ -44,9 +46,7 @@ test('rust-local delegates storage layout and committed outcome to RustHost', ()
       prop: (name, at) =>
         rField(at === 'new' ? rPath('incoming') : rField(rPath(at), 'inputs'), name),
       field: (index, at) =>
-        at === 'new'
-          ? rPath(`slot_${index}`)
-          : rField(rField(rPath(at), 'slots'), `s${index}`),
+        at === 'new' ? rPath(`slot_${index}`) : rField(rField(rPath(at), 'slots'), `s${index}`),
       writeField: (index, value) => ({
         kind: 'binary',
         op: '=',
@@ -56,6 +56,7 @@ test('rust-local delegates storage layout and committed outcome to RustHost', ()
     },
     repaint: () => ({ kind: 'expr', expr: rMethod(rPath('host'), 'mark_dirty') }),
     committed: () => rPath('HostOutcome::Ok'),
+    failed: (reason) => rCall('HostOutcome::Err', [reason]),
     failure: (reason) => rCall('HostOutcome::Err', [reason]),
     component: (b) => [
       {
@@ -104,6 +105,7 @@ test('rust-local delegates storage layout and committed outcome to RustHost', ()
   };
 
   const printed = printItems(lowerRustModule(unit, customHost));
+  const explicitOutcomePrinted = printItems(lowerRustModule(explicitOutcomeUnit, customHost));
   assert.match(printed, /self\.slots\.s0 = self\.slots\.s0 \+ 1\.0;/);
   assert.match(printed, /host\.mark_dirty\(\);/);
   assert.match(printed, /HostOutcome::Ok/);
@@ -112,6 +114,9 @@ test('rust-local delegates storage layout and committed outcome to RustHost', ()
   assert.doesNotMatch(printed, /self\.field_/);
   assert.doesNotMatch(printed, /ActionOutcome::Committed/);
   assert.doesNotMatch(printed, /cx\.notify\(\)/);
+  assert.match(explicitOutcomePrinted, /HostOutcome::Ok/);
+  assert.match(explicitOutcomePrinted, /HostOutcome::Err/);
+  assert.doesNotMatch(explicitOutcomePrinted, /ActionOutcome::Committed|ActionOutcome::Failed/);
 });
 
 test('GPUI native capability and activation bindings avoid legacy emitter and CodeWriter', async (t) => {
@@ -467,7 +472,6 @@ test('GPUI native capability and activation bindings avoid legacy emitter and Co
     };
 
     for (const [label, fallbackIr] of [
-      ['mixedLedger', mixedLedger()],
       ['context-key', keyed],
       ['key.down', keyDown],
       ['fixed-instance', fixed],
