@@ -262,7 +262,8 @@ export interface LocalPublicHandle {
 }
 
 function hasElementActivate(ir: ComponentBody): boolean {
-  for (const node of viewNodes(ir.view)) if (node.kind === 'element' && node.activate) return true;
+  for (const node of viewNodes(ir.view))
+    if (node.kind === 'element' && node.activate) return true;
   return false;
 }
 
@@ -388,8 +389,10 @@ export function supportsLocalModule(
   const capabilities = new Set<CapabilityKind>(
     typeof options === 'boolean' ? [] : (options.capabilities ?? [])
   );
-  const elementActivate = typeof options === 'boolean' ? false : (options.elementActivate ?? false);
-  const anatomyEnabled = typeof options === 'boolean' ? anatomy : (options.anatomy ?? false);
+  const elementActivate =
+    typeof options === 'boolean' ? false : (options.elementActivate ?? false);
+  const anatomyEnabled =
+    typeof options === 'boolean' ? anatomy : (options.anatomy ?? false);
   const sharedControlledLocals =
     typeof options === 'boolean' ? false : (options.sharedControlledLocals ?? false);
   const slotRootEnabled =
@@ -487,17 +490,17 @@ function supportsLocalBody(
     return false;
   if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
-  const sharedLocals =
-    pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length;
+  const sharedLocals = pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length;
   if (
     (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
       (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
     !ir.capabilities
       .filter((cap) => cap.kind !== 'anatomy')
-      .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
-        use.kind === 'geometry'
-          ? supportsNativeGeometry(unit, ir, info, capabilities)
-          : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
+      .every(
+        <K extends CapabilityKind>(use: CapabilityUse<K>) =>
+          use.kind === 'geometry'
+            ? supportsNativeGeometry(unit, ir, info, capabilities)
+            : NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false
       ) ||
     // Input acceptance can change a watched local even without an action commit.
 
@@ -514,7 +517,8 @@ function supportsLocalBody(
           !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
       )
     );
-  const admittedSlotRoot = slotRoot && ir.view.kind === 'slot' && !ir.connections?.length;
+  const admittedSlotRoot =
+    slotRoot && ir.view.kind === 'slot' && !ir.connections?.length;
   const restrictedSlotRoot =
     ir.view.kind === 'slot' &&
     !ir.connections?.length &&
@@ -1375,9 +1379,7 @@ function lowerLocalBody({
         undefined,
         parameters,
         typeOf(fn.binding.type),
-        block(
-          statements(fn.body, environment, locals, scope, new Map(), undefined, {}, helperParts)
-        )
+        block(statements(fn.body, environment, locals, scope, new Map(), undefined, {}, helperParts))
       )
     );
   }
@@ -1820,7 +1822,7 @@ function lowerLocalBody({
             f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
             block([
               ...(geometryReadsInputs ? [variable(current, readOwner())] : []),
-              exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot))),
+              exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot)))
             ])
           )
         );
@@ -1847,9 +1849,11 @@ function lowerLocalBody({
           }
         }
         return [
-          exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), reportSample])),
+          exprStmt(
+            call(member(geometry, 'attach'), [id(rootName), id(signalName), reportSample])
+          ),
           ...(geometryReadsInputs ? [variable(current, readOwner())] : []),
-          exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot))),
+          exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot)))
         ];
       };
       commitGeometry = () => {
@@ -1860,7 +1864,7 @@ function lowerLocalBody({
           ...viewCommit.commit(
             [exprStmt(call(member(geometry, 'publish'), values))],
             [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))]
-          ),
+          )
         ];
       };
     }

@@ -658,7 +658,9 @@ function component(b: RustBody, mod: RustModule): Item[] {
                 ],
               },
             },
-            ...(sites.length > 0 ? [stmt(rMethod(rPath('owner'), '__pui_children', [cx]))] : []),
+            ...(sites.length > 0
+              ? [stmt(rMethod(rPath('owner'), '__pui_children', [cx]))]
+              : []),
           ],
           tail: rPath('owner'),
         },
@@ -708,7 +710,9 @@ function component(b: RustBody, mod: RustModule): Item[] {
         rType('Result', [rType('g::Entity', [rType('Self')]), missingCtx]),
         {
           stmts: preflight(b.reqStyle),
-          tail: rCall('Ok', [rCall('Self::__pui_mount', [rPath('props'), rPath('scope'), app])]),
+          tail: rCall('Ok', [
+            rCall('Self::__pui_mount', [rPath('props'), rPath('scope'), app]),
+          ]),
         }
       ),
       fn(
@@ -739,7 +743,10 @@ function component(b: RustBody, mod: RustModule): Item[] {
               kind: 'if',
               cond: rField(self, 'retired'),
               then: {
-                stmts: [stmt(rCall('p::release_after_update', [cx, rPath('style')])), returnStmt()],
+                stmts: [
+                  stmt(rCall('p::release_after_update', [cx, rPath('style')])),
+                  returnStmt(),
+                ],
               },
             }),
             ...(!obsRel
@@ -1509,142 +1516,133 @@ function component(b: RustBody, mod: RustModule): Item[] {
       lines.push(...applyGpuiPreChildCapabilities(b, el, root, button, label, caps));
       lines.push(...bindGpuiElementEvents(b, el, root, button, disabledFn, presses, caps));
     } else {
-      if (button && label.length)
-        lines.push(
-          setNode(
-            rMethod(node, 'aria_label', [
-              label.length === 1
-                ? rMethod(rPath(label[0]!), 'clone')
-                : rMethod(
-                    { kind: 'array', items: label.map((n) => rMethod(rPath(n), 'as_str')) },
-                    'concat'
-                  ),
-            ])
-          )
-        );
-      if (el.style) {
-        const resolveCall = (resolver: Expr): Stmt[] => [
-          { kind: 'let', pat: rIdent('tokens'), init: b.value(el.style!, 'self').e },
-          stmt({
-            kind: 'for',
-            pat: rIdent('t'),
-            iter: rMethod(rPath('tokens'), 'iter'),
-            body: {
-              stmts: [
-                stmt(rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')])),
-              ],
-            },
-          }),
-        ];
-        if (scoped) {
-          lines.push(
-            stmt({
-              kind: 'if',
-              cond: {
-                kind: 'let',
-                pat: somePat(rIdent('r')),
-                expr: rBorrow(rField(rField(self, 'scope'), 'resolve_token')),
-              },
-              then: { stmts: resolveCall(rPath('r')) },
-            })
-          );
-        } else {
-          lines.push(...resolveCall(rField(self, 'resolve_token')));
-        }
-      }
-      const position = root ? capabilityOf(body.capabilities, 'positioning') : undefined;
-      if (position) {
-        lines.push(setNode(rMethod(node, 'absolute')));
-        for (const [input, side] of [
-          ['x', 'left'],
-          ['y', 'top'],
-        ] as const) {
-          const fnId = position.inputs.find((p) => p.name === input)?.fn;
-          if (fnId)
-            lines.push(
-              setNode(
-                rMethod(node, side, [
-                  rCall('g::px', [
-                    { kind: 'cast', expr: b.value(fnId, 'self').e, to: rType('f32') },
-                  ]),
-                ])
-              )
-            );
-        }
-      }
-      if (root && focus)
-        lines.push(setNode(rMethod(node, 'track_focus', [rBorrow(rField(self, 'focus_handle'))])));
-      if (root)
+    if (button && label.length)
+      lines.push(
+        setNode(
+          rMethod(node, 'aria_label', [
+            label.length === 1
+              ? rMethod(rPath(label[0]!), 'clone')
+              : rMethod(
+                  { kind: 'array', items: label.map((n) => rMethod(rPath(n), 'as_str')) },
+                  'concat'
+                ),
+          ])
+        )
+      );
+    if (el.style) {
+      const resolveCall = (resolver: Expr): Stmt[] => [
+        { kind: 'let', pat: rIdent('tokens'), init: b.value(el.style!, 'self').e },
+        stmt({
+          kind: 'for',
+          pat: rIdent('t'),
+          iter: rMethod(rPath('tokens'), 'iter'),
+          body: {
+            stmts: [stmt(rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')]))],
+          },
+        }),
+      ];
+      if (scoped) {
         lines.push(
           stmt({
             kind: 'if',
             cond: {
               kind: 'let',
-              pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('a')] },
-              expr: rBorrow(rField(self, 'appearance')),
+              pat: somePat(rIdent('r')),
+              expr: rBorrow(rField(rField(self, 'scope'), 'resolve_token')),
             },
-            then: {
-              stmts: [
-                stmt(rCall('a', [rBorrow(rMethod(self, 'projection')), rMethod(node, 'style')])),
-              ],
-            },
+            then: { stmts: resolveCall(rPath('r')) },
           })
         );
-      if (el.tabIndex)
-        lines.push(
-          setNode(
-            rMethod(node, 'tab_index', [
-              { kind: 'cast', expr: b.value(el.tabIndex, 'self').e, to: rType('isize') },
-            ])
-          )
-        );
-      // A button is focusable and commits on click unless its disabled value holds, which the
-      // listener reads again from the view it is delivered to.
-      const inputs: Stmt[] = [];
-      if (button && !el.tabIndex)
-        inputs.push(setNode(rMethod(node, 'tab_index', [{ kind: 'int', value: 0 }])));
-      if (presses.length) {
-        const unavailable: Expr[] = [
-          ...(scoped ? [rField(rPath('view'), 'retired')] : []),
-          ...(el.disabled ? [b.value(el.disabled, 'view').e] : []),
-        ];
-        const guard: Stmt[] = unavailable.length
-          ? [
-              stmt({
-                kind: 'if',
-                cond: unavailable.reduce((a, c) => ({
-                  kind: 'binary',
-                  op: '||',
-                  left: a,
-                  right: c,
-                })),
-                then: { stmts: [returnStmt()] },
-              }),
-            ]
-          : [];
-        const listener: Expr = {
-          kind: 'closure',
-          params: [
-            { pat: rIdent('view') },
-            { pat: { kind: 'wild' }, type: { kind: 'ref', to: rType('g::ClickEvent') } },
-            { pat: { kind: 'wild' } },
-            { pat: rIdent('cx') },
-          ],
-          body: { kind: 'block', block: { stmts: [...guard, ...presses.map(press)] } },
-        };
-        inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
+      } else {
+        lines.push(...resolveCall(rField(self, 'resolve_token')));
       }
-      if (el.disabled) {
-        lines.push({ kind: 'let', pat: rIdent('disabled'), init: b.value(el.disabled, 'self').e });
-        if (inputs.length)
+    }
+    const position = root ? capabilityOf(body.capabilities, 'positioning') : undefined;
+    if (position) {
+      lines.push(setNode(rMethod(node, 'absolute')));
+      for (const [input, side] of [
+        ['x', 'left'],
+        ['y', 'top'],
+      ] as const) {
+        const fnId = position.inputs.find((p) => p.name === input)?.fn;
+        if (fnId)
           lines.push(
+            setNode(
+              rMethod(node, side, [
+                rCall('g::px', [{ kind: 'cast', expr: b.value(fnId, 'self').e, to: rType('f32') }]),
+              ])
+            )
+          );
+      }
+    }
+    if (root && focus)
+      lines.push(setNode(rMethod(node, 'track_focus', [rBorrow(rField(self, 'focus_handle'))])));
+    if (root)
+      lines.push(
+        stmt({
+          kind: 'if',
+          cond: {
+            kind: 'let',
+            pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('a')] },
+            expr: rBorrow(rField(self, 'appearance')),
+          },
+          then: {
+            stmts: [
+              stmt(rCall('a', [rBorrow(rMethod(self, 'projection')), rMethod(node, 'style')])),
+            ],
+          },
+        })
+      );
+    if (el.tabIndex)
+      lines.push(
+        setNode(
+          rMethod(node, 'tab_index', [
+            { kind: 'cast', expr: b.value(el.tabIndex, 'self').e, to: rType('isize') },
+          ])
+        )
+      );
+    // A button is focusable and commits on click unless its disabled value holds, which the
+    // listener reads again from the view it is delivered to.
+    const inputs: Stmt[] = [];
+    if (button && !el.tabIndex)
+      inputs.push(setNode(rMethod(node, 'tab_index', [{ kind: 'int', value: 0 }])));
+    if (presses.length) {
+      const unavailable: Expr[] = [
+        ...(scoped ? [rField(rPath('view'), 'retired')] : []),
+        ...(el.disabled ? [b.value(el.disabled, 'view').e] : []),
+      ];
+      const guard: Stmt[] = unavailable.length
+        ? [
             stmt({
               kind: 'if',
-              cond: { kind: 'unary', op: '!', expr: rPath('disabled') },
-              then: { stmts: inputs },
-            })
-          );
-      } else lines.push(...inputs);
+              cond: unavailable.reduce((a, c) => ({ kind: 'binary', op: '||', left: a, right: c })),
+              then: { stmts: [returnStmt()] },
+            }),
+          ]
+        : [];
+      const listener: Expr = {
+        kind: 'closure',
+        params: [
+          { pat: rIdent('view') },
+          { pat: { kind: 'wild' }, type: { kind: 'ref', to: rType('g::ClickEvent') } },
+          { pat: { kind: 'wild' } },
+          { pat: rIdent('cx') },
+        ],
+        body: { kind: 'block', block: { stmts: [...guard, ...presses.map(press)] } },
+      };
+      inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
+    }
+    if (el.disabled) {
+      lines.push({ kind: 'let', pat: rIdent('disabled'), init: b.value(el.disabled, 'self').e });
+      if (inputs.length)
+        lines.push(
+          stmt({
+            kind: 'if',
+            cond: { kind: 'unary', op: '!', expr: rPath('disabled') },
+            then: { stmts: inputs },
+          })
+        );
+    } else lines.push(...inputs);
     }
     if (!scoped) lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
     for (const child of children)
@@ -1780,7 +1778,9 @@ const ALLOW = [
 export const gpuiHost: RustHost = {
   storage: gpuiStorage,
   repaint: (scoped) =>
-    scoped ? [stmt(rMethod(rPath('self'), '__pui_refresh', [rBool(false), cx])), notify] : [notify],
+    scoped
+      ? [stmt(rMethod(rPath('self'), '__pui_refresh', [rBool(false), cx])), notify]
+      : [notify],
   committed: () => rPath('ActionOutcome::Committed'),
   delivery: () => [
     [stmt(rCall('p::begin_delivery', [cx]))],

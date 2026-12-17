@@ -404,7 +404,13 @@ function lowerBody(
         return Array.isArray(value) ? value : [value];
       };
       if (effects.length)
-        return [...out, ...open, ...(test ? [repaint(repaintStmts())] : []), ...effects, ...close];
+        return [
+          ...out,
+          ...open,
+          ...(test ? [repaint(repaintStmts())] : []),
+          ...effects,
+          ...close,
+        ];
       return test ? [...out, repaint([...open, ...repaintStmts(), ...close])] : out;
     },
     emit: (signal, v) =>

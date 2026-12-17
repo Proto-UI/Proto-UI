@@ -522,7 +522,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                 stmt(
                   call(epoch, [
                     on
-                      ? (rootToken ?? (legacy ? member(vm, '$el') : member(id(bind.name), 'value')))
+                      ? (rootToken ??
+                        (legacy ? member(vm, '$el') : member(id(bind.name), 'value')))
                       : f.createNull(),
                   ])
                 ),
@@ -668,9 +669,14 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           );
         const Vue = id(imports.addDefault('vue', 'Vue'));
         const legacyFrame = frameName
-          ? vue2InputFrame(vm, Vue, frameName, names.take('$readProps'), names.take('$next'), [
-              ...inputNames,
-            ])
+          ? vue2InputFrame(
+              vm,
+              Vue,
+              frameName,
+              names.take('$readProps'),
+              names.take('$next'),
+              [...inputNames]
+            )
           : undefined;
         if (legacyFrame) watchers.unshift(legacyFrame.watch);
         const hookNames: string[] = [];
