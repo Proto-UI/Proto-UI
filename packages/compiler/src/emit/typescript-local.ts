@@ -232,8 +232,10 @@ export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): b
   if (unit.description.language !== 'typescript') return false;
 
   // Only React's native binding has keyed children today. Retire the legacy
-  // path for a root composing static, prop-free leaves; no prop/event/slot
-  // routing or window inheritance is implied by this admission.
+  // path for a root composing static, prop-free leaves, including leaves that
+  // declare public signals (omitted when composed by a parent and callable when
+  // mounted directly); prop/slot routing, nested child graphs and window
+  // inheritance remain outside this admission.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
   const referenced = new Set<string>();
@@ -246,7 +248,6 @@ export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): b
       node.props.length ||
       !child ||
       child.props.length ||
-      child.signals.length ||
       hasSlot(child.view) ||
       unit.bodies.get(child.id)!.rendersWindow ||
       [...viewNodes(child.view)].some((nested) => nested.kind === 'child')
