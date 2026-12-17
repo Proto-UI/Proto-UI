@@ -130,7 +130,8 @@ export function bindContentSlot(el: HTMLElement, root: Element, s0: Text, s1: Te
       nx = n.nextSibling; n === root ? (before = false) : p.insertBefore(n, before && first?.parentNode === p ? first : s1);
     }
   };
-  const obs = new MutationObserver(move); obs.observe(el, { childList: true }); move();
+  const Observer = el.ownerDocument?.defaultView?.MutationObserver ?? MutationObserver;
+  const obs = new Observer(move); obs.observe(el, { childList: true }); move();
   return () => {
     obs.disconnect();
     if (s0.parentNode === s1.parentNode) while (s0.nextSibling && s0.nextSibling !== s1) el.insertBefore(s0.nextSibling, root.parentNode === el ? root : null);
