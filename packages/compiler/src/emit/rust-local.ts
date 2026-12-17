@@ -19,7 +19,7 @@ import {
 import { rustExprs, type RustEnv, type RustExprs, type Val } from './rust-expr.ts';
 import { finishBlock, rustFlow, type FlowMode, type RustFlowHost } from './rust-flow.ts';
 import { rBorrow, rCall, rField, rIdent, rMethod, rPath, RustTypes } from './rust-data.ts';
-import { argument, publicIdent } from './rust-names.ts';
+import { argument, rustName } from './rust-names.ts';
 
 /** Capability realizations a body may use here; every other kind stays with its old printer. */
 const CAPABILITIES = new Set(['focus', 'positioning']);
@@ -146,16 +146,14 @@ const orChanged = (changed: Expr, test: Expr): Stmt => ({
 function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBody {
   const body: ComponentBody = unit.ir;
   const info = unit.bodies.get(body.id)!;
-  const name = publicIdent(body.name, body.id, body.source);
+  const name = rustName(body.name);
   const behIdx = new Map(body.behaviors.map((fn, i) => [fn.binding.id, i]));
   const beh = (id: string) => body.behaviors[behIdx.get(id)!]!;
   const facts = (id: string) => info.behaviors.get(id)!;
-  const propIds = body.props.map((p) => publicIdent(p.name, p.id, p.source));
-  const projectionIds = body.projections.map((p) =>
-    publicIdent(p.name, p.fn, beh(p.fn).binding.source)
-  );
-  const actionIds = body.actions.map((a) => publicIdent(a.name, a.fn, beh(a.fn).binding.source));
-  const signalIds = body.signals.map((s) => publicIdent(s.name, s.id, s.source));
+  const propIds = body.props.map((p) => rustName(p.name));
+  const projectionIds = body.projections.map((p) => rustName(p.name));
+  const actionIds = body.actions.map((a) => rustName(a.name));
+  const signalIds = body.signals.map((s) => rustName(s.name));
   const places = new Map<string, Place>();
   body.props.forEach((p, index) => places.set(p.id, { kind: 'p', index, type: p.type }));
   body.fields.forEach((f, index) =>
@@ -482,7 +480,7 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
 
 /** The unit as Rust items; undefined when it is outside the native cohort. */
 export function lowerRustModule(unit: LoweredUnit, host: RustHost): Item[] {
-  const name = publicIdent(unit.ir.name, unit.ir.id, unit.ir.source);
+  const name = rustName(unit.ir.name);
   const types = new RustTypes(unit.ir, name);
   const items = [...types.items(), ...host.component(lowerBody(unit, host, types))];
   let mod = '__pui_generated';

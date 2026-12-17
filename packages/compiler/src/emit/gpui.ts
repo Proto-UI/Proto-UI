@@ -29,7 +29,7 @@ import { emitFlow } from './flow.ts';
 import { gpuiObservers } from './gpui-observers.ts';
 import { gpuiInputHandlers } from './gpui-events.ts';
 import { hasButtonRole } from '../targets/gpui-admission.ts';
-import { argument, memberName, parameterSuffix, publicIdent } from './rust-names.ts';
+import { argument, boundaryAliases, memberName, parameterSuffix, rustName } from './rust-names.ts';
 
 const BIN_OPS: Record<string, string> = {
   add: '+',
@@ -81,14 +81,6 @@ function rStr(value: string, source?: SourceSpan): string {
     else literal += character;
   }
   return `${literal}"`;
-}
-
-function pascalCase(name: string): string {
-  return name
-    .split(/[^A-Za-z0-9]+/)
-    .filter(Boolean)
-    .map((p) => p[0]!.toUpperCase() + (/[a-z]/.test(p) ? p.slice(1) : p.slice(1).toLowerCase()))
-    .join('');
 }
 
 const dataIdx = (t: ValueType) => (t.startsWith('data:') ? Number(t.slice(5)) : undefined);
@@ -163,16 +155,14 @@ function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
     viewActs.push(acts);
   }
 
-  const bodyNames = bodies.map((b) => publicIdent(b.name, b.id, b.source));
+  const bodyNames = bodies.map((b) => rustName(b.name));
   const root = bodyNames[0]!;
   const bodyIdx = new Map(bodies.map((b, i) => [b.id, i]));
   const keyIdx = new Map(ir.keys.map((k, i) => [k.binding.id, i]));
   const extIdx = new Map(ir.externs.map((e, i) => [e.binding.id, i]));
   const dataNames = ir.types.map((_, i) => `${root}Data${i}`);
   const recMembers = ir.types.map((dt, i) =>
-    dt.kind === 'record'
-      ? dt.fields.map((f) => publicIdent(f.name, `data:${i}.${f.name}`, f.source))
-      : []
+    dt.kind === 'record' ? dt.fields.map((f) => rustName(f.name)) : []
   );
   const tagGetters = ir.types.map((dt) => {
     if (dt.kind !== 'tagged') return [];
@@ -301,49 +291,11 @@ function emitDataAndScope(link: UnitLink, w: CodeWriter): void {
     w.line(`fn __pui_changed_${i}(l: &${nm}, r: &${nm}) -> bool { ${changed} }`);
   });
 
-  // Public boundary type aliases for exported context keys and reached externs.
+  // Public boundary type aliases for exported context keys and reached externs; admission
+  // rejected invalid spellings and colliding types.
   const aliases = new Map<string, ValueType>();
-  const addAlias = (alias: string, type: ValueType, id: string, src: SourceSpan) => {
-    const valid = publicIdent(alias, id, src);
-    if (aliases.has(valid) && aliases.get(valid) !== type) {
-      reject(
-        'host-name',
-        src,
-        `Native data alias ${JSON.stringify(alias)} collides with a different type.`,
-        [id]
-      );
-    }
-    aliases.set(valid, type);
-  };
-  for (const key of ir.keys) {
-    if (key.exportName)
-      addAlias(
-        `${pascalCase(key.exportName)}Value`,
-        key.binding.type,
-        key.binding.id,
-        key.binding.source
-      );
-  }
-  for (const idx of link.reachedExt) {
-    const ext = ir.externs[idx]!;
-    if (ext.intrinsic) continue;
-    const base = `${pascalCase(ext.binding.name)}Result`;
-    addAlias(base, ext.binding.type, ext.binding.id, ext.binding.source);
-    const dt = lookupDataType(ir.types, ext.binding.type);
-    if (dt?.kind === 'tagged') {
-      dt.cases.forEach((c, j) => {
-        const pa = `${base}${pascalCase(c.tag) || `Case${j}`}`;
-        addAlias(pa, c.payload, ext.binding.id, c.source);
-        const rec = lookupDataType(ir.types, c.payload);
-        if (rec?.kind === 'record') {
-          for (const f of rec.fields) {
-            if (f.type.startsWith('data:'))
-              addAlias(`${pa}${pascalCase(f.name)}`, f.type, ext.binding.id, f.source);
-          }
-        }
-      });
-    }
-  }
+  for (const { alias, type } of boundaryAliases(ir, link.reachedExt))
+    aliases.set(rustName(alias), type);
   for (const [alias, type] of aliases) w.line(`pub type ${alias} = ${rustTy(root, type)};`);
 
   if (link.scoped) {
@@ -486,10 +438,10 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   const beh = (id: string) => body.behaviors[behIdx.get(id)!]!;
   const facts = (id: string) => an.behaviors.get(id)!;
 
-  const propIds = body.props.map((p) => publicIdent(p.name, p.id, p.source));
-  const projIds = body.projections.map((p) => publicIdent(p.name, p.fn, beh(p.fn).binding.source));
-  const actIds = body.actions.map((a) => publicIdent(a.name, a.fn, beh(a.fn).binding.source));
-  const sigIds = body.signals.map((s) => publicIdent(s.name, s.id, s.source));
+  const propIds = body.props.map((p) => rustName(p.name));
+  const projIds = body.projections.map((p) => rustName(p.name));
+  const actIds = body.actions.map((a) => rustName(a.name));
+  const sigIds = body.signals.map((s) => rustName(s.name));
 
   const places = new Map<string, Place>();
   const ctxKeys: number[] = [];
@@ -1622,7 +1574,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
           const cn = bodyNames[ci]!;
           const pIn = cb.props
             .map((cp) => {
-              const id = publicIdent(cp.name, cp.id, cp.source);
+              const id = rustName(cp.name);
               const sup = s.props.find((sp) => sp.name === cp.name);
               if (!sup)
                 return `${id}: ${cp.default ? schemaDefault(cp.default, cp.source) : 'None'}`;
@@ -2093,7 +2045,7 @@ export function emitGpuiModule(unit: LoweredUnit, extPaths: ReadonlyMap<string, 
   out.line(`pub use self::${modName}::*;`);
   link.ir.keys.forEach((k, i) => {
     if (!k.exportName) return;
-    const exp = publicIdent(k.exportName, k.binding.id, k.binding.source);
+    const exp = rustName(k.exportName);
     out.line(
       `#[allow(non_upper_case_globals)] pub const ${exp}: ${modName}::__PuiContextKey${i} = ${modName}::__PuiContextKey${i}::KEY;`
     );
