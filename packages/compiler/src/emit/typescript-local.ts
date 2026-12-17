@@ -225,7 +225,7 @@ function ownsInstance(ir: ComponentBody): boolean {
 
 /** A root trigger whose press routing uses the shared TriggerRoute surface. */
 function supportsNativeTrigger(unit: LoweredUnit, body: ComponentBody): boolean {
-  if (unit.target !== 'react' || unit.ir.components.length) return false;
+  if (unit.ir.components.length) return false;
   if (body.capabilities.length !== 1 || body.capabilities[0]!.kind !== 'trigger') return false;
   const trigger = body.capabilities[0]!;
   if (

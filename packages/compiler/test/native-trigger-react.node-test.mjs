@@ -6,6 +6,8 @@ import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { emitReact } from '../src/targets/react.ts';
+import { emitVue2 } from '../src/targets/vue2.ts';
+import { emitVue3 } from '../src/targets/vue3.ts';
 
 const entry = fileURLToPath(
   new URL('./fixtures/authoring-traits/controls.proto.ts.txt', import.meta.url)
@@ -52,8 +54,15 @@ test('a trigger press connection lowers through the native TriggerRoute surface 
   assert.doesNotMatch(generated, /\bonClick\b/);
 });
 
-test('the trigger slice remains scoped to React and still delegates the shared hosts', () => {
+test('the trigger slice uses the shared TypeScript web host bindings', () => {
   const ir = pressTrigger();
-  assert.equal(supportsLocalModule(analyzeComponent(ir, 'vue3')), false);
-  assert.equal(supportsLocalModule(analyzeComponent(ir, 'vue2')), false);
+  for (const [target, emit] of [
+    ['vue2', emitVue2],
+    ['vue3', emitVue3],
+  ]) {
+    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
+    const generated = emit(ir);
+    assert.match(generated, /TriggerRoute/, target);
+    assert.match(generated, /\.attach\(/, target);
+  }
 });
