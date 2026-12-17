@@ -31,6 +31,7 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
     anatomy: true,
     sharedControlledLocals: true,
     trustedHostTypes: options.trustedHostTypes,
+    capabilities: ['geometry'],
   });
   return native ? printFile(native) : emitReactModule(unit, options);
 }

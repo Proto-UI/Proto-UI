@@ -244,6 +244,14 @@ export function reactLocalBinding(
       },
     },
     stable,
+    viewCommit: {
+      commit(publish, layout) {
+        return [
+          f.createExpressionStatement(call(react('useInsertionEffect'), [arrow(block(publish))])),
+          f.createExpressionStatement(call(react('useLayoutEffect'), [arrow(block(layout))])),
+        ];
+      },
+    },
     sync: (dependencies, effect) => [
       f.createExpressionStatement(
         call(react('useLayoutEffect'), [effect, f.createArrayLiteralExpression([...dependencies])])
