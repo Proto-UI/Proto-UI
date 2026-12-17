@@ -61,16 +61,26 @@ export const keyFacts = ({ key, code, repeat, altKey, ctrlKey, metaKey, shiftKey
   ({ key, code, repeat, altKey, ctrlKey, metaKey, shiftKey });
 
 export function bindPress(el: HTMLElement, sig: AbortSignal, hs: Handlers, ok = () => true) {
-  const win = el.ownerDocument.defaultView;
-  if (!win) return;
   let id: number | string | undefined, rel: AbortController | undefined, kc: unknown;
   const hit = (e: Event) => e.composedPath().includes(el);
   const key = (k: string) => k === ' ' || k === 'Enter';
   const on = (t: EventTarget, ev: string, fn: (e: any) => void, s = sig, capture = false) => t.addEventListener(ev, fn, { signal: s, capture });
   const emit = (p: keyof Handlers, e: Event) => hs[p]?.forEach((f) => { if (!sig.aborted) try { f(e); } catch (err) { reportError(err); } });
   const end = (e: Event, yes = false) => { if (id !== undefined) { id = undefined; rel?.abort(); emit('end', e); emit(yes && ok() ? 'commit' : 'cancel', e); } };
-  const arm = (k: number | string) => { id = k; on(win, 'blur', end, (rel = new AbortController()).signal); };
-  const sub = (ev: string, fn: (e: any) => void, both = true) => { const s = rel!.signal; on(el, ev, fn, s); both && on(win, ev, (v) => !hit(v) && fn(v), s, true); };
+  // Resolve the window per gesture: an adopted element keeps its view and listeners
+  // while its ownerDocument changes to the current document realm.
+  const arm = (k: number | string) => {
+    id = k;
+    rel = new AbortController();
+    const win = el.ownerDocument.defaultView;
+    if (win) on(win, 'blur', end, rel.signal);
+  };
+  const sub = (ev: string, fn: (e: any) => void, both = true) => {
+    const s = rel!.signal;
+    on(el, ev, fn, s);
+    const win = el.ownerDocument.defaultView;
+    both && win && on(win, ev, (v) => !hit(v) && fn(v), s, true);
+  };
   sig.addEventListener('abort', () => rel?.abort(), { once: true });
   on(el, 'pointerdown', (e) => {
     if (id !== undefined || e.button || !e.isPrimary || !ok()) return;
