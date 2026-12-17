@@ -173,10 +173,11 @@ export interface LocalHost {
     type: ts.TypeNode,
     writable: boolean,
     hint: string,
-    select?: { inputs: ts.Expression; value: ts.Expression },
-    /** Providers, by `ContextPublication.index`, whose value reads this storage. */
-    providers?: readonly number[]
+    select?: { inputs: ts.Expression; value: ts.Expression }
   ): LocalStorage;
+  /** Notify the subscribers of a provider, by `ContextPublication.index`, after a commit
+   * changed what it reads. A host without it notifies on its own. */
+  publishProvider?(index: number): ts.Statement;
   slot(): ts.Expression;
   keyedChild?(component: ts.Expression, key: string): ts.Expression;
   element(
@@ -612,8 +613,7 @@ function lowerLocalBody({
             typeOf(field.binding.type),
             info.writtenFields.has(key) && !grouped.has(key),
             field.binding.name,
-            select(field.binding),
-            providerReads.flatMap((reads, index) => (reads.has(key) ? [index] : []))
+            select(field.binding)
           ),
         },
       ] as const;
@@ -1023,6 +1023,46 @@ function lowerLocalBody({
       properties: ts.ObjectLiteralElementLike[] = [],
       snapshot = accepted;
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
+    // A provider whose value reads committed state notifies once per commit, after every
+    // field of it is visible and before observers run.
+    const announce = (keys: readonly string[], scope: NameAllocator) => {
+      const hook = host.publishProvider;
+      const watched = hook
+        ? keys.flatMap((key) =>
+            providerReads.some((reads) => reads.has(key)) ? [[key, scope.take('provided')]] : []
+          )
+        : [];
+      return {
+        capture: watched.map(([key, name]) => variable(name!, live.get(key!)!)),
+        notify: (committed: readonly string[]): ts.Statement[] => {
+          const changed = new Map<string, ts.Expression>(),
+            nodes: ts.Statement[] = [];
+          for (const [key, name] of watched) {
+            if (!committed.includes(key!)) continue;
+            const flag = scope.take('changed');
+            const type = fields.get(key!)!.field.binding.type;
+            nodes.push(
+              variable(
+                flag,
+                f.createLogicalNot(lowerEquality(data, type, id(name!), live.get(key!)!, true))
+              )
+            );
+            changed.set(key!, id(flag));
+          }
+          providerReads.forEach((reads, index) => {
+            const hit = [...changed].flatMap(([key, flag]) => (reads.has(key) ? [flag] : []));
+            if (hit.length)
+              nodes.push(
+                f.createIfStatement(
+                  hit.reduce((left, right) => f.createLogicalOr(left, right)),
+                  hook!(index)
+                )
+              );
+          });
+          return nodes;
+        },
+      };
+    };
     if (joined && reader) {
       const storage = cells.get(joined[0]!)!.storage;
       const before = member(storage.live, inputKey),
@@ -1056,11 +1096,16 @@ function lowerLocalBody({
           const scope = names.scope(),
             after = id(scope.take('$after')),
             value = member(after, name);
+          const provided = announce([key], scope);
           const commit = arrow(
             block([
               f.createIfStatement(
                 f.createStrictEquality(member(value, 'kind'), f.createStringLiteral('present')),
-                block(fields.get(key)!.storage.write(member(value, 'value')))
+                block([
+                  ...provided.capture,
+                  ...fields.get(key)!.storage.write(member(value, 'value')),
+                  ...provided.notify([key]),
+                ])
               ),
             ])
           );
@@ -1088,10 +1133,12 @@ function lowerLocalBody({
     const publishSegment =
       (values: Environment): NonNullable<TsCommit['publish']> =>
       (keys, scope) => {
-        if (!info.observers.observers.length) return publish(keys, values);
+        const provided = announce(keys, scope);
+        const write = () => [...publish(keys, values), ...provided.notify(keys)];
+        if (!info.observers.observers.length) return [...provided.capture, ...write()];
         const observed = affectedObservers(info.observers, keys);
-        if (!observed.length) return publish(keys, values);
-        const nodes: ts.Statement[] = [];
+        if (!observed.length) return [...provided.capture, ...write()];
+        const nodes: ts.Statement[] = [...provided.capture];
         const reserve = lowerObserverDiff(observed, (key) => {
           const before = scope.take('previous');
           const sample = () => invoke(key, [], live);
@@ -1109,7 +1156,7 @@ function lowerLocalBody({
             return id(changed);
           };
         });
-        nodes.push(...publish(keys, values));
+        nodes.push(...write());
         reserve((fn, changed) =>
           nodes.push(
             f.createIfStatement(
@@ -1440,6 +1487,9 @@ function lowerLocalBody({
           actionBody.push(variable(name, live.get(field)!, typeOf(binding.type), true));
           environment.set(field, id(name));
         }
+      // Direct writes are live at once; their providers notify at the commit.
+      const provided = stageWrites ? undefined : announce([...facts.writes], scope);
+      if (provided) actionBody.push(...provided.capture);
       actionBody.push(
         ...statements(
           fn.body,
@@ -1463,7 +1513,9 @@ function lowerLocalBody({
             commit: {
               delivery,
               result: implicitUnit ? 'void' : fn.binding.type === 'unit' ? 'unit' : 'value',
-              ...(stageWrites && { publish: publishSegment(environment) }),
+              ...(stageWrites
+                ? { publish: publishSegment(environment) }
+                : provided?.capture.length && { publish: provided.notify }),
             },
           }
         )

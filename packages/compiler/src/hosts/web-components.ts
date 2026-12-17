@@ -543,9 +543,9 @@ export function webComponentsLocalBinding({
         ),
       ],
     },
-    storage(name, type, writable, _hint, select, dependents = []) {
+    publishProvider: (index) => publish(index, captured()),
+    storage(name, type, writable, _hint, select) {
       if (select) refuse('input-selected storage');
-      if (dependents.length && !hasOwner) refuse('a provider of unwritten state');
       const place = id(name);
       return {
         live: place,
@@ -559,9 +559,7 @@ export function webComponentsLocalBinding({
                   f.createLogicalNot(
                     call(member(id('Object'), 'is'), [place, f.createAssignment(place, value)])
                   ),
-                  dependents.length
-                    ? block([notify(), ...dependents.map((at) => publish(at, captured()))])
-                    : notify()
+                  notify()
                 ),
               ]
             : [assign(place, value)],
@@ -995,7 +993,13 @@ export function webComponentsLocalBinding({
                 undefined,
                 propertyName(name),
                 [],
-                undefined,
+                // Beside an input's setter the read type is the projection's, not the input's.
+                inputs.some((input) => input.name === name)
+                  ? f.createIndexedAccessTypeNode(
+                      typeRef(handle!.typeName),
+                      f.createLiteralTypeNode(f.createStringLiteral(name))
+                    )
+                  : undefined,
                 block([f.createReturnStatement(handled(name))])
               );
             const args = f.createParameterDeclaration(

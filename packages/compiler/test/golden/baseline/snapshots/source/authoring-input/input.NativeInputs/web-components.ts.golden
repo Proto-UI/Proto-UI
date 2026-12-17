@@ -175,23 +175,27 @@ class NativeInputs extends HTMLElement {
         }
         function enable(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
-                if (!Object.is(eligible, eligible = true)) {
+                const provided = eligible;
+                if (!Object.is(eligible, eligible = true))
                     $invalidate();
-                    $host.#provider0.publish();
-                }
                 if (!Object.is(peer, peer = true))
                     $invalidate();
+                const changed = !(provided === eligible);
+                if (changed)
+                    $host.#provider0.publish();
                 return;
             });
         }
         function disable(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
-                if (!Object.is(eligible, eligible = false)) {
+                const provided = eligible;
+                if (!Object.is(eligible, eligible = false))
                     $invalidate();
-                    $host.#provider0.publish();
-                }
                 if (!Object.is(peer, peer = false))
                     $invalidate();
+                const changed = !(provided === eligible);
+                if (changed)
+                    $host.#provider0.publish();
                 return;
             });
         }
@@ -200,10 +204,12 @@ class NativeInputs extends HTMLElement {
                 let eligible_2: boolean = eligible;
                 eligible_2 = false;
                 const operand = $inputs.context_sample();
-                if (!Object.is(eligible, eligible = eligible_2)) {
+                const provided = eligible;
+                if (!Object.is(eligible, eligible = eligible_2))
                     $invalidate();
+                const changed = !(provided === eligible);
+                if (changed)
                     $host.#provider0.publish();
-                }
                 return sendSignals($owner, () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand, bubbles: true, cancelable: true }));
                 }, () => {
@@ -216,10 +222,12 @@ class NativeInputs extends HTMLElement {
                 let eligible_2: boolean = eligible;
                 eligible_2 = false;
                 const operand = $inputs.context_sample();
-                if (!Object.is(eligible, eligible = eligible_2)) {
+                const provided = eligible;
+                if (!Object.is(eligible, eligible = eligible_2))
                     $invalidate();
+                const changed = !(provided === eligible);
+                if (changed)
                     $host.#provider0.publish();
-                }
                 return sendSignals($owner, () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("entry", { detail: operand, bubbles: true, cancelable: true }));
                 });

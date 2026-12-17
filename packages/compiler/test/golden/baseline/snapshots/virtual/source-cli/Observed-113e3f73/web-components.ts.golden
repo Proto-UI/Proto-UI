@@ -67,10 +67,12 @@ class Observed extends HTMLElement {
             return dispatchAction($owner, () => {
                 let active_2: boolean = active;
                 active_2 = true;
-                if (!Object.is(active, active = active_2)) {
+                const provided = active;
+                if (!Object.is(active, active = active_2))
                     $invalidate();
+                const changed = !(provided === active);
+                if (changed)
                     $host.#provider0.publish();
-                }
                 return sendSignals($owner, () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: true, bubbles: true, cancelable: true }));
                 });
