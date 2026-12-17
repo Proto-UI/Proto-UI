@@ -31,12 +31,15 @@ export interface UnitDiagnostic {
   capabilityKey?: string;
 }
 
-/** What a compile saw at one path: the SHA-256 of a file it read, and whether a looked-up
- * file or directory was there. Empty when the path was not read. */
+/** What a compile saw at one path: the SHA-256 of a file it read, whether a looked-up
+ * file or directory was there (following symlinks), and optionally whether a directory
+ * entry or symbolic link itself stood at the path (`lstat`). Empty when the path was not read. */
 export interface Seen {
   sha256?: string;
   file?: boolean;
   directory?: boolean;
+  present?: boolean;
+  symbolicLink?: boolean;
 }
 
 export type Compilation = {
