@@ -41,8 +41,12 @@ const Panel = Vue.extend({
                     $viewEpoch(null);
                 },
                 beforeDestroy() {
-                    $viewEpoch(null);
-                    $owner.release();
+                    try {
+                        $viewEpoch(null);
+                    }
+                    finally {
+                        $owner.release();
+                    }
                 }
             }
         });
