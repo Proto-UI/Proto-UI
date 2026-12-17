@@ -252,7 +252,7 @@ function supportsNativeCapability(
 ): boolean {
   if (!admitted.has(cap.kind)) return false;
   const realization = info.realizations.get(cap.kind);
-  if (!realization || realization.role === 'unsupported') return false;
+  if (!realization) return false;
   if (cap.kind === 'presence') {
     const callback = cap.callback
       ? ir.behaviors.find((fn) => fn.binding.id === cap.callback)
