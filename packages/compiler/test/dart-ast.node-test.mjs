@@ -12,7 +12,20 @@ test('the Dart printer keeps precedence and prints dart format output', () => {
   const call = (f, args) => ({ kind: 'call', fn: typeof f === 'string' ? n(f) : f, args });
   const ret = (value) => ({ kind: 'return', value });
   const long = (s) => n(s.padEnd(24, 'x'));
+  const list = { name: 'List', args: [{ name: 'String' }] };
+  const copy = (field) =>
+    call(
+      {
+        kind: 'member',
+        on: { kind: 'name', name: 'List', types: [{ name: 'String' }] },
+        name: 'unmodifiable',
+      },
+      [n(field)]
+    );
+  const same = (field) =>
+    call('sameTokens', [n(field), { kind: 'member', on: n('other'), name: field }]);
   const lib = {
+    header: ['ignore_for_file: unnecessary_cast'],
     imports: [{ uri: 'package:flutter/widgets.dart' }, { uri: 'support.dart', as: 'support' }],
     decls: [
       {
@@ -218,11 +231,122 @@ test('the Dart printer keeps precedence and prints dart format output', () => {
           },
         ],
       },
+      {
+        kind: 'class',
+        mods: 'sealed',
+        name: 'Shape',
+        members: [
+          { kind: 'ctor', const: true, name: 'Shape', params: [] },
+          undefined,
+          { kind: 'method', getter: true, ret: { name: 'String' }, name: 'kind' },
+        ],
+      },
+      {
+        kind: 'class',
+        mods: 'final',
+        name: 'Lists',
+        extends: { name: 'Shape' },
+        members: [
+          {
+            kind: 'ctor',
+            name: 'Lists',
+            params: [],
+            named: [{ name: 'first', type: list, required: true }],
+            inits: [
+              { field: 'first', value: copy('first') },
+              { field: 'second', value: copy('first') },
+            ],
+          },
+          {
+            kind: 'ctor',
+            name: 'Lists.both',
+            params: [],
+            named: [
+              { name: 'first', type: list, required: true },
+              { name: 'secondxxxxxxxxxxxxxxxxxxxxxxx', type: list, required: true },
+            ],
+            inits: [
+              { field: 'first', value: copy('first') },
+              { field: 'second', value: copy('secondxxxxxxxxxxxxxxxxxxxxxxx') },
+            ],
+          },
+          undefined,
+          { kind: 'field', mods: 'final', type: list, name: 'first' },
+          { kind: 'field', mods: 'final', type: list, name: 'second' },
+          undefined,
+          {
+            kind: 'method',
+            override: true,
+            getter: true,
+            ret: { name: 'String' },
+            name: 'kind',
+            body: {
+              kind: 'cond',
+              test: { kind: 'member', on: n('first'), name: 'isEmpty' },
+              then: { kind: 'string', value: 'empty' },
+              else: { kind: 'cond', test: n('flag'), then: n('second'), else: n('third') },
+            },
+          },
+          undefined,
+          {
+            kind: 'method',
+            override: true,
+            ret: { name: 'bool' },
+            name: 'operator ==',
+            params: [{ name: 'other', type: { name: 'Object' } }],
+            body: bin(
+              '&&',
+              bin('&&', { kind: 'is', expr: n('other'), type: { name: 'Lists' } }, same('first')),
+              same('second')
+            ),
+          },
+          undefined,
+          {
+            kind: 'method',
+            override: true,
+            getter: true,
+            ret: { name: 'int' },
+            name: 'hashCode',
+            body: call({ kind: 'member', on: n('Object'), name: 'hash' }, [
+              n('Lists'),
+              call({ kind: 'member', on: n('Object'), name: 'hashAll' }, [n('first')]),
+              call({ kind: 'member', on: n('Object'), name: 'hashAll' }, [n('second')]),
+            ]),
+          },
+          undefined,
+          {
+            kind: 'method',
+            ret: { name: 'String' },
+            name: 'pick',
+            params: [{ name: 'shape', type: { name: 'Shape' } }],
+            body: [
+              {
+                kind: 'switch',
+                subject: n('shape'),
+                cases: [
+                  {
+                    type: { name: 'Lists' },
+                    body: [ret({ kind: 'member', on: n('shape'), name: 'kind' })],
+                  },
+                  { type: { name: 'Other' }, body: [{ kind: 'break' }] },
+                ],
+              },
+              ret({
+                kind: 'member',
+                on: { kind: 'as', expr: n('shape'), type: { name: 'Lists' } },
+                name: 'kind',
+              }),
+            ],
+          },
+        ],
+      },
     ],
   };
   assert.equal(
     printLibrary(lib),
-    String.raw`import 'package:flutter/widgets.dart';
+    String.raw`// ignore_for_file: unnecessary_cast
+
+import 'package:flutter/widgets.dart';
 
 import 'support.dart' as support;
 
@@ -292,6 +416,53 @@ final class Sample {
   }
 
   bool get ready => count >= 0.0;
+}
+
+sealed class Shape {
+  const Shape();
+
+  String get kind;
+}
+
+final class Lists extends Shape {
+  Lists({required List<String> first})
+    : first = List<String>.unmodifiable(first),
+      second = List<String>.unmodifiable(first);
+  Lists.both({
+    required List<String> first,
+    required List<String> secondxxxxxxxxxxxxxxxxxxxxxxx,
+  }) : first = List<String>.unmodifiable(first),
+       second = List<String>.unmodifiable(secondxxxxxxxxxxxxxxxxxxxxxxx);
+
+  final List<String> first;
+  final List<String> second;
+
+  @override
+  String get kind => first.isEmpty
+      ? 'empty'
+      : flag
+      ? second
+      : third;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Lists &&
+      sameTokens(first, other.first) &&
+      sameTokens(second, other.second);
+
+  @override
+  int get hashCode =>
+      Object.hash(Lists, Object.hashAll(first), Object.hashAll(second));
+
+  String pick(Shape shape) {
+    switch (shape) {
+      case Lists():
+        return shape.kind;
+      case Other():
+        break;
+    }
+    return (shape as Lists).kind;
+  }
 }
 `
   );

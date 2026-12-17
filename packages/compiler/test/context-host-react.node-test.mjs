@@ -11,7 +11,10 @@ import ts from 'typescript';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
-import { authoredContextNoteSource } from './fixtures/authoring-source.mjs';
+import {
+  authoredContextNoteSource,
+  authoredContextRelaySource,
+} from './fixtures/authoring-source.mjs';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -143,4 +146,24 @@ test('React host state hands a consumer what its provider published, before Reac
     'useProvidedContext(SPAN, provide_span(from, to), () => provide_span(from, to))'
   );
   assert.deepEqual(await trace(stale), { ...expected, noted: 'a..a' });
+});
+
+test('nested context relay lowers natively and keeps keyed descendants across owner updates', async (t) => {
+  const source = authoredContextRelaySource();
+  assert.equal(source.status, 'produced', JSON.stringify(source.diagnostics));
+  const generated = emitReact(source.component);
+  assert.doesNotMatch(generated, /FieldStore/);
+  assert.match(
+    generated,
+    /const contextValue = useProvidedContext\(LEVEL, value, \(\) => valueRef\.current\);/
+  );
+  const { page, errors } = await openReactCode(t, generated, 'RelayOwner', 'context-relay.tsx.in');
+  await page.waitForFunction(() => window.relayTrace !== undefined);
+  assert.deepEqual(await page.evaluate(() => window.relayTrace), {
+    initial: '[first]',
+    status: 'committed',
+    updated: '[second]',
+    retainedSpan: true,
+  });
+  assert.deepEqual(errors, []);
 });

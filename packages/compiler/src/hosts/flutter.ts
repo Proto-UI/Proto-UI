@@ -291,12 +291,12 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   const hasHandle = handleMembers.length > 0;
 
   // State: storage, behaviors and the widget tree.
-  const render = (node: ViewNode): Expr => {
+  const render = (node: ViewNode, root = false): Expr => {
     if (node.kind === 'text') return call(name(fw('Text')), [lowered.value(node.value)]);
     if (node.kind === 'slot')
       return { kind: 'binary', op: '??', left: member(name('widget'), 'child'), right: SHRINK };
     if (node.kind !== 'element') throw new Error(`${node.kind} views are not admitted to Flutter`);
-    const kids = node.children.map(render);
+    const kids = node.children.map((child) => render(child));
     let w: Expr =
       kids.length === 0
         ? SHRINK
@@ -316,41 +316,47 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         fn: name(host.support('TokenStyle')),
         args: [named('tokens', lowered.value(node.style)), named('child', w)],
       };
+    // The root's press gate announces the root's own availability.
+    if (node.disabled && !root) w = semantics(node.tag === 'button', node.disabled, w);
     return w;
   };
-  const buildStmts: Stmt[] = [];
-  const buildNames = new NameAllocator([
-    ...LOCAL_RESERVED,
-    ...CLASS_RESERVED,
-    ...topReserved,
-    ...lowered.memberNames,
-  ]);
-  const provided = body.provides.map((prov, idx) => {
-    const snap = buildNames.take(`p${idx}`);
-    const value = lowered.value(prov.fn);
-    buildStmts.push({ kind: 'final', name: snap, init: value });
-    return { key: contextKeyName.get(prov.key)!, snap, value };
-  });
-  let tree = render(ir.view);
-  for (const { key, snap, value } of [...provided].reverse()) {
-    tree = call(member(name(key), 'provideValue'), [
-      named('sourceToken', name('this')),
-      named('value', name(snap)),
-      named('read', {
-        kind: 'closure',
-        body: { kind: 'cond', test: name('mounted'), then: value, else: name(snap) },
-      }),
+  const semantics = (button: boolean, disabled: string | undefined, child: Expr): Expr =>
+    call(name(fw('Semantics')), [
+      named('button', { kind: 'bool', value: button }),
+      ...(disabled
+        ? [named('enabled', { kind: 'unary', op: '!', expr: lowered.value(disabled) } as Expr)]
+        : []),
+      named('child', child),
+    ]);
+  // Press commits run their entries in order from one tap, unless the root is disabled.
+  let tree = render(ir.view, true);
+  const presses = ir.connections ?? [];
+  if (presses.length) {
+    const root = ir.view.kind === 'element' ? ir.view : undefined;
+    const entries = presses.map((c) => lowered.entry(c.fn));
+    const tap: Expr =
+      entries.length === 1
+        ? entries[0]!
+        : { kind: 'closure', body: entries.map((e) => ({ kind: 'expr', expr: call(e) })) };
+    tree = call(name(fw('GestureDetector')), [
+      named('behavior', member(name(fw('HitTestBehavior')), 'opaque')),
+      named(
+        'onTap',
+        root?.disabled
+          ? { kind: 'cond', test: lowered.value(root.disabled), then: { kind: 'null' }, else: tap }
+          : tap
+      ),
       named('child', tree),
     ]);
+    if (root?.tag === 'button') tree = semantics(true, root.disabled, tree);
   }
-  buildStmts.push({ kind: 'return', value: tree });
   const build: Member = {
     kind: 'method',
     override: true,
     ret: { name: fw('Widget') },
     name: 'build',
     params: [{ name: 'context', type: { name: fw('BuildContext') } }],
-    body: buildStmts,
+    body: [{ kind: 'return', value: tree }],
   };
   const storage: Member[] = [];
   const fieldInits: Stmt[] = [];
@@ -459,7 +465,16 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         ...handleMembers.flatMap((m) => [undefined, m]),
       ],
     });
+  decls.unshift(...lowered.data.decls());
   return {
+    ...(lowered.casts
+      ? {
+          header: [
+            'Preserve explicit union casts; Dart can narrow some branches more than the IR.',
+            'ignore_for_file: unnecessary_cast',
+          ],
+        }
+      : {}),
     imports: [
       { uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) },
       ...(usesSupport ? [{ uri: support }] : []),

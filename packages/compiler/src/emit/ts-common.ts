@@ -63,7 +63,6 @@ import {
   lowerDomConnection,
   responseSnapshot,
 } from './typescript-input.ts';
-export { SCALAR_READ } from './typescript-input.ts';
 export { allocDataUsage, emitTsType, lowerEquality } from './typescript-data.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
@@ -120,7 +119,6 @@ export interface HostHooks {
   readCapture: (field: InitialField) => string;
   readContext: (ctx: ContextRead) => string;
   writePlace: (id: string) => ts.Expression;
-  callCapOp?: (cap: string, op: string, args: readonly string[]) => string;
   anatomyPart?: (familyId: string) => string;
 }
 
@@ -161,13 +159,24 @@ export function eventPropName(
 /** Plain checked data (a material slot or candidate) as a TS literal, keys in their recorded order. */
 export const plainLit = (value: unknown): string => printNode(plainNode(value));
 
+function unboundHostHooks(source: SourceSpan): HostHooks {
+  const missing = (hook: string): never =>
+    reject('host-lowering', source, `Host hook ${hook} is not bound in this TypeScript context.`);
+  return {
+    readProp: () => missing('readProp'),
+    readState: () => missing('readState'),
+    readCapture: () => missing('readCapture'),
+    readContext: () => missing('readContext'),
+    writePlace: () => missing('writePlace'),
+  };
+}
+
 /** A module's context before any body: shared names, imports and data, and empty per-body tables. */
 export function moduleTsContext(
   unit: LoweredUnit,
   names: NameAllocator,
   imports: ImportBag,
   dataUsage: Map<DataRef, DataUsage>,
-  hooks: HostHooks,
   options: TsEmitOptions = {}
 ): TsEmitContext {
   // Legacy rebind callbacks receive the new view and control under fixed parameter names.
@@ -178,7 +187,7 @@ export function moduleTsContext(
     ir: unit.ir,
     body: unit.ir,
     analysis: unit.bodies.get(unit.ir.id)!,
-    hooks,
+    hooks: unboundHostHooks(unit.ir.source),
     names,
     imports,
     trustedHostTypes: options.trustedHostTypes ?? false,
@@ -194,10 +203,15 @@ export function moduleTsContext(
 }
 
 /** `base` narrowed to one body, with that body's tables and fresh local names. */
-export const bodyTsContext = (base: TsEmitContext, body: ComponentBody): TsEmitContext => ({
+export const bodyTsContext = (
+  base: TsEmitContext,
+  body: ComponentBody,
+  hooks: HostHooks = base.hooks
+): TsEmitContext => ({
   ...base,
   body,
   analysis: base.unit.bodies.get(body.id)!,
+  hooks,
   propsById: new Map(body.props.map((prop) => [prop.id, prop])),
   fieldsById: new Map(body.fields.map((field) => [field.binding.id, field])),
   signalsById: new Map(body.signals.map((sig) => [sig.id, sig])),
@@ -209,15 +223,16 @@ export const bodyTsContext = (base: TsEmitContext, body: ComponentBody): TsEmitC
 export function createTsEmitContext(
   unit: LoweredUnit,
   body: ComponentBody,
-  hooks: HostHooks,
+  hooks?: HostHooks,
   options: TsEmitOptions = {}
 ): TsEmitContext {
   const names = new NameAllocator();
   names.take(options.componentName ?? body.name);
   const imports = new ImportBag(names);
   const ctx = bodyTsContext(
-    moduleTsContext(unit, names, imports, allocDataUsage(unit.ir, names), hooks, options),
-    body
+    moduleTsContext(unit, names, imports, allocDataUsage(unit.ir, names), options),
+    body,
+    hooks
   );
   for (const fn of body.behaviors) ctx.fnNames.set(fn.binding.id, names.take(fn.binding.name));
   return ctx;
@@ -466,8 +481,8 @@ export function emitExprNode(ctx: TsEmitContext, expr: Expr): ts.Expression {
     },
     capability(expr, nodes) {
       const spelling = (): string => {
-        const args = nodes.map(printExpression);
         if (expr.cap === 'anatomy' && ctx.hooks.anatomyPart) {
+          const args = nodes.map(printExpression);
           const partVar = ctx.hooks.anatomyPart;
           if (expr.op === 'partsOf')
             return `${partVar(litText(expr.args[0]))}.partsOf(${args[1]!})`;
@@ -488,13 +503,11 @@ export function emitExprNode(ctx: TsEmitContext, expr: Expr): ts.Expression {
             return `${args[0]!}.${expr.op === 'where' ? 'filter' : 'findIndex'}(($p) => ${cmp})`;
           }
         }
-        if (!ctx.hooks.callCapOp)
-          reject(
-            'host-lowering',
-            expr.source ?? ctx.body.source,
-            `No TypeScript realization for ${expr.cap}.${expr.op}.`
-          );
-        return ctx.hooks.callCapOp(expr.cap, expr.op, args);
+        reject(
+          'host-lowering',
+          expr.source ?? ctx.body.source,
+          `No TypeScript realization for ${expr.cap}.${expr.op}.`
+        );
       };
       return hostExpression(spelling());
     },
@@ -1207,25 +1220,32 @@ export function emitTraitAttachments(w: CodeWriter, ops: TraitAttachOps): void {
   }
 }
 
-export function rootA11yEntries(
-  acc: CapabilityUse<'accessible'> | undefined,
-  call: (fnId: string) => string
-): { name: string; value: string; dynamic: boolean }[] {
+/** Root accessibility attributes: fixed text, a text input, or a boolean input shown as "true"/"false". */
+export function rootA11yFacts(
+  acc: CapabilityUse<'accessible'> | undefined
+): { name: string; text?: string; fn?: string; flag?: true }[] {
   if (!acc) return [];
-  const out: { name: string; value: string; dynamic: boolean }[] = [];
-  if (acc.meta?.role !== undefined)
-    out.push({ name: 'role', value: quoteStr(acc.meta.role), dynamic: false });
+  const out: ReturnType<typeof rootA11yFacts> = [];
+  if (acc.meta?.role !== undefined) out.push({ name: 'role', text: acc.meta.role });
   const nameFn = capInputFn(acc, 'name');
-  if (nameFn) out.push({ name: 'aria-label', value: call(nameFn), dynamic: true });
+  if (nameFn) out.push({ name: 'aria-label', fn: nameFn });
   for (const st of ['pressed', 'disabled'] as const) {
     const fn = capInputFn(acc, st);
-    if (fn)
-      out.push({ name: `aria-${st}`, value: `${call(fn)} ? "true" : "false"`, dynamic: true });
+    if (fn) out.push({ name: `aria-${st}`, fn, flag: true });
   }
-  if (acc.callback)
-    out.push({ name: 'data-pui-a11y-actions', value: '"activate"', dynamic: false });
+  if (acc.callback) out.push({ name: 'data-pui-a11y-actions', text: 'activate' });
   return out;
 }
+
+export const rootA11yEntries = (
+  acc: CapabilityUse<'accessible'> | undefined,
+  call: (fnId: string) => string
+): { name: string; value: string; dynamic: boolean }[] =>
+  rootA11yFacts(acc).map(({ name, text, fn, flag }) => ({
+    name,
+    value: fn ? (flag ? `${call(fn)} ? "true" : "false"` : call(fn)) : quoteStr(text!),
+    dynamic: Boolean(fn),
+  }));
 
 /** Select only helpers that can read a rebound value. Name all selected helpers
  * before printing any body so a recursive edge cannot fall back to live storage. */

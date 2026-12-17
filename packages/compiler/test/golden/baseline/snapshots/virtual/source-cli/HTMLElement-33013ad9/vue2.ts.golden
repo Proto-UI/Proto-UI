@@ -29,6 +29,7 @@ const readHTMLElement_2Owner = (vm: object) => (vm as {
     [HTMLElement_2Key]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: HTMLElementHandle;
+        readonly created: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
@@ -56,12 +57,21 @@ const HTMLElement_2 = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            active: $vm.active,
+            defaultActive: $vm.defaultActive,
+            disabled: $vm.disabled,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         let $viewActive = true;
         const $owner = new LiveInputs(acceptedInputs(() => ({
-            active: $vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "HTMLElement_2.active")),
-            defaultActive: $vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "HTMLElement_2.defaultActive"),
-            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "HTMLElement_2.disabled"),
-            appearance: readCallback($vm.appearance, "HTMLElement.appearance")
+            active: publishedProps.value.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value.active, "HTMLElement_2.active")),
+            defaultActive: publishedProps.value.defaultActive as unknown === undefined ? false : readBool(publishedProps.value.defaultActive, "HTMLElement_2.defaultActive"),
+            disabled: publishedProps.value.disabled as unknown === undefined ? false : readBool(publishedProps.value.disabled, "HTMLElement_2.disabled"),
+            appearance: readCallback(publishedProps.value.appearance, "HTMLElement.appearance")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "HTMLElement_2.active");
@@ -125,6 +135,11 @@ const HTMLElement_2 = Vue.extend({
                     },
                     activate: activate
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 activated() {
                     $viewActive = true;
                 },
@@ -146,6 +161,9 @@ const HTMLElement_2 = Vue.extend({
         handle(): HTMLElementHandle {
             return readHTMLElement_2Owner(this).handle;
         }
+    },
+    created() {
+        readHTMLElement_2Owner(this).created();
     },
     activated() {
         readHTMLElement_2Owner(this).activated();

@@ -1,122 +1,123 @@
 import { fixtureContextTurn as waitTurn } from "./externs";
-import { type ActionDispatch, LiveInputs, committed, dispatchAction, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { requireProvider } from "@proto.ui/compiler/support/context";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, provide, shallowRef } from "vue";
-
 const LEVEL: InjectionKey<() => string> = Symbol("level");
-export { LEVEL };
+export { LEVEL as LEVEL };
 export type WaitTurnResult = string;
-
-interface LevelTaskProjection {
-  readonly log: string;
+export interface LevelTaskOwnerProjection {
 }
-interface LevelTaskHandle extends LevelTaskProjection {
-  start(): ActionDispatch;
-}
-interface LevelTaskInputs {
-  readonly appearance?: (p: LevelTaskProjection) => CSSProperties;
-}
-const LevelTask = defineComponent({
-  name: "LevelTask",
-  props: {
-    appearance: { type: Function as PropType<(p: LevelTaskProjection) => CSSProperties>, default: undefined },
-  },
-  setup($props, { expose: $expose }) {
-    const $read = (): LevelTaskInputs => ({ appearance: readCallback($props.appearance, "LevelTask.appearance") });
-    const $published = $read; let $inputs!: LevelTaskInputs;
-    const $owner = new (LiveInputs)($published);
-    let $viewActive = true;
-    const ctx_level = requireProvider(inject(LEVEL, undefined), "level", "LevelTask.level");
-    const init_log: string = "";
-    const st_log = shallowRef<string>(init_log);
-    const fn_proj_log = (): string => st_log.value;
-    const fn_text = (): string => st_log.value;
-    const $run_check = ($view: { log: string; $publication?: number }, $task: TaskControl<{ log: string; $publication?: number }, void>): TaskExit<{ log: string; $publication?: number }, void> => {
-      let $tv = $view;
-      const before = ctx_level();
-      const operand = before;
-      $tv.$publication = 0;
-      const arg: string = operand;
-      return $task.await($signal => checkTaskResult(waitTurn(arg, $signal), $value => readText($value, "fixture.context-turn")), ($nv, $nt, turn) => {
-          $tv = $nv;
-          $task = $nt;
-          $tv.log = before + ">" + ctx_level() + "=" + turn;
-          $tv.$publication = 1;
-          return $task.complete(undefined);
-      });
-    };
-    const $tasks = {
-      check: new OwnedTaskGroup<{ log: string; $publication?: number }, void>("serial", ($enter) => dispatchAction($owner, ($in: LevelTaskInputs) => $enter(($body) => {
-        $inputs = $in;
-        const $view: { log: string; $publication?: number } = { log: st_log.value }; $body($view);
-        switch ($view.$publication) {
-          case 1: {
-            st_log.value = $view.log;
-            break;
-          }
-        }
-        return finishAction($owner);
-      }))),
-    };
-    const act_start = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        return sendSignals($owner, () => {
-            $tasks.check.start($afterCommit => $afterCommit(), ($view_2, $task_2) => $run_check($view_2, $task_2), observeNativeTask);
-        });
-      });
-    };
-    const $handle: LevelTaskHandle = {
-      get log() {
-        $owner.read();
-        return fn_proj_log();
-      },
-      start() { return act_start(); },
-    };
-    const $render = () => {
-      $inputs = $published();
-      return h("button", { type: "button", style: $inputs.appearance?.(Object.freeze({ log: fn_proj_log() })), onClick: () => { if (!$viewActive || !$owner.active()) return; observeNativeAction(act_start()); } }, [fn_text()]);
-    };
-    onActivated(() => { $viewActive = true; });
-    onDeactivated(() => { $viewActive = false; });
-    onBeforeUnmount(() => { $owner.release(); $tasks.check.dispose(); });
-    $expose($handle);
-    return $render;
-  },
-});
-export { LevelTask, type LevelTaskProjection as LevelTaskProjection, type LevelTaskHandle as LevelTaskHandle };
-
-interface LevelTaskOwnerHandle {
-  select(a0: string): ActionDispatch;
+export interface LevelTaskOwnerHandle extends LevelTaskOwnerProjection {
+    select(next: string): ActionDispatch<void>;
 }
 const LevelTaskOwner = defineComponent({
-  name: "LevelTaskOwner",
-  setup(_props, { expose: $expose }) {
-    const $owner = new (LiveInputs)(() => undefined);
-    const init_value: string = "first";
-    const st_value = shallowRef<string>(init_value);
-    const fn_provide_level = (): string => st_value.value;
-    const fn_child_key = (): string => "stable";
-    const act_select = (next: string): ActionDispatch => {
-      if ($owner.active()) {
-        readText(next, "LevelTaskOwner.select.next");
-      }
-      return dispatchAction($owner, () => {
-        st_value.value = next;
-        return committed;
-      });
-    };
-    const $handle: LevelTaskOwnerHandle = {
-      select(a0: string) { return act_select(a0); },
-    };
-    const $render = () => {
-      return h("div", null, [h(LevelTask, { key: fn_child_key() })]);
-    };
-    onBeforeUnmount(() => { $owner.release(); });
-    provide(LEVEL, () => fn_provide_level());
-    $expose($handle);
-    return $render;
-  },
+    name: "LevelTaskOwner",
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const value = shallowRef<string>("first");
+        function select(next: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(next, "LevelTaskOwner.select.next");
+            return dispatchAction($owner, () => {
+                value.value = next;
+                return;
+            });
+        }
+        provide(LEVEL, () => value.value);
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            select: select
+        });
+        return () => h("div", null, [h(LevelTask, { key: "stable" })]);
+    }
 });
-export { LevelTaskOwner, type LevelTaskOwnerHandle as LevelTaskOwnerHandle };
+export { LevelTaskOwner };
+type checkView = {
+    "st_log:2": string;
+    "ctx_level:1": string;
+};
+export interface LevelTaskProjection {
+    readonly log: string;
+}
+export interface LevelTaskHandle extends LevelTaskProjection {
+    start(): ActionDispatch<void>;
+}
+const LevelTask = defineComponent({
+    name: "LevelTask",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: LevelTaskProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(_props_2, { expose: $expose_2 }) {
+        let $viewActive_2 = true;
+        const context_level = requireProvider(inject(LEVEL, undefined), "level", "LevelTask.level");
+        const $owner_2 = new LiveInputs(() => ({
+            context_level: context_level
+        }));
+        const log = shallowRef<string>("");
+        function check($view: checkView, $task: TaskControl<checkView, void>): TaskExit<checkView, void> {
+            const before = $view["ctx_level:1"];
+            const operand = before;
+            const arg: string = operand;
+            return $task.await($signal_3 => checkTaskResult(waitTurn(arg, $signal_3), $value => readText($value, "fixture.context-turn")), ($view, $task, turn) => {
+                $view["st_log:2"] = before + ">" + $view["ctx_level:1"] + "=" + turn;
+                log.value = $view["st_log:2"];
+                return $task.complete(undefined);
+            });
+        }
+        const $checkTasks = new OwnedTaskGroup<checkView, void>("serial", $enter => dispatchAction($owner_2, $inputs_2 => $enter($body => {
+            const $view: checkView = {
+                "st_log:2": log.value,
+                "ctx_level:1": $inputs_2.context_level()
+            };
+            $body($view);
+            return finishAction($owner_2);
+        })));
+        function start(): ActionDispatch<void> {
+            return dispatchAction($owner_2, () => {
+                return sendSignals($owner_2, () => {
+                    $checkTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => check($view_2, $task_2), observeNativeTask);
+                });
+            });
+        }
+        onActivated(() => {
+            $viewActive_2 = true;
+        });
+        onDeactivated(() => {
+            $viewActive_2 = false;
+        });
+        onBeforeUnmount(() => {
+            $viewActive_2 = false;
+            $owner_2.release();
+            $checkTasks.dispose();
+        });
+        $expose_2({
+            get log(): string {
+                $owner_2.read();
+                return log.value;
+            },
+            start: start
+        });
+        return () => h("button", {
+            type: "button",
+            style: readCallback(_props_2.appearance, "LevelTask.appearance")?.(Object.freeze({
+                log: log.value
+            })),
+            onClick: () => {
+                if (!$viewActive_2)
+                    return;
+                if (!$owner_2.active())
+                    return;
+                observeNativeAction(start());
+            }
+        }, [log.value]);
+    }
+});
+export { LevelTask };

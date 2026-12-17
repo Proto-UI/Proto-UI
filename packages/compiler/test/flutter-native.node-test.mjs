@@ -88,9 +88,28 @@ test('programs in the native Flutter cohort print without the old emitter or Cod
     assert.equal(old.calls, 0, `${name} reached the old emitter`);
   }
   // Control: a program outside the cohort still takes the old emitter, so the trap is live.
-  const outside = programs.find(([, ir]) => ir.connections?.length)[1];
+  const outside = programs.find(([, ir]) =>
+    ir.connections?.some((c) => c.event !== 'press.commit')
+  )[1];
   assert.throws(() => emitFlutter(outside), /unexpected legacy Flutter emission/);
   assert.equal(old.calls, 1);
+  // Control: a union whose cases carry one field name needs a switch expression to read it, so
+  // declaring one moves a native program out of the cohort; distinct names keep it in.
+  const { supportsDartModule } = await import('../src/emit/dart-local.ts');
+  const nested = program('source/authoring-flutter-composite/nested-tagged.NestedTaggedProbe');
+  const withUnion = (payload) => {
+    const ir = structuredClone(nested);
+    const [a, b] = ir.types[2].cases;
+    ir.types.push({
+      ...ir.types[2],
+      cases: [
+        { ...a, payload: 'data:0' },
+        { ...b, payload },
+      ],
+    });
+    return supportsDartModule(analyzeComponent(ir, 'flutter'));
+  };
+  assert.deepEqual([withUnion('data:1'), withUnion('data:0')], [true, false]);
   t.diagnostic(`${native.length} programs take the native Flutter path`);
 });
 
@@ -374,6 +393,10 @@ test('native Flutter widgets render, commit, fail and dispose like the old emitt
     reader: 'ir/backend-programs/contextReader',
     numreader: 'virtual/react-ast/Reader-a5737087',
     slot: 'source/authoring-feedback/feedback.OnlyContent',
+    nested: 'source/authoring-flutter-composite/nested-tagged.NestedTaggedProbe',
+    union: 'override/source-switch/SwitchProbe-5b4c99c9',
+    press: 'override/local-only-web/NativeLocal-d16d9049',
+    record: 'override/producer-evaluation-provenance/Probe-c722035b',
   };
   const write = (mutate = (text, _key) => text) => {
     for (const [key, id] of Object.entries(ids)) {
@@ -464,12 +487,51 @@ test('native Flutter widgets render, commit, fail and dispose like the old emitt
     expect(find.byType(SizedBox), findsOneWidget);
     await tester.pumpWidget(wrap(const ${p}s.OnlyContent(child: Text('slotted'))));
     expect(find.text('slotted'), findsOneWidget);
+  });
+  testWidgets('${p}: union values construct, compare and read their payload', (tester) async {
+    final key = GlobalKey<${p}n.NestedTaggedProbeState>();
+    await tester.pumpWidget(wrap(${p}n.NestedTaggedProbe(key: key)));
+    final handle = key.currentState!.handle;
+    expect([handle.value, handle.error, handle.aliasedValue, handle.missing], [7.0, '', 7.0, false]);
+    handle.apply(const ${p}n.NestedTaggedProbeData2_err(${p}n.NestedTaggedProbeData1(error: 'x')));
+    expect([handle.value, handle.error, handle.aliasedValue], [0.0, 'x', 0.0]);
+    const ok = ${p}n.NestedTaggedProbeData2_ok(${p}n.NestedTaggedProbeData0(value: 1.0));
+    expect(ok, const ${p}n.NestedTaggedProbeData2_ok(${p}n.NestedTaggedProbeData0(value: 1.0)));
+    expect(ok == const ${p}n.NestedTaggedProbeData2_ok(${p}n.NestedTaggedProbeData0(value: 2.0)), isFalse);
+  });
+  testWidgets('${p}: a union match takes its case', (tester) async {
+    final switchKey = GlobalKey<${p}u.SwitchProbeState>();
+    await tester.pumpWidget(wrap(${p}u.SwitchProbe(key: switchKey)));
+    final probe = switchKey.currentState!.handle;
+    expect(probe.choose(const ${p}u.SwitchProbeData1_a(${p}u.SwitchProbeData0())).outcome!.value, 'a!');
+    expect(probe.choose(const ${p}u.SwitchProbeData1_b(${p}u.SwitchProbeData0())).outcome!.value, '!');
+  });
+  testWidgets('${p}: a record copies its lists and compares and hashes their items', (tester) async {
+    final recordKey = GlobalKey<${p}r.ProbeState>();
+    await tester.pumpWidget(wrap(${p}r.Probe(key: recordKey)));
+    final record = recordKey.currentState!.handle.exercise().outcome!.value!;
+    final copy = ${p}r.ProbeData0(captured: ['text-red-500'], literal: ['p-2']);
+    expect([record == copy, record.hashCode == copy.hashCode], [true, true]);
+    expect(() => record.captured.add('x'), throwsUnsupportedError);
+  });
+  testWidgets('${p}: a press commits its entry until the root disables itself', (tester) async {
+    await tester.pumpWidget(wrap(${p}p.NativeLocal()));
+    final labels = <String>[];
+    for (var i = 0; i < 6; i++) {
+      labels.add(tester.widget<Text>(find.byType(Text)).data!);
+      await tester.tap(find.byType(Text), warnIfMissed: false);
+      await tester.pump();
+    }
+    expect(labels, [
+      'zero:+0:copied:idle', 'one:-0:copied:active', 'two:NaN:copied:active',
+      'three:NaN:copied:active', 'four:+0:copied:idle', 'four:+0:copied:idle',
+    ]);
+    expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.button == true && w.properties.enabled == false), findsOneWidget);
+    expect(tester.widget<GestureDetector>(find.byType(GestureDetector)).onTap, isNull);
   });`;
   const imports = ['native', 'legacy']
     .flatMap((p) =>
-      Object.keys(ids).map(
-        (k) => `import 'package:ledger_probe/${p}_${k}.dart' as ${p}${k[0]};`
-      )
+      Object.keys(ids).map((k) => `import 'package:ledger_probe/${p}_${k}.dart' as ${p}${k[0]};`)
     )
     .join('\n');
   writeFileSync(
@@ -495,12 +557,19 @@ void main() {${suite('native')}${suite('legacy')}
   const passed = flutterTest();
   assert.equal(passed.status, 0, passed.stdout + passed.stderr);
   t.diagnostic(passed.stdout.trim().split('\n').at(-1));
-  // Controls, one per widget, each failing its own native test while legacy stays green.
+  // Controls, one per widget, each failing its own test: without its repaint the native widget
+  // keeps the old text; without its first case's body the union match answers like the other
+  // cases; a wrong payload read answers the wrong error; a record comparing list identity loses
+  // equality with a copy; and without its gate the disabled root still takes taps.
   const mutants = {
     choice: ['setState(() {});', ''],
     provider: ['mounted ? widget.value : p0', "'stale'"],
     reader: ["_ctx_level = LEVEL.depend(context, 'ContextReader.level');", ''],
     slot: ['widget.child ?? const SizedBox.shrink()', 'const SizedBox.shrink()'],
+    union: ["_log = 'a';", ''],
+    nested: ['(current as NestedTaggedProbeData2_err).payload.error', "'?'"],
+    record: ['sameTokens(captured, other.captured)', 'identical(captured, other.captured)'],
+    press: ['_disabled_2() ? null : ', ''],
   };
   write((text, key) => {
     if (!mutants[key]) return text;
@@ -513,5 +582,18 @@ void main() {${suite('native')}${suite('legacy')}
   assert.match(failed.stdout, /native: a provider exposes its context and renders its slot \[E\]/);
   assert.match(failed.stdout, /native: a reader tracks its context and fails when missing \[E\]/);
   assert.match(failed.stdout, /native: a slot renders its child or shrinks when absent \[E\]/);
+  assert.match(
+    failed.stdout,
+    /native: union values construct, compare and read their payload \[E\]/
+  );
+  assert.match(failed.stdout, /native: a union match takes its case \[E\]/);
+  assert.match(
+    failed.stdout,
+    /native: a record copies its lists and compares and hashes their items \[E\]/
+  );
+  assert.match(
+    failed.stdout,
+    /native: a press commits its entry until the root disables itself \[E\]/
+  );
   assert.doesNotMatch(failed.stdout, /legacy: [^\n]*\[E\]/);
 });
