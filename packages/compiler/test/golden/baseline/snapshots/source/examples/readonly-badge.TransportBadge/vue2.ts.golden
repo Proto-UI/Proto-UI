@@ -33,6 +33,7 @@ const readTransportBadgeOwner = (vm: object) => (vm as {
     [TransportBadgeKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: TransportBadgeHandle;
+        readonly created: () => void;
         readonly beforeDestroy: () => void;
     };
 })[TransportBadgeKey];
@@ -54,9 +55,17 @@ const TransportBadge = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            label: $vm.label,
+            tone: $vm.tone,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         const $owner = new LiveInputs(() => ({
-            label: $vm.label as unknown === undefined ? "" : readText($vm.label, "TransportBadge.label"),
-            tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "TransportBadge.tone")
+            label: publishedProps.value.label as unknown === undefined ? "" : readText(publishedProps.value.label, "TransportBadge.label"),
+            tone: publishedProps.value.tone as unknown === undefined ? "offline" : readText(publishedProps.value.tone, "TransportBadge.tone")
         }));
         const $initialInputs = $owner.read();
         Object.defineProperty($vm, TransportBadgeKey, {
@@ -65,7 +74,7 @@ const TransportBadge = Vue.extend({
                     const $renderInputs = $owner.read();
                     return h("span", {
                         class: style_3($renderInputs.tone).join(" "),
-                        style: readCallback($vm.appearance, "TransportBadge.appearance")?.(Object.freeze({
+                        style: readCallback(publishedProps.value.appearance, "TransportBadge.appearance")?.(Object.freeze({
                             label: $renderInputs.label,
                             tone: $renderInputs.tone
                         }))
@@ -83,6 +92,11 @@ const TransportBadge = Vue.extend({
                         return $inputs.tone;
                     }
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 beforeDestroy() {
                     $owner.release();
                 }
@@ -97,6 +111,9 @@ const TransportBadge = Vue.extend({
         handle(): TransportBadgeHandle {
             return readTransportBadgeOwner(this).handle;
         }
+    },
+    created() {
+        readTransportBadgeOwner(this).created();
     },
     beforeDestroy() {
         readTransportBadgeOwner(this).beforeDestroy();
