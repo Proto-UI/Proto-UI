@@ -1,70 +1,66 @@
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readNumber } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
-interface PInputs {
-  readonly n: number;
-}
-export class P extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["n"]); }
-  #p: number | undefined;
-  #_in: PInputs | undefined;
-  #_with<T>(v: PInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(a: number, b: number): number {
+function add(a: number, b: number): number {
     return a + b;
-  }
-  #m_2(): string {
-    return this.#m(this.#_in!.n, 10) === 11 ? "y" : "n";
-  }
-  #m_3(): string {
-    return this.#m_2();
-  }
-  get n(): number | undefined { return this.#p; }
-  set n(value: number | undefined) { this.#p = value; this.#_inv(); }
-  #_read(): PInputs {
-    return {
-      n: this.#p === undefined ? 1 : readNumber(this.#p, "P.n"),
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_read(), () => {
-      this.#t!.data = this.#m_3();
-    });
-  }
 }
+function d(n_2: number): string {
+    return add(n_2, 10) === 11 ? "y" : "n";
+}
+function text(n_2: number): string {
+    return d(n_2);
+}
+class P extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["n"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_n: number | undefined;
+    get n(): number | undefined {
+        return this.#in_n;
+    }
+    set n(value: number | undefined) {
+        this.#in_n = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root = this.ownerDocument.createElement("span");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const n = this.#in_n as unknown === undefined ? 1 : readNumber(this.#in_n, "P.n");
+            text_2.data = text(n);
+        };
+        this.#root = _root;
+        this.append(_root);
+        $render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
+}
+export { P };

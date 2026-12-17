@@ -19,14 +19,14 @@ import {
   type CapabilityUse,
   type ChildView,
   type ComponentBody,
-  type ComponentIR,
   type ElementView,
   type Geometry,
   type InputBinding,
   type ValueType,
 } from '../ir.ts';
-import { affectedObservers, analyzeComponent, propPublication } from '../middle.ts';
+import { affectedObservers, propPublication, type LoweredUnit } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
+import { checkWebComponentsName, validateWebComponentsSurface } from '../hosts/web-components.ts';
 import {
   CodeWriter,
   ImportBag,
@@ -102,45 +102,8 @@ const CAP_FIELDS: readonly [CapabilityKind, string, string, string][] = [
   ['material', '_mat', 'material', '+MaterialSurface()'],
 ];
 
-let cachedDomMembers: Set<string> | undefined;
-
-/** Collects built-in HTMLElement member names and Custom Element lifecycle callbacks. */
-function htmlElementMembers(): ReadonlySet<string> {
-  if (cachedDomMembers) return cachedDomMembers;
-  const opts: ts.CompilerOptions = {
-    lib: ['lib.dom.d.ts', 'lib.es2022.d.ts'],
-    types: [],
-    noEmit: true,
-  };
-  const host = ts.createCompilerHost(opts);
-  const probe = '__pui_el__.ts';
-  const origGet = host.getSourceFile.bind(host);
-  host.getSourceFile = (name, ...rest) =>
-    name === probe
-      ? ts.createSourceFile(probe, 'declare const el: HTMLElement;', ts.ScriptTarget.ES2022)
-      : origGet(name, ...rest);
-  const program = ts.createProgram([probe], opts, host);
-  const checker = program.getTypeChecker();
-  const decl = (program.getSourceFile(probe)!.statements[0] as ts.VariableStatement).declarationList
-    .declarations[0]!;
-  cachedDomMembers = new Set([
-    'constructor',
-    'connectedCallback',
-    'disconnectedCallback',
-    'connectedMoveCallback',
-    'adoptedCallback',
-    'attributeChangedCallback',
-    ...checker.getPropertiesOfType(checker.getTypeAtLocation(decl.name)).map((sym) => sym.name),
-  ]);
-  return cachedDomMembers;
-}
-
 /** Emits a complete TypeScript Web Components module from Structured HIR v6. */
-export function emitWebComponentsModule(
-  authored: ComponentIR,
-  options: TsEmitOptions = {}
-): string {
-  const unit = analyzeComponent(authored, 'web-components');
+export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOptions = {}): string {
   const { ir } = unit;
   const bodies = [...ir.components, ir];
   const names = new NameAllocator(),
@@ -196,7 +159,7 @@ export function emitWebComponentsModule(
   ) => emitReadValue(shared, type, raw, quoteStr(origin), opts, trusted);
 
   /** Validates custom element surface constraints (unique child parent & DOM member collisions). */
-  function validateSurface(body: ComponentBody, byId: ReadonlyMap<string, Behavior>): void {
+  function validateSurface(body: ComponentBody): void {
     if (body.view.kind !== 'slot') {
       const seenParents = new Map<string, ElementView>();
       const walk = (el: ElementView) => {
@@ -218,32 +181,18 @@ export function emitWebComponentsModule(
       };
       walk(body.view);
     }
-    const dom = htmlElementMembers();
-    const reserved: readonly string[] = unit.bodies.get(body.id)!.reservedProps;
-    const propNames = new Set(body.props.map((p) => p.name));
-    const projNames = new Set(body.projections.map((p) => p.name));
-    const msg =
-      'HTMLElement member, lifecycle callback, or reserved property already uses this name.';
-    const check = (name: string, src: ComponentBody['source'], id: string, conflict = false) => {
-      if (conflict || dom.has(name) || name === 'appearance' || reserved.includes(name)) {
-        unsupportedHostName('web-components', name, src, msg, [id]);
-      }
-    };
-    body.props.forEach((p) => check(p.name, p.source, p.id));
-    body.projections.forEach((p) =>
-      check(p.name, byId.get(p.fn)?.binding.source ?? body.source, p.fn)
-    );
-    body.actions.forEach((a) =>
-      check(
-        a.name,
-        byId.get(a.fn)?.binding.source ?? body.source,
-        a.fn,
-        propNames.has(a.name) && !projNames.has(a.name)
-      )
-    );
+    const { reservedProps } = unit.bodies.get(body.id)!;
+    validateWebComponentsSurface(body, reservedProps);
     const nc = body.capabilities.find((c) => c.kind === 'file-picker');
     const resetCmd = nc?.meta?.reset;
-    if (nc && resetCmd !== undefined) check(resetCmd, nc.source, body.id, propNames.has(resetCmd));
+    if (nc && resetCmd !== undefined)
+      checkWebComponentsName(
+        resetCmd,
+        reservedProps,
+        nc.source,
+        body.id,
+        body.props.some((p) => p.name === resetCmd)
+      );
   }
 
   /** Emits one Custom Element class, supporting types, and event-map declaration merging. */
@@ -266,7 +215,7 @@ export function emitWebComponentsModule(
       view,
     } = body;
     const byId = new Map(behaviors.map((b) => [b.binding.id, b]));
-    validateSurface(body, byId);
+    validateSurface(body);
 
     const analysis = unit.bodies.get(body.id)!;
     const { className, pubClassName, projType } = compNames.get(body.id)!;
@@ -1478,7 +1427,9 @@ export function emitWebComponentsModule(
           const off = names.take(`$off_${cf}`);
           const ctxObs = affectedObservers(analysis.observers, [c.binding.id]);
           const stale = `if (${epoch} !== this.#_ver) return;`;
-          out.line(`this.#u_${cf}?.(); this.#u_${cf} = undefined;`);
+          out.line(
+            `{ const $previous = this.#u_${cf}; this.#u_${cf} = undefined; $previous?.(); } ${stale}`
+          );
           out.block(
             `const ${off} = ${useElements('requestContext')}(this, ${keyNames.get(c.key)!}, (read) => {`,
             () => {

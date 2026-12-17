@@ -2,14 +2,16 @@ import 'package:flutter/widgets.dart';
 
 class ProfileLabel extends StatefulWidget {
   const ProfileLabel({super.key, this.label = 'default'});
+
   final String label;
-  @override State<ProfileLabel> createState() => ProfileLabelState();
+
+  @override
+  State<ProfileLabel> createState() => ProfileLabelState();
 }
 
 class ProfileLabelState extends State<ProfileLabel> {
-
   String _caption(String label) {
-    return ('preferred ' + label);
+    return 'preferred ' + label;
   }
 
   String _text() {

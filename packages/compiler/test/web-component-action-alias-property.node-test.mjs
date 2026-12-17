@@ -40,48 +40,44 @@ ${exposures}
 `;
 }
 
-function emittedMethods(source) {
-  const file = ts.createSourceFile('Created.ts', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  const methods = [];
+function parse(source) {
+  return ts.createSourceFile('Created.ts', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+}
+
+function collect(file, predicate) {
+  const found = [];
   const visit = (node) => {
-    if (ts.isMethodDeclaration(node)) methods.push(node);
+    if (predicate(node)) found.push(node);
     ts.forEachChild(node, visit);
   };
   visit(file);
-  return methods;
-}
-
-function hasOwnerGuard(method) {
-  if (!method.body) return false;
-  let found = false;
-  const visit = (node) => {
-    if (
-      ts.isPropertyAccessExpression(node) &&
-      node.name.text === 'active' &&
-      ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.name.text === '#_owner'
-    ) {
-      found = true;
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(method.body);
   return found;
 }
 
-function methodName(method) {
-  return ts.isPrivateIdentifier(method.name) ? method.name.text : method.name.getText();
+/** An action implementation guards its public owner before it runs. */
+function hasOwnerGuard(fn) {
+  return collect(
+    fn.body,
+    (node) =>
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'active'
+  ).length > 0;
 }
 
-function assertForwardingWrapper(method, privateName) {
-  assert.equal(method.body?.statements.length, 1, `${methodName(method)} must be a forwarding wrapper`);
+/** `name(...args) { return <view>.handle.name(...args); }` */
+function assertForwardingMember(method, name) {
+  assert.equal(method.body?.statements.length, 1, `${name} must forward to the handle`);
   const statement = method.body.statements[0];
-  assert.ok(ts.isReturnStatement(statement));
-  assert.ok(statement.expression && ts.isCallExpression(statement.expression));
-  const callee = statement.expression.expression;
-  assert.ok(ts.isPropertyAccessExpression(callee));
-  assert.equal(callee.expression.kind, ts.SyntaxKind.ThisKeyword);
-  assert.equal(callee.name.text, privateName);
+  assert.ok(ts.isReturnStatement(statement) && ts.isCallExpression(statement.expression));
+  const { expression: callee, arguments: args } = statement.expression;
+  assert.ok(ts.isPropertyAccessExpression(callee) && callee.name.text === name);
+  assert.ok(ts.isPropertyAccessExpression(callee.expression));
+  assert.equal(callee.expression.name.text, 'handle');
+  assert.equal(method.parameters.length, 1);
+  assert.ok(method.parameters[0].dotDotDotToken, `${name} must accept every argument`);
+  assert.equal(args.length, 1);
+  assert.ok(ts.isSpreadElement(args[0]), `${name} must forward every argument`);
 }
 
 async function settle(result) {
@@ -112,22 +108,34 @@ test('Web Component action aliases share one implementation and forward every ar
       );
       assert.equal(emitted.status, 0, emitted.stderr);
       const source = readFileSync(path.join(cwd, 'Created.ts'), 'utf8');
-      const methods = emittedMethods(source);
-      const implementations = methods.filter(
-        (method) => hasOwnerGuard(method) && method.type?.getText() === 'ActionDispatch'
+      // One implementation serves every public name; each element member forwards to it.
+      const file = parse(source);
+      const implementations = collect(
+        file,
+        (node) =>
+          ts.isFunctionDeclaration(node) &&
+          node.type?.getText().startsWith('ActionDispatch') &&
+          hasOwnerGuard(node)
       );
       assert.equal(implementations.length, 1, `arity ${arity}, ${publicCount} public names`);
-      if (publicCount === 1) {
-        assert.equal(methodName(implementations[0]), publicNames[0]);
-      } else {
-        const implementation = implementations[0];
-        assert.ok(ts.isPrivateIdentifier(implementation.name));
-        const privateName = implementation.name.text;
-        for (const name of publicNames) {
-          const wrapper = methods.find((method) => methodName(method) === name);
-          assert.ok(wrapper, `missing alias ${name}`);
-          assertForwardingWrapper(wrapper, privateName);
-        }
+      const implementation = implementations[0].name.text;
+      const handle = collect(
+        file,
+        (node) => ts.isPropertyAssignment(node) && node.name.getText() === 'handle'
+      )[0];
+      assert.ok(handle, 'the view carries its handle');
+      for (const name of publicNames) {
+        const entry = collect(
+          handle,
+          (node) => ts.isPropertyAssignment(node) && node.name.getText() === name
+        )[0];
+        assert.equal(entry?.initializer.getText(), implementation, `${name} names the action`);
+        const member = collect(
+          file,
+          (node) => ts.isMethodDeclaration(node) && node.name.getText() === name
+        )[0];
+        assert.ok(member, `missing alias ${name}`);
+        assertForwardingMember(member, name);
       }
 
       const { outputText } = ts.transpileModule(source, {

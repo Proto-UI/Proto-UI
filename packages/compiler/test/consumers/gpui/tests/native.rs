@@ -2,6 +2,7 @@
 //! layout, scene construction and pointer dispatch on its headless test platform.
 
 mod authoring_badge;
+mod bidi_text;
 mod captured_pair;
 mod context_source;
 mod controlled_source;
@@ -10,6 +11,7 @@ mod equals_parity;
 mod keyed_task_source;
 mod observer_probe;
 mod lifecycle_probe;
+mod native_button;
 mod native_inputs;
 mod public_action_values;
 mod pair_source;
@@ -19,6 +21,7 @@ mod structured_flow;
 mod sync_retirement;
 mod tabs_source;
 mod task_policy_source;
+mod utf16_order;
 
 use generated_gpui_consumer::{
     delivery_badge::{DeliveryBadge, DeliveryBadgeProps},

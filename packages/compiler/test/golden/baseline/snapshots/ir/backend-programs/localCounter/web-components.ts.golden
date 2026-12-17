@@ -1,110 +1,127 @@
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
 export interface LocalCounterProjection {
-  readonly count: number;
+    readonly count: number;
 }
-interface LocalCounterInputs {
-  readonly initial: number;
-  readonly appearance?: ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>);
+export interface LocalCounterHandle extends LocalCounterProjection {
+    increment(): ActionDispatch<void>;
 }
-export class LocalCounter extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["initial", "appearance"]); }
-  #p: number | undefined;
-  #_app: ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: number;
-  #_in: LocalCounterInputs | undefined;
-  #_with<T>(v: LocalCounterInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<LocalCounterInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #m(): number {
-    return this.#_in!.initial;
-  }
-  #m_2(): number {
-    return this.#s;
-  }
-  get initial(): number | undefined { return this.#p; }
-  set initial(value: number | undefined) { this.#p = value; this.#_inv(); }
-  get appearance(): ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get count(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_2();
-  }
-  increment(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: LocalCounterInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        this.#s = this.#s + 1;
-        const $previous0 = before;
-        const $c0 = !Object.is($previous0, this.#s);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #_read(): LocalCounterInputs {
-    return {
-      initial: this.#p === undefined ? 0 : readNumber(this.#p, "LocalCounter.initial"),
-      appearance: readCallback(this.#_app, "LocalCounter.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#s = this.#m();
-      this.#_created = true;
-    });
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
+type LocalCounterView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: LocalCounterHandle;
+};
+class LocalCounter extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["initial", "appearance"]);
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    #invalidate: (() => void) | undefined;
+    #in_initial: number | undefined;
+    get initial(): number | undefined {
+        return this.#in_initial;
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ count: this.#m_2() })));
-    });
-  }
+    set initial(value: number | undefined) {
+        this.#in_initial = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: LocalCounterProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: LocalCounterView | undefined;
+    #open(): LocalCounterView {
+        const $owner = new LiveInputs(() => ({
+            initial: this.#in_initial as unknown === undefined ? 0 : readNumber(this.#in_initial, "LocalCounter.initial")
+        }));
+        const $initialInputs = $owner.read();
+        let count: number = $initialInputs.initial;
+        function increment(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(count, count = count + 1))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const _root = this.ownerDocument.createElement("span");
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "LocalCounter.appearance")?.(Object.freeze({
+                count: count
+            })));
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get count(): number {
+                    $owner.read();
+                    return count;
+                },
+                increment: increment
+            })
+        };
+    }
+    get count() {
+        return (this.#view ?? this.#open()).handle.count;
+    }
+    increment(...args: Parameters<LocalCounterHandle["increment"]>) {
+        return (this.#view ?? this.#open()).handle.increment(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
 }
+export { LocalCounter };

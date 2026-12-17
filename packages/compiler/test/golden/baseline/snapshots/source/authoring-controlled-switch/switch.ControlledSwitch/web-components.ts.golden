@@ -1,180 +1,210 @@
-import { type ActionDispatch, LiveInputs, committed, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
-
+interface ControlledSwitchEvents {
+    readonly activeChange: globalThis.CustomEvent<boolean>;
+}
+type ControlledSwitchKey = keyof ControlledSwitchEvents | keyof globalThis.HTMLElementEventMap;
+interface ControlledSwitch {
+    addEventListener<K extends ControlledSwitchKey>(type: K, listener: ((this: ControlledSwitch, event: (K extends keyof ControlledSwitchEvents ? ControlledSwitchEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof ControlledSwitchEvents ? ControlledSwitchEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends ControlledSwitchKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends ControlledSwitchKey>(type: K, listener: ((this: ControlledSwitch, event: (K extends keyof ControlledSwitchEvents ? ControlledSwitchEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof ControlledSwitchEvents ? ControlledSwitchEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends ControlledSwitchKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 type Data0 = {
     readonly kind: "omitted";
 } | {
     readonly kind: "present";
     readonly value: boolean;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
+function active(active_3: Data0, localActive_2: boolean): boolean {
+    const input = active_3;
+    return input.kind === "present" ? input.value : localActive_2;
 }
-
+function text(active_3: Data0, localActive_2: boolean): string {
+    return active(active_3, localActive_2) ? "On" : "Off";
+}
 export interface ControlledSwitchProjection {
-  readonly active: boolean;
-  readonly disabled: boolean;
+    readonly active: boolean;
+    readonly disabled: boolean;
 }
-interface ControlledSwitchInputs {
-  readonly active: Data0;
-  readonly defaultActive: boolean;
-  readonly disabled: boolean;
-  readonly appearance?: ((projection: ControlledSwitchProjection) => Partial<CSSStyleDeclaration>);
+export interface ControlledSwitchHandle extends ControlledSwitchProjection {
+    activate(): ActionDispatch<void>;
 }
-export class ControlledSwitch extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["active", "defaultActive", "disabled", "appearance"]); }
-  #p: boolean | undefined;
-  #p_2: boolean | undefined;
-  #p_3: boolean | undefined;
-  #_app: ((projection: ControlledSwitchProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: boolean;
-  #_in: ControlledSwitchInputs | undefined;
-  #_with<T>(v: ControlledSwitchInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ControlledSwitchInputs>(acceptedInputs(() => this.#_read(), ($before, $after) => {
-    if ($before.active.kind !== $after.active.kind)
-        throw new HostValueError("the same input presence for this instance", "ControlledSwitch.active");
-})); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): boolean {
-    return this.#_in!.defaultActive;
-  }
-  #m_2(): boolean {
-    const input = this.#_in!.active;
-    return input.kind === "present" ? input.value : this.#s;
-  }
-  #m_3(): boolean {
-    return this.#_in!.disabled;
-  }
-  #m_4(): string {
-    return this.#m_2() ? "On" : "Off";
-  }
-  #m_5(): readonly string[] {
-    return Object.freeze(["controlled-switch"]);
-  }
-  #m_6(): boolean {
-    return this.#_in!.disabled;
-  }
-  get active(): boolean {
-    this.#_create();
-    return this.#_with(this.#_owner.read(), () => this.#m_2());
-  }
-  set active(value: boolean | undefined) { this.#p = value; this.#_inv(); }
-  get defaultActive(): boolean | undefined { return this.#p_2; }
-  set defaultActive(value: boolean | undefined) { this.#p_2 = value; this.#_inv(); }
-  get disabled(): boolean {
-    this.#_create();
-    return this.#_with(this.#_owner.read(), () => this.#m_3());
-  }
-  set disabled(value: boolean | undefined) { this.#p_3 = value; this.#_inv(); }
-  get appearance(): ((projection: ControlledSwitchProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: ControlledSwitchProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  activate(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        const active = (): boolean => {
-          const input = this.#_in!.active;
-          return input.kind === "present" ? input.value : pending;
-        };
-        let pendingEffect: [
-            boolean
-        ] | undefined;
-        if (this.#_in!.disabled) {
-            return committed;
+type ControlledSwitchView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: ControlledSwitchHandle;
+};
+class ControlledSwitch extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["active", "defaultActive", "disabled", "appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_active: boolean | undefined;
+    set active(value: boolean | undefined) {
+        this.#in_active = value;
+        this.#invalidate?.();
+    }
+    #in_defaultActive: boolean | undefined;
+    get defaultActive(): boolean | undefined {
+        return this.#in_defaultActive;
+    }
+    set defaultActive(value: boolean | undefined) {
+        this.#in_defaultActive = value;
+        this.#invalidate?.();
+    }
+    #in_disabled: boolean | undefined;
+    set disabled(value: boolean | undefined) {
+        this.#in_disabled = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: ControlledSwitchProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: ControlledSwitchProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: ControlledSwitchProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: ControlledSwitchView | undefined;
+    #open(): ControlledSwitchView {
+        const $host = this;
+        const $owner = new LiveInputs(acceptedInputs(() => ({
+            active: this.#in_active as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_active, "ControlledSwitch.active")),
+            defaultActive: this.#in_defaultActive as unknown === undefined ? false : readBool(this.#in_defaultActive, "ControlledSwitch.defaultActive"),
+            disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "ControlledSwitch.disabled"),
+            appearance: readCallback(this.#in_appearance, "ControlledSwitch.appearance")
+        }), ($before, $after) => {
+            if ($before.active.kind !== $after.active.kind)
+                throw new HostValueError("the same input presence for this instance", "ControlledSwitch.active");
+        }));
+        const $initialInputs = $owner.read();
+        let localActive: boolean = $initialInputs.defaultActive;
+        function activate(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let localActive_2: boolean = localActive;
+                let pendingEffect: [
+                    boolean
+                ] | undefined;
+                if ($inputs.disabled) {
+                    return;
+                }
+                const next = !active($inputs.active, localActive_2);
+                if ($inputs.active.kind === "omitted") {
+                    localActive_2 = next;
+                }
+                pendingEffect = [next];
+                if (!Object.is(localActive, localActive = localActive_2))
+                    $invalidate();
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activeChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                });
+            });
         }
-        const next = !active();
-        if (this.#_in!.active.kind === "omitted") {
-            pending = next;
-        }
-        pendingEffect = [next];
-        const $previous0 = before;
-        this.#s = pending;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activeChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+        const _root = this.ownerDocument.createElement("button");
+        _root.type = "button";
+        _root.addEventListener("click", () => {
+            if (this.#root !== _root)
+                return;
+            if (!$owner.active())
+                return;
+            const $inputs = $owner.read();
+            if ($inputs.disabled)
+                return;
+            observeNativeAction(activate());
         });
-      });
-    });
-  }
-  #_read(): ControlledSwitchInputs {
-    return {
-      active: this.#p === undefined ? omittedInput : presentInput(readBool(this.#p, "ControlledSwitch.active")),
-      defaultActive: this.#p_2 === undefined ? false : readBool(this.#p_2, "ControlledSwitch.defaultActive"),
-      disabled: this.#p_3 === undefined ? false : readBool(this.#p_3, "ControlledSwitch.disabled"),
-      appearance: readCallback(this.#_app, "ControlledSwitch.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#s = this.#m();
-      this.#_created = true;
-    });
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.className = "controlled-switch";
+            _root.removeAttribute("style");
+            Object.assign(_root.style, $renderInputs.appearance?.(Object.freeze({
+                active: active($renderInputs.active, localActive),
+                disabled: $renderInputs.disabled
+            })));
+            _root.disabled = $renderInputs.disabled;
+            text_2.data = text($renderInputs.active, localActive);
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get active(): boolean {
+                    const $inputs = $owner.read();
+                    return active($inputs.active, localActive);
+                },
+                get disabled(): boolean {
+                    const $inputs = $owner.read();
+                    return $inputs.disabled;
+                },
+                activate: activate
+            })
+        };
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("button");
-      _root.type = "button";
-      this.#_root = _root;
-      _root.addEventListener("click", () => { this.#_with(this.#_owner.read(), () => { if (this.#_root !== _root) return; if (this.#m_6()) return; observeNativeAction(this.activate()); }); });
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    get active() {
+        return (this.#view ?? this.#open()).handle.active;
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.className = this.#m_5().join(" ");
-      (this.#_root! as HTMLButtonElement).disabled = this.#m_6();
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ active: this.#m_2(), disabled: this.#m_3() })));
-      this.#t!.data = this.#m_4();
-    });
-  }
+    get disabled() {
+        return (this.#view ?? this.#open()).handle.disabled;
+    }
+    activate(...args: Parameters<ControlledSwitchHandle["activate"]>) {
+        return (this.#view ?? this.#open()).handle.activate(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
 }
-interface ControlledSwitchEvents {
-  readonly activeChange: globalThis.CustomEvent<boolean>;
-}
-type ControlledSwitchKey = keyof ControlledSwitchEvents | keyof globalThis.HTMLElementEventMap;
-export interface ControlledSwitch {
-  addEventListener<K extends ControlledSwitchKey>(type: K, listener: ((this: ControlledSwitch, event: (K extends keyof ControlledSwitchEvents ? ControlledSwitchEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ControlledSwitchEvents ? ControlledSwitchEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends ControlledSwitchKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends ControlledSwitchKey>(type: K, listener: ((this: ControlledSwitch, event: (K extends keyof ControlledSwitchEvents ? ControlledSwitchEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ControlledSwitchEvents ? ControlledSwitchEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends ControlledSwitchKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
+export { ControlledSwitch };

@@ -1,164 +1,181 @@
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
-
+interface SynchronousCreatedEvents {
+    readonly ready: globalThis.CustomEvent<Data0>;
+}
+type SynchronousCreatedKey = keyof SynchronousCreatedEvents | keyof globalThis.HTMLElementEventMap;
+interface SynchronousCreated {
+    addEventListener<K extends SynchronousCreatedKey>(type: K, listener: ((this: SynchronousCreated, event: (K extends keyof SynchronousCreatedEvents ? SynchronousCreatedEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof SynchronousCreatedEvents ? SynchronousCreatedEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends SynchronousCreatedKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends SynchronousCreatedKey>(type: K, listener: ((this: SynchronousCreated, event: (K extends keyof SynchronousCreatedEvents ? SynchronousCreatedEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof SynchronousCreatedEvents ? SynchronousCreatedEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends SynchronousCreatedKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 type Data0 = {
     readonly after: string;
     readonly before: string;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
 export interface SynchronousCreatedProjection {
-  readonly phase: string;
+    readonly phase: string;
 }
-interface SynchronousCreatedInputs {
-  readonly seed: string;
-  readonly appearance?: ((projection: SynchronousCreatedProjection) => Partial<CSSStyleDeclaration>);
+export interface SynchronousCreatedHandle extends SynchronousCreatedProjection {
 }
-export class SynchronousCreated extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["seed", "appearance"]); }
-  #p: string | undefined;
-  #_app: ((projection: SynchronousCreatedProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: string;
-  #_in: SynchronousCreatedInputs | undefined;
-  #_with<T>(v: SynchronousCreatedInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false; #_act = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<SynchronousCreatedInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): string {
-    return this.#_in!.seed;
-  }
-  #m_2(): string {
-    return this.#s;
-  }
-  #m_3(): string {
-    return this.#s;
-  }
-  get seed(): string | undefined { return this.#p; }
-  set seed(value: string | undefined) { this.#p = value; this.#_inv(); }
-  get appearance(): ((projection: SynchronousCreatedProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: SynchronousCreatedProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get phase(): string {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_2();
-  }
-  #a(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        const before_2 = pending;
-        pending = "ready";
-        const operand = Object.freeze({ before: before_2, after: pending });
-        const $previous0 = before;
-        this.#s = pending;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("ready", { detail: operand, bubbles: true, cancelable: true }));
+type SynchronousCreatedView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly mount: ($draw: boolean) => void;
+    readonly retire: () => void;
+    readonly handle: SynchronousCreatedHandle;
+};
+class SynchronousCreated extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["seed", "appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_seed: string | undefined;
+    get seed(): string | undefined {
+        return this.#in_seed;
+    }
+    set seed(value: string | undefined) {
+        this.#in_seed = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: SynchronousCreatedProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: SynchronousCreatedProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: SynchronousCreatedProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: SynchronousCreatedView | undefined;
+    #open(): SynchronousCreatedView {
+        const $host = this;
+        const $owner = new LiveInputs(() => ({
+            seed: this.#in_seed as unknown === undefined ? "unconfigured" : readText(this.#in_seed, "SynchronousCreated.seed")
+        }));
+        const $initialInputs = $owner.read();
+        let phase: string = $initialInputs.seed;
+        function boot(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let phase_2: string = phase;
+                const before = phase_2;
+                phase_2 = "ready";
+                const operand = Object.freeze({ before: before, after: phase_2 });
+                if (!Object.is(phase, phase = phase_2))
+                    $invalidate();
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("ready", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function settle(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let phase_2: string = phase;
+                const before = phase_2;
+                phase_2 = "settled";
+                const operand = Object.freeze({ before: before, after: phase_2 });
+                if (!Object.is(phase, phase = phase_2))
+                    $invalidate();
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("ready", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        let $created = false;
+        const _root = this.ownerDocument.createElement("div");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "SynchronousCreated.appearance")?.(Object.freeze({
+                phase: phase
+            })));
+            text_2.data = phase;
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            mount: $draw => {
+                if ($created)
+                    return;
+                if ($draw)
+                    $render();
+                if (!this.isConnected)
+                    return;
+                $created = true;
+                observeNativeAction(boot());
+                observeNativeAction(settle());
+            },
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get phase(): string {
+                    $owner.read();
+                    return phase;
+                }
+            })
+        };
+    }
+    get phase() {
+        return (this.#view ?? this.#open()).handle.phase;
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.mount(true);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.mount(false);
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
         });
-      });
-    });
-  }
-  #a_2(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        const before_2 = pending;
-        pending = "settled";
-        const operand = Object.freeze({ before: before_2, after: pending });
-        const $previous0 = before;
-        this.#s = pending;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("ready", { detail: operand, bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #_read(): SynchronousCreatedInputs {
-    return {
-      seed: this.#p === undefined ? "unconfigured" : readText(this.#p, "SynchronousCreated.seed"),
-      appearance: readCallback(this.#_app, "SynchronousCreated.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#s = this.#m();
-      this.#_created = true;
-    });
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-      this.#_act = false;
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale && this.#_act)) {
-      this.#_render();
-    }
-    if (!this.#_act && this.isConnected) {
-      this.#_act = true;
-      observeNativeAction(this.#a());
-      observeNativeAction(this.#a_2());
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ phase: this.#m_2() })));
-      this.#t!.data = this.#m_3();
-    });
-  }
 }
-interface SynchronousCreatedEvents {
-  readonly ready: globalThis.CustomEvent<Data0>;
-}
-type SynchronousCreatedKey = keyof SynchronousCreatedEvents | keyof globalThis.HTMLElementEventMap;
-export interface SynchronousCreated {
-  addEventListener<K extends SynchronousCreatedKey>(type: K, listener: ((this: SynchronousCreated, event: (K extends keyof SynchronousCreatedEvents ? SynchronousCreatedEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof SynchronousCreatedEvents ? SynchronousCreatedEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends SynchronousCreatedKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends SynchronousCreatedKey>(type: K, listener: ((this: SynchronousCreated, event: (K extends keyof SynchronousCreatedEvents ? SynchronousCreatedEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof SynchronousCreatedEvents ? SynchronousCreatedEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends SynchronousCreatedKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
+export { SynchronousCreated };

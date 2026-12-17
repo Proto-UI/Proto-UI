@@ -1,0 +1,95 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+function order(left_2: string, right_2: string): string {
+    const a = left_2;
+    const b = right_2;
+    return (a < b ? "1" : "0") + (a <= b ? "1" : "0") + (a > b ? "1" : "0") + (a >= b ? "1" : "0");
+}
+function fixed(): string {
+    return ("\uD83D\uDE00" < "\uFFFF" ? "lt" : "ge") + ("\uD800\uDC00" < "\uE000" ? "lt" : "ge");
+}
+function text(left_2: string, right_2: string): string {
+    return order(left_2, right_2);
+}
+function text_2(): string {
+    return fixed();
+}
+export interface Utf16OrderProjection {
+    readonly order: string;
+    readonly fixed: string;
+}
+export interface Utf16OrderHandle extends Utf16OrderProjection {
+}
+const Utf16OrderKey = Symbol();
+const readUtf16OrderOwner = (vm: object) => (vm as {
+    [Utf16OrderKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: Utf16OrderHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[Utf16OrderKey];
+const Utf16Order = Vue.extend({
+    name: "Utf16Order",
+    props: {
+        left: {
+            type: String as unknown as PropType<string>,
+            default: "a"
+        },
+        right: {
+            type: String as unknown as PropType<string>,
+            default: "a"
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: Utf16OrderProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            left: $vm.left as unknown === undefined ? "a" : readText($vm.left, "Utf16Order.left"),
+            right: $vm.right as unknown === undefined ? "a" : readText($vm.right, "Utf16Order.right")
+        }));
+        const $initialInputs = $owner.read();
+        Object.defineProperty($vm, Utf16OrderKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        style: readCallback($vm.appearance, "Utf16Order.appearance")?.(Object.freeze({
+                            order: order($renderInputs.left, $renderInputs.right),
+                            fixed: fixed()
+                        }))
+                    }, [text($renderInputs.left, $renderInputs.right), text_2()]);
+                })(),
+                handle: Object.freeze({
+                    get order(): string {
+                        const $inputs = $owner.read();
+                        return order($inputs.left, $inputs.right);
+                    },
+                    get fixed(): string {
+                        $owner.read();
+                        return fixed();
+                    }
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readUtf16OrderOwner(this).render(h);
+    },
+    computed: {
+        handle(): Utf16OrderHandle {
+            return readUtf16OrderOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readUtf16OrderOwner(this).beforeDestroy();
+    }
+});
+export { Utf16Order };
