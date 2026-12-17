@@ -1,239 +1,463 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-#[derive(Clone, Debug)] pub struct LedgerProps { pub allowed: String, pub next: String, pub locked: bool, pub initial: String }
-impl LedgerProps { pub fn new(arg_0: String, arg_1: String, arg_2: bool, arg_3: String) -> Self { Self { allowed: arg_0, next: arg_1, locked: arg_2, initial: arg_3 } } }
-#[derive(Clone, Debug)] pub struct LedgerProjection { value: String, count: f64 }
-impl LedgerProjection { pub fn value(&self) -> &str { self.value.as_str() } pub fn count(&self) -> f64 { self.count } }
-#[derive(Clone, Debug)] pub enum LedgerSignal { changed(String), audit(f64) }
-impl g::EventEmitter<LedgerSignal> for Ledger {}
-impl g::EventEmitter<p::SegmentFailure> for Ledger {}
-pub struct Ledger { props: LedgerProps, appearance: Option<Box<dyn Fn(&LedgerProjection, &mut Sty)>>, field_0: String, field_1: f64, field_2: String, field_3: g::ArcCow<'static, [Str]>, publication: p::PublicationQueue<LedgerCommand>, resolve_token: Box<dyn Fn(&str, &mut Sty)> }
-pub struct LedgerActions<'a, 'app> { owner: &'a mut Ledger, cx: &'a mut Cx<'app, Ledger> }
-impl LedgerActions<'_, '_> {
-  pub fn apply(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action9(), __pui_c), |f, c| c.emit(f)) }
-  pub fn bump(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action11(), __pui_c), |_, _| {}) }
-  pub fn reset(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action12(), __pui_c), |f, c| c.emit(f)) }
-  pub fn silent(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action13(), __pui_c), |_, _| {}) }
-  pub fn guarded(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action14(), __pui_c), |_, _| {}) }
-  pub fn rename(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action2(arg_0), __pui_c), |_, _| {}) }
-  pub fn ordered(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action15(), __pui_c), |f, c| c.emit(f)) }
-}
-enum LedgerCommand { Props(LedgerProps), Action9(), Action11(), Action12(), Action13(), Action14(), Action2(String), Action15() }
-impl Ledger {
-pub fn new(props: LedgerProps, resolve_token: impl Fn(&str, &mut Sty) + 'static) -> Self {
-  let field_0 = Self::__pui_fn_3((&props.initial).as_str());
-  let field_1 = Self::__pui_fn_4();
-  let field_2 = Self::__pui_fn_5();
-  let field_3 = Self::__pui_fn_0();
-  Self { props, appearance: None, field_0, field_1, field_2, field_3, publication: p::PublicationQueue::new(), resolve_token: Box::new(resolve_token) }
-}
-pub fn with_appearance(mut self, s: impl Fn(&LedgerProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
-pub fn projection(&self) -> LedgerProjection { LedgerProjection { value: Self::__pui_fn_6((&self.field_0).as_str()), count: Self::__pui_fn_7(*(&self.field_1)) } }
-pub fn set_props(&mut self, props: LedgerProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(LedgerCommand::Props(props), cx) }
-pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> LedgerActions<'a, 'app> { LedgerActions { owner: self, cx } }
-fn __pui_submit(&mut self, cmd: LedgerCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
-  self.__pui_run(cmd, cx)
-}
-fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
-  self.publication.publishing = false;
-  while !self.publication.publishing {
-    let Some(cmd) = self.publication.q.pop_front() else { break; };
-    if let ActionOutcome::Failed(f) = self.__pui_run(cmd, cx) { cx.emit(f); self.publication.mark(cx, false, Self::__pui_resume); }
-  }
-}
-fn __pui_run(&mut self, cmd: LedgerCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  match cmd {
-    LedgerCommand::Props(props) => {
-      let changed = (self.props.locked != props.locked); self.props = props;
-      if changed {
-        p::begin_delivery(cx);
-        cx.notify();
-        self.publication.mark(cx, true, Self::__pui_resume);
-      }
-      Committed
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug)]
+    pub struct LedgerProps {
+        pub allowed: String,
+        pub next: String,
+        pub locked: bool,
+        pub initial: String,
     }
-    LedgerCommand::Action9() => {
-      let mut pending_0 = p::PendingWrite::new(&self.field_0);
-      let mut pending_1 = p::PendingWrite::new(&self.field_1);
-      let mut effect_1: Option<(String,)> = None;
-      pending_0.write(String::from((&self.props.next).as_str()));
-      pending_1.write(((Self::__pui_fn_7(*(pending_1.read()))) + (f64::from_bits(0x3ff0000000000000_u64))));
-      if ((&self.props.next).as_str() == (&self.props.allowed).as_str()) {
-        effect_1 = Some((Self::__pui_fn_6((pending_0.read()).as_str()),));
-      } else {
-        return ActionOutcome::Failed(p::SegmentFailure { reason: "not-allowed", file: "packages/compiler/test/fixtures/vue-backend-programs.ts", start: 0, end: 0 });
-      }
-      let mut changed = false;
-      if let Some(next) = pending_0.finish() {
-        changed |= (self.field_0 != next);
-        self.field_0 = next;
-      }
-      if let Some(next) = pending_1.finish() {
-        changed |= p::diff_f64(self.field_1, next);
-        self.field_1 = next;
-      }
-      p::begin_delivery(cx);
-      if changed { cx.notify(); }
-      if let Some(prepared_2) = effect_1.take() {
-        cx.emit(LedgerSignal::changed(String::from((prepared_2).0.as_str())));
-      }
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+
+    impl LedgerProps {
+        pub fn new(arg_0: String, arg_1: String, arg_2: bool, arg_3: String) -> Self {
+            Self {
+                allowed: arg_0,
+                next: arg_1,
+                locked: arg_2,
+                initial: arg_3,
+            }
+        }
     }
-    LedgerCommand::Action11() => {
-      let mut pending_2 = p::PendingWrite::new(&self.field_2);
-      let mut pending_1 = p::PendingWrite::new(&self.field_1);
-      pending_2.write(String::from((&self.props.next).as_str()));
-      pending_1.write(((Self::__pui_fn_7(*(pending_1.read()))) + (f64::from_bits(0x3ff0000000000000_u64))));
-      let local_1: String = String::from((pending_2.read()).as_str());
-      let mut changed = false;
-      if let Some(next) = pending_2.finish() {
-        self.field_2 = next;
-      }
-      if let Some(next) = pending_1.finish() {
-        changed |= p::diff_f64(self.field_1, next);
-        self.field_1 = next;
-      }
-      p::begin_delivery(cx);
-      if changed { cx.notify(); }
-      cx.emit(LedgerSignal::changed(local_1));
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+
+    #[derive(Clone, Debug)]
+    pub struct LedgerProjection {
+        value: String,
+        count: f64,
     }
-    LedgerCommand::Action12() => {
-      let mut pending_0 = p::PendingWrite::new(&self.field_0);
-      pending_0.write(String::from("never"));
-      return ActionOutcome::Failed(p::SegmentFailure { reason: "never", file: "packages/compiler/test/fixtures/vue-backend-programs.ts", start: 0, end: 0 });
+
+    impl LedgerProjection {
+        pub fn value(&self) -> &str {
+            self.value.as_str()
+        }
+
+        pub fn count(&self) -> f64 {
+            self.count
+        }
     }
-    LedgerCommand::Action13() => {
-      let __prev_1 = self.field_1.clone();
-      self.field_1 = ((Self::__pui_fn_7(*(&self.field_1))) + (f64::from_bits(0x3ff0000000000000_u64)));
-      let mut changed = false;
-      changed |= p::diff_f64(__prev_1, self.field_1);
-      if changed {
-        p::begin_delivery(cx);
-        if changed { cx.notify(); }
-        self.publication.mark(cx, true, Self::__pui_resume);
-      }
-      return Committed;
+
+    #[derive(Clone, Debug)]
+    pub enum LedgerSignal {
+        changed(String),
+        audit(f64),
     }
-    LedgerCommand::Action14() => {
-      let mut pending_0 = p::PendingWrite::new(&self.field_0);
-      let mut effect_1: Option<(String,)> = None;
-      if Self::__pui_fn_8(*(&self.props.locked)) {
-        return Committed;
-      } else {
-        pending_0.write(String::from((&self.props.next).as_str()));
-        effect_1 = Some((String::from((&self.props.next).as_str()),));
-      }
-      let mut changed = false;
-      if let Some(next) = pending_0.finish() {
-        changed |= (self.field_0 != next);
-        self.field_0 = next;
-      }
-      p::begin_delivery(cx);
-      if changed { cx.notify(); }
-      if let Some(prepared_2) = effect_1.take() {
-        cx.emit(LedgerSignal::changed(String::from((prepared_2).0.as_str())));
-      }
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+
+    impl g::EventEmitter<LedgerSignal> for Ledger {}
+    impl g::EventEmitter<p::SegmentFailure> for Ledger {}
+
+    pub struct Ledger {
+        props: LedgerProps,
+        appearance: Option<Box<dyn Fn(&LedgerProjection, &mut Sty)>>,
+        field_0: String,
+        field_1: f64,
+        field_2: String,
+        field_3: g::ArcCow<'static, [Str]>,
+        publication: p::PublicationQueue<LedgerCommand>,
+        resolve_token: Box<dyn Fn(&str, &mut Sty)>,
     }
-    LedgerCommand::Action2(arg_0) => {
-      let __prev_0 = self.field_0.clone();
-      let __prev_3 = self.field_3.clone();
-      self.field_0 = arg_0;
-      self.field_3 = { static T: &[Str] = &[Str::new_static("ledger"), Str::new_static("ledger-renamed")]; g::ArcCow::Borrowed(T) };
-      let mut changed = false;
-      changed |= (__prev_0 != self.field_0);
-      changed |= (__prev_3 != self.field_3);
-      if changed {
-        p::begin_delivery(cx);
-        if changed { cx.notify(); }
-        self.publication.mark(cx, true, Self::__pui_resume);
-      }
-      return Committed;
+
+    pub struct LedgerActions<'a, 'app> {
+        owner: &'a mut Ledger,
+        cx: &'a mut Cx<'app, Ledger>,
     }
-    LedgerCommand::Action15() => {
-      let mut pending_0 = p::PendingWrite::new(&self.field_0);
-      let mut pending_1 = p::PendingWrite::new(&self.field_1);
-      let mut effect_1: Option<(String,)> = None;
-      let mut effect_2: Option<(f64,)> = None;
-      pending_0.write(String::from((&self.props.next).as_str()));
-      pending_1.write(((Self::__pui_fn_7(*(pending_1.read()))) + (f64::from_bits(0x3ff0000000000000_u64))));
-      if ((&self.props.next).as_str() == (&self.props.allowed).as_str()) {
-        effect_1 = Some((Self::__pui_fn_6((pending_0.read()).as_str()),));
-        effect_2 = Some((*(pending_1.read()),));
-      } else {
-        return ActionOutcome::Failed(p::SegmentFailure { reason: "not-allowed", file: "packages/compiler/test/fixtures/vue-backend-programs.ts", start: 0, end: 0 });
-      }
-      let mut changed = false;
-      if let Some(next) = pending_0.finish() {
-        changed |= (self.field_0 != next);
-        self.field_0 = next;
-      }
-      if let Some(next) = pending_1.finish() {
-        changed |= p::diff_f64(self.field_1, next);
-        self.field_1 = next;
-      }
-      p::begin_delivery(cx);
-      if changed { cx.notify(); }
-      if let Some(prepared_3) = effect_1.take() {
-        cx.emit(LedgerSignal::changed(String::from((prepared_3).0.as_str())));
-      }
-      if let Some(prepared_4) = effect_2.take() {
-        cx.emit(LedgerSignal::audit((prepared_4).0));
-      }
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+
+    impl LedgerActions<'_, '_> {
+        pub fn apply(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action9, __pui_c),
+                |f, c| c.emit(f),
+            )
+        }
+
+        pub fn bump(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action11, __pui_c),
+                |_, _| {},
+            )
+        }
+
+        pub fn reset(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action12, __pui_c),
+                |f, c| c.emit(f),
+            )
+        }
+
+        pub fn silent(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action13, __pui_c),
+                |_, _| {},
+            )
+        }
+
+        pub fn guarded(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action14, __pui_c),
+                |_, _| {},
+            )
+        }
+
+        pub fn rename(&mut self, arg_0: String) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(LedgerCommand::Action2(arg_0), __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn ordered(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action15, __pui_c),
+                |f, c| c.emit(f),
+            )
+        }
     }
-  }
-}
-fn __pui_fn_0() -> g::ArcCow<'static, [Str]> {
-  return { static T: &[Str] = &[Str::new_static("ledger"), Str::new_static("ledger-idle")]; g::ArcCow::Borrowed(T) };
-}
-fn __pui_fn_1(f3: &g::ArcCow<'static, [Str]>) -> g::ArcCow<'static, [Str]> {
-  return (f3).clone();
-}
-fn __pui_fn_3(p3: &str) -> String {
-  return String::from(p3);
-}
-fn __pui_fn_4() -> f64 {
-  return f64::from_bits(0x0000000000000000_u64);
-}
-fn __pui_fn_5() -> String {
-  return String::from("");
-}
-fn __pui_fn_6(f0: &str) -> String {
-  return String::from(f0);
-}
-fn __pui_fn_7(f1: f64) -> f64 {
-  return f1;
-}
-fn __pui_fn_8(p2: bool) -> bool {
-  return p2;
-}
-}
-impl g::Render for Ledger {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    let text_1 = Str::from(Self::__pui_fn_6((&self.field_0).as_str()));
-    {
-      let mut node = g::div().id(("Ledger", cx.entity_id())).role(g::Role::Button);
-      node = node.aria_label(text_1.clone());
-      for t in (Self::__pui_fn_1(&self.field_3)).iter() { (self.resolve_token)(t.as_str(), node.style()); }
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      let disabled = Self::__pui_fn_8(*(&self.props.locked));
-      if !disabled { node = node.tab_index(0); node = node.on_click(cx.listener(|view, ev: &g::ClickEvent, window, cx| { if Self::__pui_fn_8(*(&view.props.locked)) { return; }  p::dispatch_action(!view.publication.publishing, view, cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(LedgerCommand::Action14(), __pui_c), |_, _| {}); })); }
-      node = node.child(text_1);
-      p::button_availability(node, disabled)
+
+    enum LedgerCommand {
+        Props(LedgerProps),
+        Action9,
+        Action11,
+        Action12,
+        Action13,
+        Action14,
+        Action2(String),
+        Action15,
     }
-  }
+
+    impl Ledger {
+        pub fn new(props: LedgerProps, resolve_token: impl Fn(&str, &mut Sty) + 'static) -> Self {
+            let field_0 = String::from(props.initial.as_str());
+            let field_1 = 0.0;
+            let field_2 = String::from("");
+            let field_3 = {
+                static T: &[Str] = &[Str::new_static("ledger"), Str::new_static("ledger-idle")];
+                g::ArcCow::Borrowed(T)
+            };
+            Self {
+                props,
+                appearance: None,
+                field_0,
+                field_1,
+                field_2,
+                field_3,
+                publication: p::PublicationQueue::new(),
+                resolve_token: Box::new(resolve_token),
+            }
+        }
+
+        pub fn with_appearance(
+            mut self,
+            s: impl Fn(&LedgerProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.appearance = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> LedgerProjection {
+            LedgerProjection {
+                value: String::from(self.field_0.as_str()),
+                count: self.field_1,
+            }
+        }
+
+        pub fn set_props(&mut self, props: LedgerProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(LedgerCommand::Props(props), cx)
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> LedgerActions<'a, 'app> {
+            LedgerActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: LedgerCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                if let ActionOutcome::Failed(f) = self.__pui_run(cmd, cx) {
+                    cx.emit(f);
+                    self.publication.mark(cx, false, Self::__pui_resume);
+                }
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: LedgerCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                LedgerCommand::Props(props) => {
+                    let changed = self.props.locked != props.locked;
+                    self.props = props;
+                    if changed {
+                        p::begin_delivery(cx);
+                        cx.notify();
+                        self.publication.mark(cx, true, Self::__pui_resume);
+                    }
+                    ActionOutcome::Committed
+                }
+                LedgerCommand::Action9 => self.__pui_action_9(cx),
+                LedgerCommand::Action11 => self.__pui_action_11(cx),
+                LedgerCommand::Action12 => self.__pui_action_12(cx),
+                LedgerCommand::Action13 => self.__pui_action_13(cx),
+                LedgerCommand::Action14 => self.__pui_action_14(cx),
+                LedgerCommand::Action2(arg_0) => self.__pui_action_2(cx, arg_0),
+                LedgerCommand::Action15 => self.__pui_action_15(cx),
+            }
+        }
+
+        fn __pui_action_9(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            let mut effect_1: Option<(String,)> = None;
+            pending_0.write(String::from(self.props.next.as_str()));
+            pending_1.write(*pending_1.read() + 1.0);
+            if self.props.next.as_str() == self.props.allowed.as_str() {
+                effect_1 = Some((String::from(pending_0.read().as_str()),));
+            } else {
+                return ActionOutcome::Failed(p::SegmentFailure {
+                    reason: "not-allowed",
+                    file: "packages/compiler/test/fixtures/vue-backend-programs.ts",
+                    start: 0,
+                    end: 0,
+                });
+            }
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            if let Some(next) = pending_1.finish() {
+                changed |= p::diff_f64(self.field_1, next);
+                self.field_1 = next;
+            }
+            p::begin_delivery(cx);
+            if changed {
+                cx.notify();
+            }
+            if let Some(prepared_2) = effect_1.take() {
+                cx.emit(LedgerSignal::changed(prepared_2.0));
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_11(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            let mut pending_2 = p::PendingWrite::new(&self.field_2);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            pending_2.write(String::from(self.props.next.as_str()));
+            pending_1.write(*pending_1.read() + 1.0);
+            let local_1: String = String::from(pending_2.read().as_str());
+            let mut changed = false;
+            if let Some(next) = pending_2.finish() {
+                self.field_2 = next;
+            }
+            if let Some(next) = pending_1.finish() {
+                changed |= p::diff_f64(self.field_1, next);
+                self.field_1 = next;
+            }
+            p::begin_delivery(cx);
+            if changed {
+                cx.notify();
+            }
+            cx.emit(LedgerSignal::changed(local_1));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_12(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            pending_0.write(String::from("never"));
+            ActionOutcome::Failed(p::SegmentFailure {
+                reason: "never",
+                file: "packages/compiler/test/fixtures/vue-backend-programs.ts",
+                start: 0,
+                end: 0,
+            })
+        }
+
+        fn __pui_action_13(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            let __prev_1 = self.field_1;
+            self.field_1 = self.field_1 + 1.0;
+            if p::diff_f64(__prev_1, self.field_1) {
+                p::begin_delivery(cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_14(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut effect_1: Option<(String,)> = None;
+            if self.props.locked {
+                return ActionOutcome::Committed;
+            } else {
+                pending_0.write(String::from(self.props.next.as_str()));
+                effect_1 = Some((String::from(self.props.next.as_str()),));
+            }
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            p::begin_delivery(cx);
+            if changed {
+                cx.notify();
+            }
+            if let Some(prepared_2) = effect_1.take() {
+                cx.emit(LedgerSignal::changed(prepared_2.0));
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_2(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+            let __prev_0 = self.field_0.clone();
+            let __prev_3 = self.field_3.clone();
+            self.field_0 = arg_0;
+            self.field_3 = {
+                static T: &[Str] = &[Str::new_static("ledger"), Str::new_static("ledger-renamed")];
+                g::ArcCow::Borrowed(T)
+            };
+            if __prev_0 != self.field_0 || __prev_3 != self.field_3 {
+                p::begin_delivery(cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_15(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            let mut effect_1: Option<(String,)> = None;
+            let mut effect_2: Option<(f64,)> = None;
+            pending_0.write(String::from(self.props.next.as_str()));
+            pending_1.write(*pending_1.read() + 1.0);
+            if self.props.next.as_str() == self.props.allowed.as_str() {
+                effect_1 = Some((String::from(pending_0.read().as_str()),));
+                effect_2 = Some((*pending_1.read(),));
+            } else {
+                return ActionOutcome::Failed(p::SegmentFailure {
+                    reason: "not-allowed",
+                    file: "packages/compiler/test/fixtures/vue-backend-programs.ts",
+                    start: 0,
+                    end: 0,
+                });
+            }
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            if let Some(next) = pending_1.finish() {
+                changed |= p::diff_f64(self.field_1, next);
+                self.field_1 = next;
+            }
+            p::begin_delivery(cx);
+            if changed {
+                cx.notify();
+            }
+            if let Some(prepared_3) = effect_1.take() {
+                cx.emit(LedgerSignal::changed(prepared_3.0));
+            }
+            if let Some(prepared_4) = effect_2.take() {
+                cx.emit(LedgerSignal::audit(prepared_4.0));
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+    }
+
+    impl g::Render for Ledger {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(self.field_0.as_str());
+            let mut node = g::div()
+                .id(("Ledger", cx.entity_id()))
+                .role(g::Role::Button);
+            node = node.aria_label(text_1.clone());
+            let tokens = &self.field_3;
+            for t in tokens.iter() {
+                (self.resolve_token)(t.as_str(), node.style());
+            }
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            let disabled = self.props.locked;
+            if !disabled {
+                node = node.tab_index(0);
+                node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
+                    if view.props.locked {
+                        return;
+                    }
+                    p::dispatch_action(
+                        !view.publication.publishing,
+                        view,
+                        cx,
+                        move |__pui_v, __pui_c| {
+                            __pui_v.__pui_submit(LedgerCommand::Action14, __pui_c)
+                        },
+                        |_, _| {},
+                    );
+                }));
+            }
+            node = node.child(text_1);
+            p::button_availability(node, disabled)
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;

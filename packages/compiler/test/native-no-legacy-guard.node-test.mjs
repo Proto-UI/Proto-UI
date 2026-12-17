@@ -8,11 +8,9 @@ import test from 'node:test';
 
 const NATIVE_LOCAL_ID = 'override/local-only-web/NativeLocal-d16d9049';
 const COHORT_URL = new URL('./golden/no-legacy-cohort.json', import.meta.url);
-// #2670 native coverage was 201. Admitting static prop-free child composition
-// moves virtual/producer/Panel-8f6f8a7f to native. This manifest produces 325:
-// native 202, legacy 111, and 12 ComponentIRDiagnostic results. Any other throw
-// fails the test.
-const WC_NATIVE = 202;
+// #2670 native coverage was 201. Admitting static child composition and native
+// slot lowering expands this manifest's admitted Web Components cohort to 204.
+const WC_NATIVE = 204;
 
 test('admitted web targets never fall back to the legacy string emitters', async (t) => {
   const legacyUrls = {
@@ -195,7 +193,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
   assert.equal(
     wc.native.length,
     WC_NATIVE,
-    `web-components native ${wc.native.length} is not the admitted 202`
+    `web-components native ${wc.native.length} is not the admitted ${WC_NATIVE}`
   );
   assert.deepEqual(cohort, JSON.parse(readFileSync(COHORT_URL, 'utf8')));
 

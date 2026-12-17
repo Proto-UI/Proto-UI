@@ -1,8 +1,8 @@
 /**
  * Native Dart lowering of one unscoped component body whose entries commit directly: no
- * context, children, tasks, observers, input events, capabilities, staged writes or data
- * classes. Behaviors become private methods of the host's state object; storage is read in
- * place. A host binds the lowered pieces to its framework.
+ * context, children, tasks, observers, capabilities, staged writes or effects. Behaviors
+ * become private methods of the host's state object; storage is read in place; data types
+ * become value classes (`dart-data.ts`). A host binds the lowered pieces to its framework.
  */
 import {
   bitsToNumber,
@@ -11,14 +11,21 @@ import {
   viewNodes,
   type Behavior,
   type ComponentBody,
+  type DataType,
   type Expr as IrExpr,
   type LiteralValue,
   type Stmt as IrStmt,
   type ValueType,
 } from '../ir.ts';
-import { trivialPureValue, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
+import {
+  trivialPureValue,
+  type BehaviorFacts,
+  type BodyAnalysis,
+  type LoweredUnit,
+} from '../middle.ts';
 import { NameAllocator } from './code-writer.ts';
-import type { Expr, Member, Param, Stmt, Type } from './dart-ast.ts';
+import type { Arg, Expr, Member, Param, Stmt, Type } from './dart-ast.ts';
+import { DartData } from './dart-data.ts';
 import { CLASS_RESERVED, LOCAL_RESERVED } from './dart-names.ts';
 import { emitFlow } from './flow.ts';
 
@@ -31,7 +38,6 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     info = unit.bodies.get(ir.id)!;
   if (
     componentBodies(ir).length !== 1 ||
-    ir.keys.length ||
     ir.families?.length ||
     ir.domains?.length ||
     unit.reachedExterns.length ||
@@ -39,29 +45,27 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     ir.created.length ||
     ir.unmounted?.length ||
     ir.observers?.length ||
-    ir.connections?.length ||
+    // A press commit calls its entry from the gesture callback, with nothing to pass or answer.
+    ir.connections?.some(
+      (c) =>
+        c.event !== 'press.commit' ||
+        c.scope ||
+        c.payload ||
+        c.response ||
+        ir.behaviors.some((fn) => fn.binding.id === c.fn && fn.params.length)
+    ) ||
     ir.capabilities.length ||
-    ir.consumes.length ||
-    ir.provides.length ||
     ir.controlled?.length ||
     info.inputPublication.controlled.length ||
     ir.props.some((p) => p.controlMode === 'fixed-instance') ||
-    // Data classes stay with the old printer; a presence holds a scalar only.
-    ir.types.some(
-      (t) => t.kind !== 'text-literal' && (t.kind !== 'presence' || !SCALARS.has(t.value))
-    )
+    // A unit context key has no Dart value type for provideValue / ProtoContextSource.
+    ir.keys.some((k) => k.binding.type === 'unit') ||
+    !ir.types.every((t) => dataAdmitted(ir.types, t))
   )
     return false;
   for (const node of viewNodes(ir.view)) {
-    if (node.kind === 'text') continue;
-    if (
-      node.kind !== 'element' ||
-      node.tag === 'native-control' ||
-      node.tag === 'button' ||
-      node.activate ||
-      node.disabled ||
-      node.tabIndex
-    )
+    if (node.kind === 'text' || node.kind === 'slot') continue;
+    if (node.kind !== 'element' || node.tag === 'native-control' || node.activate || node.tabIndex)
       return false;
   }
   // Written storage that nothing reads waits for dead-store elimination in the middle end.
@@ -82,6 +86,30 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
       fn.params.every((p) => p.type !== 'tokens')
     );
   });
+}
+
+/** Value classes hold scalars, literals, other value classes and their presence, and a record
+ * field may hold a list, which it copies; a nested presence has no Dart spelling. */
+function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
+  const value = (t: ValueType, optional = true): boolean => {
+    if (SCALARS.has(t)) return true;
+    const inner = lookupDataType(types, t);
+    if (!inner || inner.kind === 'text-list' || inner.kind === 'part' || inner.kind === 'parts')
+      return false;
+    return inner.kind !== 'presence' || (optional && value(inner.value, false));
+  };
+  if (dt.kind === 'text-literal') return true;
+  if (dt.kind === 'presence') return value(dt.value, false);
+  if (dt.kind === 'record') return dt.fields.every((f) => f.type === 'tokens' || value(f.type));
+  // A field two cases carry is read through a switch expression, which this lowering lacks.
+  if (dt.kind === 'tagged') {
+    const fields = dt.cases.flatMap((c) => {
+      const payload = lookupDataType(types, c.payload);
+      return payload?.kind === 'record' ? payload.fields.map((f) => f.name) : [];
+    });
+    return new Set(fields).size === fields.length && dt.cases.every((c) => value(c.payload));
+  }
+  return false;
 }
 
 export interface DartHost {
@@ -105,18 +133,38 @@ export interface DartAction {
   ret: Type;
 }
 
+export interface DartContext {
+  id: string;
+  key: string;
+  name: string;
+  member: string;
+  type: Type;
+  read: boolean;
+}
+
 /** One lowered component, read by its host. */
 export interface DartBody {
   readonly body: ComponentBody;
   readonly info: BodyAnalysis;
   readonly actions: readonly DartAction[];
+  readonly data: DartData;
+  readonly memberNames: readonly string[];
+  /** Whether a payload read casts a union the IR did not narrow. */
+  readonly casts: boolean;
   type(t: ValueType): Type;
+  /** Support comparator for nominal context equality on `t`. */
+  sameHelper(t: ValueType): string;
   literal(lit: LiteralValue): Expr;
   /** A nullary behavior's current value: its leaf inlined, else a call of its method; read
    * through `self` when given, from inside the state object otherwise. */
   value(fn: string, self?: Expr): Expr;
   /** Each field something reads: its private name, type and whether an action writes it. */
   fields(): { id: string; name: string; type: Type; written: boolean; init: Expr }[];
+  /** Each consumed context binding and whether any emitted expression read it. */
+  contexts(): DartContext[];
+  /** The method a press connection calls, as a tear-off: the action's own method for a public
+   * action, else a direct method returning the entry's value. */
+  entry(fn: string): Expr;
   /** Methods of every behavior a lowered piece reached; call after the host lowered its own. */
   methods(): Member[];
 }
@@ -136,7 +184,7 @@ const BIN: Record<string, Extract<Expr, { kind: 'binary' }>['op']> = {
 };
 
 const name = (n: string): Expr => ({ kind: 'name', name: n });
-const call = (fn: Expr, args: Expr[] = []): Expr => ({ kind: 'call', fn, args });
+const call = (fn: Expr, args: Arg[] = []): Expr => ({ kind: 'call', fn, args });
 const member = (on: Expr, n: string): Expr => ({ kind: 'member', on, name: n });
 const bin = (op: Extract<Expr, { kind: 'binary' }>['op'], left: Expr, right: Expr): Expr => ({
   kind: 'binary',
@@ -150,6 +198,8 @@ interface Env {
   locals: Map<string, Expr>;
   /** Locals Dart has already promoted to non-null. */
   promoted: Set<string>;
+  /** Union locals a switch case has promoted to the case's subclass. */
+  cases: Map<string, string>;
   names: NameAllocator;
   labels: Map<string, string>;
   out: Stmt[];
@@ -160,20 +210,31 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
   const body: ComponentBody = unit.ir;
   const info = unit.bodies.get(body.id)!;
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
-  const dataOf = (t: ValueType) => lookupDataType(unit.ir.types, t);
-
-  const type = (t: ValueType): Type => {
-    if (t === 'unit') return { name: 'void' };
-    if (t === 'tokens') return { name: 'List', args: [{ name: 'String' }] };
-    if (t === 'bool') return { name: 'bool' };
-    if (t === 'number') return { name: 'double' };
-    if (t === 'text') return { name: 'String' };
-    const dt = dataOf(t)!;
-    if (dt.kind === 'presence') return { ...type(dt.value), nullable: true };
-    return { name: 'String' };
-  };
+  const dataOf = (t: ValueType | undefined) => (t ? lookupDataType(unit.ir.types, t) : undefined);
+  const data = new DartData(
+    unit.ir,
+    body.name,
+    reserved,
+    (t) => {
+      if (t === 'unit') return { name: 'void' };
+      if (t === 'tokens') return { name: 'List', args: [{ name: 'String' }] };
+      if (t === 'bool') return { name: 'bool' };
+      if (t === 'number') return { name: 'double' };
+      return { name: 'String' };
+    },
+    host.support
+  );
+  const type = (t: ValueType): Type => data.type(t);
+  let casts = false;
   const isTokens = (t: ValueType | undefined) => t === 'tokens';
   const isPresence = (t: ValueType | undefined) => !!t && dataOf(t)?.kind === 'presence';
+  const sameHelper = (t: ValueType): string => {
+    if (t === 'number') return host.support('sameNumber');
+    if (t === 'tokens') return host.support('sameTokens');
+    const dt = dataOf(t);
+    if (dt?.kind === 'presence' && dt.value === 'number') return host.support('sameOptNumber');
+    return host.support('sameValue');
+  };
 
   const strings = (values: readonly string[]): Expr => ({
     kind: 'list',
@@ -197,10 +258,13 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
   const members = new NameAllocator([]);
   const memberName = new Map<string, string>();
   // Named up front so no local can shadow a member; an inlined leaf needs no method.
+  for (const c of body.consumes)
+    memberName.set(c.binding.id, `_${members.take(`ctx_${c.binding.name}`)}`);
   for (const f of body.fields) memberName.set(f.binding.id, `_${members.take(f.binding.name)}`);
   for (const fn of body.behaviors)
     if (!trivialPureValue(fn)) memberName.set(fn.binding.id, `_${members.take(fn.binding.name)}`);
   const methodName = (id: string) => memberName.get(id)!;
+  const readContexts = new Set<string>();
   /** The state object as an outside reader reaches it; undefined inside it. */
   let self: Expr | undefined;
   const on = (m: string) => (self ? member(self, m) : name(m));
@@ -227,6 +291,8 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
       case 'state':
       case 'capture':
         return body.fields.find((f) => f.binding.id === e.id)?.binding.type;
+      case 'context':
+        return body.consumes.find((c) => c.binding.id === e.id)?.binding.type;
       case 'derived':
       case 'call':
         return byId.get(e.kind === 'call' ? e.fn : e.id)?.binding.type;
@@ -235,9 +301,21 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
       case 'cond':
         return typeOf(e.then, env) ?? typeOf(e.else, env);
       case 'field': {
-        const dt = dataOf(typeOf(e.value, env) ?? 'unit');
-        return dt?.kind === 'presence' ? dt.value : undefined;
+        const dt = dataOf(typeOf(e.value, env));
+        if (dt?.kind === 'presence') return dt.value;
+        if (dt?.kind === 'record') return dt.fields.find((f) => f.name === e.field)?.type;
+        if (dt?.kind === 'tagged') {
+          const hit = carriers(dt, e.field, caseOf(e.value, env))[0];
+          const payload = dataOf(hit?.payload);
+          return payload?.kind === 'record'
+            ? payload.fields.find((f) => f.name === e.field)?.type
+            : undefined;
+        }
+        return undefined;
       }
+      case 'record':
+      case 'tagged':
+        return e.type;
       case 'list':
         return 'tokens';
       default:
@@ -245,6 +323,19 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
     }
   };
   const localTypes = new Map<string, ValueType>();
+  /** The case a switch has narrowed a union local to. */
+  const caseOf = (e: IrExpr, env: Env | undefined) =>
+    e.kind === 'ref' ? env?.cases.get(e.id) : undefined;
+  /** The cases of a union whose record payload has the field, within the narrowed case. */
+  const carriers = (dt: Extract<DataType, { kind: 'tagged' }>, field: string, tag?: string) =>
+    dt.cases.filter((c) => {
+      const payload = dataOf(c.payload);
+      return (
+        (!tag || c.tag === tag) &&
+        payload?.kind === 'record' &&
+        payload.fields.some((f) => f.name === field)
+      );
+    });
 
   /** The presence a test checks and whether it holds when the test does. */
   const presenceTest = (e: IrExpr, env: Env | undefined) => {
@@ -263,7 +354,11 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
       };
     return undefined;
   };
+  /** Dart promotes through `&&` when true and through `||` when false. */
   const narrow = (test: IrExpr, truthy: boolean, env: Env): Env => {
+    if (test.kind === 'bin' && test.op === (truthy ? 'and' : 'or'))
+      return narrow(test.right, truthy, narrow(test.left, truthy, env));
+    if (test.kind === 'unary' && test.op === 'not') return narrow(test.value, !truthy, env);
     const check = presenceTest(test, env);
     if (!check || check.present !== truthy || check.value.kind !== 'ref') return env;
     return { ...env, promoted: new Set(env.promoted).add(check.value.id) };
@@ -280,6 +375,9 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
       case 'state':
       case 'capture':
         return storage(e.kind, e.id);
+      case 'context':
+        readContexts.add(e.id);
+        return call(member(on(memberName.get(e.id)!), 'read'));
       case 'derived':
         return invoke(e.id, []);
       case 'call':
@@ -288,20 +386,47 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
         return { kind: 'unary', op: e.op === 'not' ? '!' : '-', expr: sub(e.value) };
       case 'hasValue':
         return isNull(sub(e.value), true);
-      case 'tag':
+      case 'tag': {
+        const dt = dataOf(typeOf(e.value, env));
+        if (dt?.kind === 'tagged') return member(sub(e.value), dt.discriminant);
+        if (dt?.kind !== 'presence')
+          throw new Error('a tag of an untyped value reached Dart lowering');
         return {
           kind: 'cond',
           test: isNull(sub(e.value), true),
           then: { kind: 'string', value: 'present' },
           else: { kind: 'string', value: 'omitted' },
         };
+      }
       case 'field': {
+        const t = typeOf(e.value, env);
+        const dt = dataOf(t);
         const v = sub(e.value);
+        if (dt?.kind === 'record') return member(v, e.field);
+        if (dt?.kind === 'tagged') {
+          if (e.field === dt.discriminant) return member(v, e.field);
+          const narrowed = caseOf(e.value, env);
+          const hits = carriers(dt, e.field, narrowed);
+          if (hits.length !== 1)
+            throw new Error('a field several union cases carry is not admitted to Dart lowering');
+          if (!narrowed) casts = true;
+          const on: Expr = narrowed
+            ? v
+            : { kind: 'as', expr: v, type: data.variant(t!, hits[0]!.tag) };
+          return member(member(on, data.payload(t!)), e.field);
+        }
         return e.value.kind === 'ref' && env?.promoted.has(e.value.id)
           ? v
           : { kind: 'postfix', op: '!', expr: v };
       }
+      case 'record':
+        return call(
+          name(type(e.type).name),
+          e.fields.map((f) => ({ kind: 'named', name: f.name, value: sub(f.value) }))
+        );
       case 'tagged':
+        if (dataOf(e.type)?.kind === 'tagged')
+          return call(name(data.variant(e.type, e.tag).name), [sub(e.payload)]);
         return e.tag === 'omitted' ? { kind: 'null' } : sub(e.payload);
       case 'list':
         return e.items.length
@@ -324,7 +449,10 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
       }
       case 'bin': {
         const l = sub(e.left),
-          r = sub(e.right);
+          r =
+            env && (e.op === 'and' || e.op === 'or')
+              ? expr(e.right, narrow(e.left, e.op === 'and', env))
+              : sub(e.right);
         const t = e.operandType ?? typeOf(e.left, env);
         if (e.op === 'mod') return call(member(l, 'remainder'), [r]);
         if (e.op === 'eq' || e.op === 'neq') {
@@ -343,7 +471,6 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
       }
       case 'capOp':
         return call(member(sub(e.args[0]!), 'contains'), [sub(e.args[1]!)]);
-      case 'record':
       case 'context':
       case 'prepared':
         throw new Error(`${e.kind} expressions are not admitted to Dart lowering`);
@@ -354,6 +481,7 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
     ...env,
     locals: new Map(env.locals),
     promoted: new Set(env.promoted),
+    cases: new Map(env.cases),
     out,
     ...extra,
   });
@@ -433,6 +561,7 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
           });
           return left && right;
         }
+        if (s.mode !== 'presence') return union(s, ctx, arm, facts);
         // Presence match: `if (v case final x?)` binds the present value.
         const present = s.cases.find((c) => c.tag === 'present');
         const absent = s.cases.find((c) => c.tag === 'omitted');
@@ -460,11 +589,61 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
     });
   };
 
+  /** A union match: one switch case per subclass, which Dart promotes a local subject to. */
+  const union = (
+    s: Extract<IrStmt, { kind: 'match' }>,
+    ctx: Env,
+    arm: (stmts: readonly IrStmt[], env: Env) => boolean,
+    facts: BehaviorFacts
+  ): boolean => {
+    const t = typeOf(s.value, ctx)!;
+    const dt = dataOf(t) as Extract<DataType, { kind: 'tagged' }>;
+    let subject = expr(s.value, ctx);
+    if (s.value.kind !== 'ref') {
+      const local = ctx.names.take('matched');
+      ctx.out.push({ kind: 'final', name: local, init: subject });
+      subject = name(local);
+    }
+    let done = true;
+    const cases = dt.cases.map((c) => {
+      const selected = s.cases.find((x) => x.tag === c.tag);
+      const inner = fork(ctx, []);
+      if (s.value.kind === 'ref') inner.cases.set(s.value.id, c.tag);
+      const b = selected?.binding;
+      if (b && facts.usedLocals.has(b.id)) {
+        const local = ctx.names.take(b.name);
+        inner.locals.set(b.id, name(local));
+        localTypes.set(b.id, b.type);
+        // Bound to the promoted subject, the local has the case's type.
+        if (b.type !== c.payload) inner.cases.set(b.id, c.tag);
+        inner.out.push({
+          kind: 'final',
+          name: local,
+          init: b.type === c.payload ? member(subject, data.payload(t)) : subject,
+        });
+      }
+      const ends = arm(selected?.body ?? [], inner);
+      if (!ends) done = false;
+      // An empty case would fall through to the next one.
+      if (!inner.out.length) inner.out.push({ kind: 'break' });
+      return { type: data.variant(t, c.tag), body: inner.out };
+    });
+    ctx.out.push({ kind: 'switch', subject, cases });
+    return done;
+  };
+
   const locals = () =>
     new NameAllocator([...LOCAL_RESERVED, ...CLASS_RESERVED, ...reserved, ...memberName.values()]);
   const method = (fn: Behavior, mode: 'pure' | 'action'): Member => {
     const names = locals();
-    const env: Env = { locals: new Map(), promoted: new Set(), names, labels: new Map(), out: [] };
+    const env: Env = {
+      locals: new Map(),
+      promoted: new Set(),
+      cases: new Map(),
+      names,
+      labels: new Map(),
+      out: [],
+    };
     const params: Param[] = fn.params.map((p) => {
       const local = names.take(p.name);
       env.locals.set(p.id, name(local));
@@ -493,7 +672,17 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
     body,
     info,
     actions,
+    data,
+    memberNames: [...memberName.values()],
+    entry: (fn) => {
+      if (!actionMethods.has(fn)) requested.add(fn);
+      return name(methodName(fn));
+    },
+    get casts() {
+      return casts;
+    },
     type,
+    sameHelper,
     literal,
     value: (fn, receiver) => {
       self = receiver;
@@ -513,6 +702,15 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
           written: info.writtenFields.has(f.binding.id),
           init: invoke(f.init, []),
         })),
+    contexts: () =>
+      body.consumes.map((c) => ({
+        id: c.binding.id,
+        key: c.key,
+        name: c.binding.name,
+        member: memberName.get(c.binding.id)!,
+        type: type(c.binding.type),
+        read: readContexts.has(c.binding.id),
+      })),
     methods: () => {
       const out = new Map<string, Member>();
       for (

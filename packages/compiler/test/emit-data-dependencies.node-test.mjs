@@ -4,13 +4,18 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
-import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
+import { CodeWriter, ImportBag, NameAllocator } from '@proto.ui/compiler/emit/code-writer';
 import {
+  allocDataUsage,
+  bodyTsContext,
   createTsEmitContext,
   emitDataDecls,
   emitEquality,
+  emitExpr,
   emitPropsInterface,
   emitTsType,
+  lowerTsLeaf,
+  moduleTsContext,
   plainLit,
   propPresence,
 } from '@proto.ui/compiler/emit/ts-common';
@@ -143,6 +148,111 @@ test('child enum inputs require a proven subset and retain their React union', (
   invalid();
 });
 
+test('child enum inputs follow helper parameters, branches, and locals', () => {
+  const ir = component([]);
+  const binding = (id, type) => ({ id, name: id, type, source });
+  const lit = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
+  const returns = (value) => ({ kind: 'return', value, source });
+  const child = component([]);
+  child.id = 'badge';
+  child.name = 'Badge';
+  child.props = [{ ...binding('tone', 'text'), options: ['info', 'warn'] }];
+  ir.components = [child];
+  ir.props = [binding('urgent', 'bool'), binding('label', 'text')];
+  ir.view.children = [
+    {
+      kind: 'child',
+      component: child.id,
+      key: 'rowKey',
+      props: [{ name: 'tone', fn: 'supply', source }],
+      source,
+    },
+  ];
+  const rowKey = {
+    binding: binding('rowKey', 'text'),
+    phase: 'pure',
+    params: [],
+    body: [returns(lit('k'))],
+    dependencies: [],
+  };
+  const helper = (id, param, body) => ({
+    binding: binding(id, 'text'),
+    phase: 'pure',
+    params: [binding(param, 'bool')],
+    body,
+    dependencies: [],
+  });
+  const supplyCall = (fn, arg, dependencies = ['urgent']) => {
+    ir.behaviors = [
+      rowKey,
+      helper('condTone', 'condFlag', [
+        returns({
+          kind: 'cond',
+          test: { kind: 'ref', id: 'condFlag' },
+          then: lit('warn'),
+          else: lit('info'),
+        }),
+      ]),
+      helper('branchTone', 'branchFlag', [
+        {
+          kind: 'if',
+          test: { kind: 'ref', id: 'branchFlag' },
+          then: [returns(lit('warn'))],
+          else: [],
+          source,
+        },
+        returns(lit('info')),
+      ]),
+      helper('localTone', 'localFlag', [
+        {
+          kind: 'let',
+          binding: binding('picked', 'text'),
+          value: {
+            kind: 'cond',
+            test: { kind: 'ref', id: 'localFlag' },
+            then: lit('warn'),
+            else: lit('info'),
+          },
+          source,
+        },
+        returns({ kind: 'ref', id: 'picked' }),
+      ]),
+      helper('invalidTone', 'invalidFlag', [
+        returns({
+          kind: 'cond',
+          test: { kind: 'ref', id: 'invalidFlag' },
+          then: lit('warn'),
+          else: lit('outside'),
+        }),
+      ]),
+      {
+        binding: binding('identityTone', 'text'),
+        phase: 'pure',
+        params: [binding('echoText', 'text')],
+        body: [returns({ kind: 'ref', id: 'echoText' })],
+        dependencies: [],
+      },
+      {
+        binding: binding('supply', 'text'),
+        phase: 'pure',
+        params: [],
+        body: [returns({ kind: 'call', fn, args: [arg] })],
+        dependencies,
+      },
+    ];
+  };
+  const urgent = { kind: 'prop', id: 'urgent' };
+  for (const fn of ['condTone', 'branchTone', 'localTone']) {
+    supplyCall(fn, urgent);
+    validateComponent(ir);
+  }
+  const invalid = () => assert.throws(() => validateComponent(ir), { code: 'type-mismatch' });
+  supplyCall('invalidTone', urgent);
+  invalid();
+  supplyCall('identityTone', { kind: 'prop', id: 'label' }, ['label']);
+  invalid();
+});
+
 test('omitted inputs and checked metadata preserve binary64 values and escaped text', () => {
   const ir = component([]);
   const omitted = (value) =>
@@ -162,9 +272,12 @@ test('omitted inputs and checked metadata preserve binary64 values and escaped t
   `;
   checkTypes({ 'defaults.generated.ts': generated });
   const sandbox = { exports: {} };
-  vm.runInNewContext(ts.transpileModule(generated, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
-  }).outputText, sandbox);
+  vm.runInNewContext(
+    ts.transpileModule(generated, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+    }).outputText,
+    sandbox
+  );
   const result = sandbox.exports;
   assert.equal(result.zero, -0);
   assert.ok(Number.isNaN(result.nan));
@@ -183,13 +296,17 @@ test('omitted inputs and checked metadata preserve binary64 values and escaped t
 });
 
 test('escaped structural keys narrow to readonly payloads in checked consumers', () => {
-  const key = '狀態"\\\n', tag = '有\u{1d11e}\u2028', label = 'a\0b\u2029';
+  const key = '狀態"\\\n',
+    tag = '有\u{1d11e}\u2028',
+    label = 'a\0b\u2029';
   const ir = component([
     { kind: 'text-literal', value: label, source },
     record(field('__proto__', 'data:0'), field('line\nbreak', 'number')),
     record(),
     {
-      kind: 'tagged', discriminant: key, source,
+      kind: 'tagged',
+      discriminant: key,
+      source,
       cases: [
         { tag, payload: 'data:1', source },
         { tag: 'empty', payload: 'data:2', source },
@@ -232,21 +349,34 @@ test('escaped structural keys narrow to readonly payloads in checked consumers',
   const errors = typeDiagnostics({ 'escaped.generated.ts': generated, 'rejected.ts': rejected });
   const entry = fileURLToPath(new URL('rejected.ts', import.meta.url));
   // The tag contains a literal U+2028, which TypeScript counts as a line break.
-  const messages = errors.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')).join('\n');
+  const messages = errors
+    .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
+    .join('\n');
   assert.equal(errors.length, 3, messages);
-  for (const [statement, code] of [[write, 2540], [invalid, 2322], [incomplete, 2322]]) {
+  for (const [statement, code] of [
+    [write, 2540],
+    [invalid, 2322],
+    [incomplete, 2322],
+  ]) {
     const offset = rejected.indexOf(statement);
     assert.ok(offset >= 0);
     const matches = errors.filter(
       ({ file, start }) =>
         file?.fileName === entry && start >= offset && start < offset + statement.length
     );
-    assert.deepEqual(matches.map((d) => d.code), [code], messages);
+    assert.deepEqual(
+      matches.map((d) => d.code),
+      [code],
+      messages
+    );
   }
   const sandbox = { exports: {} };
-  vm.runInNewContext(ts.transpileModule(generated, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
-  }).outputText, sandbox);
+  vm.runInNewContext(
+    ts.transpileModule(generated, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+    }).outputText,
+    sandbox
+  );
   const value = { [key]: tag, ['__proto__']: label, ['line\nbreak']: 1 };
   assert.equal(sandbox.exports.read(value), tag);
   assert.equal(sandbox.exports.compare(value, { ...value }), true);
@@ -365,6 +495,87 @@ test('multiple Web Component bodies preserve their hooks and module options', ()
       child.start();
       const value: string = child.log;
       const key: string = LEVEL.debugName;
+    `,
+  });
+});
+
+test('moduleTsContext fails closed on unbound host hooks until a body binds them', () => {
+  const ir = component([]);
+  ir.props.push({ id: 'p', name: 'label', type: 'text', source });
+  ir.behaviors.push({
+    binding: { id: 'initS', name: 'initS', type: 'bool', source },
+    phase: 'init',
+    params: [],
+    body: [
+      { kind: 'return', value: { kind: 'lit', value: { kind: 'bool', value: false } }, source },
+    ],
+    dependencies: [],
+  });
+  ir.fields.push({
+    kind: 'state',
+    binding: { id: 's', name: 'open', type: 'bool', source },
+    init: 'initS',
+  });
+  ir.keys.push({ binding: { id: 'k', name: 'theme', type: 'text', source }, debugName: 'theme' });
+  ir.consumes.push({ binding: { id: 'c', name: 'theme', type: 'text', source }, key: 'k' });
+
+  const unit = analyzeComponent(ir, 'react');
+  const names = new NameAllocator();
+  const imports = new ImportBag(names);
+  const mod = moduleTsContext(unit, names, imports, allocDataUsage(ir, names));
+  const unbound = bodyTsContext(mod, unit.ir);
+
+  for (const expr of [
+    { kind: 'prop', id: 'p' },
+    { kind: 'state', id: 's' },
+    { kind: 'capture', id: 's' },
+    { kind: 'context', id: 'c' },
+  ]) {
+    assert.throws(() => emitExpr(unbound, expr), { code: 'host-lowering' });
+  }
+  assert.throws(
+    () =>
+      lowerTsLeaf(unbound, {
+        kind: 'set',
+        target: 's',
+        value: { kind: 'lit', value: { kind: 'bool', value: true } },
+        source,
+      }),
+    { code: 'host-lowering' }
+  );
+
+  const bound = bodyTsContext(mod, unit.ir, {
+    readProp: (prop) => `props.${prop.name}`,
+    readState: (f) => `state.${f.binding.name}`,
+    readCapture: (f) => `cap.${f.binding.name}`,
+    readContext: (c) => `ctx.${c.binding.name}`,
+    writePlace: (id) => ts.factory.createIdentifier(`w_${id}`),
+  });
+  assert.equal(emitExpr(bound, { kind: 'prop', id: 'p' }), 'props.label');
+  assert.equal(
+    lowerTsLeaf(bound, {
+      kind: 'set',
+      target: 's',
+      value: { kind: 'lit', value: { kind: 'bool', value: true } },
+      source,
+    }).length,
+    1
+  );
+
+  const produced = authoredContextTaskSource();
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  checkTypes({
+    'react-context-hooks.generated.ts': emitReact(produced.component, {
+      trustedHostTypes: true,
+      bindings: {
+        'fixture.context-turn': {
+          module: './react-context-hooks-extern.generated',
+          export: 'waitTurn',
+        },
+      },
+    }),
+    'react-context-hooks-extern.generated.ts': `
+      export async function waitTurn(before: string, signal: AbortSignal): Promise<string> { return before; }
     `,
   });
 });
