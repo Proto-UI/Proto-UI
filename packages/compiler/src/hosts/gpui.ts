@@ -190,6 +190,7 @@ function component(b: RustBody): Item[] {
     { name: 'props', type: rType(`${N}Props`) },
     { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
     ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
+    ...b.observerFields,
     ...(queued ? [{ name: 'publication', type: rType('p::PublicationQueue', [command]) }] : []),
     ...(focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
     ...(styled
@@ -306,7 +307,7 @@ function component(b: RustBody): Item[] {
       ],
       rType('Self'),
       {
-        stmts: b.fieldInits(),
+        stmts: [...b.fieldInits(), ...b.observerInits()],
         tail: {
           kind: 'struct',
           path: path('Self'),
@@ -314,6 +315,7 @@ function component(b: RustBody): Item[] {
             { name: 'props' },
             { name: 'appearance', value: rPath('None') },
             ...body.fields.map((_, i) => ({ name: `field_${i}` })),
+            ...b.observerFields.map(({ name }) => ({ name })),
             ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
             ...(focus ? [{ name: 'focus_handle', value: rMethod(cx, 'focus_handle') }] : []),
             ...(styled
@@ -362,6 +364,7 @@ function component(b: RustBody): Item[] {
                 ? [
                     stmt(rCall('p::begin_delivery', [cx])),
                     ...b.acceptInputs(),
+                    ...b.observeInputs(),
                     notify,
                     mark(self, true),
                   ]
@@ -928,6 +931,12 @@ export const gpuiHost: RustHost = {
     ],
   ],
   emit: (signal) => stmt(rMethod(cx, 'emit', [signal])),
+  reserve: (component, entry) =>
+    stmt(
+      rMethod(rField(rField(rPath('self'), 'publication'), 'q'), 'push_back', [
+        rPath(`${component}Command::Action${entry}`),
+      ])
+    ),
   failure: (reason, file, start, end) => ({
     kind: 'struct',
     path: path('p::SegmentFailure'),

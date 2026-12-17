@@ -61,6 +61,8 @@ test('programs with compiled GPUI consumers print without the old emitter or Cod
     'override/local-only-web/NativeLocal-d16d9049',
     'override/producer-fail-closed/Panel-08be8989',
     'override/producer-fail-closed/Panel-4351cbeb',
+    'source/authoring-flutter-boundaries/boundaries.ControlledNumber',
+    'source/authoring-flutter-boundaries/boundaries.ScopedEffects',
     'virtual/local-only-react/LocalCounter-106ce5ad',
     'virtual/middle-end/Panel-753c5a83',
     'virtual/producer/Panel-5d2ddeaa',
