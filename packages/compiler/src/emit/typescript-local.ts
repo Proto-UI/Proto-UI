@@ -1,6 +1,7 @@
 /** Complete native TypeScript modules for the checked local component slice. */
 import ts from 'typescript';
 import {
+  capabilityOf,
   hasSlot,
   viewNodes,
   lookupDataType,
@@ -23,6 +24,7 @@ import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { ImportBag, NameAllocator, IDENT_RE } from './code-writer.ts';
+import { TRAIT_PROP_TYPES, capInputFn, type TraitProp } from './ts-common.ts';
 import {
   lowerObserverDiff,
   lowerTsStatements,
@@ -185,6 +187,8 @@ export interface LocalHost {
     observe?(read: ts.Expression, accept: ts.Expression): readonly ts.Statement[];
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
+  /** Run `effect` for the current dependencies and again when they change. */
+  sync(dependencies: readonly ts.Expression[], effect: ts.Expression): readonly ts.Statement[];
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
@@ -221,6 +225,33 @@ function ownsInstance(ir: ComponentBody): boolean {
     ir.unmounted?.length ||
     ir.tasks.length
   );
+}
+
+/** A root focus eligibility publisher and preference publisher on one owner.
+ * Both host contracts must accept the trait props this lowering binds. */
+function supportsNativeFocusPreferences(unit: LoweredUnit, body: ComponentBody): boolean {
+  const focus = unit.description.realizations.focus;
+  const preferences = unit.description.realizations.preferences;
+  if (focus.role === 'unsupported') return false;
+  if (preferences.role === 'unsupported') return false;
+  if (focus.inputs && !focus.inputs.includes('disabled')) return false;
+  if (!preferences.reservedProps?.includes('preferenceSource')) return false;
+  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+  if (body.capabilities.length !== 2) return false;
+  const focusCap = capabilityOf(body.capabilities, 'focus');
+  const preferenceCap = capabilityOf(body.capabilities, 'preferences');
+  if (!focusCap || !preferenceCap) return false;
+  if (focusCap.callback || focusCap.mode || focusCap.policies) return false;
+  if (preferenceCap.callback || preferenceCap.mode || preferenceCap.policies) return false;
+  if (focusCap.inputs.length !== 1 || focusCap.inputs[0]!.name !== 'disabled') return false;
+  if (focusCap.meta?.command || !focusCap.meta?.publish) return false;
+  if (
+    preferenceCap.inputs.length ||
+    !preferenceCap.meta?.publish ||
+    !preferenceCap.meta.items?.length
+  )
+    return false;
+  return ownsInstance(body);
 }
 
 function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | undefined {
@@ -273,7 +304,7 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
   if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
   if (
-    ir.capabilities.length ||
+    (ir.capabilities.length && !supportsNativeFocusPreferences(unit, ir)) ||
     // Input acceptance can change a watched local even without an action commit.
     (info.inputPublication.bindings.length &&
       affectedObservers(info.observers, info.inputPublication.bindings).length) ||
@@ -376,7 +407,7 @@ export function lowerLocalModule(
         'A component export requires a native identifier.',
         [body.id]
       );
-    const click = buttonCommit(component);
+    const click = body.capabilities.length ? undefined : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
     if (inputGroups && inputGroups.size !== body.connections?.length) names.take('globalThis');
 
@@ -387,7 +418,9 @@ export function lowerLocalModule(
     const projectionName = hasHandle ? names.take(`${publicName}Projection`) : '';
     const localName = names.take((body === ir ? options.localName : undefined) ?? publicName);
     const hasChildren = hasSlot(body.view);
-    const props = names.take(hasChildren || body.props.length ? 'props' : '_props');
+    const props = names.take(
+      hasChildren || body.props.length || info.reservedProps.length ? 'props' : '_props'
+    );
     const isPublicModule = !info.localOnly && ownsInstance(body);
     const host = bindHost({
       names,
@@ -553,6 +586,8 @@ function lowerLocalBody({
   trustedHostTypes: boolean;
 }): readonly ts.Statement[] {
   const publicOwner = isPublicModule ? host.publicOwner : undefined;
+  const focus = capabilityOf(ir.capabilities, 'focus');
+  const focusDisabledFn = capInputFn(focus, 'disabled');
   const captureInRender = !publicOwner && host.inputAbsence === 'defined-value';
   const typeOf = (type: ValueType) => tsTypeNode(data, type);
   const support = (name: string) =>
@@ -636,6 +671,15 @@ function lowerLocalBody({
     inputs.push(variable(name, value));
     inputReads.set(input.id, value);
     inputPlaces.set(input.id, id(name));
+  }
+  const reservedProps = new Map<string, ts.Expression>();
+  for (const name of info.reservedProps) {
+    if (!Object.hasOwn(TRAIT_PROP_TYPES, name)) continue;
+    const [module, symbol] = TRAIT_PROP_TYPES[name as TraitProp];
+    const type = f.createTypeReferenceNode(
+      imports.add(`@proto.ui/compiler/support/${module}`, symbol, symbol, true)
+    );
+    reservedProps.set(name, host.input({ name, type, optional: true }));
   }
   const liveHostInputs = publicOwner && host.inputAbsence === 'defined-value' && ir.props.length;
   const renderInputs = names.take('$renderInputs');
@@ -729,13 +773,16 @@ function lowerLocalBody({
     f.createObjectLiteralExpression(
       [
         ...ir.props.map((input) => property(input.name, values.get(input.id)!)),
+        ...[...reservedProps].map(([name, value]) => property(name, value)),
         ...listeners,
         ...(fixed.length && published ? [] : sources),
       ],
       true
     );
   const ownerInputs = (places: Environment) =>
-    ir.props.length || listeners.length || sources.length ? inputObject(places) : id('undefined');
+    ir.props.length || reservedProps.size || listeners.length || sources.length
+      ? inputObject(places)
+      : id('undefined');
   const invoke = (
     fn: string,
     values: readonly ts.Expression[],
@@ -1002,6 +1049,45 @@ function lowerLocalBody({
       handleMembers: ts.TypeElement[] = [],
       properties: ts.ObjectLiteralElementLike[] = [],
       snapshot = accepted;
+    const preferences = capabilityOf(ir.capabilities, 'preferences');
+    const preferenceItems = preferences?.meta?.items?.map((item) => item.key) ?? [];
+    const preferenceObserver = preferences?.meta?.publish
+      ? id(names.take('$preferences'))
+      : undefined;
+    const focusTarget = focus?.meta?.publish ? id(names.take('$focusTarget')) : undefined;
+    if (preferenceObserver && preferenceItems.length) {
+      body.push(
+        host.stable(
+          preferenceObserver.text,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/preferences', 'PreferenceObserver')),
+            undefined,
+            [
+              f.createArrayLiteralExpression(
+                preferenceItems.map((key) => f.createStringLiteral(key))
+              ),
+            ]
+          )
+        )
+      );
+    }
+    if (focusTarget) {
+      body.push(
+        host.stable(
+          focusTarget.text,
+          call(id(imports.add('@proto.ui/compiler/support/traits', 'createFocusTarget')))
+        )
+      );
+    }
+    const preferenceSource = reservedProps.get('preferenceSource');
+    if (preferenceObserver && preferenceSource) {
+      body.push(
+        ...host.sync(
+          [preferenceSource],
+          arrow(call(member(preferenceObserver, 'update'), [preferenceSource]))
+        )
+      );
+    }
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
     if (joined && reader) {
       const storage = cells.get(joined[0]!)!.storage;
@@ -1220,6 +1306,75 @@ function lowerLocalBody({
     }
     const readOwner = () => call(member(owner, 'read'));
     const root = names.take('_root');
+    if (focus && focusTarget && focus.meta?.publish) {
+      const publish = focus.meta.publish;
+      const scope = names.scope();
+      const focused = scope.take('focused');
+      const visible = scope.take('visible');
+      const disabledFns = [
+        ir.view.kind === 'element' ? ir.view.disabled : undefined,
+        focusDisabledFn,
+      ].filter((fn): fn is string => Boolean(fn));
+      const steps: ts.Statement[] = [];
+      if (disabledFns.some((fn) => info.behaviors.get(fn)?.readsInputs))
+        steps.push(variable(current, readOwner()));
+      const checks = disabledFns.map((fn) => read(fn, snapshot));
+      if (checks.length) {
+        const condition = checks.reduce((left, right) =>
+          f.createBinaryExpression(left, ts.SyntaxKind.BarBarToken, right)
+        );
+        steps.push(f.createReturnStatement(f.createLogicalNot(condition)));
+      }
+      viewGroups.push(
+        exprStmt(
+          call(member(focusTarget, 'attach'), [
+            id(root),
+            id(signal),
+            functionArrow(
+              [param(focused), param(visible)],
+              call(actions('observeNativeAction'), [
+                invoke(publish, [id(focused), id(visible)], snapshot),
+              ])
+            ),
+            ...(steps.length ? [functionArrow([], block(steps))] : [id('undefined')]),
+          ])
+        )
+      );
+    }
+    const preferencePublish = preferences?.meta?.publish;
+    if (preferencePublish && preferenceObserver && preferenceItems.length) {
+      const values = names.take('$preferenceValues');
+      viewGroups.push(
+        exprStmt(
+          call(member(preferenceObserver, 'attach'), [
+            id(root),
+            id(signal),
+            functionArrow(
+              [param(values)],
+              block([
+                exprStmt(
+                  call(actions('observeNativeAction'), [
+                    invoke(
+                      preferencePublish,
+                      preferenceItems.map((_, index) =>
+                        f.createElementAccessExpression(
+                          id(values),
+                          f.createNumericLiteral(index)
+                        )
+                      ),
+                      snapshot
+                    ),
+                  ])
+                ),
+              ])
+            ),
+            ...(reservedProps.has('preferenceSource')
+              ? [member(readOwner(), 'preferenceSource')]
+              : []),
+          ])
+        )
+      );
+    }
     if (inputGroups) {
       const elements = (name: string) =>
         id(imports.add('@proto.ui/compiler/support/elements', name));
@@ -1580,6 +1735,22 @@ function lowerLocalBody({
         ]);
       if (node.disabled) attributes.push(['disabled', read(node.disabled)]);
       if (node.tabIndex) attributes.push(['tabIndex', read(node.tabIndex)]);
+      else if (node === ir.view && focus && (node.tag !== 'button' || focusDisabledFn))
+        attributes.push([
+          'tabIndex',
+          focusDisabledFn
+            ? f.createConditionalExpression(
+                read(focusDisabledFn),
+                undefined,
+                f.createPrefixUnaryExpression(
+                  ts.SyntaxKind.MinusToken,
+                  f.createNumericLiteral(1)
+                ),
+                undefined,
+                f.createNumericLiteral(0)
+              )
+            : f.createNumericLiteral(0),
+        ]);
       const action = node.activate ?? (node === ir.view ? click?.fn : undefined);
       if (action) {
         const steps: ts.Statement[] = [];

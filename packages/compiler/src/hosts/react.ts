@@ -233,6 +233,16 @@ export function reactLocalBinding(
       },
     },
     stable,
+    sync(dependencies, effect) {
+      return [
+        f.createExpressionStatement(
+          call(react('useLayoutEffect'), [
+            effect,
+            f.createArrayLiteralExpression([...dependencies]),
+          ])
+        ),
+      ];
+    },
     keyedChild(component, key) {
       return call(h, [
         component,
