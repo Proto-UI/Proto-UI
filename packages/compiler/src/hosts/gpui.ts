@@ -401,10 +401,22 @@ function component(b: RustBody): Item[] {
                             stmt(
                               rMethod(rPath('owner'), 'update', [
                                 rPath('app'),
-                                closure(['owner', 'cx'], {
-                                  kind: 'block',
-                                  block: { stmts: b.created.map((e) => press(e, rPath('owner'))) },
-                                }),
+                                {
+                                  kind: 'closure',
+                                  params: [
+                                    {
+                                      pat: rIdent('owner'),
+                                      type: { kind: 'ref', mut: true, to: rType('Self') },
+                                    },
+                                    { pat: rIdent('cx') },
+                                  ],
+                                  body: {
+                                    kind: 'block',
+                                    block: {
+                                      stmts: b.created.map((e) => press(e, rPath('owner'))),
+                                    },
+                                  },
+                                },
                               ])
                             ),
                           ],

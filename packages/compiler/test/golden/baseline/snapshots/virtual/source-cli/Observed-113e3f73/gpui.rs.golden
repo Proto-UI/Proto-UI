@@ -161,7 +161,7 @@ mod __pui_generated {
                 let weak = cx.weak_entity();
                 cx.defer(move |app| {
                     if let Some(owner) = weak.upgrade() {
-                        owner.update(app, |owner, cx| {
+                        owner.update(app, |owner: &mut Self, cx| {
                             p::dispatch_action(
                                 !owner.publication.publishing,
                                 owner,
