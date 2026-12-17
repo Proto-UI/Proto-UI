@@ -16,6 +16,7 @@ import { emitWebComponents } from '../src/targets/web-components.ts';
 import { CodeWriter } from '../src/emit/code-writer.ts';
 import { lowerLocalModule } from '../src/emit/typescript-local.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
+import { nativeButtonModule } from '../src/hosts/web-components.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { vue2LocalBinding, vue3LocalBinding } from '../src/hosts/vue.ts';
 
@@ -180,12 +181,41 @@ const client = `
       trace.push(live.textContent);
       if (first.element) {
         first.element.remove(); await tick();
-        button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         first.host.append(first.element);
         await expectText(first, 'zero:+0:copied:idle');
+        const fresh = first.host.querySelector('button');
+        if (fresh === button) throw new Error('Retired button reused on reconnect.');
         trace.push('initialized-after-retirement');
       }
       const retired = second.host.querySelector('button');
+      if (second.element) {
+        if (retired.disabled) throw new Error('Retired-button probe must start enabled.');
+        second.element.remove(); await tick();
+        second.host.append(second.element);
+        await expectText(second, 'zero:+0:copied:idle');
+        const fresh = second.host.querySelector('button');
+        if (fresh === retired || !second.element.isConnected)
+          throw new Error('Expected a fresh connected owner for the stale-listener probe.');
+
+        // This action compares changed fields with Object.is synchronously, before
+        // any queued repaint. Count only the known change to the counter, and
+        // restore the built-in before any other work in the browser page.
+        const is = Object.is;
+        let countComparisons = 0;
+        try {
+          Object.is = (old, next) => {
+            if (old === 1 && next === 2) countComparisons++;
+            return is(old, next);
+          };
+          retired.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+          if (countComparisons !== 0) throw new Error('Retired button entered its old action.');
+          fresh.click(); fresh.click();
+          if (countComparisons === 0) throw new Error('Enabled fresh action escaped the probe.');
+        } finally {
+          Object.is = is;
+        }
+        await expectText(second, 'two:NaN:copied:active');
+      }
       second.dispose();
       retired.click(); await tick();
       if (retired.textContent !== 'one:-0:copied:active') throw new Error('Retired native listener mutated its old view.');
@@ -253,6 +283,30 @@ test('the shared local-only proof emits framework-native state with numeric and 
       }
     });
   }
+});
+
+test('a checked local button cannot fall back to the custom element text emitter', (t) => {
+  const ir = localCounter();
+  for (const method of ['line', 'raw', 'capture', 'toString'])
+    t.mock.method(CodeWriter.prototype, method, () => {
+      throw new Error('A local button reached CodeWriter');
+    });
+  for (const name of [ir.name, 'RenamedButton', 'queueMicrotask']) {
+    const renamed = { ...ir, name, source: { ...ir.source, file: 'other-entry.ts' } };
+    const unit = analyzeComponent(renamed, 'web-components');
+    const file = nativeButtonModule(unit);
+    assert.ok(file);
+    const visit = (node) => {
+      assert.equal(node.pos, -1);
+      assert.ok(node.flags & ts.NodeFlags.Synthesized);
+      ts.forEachChild(node, visit);
+    };
+    visit(file);
+    const generated = emitWebComponents(renamed);
+    assert.equal(generated, printFile(file));
+    assert.doesNotMatch(generated, /@proto\.ui\/compiler\/support/);
+  }
+  assert.equal(nativeButtonModule(analyzeComponent(readonlyInputs(), 'web-components')), undefined);
 });
 
 test('a single native module compiler accepts interchangeable React and Vue host bindings', (t) => {

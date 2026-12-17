@@ -1,36 +1,34 @@
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { createContext, createElement, useContext, useLayoutEffect, useState } from "react";
-
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createContext, createElement, useContext, useInsertionEffect, useLayoutEffect, useState } from "react";
 interface SameParts {
-  readonly root: {  };
-  readonly member: {  };
+    readonly root: {};
+    readonly member: {};
 }
 interface SameParts_2 {
-  readonly root: {  };
-  readonly member: {  };
+    readonly root: {};
+    readonly member: {};
 }
 const SameDomain = createContext<PartDomain<SameParts> | undefined>(undefined);
 const SameDomain_2 = createContext<PartDomain<SameParts_2> | undefined>(undefined);
-
 export interface SelectorProps {
 }
-function readSelectorInputs($props: SelectorProps, $part_fam_0: PartParticipant<SameParts, "root">, $part_fam_1: PartParticipant<SameParts_2, "member">) {
-  return { part_fam_0: $part_fam_0, part_fam_1: $part_fam_1 };
-}
-type SelectorInputs = ReturnType<typeof readSelectorInputs>;
-function Selector($props: SelectorProps) {
-  const [$part_fam_0] = useState(() => new (PartParticipant)<SameParts, "root">("root", true));
-  const [$part_fam_1] = useState(() => new (PartParticipant)<SameParts_2, "member">("member", false));
-  const $inj_part_fam_1 = useContext(SameDomain_2);
-  useLayoutEffect(() => $part_fam_1.bind($inj_part_fam_1), [$inj_part_fam_1]);
-  const $inputs = readSelectorInputs($props, $part_fam_0, $part_fam_1);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $part_fam_0.attach($root, $signal, {  });
-    $part_fam_1.attach($root, $signal, {  });
-  }));
-  const $owner = usePublishedInputs($inputs);
-  return createElement(SameDomain.Provider, { value: $part_fam_0.domain }, createElement("div", { ref: $bindInputs }));
+function Selector(_props: SelectorProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $part_fam_0.attach(_root, $signal, {});
+        $part_fam_1.attach(_root, $signal, {});
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<SameParts, "root">("root", true));
+    const [$part_fam_1] = useState(() => new PartParticipant<SameParts_2, "member">("member", false));
+    const $inj_part_fam_1 = useContext(SameDomain_2);
+    useLayoutEffect(() => $part_fam_1.bind($inj_part_fam_1), [$inj_part_fam_1]);
+    const $owner = useRetainedInputs(undefined);
+    return createElement(SameDomain.Provider, {
+        value: $part_fam_0.domain
+    }, createElement("div", {
+        ref: $bindView
+    }));
 }
 export { Selector };

@@ -1,16 +1,17 @@
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
-
-const SpanReaderKey = Symbol();
-const readSpanReaderOwner = (vm: object) => (vm as {
-    [SpanReaderKey]: {
-        readonly render: (h: CreateElement) => VNode;
-        readonly handle: SpanReaderHandle;
-        readonly beforeDestroy: () => void;
-    };
-})[SpanReaderKey];
+const SPAN = Symbol("span");
+export { SPAN as SPAN };
+function provide_span(from_2: string, to_2: string): string {
+    return from_2 + ".." + to_2;
+}
+export interface SpanOwnerProjection {
+}
+export interface SpanOwnerHandle extends SpanOwnerProjection {
+    move(next: string): ActionDispatch<void>;
+}
 const SpanOwnerKey = Symbol();
 const readSpanOwnerOwner = (vm: object) => (vm as {
     [SpanOwnerKey]: {
@@ -20,113 +21,131 @@ const readSpanOwnerOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[SpanOwnerKey];
-const SPAN = Symbol("span");
-export { SPAN };
-
-interface SpanReaderProjection {
-  readonly current: string;
-}
-interface SpanReaderHandle extends SpanReaderProjection {
-}
-interface SpanReaderInputs {
-  readonly appearance?: (p: SpanReaderProjection) => Partial<CSSStyleDeclaration>;
-}
-const SpanReader = (Vue as VueConstructor<Vue & { readonly ctx_span: () => string }>).extend({
-  name: "SpanReader",
-  props: {
-    appearance: { type: Function as PropType<(p: SpanReaderProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
-  },
-  inject: {
-    ctx_span: { from: SPAN, default: () => missingProvider("span", "SpanReader.span") },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): SpanReaderInputs => ({ appearance: readCallback($vm.appearance, "SpanReader.appearance") });
-    const $published = $read; let $inputs!: SpanReaderInputs;
-    let $alive = true;
-    const fn_proj_current = (): string => $vm.ctx_span();
-    const fn_text = (): string => $vm.ctx_span();
-    const $handle: SpanReaderHandle = {
-      get current() {
-        if (!$alive) throw new (DisposedInstanceError)();
-        $inputs = $published();
-        return fn_proj_current();
-      },
-    };
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("span", { style: $inputs.appearance?.(Object.freeze({ current: fn_proj_current() })) }, [fn_text()]);
-    };
-    Object.defineProperty($vm, SpanReaderKey, { value: { render: $render, handle: $handle, beforeDestroy() { $alive = false; } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readSpanReaderOwner(this).render(h);
-  },
-  computed: {
-      handle(): SpanReaderHandle {
-          return readSpanReaderOwner(this).handle;
-      }
-  },
-  beforeDestroy() {
-      readSpanReaderOwner(this).beforeDestroy();
-  },
-});
-export { SpanReader, type SpanReaderProjection as SpanReaderProjection, type SpanReaderHandle as SpanReaderHandle };
-
-interface SpanOwnerHandle {
-  move(a0: string): ActionDispatch;
-}
-interface SpanOwnerState {
-  readonly from: string;
-  readonly to: string;
-}
 const SpanOwner = Vue.extend({
-  name: "SpanOwner",
-  data() {
-    const $vm = this;
-    const $owner = new (LiveInputs)(() => undefined);
-    const init_from: string = "a";
-    const init_to: string = "a";
-    const $st: { stateCell: SpanOwnerState } = Vue.observable({ stateCell: Object.freeze({ from: init_from, to: init_to }) });
-    const fn_provide_span = (): string => ($st.stateCell.from + ".." + $st.stateCell.to);
-    const fn_child_key = (): string => "reader";
-    const act_move = (next: string): ActionDispatch => {
-      if ($owner.active()) {
-        readText(next, "SpanOwner.move.next");
-      }
-      return dispatchAction($owner, () => {
-        let s_from = $st.stateCell.from;
-        let s_to = $st.stateCell.to;
-        s_from = next;
-        s_to = next;
-        if (!($st.stateCell.from === s_from) || !($st.stateCell.to === s_to))
-            $st.stateCell = Object.freeze({ from: s_from, to: s_to });
-        return committed;
-      });
-    };
-    const $handle: SpanOwnerHandle = {
-      move(a0: string) { return act_move(a0); },
-    };
-    const $render = (h: CreateElement): VNode => {
-      return h("div", {  }, [h(SpanReader, { key: ":" + fn_child_key(), props: {  } })]);
-    };
-    Object.defineProperty($vm, SpanOwnerKey, { value: { render: $render, handle: $handle, provide: () => ({ [SPAN]: () => fn_provide_span() }), beforeDestroy() { $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readSpanOwnerOwner(this).render(h);
-  },
-  computed: {
-      handle(): SpanOwnerHandle {
-          return readSpanOwnerOwner(this).handle;
-      }
-  },
-  provide(): Record<PropertyKey, unknown> {
-      return readSpanOwnerOwner(this).provide();
-  },
-  beforeDestroy() {
-      readSpanOwnerOwner(this).beforeDestroy();
-  },
+    name: "SpanOwner",
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const from: string = "a";
+        const to: string = "a";
+        const stateCell = Vue.observable({
+            value: Object.freeze({ "st_from:1": from, "st_to:3": to }) as {
+                readonly "st_from:1": string;
+                readonly "st_to:3": string;
+            }
+        });
+        function move(next: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(next, "SpanOwner.move.next");
+            return dispatchAction($owner, () => {
+                let from_2: string = stateCell.value["st_from:1"];
+                let to_2: string = stateCell.value["st_to:3"];
+                from_2 = next;
+                to_2 = next;
+                stateCell.value = Object.freeze({ "st_from:1": from_2, "st_to:3": to_2 });
+                return;
+            });
+        }
+        Object.defineProperty($vm, SpanOwnerKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, [h(SpanReader, { key: ":reader" })]),
+                provide() {
+                    return {
+                        [SPAN]: () => provide_span(stateCell.value["st_from:1"], stateCell.value["st_to:3"])
+                    };
+                },
+                handle: Object.freeze({
+                    move: move
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readSpanOwnerOwner(this).render(h);
+    },
+    computed: {
+        handle(): SpanOwnerHandle {
+            return readSpanOwnerOwner(this).handle;
+        }
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readSpanOwnerOwner(this).provide();
+    },
+    beforeDestroy() {
+        readSpanOwnerOwner(this).beforeDestroy();
+    }
 });
-export { SpanOwner, type SpanOwnerHandle as SpanOwnerHandle };
+export { SpanOwner };
+export interface SpanReaderProjection {
+    readonly current: string;
+}
+export interface SpanReaderHandle extends SpanReaderProjection {
+}
+const SpanReaderKey = Symbol();
+const readSpanReaderOwner = (vm: object) => (vm as {
+    [SpanReaderKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: SpanReaderHandle;
+        readonly beforeDestroy: () => void;
+    };
+})[SpanReaderKey];
+const SpanReader = (Vue as VueConstructor<Vue & {
+    readonly context_span_2: () => string;
+}>).extend({
+    name: "SpanReader",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    inject: {
+        context_span_2: {
+            from: SPAN,
+            default: () => missingProvider("span", "SpanReader.span")
+        }
+    },
+    data() {
+        const $vm_2 = this;
+        const context_span = $vm_2.context_span_2;
+        const $owner_2 = new LiveInputs(() => ({
+            context_span: context_span
+        }));
+        Object.defineProperty($vm_2, SpanReaderKey, {
+            value: {
+                render: (h_2: CreateElement): VNode => h_2("span", {
+                    style: readCallback($vm_2.appearance, "SpanReader.appearance")?.(Object.freeze({
+                        current: context_span()
+                    }))
+                }, [context_span()]),
+                handle: Object.freeze({
+                    get current(): string {
+                        const $inputs_2 = $owner_2.read();
+                        return $inputs_2.context_span();
+                    }
+                }),
+                beforeDestroy() {
+                    $owner_2.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readSpanReaderOwner(this).render(h);
+    },
+    computed: {
+        handle(): SpanReaderHandle {
+            return readSpanReaderOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readSpanReaderOwner(this).beforeDestroy();
+    }
+});
+export { SpanReader };
