@@ -1,6 +1,7 @@
 /** Complete native TypeScript modules for the checked local component slice. */
 import ts from 'typescript';
 import {
+  capabilityOf,
   hasSlot,
   viewNodes,
   lookupDataType,
@@ -23,6 +24,7 @@ import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { ImportBag, NameAllocator, IDENT_RE } from './code-writer.ts';
+import { TRAIT_PROP_TYPES, type TraitProp } from './ts-common.ts';
 import {
   lowerObserverDiff,
   lowerTsStatements,
@@ -185,6 +187,8 @@ export interface LocalHost {
     observe?(read: ts.Expression, accept: ts.Expression): readonly ts.Statement[];
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
+  /** Run `effect` for the current dependencies and again when they change. */
+  sync(dependencies: readonly ts.Expression[], effect: ts.Expression): readonly ts.Statement[];
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
@@ -225,6 +229,19 @@ function ownsInstance(ir: ComponentBody): boolean {
 
 function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | undefined {
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
+}
+
+/** A single root preference publisher, realized by the selected target binding. */
+function supportsNativePreferences(unit: LoweredUnit, body: ComponentBody): boolean {
+  if (unit.description.realizations.preferences.role === 'unsupported') return false;
+  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+  if (body.capabilities.length !== 1) return false;
+  const preferences = capabilityOf(body.capabilities, 'preferences');
+  if (!preferences) return false;
+  if (preferences.callback || preferences.mode || preferences.policies) return false;
+  const meta = preferences.meta;
+  if (preferences.inputs.length || !meta?.publish || !meta.items?.length) return false;
+  return ownsInstance(body);
 }
 
 export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
@@ -273,7 +290,7 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
   if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
   if (
-    ir.capabilities.length ||
+    (ir.capabilities.length && !supportsNativePreferences(unit, ir)) ||
     // Input acceptance can change a watched local even without an action commit.
     (info.inputPublication.bindings.length &&
       affectedObservers(info.observers, info.inputPublication.bindings).length) ||
@@ -376,7 +393,9 @@ export function lowerLocalModule(
         'A component export requires a native identifier.',
         [body.id]
       );
-    const click = buttonCommit(component);
+    const click = capabilityOf(body.capabilities, 'preferences')
+      ? undefined
+      : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
     if (inputGroups && inputGroups.size !== body.connections?.length) names.take('globalThis');
 
@@ -387,7 +406,9 @@ export function lowerLocalModule(
     const projectionName = hasHandle ? names.take(`${publicName}Projection`) : '';
     const localName = names.take((body === ir ? options.localName : undefined) ?? publicName);
     const hasChildren = hasSlot(body.view);
-    const props = names.take(hasChildren || body.props.length ? 'props' : '_props');
+    const props = names.take(
+      hasChildren || body.props.length || info.reservedProps.length ? 'props' : '_props'
+    );
     const isPublicModule = !info.localOnly && ownsInstance(body);
     const host = bindHost({
       names,
@@ -637,6 +658,15 @@ function lowerLocalBody({
     inputReads.set(input.id, value);
     inputPlaces.set(input.id, id(name));
   }
+  const reservedProps = new Map<string, ts.Expression>();
+  for (const name of info.reservedProps) {
+    if (!Object.hasOwn(TRAIT_PROP_TYPES, name)) continue;
+    const [module, symbol] = TRAIT_PROP_TYPES[name as TraitProp];
+    const type = f.createTypeReferenceNode(
+      imports.add(`@proto.ui/compiler/support/${module}`, symbol, symbol, true)
+    );
+    reservedProps.set(name, host.input({ name, type, optional: true }));
+  }
   const liveHostInputs = publicOwner && host.inputAbsence === 'defined-value' && ir.props.length;
   const renderInputs = names.take('$renderInputs');
   const models = new Map(
@@ -729,13 +759,16 @@ function lowerLocalBody({
     f.createObjectLiteralExpression(
       [
         ...ir.props.map((input) => property(input.name, values.get(input.id)!)),
+        ...[...reservedProps].map(([name, value]) => property(name, value)),
         ...listeners,
         ...(fixed.length && published ? [] : sources),
       ],
       true
     );
   const ownerInputs = (places: Environment) =>
-    ir.props.length || listeners.length || sources.length ? inputObject(places) : id('undefined');
+    ir.props.length || reservedProps.size || listeners.length || sources.length
+      ? inputObject(places)
+      : id('undefined');
   const invoke = (
     fn: string,
     values: readonly ts.Expression[],
@@ -1002,6 +1035,35 @@ function lowerLocalBody({
       handleMembers: ts.TypeElement[] = [],
       properties: ts.ObjectLiteralElementLike[] = [],
       snapshot = accepted;
+    const preferences = capabilityOf(ir.capabilities, 'preferences');
+    const preferenceItems = preferences?.meta?.items?.map((item) => item.key) ?? [];
+    const preferenceObserver = preferences?.meta?.publish
+      ? id(names.take('$preferences'))
+      : undefined;
+    if (preferences?.meta?.publish && preferenceObserver && preferenceItems.length) {
+      body.push(
+        host.stable(
+          preferenceObserver.text,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/preferences', 'PreferenceObserver')),
+            undefined,
+            [
+              f.createArrayLiteralExpression(
+                preferenceItems.map((key) => f.createStringLiteral(key))
+              ),
+            ]
+          )
+        )
+      );
+      const source = reservedProps.get('preferenceSource');
+      if (source)
+        body.push(
+          ...host.sync(
+            [source],
+            arrow(call(member(preferenceObserver, 'update'), [source]))
+          )
+        );
+    }
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
     if (joined && reader) {
       const storage = cells.get(joined[0]!)!.storage;
@@ -1220,6 +1282,40 @@ function lowerLocalBody({
     }
     const readOwner = () => call(member(owner, 'read'));
     const root = names.take('_root');
+    const preferencePublish = preferences?.meta?.publish;
+    if (preferencePublish && preferenceObserver && preferenceItems.length) {
+      const values = names.take('$preferenceValues');
+      viewGroups.push(
+        exprStmt(
+          call(member(preferenceObserver, 'attach'), [
+            id(root),
+            id(signal),
+            functionArrow(
+              [param(values)],
+              block([
+                exprStmt(
+                  call(actions('observeNativeAction'), [
+                    invoke(
+                      preferencePublish,
+                      preferenceItems.map((_, index) =>
+                        f.createElementAccessExpression(
+                          id(values),
+                          f.createNumericLiteral(index)
+                        )
+                      ),
+                      snapshot
+                    ),
+                  ])
+                ),
+              ])
+            ),
+            ...(reservedProps.has('preferenceSource')
+              ? [member(readOwner(), 'preferenceSource')]
+              : []),
+          ])
+        )
+      );
+    }
     if (inputGroups) {
       const elements = (name: string) =>
         id(imports.add('@proto.ui/compiler/support/elements', name));

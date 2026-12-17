@@ -417,6 +417,7 @@ export function webComponentsLocalBinding({
     },
     slot: () => refuse('slots'),
     stable: (name, initializer) => variable(name, initializer),
+    sync: () => refuse('capability sync'),
     publicOwner: {
       expression: id(owner),
       admit: (read, check) => call(values('acceptedInputs'), [read, check]),
