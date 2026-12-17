@@ -251,12 +251,14 @@ test('every admitted corpus program behaves as its old Web Components module doe
   );
   // Negative controls: the same elements with one fault each. Input setters that do
   // not schedule a render, and a retirement that leaves the public owner live.
-  // A geometry choice that keeps its previous shapes. A fault applies where its
+  // A geometry choice that keeps its previous shapes, and a controlled input write
+  // that does not reach local state. A fault applies where its
   // pattern occurs in the native module.
   const faults = {
     unscheduled: [(surface) => surface.inputs.length, /this\.#invalidate\?\.\(\);/g],
     unreleased: [(surface) => surface.members.length, /\$owner\w*\.release\(\);/g],
     accumulated: [() => true, /\$r\w*\.deleteContents\(\);/g],
+    unpublished: [() => true, /this\.#view\?\.publish\d+\(\);/g],
   };
   const controls = Object.entries(faults).flatMap(([fault, [applies, pattern]]) =>
     names.flatMap((_, index) => {
@@ -314,7 +316,8 @@ test('every admitted corpus program behaves as its old Web Components module doe
       for (let round = 0; round < 7; round++) {
         for (const node of element.querySelectorAll('*')) press(node);
         if (connections) [element, ...element.querySelectorAll('*')].forEach(drive);
-        if (round === 2 || round === 4 || round === 6) assign(round === 2 ? 1 : round === 4 ? 0 : 2);
+        // Round 5 writes the same values again after clicks: a controlled input republishes.
+        if (round >= 2 && round !== 3) assign(round === 2 ? 1 : round === 6 ? 2 : 0);
         if (round === 1 || round === 3 || round === 6) probe();
         record(); await tick(); record();
       }

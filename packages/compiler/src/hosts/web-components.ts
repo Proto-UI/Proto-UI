@@ -141,8 +141,6 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
     !ir.keys.length &&
     !ir.consumes.length &&
     !ir.provides.length &&
-    // Input publication into local state needs a selecting cell this host does not realize.
-    !unit.bodies.get(ir.id)!.inputPublication.controlled.length &&
     !ir.actions.some((action) => inputs.has(action.name)) &&
     // A root slot keeps the element's own children; a nested one is not realized here.
     [...viewNodes(ir.view)].every(
@@ -334,6 +332,8 @@ export function webComponentsLocalBinding({
   // Inputs are element properties. A write schedules a render of the mounted view.
   const inputs: { name: string; type: ts.TypeNode; field: string }[] = [],
     signals: NativeSignal[] = [],
+    // Controlled inputs: the view member that publishes each write into local state.
+    publishers = new Map<string, [string, ts.Expression]>(),
     renderSetup: ts.Statement[] = [],
     scheduler = priv('#invalidate');
   const values = (name: string) => id(imports.add('@proto.ui/compiler/support/values', name));
@@ -428,6 +428,9 @@ export function webComponentsLocalBinding({
     publicOwner: {
       expression: id(owner),
       admit: (read, check) => call(values('acceptedInputs'), [read, check]),
+      publishInput(name, publish) {
+        publishers.set(name, [`publish${publishers.size}`, publish]);
+      },
       initialize: (_inputs, reader) => [
         variable(
           owner,
@@ -719,6 +722,7 @@ export function webComponentsLocalBinding({
               ] as const)
             : []),
           ['retire', thunk(), arrow(release)],
+          ...[...publishers.values()].map(([key, publish]) => [key, thunk(), publish] as const),
         ];
         const viewName = names.take(`${localName}View`),
           viewType = typeRef(viewName);
@@ -989,6 +993,23 @@ export function webComponentsLocalBinding({
                           f.createCallChain(
                             scheduler,
                             f.createToken(ts.SyntaxKind.QuestionDotToken),
+                            undefined,
+                            []
+                          )
+                        ),
+                      ]
+                    : []),
+                  // An open view publishes the write, like the existing emitter's setter.
+                  ...(publishers.has(name)
+                    ? [
+                        stmt(
+                          f.createCallChain(
+                            f.createPropertyAccessChain(
+                              opened,
+                              f.createToken(ts.SyntaxKind.QuestionDotToken),
+                              publishers.get(name)![0]
+                            ),
+                            undefined,
                             undefined,
                             []
                           )

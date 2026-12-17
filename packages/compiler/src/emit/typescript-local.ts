@@ -183,6 +183,8 @@ export interface LocalHost {
     admit(read: ts.Expression, check: ts.Expression): ts.Expression;
     initialize(inputs: ts.Expression, reader: ts.Expression): readonly ts.Statement[];
     observe?(read: ts.Expression, accept: ts.Expression): readonly ts.Statement[];
+    /** A host without a selecting cell runs `publish` after each write of the named input. */
+    publishInput?(name: string, publish: ts.Expression): void;
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
@@ -1026,6 +1028,42 @@ function lowerLocalBody({
         call(actions('dispatchAction'), [owner, commit]),
       ]);
       body.push(...publicOwner.observe!(reader, functionArrow([param(after.text)], accept)));
+    } else if (dynamic.size && !published) {
+      // Without a selecting cell, each write of a controlled input publishes its present
+      // value into the local, whether or not it changed.
+      if (!publicOwner.publishInput)
+        reject('host-lowering', ir.source, 'This host does not publish controlled inputs.');
+      for (const [key, inputs] of dynamic)
+        for (const name of inputs) {
+          const scope = names.scope(),
+            after = id(scope.take('$after')),
+            value = member(after, name);
+          const commit = arrow(
+            block([
+              f.createIfStatement(
+                f.createStrictEquality(member(value, 'kind'), f.createStringLiteral('present')),
+                block(fields.get(key)!.storage.write(member(value, 'value')))
+              ),
+            ])
+          );
+          publicOwner.publishInput(
+            name,
+            arrow(
+              block([
+                f.createIfStatement(
+                  f.createLogicalNot(call(member(owner, 'active'))),
+                  f.createReturnStatement()
+                ),
+                variable(after.text, call(member(owner, 'read'))),
+                exprStmt(
+                  call(actions('observeCallback'), [
+                    call(actions('dispatchAction'), [owner, commit]),
+                  ])
+                ),
+              ])
+            )
+          );
+        }
     }
     // Capture live values, never the segment draft. Reserve every changed observer
     // after the entire field group is visible and before effect delivery can reenter.
