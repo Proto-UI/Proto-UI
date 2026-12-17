@@ -450,7 +450,12 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
               ]
             : [];
         const mount = [...bindRoot(true), ...created];
-        const dispose = [...bindRoot(false), ...(hasOwner ? releaseOwner() : []), ...retire];
+        const teardown = [...(hasOwner ? releaseOwner() : []), ...retire];
+        // Failing view cleanup must still release the owner lease and retire owned tasks.
+        const dispose =
+          bind?.cleanup && teardown.length
+            ? [f.createTryStatement(block(bindRoot(false)), undefined, block(teardown))]
+            : [...bindRoot(false), ...teardown];
         const hooks = bind && epoch ? [variable(epoch.text, bind.initializer)] : [];
         const entries: ts.ObjectLiteralElementLike[] = [
           property('name', f.createStringLiteral(authoredName)),
