@@ -1,0 +1,413 @@
+type LeftPayload = { readonly pressed: boolean };
+type Projection = {
+  readonly hovered: boolean;
+  readonly pressed: boolean;
+  readonly moves: number;
+  readonly leaves: number;
+  readonly commits: number;
+};
+type Appearance = (projection: Projection) => Partial<CSSStyleDeclaration> | undefined;
+
+class DisposedInstanceError extends Error {
+  readonly code = 'disposed';
+  constructor() {
+    super('This component handle has been released.');
+    this.name = 'DisposedInstanceError';
+  }
+}
+
+function label(hovered: boolean, pressed: boolean): string {
+  if (pressed) return 'pressed';
+  if (hovered) return 'hovered';
+  return 'resting';
+}
+
+interface View {
+  readonly root: HTMLElement;
+  readonly render: () => void;
+  readonly bind: (root: Element | null) => void;
+  readonly retire: () => void;
+  readonly isActive: () => boolean;
+  readonly handle: {
+    readonly hovered: boolean;
+    readonly pressed: boolean;
+    readonly moves: number;
+    readonly leaves: number;
+    readonly commits: number;
+  };
+}
+
+// Independent Web Components implementation of the authored Base Button
+// transient interaction states fixture: pointer event delivery, disabled
+// gating, the frozen left payload and frozen appearance projection, and
+// released handles without compiler support.
+export class Pressable extends HTMLElement {
+  #in_disabled: boolean | undefined;
+  #in_appearance: Appearance | undefined;
+  #invalidate: (() => void) | undefined;
+  #root: HTMLElement | undefined;
+  #view: View | undefined;
+  #epoch = 0;
+
+  constructor() {
+    super();
+    for (const name of ['disabled', 'appearance']) {
+      const desc = Object.getOwnPropertyDescriptor(this, name);
+      if (desc?.configurable && 'value' in desc) {
+        Reflect.deleteProperty(this, name);
+        (this as unknown as Record<string, unknown>)[name] = desc.value;
+      }
+    }
+  }
+
+  get disabled(): boolean | undefined {
+    return this.#in_disabled;
+  }
+  set disabled(value: boolean | undefined) {
+    this.#in_disabled = value;
+    this.#invalidate?.();
+  }
+
+  get appearance(): Appearance | undefined {
+    return this.#in_appearance;
+  }
+  set appearance(value: Appearance | undefined) {
+    this.#in_appearance = value;
+    this.#invalidate?.();
+  }
+
+  #blocked(): boolean {
+    return this.#in_disabled === true;
+  }
+
+  #open(): View {
+    const host = this;
+    let active = true;
+    const requireLive = (): void => {
+      if (!active) throw new DisposedInstanceError();
+    };
+    const blocked = (): boolean => {
+      requireLive();
+      return host.#blocked();
+    };
+    let hovered = false;
+    let pressed = false;
+    let moves = 0;
+    let leaves = 0;
+    let commits = 0;
+
+    const root = host.ownerDocument.createElement('button');
+    root.type = 'button';
+    const text = host.ownerDocument.createTextNode('');
+    root.appendChild(text);
+
+    let stale = false;
+    let render: () => void;
+    const invalidate = (): void => {
+      if (stale || host.#root !== root) return;
+      stale = true;
+      queueMicrotask(() => {
+        stale = false;
+        if (host.#root === root) render();
+      });
+    };
+    host.#invalidate = invalidate;
+
+    const setHovered = (value: boolean): void => {
+      if (!Object.is(hovered, value)) {
+        hovered = value;
+        invalidate();
+      }
+    };
+    const setPressed = (value: boolean): void => {
+      if (!Object.is(pressed, value)) {
+        pressed = value;
+        invalidate();
+      }
+    };
+    const setMoves = (value: number): void => {
+      if (!Object.is(moves, value)) {
+        moves = value;
+        invalidate();
+      }
+    };
+    const setLeaves = (value: number): void => {
+      if (!Object.is(leaves, value)) {
+        leaves = value;
+        invalidate();
+      }
+    };
+    const setCommits = (value: number): void => {
+      if (!Object.is(commits, value)) {
+        commits = value;
+        invalidate();
+      }
+    };
+
+    function enter(): void {
+      if (!active) return;
+      if (blocked()) return;
+      setHovered(true);
+    }
+    function leave(): void {
+      if (!active) return;
+      const abandoned = pressed;
+      setHovered(false);
+      setPressed(false);
+      const operand: LeftPayload = Object.freeze({ pressed: abandoned });
+      const Custom = host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent;
+      host.dispatchEvent(
+        new Custom('left', { detail: operand, bubbles: true, cancelable: true })
+      );
+    }
+    function countLeave(): void {
+      if (!active) return;
+      setLeaves(leaves + 1);
+    }
+    function down(): void {
+      if (!active) return;
+      if (blocked()) return;
+      setPressed(true);
+    }
+    function up(): void {
+      if (!active) return;
+      setPressed(false);
+    }
+    function move(): void {
+      if (!active) return;
+      setMoves(moves + 1);
+    }
+    function cancel(): void {
+      if (!active) return;
+      setHovered(false);
+      setPressed(false);
+    }
+    function commit(): void {
+      if (!active) return;
+      setPressed(false);
+      setCommits(commits + 1);
+    }
+
+    const projection = (): Projection =>
+      Object.freeze({ hovered, pressed, moves, leaves, commits });
+    render = (): void => {
+      requireLive();
+      root.className = 'pressable';
+      root.removeAttribute('style');
+      const style = host.#in_appearance?.(projection());
+      if (style) Object.assign(root.style, style);
+      text.data = label(hovered, pressed);
+    };
+
+    const handle = Object.freeze({
+      get hovered(): boolean {
+        requireLive();
+        return hovered;
+      },
+      get pressed(): boolean {
+        requireLive();
+        return pressed;
+      },
+      get moves(): number {
+        requireLive();
+        return moves;
+      },
+      get leaves(): number {
+        requireLive();
+        return leaves;
+      },
+      get commits(): number {
+        requireLive();
+        return commits;
+      },
+    });
+
+    let current: Element | null = null;
+    let controller: AbortController | undefined;
+    let pressId: number | string | undefined;
+    let pressController: AbortController | undefined;
+    const deliverCommit = (): void => {
+      try {
+        commit();
+      } catch (error) {
+        globalThis.reportError(error);
+      }
+    };
+    const bind = (next: Element | null): void => {
+      if (current === next) return;
+      current = next;
+      controller?.abort();
+      controller = undefined;
+      pressController?.abort();
+      pressController = undefined;
+      pressId = undefined;
+      if (!next) return;
+      const element = next;
+      const signal = (controller = new AbortController()).signal;
+      element.addEventListener(
+        'pointerenter',
+        () => {
+          enter();
+        },
+        { signal }
+      );
+      element.addEventListener(
+        'pointerleave',
+        () => {
+          try {
+            leave();
+          } catch (error) {
+            globalThis.reportError(error);
+          }
+          if (signal.aborted) return;
+          countLeave();
+        },
+        { signal }
+      );
+      element.addEventListener(
+        'pointerdown',
+        () => {
+          down();
+        },
+        { signal }
+      );
+      element.addEventListener(
+        'pointerup',
+        () => {
+          up();
+        },
+        { signal }
+      );
+      element.addEventListener(
+        'pointermove',
+        () => {
+          move();
+        },
+        { signal }
+      );
+      element.addEventListener(
+        'pointercancel',
+        () => {
+          cancel();
+        },
+        { signal }
+      );
+      element.addEventListener(
+        'pointerdown',
+        (event) => {
+          const pointer = event as PointerEvent;
+          if (pressId !== undefined || pointer.button || !pointer.isPrimary) return;
+          pressId = pointer.pointerId;
+          const release = new AbortController();
+          pressController = release;
+          const hit = (candidate: Event): boolean => candidate.composedPath().includes(element);
+          const end = (candidate: Event, yes = false): void => {
+            if (pressId === undefined) return;
+            pressId = undefined;
+            pressController?.abort();
+            pressController = undefined;
+            if (yes) deliverCommit();
+          };
+          const lost = (candidate: PointerEvent): void => {
+            if (pressId === candidate.pointerId) end(candidate);
+          };
+          element.addEventListener(
+            'pointerup',
+            (candidate) => {
+              const pointerUp = candidate as PointerEvent;
+              if (pressId !== pointerUp.pointerId) return;
+              const rootNode = element.getRootNode() as Document;
+              const yes =
+                hit(pointerUp) &&
+                (!(pointerUp.isTrusted && element.hasPointerCapture(pointerUp.pointerId)) ||
+                  element.contains(rootNode.elementFromPoint(pointerUp.clientX, pointerUp.clientY)));
+              end(pointerUp, yes);
+            },
+            { signal: release.signal }
+          );
+          element.addEventListener(
+            'pointercancel',
+            (candidate) => {
+              lost(candidate as PointerEvent);
+            },
+            { signal: release.signal }
+          );
+          element.addEventListener(
+            'lostpointercapture',
+            (candidate) => {
+              lost(candidate as PointerEvent);
+            },
+            { signal: release.signal }
+          );
+        },
+        { signal }
+      );
+      element.addEventListener(
+        'click',
+        (event) => {
+          if (!(event as MouseEvent).detail) deliverCommit();
+        },
+        { signal }
+      );
+    };
+
+    const view: View = {
+      root,
+      render,
+      bind,
+      retire: () => {
+        active = false;
+      },
+      isActive: () => active,
+      handle,
+    };
+    host.#view = view;
+    return view;
+  }
+
+  get hovered(): boolean {
+    return (this.#view ?? this.#open()).handle.hovered;
+  }
+  get pressed(): boolean {
+    return (this.#view ?? this.#open()).handle.pressed;
+  }
+  get moves(): number {
+    return (this.#view ?? this.#open()).handle.moves;
+  }
+  get leaves(): number {
+    return (this.#view ?? this.#open()).handle.leaves;
+  }
+  get commits(): number {
+    return (this.#view ?? this.#open()).handle.commits;
+  }
+
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    let view = this.#view;
+    if (this.#root) {
+      view!.bind(this.#root);
+      return;
+    }
+    if (!view?.isActive()) view = this.#open();
+    this.#root = view.root;
+    this.append(view.root);
+    view.render();
+    view.bind(view.root);
+  }
+
+  disconnectedCallback(): void {
+    this.#view?.bind(null);
+    const root = this.#root;
+    if (!root) return;
+    const epoch = ++this.#epoch;
+    queueMicrotask(() => {
+      if (epoch !== this.#epoch || this.isConnected) return;
+      const view = this.#view;
+      this.#root = undefined;
+      root.remove();
+      view?.retire();
+    });
+  }
+}
+
+export default Pressable;

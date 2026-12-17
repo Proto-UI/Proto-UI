@@ -38,7 +38,6 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     info = unit.bodies.get(ir.id)!;
   if (
     componentBodies(ir).length !== 1 ||
-    ir.keys.length ||
     ir.families?.length ||
     ir.domains?.length ||
     unit.reachedExterns.length ||
@@ -56,16 +55,16 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
         ir.behaviors.some((fn) => fn.binding.id === c.fn && fn.params.length)
     ) ||
     ir.capabilities.length ||
-    ir.consumes.length ||
-    ir.provides.length ||
     ir.controlled?.length ||
     info.inputPublication.controlled.length ||
     ir.props.some((p) => p.controlMode === 'fixed-instance') ||
+    // A unit context key has no Dart value type for provideValue / ProtoContextSource.
+    ir.keys.some((k) => k.binding.type === 'unit') ||
     !ir.types.every((t) => dataAdmitted(ir.types, t))
   )
     return false;
   for (const node of viewNodes(ir.view)) {
-    if (node.kind === 'text') continue;
+    if (node.kind === 'text' || node.kind === 'slot') continue;
     if (node.kind !== 'element' || node.tag === 'native-control' || node.activate || node.tabIndex)
       return false;
   }
@@ -134,21 +133,35 @@ export interface DartAction {
   ret: Type;
 }
 
+export interface DartContext {
+  id: string;
+  key: string;
+  name: string;
+  member: string;
+  type: Type;
+  read: boolean;
+}
+
 /** One lowered component, read by its host. */
 export interface DartBody {
   readonly body: ComponentBody;
   readonly info: BodyAnalysis;
   readonly actions: readonly DartAction[];
   readonly data: DartData;
+  readonly memberNames: readonly string[];
   /** Whether a payload read casts a union the IR did not narrow. */
   readonly casts: boolean;
   type(t: ValueType): Type;
+  /** Support comparator for nominal context equality on `t`. */
+  sameHelper(t: ValueType): string;
   literal(lit: LiteralValue): Expr;
   /** A nullary behavior's current value: its leaf inlined, else a call of its method; read
    * through `self` when given, from inside the state object otherwise. */
   value(fn: string, self?: Expr): Expr;
   /** Each field something reads: its private name, type and whether an action writes it. */
   fields(): { id: string; name: string; type: Type; written: boolean; init: Expr }[];
+  /** Each consumed context binding and whether any emitted expression read it. */
+  contexts(): DartContext[];
   /** The method a press connection calls, as a tear-off: the action's own method for a public
    * action, else a direct method returning the entry's value. */
   entry(fn: string): Expr;
@@ -215,6 +228,13 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
   let casts = false;
   const isTokens = (t: ValueType | undefined) => t === 'tokens';
   const isPresence = (t: ValueType | undefined) => !!t && dataOf(t)?.kind === 'presence';
+  const sameHelper = (t: ValueType): string => {
+    if (t === 'number') return host.support('sameNumber');
+    if (t === 'tokens') return host.support('sameTokens');
+    const dt = dataOf(t);
+    if (dt?.kind === 'presence' && dt.value === 'number') return host.support('sameOptNumber');
+    return host.support('sameValue');
+  };
 
   const strings = (values: readonly string[]): Expr => ({
     kind: 'list',
@@ -238,10 +258,13 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
   const members = new NameAllocator([]);
   const memberName = new Map<string, string>();
   // Named up front so no local can shadow a member; an inlined leaf needs no method.
+  for (const c of body.consumes)
+    memberName.set(c.binding.id, `_${members.take(`ctx_${c.binding.name}`)}`);
   for (const f of body.fields) memberName.set(f.binding.id, `_${members.take(f.binding.name)}`);
   for (const fn of body.behaviors)
     if (!trivialPureValue(fn)) memberName.set(fn.binding.id, `_${members.take(fn.binding.name)}`);
   const methodName = (id: string) => memberName.get(id)!;
+  const readContexts = new Set<string>();
   /** The state object as an outside reader reaches it; undefined inside it. */
   let self: Expr | undefined;
   const on = (m: string) => (self ? member(self, m) : name(m));
@@ -268,6 +291,8 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
       case 'state':
       case 'capture':
         return body.fields.find((f) => f.binding.id === e.id)?.binding.type;
+      case 'context':
+        return body.consumes.find((c) => c.binding.id === e.id)?.binding.type;
       case 'derived':
       case 'call':
         return byId.get(e.kind === 'call' ? e.fn : e.id)?.binding.type;
@@ -350,6 +375,9 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
       case 'state':
       case 'capture':
         return storage(e.kind, e.id);
+      case 'context':
+        readContexts.add(e.id);
+        return call(member(on(memberName.get(e.id)!), 'read'));
       case 'derived':
         return invoke(e.id, []);
       case 'call':
@@ -645,6 +673,7 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
     info,
     actions,
     data,
+    memberNames: [...memberName.values()],
     entry: (fn) => {
       if (!actionMethods.has(fn)) requested.add(fn);
       return name(methodName(fn));
@@ -653,6 +682,7 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
       return casts;
     },
     type,
+    sameHelper,
     literal,
     value: (fn, receiver) => {
       self = receiver;
@@ -672,6 +702,15 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
           written: info.writtenFields.has(f.binding.id),
           init: invoke(f.init, []),
         })),
+    contexts: () =>
+      body.consumes.map((c) => ({
+        id: c.binding.id,
+        key: c.key,
+        name: c.binding.name,
+        member: memberName.get(c.binding.id)!,
+        type: type(c.binding.type),
+        read: readContexts.has(c.binding.id),
+      })),
     methods: () => {
       const out = new Map<string, Member>();
       for (
