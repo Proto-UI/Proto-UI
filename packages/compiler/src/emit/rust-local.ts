@@ -23,7 +23,14 @@ import { rBorrow, rCall, rField, rIdent, rMethod, rPath, RustTypes } from './rus
 import { argument, rustName } from './rust-names.ts';
 
 /** Capability realizations a body may use here; every other kind stays with its old printer. */
-const CAPABILITIES = new Set(['focus', 'positioning']);
+const CAPABILITIES = new Set([
+  'focus',
+  'positioning',
+  'accessible',
+  'style-rule',
+  'overlay',
+  'boundary',
+]);
 const OPERATIONS = new Set(['text.contains', 'clock.now']);
 
 /** Whether a GPUI unit is inside the native Rust cohort; decided from structure and facts only. */
@@ -54,7 +61,14 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
         (info.serialized && valueEntry(c.fn))
     ) ||
     ir.types.some((t) => t.kind === 'part' || t.kind === 'parts') ||
-    ir.capabilities.some((c) => !CAPABILITIES.has(c.kind) || c.callback)
+    ir.props.some((p) => p.controlMode === 'fixed-instance') ||
+    ir.capabilities.some(
+      (c) =>
+        !CAPABILITIES.has(c.kind) ||
+        (c.callback !== undefined &&
+          (c.kind !== 'boundary' ||
+            ir.behaviors.some((fn) => fn.binding.id === c.callback && fn.params.length)))
+    )
   )
     return false;
   for (const node of viewNodes(ir.view)) {
@@ -133,13 +147,26 @@ export interface RustBody {
   helpers(): Item[];
 }
 
+/** Host storage layout for component inputs and instance state places. */
+export interface RustStorageBinding {
+  /** Place expression reading a component prop on `at`. */
+  prop(name: string, at: Receiver): Expr;
+  /** Place expression reading an instance state field on `at`. */
+  field(index: number, at: Receiver): Expr;
+  /** Assignment expression writing an owned value into an instance state field on `self`. */
+  writeField(index: number, value: Expr): Expr;
+}
+
 export interface RustHost {
+  readonly storage: RustStorageBinding;
   /** Statement that publishes a repaint after a commit. */
   repaint(): Stmt;
   /** Statements opening and closing one delivered publication of a serialized body. */
   delivery(): [open: Stmt[], close: Stmt[]];
   /** Delivery of a committed signal value. */
   emit(signal: Expr): Stmt;
+  /** Terminal outcome expression of a directly committed unit action. */
+  committed(): Expr;
   failure(reason: Expr, file: Expr, start: number, end: number): Expr;
   component(body: RustBody): Item[];
   module(name: string, items: Item[]): Item[];
@@ -201,10 +228,10 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
   const x = rustExprs(types, body.source, call);
 
   const storage = (id: string, at: Receiver): Expr => {
-    const p = places.get(id)!,
-      on = at === 'new' ? '' : `${at}.`;
-    if (p.kind === 'p') return rField(rPath(`${on}props`), propIds[p.index]!);
-    return rPath(`${on}field_${p.index}`);
+    const p = places.get(id)!;
+    return p.kind === 'p'
+      ? host.storage.prop(propIds[p.index]!, at)
+      : host.storage.field(p.index, at);
   };
   const pending = (id: string) => rPath(`pending_${places.get(id)!.index}`);
   /** Storage reads; a staged field reads its pending value. */
@@ -235,7 +262,7 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
     write: (field, v) =>
       staged.has(field)
         ? rMethod(pending(field), 'write', [v])
-        : { kind: 'binary', op: '=', left: storage(field, 'self'), right: v },
+        : host.storage.writeField(places.get(field)!.index, v),
     commit: (fields, effects) => {
       const changed = rPath('changed');
       const stagedObserved = fields.some((id) => staged.has(id) && observed.has(id));
@@ -355,14 +382,12 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
       args: fn.params.map((_, j) => rPath(argument(j))),
       type: fn.binding.type,
       mayFail: f.mayFail,
-      body: finishBlock(
-        [...prev, ...stmts],
-        terminal ? undefined : rPath('ActionOutcome::Committed')
-      ),
+      body: finishBlock([...prev, ...stmts], terminal ? undefined : host.committed()),
     };
   };
   const actions = body.actions.map((a, i): RustAction => ({ name: actionIds[i]!, ...entry(a.fn) }));
   for (const c of body.connections ?? []) entry(c.fn);
+  for (const cap of body.capabilities) if (cap.callback) entry(cap.callback);
   for (const node of viewNodes(body.view))
     if (node.kind === 'element' && node.activate) entry(node.activate);
   const entries = [...lowered.values()];
@@ -434,8 +459,8 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
           ? [
               types.differs(
                 p.type,
-                rField(rPath('self.props'), propIds[i]!),
-                rField(rPath('props'), propIds[i]!)
+                host.storage.prop(propIds[i]!, 'self'),
+                host.storage.prop(propIds[i]!, 'new')
               ),
             ]
           : []
@@ -461,14 +486,10 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
               stmts: [
                 {
                   kind: 'expr',
-                  expr: {
-                    kind: 'binary',
-                    op: '=',
-                    left: storage(pair.local, 'self'),
-                    right: copy(local.type)
-                      ? { kind: 'unary', op: '*', expr: v }
-                      : rMethod(v, 'clone'),
-                  },
+                  expr: host.storage.writeField(
+                    local.index,
+                    copy(local.type) ? { kind: 'unary', op: '*', expr: v } : rMethod(v, 'clone')
+                  ),
                 },
               ],
             },
