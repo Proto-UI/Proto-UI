@@ -2,7 +2,7 @@
  * Rust statements over the shared checked traversal (`emitFlow`) for synchronous behaviors:
  * pure helpers and directly committed actions. Owned tasks keep their own continuation printer.
  */
-import type { Stmt as IrStmt, ValueType } from '../ir.ts';
+import type { CommitEffect, Stmt as IrStmt, ValueType } from '../ir.ts';
 import type { BehaviorFacts } from '../middle.ts';
 import { path, type Block, type Expr, type Stmt } from './rust-ast.ts';
 import { emitFlow } from './flow.ts';
@@ -16,13 +16,17 @@ export interface RustFlowContext extends RustEnv {
   out: Stmt[];
   seq: { n: number };
   labels: ReadonlyMap<string, string>;
+  /** Effect slots declared so far: their local name and operand types. */
+  slots: Map<string, { name: string; operands: readonly ValueType[] }>;
 }
 
 export interface RustFlowHost {
-  /** Storage write of a field; only native storage is admitted, never a staged write. */
+  /** Storage write of a field, to native storage or to its staged value. */
   write(field: string, value: Expr): Expr;
-  /** Publication of a successful commit of these fields. */
-  commit(fields: readonly string[]): Stmt[];
+  /** Publication of a successful commit of these fields, then its delivered effects. */
+  commit(fields: readonly string[], effects: Stmt[]): Stmt[];
+  /** Delivery of a signal with its owned value. */
+  emit(signal: string, value: Expr): Stmt;
   failure(reason: string, source: IrStmt['source']): Expr;
 }
 
@@ -60,19 +64,64 @@ export function rustFlow(
     ...extra,
   });
 
+  /** One committed effect, after its publication; a guarded one only when its slot was filled. */
+  const effect = (e: CommitEffect, ctx: RustFlowContext): Stmt => {
+    if (e.kind !== 'emit') throw new Error(`${e.effect} effects are not admitted to Rust lowering`);
+    if (!e.guard) return host.emit(e.target, x.own(x.expr(e.value, ctx, true)));
+    const slot = ctx.slots.get(e.guard)!;
+    const held = `prepared_${++ctx.seq.n}`;
+    const prepared = new Map(ctx.prepared).set(e.guard, {
+      e: rPath(held),
+      operands: slot.operands,
+    });
+    return exprStmt({
+      kind: 'if',
+      cond: {
+        kind: 'let',
+        pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent(held)] },
+        expr: { kind: 'method', on: rPath(slot.name), name: 'take', args: [] },
+      },
+      then: { stmts: [host.emit(e.target, x.own(x.expr(e.value, { ...ctx, prepared }, true)))] },
+    });
+  };
   const run = (stmts: readonly IrStmt[], initial: RustFlowContext): boolean =>
     emitFlow<RustFlowContext, never>(stmts, initial, {
       leaf: (s, ctx) => {
         const locals = ctx.locals as Map<string, Val>;
         if (s.kind === 'let') {
           const name = `local_${++ctx.seq.n}`;
+          const v = x.expr(s.value, ctx, true);
+          // A text-literal value read as text is its text.
+          const init =
+            s.binding.type === 'text' && types.data(v.t)?.kind === 'text-literal'
+              ? rCall('String::from', [{ kind: 'method', on: v.e, name: 'as_str', args: [] }])
+              : x.own(v);
+          ctx.out.push({ kind: 'let', pat: rIdent(name), type: types.type(s.binding.type), init });
+          locals.set(s.binding.id, { e: rPath(name), t: s.binding.type, owned: true });
+        } else if (s.kind === 'effect-slot') {
+          const name = `effect_${++ctx.seq.n}`;
+          ctx.slots.set(s.id, { name, operands: s.operands });
           ctx.out.push({
             kind: 'let',
-            pat: rIdent(name),
-            type: types.type(s.binding.type),
-            init: x.own(x.expr(s.value, ctx, true)),
+            pat: rIdent(name, true),
+            type: {
+              kind: 'path',
+              path: path('Option', [
+                { kind: 'tuple', items: s.operands.map((t) => types.type(t)) },
+              ]),
+            },
+            init: rPath('None'),
           });
-          locals.set(s.binding.id, { e: rPath(name), t: s.binding.type, owned: true });
+        } else if (s.kind === 'prepare') {
+          const values = s.values.map((v) => x.own(x.expr(v, ctx, true)));
+          ctx.out.push(
+            exprStmt({
+              kind: 'binary',
+              op: '=',
+              left: rPath(ctx.slots.get(s.slot)!.name),
+              right: rCall('Some', [{ kind: 'tuple', items: values }]),
+            })
+          );
         } else if (s.kind === 'exit') {
           ctx.out.push(exprStmt({ kind: 'break', label: ctx.labels.get(s.label)! }));
         } else if (s.kind === 'set') {
@@ -83,9 +132,12 @@ export function rustFlow(
             throw new Error('an action invocation reached Rust lowering unresolved');
           ctx.out.push(exprStmt(x.expr({ kind: 'call', fn: s.fn, args: s.args }, ctx).e));
         } else if (s.kind === 'commit') {
-          if (s.effects.length)
-            throw new Error('committed effects are not admitted to Rust lowering');
-          ctx.out.push(...host.commit(s.fields));
+          ctx.out.push(
+            ...host.commit(
+              s.fields,
+              s.effects.map((e) => effect(e, ctx))
+            )
+          );
         } else if (s.kind === 'fail') {
           ctx.out.push(returnStmt(outcome(ctx.mode, host.failure(s.reason, s.source), true)));
         } else if (s.kind === 'return') {
@@ -230,6 +282,7 @@ export function rustFlow(
       out,
       seq: { n: 0 },
       labels: new Map(),
+      slots: new Map(),
     });
     return { stmts: out, terminal };
   };

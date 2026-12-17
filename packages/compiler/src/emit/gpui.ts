@@ -530,7 +530,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     ...viewActs[idx]!,
   ]);
   const anyFails = [...entries].some((id) => facts(id).mayFail);
-  const needsQueue = [...entries].some((id) => facts(id).execution.reenter);
+  const needsQueue = an.serialized;
 
   const ty = (t: ValueType) => rustTy(root, t);
   const cp = (t: ValueType) => isCopy(ir, t);

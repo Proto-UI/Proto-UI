@@ -53,6 +53,29 @@ function component(b: RustBody): Item[] {
   const focus = Boolean(capabilityOf(body.capabilities, 'focus'));
   const self = rPath('self');
   const items: Item[] = [];
+  // A serialized body runs every entry and input publication behind one queue.
+  const queued = b.info.serialized;
+  const command = rType(`${N}Command`);
+  const variant = (name: string, args: Expr[]) =>
+    args.length ? rCall(`${N}Command::${name}`, args) : rPath(`${N}Command::${name}`);
+  const entryArgs = (e: { args: Expr[] }, ...extra: Expr[]) => [...e.args, ...extra];
+  const publishing = (owner: Expr) => rField(rField(owner, 'publication'), 'publishing');
+  const idle = (owner: Expr): Expr =>
+    queued ? { kind: 'unary', op: '!', expr: publishing(owner) } : { kind: 'bool', value: true };
+  const enqueue = (on: Expr, cmd: Expr, c: Expr) => rMethod(on, '__pui_submit', [cmd, c]);
+  const resume = rPath('Self::__pui_resume');
+  const mark = (owner: Expr, delivered: boolean) =>
+    stmt(
+      rMethod(rField(owner, 'publication'), 'mark', [
+        cx,
+        { kind: 'bool', value: delivered },
+        resume,
+      ])
+    );
+  const fixed = body.props.flatMap((p, i) =>
+    p.controlMode === 'fixed-instance' ? [{ name: p.name, id: b.propIds[i]! }] : []
+  );
+  const inputError = rType(`${N}InputError`);
 
   // Props and their constructor.
   const required: Param[] = [];
@@ -142,12 +165,32 @@ function component(b: RustBody): Item[] {
     );
   }
   if (b.mayFail) items.push(emitter(rType('p::SegmentFailure'), N));
+  if (fixed.length)
+    items.push({
+      kind: 'struct',
+      vis: 'pub',
+      attrs: derive('Clone', 'Copy', 'Debug', 'Eq', 'PartialEq'),
+      name: `${N}InputError`,
+      fields: {
+        kind: 'named',
+        fields: [
+          {
+            vis: 'pub',
+            name: 'field',
+            type: { kind: 'ref', lifetime: 'static', to: rType('str') },
+          },
+          { vis: 'pub', name: 'was_present', type: rType('bool') },
+          { vis: 'pub', name: 'requested_present', type: rType('bool') },
+        ],
+      },
+    });
 
   // Entity state.
   const fields = [
     { name: 'props', type: rType(`${N}Props`) },
     { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
     ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
+    ...(queued ? [{ name: 'publication', type: rType('p::PublicationQueue', [command]) }] : []),
     ...(focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
     ...(styled
       ? [
@@ -195,14 +238,13 @@ function component(b: RustBody): Item[] {
         items: b.actions.map((a) => {
           const ps = [selfRef(true), ...a.params];
           if (a.type === 'unit') {
-            const run = rMethod(rPath('__pui_v'), `__pui_action_${a.index}`, [
-              rPath('__pui_c'),
-              ...a.args,
-            ]);
+            const run = queued
+              ? enqueue(rPath('__pui_v'), variant(`Action${a.index}`, a.args), rPath('__pui_c'))
+              : rMethod(rPath('__pui_v'), `__pui_action_${a.index}`, [rPath('__pui_c'), ...a.args]);
             return pubFn(a.name, ps, outcome, {
               stmts: [],
               tail: rCall('p::dispatch_action', [
-                { kind: 'bool', value: true },
+                idle(owner),
                 owner,
                 ctx,
                 closure(['__pui_v', '__pui_c'], run, true),
@@ -223,12 +265,19 @@ function component(b: RustBody): Item[] {
             stmts: [
               stmt({
                 kind: 'if',
-                cond: { kind: 'unary', op: '!', expr: rCall('p::is_delivering', [ctx]) },
+                cond: queued
+                  ? {
+                      kind: 'binary',
+                      op: '&&',
+                      left: idle(owner),
+                      right: { kind: 'unary', op: '!', expr: rCall('p::is_delivering', [ctx]) },
+                    }
+                  : { kind: 'unary', op: '!', expr: rCall('p::is_delivering', [ctx]) },
                 then: { stmts: [stmt({ kind: 'return', value: direct })] },
               }),
             ],
             tail: rCall('p::queue_value', [
-              { kind: 'bool', value: true },
+              idle(owner),
               owner,
               ctx,
               closure(['owner', 'cx', 'reply'], submit, true),
@@ -265,6 +314,7 @@ function component(b: RustBody): Item[] {
             { name: 'props' },
             { name: 'appearance', value: rPath('None') },
             ...body.fields.map((_, i) => ({ name: `field_${i}` })),
+            ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
             ...(focus ? [{ name: 'focus_handle', value: rMethod(cx, 'focus_handle') }] : []),
             ...(styled
               ? [{ name: 'resolve_token', value: rCall('Box::new', [rPath('resolve_token')]) }]
@@ -297,24 +347,78 @@ function component(b: RustBody): Item[] {
     })
   );
   const changed = b.propsChanged();
-  const setProps: Stmt[] = changed
-    ? [
-        { kind: 'let', pat: rIdent('changed'), init: changed },
-        assign(rField(self, 'props'), rPath('props')),
-        stmt({
-          kind: 'if',
-          cond: rPath('changed'),
-          then: { stmts: [...b.acceptInputs(), notify] },
-        }),
-      ]
-    : [assign(rField(self, 'props'), rPath('props'))];
   const hasEntries = b.entries.length > 0;
+  // Accepting new props publishes like a commit: directly, or as a queued command.
+  const accept = (deliver: boolean): Stmt[] =>
+    changed
+      ? [
+          { kind: 'let', pat: rIdent('changed'), init: changed },
+          assign(rField(self, 'props'), rPath('props')),
+          stmt({
+            kind: 'if',
+            cond: rPath('changed'),
+            then: {
+              stmts: deliver
+                ? [
+                    stmt(rCall('p::begin_delivery', [cx])),
+                    ...b.acceptInputs(),
+                    notify,
+                    mark(self, true),
+                  ]
+                : [...b.acceptInputs(), notify],
+            },
+          }),
+        ]
+      : [assign(rField(self, 'props'), rPath('props'))];
+  // A fixed-instance input keeps the presence it was constructed with.
+  const checks: Stmt[] = fixed.map(({ name, id }) => {
+    const present = (on: Expr) => rMethod(rField(on, id), 'is_some');
+    const was = present(rField(self, 'props')),
+      requested = present(rPath('props'));
+    return stmt({
+      kind: 'if',
+      cond: { kind: 'binary', op: '!=', left: was, right: requested },
+      then: {
+        stmts: [
+          stmt({
+            kind: 'return',
+            value: rCall('Err', [
+              {
+                kind: 'struct',
+                path: path(`${N}InputError`),
+                fields: [
+                  { name: 'field', value: x.text(name) },
+                  { name: 'was_present', value: was },
+                  { name: 'requested_present', value: requested },
+                ],
+              },
+            ]),
+          }),
+        ],
+      },
+    });
+  });
+  const result = (value: Expr | undefined): Expr | undefined =>
+    fixed.length ? rCall('Ok', [value ?? rPath('ActionOutcome::Committed')]) : value;
+  const setProps: Block = queued
+    ? {
+        stmts: checks,
+        tail: result(enqueue(self, variant('Props', [rPath('props')]), cx)),
+      }
+    : {
+        stmts: [...checks, ...accept(false)],
+        tail: result(hasEntries ? rPath('ActionOutcome::Committed') : undefined),
+      };
   methods.push(
     pubFn(
       'set_props',
       [selfRef(true), param('props', rType(`${N}Props`)), param('cx', cxType)],
-      hasEntries ? outcome : undefined,
-      { stmts: setProps, tail: hasEntries ? rPath('ActionOutcome::Committed') : undefined }
+      fixed.length
+        ? rType('Result', [outcome, inputError])
+        : queued || hasEntries
+          ? outcome
+          : undefined,
+      setProps
     )
   );
   if (b.actions.length)
@@ -342,6 +446,129 @@ function component(b: RustBody): Item[] {
         { generics: [lt('a'), lt('app')] }
       )
     );
+  if (queued) {
+    const cmd = rPath('cmd'),
+      q = rField(rField(self, 'publication'), 'q');
+    const run = rMethod(self, '__pui_run', [cmd, cx]);
+    items.push({
+      kind: 'enum',
+      name: `${N}Command`,
+      variants: [
+        { name: 'Props', fields: { kind: 'tuple', fields: [{ type: rType(`${N}Props`) }] } },
+        ...b.entries.map((e) => ({
+          name: `${e.type === 'unit' ? 'Action' : 'Value'}${e.index}`,
+          fields:
+            e.params.length || e.type !== 'unit'
+              ? {
+                  kind: 'tuple' as const,
+                  fields: [
+                    ...e.params.map((p) => ({ type: (p as { type: Type }).type })),
+                    ...(e.type === 'unit' ? [] : [{ type: rType('p::ValueReply', [ty(e.type)]) }]),
+                  ],
+                }
+              : { kind: 'unit' as const },
+        })),
+      ],
+    });
+    const binders = (e: { params: Param[] }, ...extra: string[]) => [
+      ...e.params.map((_, j) => rIdent(`arg_${j}`)),
+      ...extra.map((n) => rIdent(n)),
+    ];
+    const pattern = (name: string, items: ReturnType<typeof binders>) =>
+      items.length
+        ? { kind: 'tupleStruct' as const, path: path(`${N}Command::${name}`), items }
+        : { kind: 'path' as const, path: path(`${N}Command::${name}`) };
+    methods.push(
+      fn('__pui_submit', [selfRef(true), param('cmd', command), param('cx', cxType)], outcome, {
+        stmts: [
+          stmt({
+            kind: 'if',
+            cond: publishing(self),
+            then: {
+              stmts: [
+                stmt(rMethod(q, 'push_back', [cmd])),
+                stmt({ kind: 'return', value: rPath('ActionOutcome::Queued') }),
+              ],
+            },
+          }),
+        ],
+        tail: run,
+      }),
+      fn('__pui_resume', [selfRef(true), param('cx', cxType)], undefined, {
+        stmts: [
+          assign(publishing(self), { kind: 'bool', value: false }),
+          stmt({
+            kind: 'while',
+            cond: { kind: 'unary', op: '!', expr: publishing(self) },
+            body: {
+              stmts: [
+                {
+                  kind: 'let',
+                  pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('cmd')] },
+                  init: rMethod(q, 'pop_front'),
+                  else: { stmts: [stmt({ kind: 'break' })] },
+                },
+                b.mayFail
+                  ? stmt({
+                      kind: 'if',
+                      cond: {
+                        kind: 'let',
+                        pat: {
+                          kind: 'tupleStruct',
+                          path: path('ActionOutcome::Failed'),
+                          items: [rIdent('f')],
+                        },
+                        expr: run,
+                      },
+                      then: { stmts: [stmt(rMethod(cx, 'emit', [rPath('f')])), mark(self, false)] },
+                    })
+                  : stmt(run),
+              ],
+            },
+          }),
+        ],
+      }),
+      fn('__pui_run', [selfRef(true), param('cmd', command), param('cx', cxType)], outcome, {
+        stmts: [],
+        tail: {
+          kind: 'match',
+          on: cmd,
+          arms: [
+            {
+              pat: pattern('Props', [rIdent('props')]),
+              body: {
+                kind: 'block',
+                block: { stmts: accept(true), tail: rPath('ActionOutcome::Committed') },
+              },
+            },
+            ...b.entries.map((e) =>
+              e.type === 'unit'
+                ? {
+                    pat: pattern(`Action${e.index}`, binders(e)),
+                    body: rMethod(self, `__pui_action_${e.index}`, [cx, ...e.args]),
+                  }
+                : {
+                    pat: pattern(`Value${e.index}`, binders(e, 'reply')),
+                    body: {
+                      kind: 'block' as const,
+                      block: {
+                        stmts: [
+                          stmt(
+                            rMethod(rPath('reply'), 'complete', [
+                              rMethod(self, `__pui_value_${e.index}`, [cx, ...e.args]),
+                            ])
+                          ),
+                        ],
+                        tail: rPath('ActionOutcome::Committed'),
+                      },
+                    },
+                  }
+            ),
+          ],
+        },
+      })
+    );
+  }
   for (const a of b.entries) {
     const ps = [selfRef(true), param('cx', cxType), ...a.params];
     if (a.type === 'unit') {
@@ -357,6 +584,24 @@ function component(b: RustBody): Item[] {
         undefined,
         {
           stmts: [
+            ...(queued
+              ? [
+                  stmt({
+                    kind: 'if',
+                    cond: publishing(self),
+                    then: {
+                      stmts: [
+                        stmt(
+                          rMethod(rField(rField(self, 'publication'), 'q'), 'push_back', [
+                            variant(`Value${a.index}`, entryArgs(a, rPath('reply'))),
+                          ])
+                        ),
+                        stmt({ kind: 'return' }),
+                      ],
+                    },
+                  }),
+                ]
+              : []),
             stmt(
               rMethod(rPath('reply'), 'complete', [
                 rMethod(self, `__pui_value_${a.index}`, [cx, ...a.args]),
@@ -537,7 +782,9 @@ function component(b: RustBody): Item[] {
       c = rPath('__pui_c');
     const run: Expr =
       e.type === 'unit'
-        ? rMethod(v, `__pui_action_${e.index}`, [c])
+        ? queued
+          ? enqueue(v, variant(`Action${e.index}`, []), c)
+          : rMethod(v, `__pui_action_${e.index}`, [c])
         : {
             kind: 'if',
             cond: {
@@ -553,7 +800,7 @@ function component(b: RustBody): Item[] {
             else: { stmts: [], tail: rPath('ActionOutcome::Committed') },
           };
     const call = rCall('p::dispatch_action', [
-      { kind: 'bool', value: true },
+      idle(rPath('view')),
       rPath('view'),
       cx,
       closure(['__pui_v', '__pui_c'], run, true),
@@ -567,7 +814,12 @@ function component(b: RustBody): Item[] {
             pat: { kind: 'tupleStruct', path: path('ActionOutcome::Failed'), items: [rIdent('f')] },
             expr: call,
           },
-          then: { stmts: [stmt(rMethod(cx, 'emit', [rPath('f')]))] },
+          then: {
+            stmts: [
+              stmt(rMethod(cx, 'emit', [rPath('f')])),
+              ...(queued ? [mark(rPath('view'), false)] : []),
+            ],
+          },
         })
       : stmt(call);
   };
@@ -659,6 +911,19 @@ const ALLOW = [
 
 export const gpuiHost: RustHost = {
   repaint: () => notify,
+  delivery: () => [
+    [stmt(rCall('p::begin_delivery', [cx]))],
+    [
+      stmt(
+        rMethod(rField(rPath('self'), 'publication'), 'mark', [
+          cx,
+          { kind: 'bool', value: true },
+          rPath('Self::__pui_resume'),
+        ])
+      ),
+    ],
+  ],
+  emit: (signal) => stmt(rMethod(cx, 'emit', [signal])),
   failure: (reason, file, start, end) => ({
     kind: 'struct',
     path: path('p::SegmentFailure'),
