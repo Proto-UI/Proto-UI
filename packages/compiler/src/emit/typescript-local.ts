@@ -166,7 +166,7 @@ export interface LocalHost {
     select?: { inputs: ts.Expression; value: ts.Expression }
   ): LocalStorage;
   slot(): ts.Expression;
-  keyedChild?(component: ts.Expression, key: string): ts.Expression;
+  keyedChild?(component: ts.Expression, key: string | ts.Expression): ts.Expression;
   element(
     tag: string,
     svg: boolean,
@@ -232,17 +232,21 @@ export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): b
   if (unit.description.language !== 'typescript') return false;
 
   // Only React's native binding has keyed children today. Retire the legacy
-  // path for a root composing static, prop-free leaves; no prop/event/slot
-  // routing or window inheritance is implied by this admission.
+  // path for a root composing prop-free leaves; keys may read live parent
+  // values while prop/event/slot routing and window inheritance stay excluded.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
-  const referenced = new Set<string>();
+  const info = unit.bodies.get(ir.id)!,
+    referenced = new Set<string>();
   for (const node of viewNodes(ir.view)) {
     if (node.kind !== 'child') continue;
-    const child = children.get(node.component);
+    const child = children.get(node.component),
+      key = ir.behaviors.find((fn) => fn.binding.id === node.key);
     if (
-      staticChildKey(trivialPureValue(ir.behaviors.find((fn) => fn.binding.id === node.key))) ===
-        undefined ||
+      !key ||
+      key.phase !== 'pure' ||
+      key.params.length ||
+      !info.reachedBehaviors.has(node.key) ||
       node.props.length ||
       !child ||
       child.props.length ||
@@ -1518,9 +1522,9 @@ function lowerLocalBody({
     if (node.kind === 'child') {
       const name = componentNames.get(node.component);
       const key = staticChildKey(trivialPureValue(functions.get(node.key)));
-      if (!name || key === undefined || !host.keyedChild)
+      if (!name || !host.keyedChild)
         throw new TypeError('Expected an admitted native keyed child.');
-      return host.keyedChild(id(name), key);
+      return host.keyedChild(id(name), key ?? read(node.key));
     }
     if (node.kind === 'geometry-choice') {
       const selector = names.take('geometry');
