@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { missingProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindPress, bindViewEpoch, keyFacts, pointerFacts } from "@proto.ui/compiler/support/elements";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
@@ -51,7 +51,7 @@ const readInputOwnerOwner = (vm: object) => (vm as {
     };
 })[InputOwnerKey];
 const InputOwner = (Vue as VueConstructor<Vue & {
-    readonly context_sample_2: () => string;
+    readonly context_sample_2?: () => string;
 }>).extend({
     name: "InputOwner",
     props: {
@@ -63,12 +63,12 @@ const InputOwner = (Vue as VueConstructor<Vue & {
     inject: {
         context_sample_2: {
             from: SAMPLE,
-            default: () => missingProvider("sample", "InputOwner.sample")
+            default: undefined
         }
     },
     data() {
         const $vm = this;
-        const context_sample = $vm.context_sample_2;
+        const context_sample = requireContextReader($vm.context_sample_2, "sample", "InputOwner.sample", $contextValue => readText($contextValue, "Context \"sample\""));
         const $owner = new LiveInputs(() => ({
             context_sample: context_sample
         }));

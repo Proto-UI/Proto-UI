@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { readBaseline } from './golden/archive.mjs';
+import { resolveRustTools } from './fixtures/rust-tools.mjs';
 
 test('programs with compiled GPUI consumers print without the old emitter or CodeWriter', async (t) => {
   const legacy = new URL('../src/emit/gpui.ts', import.meta.url).href;
@@ -77,18 +78,25 @@ test('programs with compiled GPUI consumers print without the old emitter or Cod
     ['DeliveryBadge', focused],
     ['AuthoringBadge', authoredBadgeSource().component],
     ['EqualsParity', equals.component],
+    // Staged writes, signal effects, re-entry and element activation.
+    ['Ledger', mixedLedger()],
   ]) {
     assert.ok(emitGpui(program).includes(`pub struct ${name} {`), name);
     assert.equal(old.calls, 0, `${name} reached the old emitter`);
   }
   // Control: a program outside the cohort still takes the old emitter, so the trap is live.
-  assert.throws(() => emitGpui(mixedLedger()), /unexpected legacy GPUI emission/);
+  const { lifecycleCounter } = await import('./fixtures/backend-programs.ts');
+  assert.throws(() => emitGpui(lifecycleCounter()), /unexpected legacy GPUI emission/);
   assert.equal(old.calls, 1);
 });
 
 test('every native GPUI golden is rustfmt-stable and a legacy golden is not', (t) => {
-  const rustfmt = spawnSync('rustfmt', ['--version']).status === 0 ? 'rustfmt' : undefined;
-  if (!rustfmt) return t.skip('rustfmt not found');
+  const tools = resolveRustTools(
+    t,
+    ['rustfmt'],
+    'cannot verify rustfmt stability of native GPUI goldens'
+  );
+  if (!tools) return;
   const goldens = [...readBaseline()].filter(([name]) => name.endsWith('/gpui.rs.golden'));
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   const native = goldens.filter(([, text]) => text.startsWith('#[allow(\n'));
@@ -99,7 +107,7 @@ test('every native GPUI golden is rustfmt-stable and a legacy golden is not', (t
   const check = (text, i) => {
     const file = path.join(dir, `m${i}.rs`);
     writeFileSync(file, text);
-    return spawnSync(rustfmt, ['--edition', '2021', '--check', file], { encoding: 'utf8' });
+    return spawnSync(tools.rustfmt, ['--edition', '2021', '--check', file], { encoding: 'utf8' });
   };
   native.forEach(([name, text], i) => {
     const r = check(text, i);

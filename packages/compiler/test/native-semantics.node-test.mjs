@@ -140,6 +140,53 @@ test('GPUI rejects event realizations it does not implement', () => {
     supported.connections = [{ event, scope: 'global', fn: 'noop', source: supported.source }];
     assert.match(emitGpui(supported), /global_pointer_input/);
   }
+
+  const boundary = localComponent();
+  boundary.behaviors.push({
+    binding: { id: 'allowEscape', name: 'allowEscape', type: 'bool', source: boundary.source },
+    phase: 'pure',
+    params: [],
+    dependencies: [],
+    body: [
+      {
+        kind: 'return',
+        value: { kind: 'lit', value: { kind: 'bool', value: true } },
+        source: boundary.source,
+      },
+    ],
+  });
+  boundary.capabilities = [
+    {
+      kind: 'boundary',
+      inputs: [{ name: 'closeOnEscape', fn: 'allowEscape', source: boundary.source }],
+      callback: 'noop',
+      source: boundary.source,
+    },
+  ];
+  const boundaryOnly = emitGpui(boundary);
+  assert.doesNotMatch(boundaryOnly, /__pui_close_escape/);
+
+  boundary.connections = [{ event: 'key.down', fn: 'noop', source: boundary.source }];
+  const checkEscapeOrdering = (rust) => {
+    const keyDown = rust.indexOf('on_key_down');
+    const snap = rust.indexOf('let __pui_close_escape =', keyDown);
+    const dispatch = rust.indexOf('p::dispatch_action(', keyDown);
+    const guard = rust.indexOf('ev.keystroke.key == "escape" && __pui_close_escape', keyDown);
+    assert.ok(
+      keyDown >= 0 && snap > keyDown && snap < dispatch && dispatch < guard,
+      'closeOnEscape must be sampled before key.down actions run'
+    );
+  };
+  const keyedBoundary = emitGpui(boundary);
+  checkEscapeOrdering(keyedBoundary);
+
+  // Negative control: reverting closeOnEscape to post-action evaluation must fail.
+  const mutated = keyedBoundary.replace(/let __pui_close_escape = [^;]+; /, '');
+  assert.notEqual(mutated, keyedBoundary);
+  assert.throws(
+    () => checkEscapeOrdering(mutated),
+    /closeOnEscape must be sampled before key\.down actions run/
+  );
 });
 
 test('GPUI carry bindings do not shadow the continuation parameters they read', () => {
@@ -446,10 +493,8 @@ test('emitted Rust ownership and continuation carry fragments compile and preser
   const pure = rustFunction(rust, `__pui_fn_${functionIndex}`);
   const actionIndex = component.behaviors.findIndex((fn) => fn.binding.id === 'noop');
   const action = rustFunction(rust, `__pui_action_${actionIndex}`);
-  const readIndex = component.behaviors.findIndex((fn) => fn.binding.id === 'readFirst');
-  const read = rust.includes(`fn __pui_fn_${readIndex}(`)
-    ? rustFunction(rust, `__pui_fn_${readIndex}`)
-    : '';
+  // Native lowering inlines the field-reading pure helper as a staged read.
+  assert.match(rust, /pending_1\.write\(String::from\(pending_0\.read\(\)\.as_str\(\)\)\)/);
   const stagedIndex = component.behaviors.findIndex((fn) => fn.binding.id === 'stagedRead');
   const staged = rustFunction(rust, `__pui_action_${stagedIndex}`);
   const support = readFileSync(new URL('../support/gpui/src/lib.rs', import.meta.url), 'utf8');
@@ -475,7 +520,7 @@ use p::{ActionOutcome, ActionOutcome::*};
 struct Cx<T> { notifications: usize, owner: std::marker::PhantomData<T> }
 impl<T> Cx<T> { fn notify(&mut self) { self.notifications += 1; } }
 struct Probe { field_0: String, field_1: String }
-impl Probe { ${pure} ${read} ${action} ${staged} }
+impl Probe { ${pure} ${action} ${staged} }
 fn carry(cap_0: String, cap_1: String) -> (String, String) {
   ${captures.map((match) => match[0]).join('\n')}
   (${captures[0][1]}, ${captures[1][1]})
