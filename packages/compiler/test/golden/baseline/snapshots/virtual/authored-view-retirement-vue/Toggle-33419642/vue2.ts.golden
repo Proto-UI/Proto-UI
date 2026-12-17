@@ -29,6 +29,7 @@ const readToggleOwner = (vm: object) => (vm as {
     [ToggleKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: ToggleHandle;
+        readonly created: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
@@ -56,12 +57,21 @@ const Toggle = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            active: $vm.active,
+            defaultActive: $vm.defaultActive,
+            disabled: $vm.disabled,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         let $viewActive = true;
         const $owner = new LiveInputs(acceptedInputs(() => ({
-            active: $vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "Toggle.active")),
-            defaultActive: $vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "Toggle.defaultActive"),
-            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "Toggle.disabled"),
-            appearance: readCallback($vm.appearance, "Toggle.appearance")
+            active: publishedProps.value.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value.active, "Toggle.active")),
+            defaultActive: publishedProps.value.defaultActive as unknown === undefined ? false : readBool(publishedProps.value.defaultActive, "Toggle.defaultActive"),
+            disabled: publishedProps.value.disabled as unknown === undefined ? false : readBool(publishedProps.value.disabled, "Toggle.disabled"),
+            appearance: readCallback(publishedProps.value.appearance, "Toggle.appearance")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "Toggle.active");
@@ -129,6 +139,11 @@ const Toggle = Vue.extend({
                     },
                     activate: activate
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 activated() {
                     $viewActive = true;
                 },
@@ -150,6 +165,9 @@ const Toggle = Vue.extend({
         handle(): ToggleHandle {
             return readToggleOwner(this).handle;
         }
+    },
+    created() {
+        readToggleOwner(this).created();
     },
     activated() {
         readToggleOwner(this).activated();

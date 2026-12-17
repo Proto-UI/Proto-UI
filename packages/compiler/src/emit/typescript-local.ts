@@ -163,6 +163,8 @@ export interface LocalHost {
     rendered: ts.Expression,
     read: ts.Expression
   ): NativeContextProvider;
+  /** Read accepted inputs for a provided Context getter, even during descendant teardown. */
+  contextInputs?(): ts.Expression;
   inputAbsence: 'own-property' | 'defined-value';
   hasOwnInput?: (name: string) => ts.Expression;
   storage(
@@ -262,6 +264,7 @@ export const NATIVE_CAPABILITIES: {
 export interface LocalAdmissionOptions {
   keyedChildren?: boolean;
   localOnlyContextKeys?: boolean;
+  sharedControlledLocals?: boolean;
 }
 
 export function supportsLocalModule(
@@ -274,40 +277,58 @@ export function supportsLocalModule(
     typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
   const localOnlyContextKeys =
     typeof options === 'boolean' ? false : (options.localOnlyContextKeys ?? false);
+  const sharedControlledLocals =
+    typeof options === 'boolean' ? false : (options.sharedControlledLocals ?? false);
 
   // Only React's native binding has keyed children today. Retire the legacy
-  // path for a root composing static, prop-free leaves; no prop/event/slot
-  // routing or window inheritance is implied by this admission.
+  // path for a root composing static, prop-free children; nested composition
+  // remains bounded to an acyclic component graph without prop/event/slot
+  // routing or window inheritance.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
-  const referenced = new Set<string>();
-  for (const node of viewNodes(ir.view)) {
-    if (node.kind !== 'child') continue;
-    const child = children.get(node.component);
-    if (
-      staticChildKey(trivialPureValue(ir.behaviors.find((fn) => fn.binding.id === node.key))) ===
-        undefined ||
-      node.props.length ||
-      !child ||
-      child.props.length ||
-      child.signals.length ||
-      hasSlot(child.view) ||
-      unit.bodies.get(child.id)!.rendersWindow ||
-      [...viewNodes(child.view)].some((nested) => nested.kind === 'child')
-    )
-      return false;
-    referenced.add(child.id);
-  }
+  const referenced = new Set<string>(),
+    active = new Set<string>(),
+    admitted = new Set<string>();
+  const admitChildren = (body: ComponentBody): boolean => {
+    if (active.has(body.id)) return false;
+    if (admitted.has(body.id)) return true;
+    active.add(body.id);
+    for (const node of viewNodes(body.view)) {
+      if (node.kind !== 'child') continue;
+      const child = children.get(node.component);
+      if (
+        staticChildKey(
+          trivialPureValue(body.behaviors.find((fn) => fn.binding.id === node.key))
+        ) === undefined ||
+        node.props.length ||
+        !child ||
+        child.props.length ||
+        child.signals.length ||
+        hasSlot(child.view) ||
+        unit.bodies.get(child.id)!.rendersWindow ||
+        !admitChildren(child)
+      )
+        return false;
+      referenced.add(child.id);
+    }
+    active.delete(body.id);
+    admitted.add(body.id);
+    return true;
+  };
+  if (!admitChildren(ir)) return false;
   return (
     children.size === referenced.size &&
-    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body, localOnlyContextKeys))
+    [ir, ...ir.components].every((body) =>
+      supportsLocalBody(unit, body, localOnlyContextKeys, sharedControlledLocals)
+    )
   );
 }
 
 function supportsLocalBody(
   unit: LoweredUnit,
   ir: ComponentBody,
-  localOnlyContextKeys = false
+  localOnlyContextKeys: boolean,
+  sharedControlledLocals: boolean
 ): boolean {
   const info = unit.bodies.get(ir.id)!;
   if (
@@ -320,6 +341,7 @@ function supportsLocalBody(
     return false;
   if (info.localOnly) return localOnlyContextKeys || !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
+  const sharedLocals = pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length;
   if (
     !ir.capabilities.every(
       <K extends CapabilityKind>(use: CapabilityUse<K>) =>
@@ -328,7 +350,8 @@ function supportsLocalBody(
     // Input acceptance can change a watched local even without an action commit.
 
     ir.props.some((input) => input.controlMode && !inputShape(unit.ir, input).presence) ||
-    (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
+    (sharedLocals && (!sharedControlledLocals || unit.description.publication !== 'deferred')) ||
+    (pairs.length > 1 && new Set(pairs.map((pair) => pair.prop)).size !== pairs.length)
   )
     return false;
   if (!ownsInstance(ir))
@@ -339,8 +362,14 @@ function supportsLocalBody(
           !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
       )
     );
+  const slotRoot =
+    ir.view.kind === 'slot' &&
+    !ir.connections?.length &&
+    !ir.unmounted?.length &&
+    !ir.projections.length &&
+    !ir.tasks.some(({ lifetime }) => lifetime === 'view');
   return (
-    ir.view.kind === 'element' &&
+    (ir.view.kind === 'element' || slotRoot) &&
     ir.tasks.every(({ fn }) => {
       const facts = info.behaviors.get(fn)!;
       return (
@@ -364,6 +393,8 @@ function supportsLocalBody(
       (node) =>
         node.kind === 'text' ||
         node.kind === 'element' ||
+        node.kind === 'svg' ||
+        node.kind === 'geometry-choice' ||
         node.kind === 'slot' ||
         node.kind === 'child'
     )
@@ -382,12 +413,14 @@ export function lowerLocalModule(
     trustedHostTypes?: boolean;
     keyedChildren?: boolean;
     localOnlyContextKeys?: boolean;
+    sharedControlledLocals?: boolean;
   } = {}
 ): ts.SourceFile | undefined {
   if (
     !supportsLocalModule(unit, {
       keyedChildren: options.keyedChildren,
       localOnlyContextKeys: options.localOnlyContextKeys,
+      sharedControlledLocals: options.sharedControlledLocals,
     })
   )
     return undefined;
@@ -1942,7 +1975,10 @@ function lowerLocalBody({
         publicOwner && info.behaviors.get(provide.fn)!.readsInputs
           ? arrow(
               block([
-                variable(current, call(member(publicOwner.expression, 'read'))),
+                variable(
+                  current,
+                  host.contextInputs?.() ?? call(member(publicOwner.expression, 'read'))
+                ),
                 f.createReturnStatement(currentValue),
               ])
             )
