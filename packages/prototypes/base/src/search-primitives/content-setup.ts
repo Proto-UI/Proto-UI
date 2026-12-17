@@ -1,4 +1,4 @@
-import { tw, type DefHandle, type RunHandle } from '@proto.ui/core';
+import { tw, type AnatomyPartView, type DefHandle, type RunHandle } from '@proto.ui/core';
 import { asAccessible, asBoundary, asOverlay, asScrollSurface } from '@proto.ui/hooks';
 import { asTransition } from '../tools';
 import type { SearchContext, SearchFamilyEnv, SearchItem } from './family';
@@ -113,10 +113,14 @@ export function setupSearchContent(
       collisionPadding: p.collisionPadding,
     });
   };
+  const syncInputAnchor = (input: AnatomyPartView | null) => {
+    if (input) overlay?.registerAnchorPart(input);
+    else overlay?.registerAnchor(null);
+  };
   def.context.subscribe(context, sync);
   if (!inline) {
     def.anatomy.subscribeParts(family, 'input', (_run, parts) => {
-      if (parts[0]) overlay?.registerAnchorPart(parts[0]);
+      syncInputAnchor(parts[0] ?? null);
     });
   }
   def.lifecycle.onCreated((run) => {
@@ -132,13 +136,13 @@ export function setupSearchContent(
     viewEpoch++;
     runNow = run;
     if (!inline) {
-      let input: ReturnType<typeof run.anatomy.partsOf>[number] | undefined;
+      let input: AnatomyPartView | undefined;
       try {
         input = run.anatomy.partsOf(family, 'input')[0];
       } catch (error) {
         if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
       }
-      if (input) overlay?.registerAnchorPart(input);
+      syncInputAnchor(input ?? null);
     }
     position(run);
     sync(run, run.context.read(context));

@@ -28,6 +28,7 @@ const readSelectionControlOwner = (vm: object) => (vm as {
     [SelectionControlKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: SelectionControlHandle;
+        readonly created: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
@@ -67,14 +68,26 @@ const SelectionControl = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            controlled: $vm.controlled,
+            accepted: $vm.accepted,
+            candidate: $vm.candidate,
+            initial: $vm.initial,
+            disabled: $vm.disabled,
+            prefix: $vm.prefix,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         let $viewActive = true;
         const $owner = new LiveInputs(() => ({
-            controlled: $vm.controlled as unknown === undefined ? missingInput("SelectionControl.controlled") : readBool($vm.controlled, "SelectionControl.controlled"),
-            accepted: $vm.accepted as unknown === undefined ? missingInput("SelectionControl.accepted") : readText($vm.accepted, "SelectionControl.accepted"),
-            candidate: $vm.candidate as unknown === undefined ? missingInput("SelectionControl.candidate") : readText($vm.candidate, "SelectionControl.candidate"),
-            initial: $vm.initial as unknown === undefined ? missingInput("SelectionControl.initial") : readText($vm.initial, "SelectionControl.initial"),
-            disabled: $vm.disabled as unknown === undefined ? missingInput("SelectionControl.disabled") : readBool($vm.disabled, "SelectionControl.disabled"),
-            prefix: $vm.prefix as unknown === undefined ? missingInput("SelectionControl.prefix") : readText($vm.prefix, "SelectionControl.prefix")
+            controlled: publishedProps.value.controlled as unknown === undefined ? missingInput("SelectionControl.controlled") : readBool(publishedProps.value.controlled, "SelectionControl.controlled"),
+            accepted: publishedProps.value.accepted as unknown === undefined ? missingInput("SelectionControl.accepted") : readText(publishedProps.value.accepted, "SelectionControl.accepted"),
+            candidate: publishedProps.value.candidate as unknown === undefined ? missingInput("SelectionControl.candidate") : readText(publishedProps.value.candidate, "SelectionControl.candidate"),
+            initial: publishedProps.value.initial as unknown === undefined ? missingInput("SelectionControl.initial") : readText(publishedProps.value.initial, "SelectionControl.initial"),
+            disabled: publishedProps.value.disabled as unknown === undefined ? missingInput("SelectionControl.disabled") : readBool(publishedProps.value.disabled, "SelectionControl.disabled"),
+            prefix: publishedProps.value.prefix as unknown === undefined ? missingInput("SelectionControl.prefix") : readText(publishedProps.value.prefix, "SelectionControl.prefix")
         }));
         const $initialInputs = $owner.read();
         const chosen: string = $initialInputs.initial;
@@ -125,7 +138,7 @@ const SelectionControl = Vue.extend({
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
                     return h("button", {
-                        style: readCallback($vm.appearance, "SelectionControl.appearance")?.(Object.freeze({
+                        style: readCallback(publishedProps.value.appearance, "SelectionControl.appearance")?.(Object.freeze({
                             selection: actual($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen),
                             attempts: stateCell.value.editCount
                         })),
@@ -159,6 +172,11 @@ const SelectionControl = Vue.extend({
                     choose: activate,
                     discard: rejectSegment
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 activated() {
                     $viewActive = true;
                 },
@@ -180,6 +198,9 @@ const SelectionControl = Vue.extend({
         handle(): SelectionControlHandle {
             return readSelectionControlOwner(this).handle;
         }
+    },
+    created() {
+        readSelectionControlOwner(this).created();
     },
     activated() {
         readSelectionControlOwner(this).activated();
