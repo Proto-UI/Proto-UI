@@ -275,7 +275,7 @@ function createFakeRealm(options: { readonly viewless?: boolean } = {}) {
       return this.disabled;
     }
 
-    closest(selector: string) {
+    closest(selector: string): FakeElement | null {
       if (selector.includes('[hidden]')) {
         let cur: FakeElement | null = this;
         while (cur) {
