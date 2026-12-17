@@ -126,14 +126,14 @@ const method = (name: string, statements: readonly ts.Statement[]) =>
 
 /** Inputs are element properties and handle members are element members. A view
  * without a public owner lives in its connection; a public owner opens one view
- * that outlives moves and serves the handle before the first connection. Composition,
+ * that outlives moves and serves the handle before the first connection. Static,
+ * prop-free child composition is created through the native custom-element classes;
  * Context, slots, SVG and inputs published into local state stay on the existing emitter. */
 export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
   const { ir } = unit,
     inputs = new Set(ir.props.map((input) => input.name));
   return (
-    // Composition, anatomy and capabilities are not realized here, whatever the shared backend lowers.
-    !ir.components.length &&
+    // Anatomy and capabilities are not realized here, whatever the shared backend lowers.
     !ir.families?.length &&
     !ir.capabilities.length &&
     !ir.keys.length &&
@@ -146,9 +146,10 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
     [...viewNodes(ir.view)].every(
       (node) =>
         node.kind === 'text' ||
+        node.kind === 'child' ||
         (node.kind === 'element' && (!node.disabled || node.tag === 'button'))
     ) &&
-    supportsLocalModule(unit)
+    supportsLocalModule(unit, true)
   );
 }
 
@@ -322,6 +323,7 @@ export function webComponentsLocalBinding({
     ts.Expression,
     { tag: string; attributes: Attributes; children: readonly ts.Expression[] }
   >();
+  const childNodes = new Map<ts.Expression, ts.Expression>();
   let invalidates = false,
     dispatches = false;
   // Inputs are element properties. A write schedules a render of the mounted view.
@@ -460,6 +462,17 @@ export function webComponentsLocalBinding({
       elements.set(handle, { tag, attributes, children });
       return handle;
     },
+    keyedChild(component, key) {
+      const handle = id(names.take('child'));
+      childNodes.set(
+        handle,
+        call(
+          id(imports.add('@proto.ui/compiler/support/elements', 'createChild')),
+          [component, f.createStringLiteral(key)]
+        )
+      );
+      return handle;
+    },
     module(body, view, rootSlot, handle, lifecycle) {
       if (rootSlot || !elements.has(view)) refuse('this module shell');
       const build: ts.Statement[] = [],
@@ -498,6 +511,10 @@ export function webComponentsLocalBinding({
           if (elements.has(child)) {
             const inner = names.take('node');
             create(child, inner);
+            build.push(stmt(call(member(node, 'append'), [id(inner)])));
+          } else if (childNodes.has(child)) {
+            const inner = names.take('child');
+            build.push(variable(inner, childNodes.get(child)!));
             build.push(stmt(call(member(node, 'append'), [id(inner)])));
           } else {
             const text = names.take('text');
