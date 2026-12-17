@@ -84,8 +84,9 @@ test('the local counter compiles for Web Components without the old emitter or C
     try {
       emitWebComponents(program, { bindings: externBindings(program, 'web-components') });
     } catch (error) {
-      // A public name an element cannot expose is rejected by the native lowering itself.
-      assert.equal(error.code, 'host-name', error.message);
+      // A public name an element cannot expose, or a reached extern without a Web Components
+      // binding, is rejected by the native lowering itself.
+      assert.ok(['host-name', 'extern-unbound'].includes(error.code), error.message);
       admitted.rejected++;
       continue;
     }

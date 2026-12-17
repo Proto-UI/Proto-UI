@@ -29,6 +29,8 @@ export interface RustEnv {
   narrowed: ReadonlyMap<string, readonly [tag: string, payload?: R]>;
   read(id: string): Val;
   lastUse: ReadonlySet<Expr>;
+  /** Operands of a taken effect slot while its guarded effect is delivered. */
+  prepared?: ReadonlyMap<string, { e: R; operands: readonly ValueType[] }>;
 }
 export interface RustExprs {
   expr(e: Expr, env: RustEnv, wantOwned?: boolean): Val;
@@ -238,10 +240,19 @@ export function rustExprs(
           e: {
             kind: 'struct',
             path: path(types.names[i]!),
-            fields: e.fields.map((f) => ({
-              name: types.members[i]![dt.fields.findIndex((d) => d.name === f.name)]!,
-              value: own(expr(f.value, env, true)),
-            })),
+            fields: e.fields.map((f) => {
+              const field = dt.fields.find((d) => d.name === f.name)!;
+              // A text-literal type has one value, its unit struct; the checked text is that.
+              const value: R =
+                types.data(field.type)?.kind === 'text-literal'
+                  ? {
+                      kind: 'struct',
+                      path: path(types.names[types.index(field.type)]!),
+                      fields: [{ name: '_p', value: { kind: 'tuple', items: [] } }],
+                    }
+                  : own(expr(f.value, env, true));
+              return { name: types.members[i]![dt.fields.indexOf(field)]!, value };
+            }),
           },
           t: e.type,
           owned: true,
@@ -339,8 +350,11 @@ export function rustExprs(
         }
         throw new Error(`capability operation ${e.cap}.${e.op} is not admitted to Rust lowering`);
       }
-      case 'prepared':
-        throw new Error('guarded effect operands are not admitted to Rust lowering');
+      case 'prepared': {
+        const slot = env.prepared!.get(e.slot)!;
+        // A taken slot owns its operands, and each is read once by its effect.
+        return member(rField(slot.e, String(e.index)), slot.operands[e.index]!, true);
+      }
     }
   };
   return { expr, narrow, own, bor, str, text };
