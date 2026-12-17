@@ -1839,6 +1839,13 @@ async function calendarCaptionJourney(journey: Journey, runtime: RuntimeId) {
     );
   };
   await caption('caption-october-2026');
+  // Moving focus commits the option's focused/active rule (text-accent-foreground).
+  // The adapter event gate rejects input until that commit completes, so wait
+  // for the visible active paint before sending the next key.
+  const optionActiveStyleCommitted = async (option: Locator) => {
+    const style = await option.getAttribute('data-pui-style');
+    return style?.split(/\s+/).includes('text-accent-foreground') ?? false;
+  };
   for (const [trigger, controls, current, key, next] of [
     [month, monthControls, '10月', 'ArrowDown', '11月'],
     [year, yearControls, '2026', 'ArrowUp', '2025'],
@@ -1848,12 +1855,13 @@ async function calendarCaptionJourney(journey: Journey, runtime: RuntimeId) {
     const listbox = page.getByRole('listbox');
     await listbox.waitFor({ state: 'visible' });
     expect(await listbox.getAttribute('id')).toBe(controls);
-    await expect
-      .poll(() => hasFocus(listbox.getByRole('option', { name: current, exact: true })))
-      .toBe(true);
+    const currentOption = listbox.getByRole('option', { name: current, exact: true });
+    await expect.poll(() => hasFocus(currentOption)).toBe(true);
+    await expect.poll(() => optionActiveStyleCommitted(currentOption)).toBe(true);
     await page.keyboard.press(key);
     const option = listbox.getByRole('option', { name: next, exact: true });
     await expect.poll(() => hasFocus(option)).toBe(true);
+    await expect.poll(() => optionActiveStyleCommitted(option)).toBe(true);
     await closeCalendarPopup(journey, trigger, 'Enter', `caption-${next}-enter-close`);
     await expect.poll(() => hasFocus(trigger)).toBe(true);
     await expect.poll(() => trigger.textContent()).toBe(next);

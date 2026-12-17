@@ -1,11 +1,13 @@
 /** Custom-element binding for an already compiled local TypeScript module. */
 import ts from 'typescript';
 import { viewNodes, type ComponentBody } from '../ir.ts';
-import { affectedObservers, type LoweredUnit } from '../middle.ts';
+import { affectedObservers, buttonCommit, type LoweredUnit } from '../middle.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
 import {
   supportsLocalModule,
+  lowerLocalModule,
   type LocalHost,
+  type LocalHostBinding,
   type LocalHostContext,
   type NativeInput,
   type NativeSignal,
@@ -124,13 +126,186 @@ const method = (name: string, statements: readonly ts.Statement[]) =>
     block(statements)
   );
 
+const nativeButtonUnsupported = (): never => {
+  throw new TypeError('Unexpected nonlocal custom element operation.');
+};
+const nativeButtonStmt = (value: ts.Expression) => f.createExpressionStatement(value);
+const nativeButtonSet = (place: ts.Expression, value: ts.Expression) =>
+  nativeButtonStmt(f.createAssignment(place, value));
+const nativeButtonArrow = (statements: readonly ts.Statement[]) =>
+  f.createArrowFunction(undefined, undefined, [], undefined, undefined, block(statements));
+const nativeButtonMethod = (name: string, body: readonly ts.Statement[]) =>
+  f.createMethodDeclaration(
+    undefined,
+    undefined,
+    name,
+    undefined,
+    undefined,
+    [],
+    undefined,
+    block(body)
+  );
+
+/** A checked local button owns a retained native button across connection moves. */
+const bindNativeButton: LocalHostBinding = ({ names }) => {
+  names.take('queueMicrotask');
+  const button = id(names.take('button')),
+    pending = id(names.take('pending')),
+    label = id(names.take('label')),
+    render = id(names.take('render')),
+    invalidate = id(names.take('invalidate'));
+  const self = f.createThis();
+  const root = f.createPropertyAccessExpression(self, f.createPrivateIdentifier('#root'));
+  const connected = member(self, 'isConnected');
+  const stale = f.createStrictInequality(button, root);
+  const enqueue = (body: ts.Statement[]) =>
+    nativeButtonStmt(call(id('queueMicrotask'), [nativeButtonArrow(body)]));
+  const setup: ts.Statement[] = [];
+  return {
+    inputAbsence: 'defined-value',
+    input: nativeButtonUnsupported,
+    signal: nativeButtonUnsupported,
+    contextKey: nativeButtonUnsupported,
+    contextRead: nativeButtonUnsupported,
+    contextProvide: nativeButtonUnsupported,
+    stable: nativeButtonUnsupported,
+    appearance: nativeButtonUnsupported,
+    slot: nativeButtonUnsupported,
+    sync: nativeButtonUnsupported,
+    get publicOwner(): never {
+      return nativeButtonUnsupported();
+    },
+    inactive: f.createLogicalOr(stale, f.createLogicalNot(connected)),
+    storage(name, type, writable) {
+      const place = id(name);
+      return {
+        live: place,
+        rendered: place,
+        initialize: (value) => [variable(name, value, type, writable)],
+        write: (value) => [nativeButtonSet(place, value)],
+      };
+    },
+    notify: () => nativeButtonStmt(call(invalidate)),
+    element(_tag, _svg, attributes, children) {
+      const props = new Map(attributes);
+      const click = props.get('onClick')!;
+      const disabled = props.get('disabled');
+      const update = [
+        ...(disabled ? [nativeButtonSet(member(button, 'disabled'), disabled)] : []),
+        nativeButtonSet(member(label, 'data'), children[0]!),
+      ];
+      const doc = member(self, 'ownerDocument');
+      setup.push(
+        variable(
+          button.text,
+          call(member(doc, 'createElement'), [f.createStringLiteral('button')])
+        ),
+        variable(label.text, call(member(doc, 'createTextNode'), [f.createStringLiteral('')])),
+        nativeButtonSet(member(button, 'type'), props.get('type')!),
+        nativeButtonStmt(call(member(button, 'append'), [label])),
+        variable(pending.text, f.createFalse(), undefined, true),
+        variable(render.text, nativeButtonArrow(update)),
+        variable(
+          invalidate.text,
+          nativeButtonArrow([
+            f.createIfStatement(pending, f.createReturnStatement()),
+            nativeButtonSet(pending, f.createTrue()),
+            enqueue([
+              nativeButtonSet(pending, f.createFalse()),
+              f.createIfStatement(
+                f.createStrictEquality(button, root),
+                nativeButtonStmt(call(render))
+              ),
+            ]),
+          ])
+        ),
+        nativeButtonStmt(
+          call(member(button, 'addEventListener'), [f.createStringLiteral('click'), click])
+        ),
+        nativeButtonStmt(call(render))
+      );
+      return button;
+    },
+    module(body, view) {
+      return [
+        f.createClassDeclaration(
+          undefined,
+          '$Element',
+          undefined,
+          [
+            f.createHeritageClause(ts.SyntaxKind.ExtendsKeyword, [
+              f.createExpressionWithTypeArguments(id('HTMLElement'), undefined),
+            ]),
+          ],
+          [
+            f.createPropertyDeclaration(
+              undefined,
+              f.createPrivateIdentifier('#root'),
+              f.createToken(ts.SyntaxKind.QuestionToken),
+              f.createTypeReferenceNode('HTMLButtonElement'),
+              undefined
+            ),
+            nativeButtonMethod('connectedCallback', [
+              f.createIfStatement(
+                f.createLogicalOr(root, f.createLogicalNot(connected)),
+                f.createReturnStatement()
+              ),
+              ...body,
+              ...setup,
+              nativeButtonSet(root, view),
+              nativeButtonStmt(call(member(self, 'append'), [root])),
+            ]),
+            nativeButtonMethod('disconnectedCallback', [
+              enqueue([
+                f.createIfStatement(
+                  f.createLogicalOr(connected, f.createLogicalNot(root)),
+                  f.createReturnStatement()
+                ),
+                nativeButtonStmt(call(member(root, 'remove'))),
+                nativeButtonSet(root, id('undefined')),
+              ]),
+            ]),
+          ]
+        ),
+      ];
+    },
+  };
+};
+
+export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
+  const { ir } = unit,
+    view = ir.view;
+  if (
+    !unit.bodies.get(ir.id)!.localOnly ||
+    !buttonCommit(ir) ||
+    view.kind !== 'element' ||
+    view.tag !== 'button' ||
+    view.style ||
+    view.tabIndex ||
+    view.activate ||
+    view.children.length !== 1 ||
+    view.children[0]?.kind !== 'text' ||
+    ir.externs.length ||
+    ir.types.length ||
+    ir.components.length ||
+    ir.keys.length ||
+    ir.families?.length
+  )
+    return;
+  const file = lowerLocalModule(unit, bindNativeButton, {
+    ...(publicName === undefined ? {} : { publicName }),
+    localName: '$Element',
+  });
+  if (!file) return nativeButtonUnsupported();
+  return file;
+}
+
 /** Inputs are element properties and handle members are element members. A view
  * without a public owner lives in its connection; a public owner opens one view
  * that outlives moves and serves the handle before the first connection. Composition,
  * Context, SVG and inputs published into local state stay on the existing emitter. */
 export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
-  const { ir } = unit,
-    inputs = new Set(ir.props.map((input) => input.name));
+  const { ir } = unit;
   return (
     // Composition, anatomy and capabilities are not realized here, whatever the shared backend lowers.
     !ir.components.length &&
@@ -146,8 +321,7 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
       unit.bodies.get(ir.id)!.observers,
       unit.bodies.get(ir.id)!.inputPublication.bindings
     ).length &&
-    !ir.actions.some((action) => inputs.has(action.name)) &&
-    (ir.view.kind === 'element' || ir.view.kind === 'slot') &&
+    ir.view.kind === 'element' &&
     [...viewNodes(ir.view)].every(
       (node) =>
         node.kind === 'text' ||

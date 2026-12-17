@@ -14,6 +14,8 @@ export function emitVue(authored: ComponentIR, host: VueApi, options: EmitVueOpt
     bindings: options.bindings,
     capabilities: ['overlay'],
     trustedHostTypes: options.trustedHostTypes,
+    keyedChildren: true,
+    slotRoot: true,
   });
   return native ? printFile(native) : emitVueModule(unit, host, options);
 }

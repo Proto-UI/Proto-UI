@@ -244,6 +244,14 @@ export function reactLocalBinding(
       },
     },
     stable,
+    viewCommit: {
+      commit(publish, layout) {
+        return [
+          f.createExpressionStatement(call(react('useInsertionEffect'), [arrow(block(publish))])),
+          f.createExpressionStatement(call(react('useLayoutEffect'), [arrow(block(layout))])),
+        ];
+      },
+    },
     sync: (dependencies, effect) => [
       f.createExpressionStatement(
         call(react('useLayoutEffect'), [effect, f.createArrayLiteralExpression([...dependencies])])
@@ -254,6 +262,57 @@ export function reactLocalBinding(
         component,
         f.createObjectLiteralExpression([property('key', f.createStringLiteral(key))]),
       ]);
+    },
+    child(component, key, props) {
+      return call(h, [
+        component,
+        f.createObjectLiteralExpression([
+          property('key', key),
+          ...props.map(([name, value]) => property(name, value)),
+        ]),
+      ]);
+    },
+    anatomy: {
+      family(table, channel) {
+        const domain = id(
+          imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)
+        );
+        contextDeclarations.push(
+          variable(
+            channel,
+            f.createCallExpression(
+              react('createContext'),
+              [
+                f.createUnionTypeNode([
+                  f.createTypeReferenceNode(domain, [f.createTypeReferenceNode(table)]),
+                  f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+                ]),
+              ],
+              [id('undefined')]
+            )
+          )
+        );
+        return id(channel);
+      },
+      bind(channel, participant, hint) {
+        const injected = names.take(hint);
+        return [
+          variable(injected, call(react('useContext'), [channel])),
+          f.createExpressionStatement(
+            call(react('useLayoutEffect'), [
+              arrow(call(member(participant, 'bind'), [id(injected)])),
+              f.createArrayLiteralExpression([id(injected)]),
+            ])
+          ),
+        ];
+      },
+      provide(channel, domain, view) {
+        return call(h, [
+          member(channel, 'Provider'),
+          f.createObjectLiteralExpression([property('value', domain)], true),
+          view,
+        ]);
+      },
     },
     element(tag, _svg, attributes, children) {
       return call(h, [

@@ -428,6 +428,15 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       },
       slot,
       flattenSlots: true,
+      // Vue 2 indexes keyed VNodes on a plain object; prefix keys to avoid prototype collisions.
+      keyedChild(component, key) {
+        return call(h, [
+          component,
+          f.createObjectLiteralExpression([
+            property('key', f.createStringLiteral(legacy ? `:${key}` : key)),
+          ]),
+        ]);
+      },
       publicOwner: {
         expression: ownerExpr,
         admit(read, check) {
@@ -520,7 +529,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             ]),
         };
       },
-      viewCommit(steps) {
+      afterViewCommit(steps) {
         updatedHooks.push(...steps);
         return [];
       },
@@ -570,20 +579,23 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         }
         const { bind, created, retire } = lifetime ?? { created: [], retire: [] };
         const epoch = bind && id(names.take('$viewEpoch'));
+        // A slot root owns no element; bind its view epoch to a stable token so
+        // Vue 3 does not pass an unbound null ref and Vue 2 does not follow borrowed slot DOM.
+        const rootToken = bind && rootSlot ? id(bind.name) : undefined;
         const bindRoot = (on: boolean) =>
           epoch && bind
             ? [
                 stmt(
                   call(epoch, [
                     on
-                      ? legacy
-                        ? portalSurfaceRef
+                      ? (legacy
+                        ? (portalSurfaceRef
                           ? f.createAsExpression(
                               member(member(vm, '$refs'), portalSurfaceRef),
                               f.createTypeReferenceNode('HTMLElement')
                             )
-                          : member(vm, '$el')
-                        : member(id(bind.name), 'value')
+                          : (rootToken ?? member(vm, '$el')))
+                        : (rootToken ?? member(id(bind.name), 'value')))
                       : f.createNull(),
                   ])
                 ),
@@ -596,7 +608,26 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           bind?.cleanup && teardown.length
             ? [f.createTryStatement(block(bindRoot(false)), undefined, block(teardown))]
             : [...bindRoot(false), ...teardown];
-        const hooks = bind && epoch ? [variable(epoch.text, bind.initializer)] : [];
+        const hooks =
+          bind && epoch
+            ? [
+                ...(rootToken
+                  ? [
+                      variable(
+                        rootToken,
+                        f.createAsExpression(
+                          f.createAsExpression(
+                            f.createObjectLiteralExpression(),
+                            f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
+                          ),
+                          f.createTypeReferenceNode('HTMLElement')
+                        )
+                      ),
+                    ]
+                  : []),
+                variable(epoch.text, bind.initializer),
+              ]
+            : [];
         const entries: ts.ObjectLiteralElementLike[] = [
           property('name', f.createStringLiteral(authoredName)),
         ];
@@ -627,7 +658,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           if (emit) bindings.push(f.createBindingElement(undefined, 'emit', emit));
           const params = [param(props)];
           const setupBody = [...(frame?.setup ?? []), ...activity, ...body, ...hooks];
-          if (bind) {
+          if (bind && !rootToken)
             setupBody.push(
               variable(
                 bind.name,
@@ -643,28 +674,27 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                 )
               )
             );
-            if (watchBindRoot) {
-              const watchScope = names.scope();
-              const el = id(watchScope.take('$el')),
-                prev = id(watchScope.take('$prev'));
-              setupBody.push(
-                stmt(
-                  call(vue('watch'), [
-                    id(bind.name),
-                    arrow(
-                      [param(el.text), param(prev.text)],
-                      block([
-                        f.createIfStatement(
-                          f.createStrictInequality(el, prev),
-                          stmt(call(epoch!, [el]))
-                        ),
-                      ])
-                    ),
-                    object([property('flush', f.createStringLiteral('post'))]),
-                  ])
-                )
-              );
-            }
+          if (bind && watchBindRoot) {
+            const watchScope = names.scope();
+            const el = id(watchScope.take('$el')),
+              prev = id(watchScope.take('$prev'));
+            setupBody.push(
+              stmt(
+                call(vue('watch'), [
+                  id(bind.name),
+                  arrow(
+                    [param(el.text), param(prev.text)],
+                    block([
+                      f.createIfStatement(
+                        f.createStrictInequality(el, prev),
+                        stmt(call(epoch!, [el]))
+                      ),
+                    ])
+                  ),
+                  object([property('flush', f.createStringLiteral('post'))]),
+                ])
+              )
+            );
           }
           const hook = (name: string, steps: ts.Statement[]) => {
             if (steps.length) setupBody.push(stmt(call(vue(name), [arrow([], block(steps))])));
