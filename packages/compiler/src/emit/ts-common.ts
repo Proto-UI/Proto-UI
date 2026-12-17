@@ -63,7 +63,6 @@ import {
   lowerDomConnection,
   responseSnapshot,
 } from './typescript-input.ts';
-export { SCALAR_READ } from './typescript-input.ts';
 export { allocDataUsage, emitTsType, lowerEquality } from './typescript-data.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
@@ -120,7 +119,6 @@ export interface HostHooks {
   readCapture: (field: InitialField) => string;
   readContext: (ctx: ContextRead) => string;
   writePlace: (id: string) => ts.Expression;
-  callCapOp?: (cap: string, op: string, args: readonly string[]) => string;
   anatomyPart?: (familyId: string) => string;
 }
 
@@ -466,8 +464,8 @@ export function emitExprNode(ctx: TsEmitContext, expr: Expr): ts.Expression {
     },
     capability(expr, nodes) {
       const spelling = (): string => {
-        const args = nodes.map(printExpression);
         if (expr.cap === 'anatomy' && ctx.hooks.anatomyPart) {
+          const args = nodes.map(printExpression);
           const partVar = ctx.hooks.anatomyPart;
           if (expr.op === 'partsOf')
             return `${partVar(litText(expr.args[0]))}.partsOf(${args[1]!})`;
@@ -488,13 +486,11 @@ export function emitExprNode(ctx: TsEmitContext, expr: Expr): ts.Expression {
             return `${args[0]!}.${expr.op === 'where' ? 'filter' : 'findIndex'}(($p) => ${cmp})`;
           }
         }
-        if (!ctx.hooks.callCapOp)
-          reject(
-            'host-lowering',
-            expr.source ?? ctx.body.source,
-            `No TypeScript realization for ${expr.cap}.${expr.op}.`
-          );
-        return ctx.hooks.callCapOp(expr.cap, expr.op, args);
+        reject(
+          'host-lowering',
+          expr.source ?? ctx.body.source,
+          `No TypeScript realization for ${expr.cap}.${expr.op}.`
+        );
       };
       return hostExpression(spelling());
     },

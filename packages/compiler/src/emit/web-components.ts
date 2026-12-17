@@ -348,12 +348,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
           ts.factory.createPrivateIdentifier(`#${idOf(id, 's')}`)
         ),
       anatomyPart: (famId) => `this.#${families.get(famId)!.slot}`,
-      callCapOp: (c, op) =>
-        c === 'focus'
-          ? `this.#_foc.${op === 'focused' ? 'focused' : 'focusVisible'}`
-          : c === 'preferences'
-            ? `this.#_pref.get(${quoteStr(op)})`
-            : 'undefined',
     };
 
     const ctx = Object.assign(bodyTsContext(shared, body), { hooks, fnNames });
