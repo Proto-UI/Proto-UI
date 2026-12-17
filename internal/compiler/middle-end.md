@@ -67,6 +67,12 @@ The validator supplies expression types to segment realization. Unknown referenc
 
 Setup declares typed focus and preference handles. `lowerDomains` preserves their IDs, creates constant defaults before authored initializers, and generates the host publishing actions. Those actions then receive the ordinary helper and segment passes. Controlled-input synthesis also remains in the middle end.
 
+### Native React keyed leaves
+
+React also composes native modules across static keyed, prop-free leaves. The checked bodies share one context declaration/identity and one typed task extern binding; the React host prints the authored key without rebuilding child lifetime logic.
+
+General child props, slots, signal forwarding, nested child graphs, and caps such as window inheritance still need native admission. GPUI remains the independent implementation for the same source-level Tabs trace.
+
 ## Synchronous action realization
 
 An ordinary helper invocation stays within its caller's segment. Expansion handles short helpers, long helpers and early returns with the same rule. A helper return continues at its call site; a helper failure ends the enclosing action. Recursive action expansion and excessive realization size produce explicit compiler-missing diagnostics.

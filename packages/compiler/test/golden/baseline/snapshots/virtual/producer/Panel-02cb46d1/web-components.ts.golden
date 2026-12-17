@@ -1,5 +1,5 @@
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { omittedInput, presentInput, readBool, readNumber, readText } from "@proto.ui/compiler/support/values";
-
 type Data0 = {
     readonly kind: "omitted";
 } | {
@@ -43,138 +43,144 @@ function equalData4(a: Data4, b: Data4): boolean {
         case "ok": return a.value === (b as typeof a).value;
     }
 }
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
-interface PanelInputs {
-  readonly leftNum: number;
-  readonly rightNum: number;
-  readonly leftText: string;
-  readonly rightText: string;
-  readonly optA: Data0;
-  readonly optB: Data0;
-  readonly ok: boolean;
-}
-export class Panel extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["leftNum", "rightNum", "leftText", "rightText", "optA", "optB", "ok"]); }
-  #p: number | undefined;
-  #p_2: number | undefined;
-  #p_3: string | undefined;
-  #p_4: string | undefined;
-  #p_5: string | undefined;
-  #p_6: string | undefined;
-  #p_7: boolean | undefined;
-  #_in: PanelInputs | undefined;
-  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #t_2: Text | undefined;
-  #t_3: Text | undefined;
-  #t_4: Text | undefined;
-  #t_5: Text | undefined;
-  #m(): string {
-    const a = Object.freeze({ score: this.#_in!.leftNum, label: this.#_in!.leftText });
-    const b = Object.freeze({ score: this.#_in!.rightNum, label: this.#_in!.rightText });
+function recEq(leftNum_2: number, rightNum_2: number, leftText_2: string, rightText_2: string): string {
+    const a = Object.freeze({ score: leftNum_2, label: leftText_2 });
+    const b = Object.freeze({ score: rightNum_2, label: rightText_2 });
     return equalData1(a, b) ? "1" : "0";
-  }
-  #m_2(): string {
-    const a = this.#_in!.optA;
-    const b = this.#_in!.optB;
-    return equalData0(a, b) ? "1" : "0";
-  }
-  #m_3(): string {
-    const a = this.#_in!.ok ? Object.freeze({ kind: "ok" as const, value: this.#_in!.leftNum }) : Object.freeze({ kind: "err" as const, error: this.#_in!.leftText });
-    const b = Object.freeze({ kind: "ok" as const, value: this.#_in!.rightNum });
-    return equalData4(a, b) ? "1" : "0";
-  }
-  #m_4(): string {
-    return this.#m();
-  }
-  #m_5(): string {
-    return ",";
-  }
-  #m_6(): string {
-    return this.#m_2();
-  }
-  #m_7(): string {
-    return ",";
-  }
-  #m_8(): string {
-    return this.#m_3();
-  }
-  get leftNum(): number | undefined { return this.#p; }
-  set leftNum(value: number | undefined) { this.#p = value; this.#_inv(); }
-  get rightNum(): number | undefined { return this.#p_2; }
-  set rightNum(value: number | undefined) { this.#p_2 = value; this.#_inv(); }
-  get leftText(): string | undefined { return this.#p_3; }
-  set leftText(value: string | undefined) { this.#p_3 = value; this.#_inv(); }
-  get rightText(): string | undefined { return this.#p_4; }
-  set rightText(value: string | undefined) { this.#p_4 = value; this.#_inv(); }
-  get optA(): string | undefined { return this.#p_5; }
-  set optA(value: string | undefined) { this.#p_5 = value; this.#_inv(); }
-  get optB(): string | undefined { return this.#p_6; }
-  set optB(value: string | undefined) { this.#p_6 = value; this.#_inv(); }
-  get ok(): boolean | undefined { return this.#p_7; }
-  set ok(value: boolean | undefined) { this.#p_7 = value; this.#_inv(); }
-  #_read(): PanelInputs {
-    return {
-      leftNum: this.#p === undefined ? 0 : readNumber(this.#p, "Panel.leftNum"),
-      rightNum: this.#p_2 === undefined ? 0 : readNumber(this.#p_2, "Panel.rightNum"),
-      leftText: this.#p_3 === undefined ? "a" : readText(this.#p_3, "Panel.leftText"),
-      rightText: this.#p_4 === undefined ? "a" : readText(this.#p_4, "Panel.rightText"),
-      optA: this.#p_5 === undefined ? omittedInput : presentInput(readText(this.#p_5, "Panel.optA")),
-      optB: this.#p_6 === undefined ? omittedInput : presentInput(readText(this.#p_6, "Panel.optB")),
-      ok: this.#p_7 === undefined ? true : readBool(this.#p_7, "Panel.ok"),
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
-      this.#t_3 = this.ownerDocument.createTextNode(""); _root.append(this.#t_3);
-      this.#t_4 = this.ownerDocument.createTextNode(""); _root.append(this.#t_4);
-      this.#t_5 = this.ownerDocument.createTextNode(""); _root.append(this.#t_5);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#t_2 = undefined;
-      this.#t_3 = undefined;
-      this.#t_4 = undefined;
-      this.#t_5 = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_read(), () => {
-      this.#t!.data = this.#m_4();
-      this.#t_2!.data = this.#m_5();
-      this.#t_3!.data = this.#m_6();
-      this.#t_4!.data = this.#m_7();
-      this.#t_5!.data = this.#m_8();
-    });
-  }
 }
+function presEq(optA_2: Data0, optB_2: Data0): string {
+    const a = optA_2;
+    const b = optB_2;
+    return equalData0(a, b) ? "1" : "0";
+}
+function resEq(leftNum_2: number, rightNum_2: number, leftText_2: string, ok_2: boolean): string {
+    const a = ok_2 ? Object.freeze({ kind: "ok" as const, value: leftNum_2 }) : Object.freeze({ kind: "err" as const, error: leftText_2 });
+    const b = Object.freeze({ kind: "ok" as const, value: rightNum_2 });
+    return equalData4(a, b) ? "1" : "0";
+}
+function text(leftNum_2: number, rightNum_2: number, leftText_2: string, rightText_2: string): string {
+    return recEq(leftNum_2, rightNum_2, leftText_2, rightText_2);
+}
+function text_3(optA_2: Data0, optB_2: Data0): string {
+    return presEq(optA_2, optB_2);
+}
+function text_5(leftNum_2: number, rightNum_2: number, leftText_2: string, ok_2: boolean): string {
+    return resEq(leftNum_2, rightNum_2, leftText_2, ok_2);
+}
+class Panel extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["leftNum", "rightNum", "leftText", "rightText", "optA", "optB", "ok"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_leftNum: number | undefined;
+    get leftNum(): number | undefined {
+        return this.#in_leftNum;
+    }
+    set leftNum(value: number | undefined) {
+        this.#in_leftNum = value;
+        this.#invalidate?.();
+    }
+    #in_rightNum: number | undefined;
+    get rightNum(): number | undefined {
+        return this.#in_rightNum;
+    }
+    set rightNum(value: number | undefined) {
+        this.#in_rightNum = value;
+        this.#invalidate?.();
+    }
+    #in_leftText: string | undefined;
+    get leftText(): string | undefined {
+        return this.#in_leftText;
+    }
+    set leftText(value: string | undefined) {
+        this.#in_leftText = value;
+        this.#invalidate?.();
+    }
+    #in_rightText: string | undefined;
+    get rightText(): string | undefined {
+        return this.#in_rightText;
+    }
+    set rightText(value: string | undefined) {
+        this.#in_rightText = value;
+        this.#invalidate?.();
+    }
+    #in_optA: string | undefined;
+    get optA(): string | undefined {
+        return this.#in_optA;
+    }
+    set optA(value: string | undefined) {
+        this.#in_optA = value;
+        this.#invalidate?.();
+    }
+    #in_optB: string | undefined;
+    get optB(): string | undefined {
+        return this.#in_optB;
+    }
+    set optB(value: string | undefined) {
+        this.#in_optB = value;
+        this.#invalidate?.();
+    }
+    #in_ok: boolean | undefined;
+    get ok(): boolean | undefined {
+        return this.#in_ok;
+    }
+    set ok(value: boolean | undefined) {
+        this.#in_ok = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root = this.ownerDocument.createElement("span");
+        const text_6 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_7 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_8 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_9 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_10 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const leftNum = this.#in_leftNum as unknown === undefined ? 0 : readNumber(this.#in_leftNum, "Panel.leftNum");
+            const rightNum = this.#in_rightNum as unknown === undefined ? 0 : readNumber(this.#in_rightNum, "Panel.rightNum");
+            const leftText = this.#in_leftText as unknown === undefined ? "a" : readText(this.#in_leftText, "Panel.leftText");
+            const rightText = this.#in_rightText as unknown === undefined ? "a" : readText(this.#in_rightText, "Panel.rightText");
+            const optA = this.#in_optA as unknown === undefined ? omittedInput : presentInput(readText(this.#in_optA, "Panel.optA"));
+            const optB = this.#in_optB as unknown === undefined ? omittedInput : presentInput(readText(this.#in_optB, "Panel.optB"));
+            const ok = this.#in_ok as unknown === undefined ? true : readBool(this.#in_ok, "Panel.ok");
+            text_6.data = text(leftNum, rightNum, leftText, rightText);
+            text_7.data = ",";
+            text_8.data = text_3(optA, optB);
+            text_9.data = ",";
+            text_10.data = text_5(leftNum, rightNum, leftText, ok);
+        };
+        this.#root = _root;
+        this.append(_root);
+        $render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
+}
+export { Panel };

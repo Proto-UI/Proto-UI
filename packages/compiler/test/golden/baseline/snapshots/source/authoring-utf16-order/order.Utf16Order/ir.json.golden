@@ -1,0 +1,454 @@
+{
+  "version": 6,
+  "id": "Utf16Order",
+  "name": "Utf16Order",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+    "start": 230,
+    "end": 969
+  },
+  "props": [
+    {
+      "id": "prop:left",
+      "name": "left",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+        "start": 329,
+        "end": 367
+      },
+      "default": {
+        "kind": "text",
+        "value": "a"
+      }
+    },
+    {
+      "id": "prop:right",
+      "name": "right",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+        "start": 375,
+        "end": 414
+      },
+      "default": {
+        "kind": "text",
+        "value": "a"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "drv_order:1",
+        "name": "order",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+          "start": 470,
+          "end": 666
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_a:2",
+            "name": "a",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+              "start": 494,
+              "end": 518
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:left"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+            "start": 488,
+            "end": 519
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_b:3",
+            "name": "b",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+              "start": 532,
+              "end": 557
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:right"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+            "start": 526,
+            "end": 558
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "cond",
+                  "test": {
+                    "kind": "bin",
+                    "op": "lt",
+                    "left": {
+                      "kind": "ref",
+                      "id": "v_a:2"
+                    },
+                    "right": {
+                      "kind": "ref",
+                      "id": "v_b:3"
+                    }
+                  },
+                  "then": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "1"
+                    }
+                  },
+                  "else": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "0"
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "cond",
+                  "test": {
+                    "kind": "bin",
+                    "op": "lte",
+                    "left": {
+                      "kind": "ref",
+                      "id": "v_a:2"
+                    },
+                    "right": {
+                      "kind": "ref",
+                      "id": "v_b:3"
+                    }
+                  },
+                  "then": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "1"
+                    }
+                  },
+                  "else": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "0"
+                    }
+                  }
+                }
+              },
+              "right": {
+                "kind": "cond",
+                "test": {
+                  "kind": "bin",
+                  "op": "gt",
+                  "left": {
+                    "kind": "ref",
+                    "id": "v_a:2"
+                  },
+                  "right": {
+                    "kind": "ref",
+                    "id": "v_b:3"
+                  }
+                },
+                "then": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "1"
+                  }
+                },
+                "else": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "0"
+                  }
+                }
+              }
+            },
+            "right": {
+              "kind": "cond",
+              "test": {
+                "kind": "bin",
+                "op": "gte",
+                "left": {
+                  "kind": "ref",
+                  "id": "v_a:2"
+                },
+                "right": {
+                  "kind": "ref",
+                  "id": "v_b:3"
+                }
+              },
+              "then": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "1"
+                }
+              },
+              "else": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "0"
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+            "start": 565,
+            "end": 660
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:left",
+        "prop:right"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_fixed:4",
+        "name": "fixed",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+          "start": 715,
+          "end": 805
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "cond",
+              "test": {
+                "kind": "bin",
+                "op": "lt",
+                "left": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "😀"
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "￿"
+                  }
+                }
+              },
+              "then": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "lt"
+                }
+              },
+              "else": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "ge"
+                }
+              }
+            },
+            "right": {
+              "kind": "cond",
+              "test": {
+                "kind": "bin",
+                "op": "lt",
+                "left": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "𐀀"
+                  }
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": ""
+                  }
+                }
+              },
+              "then": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "lt"
+                }
+              },
+              "else": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "ge"
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+            "start": 729,
+            "end": 799
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:5",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+          "start": 926,
+          "end": 941
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_order:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+            "start": 926,
+            "end": 941
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_order:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:6",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+          "start": 943,
+          "end": 958
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_fixed:4"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+            "start": 943,
+            "end": 958
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_fixed:4"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "order",
+      "fn": "drv_order:1"
+    },
+    {
+      "name": "fixed",
+      "fn": "drv_fixed:4"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:5",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+          "start": 926,
+          "end": 941
+        }
+      },
+      {
+        "kind": "text",
+        "value": "text:6",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+          "start": 943,
+          "end": 958
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt",
+      "start": 905,
+      "end": 960
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

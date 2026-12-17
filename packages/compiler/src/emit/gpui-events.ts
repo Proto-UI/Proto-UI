@@ -1,34 +1,5 @@
-import type { ComponentBody, EventConnection } from '../ir.ts';
-import { reject } from '../targets/validate.ts';
-
-const LOCAL_EVENTS = new Set([
-  'press.commit',
-  'key.down',
-  'key.up',
-  'pointer.down',
-  'pointer.up',
-  'pointer.move',
-  'pointer.enter',
-  'pointer.leave',
-]);
-const GLOBAL_EVENTS = new Set(['pointer.down', 'pointer.move', 'pointer.up']);
-
-export function validateGpuiConnections(body: ComponentBody): void {
-  for (const connection of body.connections ?? []) {
-    let reason: string | undefined;
-    if (connection.scope && !GLOBAL_EVENTS.has(connection.event))
-      reason = `Window-global ${connection.event} routing is not implemented.`;
-    else if (!LOCAL_EVENTS.has(connection.event))
-      reason = `The native ${connection.event} lifecycle is not implemented.`;
-    else if (connection.payload && connection.event.startsWith('key.'))
-      reason = 'The pinned GPUI SDK does not expose the portable keyboard code fact.';
-    else if (connection.response && ['pointer.enter', 'pointer.leave'].includes(connection.event))
-      reason =
-        'GPUI hover transitions can occur during layout and have no native default-action deadline.';
-    if (reason)
-      reject('host-lowering', connection.source, `GPUI: ${reason}`, [body.id, connection.fn]);
-  }
-}
+import type { EventConnection } from '../ir.ts';
+import { GPUI_GLOBAL_EVENTS } from '../targets/gpui-admission.ts';
 
 interface NativeInputEmission {
   connections: readonly EventConnection[];
@@ -99,7 +70,7 @@ export function gpuiInputHandlers(options: NativeInputEmission) {
     global: connections.some((connection) => connection.scope)
       ? callback(
           'p::input_boundary::GlobalPointerEvent',
-          `match ev.kind { ${[...GLOBAL_EVENTS].map((event) => `"${event}" => { ${calls(group(event, true), 'ev.buttons')} }`).join(', ')} _ => {} }`
+          `match ev.kind { ${[...GPUI_GLOBAL_EVENTS].map((event) => `"${event}" => { ${calls(group(event, true), 'ev.buttons')} }`).join(', ')} _ => {} }`
         )
       : undefined,
     boundary:

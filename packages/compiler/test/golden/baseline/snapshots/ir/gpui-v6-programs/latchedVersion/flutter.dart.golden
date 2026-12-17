@@ -1,66 +1,32 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class LatchedVersion extends StatefulWidget {
   const LatchedVersion({super.key, this.initial = 0.0});
+
   final double initial;
-  @override State<LatchedVersion> createState() => LatchedVersionState();
+
+  @override
+  State<LatchedVersion> createState() => LatchedVersionState();
 }
 
 class LatchedVersionState extends State<LatchedVersion> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
   late final LatchedVersionHandle handle = LatchedVersionHandle._(this);
   late final double _count;
 
   @override
   void initState() {
     super.initState();
-    _count = _initialCount();
-  }
-
-  @override
-  void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  double _initialCount() {
-    return widget.initial;
-  }
-
-  double _currentCount() {
-    return _count;
+    _count = widget.initial;
   }
 
   ProtoActionDispatch<void> _verify(double expected) {
-    return _actions.run<void>(() {
-      if ((_count == expected)) {
-        return;
-      } else {
-        throw const ProtoActionFailure('stale');
-      }
-    });
+    if (_count == expected) {
+      return ProtoActionDispatch<void>.completed(null);
+    } else {
+      throw const ProtoActionFailure('stale');
+    }
   }
 
   @override
@@ -71,7 +37,20 @@ class LatchedVersionState extends State<LatchedVersion> {
 
 class LatchedVersionHandle {
   LatchedVersionHandle._(this._state);
+
   final LatchedVersionState _state;
-  double get count { if (!_state.mounted) throw StateError('Disposed.'); return _state._currentCount(); }
-  ProtoActionDispatch<void> verify(double expected) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._verify(expected); }
+
+  double get count {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._count;
+  }
+
+  ProtoActionDispatch<void> verify(double expected) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._verify(expected);
+  }
 }

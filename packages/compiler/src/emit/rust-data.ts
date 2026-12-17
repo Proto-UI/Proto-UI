@@ -1,0 +1,296 @@
+/**
+ * Rust spelling of portable values: scalar and data types, their declarations and the change
+ * test a host uses before it repaints. Names follow the unit's root body.
+ */
+import { lookupDataType, type ComponentIR, type DataType, type ValueType } from '../ir.ts';
+import { path, type Expr, type GenericArg, type Item, type Type } from './rust-ast.ts';
+import { memberName, publicIdent } from './rust-names.ts';
+
+type Record = Extract<DataType, { kind: 'record' }>;
+
+export const rPath = (text: string): Expr => ({ kind: 'path', path: path(text) });
+export const rType = (text: string, args?: GenericArg[]): Type => ({
+  kind: 'path',
+  path: path(text, args),
+});
+export const rRef = (to: Type, lifetime?: string): Type => ({ kind: 'ref', to, lifetime });
+export const rCall = (fn: string | Expr, args: Expr[] = []): Expr => ({
+  kind: 'call',
+  fn: typeof fn === 'string' ? rPath(fn) : fn,
+  args,
+});
+export const rMethod = (on: Expr, name: string, args: Expr[] = []): Expr => ({
+  kind: 'method',
+  on,
+  name,
+  args,
+});
+export const rField = (on: Expr, name: string): Expr => ({ kind: 'field', on, name });
+export const rBorrow = (expr: Expr): Expr => ({ kind: 'unary', op: '&', expr });
+export const rDeref = (expr: Expr): Expr => ({ kind: 'unary', op: '*', expr });
+export const rStr = (value: string): Expr => ({ kind: 'str', value });
+export const rBool = (value: boolean): Expr => ({ kind: 'bool', value });
+export const rBin = (
+  op: Extract<Expr, { kind: 'binary' }>['op'],
+  left: Expr,
+  right: Expr
+): Expr => ({ kind: 'binary', op, left, right });
+export const rIdent = (name: string, mut = false) => ({ kind: 'ident' as const, name, mut });
+const derive = (...names: string[]) => [
+  { meta: { path: path('derive'), args: names.map((name) => ({ path: path(name) })) } },
+];
+
+/** Data and scalar types of one unit, named after its root body. */
+export class RustTypes {
+  readonly names: readonly string[];
+  readonly members: readonly (readonly string[])[];
+  readonly getters: readonly (readonly string[])[];
+  readonly ir: ComponentIR;
+  constructor(ir: ComponentIR, root: string) {
+    this.ir = ir;
+    this.names = ir.types.map((_, i) => `${root}Data${i}`);
+    this.members = ir.types.map((dt, i) =>
+      dt.kind === 'record'
+        ? dt.fields.map((f) => publicIdent(f.name, `data:${i}.${f.name}`, f.source))
+        : []
+    );
+    this.getters = ir.types.map((dt) => {
+      if (dt.kind !== 'tagged') return [];
+      const used = new Set(['kind']);
+      return dt.cases.map((c, j) => memberName(used, `as_${c.tag}`, `__pui_payload_${j}`));
+    });
+  }
+  data(t: ValueType): DataType | undefined {
+    return lookupDataType(this.ir.types, t);
+  }
+  index(t: ValueType): number {
+    return Number(t.slice(5));
+  }
+  record(t: ValueType): Record {
+    return this.data(t) as Record;
+  }
+  copy(t: ValueType): boolean {
+    return t === 'bool' || t === 'number' || t === 'unit' || this.data(t)?.kind === 'text-literal';
+  }
+  type(t: ValueType): Type {
+    switch (t) {
+      case 'bool':
+        return rType('bool');
+      case 'number':
+        return rType('f64');
+      case 'text':
+        return rType('String');
+      case 'unit':
+        return { kind: 'tuple', items: [] };
+      case 'tokens':
+        return rType('g::ArcCow', [
+          { kind: 'lifetime', name: 'static' },
+          { kind: 'slice', of: rType('Str') },
+        ]);
+      default:
+        return rType(this.names[this.index(t)]!);
+    }
+  }
+  /** Whether two values of `t` differ for publication; `a` and `b` are places of type `t`. */
+  differs(t: ValueType, a: Expr, b: Expr): Expr {
+    if (t === 'number') return rCall('p::diff_f64', [a, b]);
+    if (t.startsWith('data:'))
+      return rCall(`__pui_changed_${this.index(t)}`, [rBorrow(a), rBorrow(b)]);
+    return rBin('!=', a, b);
+  }
+
+  /** Declarations and the structural change test of every data type. */
+  items(): Item[] {
+    const out: Item[] = [];
+    const l = rPath('l'),
+      r = rPath('r');
+    this.ir.types.forEach((dt, i) => {
+      const name = this.names[i]!;
+      let changed: Expr = rBool(false);
+      if (dt.kind === 'part' || dt.kind === 'parts') return;
+      if (dt.kind === 'text-list') {
+        out.push({ kind: 'type', vis: 'pub', name, type: rType('Vec', [rType('String')]) });
+        changed = rBin('!=', l, r);
+      } else if (dt.kind === 'presence') {
+        out.push({ kind: 'type', vis: 'pub', name, type: rType('Option', [this.type(dt.value)]) });
+        const a = rPath('a'),
+          b = rPath('b');
+        const inner =
+          dt.value === 'number'
+            ? rCall('p::diff_f64', [rDeref(a), rDeref(b)])
+            : dt.value.startsWith('data:')
+              ? rCall(`__pui_changed_${this.index(dt.value)}`, [a, b])
+              : rBin('!=', a, b);
+        const some = (n: string) => ({
+          kind: 'tupleStruct' as const,
+          path: path('Some'),
+          items: [rIdent(n)],
+        });
+        const none = { kind: 'path' as const, path: path('None') };
+        changed = {
+          kind: 'match',
+          on: { kind: 'tuple', items: [l, r] },
+          arms: [
+            { pat: { kind: 'tuple', items: [some('a'), some('b')] }, body: inner },
+            { pat: { kind: 'tuple', items: [none, none] }, body: rBool(false) },
+            { pat: { kind: 'wild' }, body: rBool(true) },
+          ],
+        };
+      } else if (dt.kind === 'text-literal') {
+        out.push({
+          kind: 'struct',
+          vis: 'pub',
+          attrs: derive('Clone', 'Copy', 'Debug', 'Default', 'PartialEq', 'Eq'),
+          name,
+          fields: { kind: 'named', fields: [{ name: '_p', type: { kind: 'tuple', items: [] } }] },
+        });
+        out.push({
+          kind: 'impl',
+          self: rType(name),
+          items: [
+            {
+              kind: 'fn',
+              vis: 'pub',
+              const: true,
+              name: 'as_str',
+              params: [{ kind: 'self', ref: true }],
+              ret: rRef(rType('str'), 'static'),
+              body: { stmts: [], tail: rStr(dt.value) },
+            },
+          ],
+        });
+      } else if (dt.kind === 'record') {
+        const ms = this.members[i]!;
+        out.push({
+          kind: 'struct',
+          vis: 'pub',
+          attrs: derive('Clone', 'Debug', 'PartialEq'),
+          name,
+          fields: {
+            kind: 'named',
+            fields: dt.fields.map((f, j) => ({
+              vis: 'pub',
+              name: ms[j]!,
+              type: this.type(f.type),
+            })),
+          },
+        });
+        const tests = dt.fields.map((f, j) =>
+          this.differs(f.type, rField(l, ms[j]!), rField(r, ms[j]!))
+        );
+        if (tests.length) changed = tests.reduce((a, b) => rBin('||', a, b));
+      } else if (dt.kind === 'tagged') {
+        const cases = dt.cases.map((c) => this.index(c.payload));
+        out.push({
+          kind: 'enum',
+          vis: 'pub',
+          attrs: derive('Clone', 'Debug', 'PartialEq'),
+          name,
+          variants: cases.map((pi, j) => ({
+            name: `Case${j}`,
+            fields: { kind: 'tuple', fields: [{ type: rType(this.names[pi]!) }] },
+          })),
+        });
+        const used = new Set(['kind', ...this.getters[i]!]);
+        const variant = (j: number) => path(`Self::Case${j}`);
+        const methods: Item[] = [
+          {
+            kind: 'fn',
+            vis: 'pub',
+            name: 'kind',
+            params: [{ kind: 'self', ref: true }],
+            ret: rRef(rType('str'), 'static'),
+            body: {
+              stmts: [],
+              tail: {
+                kind: 'match',
+                on: rPath('self'),
+                arms: dt.cases.map((c, j) => ({
+                  pat: { kind: 'tupleStruct', path: variant(j), items: [{ kind: 'wild' }] },
+                  body: rStr(c.tag),
+                })),
+              },
+            },
+          },
+        ];
+        dt.cases.forEach((c, j) => {
+          const pi = cases[j]!;
+          const payload = this.ir.types[pi] as Record;
+          const ms = this.members[pi]!;
+          methods.push(
+            {
+              kind: 'fn',
+              vis: 'pub',
+              name: memberName(used, c.tag, `__pui_case_${j}`),
+              params: payload.fields.map((f, k) => ({
+                kind: 'param',
+                pat: rIdent(`a${k}`),
+                type: this.type(f.type),
+              })),
+              ret: rType('Self'),
+              body: {
+                stmts: [],
+                tail: rCall({ kind: 'path', path: variant(j) }, [
+                  {
+                    kind: 'struct',
+                    path: path(this.names[pi]!),
+                    fields: ms.map((m, k) => ({ name: m, value: rPath(`a${k}`) })),
+                  },
+                ]),
+              },
+            },
+            {
+              kind: 'fn',
+              vis: 'pub',
+              name: this.getters[i]![j]!,
+              params: [{ kind: 'self', ref: true }],
+              ret: rType('Option', [rRef(rType(this.names[pi]!))]),
+              body: {
+                stmts: [],
+                tail: {
+                  kind: 'match',
+                  on: rPath('self'),
+                  arms: [
+                    {
+                      pat: { kind: 'tupleStruct', path: variant(j), items: [rIdent('p')] },
+                      body: rCall('Some', [rPath('p')]),
+                    },
+                    { pat: { kind: 'wild' }, body: rPath('None') },
+                  ],
+                },
+              },
+            }
+          );
+        });
+        out.push({ kind: 'impl', self: rType(name), items: methods });
+        const both = (j: number, n: string) => ({
+          kind: 'tupleStruct' as const,
+          path: path(`${name}::Case${j}`),
+          items: [rIdent(n)],
+        });
+        changed = {
+          kind: 'match',
+          on: { kind: 'tuple', items: [l, r] },
+          arms: [
+            ...cases.map((pi, j) => ({
+              pat: { kind: 'tuple' as const, items: [both(j, 'a'), both(j, 'b')] },
+              body: rCall(`__pui_changed_${pi}`, [rPath('a'), rPath('b')]),
+            })),
+            { pat: { kind: 'wild' }, body: rBool(true) },
+          ],
+        };
+      }
+      out.push({
+        kind: 'fn',
+        name: `__pui_changed_${i}`,
+        params: [
+          { kind: 'param', pat: rIdent('l'), type: rRef(rType(name)) },
+          { kind: 'param', pat: rIdent('r'), type: rRef(rType(name)) },
+        ],
+        ret: rType('bool'),
+        body: { stmts: [], tail: changed },
+      });
+    });
+    return out;
+  }
+}

@@ -22,7 +22,7 @@ Object.assign(window.ownership, {
     const witness = owner.appendChild(document.createElement('span'));
     return requestContext(witness, RELAY, read => receive(read().quiet))!;
   },
-  levelParent(value: number) {
+  levelParent(value: number, onRelease?: () => void) {
     const parent = document.createElement('section');
     app.append(parent);
     // Count calls to the provider's actual release, even when stale deliveries are ignored.
@@ -33,7 +33,7 @@ Object.assign(window.ownership, {
       const receive = request.callback;
       Object.assign(request, {
         callback(read: () => number, off?: () => void) {
-          receive(read, off && (() => { releases++; off(); }));
+          receive(read, off && (() => { releases++; off(); onRelease?.(); }));
         },
       });
     });

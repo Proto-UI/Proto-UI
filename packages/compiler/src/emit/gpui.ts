@@ -14,7 +14,6 @@ import {
   type ChildView,
   type ComponentIR,
   type DataType,
-  type EventConnection,
   type Expr,
   type HtmlView,
   type LiteralValue,
@@ -24,11 +23,12 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import type { BehaviorFacts, LoweredUnit } from '../middle.ts';
-import { ComponentIRDiagnostic, reject } from '../targets/validate.ts';
+import { reject } from '../targets/validate.ts';
 import { CodeWriter } from './code-writer.ts';
 import { emitFlow } from './flow.ts';
 import { gpuiObservers } from './gpui-observers.ts';
-import { gpuiInputHandlers, validateGpuiConnections } from './gpui-events.ts';
+import { gpuiInputHandlers } from './gpui-events.ts';
+import { hasButtonRole } from '../targets/gpui-admission.ts';
 import { argument, memberName, parameterSuffix, publicIdent } from './rust-names.ts';
 
 const BIN_OPS: Record<string, string> = {
@@ -68,7 +68,15 @@ function rStr(value: string, source?: SourceSpan): string {
     else if (character === '\n') literal += '\\n';
     else if (character === '\r') literal += '\\r';
     else if (character === '\t') literal += '\\t';
-    else if (code < 0x20 || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029)
+    // rustc denies raw bidirectional controls (U+202A-E, U+2066-9) in literals.
+    else if (
+      code < 0x20 ||
+      (code >= 0x7f && code <= 0x9f) ||
+      code === 0x2028 ||
+      code === 0x2029 ||
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2066 && code <= 0x2069)
+    )
       literal += `\\u{${code.toString(16)}}`;
     else literal += character;
   }
@@ -118,20 +126,6 @@ function diffExpr(type: ValueType, a: string, b: string): string {
 
 const cin = (c: CapabilityUse | undefined, k: string) => c?.inputs.find((i) => i.name === k)?.fn;
 
-const hasButtonRole = (
-  view: ViewNode,
-  accessible: CapabilityUse | undefined,
-  connections?: readonly EventConnection[]
-) =>
-  view.kind === 'element' &&
-  Boolean(
-    view.tag === 'button' ||
-    view.activate ||
-    view.disabled ||
-    cin(accessible, 'disabled') ||
-    connections?.some((c) => c.event === 'press.commit')
-  );
-
 function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
   const { ir } = unit;
   const bodies = componentBodies(ir);
@@ -141,35 +135,11 @@ function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
   const viewActs: string[][] = [];
 
   for (const body of bodies) {
-    validateGpuiConnections(body);
-    const accessible = capabilityOf(body.capabilities, 'accessible');
-    const pressed = accessible?.inputs.find((input) => input.name === 'pressed');
-    if (pressed && !hasButtonRole(body.view, accessible, body.connections))
-      reject(
-        'host-lowering',
-        pressed.source,
-        'GPUI: accessible pressed requires a root with a native button role.',
-        [body.id, pressed.fn]
-      );
     const sites: ChildView[] = [];
     const obs: string[] = [];
     const acts: string[] = [];
     let styleSpan = body.capabilities.find((c) => c.kind === 'style-rule')?.source;
     for (const node of viewNodes(body.view)) {
-      if (
-        node.kind === 'slot' ||
-        node.kind === 'svg' ||
-        node.kind === 'geometry-choice' ||
-        (node.kind === 'element' && node.tag === 'native-control')
-      ) {
-        const label = node.kind === 'element' ? node.tag : node.kind;
-        throw new ComponentIRDiagnostic(
-          'host-lowering',
-          node.source,
-          `GPUI does not yet support native lowering for ${label} view nodes.`,
-          [body.id]
-        );
-      }
       if (node.kind === 'text') {
         obs.push(node.value);
       } else if (node.kind === 'child') {
@@ -798,33 +768,28 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
                 : `${bor(l)} ${op} ${bor(r)}`;
           return [`(${expr})`, 'bool', true];
         }
+        // JavaScript orders strings by UTF-16 code unit, not Rust's scalar order.
+        if (/^(lt|lte|gt|gte)$/.test(e.op) && l[1] === 'text')
+          return [
+            `${str(l)}.encode_utf16().cmp(${str(r)}.encode_utf16()).is_${e.op.replace('te', 'e')}()`,
+            'bool',
+            true,
+          ];
         const retTy: ValueType = /^(lt|lte|gt|gte|and|or)$/.test(e.op) ? 'bool' : 'number';
         return [`((${l[0]}) ${BIN_OPS[e.op]} (${r[0]}))`, retTy, true];
       }
       case 'capOp': {
         const a = e.args.map((x) => emitExpr(x, env));
-        if (e.cap === 'text' && e.op === 'fold')
-          throw new ComponentIRDiagnostic(
-            'host-lowering',
-            e.source ?? body.source,
-            'GPUI does not yet bind text.fold Unicode NFKD decomposition and Mark removal.',
-            [body.id]
-          );
-        if (e.cap === 'text' && e.op === 'contains')
+        const op = `${e.cap}.${e.op}`;
+        if (op === 'text.contains')
           return [`(${str(a[0]!)}).contains(${str(a[1]!)})`, 'bool', true];
-        if (e.cap === 'clock' && e.op === 'now') {
+        if (op === 'clock.now')
           return [
             '(::std::time::SystemTime::now().duration_since(::std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0))',
             'number',
             true,
           ];
-        }
-        throw new ComponentIRDiagnostic(
-          'host-lowering',
-          e.source ?? body.source,
-          `GPUI does not support capability operation ${e.cap}.${e.op}.`,
-          [body.id]
-        );
+        throw new Error(`GPUI admission did not decline capability operation ${op}.`);
       }
     }
   };

@@ -18,7 +18,10 @@ const compiler = fileURLToPath(new URL('../', import.meta.url));
 
 async function openReact(t, source, name, client) {
   assert.equal(source.status, 'produced', JSON.stringify(source.diagnostics));
-  const generated = emitReact(source.component);
+  return openReactCode(t, emitReact(source.component), name, client);
+}
+
+async function openReactCode(t, generated, name, client) {
   const directory = await mkdtemp(path.join(tmpdir(), 'proto-context-host-react-'));
   t.after(() => rm(directory, { force: true, recursive: true }));
   const link = async (module, target) => {
@@ -116,24 +119,28 @@ test('a derived observer follows the selected input and ignores changes to inact
 });
 
 test('React host state hands a consumer what its provider published, before React renders', async (t) => {
-  const { page, errors, generated } = await openReact(
-    t,
-    authoredContextNoteSource(),
-    'NoteOwner',
-    'context-note.tsx.in'
-  );
-  // Both have an action, so both print on React's own state.
+  const source = authoredContextNoteSource();
+  assert.equal(source.status, 'produced', JSON.stringify(source.diagnostics));
+  const generated = emitReact(source.component);
   assert.doesNotMatch(generated, /FieldStore/);
-  assert.match(
-    generated,
-    /useProvidedContext\(SPAN, SPAN_2\(from, to\), \(\) => SPAN_2\(\$self\.from, \$self\.to\)\)/
+  const provider =
+    'useProvidedContext(SPAN, provide_span(from, to), () => provide_span(fromRef.current, toRef.current))';
+  assert.equal(generated.split(provider).length, 2, 'expected exactly one native live provider');
+
+  async function trace(code) {
+    const { page, errors } = await openReactCode(t, code, 'NoteOwner', 'context-note.tsx.in');
+    await page.waitForFunction(() => window.noteTrace !== undefined);
+    const result = await page.evaluate(() => window.noteTrace);
+    assert.deepEqual(errors, []);
+    return result;
+  }
+
+  const expected = { initial: 'a..a', move: 'committed', rendered: 'a..a', noted: 'b..b' };
+  assert.deepEqual(await trace(generated), expected);
+  // Change only the getter. Capturing render-time values must leave the press one move behind.
+  const stale = generated.replace(
+    provider,
+    'useProvidedContext(SPAN, provide_span(from, to), () => provide_span(from, to))'
   );
-  await page.waitForFunction(() => window.noteTrace !== undefined);
-  assert.deepEqual(await page.evaluate(() => window.noteTrace), {
-    initial: 'a..a',
-    move: 'committed',
-    rendered: 'a..a',
-    noted: 'b..b',
-  });
-  assert.deepEqual(errors, []);
+  assert.deepEqual(await trace(stale), { ...expected, noted: 'a..a' });
 });

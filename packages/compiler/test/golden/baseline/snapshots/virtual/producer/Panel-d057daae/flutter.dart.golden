@@ -2,45 +2,30 @@ import 'package:flutter/widgets.dart';
 
 class Panel extends StatefulWidget {
   const Panel({super.key});
-  @override State<Panel> createState() => PanelState();
+
+  @override
+  State<Panel> createState() => PanelState();
 }
 
 class PanelState extends State<Panel> {
   late final PanelHandle handle = PanelHandle._(this);
-  late final double _a;
-  late final double _s;
-
-  @override
-  void initState() {
-    super.initState();
-    _a = _init_a();
-    _s = _init_s();
-  }
-
-  double _init_a() {
-    return 1.0;
-  }
-
-  double _init_s() {
-    return 3.0;
-  }
-
-  double _proj_s() {
-    return _s;
-  }
-
-  String _text() {
-    return 'mk';
-  }
+  final double _s = 3.0;
 
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text('mk');
   }
 }
 
 class PanelHandle {
   PanelHandle._(this._state);
+
   final PanelState _state;
-  double get s { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_s(); }
+
+  double get s {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._s;
+  }
 }
