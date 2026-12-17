@@ -391,6 +391,18 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         },
       },
       stable: (name, initializer) => variable(name, initializer),
+      sync(dependencies, effect) {
+        const registration = stmt(
+          call(legacy ? member(vm, '$watch') : vue('watch'), [
+            arrow([], f.createArrayLiteralExpression([...dependencies])),
+            effect,
+            object([property('immediate', f.createTrue())]),
+          ])
+        );
+        if (!legacy) return [registration];
+        watchers.push(registration);
+        return [];
+      },
       ...(hasEvents
         ? { inactive: f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, active) }
         : {}),
