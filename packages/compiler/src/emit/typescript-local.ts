@@ -223,6 +223,23 @@ function ownsInstance(ir: ComponentBody): boolean {
   );
 }
 
+/** A root trigger whose press routing uses the shared TriggerRoute surface. */
+function supportsNativeTrigger(unit: LoweredUnit, body: ComponentBody): boolean {
+  if (unit.target !== 'react' || unit.ir.components.length) return false;
+  if (body.capabilities.length !== 1 || body.capabilities[0]!.kind !== 'trigger') return false;
+  const trigger = body.capabilities[0]!;
+  if (
+    trigger.inputs.length ||
+    trigger.mode ||
+    trigger.policies ||
+    trigger.callback ||
+    trigger.meta
+  )
+    return false;
+  if (body.view.kind !== 'element' || body.view.activate) return false;
+  return Boolean(body.connections?.some((c) => !c.scope && c.event.startsWith('press.')));
+}
+
 function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | undefined {
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
 }
@@ -273,7 +290,7 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
   if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
   if (
-    ir.capabilities.length ||
+    (ir.capabilities.length && !supportsNativeTrigger(unit, ir)) ||
     // Input acceptance can change a watched local even without an action commit.
     (info.inputPublication.bindings.length &&
       affectedObservers(info.observers, info.inputPublication.bindings).length) ||
@@ -376,7 +393,9 @@ export function lowerLocalModule(
         'A component export requires a native identifier.',
         [body.id]
       );
-    const click = buttonCommit(component);
+    const click = body.capabilities.some((cap) => cap.kind === 'trigger')
+      ? undefined
+      : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
     if (inputGroups && inputGroups.size !== body.connections?.length) names.take('globalThis');
 
@@ -387,7 +406,9 @@ export function lowerLocalModule(
     const projectionName = hasHandle ? names.take(`${publicName}Projection`) : '';
     const localName = names.take((body === ir ? options.localName : undefined) ?? publicName);
     const hasChildren = hasSlot(body.view);
-    const props = names.take(hasChildren || body.props.length ? 'props' : '_props');
+    const props = names.take(
+      hasChildren || body.props.length || info.reservedProps.length ? 'props' : '_props'
+    );
     const isPublicModule = !info.localOnly && ownsInstance(body);
     const host = bindHost({
       names,
@@ -637,6 +658,26 @@ function lowerLocalBody({
     inputReads.set(input.id, value);
     inputPlaces.set(input.id, id(name));
   }
+  const hasTrigger = ir.capabilities.some((cap) => cap.kind === 'trigger');
+  const triggerParentKey = hasTrigger ? '__puiTriggerParent' : undefined;
+  if (triggerParentKey) {
+    const raw = host.input({
+      name: 'puiTriggerParent',
+      type: f.createTypeReferenceNode(
+        imports.add(
+          '@proto.ui/compiler/support/traits',
+          'TriggerRoute',
+          'TriggerRoute',
+          true
+        )
+      ),
+      optional: true,
+    });
+    const name = names.take('puiTriggerParent');
+    inputs.push(variable(name, raw));
+    inputReads.set(triggerParentKey, raw);
+    inputPlaces.set(triggerParentKey, id(name));
+  }
   const liveHostInputs = publicOwner && host.inputAbsence === 'defined-value' && ir.props.length;
   const renderInputs = names.take('$renderInputs');
   const models = new Map(
@@ -729,13 +770,18 @@ function lowerLocalBody({
     f.createObjectLiteralExpression(
       [
         ...ir.props.map((input) => property(input.name, values.get(input.id)!)),
+        ...(triggerParentKey
+          ? [property('puiTriggerParent', values.get(triggerParentKey)!)]
+          : []),
         ...listeners,
         ...(fixed.length && published ? [] : sources),
       ],
       true
     );
   const ownerInputs = (places: Environment) =>
-    ir.props.length || listeners.length || sources.length ? inputObject(places) : id('undefined');
+    ir.props.length || listeners.length || sources.length || triggerParentKey
+      ? inputObject(places)
+      : id('undefined');
   const invoke = (
     fn: string,
     values: readonly ts.Expression[],
@@ -995,6 +1041,18 @@ function lowerLocalBody({
     for (const [key, value] of inputReads) accepted.set(key, value);
   const actions = (name: string, typeOnly = false) =>
     id(imports.add('@proto.ui/compiler/support/actions', name, name, typeOnly));
+  const triggerRoute = hasTrigger ? id(names.take('$triggerRoute')) : undefined;
+  if (triggerRoute)
+    body.push(
+      host.stable(
+        triggerRoute.text,
+        f.createNewExpression(
+          id(imports.add('@proto.ui/compiler/support/traits', 'TriggerRoute')),
+          undefined,
+          []
+        )
+      )
+    );
   let publicHandle: LocalPublicHandle | undefined, publicAppearance: ts.Expression | undefined;
   if (publicOwner) {
     const owner = publicOwner.expression,
@@ -1266,12 +1324,21 @@ function lowerLocalBody({
           : [];
         viewGroups.push(
           exprStmt(
-            call(elements('bindPress'), [
-              id(root),
-              id(signal),
-              f.createObjectLiteralExpression(presses),
-              ...enabled,
-            ])
+            triggerRoute
+              ? call(member(triggerRoute, 'attach'), [
+                  id(root),
+                  id(signal),
+                  member(readOwner(), 'puiTriggerParent'),
+                  f.createTrue(),
+                  f.createObjectLiteralExpression(presses),
+                  ...enabled,
+                ])
+              : call(elements('bindPress'), [
+                  id(root),
+                  id(signal),
+                  f.createObjectLiteralExpression(presses),
+                  ...enabled,
+                ])
           )
         );
       }
