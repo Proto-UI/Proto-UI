@@ -227,7 +227,11 @@ function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | unde
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
 }
 
-export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
+export function supportsLocalModule(
+  unit: LoweredUnit,
+  keyedChildren = false,
+  slotRoot = false
+): boolean {
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
 
@@ -256,11 +260,11 @@ export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): b
   }
   return (
     children.size === referenced.size &&
-    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body))
+    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body, slotRoot))
   );
 }
 
-function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
+function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody, slotRoot = false): boolean {
   const info = unit.bodies.get(ir.id)!;
   if (
     unit.ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
@@ -289,8 +293,11 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
           !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
       )
     );
+  const admittedRoot =
+    ir.view.kind === 'element' ||
+    (slotRoot && ir.view.kind === 'slot' && !ir.connections?.length);
   return (
-    ir.view.kind === 'element' &&
+    admittedRoot &&
     ir.tasks.every(({ fn }) => {
       const facts = info.behaviors.get(fn)!;
       return (
@@ -331,9 +338,10 @@ export function lowerLocalModule(
     localName?: string;
     trustedHostTypes?: boolean;
     keyedChildren?: boolean;
+    slotRoot?: boolean;
   } = {}
 ): ts.SourceFile | undefined {
-  if (!supportsLocalModule(unit, options.keyedChildren)) return undefined;
+  if (!supportsLocalModule(unit, options.keyedChildren, options.slotRoot)) return undefined;
   const ir = unit.ir;
   const names = new NameAllocator();
   for (const name of [
@@ -1635,12 +1643,16 @@ function lowerLocalBody({
     body.push(...provider.setup);
     wrappedView = provider.wrap(wrappedView);
   }
-  const renderSetup =
-    liveHostInputs && publicOwner
+  const renderSetup = [
+    ...(liveHostInputs && publicOwner
       ? [variable(renderInputs, call(member(publicOwner.expression, 'read')))]
       : captureInRender
         ? inputs
-        : [];
+        : []),
+    ...(ir.view.kind === 'slot' && publicAppearance && !fixed.length && !trustedHostTypes
+      ? [exprStmt(publicAppearance)]
+      : []),
+  ];
   const result = !renderSetup.length
     ? wrappedView
     : (host.render?.(renderSetup, wrappedView) ??

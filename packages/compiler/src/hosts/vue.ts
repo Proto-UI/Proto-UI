@@ -423,15 +423,17 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       module(body, view, rootSlot, handle, lifetime) {
         const { bind, created, retire } = lifetime ?? { created: [], retire: [] };
         const epoch = bind && id(names.take('$viewEpoch'));
+        // A slot root owns no element; bind its view epoch to a stable token so
+        // Vue 3 does not pass an unbound null ref and Vue 2 does not follow borrowed slot DOM.
+        const rootToken = bind && rootSlot ? id(bind.name) : undefined;
         const bindRoot = (on: boolean) =>
           epoch && bind
             ? [
                 stmt(
                   call(epoch, [
                     on
-                      ? legacy
-                        ? member(vm, '$el')
-                        : member(id(bind.name), 'value')
+                      ? (rootToken ??
+                        (legacy ? member(vm, '$el') : member(id(bind.name), 'value')))
                       : f.createNull(),
                   ])
                 ),
@@ -439,7 +441,26 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             : [];
         const mount = [...bindRoot(true), ...created];
         const dispose = [...bindRoot(false), ...(hasOwner ? releaseOwner() : []), ...retire];
-        const hooks = bind && epoch ? [variable(epoch.text, bind.initializer)] : [];
+        const hooks =
+          bind && epoch
+            ? [
+                ...(rootToken
+                  ? [
+                      variable(
+                        rootToken,
+                        f.createAsExpression(
+                          f.createAsExpression(
+                            f.createObjectLiteralExpression(),
+                            f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
+                          ),
+                          f.createTypeReferenceNode('HTMLElement')
+                        )
+                      ),
+                    ]
+                  : []),
+                variable(epoch.text, bind.initializer),
+              ]
+            : [];
         const entries: ts.ObjectLiteralElementLike[] = [
           property('name', f.createStringLiteral(authoredName)),
         ];
@@ -485,7 +506,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           if (emit) bindings.push(f.createBindingElement(undefined, 'emit', emit));
           const params = [param(props)];
           const setupBody = [...(frame?.setup ?? []), ...activity, ...body, ...hooks];
-          if (bind)
+          if (bind && !rootToken)
             setupBody.push(
               variable(
                 bind.name,
