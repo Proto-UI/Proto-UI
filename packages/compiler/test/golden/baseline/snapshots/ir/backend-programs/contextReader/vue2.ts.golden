@@ -1,4 +1,4 @@
-import { missingProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 const LEVEL = Symbol("level");
@@ -10,18 +10,18 @@ const readContextReaderOwner = (vm: object) => (vm as {
     };
 })[ContextReaderKey];
 const ContextReader = (Vue as VueConstructor<Vue & {
-    readonly context_level_2: () => string;
+    readonly context_level_2?: () => string;
 }>).extend({
     name: "ContextReader",
     inject: {
         context_level_2: {
             from: LEVEL,
-            default: () => missingProvider("level", "ContextReader.level")
+            default: undefined
         }
     },
     data() {
         const $vm = this;
-        const context_level = $vm.context_level_2;
+        const context_level = requireContextReader($vm.context_level_2, "level", "ContextReader.level", $contextValue => readText($contextValue, "Context \"level\""));
         Object.defineProperty($vm, ContextReaderKey, {
             value: {
                 render: (h: CreateElement): VNode => h("span", {}, [context_level()])
