@@ -1,7 +1,7 @@
 /** Custom-element binding for an already compiled local TypeScript module. */
 import ts from 'typescript';
 import { viewNodes, type ComponentBody } from '../ir.ts';
-import type { LoweredUnit } from '../middle.ts';
+import { affectedObservers, type LoweredUnit } from '../middle.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
 import {
   supportsLocalModule,
@@ -141,6 +141,11 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
     !ir.provides.length &&
     // Input publication into local state needs a selecting cell this host does not realize.
     !unit.bodies.get(ir.id)!.inputPublication.controlled.length &&
+    // Input acceptance that changes a watched local needs observation this host does not realize.
+    !affectedObservers(
+      unit.bodies.get(ir.id)!.observers,
+      unit.bodies.get(ir.id)!.inputPublication.bindings
+    ).length &&
     !ir.actions.some((action) => inputs.has(action.name)) &&
     ir.view.kind === 'element' &&
     [...viewNodes(ir.view)].every(
@@ -417,6 +422,8 @@ export function webComponentsLocalBinding({
     },
     slot: () => refuse('slots'),
     stable: (name, initializer) => variable(name, initializer),
+    // Only capability realizations (control labels) synchronize; WC admission excludes them.
+    sync: () => refuse('synchronized capability effects'),
     publicOwner: {
       expression: id(owner),
       admit: (read, check) => call(values('acceptedInputs'), [read, check]),
