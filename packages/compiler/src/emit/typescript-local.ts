@@ -259,9 +259,21 @@ export const NATIVE_CAPABILITIES: {
   'style-rule': () => true,
 };
 
-export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
+export interface LocalAdmissionOptions {
+  keyedChildren?: boolean;
+  localOnlyContextKeys?: boolean;
+}
+
+export function supportsLocalModule(
+  unit: LoweredUnit,
+  options: boolean | LocalAdmissionOptions = false
+): boolean {
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
+  const keyedChildren =
+    typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
+  const localOnlyContextKeys =
+    typeof options === 'boolean' ? false : (options.localOnlyContextKeys ?? false);
 
   // Only React's native binding has keyed children today. Retire the legacy
   // path for a root composing static, prop-free leaves; no prop/event/slot
@@ -288,11 +300,15 @@ export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): b
   }
   return (
     children.size === referenced.size &&
-    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body))
+    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body, localOnlyContextKeys))
   );
 }
 
-function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
+function supportsLocalBody(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  localOnlyContextKeys = false
+): boolean {
   const info = unit.bodies.get(ir.id)!;
   if (
     unit.ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
@@ -302,7 +318,7 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
     )
   )
     return false;
-  if (info.localOnly) return !unit.ir.keys.length;
+  if (info.localOnly) return localOnlyContextKeys || !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
   if (
     !ir.capabilities.every(
@@ -365,9 +381,16 @@ export function lowerLocalModule(
     localName?: string;
     trustedHostTypes?: boolean;
     keyedChildren?: boolean;
+    localOnlyContextKeys?: boolean;
   } = {}
 ): ts.SourceFile | undefined {
-  if (!supportsLocalModule(unit, options.keyedChildren)) return undefined;
+  if (
+    !supportsLocalModule(unit, {
+      keyedChildren: options.keyedChildren,
+      localOnlyContextKeys: options.localOnlyContextKeys,
+    })
+  )
+    return undefined;
   const ir = unit.ir;
   const names = new NameAllocator();
   for (const name of [
@@ -496,8 +519,15 @@ export function lowerLocalModule(
       claim(projectionName, component.id, component.source);
     }
   }
+  const usedKeys = new Set(
+    [ir, ...ir.components].flatMap((body) => [
+      ...body.consumes.map((item) => item.key),
+      ...body.provides.map((item) => item.key),
+    ])
+  );
   const contextKeys = new Map<string, ts.Expression>();
   for (const key of ir.keys) {
+    if (key.exportName === undefined && !usedKeys.has(key.binding.id)) continue;
     const raw = id('$contextValue'),
       left = id('$contextLeft'),
       right = id('$contextRight'),

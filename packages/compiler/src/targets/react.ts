@@ -27,6 +27,7 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
     bindings: options.bindings,
     identifierExports: true,
     keyedChildren: true,
+    localOnlyContextKeys: true,
     trustedHostTypes: options.trustedHostTypes,
   });
   return native ? printFile(native) : emitReactModule(unit, options);
