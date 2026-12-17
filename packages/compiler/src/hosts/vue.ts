@@ -74,6 +74,35 @@ export function vueInputFrame(props: string, name: string, vue: (name: string) =
   };
 }
 
+// Vue 2 patches props sequentially in updateChildComponent. Publishing one frozen
+// snapshot before the component renders keeps sync observers off torn prop states.
+function vue2InputFrame(
+  vm: ts.Identifier,
+  Vue: ts.Identifier,
+  name: string,
+  readName: string,
+  nextName: string,
+  props: readonly string[]
+) {
+  const read = id(readName),
+    value = member(id(name), 'value');
+  const snapshot = call(member(id('Object'), 'freeze'), [
+    object(props.map((prop) => property(prop, member(vm, prop)))),
+  ]);
+  return {
+    setup: [
+      variable(readName, arrow([], snapshot)),
+      variable(name, call(member(Vue, 'observable'), [object([property('value', call(read))])])),
+    ],
+    watch: stmt(
+      call(member(vm, '$watch'), [
+        read,
+        arrow([param(nextName)], block([stmt(f.createAssignment(value, id(nextName)))])),
+      ])
+    ),
+  };
+}
+
 // Vue 2 can call render through a Proxy and hooks on the raw instance. A hidden
 // property on the instance gives both receivers the same closure without data proxies.
 export function vue2Instance(
@@ -149,11 +178,10 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     const h = id(hName),
       vm = id(names.take('$vm')),
       slots = id(names.take('$slots'));
-    const frame =
-      !legacy && projectsInputs
-        ? vueInputFrame(props, names.take('publishedProps'), vue)
-        : undefined;
-    const inputSource = legacy ? vm : (frame?.read ?? id(props));
+    const frameName = projectsInputs ? names.take('publishedProps') : undefined;
+    const frame = !legacy && frameName ? vueInputFrame(props, frameName, vue) : undefined;
+    const rawInputs = legacy ? vm : id(props);
+    const inputSource = frame?.read ?? (frameName ? member(id(frameName), 'value') : rawInputs);
     const active = id(names.take('$viewActive'));
     const owner = names.take('$owner');
     const ownerExpr = id(owner);
@@ -566,6 +594,18 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           state.push(
             property('handle', call(member(id('Object'), 'freeze'), [object(handle.properties)]))
           );
+        const Vue = id(imports.addDefault('vue', 'Vue'));
+        const legacyFrame = frameName
+          ? vue2InputFrame(
+              vm,
+              Vue,
+              frameName,
+              names.take('$readProps'),
+              names.take('$next'),
+              [...inputNames]
+            )
+          : undefined;
+        if (legacyFrame) watchers.unshift(legacyFrame.watch);
         const hookNames: string[] = [];
         const hook = (name: string, steps: ts.Statement[]) => {
           if (!steps.length) return;
@@ -598,6 +638,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             [],
             [
               variable(vm, f.createThis()),
+              ...(legacyFrame?.setup ?? []),
               ...activity,
               ...body,
               ...hooks,
@@ -607,7 +648,6 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           ),
           ...instance.options
         );
-        const Vue = id(imports.addDefault('vue', 'Vue'));
         // Vue 2 does not infer injected instance members from the inject option.
         const ctor = contextInjections.length
           ? f.createAsExpression(
