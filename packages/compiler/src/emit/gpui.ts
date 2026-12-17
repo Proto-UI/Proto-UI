@@ -25,7 +25,7 @@ import {
 import type { BehaviorFacts, LoweredUnit } from '../middle.ts';
 import { reject } from '../targets/validate.ts';
 import { CodeWriter } from './code-writer.ts';
-import { emitFlow } from './flow.ts';
+import { emitFlow, type FlowBranch } from './flow.ts';
 import { gpuiObservers } from './gpui-observers.ts';
 import { gpuiInputHandlers } from './gpui-events.ts';
 import { hasButtonRole } from '../targets/gpui-admission.ts';
@@ -547,18 +547,85 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     if (
       test.kind === 'bin' &&
       (test.op === 'eq' || test.op === 'neq') &&
-      (test.op === 'eq') === truthy &&
       test.left.kind === 'tag' &&
       test.left.value.kind === 'ref' &&
       test.right.kind === 'lit' &&
       test.right.value.kind === 'text'
     ) {
-      return {
-        ...env,
-        narrowed: new Map(env.narrowed).set(test.left.value.id, [test.right.value.value]),
-      };
+      const tag = test.right.value.value;
+      if ((test.op === 'eq') === truthy) {
+        return {
+          ...env,
+          narrowed: new Map(env.narrowed).set(test.left.value.id, [tag]),
+        };
+      }
+      const localType = env.locals.get(test.left.value.id)?.[1];
+      const dt = typeof localType === 'string' ? lookupDataType(ir.types, localType) : undefined;
+      if (dt?.kind === 'tagged') {
+        const remaining = dt.cases.filter((c) => c.tag !== tag);
+        if (remaining.length === 1) {
+          return {
+            ...env,
+            narrowed: new Map(env.narrowed).set(test.left.value.id, [remaining[0]!.tag]),
+          };
+        }
+      }
     }
     return env;
+  };
+
+  const stmtTerminates = (
+    stmts: readonly Stmt[],
+    locals: ReadonlyMap<string, Local>,
+    innerScopes: ReadonlySet<string> = new Set()
+  ): boolean => {
+    for (const stmt of stmts) {
+      if (stmt.kind === 'return' || stmt.kind === 'fail') return true;
+      if (stmt.kind === 'exit') return !innerScopes.has(stmt.label);
+      if (stmt.kind === 'scope') {
+        if (stmtTerminates(stmt.body, locals, new Set(innerScopes).add(stmt.label))) return true;
+      } else if (stmt.kind === 'if') {
+        if (
+          stmtTerminates(stmt.then, locals, innerScopes) &&
+          stmtTerminates(stmt.else, locals, innerScopes)
+        )
+          return true;
+      } else if (stmt.kind === 'match') {
+        const localType = stmt.value.kind === 'ref' ? locals.get(stmt.value.id)?.[1] : undefined;
+        const dt = typeof localType === 'string' ? lookupDataType(ir.types, localType) : undefined;
+        const total =
+          stmt.mode === 'presence' ? 2 : dt?.kind === 'tagged' ? dt.cases.length : undefined;
+        if (
+          total !== undefined &&
+          stmt.cases.length === total &&
+          stmt.cases.every((arm) => stmtTerminates(arm.body, locals, innerScopes))
+        )
+          return true;
+      }
+    }
+    return false;
+  };
+
+  const narrowAfterBranch = (s: FlowBranch, ctx: EmitEnv): EmitEnv['narrowed'] => {
+    if (s.kind === 'if') {
+      const leftEnds = stmtTerminates(s.then, ctx.locals);
+      const rightEnds = stmtTerminates(s.else, ctx.locals);
+      if (leftEnds && !rightEnds) return narrow(s.test, false, ctx).narrowed;
+      if (!leftEnds && rightEnds) return narrow(s.test, true, ctx).narrowed;
+      return ctx.narrowed;
+    }
+    if (s.mode === 'tagged' && s.value.kind === 'ref') {
+      const localType = ctx.locals.get(s.value.id)?.[1];
+      const dt = typeof localType === 'string' ? lookupDataType(ir.types, localType) : undefined;
+      if (dt?.kind === 'tagged') {
+        const ended = new Set(
+          s.cases.filter((arm) => stmtTerminates(arm.body, ctx.locals)).map((arm) => arm.tag)
+        );
+        const surviving = dt.cases.map((c) => c.tag).filter((tag) => !ended.has(tag));
+        if (surviving.length === 1) return new Map(ctx.narrowed).set(s.value.id, [surviving[0]!]);
+      }
+    }
+    return ctx.narrowed;
   };
 
   const emitExpr = (e: Expr, env: EmitEnv, wantOwned = false): ExprVal => {
@@ -925,6 +992,11 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
               });
               sw.line('}');
             }
+            if (!split && left !== right) {
+              for (const [id, tag] of narrow(s.test, !left, env()).narrowed) {
+                narrowed.set(id, tag);
+              }
+            }
             return left && right;
           } else {
             const subj = emitExpr(s.value, env());
@@ -994,14 +1066,22 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
           ? {
               task: {
                 plan: initial.facts.task!,
-                join: (next, ctx, _outer, emitJoin) => {
-                  const { locals, narrowed } = ctx;
+                join: (next, ctx, _outer, emitJoin, branch) => {
+                  const { locals } = ctx;
                   const name = `__pui_task_${ctx.taskFn!}_join_${++segSeq}`;
                   const captures = next.locals.flatMap((id) => {
                     const local = locals.get(id);
                     return local ? [[id, local[0], local[1]] as [string, string, LocalType]] : [];
                   });
-                  emitTaskSeg(ctx.taskFn!, name, emitJoin, captures, undefined, true, narrowed);
+                  emitTaskSeg(
+                    ctx.taskFn!,
+                    name,
+                    emitJoin,
+                    captures,
+                    undefined,
+                    true,
+                    narrowAfterBranch(branch, ctx)
+                  );
                   return { name, locals: captures.map(([id]) => id) };
                 },
                 suspend: (s, next, ctx, _join, resume) => {
@@ -1014,16 +1094,21 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
                     sw.line(`let ${n} = ${own(emitExpr(a, env(), true))};`);
                     return n;
                   });
-                  const caps: [id: string, varName: string, type: LocalType][] = [];
-                  for (const id of next.locals) {
+                  // Continuation parameters use cap_N. Clone borrowed pattern bindings
+                  // before moving any owned local they borrow from (Rust E0505).
+                  const carryEntries = next.locals.flatMap((id) => {
                     const loc = locals.get(id);
-                    if (!loc) continue;
-                    // Continuation parameters use cap_N. A new carry must never shadow a
-                    // parameter that a later carry in this same segment still reads.
-                    const cv = `carry_${++ctx.seq.n}`;
-                    sw.line(`let ${cv}: ${localTy(loc[1])} = ${ownLocal(loc)};`);
-                    caps.push([id, cv, loc[1]]);
+                    return loc ? ([[id, loc, `carry_${++ctx.seq.n}`]] as const) : [];
+                  });
+                  for (const [, loc, cv] of carryEntries) {
+                    if (!loc[2]) sw.line(`let ${cv}: ${localTy(loc[1])} = ${ownLocal(loc)};`);
                   }
+                  for (const [, loc, cv] of carryEntries) {
+                    if (loc[2]) sw.line(`let ${cv}: ${localTy(loc[1])} = ${ownLocal(loc)};`);
+                  }
+                  const caps: [id: string, varName: string, type: LocalType][] = carryEntries.map(
+                    ([id, loc, cv]) => [id, cv, loc[1]]
+                  );
                   const sid = ++segSeq;
                   const sm = `__pui_task_${ctx.taskFn!}_seg_${sid}`;
                   const aw = s.binding
@@ -1044,7 +1129,14 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
                   const { locals, sw } = ctx;
                   if (!join) sw.line('return Ok(ot::TaskStep::complete(()));');
                   else {
-                    const args = join.locals.map((id) => ownLocal(locals.get(id)!));
+                    // Clone borrowed pattern bindings before moving any owned local they borrow from (Rust E0505).
+                    const args = join.locals.map((id) => {
+                      const loc = locals.get(id)!;
+                      if (loc[2]) return ownLocal(loc);
+                      const name = `join_arg_${++ctx.seq.n}`;
+                      sw.line(`let ${name}: ${localTy(loc[1])} = ${ownLocal(loc)};`);
+                      return name;
+                    });
                     const wr = writes(body.behaviors[ctx.taskFn!]!.binding.id);
                     // Detach pending values before borrowing self for the join.
                     for (const place of wr) {
