@@ -279,7 +279,7 @@ export function setupTextareaRoot(
       'labelledBy',
       'describedBy',
     ],
-    (_run, next) => sync(next)
+    (run) => sync(run.props.get())
   );
 
   control.on('input', (run, event) => {

@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import test from 'node:test';
+
+// The legacy GPUI printer is replaced by a counting trap and the native lowering is counted: a
+// program the GPUI target declines must be declined by its admission, before any printer runs.
+const printer = new URL('../src/emit/gpui.ts', import.meta.url).href;
+const native = new URL('../src/emit/rust-local.ts', import.meta.url).href;
+const nativeShim =
+  'data:text/javascript,' +
+  encodeURIComponent(`
+    import * as real from '${native}?real';
+    export let calls = 0;
+    export const supportsRustModule = real.supportsRustModule;
+    export function lowerRustModule(...args) {
+      calls++;
+      return real.lowerRustModule(...args);
+    }
+  `);
+const shim =
+  'data:text/javascript,' +
+  encodeURIComponent(`
+    export let calls = 0;
+    export function emitGpuiModule() {
+      calls++;
+      throw new Error('GPUI printer entered');
+    }
+  `);
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const result = nextResolve(specifier, context);
+    if (result.url === printer) return { url: shim, shortCircuit: true };
+    return result.url === native ? { url: nativeShim, shortCircuit: true } : result;
+  },
+});
+const trap = await import(printer);
+const nativeTrap = await import(native);
+const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
+const { baselineDir, readBaseline } = await import('./golden/archive.mjs');
+const { externBindings } = await import('./golden/harness.mjs');
+const { authoredSource } = await import('./fixtures/authoring-source.mjs');
+const { nativeInputs } = await import('./fixtures/native-inputs.mjs');
+
+const baseline = readBaseline(baselineDir);
+const rejected = (ir) => {
+  const before = trap.calls + nativeTrap.calls;
+  const bindings = externBindings(ir, 'gpui');
+  try {
+    emitGpui(ir, Object.keys(bindings).length ? { bindings } : {});
+  } catch (error) {
+    return { entered: trap.calls + nativeTrap.calls > before, error };
+  }
+  assert.fail('GPUI accepted a declined program');
+};
+
+test('every recorded GPUI host-lowering rejection is decided before the printer', () => {
+  const entered = [];
+  for (const [rel, text] of baseline) {
+    if (!rel.endsWith('/gpui.rejected.json.golden')) continue;
+    const dir = rel.slice(0, -'gpui.rejected.json.golden'.length);
+    const { entered: printed, error } = rejected(JSON.parse(baseline.get(`${dir}ir.json.golden`)));
+    if (printed) {
+      entered.push(JSON.parse(text));
+      continue;
+    }
+    const { code, category, message } = error;
+    assert.equal(`${JSON.stringify({ code, category, message }, null, 2)}\n`, text, dir);
+  }
+  // No recorded rejection reaches either printer, including Rust identifier spelling (the
+  // `host-name` golden), which admission now decides.
+  assert.deepEqual(entered, []);
+});
+
+test('unrecorded GPUI admission classes keep their diagnostics and bindings', () => {
+  const owner = JSON.parse(
+    baseline.get('source/authoring-ownership/owner.OwnershipButton/ir.json.golden')
+  );
+  const pressed = structuredClone(owner);
+  pressed.view.tag = 'div';
+  pressed.capabilities.push({
+    kind: 'accessible',
+    source: pressed.source,
+    inputs: [{ name: 'pressed', fn: 'proj_pressed:35', source: pressed.view.source }],
+  });
+  const keys = authoredSource(
+    new URL('./fixtures/authoring-input/input.proto.ts.txt', import.meta.url),
+    'NativeInputs'
+  ).component;
+  const key = keys.connections.find((c) => c.event === 'key.down' && c.scope);
+  keys.connections = [{ ...key, scope: undefined, response: undefined }];
+  const hover = nativeInputs();
+  hover.connections.find((c) => c.event === 'pointer.enter').response = {
+    kind: 'prevent-default',
+    when: 'response-eligible',
+  };
+  const fold = JSON.parse(
+    baseline.get('override/text-fold-source/FoldProbe-858d4571/ir.json.golden')
+  );
+  const outer = fold.behaviors[0].body[0].value;
+  outer.args = [{ ...outer, source: { ...outer.source, start: 370, end: 390 } }];
+  // Expected values were captured from the emit-time checks this admission replaces.
+  const input = 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt';
+  for (const [ir, message, bindings] of [
+    [
+      pressed,
+      'packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt:3113-3169: GPUI: accessible pressed requires a root with a native button role.',
+      ['OwnershipButton', 'proj_pressed:35'],
+    ],
+    [
+      keys,
+      `${input}:1200-1419: GPUI: The pinned GPUI SDK does not expose the portable keyboard code fact.`,
+      ['NativeInputs', 'act_keyDown:12'],
+    ],
+    [
+      hover,
+      `${input}:1854-1892: GPUI: GPUI hover transitions can occur during layout and have no native default-action deadline.`,
+      ['NativeInputs', 'input-pointer.enter'],
+    ],
+    [
+      fold,
+      'packages/compiler/test/fixtures/fold-source.proto.ts:370-390: GPUI does not yet bind text.fold Unicode NFKD decomposition and Mark removal.',
+      ['FoldProbe'],
+    ],
+  ]) {
+    const { entered, error } = rejected(ir);
+    assert.equal(entered, false, message);
+    assert.deepEqual(
+      [error.code, error.message, error.bindings],
+      ['host-lowering', message, bindings]
+    );
+  }
+});
+
+test('an admitted program reaches the GPUI printer', () => {
+  const { entered, error } = rejected(nativeInputs());
+  assert.equal(entered, true);
+  assert.match(error.message, /GPUI printer entered/);
+});

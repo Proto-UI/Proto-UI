@@ -1,311 +1,314 @@
-import { type ActionDispatch, ActionFailure, DisposedInstanceError, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
-
-function sameTokens(a: readonly string[], b: readonly string[]): boolean {
-    return a.length === b.length && a.every((v, i) => v === b[i]);
-}
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
-export interface LedgerProjection {
-  readonly value: string;
-  readonly count: number;
-}
-interface LedgerInputs {
-  readonly allowed: string;
-  readonly next: string;
-  readonly locked: boolean;
-  readonly initial: string;
-  readonly appearance?: ((projection: LedgerProjection) => Partial<CSSStyleDeclaration>);
-}
-export class Ledger extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["allowed", "next", "locked", "initial", "appearance"]); }
-  #p: string | undefined;
-  #p_2: string | undefined;
-  #p_3: boolean | undefined;
-  #p_4: string | undefined;
-  #_app: ((projection: LedgerProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: string;
-  #s_2!: number;
-  #s_3!: string;
-  #s_4!: readonly string[];
-  #_in: LedgerInputs | undefined;
-  #_with<T>(v: LedgerInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<LedgerInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): readonly string[] {
-    return Object.freeze(["ledger", "ledger-idle"]);
-  }
-  #m_2(): readonly string[] {
-    return this.#s_4;
-  }
-  #m_3(): string {
-    return this.#_in!.initial;
-  }
-  #m_4(): number {
-    return 0;
-  }
-  #m_5(): string {
-    return "";
-  }
-  #m_6(): string {
-    return this.#s;
-  }
-  #m_7(): number {
-    return this.#s_2;
-  }
-  #m_8(): boolean {
-    return this.#_in!.locked;
-  }
-  get allowed(): string | undefined { return this.#p; }
-  set allowed(value: string | undefined) { this.#p = value; this.#_inv(); }
-  get next(): string | undefined { return this.#p_2; }
-  set next(value: string | undefined) { this.#p_2 = value; this.#_inv(); }
-  get locked(): boolean | undefined { return this.#p_3; }
-  set locked(value: boolean | undefined) { this.#p_3 = value; this.#_inv(); }
-  get initial(): string | undefined { return this.#p_4; }
-  set initial(value: string | undefined) { this.#p_4 = value; this.#_inv(); }
-  get appearance(): ((projection: LedgerProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: LedgerProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get value(): string {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_6();
-  }
-  get count(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_7();
-  }
-  apply(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        const before_2 = this.#s_2;
-        let pending_2 = before_2;
-        const currentCount = (): number => {
-          return pending_2;
-        };
-        const currentValue = (): string => {
-          return pending;
-        };
-        let pendingEffect: [
-            string
-        ] | undefined;
-        pending = this.#_in!.next;
-        pending_2 = currentCount() + 1;
-        if (this.#_in!.next === this.#_in!.allowed) {
-            pendingEffect = [currentValue()];
-        }
-        else {
-            throw new ActionFailure("not-allowed", { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 });
-        }
-        const $previous0 = before;
-        const $previous1 = before_2;
-        this.#s = pending;
-        this.#s_2 = pending_2;
-        const $c0 = !($previous0 === this.#s);
-        const $c1 = !Object.is($previous1, this.#s_2);
-        if ($c0 || $c1)
-            this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  bump(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_3;
-        let pending = before;
-        const before_2 = this.#s_2;
-        let pending_2 = before_2;
-        const currentCount = (): number => {
-          return pending_2;
-        };
-        pending = this.#_in!.next;
-        pending_2 = currentCount() + 1;
-        const operand = pending;
-        const $previous0 = before;
-        const $previous1 = before_2;
-        this.#s_3 = pending;
-        this.#s_2 = pending_2;
-        const $c0 = !($previous0 === this.#s_3);
-        const $c1 = !Object.is($previous1, this.#s_2);
-        if ($c1)
-            this.#_inv();
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: operand, bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  reset(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: LedgerInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        pending = "never";
-        return { status: "failed", reason: "never", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } } as const;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  silent(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: LedgerInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_2;
-        this.#s_2 = this.#m_7() + 1;
-        const $previous0 = before;
-        const $c0 = !Object.is($previous0, this.#s_2);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  guarded(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        let pendingEffect: [
-            string
-        ] | undefined;
-        if (this.#m_8()) {
-            return committed;
-        }
-        else {
-            pending = this.#_in!.next;
-            pendingEffect = [this.#_in!.next];
-        }
-        const $previous0 = before;
-        this.#s = pending;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  rename(label: string): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const labelV = readText(label, "Ledger.rename.label");
-    const $run = ($inputs: LedgerInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        const before_2 = this.#s_4;
-        this.#s = labelV;
-        this.#s_4 = Object.freeze(["ledger", "ledger-renamed"]);
-        const $previous0 = before;
-        const $previous1 = before_2;
-        const $c0 = !($previous0 === this.#s);
-        const $c1 = !sameTokens($previous1, this.#s_4);
-        if ($c0 || $c1)
-            this.#_inv();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #_read(): LedgerInputs {
-    return {
-      allowed: this.#p === undefined ? missingInput("Ledger.allowed") : readText(this.#p, "Ledger.allowed"),
-      next: this.#p_2 === undefined ? missingInput("Ledger.next") : readText(this.#p_2, "Ledger.next"),
-      locked: this.#p_3 === undefined ? missingInput("Ledger.locked") : readBool(this.#p_3, "Ledger.locked"),
-      initial: this.#p_4 === undefined ? missingInput("Ledger.initial") : readText(this.#p_4, "Ledger.initial"),
-      appearance: readCallback(this.#_app, "Ledger.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#s = this.#m_3();
-      this.#s_2 = this.#m_4();
-      this.#s_3 = this.#m_5();
-      this.#s_4 = this.#m();
-      this.#_created = true;
-    });
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-    }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("button");
-      _root.type = "button";
-      this.#_root = _root;
-      _root.addEventListener("click", () => { this.#_with(this.#_owner.read(), () => { if (this.#_root !== _root) return; if (this.#m_8()) return; observeNativeAction(this.guarded()); }); });
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.className = this.#m_2().join(" ");
-      (this.#_root! as HTMLButtonElement).disabled = this.#m_8();
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ value: this.#m_6(), count: this.#m_7() })));
-      this.#t!.data = this.#m_6();
-    });
-  }
-}
 interface LedgerEvents {
-  readonly changed: globalThis.CustomEvent<string>;
+    readonly changed: globalThis.CustomEvent<string>;
 }
 type LedgerKey = keyof LedgerEvents | keyof globalThis.HTMLElementEventMap;
-export interface Ledger {
-  addEventListener<K extends LedgerKey>(type: K, listener: ((this: Ledger, event: (K extends keyof LedgerEvents ? LedgerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof LedgerEvents ? LedgerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends LedgerKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends LedgerKey>(type: K, listener: ((this: Ledger, event: (K extends keyof LedgerEvents ? LedgerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof LedgerEvents ? LedgerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends LedgerKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+interface Ledger {
+    addEventListener<K extends LedgerKey>(type: K, listener: ((this: Ledger, event: (K extends keyof LedgerEvents ? LedgerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof LedgerEvents ? LedgerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends LedgerKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends LedgerKey>(type: K, listener: ((this: Ledger, event: (K extends keyof LedgerEvents ? LedgerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof LedgerEvents ? LedgerEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends LedgerKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
+export interface LedgerProjection {
+    readonly value: string;
+    readonly count: number;
+}
+export interface LedgerHandle extends LedgerProjection {
+    rename(label: string): ActionDispatch<void>;
+    apply(): ActionDispatch<void>;
+    bump(): ActionDispatch<void>;
+    reset(): ActionDispatch<void>;
+    silent(): ActionDispatch<void>;
+    guarded(): ActionDispatch<void>;
+}
+type LedgerView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: LedgerHandle;
+};
+class Ledger extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["allowed", "next", "locked", "initial", "appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_allowed: string | undefined;
+    get allowed(): string | undefined {
+        return this.#in_allowed;
+    }
+    set allowed(value: string | undefined) {
+        this.#in_allowed = value;
+        this.#invalidate?.();
+    }
+    #in_next: string | undefined;
+    get next(): string | undefined {
+        return this.#in_next;
+    }
+    set next(value: string | undefined) {
+        this.#in_next = value;
+        this.#invalidate?.();
+    }
+    #in_locked: boolean | undefined;
+    get locked(): boolean | undefined {
+        return this.#in_locked;
+    }
+    set locked(value: boolean | undefined) {
+        this.#in_locked = value;
+        this.#invalidate?.();
+    }
+    #in_initial: string | undefined;
+    get initial(): string | undefined {
+        return this.#in_initial;
+    }
+    set initial(value: string | undefined) {
+        this.#in_initial = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: LedgerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: LedgerProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: LedgerProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: LedgerView | undefined;
+    #open(): LedgerView {
+        const $host = this;
+        const $owner = new LiveInputs(() => ({
+            allowed: this.#in_allowed as unknown === undefined ? missingInput("Ledger.allowed") : readText(this.#in_allowed, "Ledger.allowed"),
+            next: this.#in_next as unknown === undefined ? missingInput("Ledger.next") : readText(this.#in_next, "Ledger.next"),
+            locked: this.#in_locked as unknown === undefined ? missingInput("Ledger.locked") : readBool(this.#in_locked, "Ledger.locked"),
+            initial: this.#in_initial as unknown === undefined ? missingInput("Ledger.initial") : readText(this.#in_initial, "Ledger.initial")
+        }));
+        const $initialInputs = $owner.read();
+        let value: string = $initialInputs.initial;
+        let count: number = 0;
+        let shadow: string = "";
+        let tone: readonly string[] = Object.freeze(["ledger", "ledger-idle"]);
+        function rename(label: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(label, "Ledger.rename.label");
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(value, value = label))
+                    $invalidate();
+                if (!Object.is(tone, tone = Object.freeze(["ledger", "ledger-renamed"])))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        function apply(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let value_2: string = value;
+                let count_2: number = count;
+                let pendingEffect: [
+                    string
+                ] | undefined;
+                value_2 = $inputs.next;
+                count_2 = count_2 + 1;
+                if ($inputs.next === $inputs.allowed) {
+                    pendingEffect = [value_2];
+                }
+                else {
+                    return { status: "failed", reason: "not-allowed", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
+                }
+                if (!Object.is(value, value = value_2))
+                    $invalidate();
+                if (!Object.is(count, count = count_2))
+                    $invalidate();
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function bump(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let shadow_2: string = shadow;
+                let count_2: number = count;
+                shadow_2 = $inputs.next;
+                count_2 = count_2 + 1;
+                const operand = shadow_2;
+                if (!Object.is(shadow, shadow = shadow_2))
+                    $invalidate();
+                if (!Object.is(count, count = count_2))
+                    $invalidate();
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function reset(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                let value_2: string = value;
+                value_2 = "never";
+                return { status: "failed", reason: "never", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        function silent(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(count, count = count + 1))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        function guarded(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let value_2: string = value;
+                let pendingEffect: [
+                    string
+                ] | undefined;
+                if ($inputs.locked) {
+                    return;
+                }
+                else {
+                    value_2 = $inputs.next;
+                    pendingEffect = [$inputs.next];
+                }
+                if (!Object.is(value, value = value_2))
+                    $invalidate();
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        const _root = this.ownerDocument.createElement("button");
+        _root.type = "button";
+        _root.addEventListener("click", () => {
+            if (this.#root !== _root)
+                return;
+            if (!$owner.active())
+                return;
+            const $inputs = $owner.read();
+            if ($inputs.locked)
+                return;
+            observeNativeAction(guarded());
+        });
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.className = tone.join(" ");
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "Ledger.appearance")?.(Object.freeze({
+                value: value,
+                count: count
+            })));
+            _root.disabled = $renderInputs.locked;
+            text.data = value;
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get value(): string {
+                    $owner.read();
+                    return value;
+                },
+                get count(): number {
+                    $owner.read();
+                    return count;
+                },
+                rename: rename,
+                apply: apply,
+                bump: bump,
+                reset: reset,
+                silent: silent,
+                guarded: guarded
+            })
+        };
+    }
+    get value() {
+        return (this.#view ?? this.#open()).handle.value;
+    }
+    get count() {
+        return (this.#view ?? this.#open()).handle.count;
+    }
+    rename(...args: Parameters<LedgerHandle["rename"]>) {
+        return (this.#view ?? this.#open()).handle.rename(...args);
+    }
+    apply(...args: Parameters<LedgerHandle["apply"]>) {
+        return (this.#view ?? this.#open()).handle.apply(...args);
+    }
+    bump(...args: Parameters<LedgerHandle["bump"]>) {
+        return (this.#view ?? this.#open()).handle.bump(...args);
+    }
+    reset(...args: Parameters<LedgerHandle["reset"]>) {
+        return (this.#view ?? this.#open()).handle.reset(...args);
+    }
+    silent(...args: Parameters<LedgerHandle["silent"]>) {
+        return (this.#view ?? this.#open()).handle.silent(...args);
+    }
+    guarded(...args: Parameters<LedgerHandle["guarded"]>) {
+        return (this.#view ?? this.#open()).handle.guarded(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { Ledger };

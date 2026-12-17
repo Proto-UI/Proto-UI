@@ -16,6 +16,7 @@ import {
 } from './fixtures/gpui-v6-programs.ts';
 import {
   authoredBadgeSource,
+  authoredBidiTextSource,
   authoredContextSource,
   authoredEqualsSource,
   authoredKeyedTaskSource,
@@ -23,6 +24,7 @@ import {
   authoredSource,
   authoredSyncRetirementSource,
   authoredTaskPolicySource,
+  authoredUtf16OrderSource,
 } from './fixtures/authoring-source.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
@@ -35,6 +37,9 @@ import {
 } from './fixtures/native-inputs.mjs';
 import { returnedValues } from './fixtures/public-action-values.mjs';
 import { conditionalTaskFlow, structuredTaskFlow } from './fixtures/structured-task-flow.ts';
+import { dynamicSelection, latchedVersion, localCounter } from './fixtures/backend-programs.ts';
+import { loadProgram } from './golden/harness.mjs';
+import { MANIFEST } from './golden/manifest.mjs';
 
 const sdkRepository = 'https://github.com/zed-industries/zed';
 const sdkRevision = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
@@ -103,6 +108,64 @@ function equalsCases(cases) {
     return `Case { props: EqualsParityProps { leftNum: ${f64(input.leftNum)}, rightNum: ${f64(input.rightNum)}, leftText: ${JSON.stringify(input.leftText)}.into(), rightText: ${JSON.stringify(input.rightText)}.into(), optA: ${optional(input.optA)}, optB: ${optional(input.optB)}, ok: ${input.ok} }, records: ${flag(expected.records)}, presence: ${flag(expected.presence)}, outcome: ${flag(expected.outcome)}, branded: ${flag(expected.branded)} }`;
   });
   return `vec![\n${rows.map((row) => `    ${row},`).join('\n')}\n]\n`;
+}
+
+// Expected flags come from JavaScript's own relational operators on the same strings.
+function utf16OrderCases(pairs) {
+  const flags = (a, b) => [a < b, a <= b, a > b, a >= b].map((holds) => (holds ? '1' : '0'));
+  const rows = pairs.map(
+    ([a, b]) => `(${JSON.stringify(a)}, ${JSON.stringify(b)}, "${flags(a, b).join('')}")`
+  );
+  return `vec![\n${rows.map((row) => `    ${row},`).join('\n')}\n]\n`;
+}
+
+// Press shapes no corpus program has: a failing entry, two presses, tabIndex and focus on the
+// root, and a nested element whose disabled value makes it a button of its own.
+function pressProbe() {
+  const ir = localCounter(),
+    source = ir.source;
+  const check = structuredClone(latchedVersion().behaviors.find((b) => b.binding.id === 'verify'));
+  check.binding = { ...check.binding, id: 'check', name: 'check' };
+  check.params = [];
+  const two = { kind: 'lit', value: { kind: 'number', bits: '4000000000000000' } };
+  check.body[0].test.right = two;
+  const pure = (id, type, value, dependencies = []) => ({
+    binding: { id, name: id, type, source },
+    phase: 'pure',
+    dependencies,
+    params: [],
+    body: [{ kind: 'return', value, source }],
+  });
+  const text = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
+  const off = { kind: 'bin', op: 'eq', left: { kind: 'state', id: 'count' }, right: two };
+  ir.id = 'press-probe';
+  ir.name = 'PressProbe';
+  ir.behaviors.push(
+    check,
+    pure('off', 'bool', { ...off, type: 'number' }, ['count']),
+    pure('tab', 'number', two),
+    pure('first', 'text', text('go')),
+    pure('second', 'text', text('!'))
+  );
+  ir.view = {
+    kind: 'element',
+    tag: 'button',
+    tabIndex: 'tab',
+    source,
+    children: [
+      {
+        kind: 'element',
+        tag: 'span',
+        disabled: 'off',
+        source,
+        children: [{ kind: 'text', value: 'first', source }],
+      },
+      { kind: 'text', value: 'second', source },
+    ],
+  };
+  ir.connections = ['increment', 'check'].map((fn) => ({ event: 'press.commit', fn, source }));
+  ir.capabilities = [{ kind: 'focus', inputs: [], source }];
+  return ir;
 }
 
 function packageSources(tables, name) {
@@ -320,6 +383,8 @@ test('external Rust consumer renders and interacts with generated views in headl
   assert.equal(syncTree.status, 'produced', JSON.stringify(syncTree.diagnostics));
   const equalsParity = authoredEqualsSource();
   assert.equal(equalsParity.status, 'produced', JSON.stringify(equalsParity.diagnostics));
+  const bidiText = authoredBidiTextSource();
+  assert.equal(bidiText.status, 'produced', JSON.stringify(bidiText.diagnostics));
   const scopedEffects = authoredSource(
     new URL('./fixtures/authoring-flutter-boundaries/boundaries.proto.ts.txt', import.meta.url),
     'ScopedEffects',
@@ -343,6 +408,20 @@ test('external Rust consumer renders and interacts with generated views in headl
         ok: true,
       },
       { leftNum: 2, rightNum: 3, leftText: 'ContextKey', rightText: 'AnatomyFamily', ok: true },
+    ]),
+    { flag: 'wx' }
+  );
+  const utf16Order = authoredUtf16OrderSource();
+  assert.equal(utf16Order.status, 'produced', JSON.stringify(utf16Order.diagnostics));
+  writeFileSync(
+    join(crate, 'tests', 'utf16_order', 'cases.rs'),
+    utf16OrderCases([
+      ['\u{1F600}', '\uFFFF'],
+      ['\u{10000}', '\uE000'],
+      ['\uE000', '\u{10000}'],
+      ['ab', 'b'],
+      ['b', 'ab'],
+      ['same', 'same'],
     ]),
     { flag: 'wx' }
   );
@@ -409,7 +488,18 @@ test('external Rust consumer renders and interacts with generated views in headl
   right.name = '__pui_c';
   const focused = readonlyBadge();
   focused.capabilities = [{ kind: 'focus', inputs: [], source: focused.source }];
+  // Native buttons from the corpus (NativeLocal is driven; the others compile) and a probe
+  // with a failing press entry, two presses, tabIndex, focus and a nested disabled element.
+  const corpus = async (id) => (await loadProgram(MANIFEST.find((e) => e.id === id))).component;
   const programs = [
+    ['native_local', await corpus('override/local-only-web/NativeLocal-d16d9049')],
+    ['native_counter', await corpus('virtual/react-ast/Counter-f2dec403')],
+    ['native_panel', await corpus('override/producer-fail-closed/Panel-4351cbeb')],
+    ['native_panel_b', await corpus('override/producer-fail-closed/Panel-08be8989')],
+    ['native_local_counter', await corpus('virtual/local-only-react/LocalCounter-106ce5ad')],
+    ['native_inc_panel', await corpus('virtual/middle-end/Panel-753c5a83')],
+    ['native_styled_panel', await corpus('virtual/producer/Panel-5d2ddeaa')],
+    ['press_probe', pressProbe()],
     ['observer_probe', observerProbe()],
     ['lifecycle_probe', lifecycleProbe()],
     ['lifecycle_tree', lifecycleTree()],
@@ -440,6 +530,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['delivery_badge', readonlyBadge()],
     ['focused_badge', focused],
     ['selection_control', controlledSelection()],
+    ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
     ['authoring_badge', authoredInput.component],
     ['controlled_toggle', toggle.component],
@@ -451,6 +542,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['policy_reader', policyReader.component, keyedFileBinding],
     ['sync_tree', syncTree.component],
     ['equals_parity', equalsParity.component],
+    ['utf16_order', utf16Order.component],
+    ['bidi_text', bidiText.component],
     [
       'tabs_owner',
       tabsOwner.component,
@@ -462,6 +555,8 @@ test('external Rust consumer renders and interacts with generated views in headl
       { 'authoring.load-tab': { path: 'crate::tabs_loader::load_panel_tab' } },
     ],
   ];
+  // The native printer opens the module with a wrapped attribute; the old emitter cannot.
+  assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {
     const rust = emitGpui(program, bindings ? { bindings } : undefined);
     writeFileSync(join(crate, 'src', `${module}.rs`), rust, { flag: 'wx' });
@@ -517,12 +612,14 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test observer_probe::later_native_submissions_cannot_overtake_reserved_change_observers \.\.\. ok\r?$/m,
     /^test lifecycle_probe::view_epochs_cleanup_detach_and_remount_without_recreation_or_move_cleanup \.\.\. ok\r?$/m,
     /^test lifecycle_probe::keyed_retirement_runs_cleanup_after_parent_effects_before_withdrawing_context \.\.\. ok\r?$/m,
+    /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
     /^test native_inputs::native_input_deadlines_use_entry_state_and_pointer_facts_are_honest \.\.\. ok\r?$/m,
     /^test native_inputs::global_pointer_input_observes_its_window_outside_the_root_and_retires_with_the_view \.\.\. ok\r?$/m,
     /^test public_action_values::public_actions_preserve_scalar_text_record_and_early_return_values \.\.\. ok\r?$/m,
     /^test public_action_values::queued_typed_results_resolve_in_order_and_wake_their_futures \.\.\. ok\r?$/m,
     /^test public_action_values::queued_typed_results_become_disposed_when_their_owner_is_released \.\.\. ok\r?$/m,
     /^test public_action_values::another_owners_signal_queues_a_typed_public_result \.\.\. ok\r?$/m,
+    /^test staged_failure::a_failed_entry_publishes_nothing_and_a_reentrant_request_waits_for_the_publication \.\.\. ok\r?$/m,
     /^test structured_flow::helper_exit_preserves_caller_suffix_and_operand_snapshots \.\.\. ok\r?$/m,
     /^test structured_flow::converging_calls_preserve_each_branch_and_the_caller_suffix \.\.\. ok\r?$/m,
     /^test structured_flow::conditional_await_joins_consume_each_prepared_site_once \.\.\. ok\r?$/m,
@@ -539,6 +636,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test keyed_task_source::releasing_the_parent_ends_retained_keyed_tasks_before_their_files_can_publish \.\.\. ok\r?$/m,
     /^test direct_pair::original_parameter_is_first_read_after_two_awaits_and_a_jump \.\.\. ok\r?$/m,
     /^test equals_parity::generated_equals_matches_runtime_equals_for_composites \.\.\. ok\r?$/m,
+    /^test utf16_order::string_relations_order_by_utf16_code_unit_like_javascript \.\.\. ok\r?$/m,
+    /^test bidi_text::bidi_controls_in_authored_text_compile_and_render_unchanged \.\.\. ok\r?$/m,
     /^test direct_pair::superseded_second_read_cannot_publish_its_prefix_on_the_same_reader \.\.\. ok\r?$/m,
     /^test pair_source::two_file_awaits_publish_each_stage_and_read_current_context \.\.\. ok\r?$/m,
     /^test pair_source::ending_the_owner_during_the_second_await_isolates_its_replacement \.\.\. ok\r?$/m,
