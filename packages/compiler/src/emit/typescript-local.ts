@@ -335,6 +335,7 @@ export interface LocalAdmissionOptions {
   elementActivate?: boolean;
   sharedControlledLocals?: boolean;
   anatomy?: boolean;
+  slotRoot?: boolean;
 }
 
 function supportsNativeGeometry(
@@ -391,6 +392,8 @@ export function supportsLocalModule(
   const anatomyEnabled = typeof options === 'boolean' ? anatomy : (options.anatomy ?? false);
   const sharedControlledLocals =
     typeof options === 'boolean' ? false : (options.sharedControlledLocals ?? false);
+  const slotRootEnabled =
+    typeof options === 'boolean' ? anatomy : (options.slotRoot ?? keyedChildren);
 
   // Only React's native binding has keyed children today. Retire the legacy
   // path for a root composing static, prop-free leaves; anatomy composition
@@ -457,6 +460,7 @@ export function supportsLocalModule(
         elementActivate,
         anatomyEnabled,
         sharedControlledLocals,
+        slotRootEnabled,
         capabilities
       )
     )
@@ -469,6 +473,7 @@ function supportsLocalBody(
   elementActivate: boolean,
   anatomy: boolean,
   sharedControlledLocals: boolean,
+  slotRoot: boolean,
   capabilities: ReadonlySet<CapabilityKind>
 ): boolean {
   const info = unit.bodies.get(ir.id)!;
@@ -509,14 +514,15 @@ function supportsLocalBody(
           !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
       )
     );
-  const slotRoot =
+  const admittedSlotRoot = slotRoot && ir.view.kind === 'slot' && !ir.connections?.length;
+  const restrictedSlotRoot =
     ir.view.kind === 'slot' &&
     !ir.connections?.length &&
     !ir.unmounted?.length &&
     !ir.projections.length &&
     !ir.tasks.some(({ lifetime }) => lifetime === 'view');
   return (
-    (ir.view.kind === 'element' || slotRoot) &&
+    (ir.view.kind === 'element' || admittedSlotRoot || restrictedSlotRoot) &&
     ir.tasks.every(({ fn }) => {
       const facts = info.behaviors.get(fn)!;
       return (
@@ -576,6 +582,7 @@ export function lowerLocalModule(
     keyedChildren?: boolean;
     capabilities?: readonly CapabilityKind[];
     elementActivate?: boolean;
+    slotRoot?: boolean;
     anatomy?: boolean;
     sharedControlledLocals?: boolean;
   } = {}
@@ -585,6 +592,7 @@ export function lowerLocalModule(
       keyedChildren: options.keyedChildren,
       capabilities: options.capabilities,
       elementActivate: options.elementActivate,
+      slotRoot: options.slotRoot,
       anatomy: options.anatomy,
       sharedControlledLocals: options.sharedControlledLocals,
     })
@@ -2660,12 +2668,16 @@ function lowerLocalBody({
       }
     }
   }
-  const renderSetup =
-    liveHostInputs && publicOwner
+  const renderSetup = [
+    ...(liveHostInputs && publicOwner
       ? [variable(renderInputs, call(member(publicOwner.expression, 'read')))]
       : captureInRender
         ? inputs
-        : [];
+        : []),
+    ...(ir.view.kind === 'slot' && publicAppearance && !fixed.length && !trustedHostTypes
+      ? [exprStmt(publicAppearance)]
+      : []),
+  ];
   const result = !renderSetup.length
     ? wrappedView
     : (host.render?.(renderSetup, wrappedView) ??

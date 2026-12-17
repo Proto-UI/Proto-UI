@@ -10,9 +10,10 @@ const NATIVE_LOCAL_ID = 'override/local-only-web/NativeLocal-d16d9049';
 const COHORT_URL = new URL('./golden/no-legacy-cohort.json', import.meta.url);
 // #2670 native coverage was 201. Admitting native slot lowering promotes
 // source/authoring-feedback/feedback.OnlyContent and virtual/react-ast/Content-3d3b8296
-// to native. This manifest produces 325: native 203, legacy 110, and 12
+// to native (203). Slice 3 adds Context, SVG and controlled inputs: of the 325
+// produced programs, native 230, legacy 71 (shared-backend rejects), and 24
 // ComponentIRDiagnostic results. Any other throw fails the test.
-const WC_NATIVE = 203;
+const WC_NATIVE = 230;
 
 test('admitted web targets never fall back to the legacy string emitters', async (t) => {
   const legacyUrls = {
