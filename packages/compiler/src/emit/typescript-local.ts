@@ -273,6 +273,8 @@ export const NATIVE_CAPABILITIES: {
 } = {
   accessible: rootTrait,
   'control-label': rootTrait,
+  // Host validation leaves a rule only on a root that carries the class binding.
+  'style-rule': () => true,
 };
 
 export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
@@ -1900,13 +1902,41 @@ function lowerLocalBody({
       );
     else {
       if (node.tag === 'button') attributes.push(['type', f.createStringLiteral('button')]);
-      if (node.style) {
-        const style = trivialPureValue(functions.get(node.style));
+      // Rules contribute to the root in authored order; a withdrawn rule restores earlier tokens.
+      const rules =
+        node === ir.view ? ir.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
+      if (node.style || rules.length) {
+        const style = trivialPureValue(functions.get(node.style ?? ''));
+        const input = (rule: (typeof rules)[number], name: string) =>
+          read(rule.inputs.find((item) => item.name === name)!.fn);
+        const tokens = rules.length
+          ? member(
+              call(id(imports.add('@proto.ui/compiler/support/traits', 'mergeTwTokensV0')), [
+                f.createArrayLiteralExpression([
+                  ...(node.style ? [f.createSpreadElement(read(node.style))] : []),
+                  ...rules.map((rule) =>
+                    f.createSpreadElement(
+                      f.createParenthesizedExpression(
+                        f.createConditionalExpression(
+                          input(rule, 'when'),
+                          undefined,
+                          input(rule, 'style'),
+                          undefined,
+                          f.createArrayLiteralExpression()
+                        )
+                      )
+                    )
+                  ),
+                ]),
+              ]),
+              'tokens'
+            )
+          : read(node.style!);
         attributes.push([
           'className',
-          style?.kind === 'lit' && style.value.kind === 'tokens'
+          !rules.length && style?.kind === 'lit' && style.value.kind === 'tokens'
             ? f.createStringLiteral(style.value.values.join(' '))
-            : call(member(read(node.style), 'join'), [f.createStringLiteral(' ')]),
+            : call(member(tokens, 'join'), [f.createStringLiteral(' ')]),
         ]);
       }
       if (node === ir.view && publicAppearance)
