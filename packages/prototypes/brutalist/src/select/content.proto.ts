@@ -21,10 +21,14 @@ const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSele
       )
     );
     // P-BRUTALIST-SELECT-CONTENT-TRANSITION (enter fading zoom) and side-based slide-in rules below.
+    // Hold the enter paint only while the enter phase actually runs. Once the
+    // panel is settled, a preference.reducedMotion change must not re-apply `animate-in`:
+    // re-applying `animation-name` restarts the finished CSS animation and
+    // repaints the panel from opacity 0, which breaks certified contrast.
     def.rule({
       when: (w) =>
         w.all(
-          w.any(w.state(transitionState).eq('entering'), w.state(transitionState).eq('entered')),
+          w.state(transitionState).eq('entering'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),
       intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
