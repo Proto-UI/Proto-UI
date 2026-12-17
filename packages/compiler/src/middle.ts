@@ -122,6 +122,10 @@ export interface BodyAnalysis {
    * read state directly repaints only on this set. */
   renderReads: ReadonlySet<string>;
   needsSyncRecord: boolean;
+  /** Some entry may re-enter while its own publication is delivered, so every entry and input
+   * publication of the body runs behind one publication queue. Entries are actions, lifecycle
+   * hooks, observers, input connections, capability callbacks and view activations. */
+  serialized: boolean;
   /** No escaped handles, host inputs, effects or lifetime resources; native event callbacks own execution. */
   localOnly: boolean;
   publicationCells: readonly (readonly string[])[];
@@ -927,6 +931,17 @@ function selectBody(
         [...facts.writes].filter((id) => observedFields.has(id)).length > 1 ||
         (facts.mayFail && facts.writes.size > 0)
     );
+  const serialized = [
+    ...body.actions.map((a) => a.fn),
+    ...body.created,
+    ...(body.unmounted ?? []),
+    ...obsList.map((o) => o.fn),
+    ...(body.connections?.map((c) => c.fn) ?? []),
+    ...body.capabilities.flatMap((c) => (c.callback ? [c.callback] : [])),
+    ...[...viewNodes(body.view)].flatMap((n) =>
+      n.kind === 'element' && n.activate ? [n.activate] : []
+    ),
+  ].some((id) => behaviors.get(id)?.execution.reenter);
   const localOnly =
     !body.props.length &&
     !body.signals.length &&
@@ -964,6 +979,7 @@ function selectBody(
     viewReads,
     renderReads,
     needsSyncRecord,
+    serialized,
     localOnly,
     publicationCells:
       description.publication === 'synchronous'
