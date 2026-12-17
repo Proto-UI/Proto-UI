@@ -9,6 +9,7 @@ import { lowerLocalModule } from '../emit/typescript-local.ts';
 import { emitWebComponentsModule } from '../emit/web-components.ts';
 import {
   WEB_COMPONENT_GLOBALS,
+  nativeButtonModule,
   supportsWebComponentsLocal,
   validateWebComponentsSurface,
   webComponentsLocalBinding,
@@ -23,13 +24,15 @@ export function emitWebComponents(
   options: WebComponentsEmitOptions = {}
 ): string {
   const unit = analyzeComponent(authored, 'web-components');
+  const localButton = nativeButtonModule(unit, options.componentName);
+  if (localButton) return printFile(localButton);
   if (!supportsWebComponentsLocal(unit)) {
     if (webComponentsMissesOnlyExternTargets(unit)) {
       const claim = moduleExports(unit);
-      const pubClassName = options.componentName ?? unit.ir.name;
-      claim(pubClassName, unit.ir.id, unit.ir.source);
+      const publicName = options.componentName ?? unit.ir.name;
+      claim(publicName, unit.ir.id, unit.ir.source);
       if (unit.ir.projections.length)
-        claim(`${pubClassName}Projection`, unit.ir.id, unit.ir.source);
+        claim(`${publicName}Projection`, unit.ir.id, unit.ir.source);
       checkTaskExterns(unit, options.bindings, claim);
     }
     return emitWebComponentsModule(unit, options);

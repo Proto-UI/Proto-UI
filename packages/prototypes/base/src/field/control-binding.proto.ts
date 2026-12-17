@@ -77,7 +77,9 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
       throw error;
     }
   };
-  const sync = (current: RunHandle<FieldControlBindingProps>) => {
+  let syncRevision = 0;
+  const sync = (current: RunHandle<FieldControlBindingProps>): boolean => {
+    const revision = ++syncRevision;
     run = current;
     const parentContext = readContext(current);
     if (parentContext) rejectFieldDuplicates(current, 'control');
@@ -93,17 +95,23 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
       ctx.disabled || !!p.disabled || controlPolicy.disabled,
       'reason: field control disabled'
     );
+    if (revision !== syncRevision) return false;
     fieldReadOnly.set(
       ctx.readOnly || !!p.readOnly || controlPolicy.readOnly,
       'reason: field control readonly'
     );
+    if (revision !== syncRevision) return false;
     fieldRequired.set(
       ctx.required || !!p.required || controlPolicy.required,
       'reason: field control required'
     );
+    if (revision !== syncRevision) return false;
     invalid.set(ctx.invalid, 'reason: field control invalid');
+    if (revision !== syncRevision) return false;
     pending.set(ctx.pending, 'reason: field control pending');
+    if (revision !== syncRevision) return false;
     errorKey.set(ctx.invalid ? 'error' : '', 'reason: field current error relation');
+    return revision === syncRevision;
   };
   const notify = (reason: string) => {
     if (!run) return;
@@ -192,26 +200,22 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
       )
         return true;
       controlPolicy = { disabled, readOnly, required };
-      sync(run);
-      notify('sync');
+      if (sync(run)) notify('sync');
       return true;
     }
   );
-  if (optional) def.context.trySubscribe(FIELD_CONTEXT, sync);
-  else def.context.subscribe(FIELD_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
+  if (optional) def.context.trySubscribe(FIELD_CONTEXT, (current) => void sync(current));
+  else def.context.subscribe(FIELD_CONTEXT, (current) => void sync(current));
+  def.lifecycle.onCreated((current) => void sync(current));
   def.lifecycle.onMounted((current) => {
     active = true;
-    sync(current);
-    notify('sync');
+    if (sync(current)) notify('sync');
   });
   def.lifecycle.onUpdated((current) => {
-    sync(current);
-    notify('sync');
+    if (sync(current)) notify('sync');
   });
   def.props.watchAll((current) => {
-    sync(current);
-    notify('sync');
+    if (sync(current)) notify('sync');
   });
   def.lifecycle.onUnmounted(() => {
     active = false;
@@ -220,6 +224,7 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
     notify('sync');
   });
   def.lifecycle.onBeforeDispose(() => {
+    syncRevision++;
     active = false;
     notify('sync');
     run = null;
