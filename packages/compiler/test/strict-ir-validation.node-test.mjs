@@ -721,6 +721,93 @@ test('domain publishers have checked behavior references and host callback signa
   rejects(preferences, 'ir-shape');
 });
 
+test('focus and preferences publishers remain private host entries', () => {
+  const focus = fixture();
+  focus.behaviors.push(
+    behavior(
+      'publishFocus',
+      'unit',
+      'action',
+      [],
+      [binding('focused', 'bool'), binding('visible', 'bool')]
+    )
+  );
+  focus.capabilities.push({ kind: 'focus', inputs: [], meta: { publish: 'publishFocus' }, source });
+
+  const preferences = fixture();
+  preferences.behaviors.push(
+    behavior('publishPreferences', 'unit', 'action', [], [binding('motion', 'text')])
+  );
+  preferences.capabilities.push({
+    kind: 'preferences',
+    inputs: [],
+    meta: { publish: 'publishPreferences', items: [{ key: 'preference.reducedMotion' }] },
+    source,
+  });
+
+  const rejectPrivate = (ir, id) => {
+    assert.throws(
+      () => validateComponent(ir),
+      (error) => {
+        assert.ok(error instanceof ComponentIRDiagnostic);
+        assert.equal(error.code, 'illegal-effect', error.message);
+        assert.equal(error.category, 'invalid-ir');
+        assert.deepEqual(error.source, source);
+        assert.deepEqual(error.bindings, [ir.id, id]);
+        return true;
+      }
+    );
+  };
+
+  for (const [base, id, args] of [
+    [focus, 'publishFocus', [bool(true), bool(false)]],
+    [preferences, 'publishPreferences', [text('reduce')]],
+  ]) {
+    assert.doesNotThrow(() => validateComponent(base));
+
+    const asAction = structuredClone(base);
+    asAction.actions.push({ name: 'leak', fn: id });
+    rejectPrivate(asAction, id);
+
+    const asConnection = structuredClone(base);
+    asConnection.connections = [{ event: 'press.commit', fn: id, source }];
+    rejectPrivate(asConnection, id);
+
+    const asBoundary = structuredClone(base);
+    asBoundary.behaviors.push(behavior('open', 'bool', 'pure', [returns(bool(true))]));
+    asBoundary.capabilities.push(
+      { kind: 'overlay', inputs: [{ name: 'open', fn: 'open', source }], source },
+      { kind: 'boundary', inputs: [], callback: id, source }
+    );
+    rejectPrivate(asBoundary, id);
+
+    const asAccessible = structuredClone(base);
+    asAccessible.capabilities.unshift({ kind: 'accessible', inputs: [], callback: id, source });
+    rejectPrivate(asAccessible, id);
+
+    const asDirectCall = structuredClone(base);
+    asDirectCall.behaviors[1].body.push(stmt('call', { fn: id, args, effect: 'invoke' }));
+    rejectPrivate(asDirectCall, id);
+  }
+
+  const asImageView = structuredClone(preferences);
+  asImageView.behaviors.push(
+    behavior('src', 'text', 'pure', [returns(text('a.png'))]),
+    behavior('onStatus', 'unit', 'action', [], [binding('status', 'text')])
+  );
+  const imageView = {
+    kind: 'image-view',
+    inputs: [{ name: 'src', fn: 'src', source }],
+    callback: 'onStatus',
+    source,
+  };
+  asImageView.capabilities.push(imageView);
+  asImageView.view = { kind: 'element', tag: 'native-control', children: [], source };
+  assert.doesNotThrow(() => validateComponent(asImageView));
+  imageView.callback = 'publishPreferences';
+  rejectPrivate(asImageView, 'publishPreferences');
+});
+
 test('diagnostic category is explicit and independent of code substrings', () => {
   for (const code of ['unknown-text-reference', 'parent-context', 'numeric-record']) {
     assert.equal(new ComponentIRDiagnostic(code, source, 'Invalid IR.').category, 'invalid-ir');
