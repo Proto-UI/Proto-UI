@@ -29,6 +29,7 @@ const readglobalThisOwner = (vm: object) => (vm as {
     [globalThisKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: globalThisHandle;
+        readonly created: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
@@ -56,12 +57,21 @@ const globalThis = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            active: $vm.active,
+            defaultActive: $vm.defaultActive,
+            disabled: $vm.disabled,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         let $viewActive = true;
         const $owner = new LiveInputs(acceptedInputs(() => ({
-            active: $vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "globalThis.active")),
-            defaultActive: $vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "globalThis.defaultActive"),
-            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "globalThis.disabled"),
-            appearance: readCallback($vm.appearance, "globalThis.appearance")
+            active: publishedProps.value.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value.active, "globalThis.active")),
+            defaultActive: publishedProps.value.defaultActive as unknown === undefined ? false : readBool(publishedProps.value.defaultActive, "globalThis.defaultActive"),
+            disabled: publishedProps.value.disabled as unknown === undefined ? false : readBool(publishedProps.value.disabled, "globalThis.disabled"),
+            appearance: readCallback(publishedProps.value.appearance, "globalThis.appearance")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "globalThis.active");
@@ -125,6 +135,11 @@ const globalThis = Vue.extend({
                     },
                     activate: activate
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 activated() {
                     $viewActive = true;
                 },
@@ -146,6 +161,9 @@ const globalThis = Vue.extend({
         handle(): globalThisHandle {
             return readglobalThisOwner(this).handle;
         }
+    },
+    created() {
+        readglobalThisOwner(this).created();
     },
     activated() {
         readglobalThisOwner(this).activated();

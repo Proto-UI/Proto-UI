@@ -1,104 +1,79 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 final class ActionArityData0 {
   const ActionArityData0({required this.p0});
+
   final String p0;
-  @override bool operator ==(Object other) => other is ActionArityData0 && p0 == other.p0;
-  @override int get hashCode => Object.hashAll([ActionArityData0, p0]);
+
+  @override
+  bool operator ==(Object other) => other is ActionArityData0 && p0 == other.p0;
+
+  @override
+  int get hashCode => Object.hash(ActionArityData0, p0);
 }
 
 final class ActionArityData1 {
   const ActionArityData1({required this.p1});
+
   final String p1;
-  @override bool operator ==(Object other) => other is ActionArityData1 && p1 == other.p1;
-  @override int get hashCode => Object.hashAll([ActionArityData1, p1]);
+
+  @override
+  bool operator ==(Object other) => other is ActionArityData1 && p1 == other.p1;
+
+  @override
+  int get hashCode => Object.hash(ActionArityData1, p1);
 }
 
 final class ActionArityData2 {
   const ActionArityData2({required this.p2});
+
   final String p2;
-  @override bool operator ==(Object other) => other is ActionArityData2 && p2 == other.p2;
-  @override int get hashCode => Object.hashAll([ActionArityData2, p2]);
+
+  @override
+  bool operator ==(Object other) => other is ActionArityData2 && p2 == other.p2;
+
+  @override
+  int get hashCode => Object.hash(ActionArityData2, p2);
 }
 
 class ActionArity extends StatefulWidget {
   const ActionArity({super.key});
-  @override State<ActionArity> createState() => ActionArityState();
+
+  @override
+  State<ActionArity> createState() => ActionArityState();
 }
 
 class ActionArityState extends State<ActionArity> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
   late final ActionArityHandle handle = ActionArityHandle._(this);
-  late String _last;
-
-  @override
-  void initState() {
-    super.initState();
-    _last = _init_last();
-  }
-
-  @override
-  void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  String _init_last() {
-    return '';
-  }
+  String _last = '';
 
   ProtoActionDispatch<void> _act0() {
-    return _actions.run<void>(() {
-      _last = 'act0';
-      return;
-    });
+    _last = 'act0';
+    return ProtoActionDispatch<void>.completed(null);
   }
 
   ProtoActionDispatch<void> _act1(ActionArityData0 input0) {
-    return _actions.run<void>(() {
-      _last = ('act1:' + input0.p0);
-      return;
-    });
+    _last = 'act1:' + input0.p0;
+    return ProtoActionDispatch<void>.completed(null);
   }
 
-  ProtoActionDispatch<void> _act2(ActionArityData0 input0, ActionArityData1 input1) {
-    return _actions.run<void>(() {
-      _last = ((('act2:' + input0.p0) + ',') + input1.p1);
-      return;
-    });
+  ProtoActionDispatch<void> _act2(
+    ActionArityData0 input0,
+    ActionArityData1 input1,
+  ) {
+    _last = 'act2:' + input0.p0 + ',' + input1.p1;
+    return ProtoActionDispatch<void>.completed(null);
   }
 
-  ProtoActionDispatch<void> _act3(ActionArityData0 input0, ActionArityData1 input1, ActionArityData2 input2) {
-    return _actions.run<void>(() {
-      _last = ((((('act3:' + input0.p0) + ',') + input1.p1) + ',') + input2.p2);
-      return;
-    });
-  }
-
-  String _proj_last() {
-    return _last;
+  ProtoActionDispatch<void> _act3(
+    ActionArityData0 input0,
+    ActionArityData1 input1,
+    ActionArityData2 input2,
+  ) {
+    _last = 'act3:' + input0.p0 + ',' + input1.p1 + ',' + input2.p2;
+    return ProtoActionDispatch<void>.completed(null);
   }
 
   @override
@@ -109,10 +84,48 @@ class ActionArityState extends State<ActionArity> {
 
 class ActionArityHandle {
   ActionArityHandle._(this._state);
+
   final ActionArityState _state;
-  String get last { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_last(); }
-  ProtoActionDispatch<void> act0() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._act0(); }
-  ProtoActionDispatch<void> act1(ActionArityData0 input0) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._act1(input0); }
-  ProtoActionDispatch<void> act2(ActionArityData0 input0, ActionArityData1 input1) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._act2(input0, input1); }
-  ProtoActionDispatch<void> act3(ActionArityData0 input0, ActionArityData1 input1, ActionArityData2 input2) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._act3(input0, input1, input2); }
+
+  String get last {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._last;
+  }
+
+  ProtoActionDispatch<void> act0() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._act0();
+  }
+
+  ProtoActionDispatch<void> act1(ActionArityData0 input0) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._act1(input0);
+  }
+
+  ProtoActionDispatch<void> act2(
+    ActionArityData0 input0,
+    ActionArityData1 input1,
+  ) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._act2(input0, input1);
+  }
+
+  ProtoActionDispatch<void> act3(
+    ActionArityData0 input0,
+    ActionArityData1 input1,
+    ActionArityData2 input2,
+  ) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._act3(input0, input1, input2);
+  }
 }

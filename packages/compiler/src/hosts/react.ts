@@ -176,15 +176,17 @@ export function reactLocalBinding(
       if (select) {
         const cell = names.take(`${hint}Cell`);
         const live = member(id(cell), 'current');
+        const previous = select.previous ? names.take(`${hint}Before`) : undefined;
         return {
           live,
           rendered: id(name),
+          ...(previous && { previous: id(previous) }),
           initialize: (value) => [
             reactInputState(
               id(imports.add('@proto.ui/compiler/support/react', 'useInputState')),
               cell,
               name,
-              undefined,
+              previous,
               select.inputs,
               value,
               select.value
@@ -231,8 +233,22 @@ export function reactLocalBinding(
         const useInputs = id(imports.add(retained, 'useRetainedInputs'));
         return [variable(owner, call(useInputs, [inputs]))];
       },
+      published(inputs, accept, dependencies) {
+        return f.createExpressionStatement(
+          call(id(imports.add('@proto.ui/compiler/support/react', 'useInputPublication')), [
+            inputs,
+            accept,
+            f.createArrayLiteralExpression([...dependencies]),
+          ])
+        );
+      },
     },
     stable,
+    sync: (dependencies, effect) => [
+      f.createExpressionStatement(
+        call(react('useLayoutEffect'), [effect, f.createArrayLiteralExpression([...dependencies])])
+      ),
+    ],
     keyedChild(component, key) {
       return call(h, [
         component,
@@ -319,7 +335,7 @@ export function reactLocalBinding(
         ),
       ];
     },
-    module(body, view, _rootSlot, handle, lifecycle) {
+    module(body, view, rootSlot, handle, lifecycle) {
       const { bind, created, retire } = lifecycle ?? { created: [], retire: [] };
       const setup: ts.Statement[] = [];
       // Retire a still-bound root before releasing its accepted input lease.
@@ -350,6 +366,11 @@ export function reactLocalBinding(
             )
           )
         );
+      // A slot root is ReactNode, while retained views require a single ReactElement.
+      const renderedView =
+        rootSlot && (handle || retire.length)
+          ? call(h, [react('Fragment'), f.createNull(), view])
+          : view;
 
       if (handle) {
         inputProperties.push(
@@ -383,7 +404,7 @@ export function reactLocalBinding(
             id(ref),
             createHandle,
             f.createArrayLiteralExpression([handle.owner]),
-            view,
+            renderedView,
             ...(retire.length ? [f.createTrue()] : []),
           ]);
         return [
@@ -418,8 +439,8 @@ export function reactLocalBinding(
             ...setup,
             f.createReturnStatement(
               hasOwner && retire.length
-                ? call(id(imports.add(retained, 'useRetainedView')), [ownerExpr, view])
-                : view
+                ? call(id(imports.add(retained, 'useRetainedView')), [ownerExpr, renderedView])
+                : renderedView
             ),
           ])
         ),
