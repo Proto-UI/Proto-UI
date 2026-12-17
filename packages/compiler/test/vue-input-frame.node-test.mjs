@@ -81,10 +81,11 @@ function fixedLastProbe() {
         'pure',
         [
           returns(
-            concat(
-              concat({ kind: 'prop', id: 'marker' }, text(':')),
-              { kind: 'call', fn: 'readFixed', args: [] }
-            )
+            concat(concat({ kind: 'prop', id: 'marker' }, text(':')), {
+              kind: 'call',
+              fn: 'readFixed',
+              args: [],
+            })
           ),
         ],
         ['marker', 'fixed']
@@ -135,10 +136,7 @@ function themeProvider() {
         'pure',
         [
           returns(
-            concat(
-              concat({ kind: 'prop', id: 'mode' }, text(':')),
-              { kind: 'prop', id: 'density' }
-            )
+            concat(concat({ kind: 'prop', id: 'mode' }, text(':')), { kind: 'prop', id: 'density' })
           ),
         ],
         ['mode', 'density']
@@ -490,19 +488,29 @@ test('native Vue input frames keep multi-prop sync observers atomic', async (t) 
         assert.deepEqual(mounted.seen, ['first:present-1', 'second:present-2'], target);
         assert.deepEqual(mounted.errors, [], target);
 
-        await mounted.update({ marker: 'leaked', fixed: undefined });
-        assert.ok(mounted.errors.length >= 1, `${target} must reject fixed-instance withdrawal`);
+        // Native owners report a rejected input set through acceptedInputs' console.error
+        // reporter and keep the last accepted set; it never reaches the Vue errorHandler.
+        const reported = [];
+        const consoleError = console.error;
+        console.error = (error) => reported.push(error);
+        try {
+          await mounted.update({ marker: 'leaked', fixed: undefined });
+        } finally {
+          console.error = consoleError;
+        }
+        assert.equal(reported.length, 1, `${target} must reject fixed-instance withdrawal once`);
         assert.ok(
-          mounted.errors.every((error) => error instanceof HostValueError),
+          reported[0] instanceof HostValueError,
           `${target} rejection must report HostValueError`
         );
+        assert.equal(reported[0].origin, 'FixedLastProbe.fixed', target);
+        assert.deepEqual(mounted.errors, [], target);
         assert.deepEqual(
           mounted.seen,
           ['first:present-1', 'second:present-2'],
           `${target} must not accept or notify earlier props from a rejected fixed-instance update`
         );
 
-        mounted.errors.length = 0;
         await mounted.update({ marker: 'third', fixed: 'present-3' });
         assert.deepEqual(mounted.errors, [], target);
         assert.deepEqual(
@@ -571,14 +579,10 @@ test('native Vue input frames keep multi-prop sync observers atomic', async (t) 
         stripInputFrame(code, target),
         Vue
       );
-      const torn = mountWatchedContext(
-        window,
-        target,
-        Vue,
-        UnframedProvider,
-        UNFRAMED_THEME,
-        { mode: 'light', density: 'compact' }
-      );
+      const torn = mountWatchedContext(window, target, Vue, UnframedProvider, UNFRAMED_THEME, {
+        mode: 'light',
+        density: 'compact',
+      });
       try {
         await torn.update({ mode: 'dark', density: 'comfortable' });
         assert.ok(
