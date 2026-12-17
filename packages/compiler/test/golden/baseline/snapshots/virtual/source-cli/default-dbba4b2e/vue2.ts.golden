@@ -33,6 +33,7 @@ const readReadonlyBadgeOwner = (vm: object) => (vm as {
     [ReadonlyBadgeKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: ReadonlyBadgeHandle;
+        readonly created: () => void;
         readonly beforeDestroy: () => void;
     };
 })[ReadonlyBadgeKey];
@@ -54,9 +55,17 @@ const ReadonlyBadge = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            label: $vm.label,
+            tone: $vm.tone,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         const $owner = new LiveInputs(() => ({
-            label: $vm.label as unknown === undefined ? "" : readText($vm.label, "ReadonlyBadge.label"),
-            tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "ReadonlyBadge.tone")
+            label: publishedProps.value.label as unknown === undefined ? "" : readText(publishedProps.value.label, "ReadonlyBadge.label"),
+            tone: publishedProps.value.tone as unknown === undefined ? "offline" : readText(publishedProps.value.tone, "ReadonlyBadge.tone")
         }));
         const $initialInputs = $owner.read();
         Object.defineProperty($vm, ReadonlyBadgeKey, {
@@ -65,7 +74,7 @@ const ReadonlyBadge = Vue.extend({
                     const $renderInputs = $owner.read();
                     return h("span", {
                         class: style_3($renderInputs.tone).join(" "),
-                        style: readCallback($vm.appearance, "ReadonlyBadge.appearance")?.(Object.freeze({
+                        style: readCallback(publishedProps.value.appearance, "ReadonlyBadge.appearance")?.(Object.freeze({
                             label: $renderInputs.label,
                             tone: $renderInputs.tone
                         }))
@@ -83,6 +92,11 @@ const ReadonlyBadge = Vue.extend({
                         return $inputs.tone;
                     }
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 beforeDestroy() {
                     $owner.release();
                 }
@@ -97,6 +111,9 @@ const ReadonlyBadge = Vue.extend({
         handle(): ReadonlyBadgeHandle {
             return readReadonlyBadgeOwner(this).handle;
         }
+    },
+    created() {
+        readReadonlyBadgeOwner(this).created();
     },
     beforeDestroy() {
         readReadonlyBadgeOwner(this).beforeDestroy();

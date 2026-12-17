@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
-import { missingProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 const A = Symbol("a");
@@ -30,8 +30,8 @@ const readInputOwner = (vm: object) => (vm as {
     };
 })[InputKey];
 const Input = (Vue as VueConstructor<Vue & {
-    readonly context_a_2: () => number;
-    readonly context_b_2: () => number;
+    readonly context_a_2?: () => number;
+    readonly context_b_2?: () => number;
 }>).extend({
     name: "Input",
     props: {
@@ -43,17 +43,17 @@ const Input = (Vue as VueConstructor<Vue & {
     inject: {
         context_a_2: {
             from: A,
-            default: () => missingProvider("a", "Input.a")
+            default: undefined
         },
         context_b_2: {
             from: B,
-            default: () => missingProvider("b", "Input.b")
+            default: undefined
         }
     },
     data() {
         const $vm = this;
-        const context_a = $vm.context_a_2;
-        const context_b = $vm.context_b_2;
+        const context_a = requireContextReader($vm.context_a_2, "a", "Input.a", $contextValue => readNumber($contextValue, "Context \"a\""));
+        const context_b = requireContextReader($vm.context_b_2, "b", "Input.b", $contextValue => readNumber($contextValue, "Context \"b\""));
         const $owner = new LiveInputs(() => ({
             context_a: context_a,
             context_b: context_b

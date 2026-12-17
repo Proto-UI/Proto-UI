@@ -1,40 +1,44 @@
+import { type ActionDispatch, type ActionResult, actionValue, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-import { type ActionDispatch, type ActionResult, type ContextValue, actionValue, committed, createNativeContext, dispatchAction, observeNativeAction, readNumber, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
-import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
-import { createContext, createElement, useState } from "react";
-
-const countId = Symbol();
-const count = createNativeContext<number, typeof countId>(countId, "provider parts count", ($v) => readNumber($v, "Context \"provider parts count\""), ($a, $b) => Object.is($a, $b));
+import { readNumber } from "@proto.ui/compiler/support/values";
+import { createContext, createElement, useInsertionEffect, useState } from "react";
 interface ProviderPartsParts {
-  readonly root: {  };
-  readonly item: {  };
+    readonly root: {};
+    readonly item: {};
 }
+const countId = Symbol();
+const count = createNativeContext<number, typeof countId>(countId, "provider parts count", $contextValue => readNumber($contextValue, "Context \"provider parts count\""), ($contextLeft, $contextRight) => Object.is($contextLeft, $contextRight));
 const ProviderPartsDomain = createContext<PartDomain<ProviderPartsParts> | undefined>(undefined);
-
 export interface PanelProps {
 }
-function readPanelInputs($props: PanelProps, $part_fam_0: PartParticipant<ProviderPartsParts, "root">) {
-  return { part_fam_0: $part_fam_0 };
-}
-type PanelInputs = ReturnType<typeof readPanelInputs> & { readonly $c0: ContextValue<number> };
-function Panel($props: PanelProps) {
-  const [$part_fam_0] = useState(() => new (PartParticipant)<ProviderPartsParts, "root">("root", true));
-  const $c0 = useRequiredContext(count, "Panel.provider parts count");
-  const $v0 = useContextSnapshot($c0);
-  const $inputs: PanelInputs = { ...readPanelInputs($props, $part_fam_0), $c0 };
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $part_fam_0.attach($root, $signal, {  });
-  }));
-  const $owner = usePublishedInputs($inputs);
-  function readCount(): ActionDispatch<number> {
-    return dispatchAction($owner, ($inputs): ActionResult<number> => {
-      const operand = $part_fam_0.partsOf("item").length;
-      return actionValue(committed, operand);
+function Panel(_props: PanelProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $part_fam_0.attach(_root, $signal, {});
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<ProviderPartsParts, "root">("root", true));
+    const context_provider_parts_count = useRequiredContext(count, "Panel.provider parts count");
+    const context_provider_parts_countValue = useContextSnapshot(context_provider_parts_count);
+    const $owner = useRetainedInputs({
+        context_provider_parts_count: context_provider_parts_count
     });
-  }
-  useCreatedActions($owner, () => { observeNativeAction(readCount()); });
-  return createElement(ProviderPartsDomain.Provider, { value: $part_fam_0.domain }, createElement("div", { ref: $bindInputs }));
+    function readCount(): ActionDispatch<number> {
+        return dispatchAction($owner, ($inputs): ActionResult<number> => {
+            const operand = $part_fam_0.partsOf("item").length;
+            return actionValue(committed, operand);
+        });
+    }
+    useCreatedActions($owner, () => {
+        observeNativeAction(readCount());
+    });
+    return createElement(ProviderPartsDomain.Provider, {
+        value: $part_fam_0.domain
+    }, createElement("div", {
+        ref: $bindView
+    }));
 }
 export { Panel };
