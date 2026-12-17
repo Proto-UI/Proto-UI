@@ -283,7 +283,10 @@ function supportsNativeCapabilities(
     }
   }
   const reservedProps = realization.reservedProps;
-  if (reservedProps?.length && reservedProps.some((prop) => !info.reservedProps.includes(prop)))
+  if (
+    reservedProps?.length &&
+    reservedProps.some((prop) => !info.reservedProps.some((reserved) => reserved === prop))
+  )
     return false;
   if (cap.callback) {
     if (realization.callback === 'none' || realization.callback === 'nullary') return false;
