@@ -23,7 +23,7 @@ export const DATA_MEMBERS = wordSet(
   OBJECT_MEMBERS
 );
 export const CLASS_RESERVED = wordSet(
-  'Error StateError ArgumentError FlutterError FlutterErrorDetails Future Widget StatefulWidget State BuildContext Key GlobalKey ValueKey VoidCallback ValueChanged ProtoContextKey ProtoViewEpoch OwnedTaskGroup TaskPolicy TokenStyle ProtoActionFailure ProtoActionDispatch ProtoActionDispatcher ProtoTaskInvocation ProtoPostCommitFailure',
+  'Error StateError ArgumentError FlutterError FlutterErrorDetails Future Widget StatefulWidget State BuildContext Key GlobalKey ValueKey VoidCallback ValueChanged ProtoContextKey ProtoViewEpoch OwnedTaskGroup TaskPolicy TokenStyle ProtoActionFailure ProtoActionDispatch ProtoActionDispatcher ProtoTaskInvocation ProtoPostCommitFailure sameValue sameNumber sameOptNumber',
   new Set([...KEYWORDS, ...DATA_MEMBERS])
 );
 export const LOCAL_RESERVED = [

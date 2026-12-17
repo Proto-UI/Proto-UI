@@ -1,8 +1,8 @@
 /**
- * Native Dart lowering of one unscoped component body whose entries commit directly: no
- * context, children, tasks, observers, input events, capabilities, staged writes or data
- * classes. Behaviors become private methods of the host's state object; storage is read in
- * place. A host binds the lowered pieces to its framework.
+ * Native Dart lowering of one unscoped component body without context, children, tasks, input
+ * events, capabilities or data classes. Supports direct and dispatcher-backed transactional
+ * actions, staged writes with pending pure helpers, deferred emit effects, observers, dynamic
+ * controlled inputs, and lifecycle actions. A host binds the lowered pieces to its framework.
  */
 import {
   bitsToNumber,
@@ -16,7 +16,13 @@ import {
   type Stmt as IrStmt,
   type ValueType,
 } from '../ir.ts';
-import { trivialPureValue, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
+import {
+  affectedObservers,
+  trivialPureValue,
+  type BehaviorFacts,
+  type BodyAnalysis,
+  type LoweredUnit,
+} from '../middle.ts';
 import { NameAllocator } from './code-writer.ts';
 import type { Expr, Member, Param, Stmt, Type } from './dart-ast.ts';
 import { CLASS_RESERVED, LOCAL_RESERVED } from './dart-names.ts';
@@ -36,15 +42,11 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     ir.domains?.length ||
     unit.reachedExterns.length ||
     ir.tasks.length ||
-    ir.created.length ||
-    ir.unmounted?.length ||
-    ir.observers?.length ||
     ir.connections?.length ||
     ir.capabilities.length ||
     ir.consumes.length ||
     ir.provides.length ||
-    ir.controlled?.length ||
-    info.inputPublication.controlled.length ||
+    ir.controlled?.some((pair) => pair.local === undefined) ||
     ir.props.some((p) => p.controlMode === 'fixed-instance') ||
     // Data classes stay with the old printer; a presence holds a scalar only.
     ir.types.some(
@@ -75,9 +77,8 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     return (
       fn.phase === 'action' &&
       facts.execution.resolved &&
-      !facts.execution.reenter &&
-      !facts.execution.stageWrites &&
-      !facts.execution.effects &&
+      !facts.starts.size &&
+      !facts.cancels.size &&
       // A list argument would need a snapshot of the caller's list.
       fn.params.every((p) => p.type !== 'tokens')
     );
@@ -94,6 +95,12 @@ export interface DartHost {
   /** Result type and value of a completed action. */
   completedType(type: Type): Type;
   completed(type: Type, value: Expr): Expr;
+  /** Wrap an action body in the host's dispatcher when transactional serialization is active. */
+  dispatch?(ret: Type, body: Stmt[]): Expr;
+  /** Deliver one committed signal effect inside an active transaction. */
+  emit(signal: string, value?: Expr): Stmt;
+  /** Update a cached input-observer baseline after a state commit, if tracked by the host. */
+  observerBaseline?(watched: string, value: Expr): Stmt | undefined;
   /** A support library symbol; the host imports the library once one is used. */
   support(name: string): string;
 }
@@ -110,11 +117,18 @@ export interface DartBody {
   readonly body: ComponentBody;
   readonly info: BodyAnalysis;
   readonly actions: readonly DartAction[];
-  type(t: ValueType): Type;
+  type(t: ValueType, generic?: boolean): Type;
+  sameHelper(t: ValueType): string;
   literal(lit: LiteralValue): Expr;
   /** A nullary behavior's current value: its leaf inlined, else a call of its method; read
    * through `self` when given, from inside the state object otherwise. */
   value(fn: string, self?: Expr): Expr;
+  /** Call an internal nullary action (lifecycle hook or observer), marking it for emission. */
+  actionCall(fn: string): Expr;
+  /** Private State field name for a declared field ID. */
+  fieldName(id: string): string;
+  /** All private State member names allocated for fields and behaviors. */
+  memberNames(): readonly string[];
   /** Each field something reads: its private name, type and whether an action writes it. */
   fields(): { id: string; name: string; type: Type; written: boolean; init: Expr }[];
   /** Methods of every behavior a lowered piece reached; call after the host lowered its own. */
@@ -146,31 +160,54 @@ const bin = (op: Extract<Expr, { kind: 'binary' }>['op'], left: Expr, right: Exp
 });
 const isNull = (e: Expr, present: boolean) => bin(present ? '!=' : '==', e, { kind: 'null' });
 
+interface EffectSlot {
+  name?: string;
+  operands: readonly ValueType[];
+}
+
 interface Env {
   locals: Map<string, Expr>;
   /** Locals Dart has already promoted to non-null. */
   promoted: Set<string>;
   names: NameAllocator;
   labels: Map<string, string>;
+  slots: Map<string, EffectSlot>;
+  pending?: Map<string, string>;
+  discarded?: Set<string>;
+  functions?: Map<string, string>;
+  usedFunctions?: Set<string>;
+  prepared?: Map<string, string>;
   out: Stmt[];
   action?: Type;
 }
 
-export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: string[]): DartBody {
+export function lowerDartBody(
+  unit: LoweredUnit,
+  host: DartHost,
+  reserved: string[],
+  members = new NameAllocator([])
+): DartBody {
   const body: ComponentBody = unit.ir;
   const info = unit.bodies.get(body.id)!;
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
   const dataOf = (t: ValueType) => lookupDataType(unit.ir.types, t);
 
-  const type = (t: ValueType): Type => {
-    if (t === 'unit') return { name: 'void' };
+  const type = (t: ValueType, generic = false): Type => {
+    if (t === 'unit') return { name: generic ? 'Null' : 'void' };
     if (t === 'tokens') return { name: 'List', args: [{ name: 'String' }] };
     if (t === 'bool') return { name: 'bool' };
     if (t === 'number') return { name: 'double' };
     if (t === 'text') return { name: 'String' };
     const dt = dataOf(t)!;
-    if (dt.kind === 'presence') return { ...type(dt.value), nullable: true };
+    if (dt.kind === 'presence') return { ...type(dt.value, true), nullable: true };
     return { name: 'String' };
+  };
+  const sameHelper = (t: ValueType): string => {
+    if (t === 'number') return host.support('sameNumber');
+    if (t === 'tokens') return host.support('sameTokens');
+    const dt = dataOf(t);
+    if (dt?.kind === 'presence' && dt.value === 'number') return host.support('sameOptNumber');
+    return host.support('sameValue');
   };
   const isTokens = (t: ValueType | undefined) => t === 'tokens';
   const isPresence = (t: ValueType | undefined) => !!t && dataOf(t)?.kind === 'presence';
@@ -193,8 +230,6 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
 
   // A constant nothing reads needs no storage.
   const read = new Set([...info.behaviors.values()].flatMap((f) => [...f.reads]));
-  // Private state members never collide with public Flutter API.
-  const members = new NameAllocator([]);
   const memberName = new Map<string, string>();
   // Named up front so no local can shadow a member; an inlined leaf needs no method.
   for (const f of body.fields) memberName.set(f.binding.id, `_${members.take(f.binding.name)}`);
@@ -204,17 +239,27 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
   /** The state object as an outside reader reaches it; undefined inside it. */
   let self: Expr | undefined;
   const on = (m: string) => (self ? member(self, m) : name(m));
-  const storage = (kind: string, id: string): Expr => {
+  const storage = (kind: string, id: string, env?: Env): Expr => {
     if (kind === 'prop') return host.prop(body.props.find((p) => p.id === id)!.name, self);
+    if (kind === 'state' && env?.pending?.has(id)) return name(env.pending.get(id)!);
     return on(memberName.get(id)!);
   };
 
   const requested = new Set<string>();
-  const invoke = (id: string, args: Expr[]): Expr => {
+  const invoke = (id: string, args: Expr[], env?: Env): Expr => {
     const leaf = args.length ? undefined : trivialPureValue(byId.get(id));
-    if (leaf) return expr(leaf, undefined);
+    if (leaf) return expr(leaf, env);
+    const localFn = env?.functions?.get(id);
+    if (localFn) {
+      env?.usedFunctions?.add(id);
+      return call(name(localFn), args);
+    }
     requested.add(id);
     return call(on(methodName(id)), args);
+  };
+  const actionCall = (id: string): Expr => {
+    requested.add(id);
+    return call(name(methodName(id)));
   };
 
   /** Static type of an expression where lowering depends on it. */
@@ -232,6 +277,8 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
         return byId.get(e.kind === 'call' ? e.fn : e.id)?.binding.type;
       case 'ref':
         return env && localTypes.get(e.id);
+      case 'prepared':
+        return env?.slots.get(e.slot)?.operands[e.index];
       case 'cond':
         return typeOf(e.then, env) ?? typeOf(e.else, env);
       case 'field': {
@@ -276,14 +323,20 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
         return literal(e.value);
       case 'ref':
         return env!.locals.get(e.id)!;
+      case 'prepared': {
+        const prepared = env?.prepared?.get(e.slot);
+        if (!prepared)
+          throw new Error('prepared operand has no active effect guard in Dart lowering');
+        return member(name(prepared), `$${e.index + 1}`);
+      }
       case 'prop':
       case 'state':
       case 'capture':
-        return storage(e.kind, e.id);
+        return storage(e.kind, e.id, env);
       case 'derived':
-        return invoke(e.id, []);
+        return invoke(e.id, [], env);
       case 'call':
-        return invoke(e.fn, e.args.map(sub));
+        return invoke(e.fn, e.args.map(sub), env);
       case 'unary':
         return { kind: 'unary', op: e.op === 'not' ? '!' : '-', expr: sub(e.value) };
       case 'hasValue':
@@ -345,7 +398,6 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
         return call(member(sub(e.args[0]!), 'contains'), [sub(e.args[1]!)]);
       case 'record':
       case 'context':
-      case 'prepared':
         throw new Error(`${e.kind} expressions are not admitted to Dart lowering`);
     }
   };
@@ -357,6 +409,95 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
     out,
     ...extra,
   });
+
+  const emitCommit = (s: Extract<IrStmt, { kind: 'commit' }>, ctx: Env): void => {
+    const affected = affectedObservers(info.observers, s.fields);
+    const before = new Map<string, string>();
+    for (const obs of affected) {
+      for (const watched of obs.watched) {
+        if (before.has(watched)) continue;
+        const snap = ctx.names.take('beforeCommit');
+        before.set(watched, snap);
+        ctx.out.push({ kind: 'final', name: snap, init: invoke(watched, []) });
+      }
+    }
+    for (const id of s.fields) {
+      const staged = ctx.pending?.get(id);
+      if (staged)
+        ctx.out.push({ kind: 'expr', expr: bin('=', name(memberName.get(id)!), name(staged)) });
+    }
+    if (s.fields.some((id) => info.renderReads.has(id))) ctx.out.push(host.repaint());
+    const after = new Map<string, string>();
+    for (const watched of before.keys()) {
+      const snap = ctx.names.take('afterCommit');
+      after.set(watched, snap);
+      ctx.out.push({ kind: 'final', name: snap, init: invoke(watched, []) });
+      const sync = host.observerBaseline?.(watched, name(snap));
+      if (sync) ctx.out.push(sync);
+    }
+    const notifications = affected.map((obs) => {
+      const changed = ctx.names.take('observerChanged');
+      const checks = obs.watched.map((watched): Expr => {
+        const wType = byId.get(watched)!.binding.type;
+        return {
+          kind: 'unary',
+          op: '!',
+          expr: call(name(sameHelper(wType)), [
+            name(before.get(watched)!),
+            name(after.get(watched)!),
+          ]),
+        };
+      });
+      ctx.out.push({
+        kind: 'final',
+        name: changed,
+        init: checks.reduce((acc, cur) => bin('||', acc, cur)),
+      });
+      return { changed, fn: obs.fn };
+    });
+    // Reserve observer order before effects can enqueue host reentry.
+    for (const { changed, fn } of notifications) {
+      ctx.out.push({
+        kind: 'if',
+        cond: name(changed),
+        then: [{ kind: 'expr', expr: actionCall(fn) }],
+      });
+    }
+    for (const effect of s.effects) {
+      if (effect.kind !== 'emit')
+        throw new Error(`${effect.effect} committed effects are not admitted to Dart lowering`);
+      const sig = body.signals.find((entry) => entry.id === effect.target)!;
+      const deliver = (effectEnv: Env): Stmt =>
+        host.emit(sig.name, sig.type === 'unit' ? undefined : expr(effect.value, effectEnv));
+      if (!effect.guard) {
+        ctx.out.push(deliver(ctx));
+        continue;
+      }
+      const slot = ctx.slots.get(effect.guard);
+      if (!slot?.name) throw new Error('committed effect has no Dart operand slot');
+      const snap = ctx.names.take('effectSnapshot');
+      ctx.out.push({ kind: 'final', name: snap, init: name(slot.name) });
+      ctx.out.push({ kind: 'expr', expr: bin('=', name(slot.name), { kind: 'null' }) });
+      if (!slot.operands.length) {
+        ctx.out.push({
+          kind: 'if',
+          cond: name(snap),
+          pattern: { kind: 'emptyRecord' },
+          then: [deliver(ctx)],
+        });
+      } else {
+        const prep = ctx.names.take('preparedEffect');
+        const recType: Type = { record: slot.operands.map((t) => type(t, true)) };
+        const effectEnv: Env = { ...ctx, prepared: new Map([[effect.guard, prep]]) };
+        ctx.out.push({
+          kind: 'if',
+          cond: name(snap),
+          pattern: { kind: 'typedVar', type: recType, name: prep },
+          then: [deliver(effectEnv)],
+        });
+      }
+    }
+  };
 
   const flow = (stmts: readonly IrStmt[], env: Env, fn: Behavior): boolean => {
     const facts = info.behaviors.get(fn.binding.id)!;
@@ -372,12 +513,50 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
           ctx.locals.set(s.binding.id, name(local));
           localTypes.set(s.binding.id, s.binding.type);
           ctx.out.push({ kind: 'final', name: local, init: value });
+        } else if (s.kind === 'effect-slot') {
+          const slotName = facts.usedLocals.has(s.id) ? ctx.names.take(s.name) : undefined;
+          ctx.slots.set(s.id, { name: slotName, operands: s.operands });
+          if (slotName)
+            ctx.out.push({
+              kind: 'var',
+              name: slotName,
+              type: { record: s.operands.map((t) => type(t, true)), nullable: true },
+            });
+        } else if (s.kind === 'prepare') {
+          const slot = ctx.slots.get(s.slot);
+          if (!slot) throw new Error('prepared effect has no Dart operand slot');
+          const values = s.values.map((v) => expr(v, ctx));
+          if (slot.name)
+            ctx.out.push({
+              kind: 'expr',
+              expr: bin('=', name(slot.name), { kind: 'record', items: values }),
+            });
+          else
+            s.values.forEach((v, idx) => {
+              if (!LEAF.test(v.kind))
+                ctx.out.push({
+                  kind: 'block',
+                  body: [{ kind: 'final', name: '_', init: values[idx]! }],
+                });
+            });
         } else if (s.kind === 'exit') {
           ctx.out.push({ kind: 'break', label: ctx.labels.get(s.label)! });
         } else if (s.kind === 'set') {
+          if (ctx.discarded?.has(s.target)) {
+            if (!LEAF.test(s.value.kind))
+              ctx.out.push({
+                kind: 'block',
+                body: [{ kind: 'final', name: '_', init: expr(s.value, ctx) }],
+              });
+            return;
+          }
           ctx.out.push({
             kind: 'expr',
-            expr: bin('=', name(memberName.get(s.target)!), expr(s.value, ctx)),
+            expr: bin(
+              '=',
+              name(ctx.pending?.get(s.target) ?? memberName.get(s.target)!),
+              expr(s.value, ctx)
+            ),
           });
         } else if (s.kind === 'call' && (!s.effect || s.effect === 'invoke')) {
           const callee = byId.get(s.fn)!;
@@ -387,13 +566,12 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
             kind: 'expr',
             expr: invoke(
               s.fn,
-              s.args.map((a) => expr(a, ctx))
+              s.args.map((a) => expr(a, ctx)),
+              ctx
             ),
           });
         } else if (s.kind === 'commit') {
-          if (s.effects.length)
-            throw new Error('committed effects are not admitted to Dart lowering');
-          if (s.fields.some((id) => info.renderReads.has(id))) ctx.out.push(host.repaint());
+          emitCommit(s, ctx);
         } else if (s.kind === 'fail') {
           ctx.out.push({ kind: 'expr', expr: { kind: 'throw', expr: host.failure(s.reason) } });
         } else if (s.kind === 'return') {
@@ -460,25 +638,130 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
     });
   };
 
+  const enterStaged = (facts: BehaviorFacts, env: Env): (() => void) => {
+    const pending = new Map<string, string>();
+    const discarded = new Set<string>();
+    for (const id of facts.writes) {
+      if (!facts.reads.has(id) && !facts.publishedFields.has(id)) {
+        discarded.add(id);
+        continue;
+      }
+      const field = body.fields.find((entry) => entry.binding.id === id)!;
+      const local = env.names.take(`pending_${field.binding.name}`);
+      pending.set(id, local);
+      env.out.push({ kind: 'var', name: local, init: name(memberName.get(id)!) });
+    }
+    env.pending = pending;
+    env.discarded = discarded;
+    if (!pending.size) return () => {};
+    const selected = new Set<string>();
+    const ordered: Behavior[] = [];
+    const visit = (id: string) => {
+      if (selected.has(id)) return;
+      const behavior = byId.get(id);
+      const summary = info.behaviors.get(id);
+      if (
+        behavior?.phase !== 'pure' ||
+        trivialPureValue(behavior) ||
+        !summary ||
+        ![...summary.reads].some((r) => pending.has(r))
+      )
+        return;
+      selected.add(id);
+      summary.calls.forEach(visit);
+      ordered.push(behavior);
+    };
+    facts.calls.forEach(visit);
+    if (!ordered.length) return () => {};
+    const functions = new Map<string, string>(
+      ordered.map((behavior) => [
+        behavior.binding.id,
+        env.names.take(`read_${behavior.binding.name}`),
+      ])
+    );
+    const usedFunctions = new Set<string>();
+    env.functions = functions;
+    env.usedFunctions = usedFunctions;
+    const insertAt = env.out.length;
+    return () => {
+      const loweredHelpers = new Map<string, Stmt>();
+      for (
+        let work = [...usedFunctions].filter((id) => !loweredHelpers.has(id));
+        work.length;
+        work = [...usedFunctions].filter((id) => !loweredHelpers.has(id))
+      ) {
+        for (const id of work) {
+          const behavior = byId.get(id)!;
+          const helperNames = env.names.scope();
+          const helperEnv: Env = {
+            locals: new Map(),
+            promoted: new Set(),
+            names: helperNames,
+            labels: new Map(),
+            slots: new Map(),
+            pending,
+            functions,
+            usedFunctions,
+            out: [],
+          };
+          const params: Param[] = behavior.params.map((p) => {
+            const local = helperNames.take(p.name);
+            helperEnv.locals.set(p.id, name(local));
+            localTypes.set(p.id, p.type);
+            return { name: local, type: type(p.type) };
+          });
+          flow(behavior.body, helperEnv, behavior);
+          loweredHelpers.set(id, {
+            kind: 'fn',
+            ret: type(behavior.binding.type),
+            name: functions.get(id)!,
+            params,
+            body: helperEnv.out,
+          });
+        }
+      }
+      const stmts = ordered
+        .map((b) => loweredHelpers.get(b.binding.id))
+        .filter((s): s is Stmt => s !== undefined);
+      if (stmts.length) env.out.splice(insertAt, 0, ...stmts);
+    };
+  };
+
   const locals = () =>
     new NameAllocator([...LOCAL_RESERVED, ...CLASS_RESERVED, ...reserved, ...memberName.values()]);
   const method = (fn: Behavior, mode: 'pure' | 'action'): Member => {
+    const facts = info.behaviors.get(fn.binding.id)!;
     const names = locals();
-    const env: Env = { locals: new Map(), promoted: new Set(), names, labels: new Map(), out: [] };
+    const env: Env = {
+      locals: new Map(),
+      promoted: new Set(),
+      names,
+      labels: new Map(),
+      slots: new Map(),
+      out: [],
+    };
     const params: Param[] = fn.params.map((p) => {
       const local = names.take(p.name);
       env.locals.set(p.id, name(local));
       localTypes.set(p.id, p.type);
       return { name: local, type: type(p.type) };
     });
-    let ret = type(fn.binding.type);
+    const valueType = type(fn.binding.type);
+    let ret = valueType;
     if (mode === 'action') {
-      env.action = type(fn.binding.type);
-      ret = host.completedType(env.action);
+      ret = host.completedType(valueType);
+      if (!host.dispatch) env.action = valueType;
     }
-    if (!flow(fn.body, env, fn) && mode === 'action')
-      env.out.push({ kind: 'return', value: host.completed(env.action!, { kind: 'null' }) });
-    return { kind: 'method', ret, name: methodName(fn.binding.id), params, body: env.out };
+    const finishStaged =
+      mode === 'action' && facts.execution.stageWrites ? enterStaged(facts, env) : undefined;
+    if (!flow(fn.body, env, fn) && mode === 'action' && env.action)
+      env.out.push({ kind: 'return', value: host.completed(env.action, { kind: 'null' }) });
+    finishStaged?.();
+    const bodyStmts: Stmt[] =
+      mode === 'action' && host.dispatch
+        ? [{ kind: 'return', value: host.dispatch(valueType, env.out) }]
+        : env.out;
+    return { kind: 'method', ret, name: methodName(fn.binding.id), params, body: bodyStmts };
   };
 
   const actionMethods = new Map<string, Member>();
@@ -494,6 +777,7 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
     info,
     actions,
     type,
+    sameHelper,
     literal,
     value: (fn, receiver) => {
       self = receiver;
@@ -503,6 +787,9 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
         self = undefined;
       }
     },
+    actionCall,
+    fieldName: (id) => memberName.get(id)!,
+    memberNames: () => [...memberName.values()],
     fields: () =>
       body.fields
         .filter((f) => read.has(f.binding.id))
@@ -514,17 +801,18 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
           init: invoke(f.init, []),
         })),
     methods: () => {
-      const out = new Map<string, Member>();
+      const out = new Map<string, Member>(actionMethods);
       for (
-        let pending = [...requested];
+        let pending = [...requested].filter((id) => !out.has(id));
         pending.length;
         pending = [...requested].filter((id) => !out.has(id))
       )
-        for (const id of pending) out.set(id, method(byId.get(id)!, 'pure'));
+        for (const id of pending) {
+          const fn = byId.get(id)!;
+          out.set(id, method(fn, fn.phase === 'action' ? 'action' : 'pure'));
+        }
       const order = (id: string) => body.behaviors.indexOf(byId.get(id)!);
-      return [...out.keys(), ...actionMethods.keys()]
-        .sort((a, b) => order(a) - order(b))
-        .map((id) => out.get(id) ?? actionMethods.get(id)!);
+      return [...out.keys()].sort((a, b) => order(a) - order(b)).map((id) => out.get(id)!);
     },
   };
 }

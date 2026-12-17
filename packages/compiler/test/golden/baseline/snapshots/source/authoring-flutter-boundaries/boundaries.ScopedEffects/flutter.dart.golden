@@ -1,69 +1,72 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class ScopedEffects extends StatefulWidget {
   const ScopedEffects({super.key, this.onNotice, this.onObserved});
+
   final ValueChanged<double>? onNotice;
   final ValueChanged<double>? onObserved;
-  @override State<ScopedEffects> createState() => ScopedEffectsState();
+
+  @override
+  State<ScopedEffects> createState() => ScopedEffectsState();
 }
 
 class ScopedEffectsState extends State<ScopedEffects> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  late final _actions = ProtoActionDispatcher(() => mounted);
   bool _viewRetiring = false;
   late final ScopedEffectsHandle handle = ScopedEffectsHandle._(this);
-  late double _value;
-
-  @override
-  void initState() {
-    super.initState();
-    _value = _init_value();
-  }
+  double _value = 0.0;
 
   @override
   void dispose() {
     final errors = <FlutterErrorDetails>[];
     try {
       _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     for (final error in errors) {
       FlutterError.reportError(error);
     }
   }
 
-  double _init_value() {
-    return 0.0;
-  }
-
   ProtoActionDispatch<void> _observed() {
     return _actions.run<void>(() {
       final operand = _value;
-      _actions.effect(() { widget.onObserved?.call(operand); });
+      _actions.effect(() {
+        widget.onObserved?.call(operand);
+      });
       return;
     });
-  }
-
-  double _obs_0() {
-    return _value;
-  }
-
-  double _proj_value() {
-    return _value;
   }
 
   ProtoActionDispatch<double> _run(double amount, bool early, bool extra) {
@@ -75,68 +78,90 @@ class ScopedEffectsState extends State<ScopedEffects> {
       (double,)? pendingEffect_4;
       (double,)? pendingEffect_5;
       pendingEffect = ();
-      helperExit: {
+      scope:
+      {
         pending_value = amount;
         pendingEffect_2 = (pending_value,);
         if (early) {
-          break helperExit;
+          break scope;
         }
-        pending_value = (pending_value + 10.0);
+        pending_value = pending_value + 10.0;
         pendingEffect_3 = (pending_value,);
       }
       if (extra) {
-        pendingEffect_4 = ((pending_value + 100.0),);
+        pendingEffect_4 = (pending_value + 100.0,);
       }
-      pending_value = (pending_value + 1.0);
+      pending_value = pending_value + 1.0;
       pendingEffect_5 = (pending_value,);
       final operand = pending_value;
-      final beforeCommit = _obs_0();
+      final beforeCommit = _value;
       _value = pending_value;
-      final afterCommit = _obs_0();
+      final afterCommit = _value;
       final observerChanged = !sameNumber(beforeCommit, afterCommit);
-      if (observerChanged) _observed();
+      if (observerChanged) {
+        _observed();
+      }
       final effectSnapshot = pendingEffect;
       pendingEffect = null;
       if (effectSnapshot case ()) {
-        _actions.effect(() { widget.onNotice?.call(-1.0); });
+        _actions.effect(() {
+          widget.onNotice?.call(-1.0);
+        });
       }
       final effectSnapshot_2 = pendingEffect_2;
       pendingEffect_2 = null;
       if (effectSnapshot_2 case final (double,) preparedEffect) {
-        _actions.effect(() { widget.onNotice?.call(preparedEffect.$1); });
+        _actions.effect(() {
+          widget.onNotice?.call(preparedEffect.$1);
+        });
       }
       final effectSnapshot_3 = pendingEffect_3;
       pendingEffect_3 = null;
       if (effectSnapshot_3 case final (double,) preparedEffect_2) {
-        _actions.effect(() { widget.onNotice?.call(preparedEffect_2.$1); });
+        _actions.effect(() {
+          widget.onNotice?.call(preparedEffect_2.$1);
+        });
       }
       final effectSnapshot_4 = pendingEffect_4;
       pendingEffect_4 = null;
       if (effectSnapshot_4 case final (double,) preparedEffect_3) {
-        _actions.effect(() { widget.onNotice?.call(preparedEffect_3.$1); });
+        _actions.effect(() {
+          widget.onNotice?.call(preparedEffect_3.$1);
+        });
       }
       final effectSnapshot_5 = pendingEffect_5;
       pendingEffect_5 = null;
       if (effectSnapshot_5 case final (double,) preparedEffect_4) {
-        _actions.effect(() { widget.onNotice?.call(preparedEffect_4.$1); });
+        _actions.effect(() {
+          widget.onNotice?.call(preparedEffect_4.$1);
+        });
       }
       return operand;
     });
   }
 
-  String _text() {
-    return 'effects';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text('effects');
   }
 }
 
 class ScopedEffectsHandle {
   ScopedEffectsHandle._(this._state);
+
   final ScopedEffectsState _state;
-  double get value { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_value(); }
-  ProtoActionDispatch<double> run(double amount, bool early, bool extra) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._run(amount, early, extra); }
+
+  double get value {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._value;
+  }
+
+  ProtoActionDispatch<double> run(double amount, bool early, bool extra) {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._run(amount, early, extra);
+  }
 }

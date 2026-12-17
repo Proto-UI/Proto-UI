@@ -1,65 +1,43 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class Panel extends StatefulWidget {
   const Panel({super.key});
-  @override State<Panel> createState() => PanelState();
+
+  @override
+  State<Panel> createState() => PanelState();
 }
 
 class PanelState extends State<Panel> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
   bool _created = false;
-  late double _a;
-
-  @override
-  void initState() {
-    super.initState();
-    _a = _init_a();
-  }
+  double _a = 1.0;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_created) { _created = true; WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) { _inc(); _inc(); } }); }
-  }
-
-  @override
-  void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _actions.dispose();
+    if (!_created) {
+      _created = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _inc();
+          _inc();
+        }
+      });
     }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  double _init_a() {
-    return 1.0;
   }
 
   ProtoActionDispatch<void> _inc() {
-    return _actions.run<void>(() {
-      _a = (_a + 1.0);
-      return;
-    });
+    _a = _a + 1.0;
+    return ProtoActionDispatch<void>.completed(null);
   }
 
   double _depth(double n) {
-    if ((n <= 0.0)) {
+    if (n <= 0.0) {
       return 0.0;
     }
-    final rest = _depth((n - 1.0));
-    return (rest + 1.0);
+    final rest = _depth(n - 1.0);
+    return rest + 1.0;
   }
 
   double _depthOf(double n) {
@@ -67,7 +45,7 @@ class PanelState extends State<Panel> {
   }
 
   String _text() {
-    return ((_depthOf(3.0) > 2.0) ? 'deep' : 'shallow');
+    return _depthOf(3.0) > 2.0 ? 'deep' : 'shallow';
   }
 
   @override

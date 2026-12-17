@@ -296,3 +296,318 @@ final class Sample {
 `
   );
 });
+
+test('the Dart printer formats transactional, record, pattern, lifecycle and cleanup nodes', () => {
+  const n = (name) => ({ kind: 'name', name });
+  const mem = (on, name, nullAware = false) => ({
+    kind: 'member',
+    on,
+    name,
+    ...(nullAware ? { nullAware: true } : {}),
+  });
+  const call = (fn, args = [], types) => ({
+    kind: 'call',
+    fn: typeof fn === 'string' ? n(fn) : fn,
+    ...(types ? { types } : {}),
+    args,
+  });
+  const bin = (op, left, right) => ({ kind: 'binary', op, left, right });
+  const named = (name, value) => ({ kind: 'named', name, value });
+  const ret = (value) => ({ kind: 'return', ...(value !== undefined ? { value } : {}) });
+  const lib = {
+    imports: [{ uri: 'package:flutter/widgets.dart' }, { uri: 'proto_support.dart' }],
+    decls: [
+      {
+        kind: 'class',
+        name: 'TxState',
+        members: [
+          {
+            kind: 'field',
+            mods: 'late final',
+            name: '_actions',
+            init: call('ProtoActionDispatcher', [{ kind: 'closure', body: n('mounted') }]),
+          },
+          undefined,
+          {
+            kind: 'method',
+            override: true,
+            ret: { name: 'void' },
+            name: 'didUpdateWidget',
+            params: [{ name: 'oldWidget', type: { name: 'Tx' }, covariant: true }],
+            body: [
+              { kind: 'expr', expr: call(mem(n('super'), 'didUpdateWidget'), [n('oldWidget')]) },
+              {
+                kind: 'final',
+                name: 'fallback',
+                init: bin('??', n('a'), { kind: 'cond', test: n('b'), then: n('c'), else: n('d') }),
+              },
+              {
+                kind: 'final',
+                name: 'chosen',
+                init: { kind: 'cond', test: bin('??', n('a'), n('b')), then: n('c'), else: n('d') },
+              },
+            ],
+          },
+          undefined,
+          {
+            kind: 'method',
+            ret: { name: 'void' },
+            name: '_endView',
+            optionalParams: [
+              {
+                name: 'parentErrors',
+                type: { name: 'List', args: [{ name: 'FlutterErrorDetails' }], nullable: true },
+              },
+            ],
+            body: [
+              {
+                kind: 'final',
+                name: 'errors',
+                init: bin('??', n('parentErrors'), {
+                  kind: 'list',
+                  type: { name: 'FlutterErrorDetails' },
+                  items: [],
+                }),
+              },
+              {
+                kind: 'try',
+                body: [{ kind: 'expr', expr: call('_cleanup') }],
+                error: 'error',
+                stack: 'stack',
+                catchBody: [
+                  {
+                    kind: 'expr',
+                    expr: call(mem(n('errors'), 'add'), [
+                      call('FlutterErrorDetails', [
+                        named('exception', n('error')),
+                        named('stack', n('stack')),
+                        named('library', { kind: 'string', value: 'proto_ui' }),
+                      ]),
+                    ]),
+                  },
+                ],
+              },
+              {
+                kind: 'forIn',
+                name: 'error',
+                iterable: n('errors'),
+                body: [
+                  { kind: 'expr', expr: call(mem(n('FlutterError'), 'reportError'), [n('error')]) },
+                ],
+              },
+            ],
+          },
+          undefined,
+          {
+            kind: 'method',
+            ret: { name: 'ProtoActionDispatch', args: [{ name: 'double' }] },
+            name: '_run',
+            params: [{ name: 'amount', type: { name: 'double' } }],
+            body: [
+              ret(
+                call(
+                  mem(n('_actions'), 'run'),
+                  [
+                    {
+                      kind: 'closure',
+                      body: [
+                        { kind: 'var', name: 'pending', init: n('_count') },
+                        {
+                          kind: 'fn',
+                          ret: { name: 'double' },
+                          name: 'read_sum',
+                          params: [],
+                          body: [ret(bin('+', n('pending'), n('amount')))],
+                        },
+                        { kind: 'var', name: 'emptySlot', type: { record: [], nullable: true } },
+                        {
+                          kind: 'var',
+                          name: 'oneSlot',
+                          type: { record: [{ name: 'double' }], nullable: true },
+                        },
+                        {
+                          kind: 'var',
+                          name: 'pairSlot',
+                          type: { record: [{ name: 'double' }, { name: 'String' }], nullable: true },
+                        },
+                        {
+                          kind: 'expr',
+                          expr: bin('=', n('emptySlot'), { kind: 'record', items: [] }),
+                        },
+                        {
+                          kind: 'expr',
+                          expr: bin('=', n('oneSlot'), { kind: 'record', items: [n('pending')] }),
+                        },
+                        {
+                          kind: 'expr',
+                          expr: bin('=', n('pairSlot'), {
+                            kind: 'record',
+                            items: [call('read_sum'), { kind: 'string', value: 'ok' }],
+                          }),
+                        },
+                        {
+                          kind: 'if',
+                          cond: n('emptySlot'),
+                          pattern: { kind: 'emptyRecord' },
+                          then: [
+                            {
+                              kind: 'expr',
+                              expr: call(mem(n('_actions'), 'effect'), [
+                                {
+                                  kind: 'closure',
+                                  body: [
+                                    {
+                                      kind: 'expr',
+                                      expr: call(mem(mem(n('widget'), 'onPing'), 'call', true)),
+                                    },
+                                  ],
+                                },
+                              ]),
+                            },
+                          ],
+                        },
+                        {
+                          kind: 'if',
+                          cond: n('oneSlot'),
+                          pattern: {
+                            kind: 'typedVar',
+                            type: { record: [{ name: 'double' }] },
+                            name: 'one',
+                          },
+                          then: [
+                            {
+                              kind: 'expr',
+                              expr: call(mem(n('_actions'), 'effect'), [
+                                {
+                                  kind: 'closure',
+                                  body: [
+                                    {
+                                      kind: 'expr',
+                                      expr: call(mem(mem(n('widget'), 'onOne'), 'call', true), [
+                                        mem(n('one'), '$1'),
+                                      ]),
+                                    },
+                                  ],
+                                },
+                              ]),
+                            },
+                          ],
+                        },
+                        {
+                          kind: 'if',
+                          cond: n('pairSlot'),
+                          pattern: {
+                            kind: 'typedVar',
+                            type: { record: [{ name: 'double' }, { name: 'String' }] },
+                            name: 'prepared',
+                          },
+                          then: [
+                            {
+                              kind: 'expr',
+                              expr: call(mem(n('_actions'), 'effect'), [
+                                {
+                                  kind: 'closure',
+                                  body: [
+                                    {
+                                      kind: 'expr',
+                                      expr: call(mem(mem(n('widget'), 'onPair'), 'call', true), [
+                                        mem(n('prepared'), '$1'),
+                                      ]),
+                                    },
+                                  ],
+                                },
+                              ]),
+                            },
+                          ],
+                        },
+                        {
+                          kind: 'expr',
+                          expr: call(
+                            mem(mem(n('WidgetsBinding'), 'instance'), 'addPostFrameCallback'),
+                            [{ kind: 'closure', params: [{ name: '_' }], body: [ret()] }]
+                          ),
+                        },
+                        ret(n('pending')),
+                      ],
+                    },
+                  ],
+                  [{ name: 'double' }]
+                )
+              ),
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  assert.equal(
+    printLibrary(lib),
+    String.raw`import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class TxState {
+  late final _actions = ProtoActionDispatcher(() => mounted);
+
+  @override
+  void didUpdateWidget(covariant Tx oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final fallback = a ?? (b ? c : d);
+    final chosen = a ?? b ? c : d;
+  }
+
+  void _endView([List<FlutterErrorDetails>? parentErrors]) {
+    final errors = parentErrors ?? <FlutterErrorDetails>[];
+    try {
+      _cleanup();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  ProtoActionDispatch<double> _run(double amount) {
+    return _actions.run<double>(() {
+      var pending = _count;
+      double read_sum() {
+        return pending + amount;
+      }
+      ()? emptySlot;
+      (double,)? oneSlot;
+      (double, String)? pairSlot;
+      emptySlot = ();
+      oneSlot = (pending,);
+      pairSlot = (read_sum(), 'ok');
+      if (emptySlot case ()) {
+        _actions.effect(() {
+          widget.onPing?.call();
+        });
+      }
+      if (oneSlot case final (double,) one) {
+        _actions.effect(() {
+          widget.onOne?.call(one.$1);
+        });
+      }
+      if (pairSlot case final (double, String) prepared) {
+        _actions.effect(() {
+          widget.onPair?.call(prepared.$1);
+        });
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        return;
+      });
+      return pending;
+    });
+  }
+}
+`
+  );
+});

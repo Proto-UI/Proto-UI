@@ -1,31 +1,36 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class LifecycleCounter extends StatefulWidget {
   const LifecycleCounter({super.key, this.onEnded});
+
   final ValueChanged<String>? onEnded;
-  @override State<LifecycleCounter> createState() => LifecycleCounterState();
+
+  @override
+  State<LifecycleCounter> createState() => LifecycleCounterState();
 }
 
 class LifecycleCounterState extends State<LifecycleCounter> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  late final _actions = ProtoActionDispatcher(() => mounted);
   bool _viewRetiring = false;
   late final LifecycleCounterHandle handle = LifecycleCounterHandle._(this);
   bool _created = false;
-  late String _count;
+  String _count = 'initial';
   final GlobalKey _viewKey = GlobalKey();
   bool _viewMounted = false;
 
   @override
-  void initState() {
-    super.initState();
-    _count = _initialCount();
-  }
-
-  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_created) { _created = true; WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) { _created_2(); } }); }
+    if (!_created) {
+      _created = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _created_2();
+        }
+      });
+    }
   }
 
   @override
@@ -33,27 +38,47 @@ class LifecycleCounterState extends State<LifecycleCounter> {
     final errors = <FlutterErrorDetails>[];
     try {
       _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _endView(errors);
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     for (final error in errors) {
       FlutterError.reportError(error);
@@ -61,20 +86,31 @@ class LifecycleCounterState extends State<LifecycleCounter> {
   }
 
   void _beginView() {
-    if (!mounted || _viewRetiring) return;
-    if (_viewMounted) return;
+    if (!mounted || _viewRetiring) {
+      return;
+    }
+    if (_viewMounted) {
+      return;
+    }
     _viewMounted = true;
   }
 
   void _endView([List<FlutterErrorDetails>? parentErrors]) {
-    if (!_viewMounted) return;
+    if (!_viewMounted) {
+      return;
+    }
     _viewMounted = false;
     final errors = parentErrors ?? <FlutterErrorDetails>[];
     try {
       _unmounted();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     if (parentErrors == null) {
       for (final error in errors) {
@@ -83,37 +119,45 @@ class LifecycleCounterState extends State<LifecycleCounter> {
     }
   }
 
-  String _initialCount() {
-    return 'initial';
-  }
-
-  String _currentCount() {
-    return _count;
-  }
-
   ProtoActionDispatch<void> _created_2() {
     return _actions.run<void>(() {
       _count = 'mounted';
-      if (!_viewRetiring) setState(() {});
+      if (!_viewRetiring) {
+        setState(() {});
+      }
       return;
     });
   }
 
   ProtoActionDispatch<void> _unmounted() {
     return _actions.run<void>(() {
-      _actions.effect(() { widget.onEnded?.call('ended'); });
+      _actions.effect(() {
+        widget.onEnded?.call('ended');
+      });
       return;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return ProtoViewEpoch(key: _viewKey, onMounted: _beginView, onUnmounted: _endView, child: Text(_currentCount()));
+    return ProtoViewEpoch(
+      key: _viewKey,
+      onMounted: _beginView,
+      onUnmounted: _endView,
+      child: Text(_count),
+    );
   }
 }
 
 class LifecycleCounterHandle {
   LifecycleCounterHandle._(this._state);
+
   final LifecycleCounterState _state;
-  String get count { if (!_state.mounted) throw StateError('Disposed.'); return _state._currentCount(); }
+
+  String get count {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._count;
+  }
 }

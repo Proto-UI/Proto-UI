@@ -1,14 +1,16 @@
 import 'package:flutter/widgets.dart';
-import 'proto_support.dart';
 
-bool samePanelData0(String? left, String? right) => left == null || right == null ? left == right : sameValue(left, right);
+import 'proto_support.dart';
 
 class Panel extends StatefulWidget {
   const Panel({super.key, this.value, this.fallback = 'init', this.onChange});
+
   final String? value;
   final String fallback;
   final ValueChanged<String>? onChange;
-  @override State<Panel> createState() => PanelState();
+
+  @override
+  State<Panel> createState() => PanelState();
 }
 
 class PanelState extends State<Panel> {
@@ -23,29 +25,21 @@ class PanelState extends State<Panel> {
   @override
   void didUpdateWidget(covariant Panel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.value != null && !samePanelData0(widget.value, oldWidget.value)) _local = widget.value!;
-  }
-
-  String _init_local() {
-    return widget.fallback;
-  }
-
-  String _text() {
-    return _local;
+    if (widget.value != null && !sameValue(widget.value, oldWidget.value)) {
+      _local = widget.value!;
+    }
   }
 
   String _initialize_local() {
-    final matched = widget.value;
-    if (matched != null) {
-      final accepted = matched;
+    if (widget.value case final accepted?) {
       return accepted;
     } else {
-      return _init_local();
+      return widget.fallback;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_local);
   }
 }

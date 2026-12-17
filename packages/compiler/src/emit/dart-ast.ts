@@ -5,10 +5,12 @@
  * labels and literal text only, never Dart syntax.
  */
 
-export type Type = { name: string; args?: Type[]; nullable?: boolean };
+export type Type =
+  | { name: string; args?: Type[]; nullable?: boolean }
+  | { record: Type[]; nullable?: boolean };
 // prettier-ignore
 export type BinaryOp =
-  | '*' | '/' | '+' | '-' | '<' | '>' | '<=' | '>=' | '==' | '!=' | '&&' | '||' | '=';
+  | '*' | '/' | '+' | '-' | '<' | '>' | '<=' | '>=' | '==' | '!=' | '&&' | '||' | '??' | '=';
 export type Arg = Expr | { kind: 'named'; name: string; value: Expr };
 export type Expr =
   | { kind: 'null' }
@@ -18,24 +20,33 @@ export type Expr =
   | { kind: 'string'; value: string }
   /** An identifier, or a generic class with its type arguments before a named constructor. */
   | { kind: 'name'; name: string; types?: Type[] }
-  | { kind: 'member'; on: Expr; name: string }
-  | { kind: 'call'; fn: Expr; args: Arg[]; const?: boolean }
+  | { kind: 'member'; on: Expr; name: string; nullAware?: boolean }
+  | { kind: 'call'; fn: Expr; types?: Type[]; args: Arg[]; const?: boolean }
   | { kind: 'unary'; op: '-' | '!'; expr: Expr }
   | { kind: 'postfix'; op: '!'; expr: Expr }
   | { kind: 'binary'; op: BinaryOp; left: Expr; right: Expr }
   | { kind: 'cond'; test: Expr; then: Expr; else: Expr }
   | { kind: 'list'; type?: Type; items: Expr[]; const?: boolean }
-  | { kind: 'closure'; body: Stmt[] }
+  | { kind: 'record'; items: Expr[] }
+  | { kind: 'closure'; params?: Param[]; body: Stmt[] | Expr }
   | { kind: 'throw'; expr: Expr }
   /** Inserted by the printer where precedence requires it; lowering never builds one. */
   | { kind: 'paren'; expr: Expr };
 
+export type CasePattern =
+  | { kind: 'emptyRecord' }
+  | { kind: 'typedVar'; type: Type; name: string };
+
 export type Stmt =
   | { kind: 'expr'; expr: Expr }
   | { kind: 'final'; name: string; type?: Type; init: Expr }
+  | { kind: 'var'; name: string; type?: Type; init?: Expr }
+  | { kind: 'fn'; ret: Type; name: string; params: Param[]; body: Stmt[] }
   | { kind: 'return'; value?: Expr }
-  /** `if (cond)`, or `if (subject case final name?)` when `bind` names the non-null value. */
-  | { kind: 'if'; cond: Expr; bind?: string; then: Stmt[]; else?: Stmt[] }
+  /** `if (cond)`, `if (subject case final name?)` via `bind`, or a typed `case` pattern. */
+  | { kind: 'if'; cond: Expr; bind?: string; pattern?: CasePattern; then: Stmt[]; else?: Stmt[] }
+  | { kind: 'try'; body: Stmt[]; error: string; stack?: string; catchBody: Stmt[] }
+  | { kind: 'forIn'; name: string; iterable: Expr; body: Stmt[] }
   | { kind: 'block'; label?: string; body: Stmt[] }
   | { kind: 'break'; label: string };
 
@@ -44,6 +55,7 @@ export type Param = {
   type?: Type;
   /** `this.name` or `super.name` initializing formals. */
   formal?: 'this' | 'super';
+  covariant?: boolean;
   required?: boolean;
   default?: Expr;
 };
@@ -64,6 +76,7 @@ export type Member =
       name: string;
       getter?: boolean;
       params?: Param[];
+      optionalParams?: Param[];
       body: Stmt[] | Expr;
     };
 export type Class = {
@@ -99,6 +112,11 @@ export function dartDouble(value: number): string {
 }
 
 export function printType(t: Type): string {
+  if ('record' in t) {
+    const items = t.record.map(printType);
+    const body = items.length === 1 ? `${items[0]},` : items.join(', ');
+    return `(${body})${t.nullable ? '?' : ''}`;
+  }
   const args = t.args ? `<${t.args.map(printType).join(', ')}>` : '';
   return `${t.name}${args}${t.nullable ? '?' : ''}`;
 }
@@ -110,6 +128,7 @@ export function printType(t: Type): string {
 const WIDTH = 80;
 const PREC: Record<string, number> = {
   '=': 1,
+  '??': 3,
   '||': 4,
   '&&': 5,
   '==': 6,
@@ -128,6 +147,8 @@ function prec(e: Expr): number {
   switch (e.kind) {
     case 'throw':
       return 0;
+    case 'closure':
+      return Array.isArray(e.body) ? 16 : 0;
     case 'binary':
       return PREC[e.op]!;
     case 'cond':
@@ -204,7 +225,7 @@ function flat(e0: Expr): string {
     case 'name':
       return e.types ? printType({ name: e.name, args: e.types }) : e.name;
     case 'member':
-      return `${flat(e.on)}.${e.name}`;
+      return `${flat(e.on)}${e.nullAware ? '?.' : '.'}${e.name}`;
     case 'call':
       return `${e.const ? 'const ' : ''}${callHead(e)}(${e.args.map(flatArg).join(', ')})`;
     case 'unary':
@@ -217,17 +238,27 @@ function flat(e0: Expr): string {
       return `${flat(e.test)} ? ${flat(e.then)} : ${flat(e.else)}`;
     case 'list':
       return `${listHead(e)}${e.items.map(flat).join(', ')}]`;
-    case 'closure':
-      return e.body.length ? '() {...}' : '() {}';
+    case 'record':
+      return e.items.length === 1 ? `(${flat(e.items[0]!)},)` : `(${e.items.map(flat).join(', ')})`;
+    case 'closure': {
+      const ps = closureParams(e.params);
+      return Array.isArray(e.body)
+        ? e.body.length
+          ? `${ps} {...}`
+          : `${ps} {}`
+        : `${ps} => ${flat(e.body)}`;
+    }
     case 'throw':
       return `throw ${flat(e.expr)}`;
   }
 }
 
 const flatArg = (a: Arg) => (a.kind === 'named' ? `${a.name}: ${flat(a.value)}` : flat(a));
-const callHead = (e: Extract<Expr, { kind: 'call' }>) => flat(e.fn);
+const callHead = (e: Extract<Expr, { kind: 'call' }>) =>
+  `${flat(e.fn)}${e.types ? `<${e.types.map(printType).join(', ')}>` : ''}`;
 const listHead = (e: Extract<Expr, { kind: 'list' }>) =>
   `${e.const ? 'const ' : ''}${e.type ? `<${printType(e.type)}>` : ''}[`;
+const closureParams = (params?: Param[]) => `(${(params ?? []).map(printParam).join(', ')})`;
 
 const pad = (n: number) => ' '.repeat(n);
 const fits = (col: number, text: string, tail: number) =>
@@ -247,7 +278,11 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
     case 'call': {
       const head = `${e.const ? 'const ' : ''}${callHead(e)}(`;
       const only = e.args.length === 1 ? e.args[0]! : undefined;
-      if (only && only.kind !== 'named' && (only.kind === 'list' || only.kind === 'closure'))
+      if (
+        only &&
+        only.kind !== 'named' &&
+        (only.kind === 'list' || (only.kind === 'closure' && Array.isArray(only.body)))
+      )
         return `${head}${layout(only, indent, col + head.length, tail + 1)})`;
       if (!e.args.length) return text;
       return `${head}\n${e.args.map((a) => `${pad(indent + 2)}${layoutArg(a, indent + 2)},\n`).join('')}${pad(indent)})`;
@@ -257,8 +292,16 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
       if (!e.items.length) return `${head}]`;
       return `${head}\n${e.items.map((x) => `${pad(indent + 2)}${layout(x, indent + 2, indent + 2, 1)},\n`).join('')}${pad(indent)}]`;
     }
-    case 'closure':
-      return `() {\n${printStmts(e.body, indent + 2)}${pad(indent)}}`;
+    case 'record': {
+      if (!e.items.length) return '()';
+      return `(\n${e.items.map((x) => `${pad(indent + 2)}${layout(x, indent + 2, indent + 2, 1)},\n`).join('')}${pad(indent)})`;
+    }
+    case 'closure': {
+      const ps = closureParams(e.params);
+      return Array.isArray(e.body)
+        ? `${ps} {\n${printStmts(e.body, indent + 2)}${pad(indent)}}`
+        : `${ps} =>${assigned(e.body, indent, col + ps.length + 4, tail)}`;
+    }
     case 'cond': {
       const inner = indent + 4;
       return [
@@ -303,8 +346,9 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
 
 /** Closures with statements always print as blocks. */
 function hasBlock(e: Expr): boolean {
-  if (e.kind === 'closure') return e.body.length > 0;
+  if (e.kind === 'closure') return Array.isArray(e.body) ? e.body.length > 0 : hasBlock(e.body);
   if (e.kind === 'call') return e.args.some((a) => hasBlock(argValue(a)));
+  if (e.kind === 'list' || e.kind === 'record') return e.items.some(hasBlock);
   return false;
 }
 
@@ -323,7 +367,7 @@ function exprLine(prefix: string, e: Expr, suffix: string, indent: number): stri
  * fit moves to its own lines; a call or a conditional stays after the `=`. */
 function assigned(e: Expr, indent: number, col: number, tail: number): string {
   const text = flat(e);
-  if (fits(col, text, tail) || /^(call|cond|list|closure)$/.test(e.kind))
+  if (fits(col, text, tail) || /^(call|cond|list|closure|record)$/.test(e.kind))
     return ` ${layout(e, indent, col, tail)}`;
   return `\n${pad(indent + 4)}${layout(e, indent, indent + 4, tail)}`;
 }
@@ -345,14 +389,38 @@ function printStmt(s: Stmt, indent: number): string {
       const decl = `${p}final ${s.type ? `${printType(s.type)} ` : ''}${s.name}`;
       return `${decl} =${assigned(s.init, indent, decl.length + 3, 1)};\n`;
     }
+    case 'var': {
+      const decl = `${p}${s.type ? printType(s.type) : 'var'} ${s.name}`;
+      return s.init ? `${decl} =${assigned(s.init, indent, decl.length + 3, 1)};\n` : `${decl};\n`;
+    }
+    case 'fn': {
+      const head = `${printType(s.ret)} ${s.name}`;
+      const params = printParams(s.params, undefined, indent + head.length, 2);
+      const sig = params.split
+        ? `${p}${head}(\n${params.list!.map((x) => `${pad(indent + 2)}${x},\n`).join('')}${p})`
+        : `${p}${head}${params.text}`;
+      return `${sig} {\n${printStmts(s.body, indent + 2)}${p}}\n`;
+    }
     case 'return':
       return s.value ? exprLine('return ', s.value, ';', indent) : `${p}return;\n`;
     case 'break':
       return `${p}break ${s.label};\n`;
     case 'block':
       return `${p}${s.label ? `${s.label}:\n${p}` : ''}{\n${printStmts(s.body, indent + 2)}${p}}\n`;
+    case 'try': {
+      const catchParams = s.stack ? `${s.error}, ${s.stack}` : s.error;
+      return `${p}try {\n${printStmts(s.body, indent + 2)}${p}} catch (${catchParams}) {\n${printStmts(s.catchBody, indent + 2)}${p}}\n`;
+    }
+    case 'forIn':
+      return `${p}for (final ${s.name} in ${layout(s.iterable, indent, indent + 15 + s.name.length, 3)}) {\n${printStmts(s.body, indent + 2)}${p}}\n`;
     case 'if': {
-      const pattern = s.bind ? ` case final ${s.bind}?` : '';
+      const pattern = s.bind
+        ? ` case final ${s.bind}?`
+        : s.pattern
+          ? s.pattern.kind === 'emptyRecord'
+            ? ' case ()'
+            : ` case final ${printType(s.pattern.type)} ${s.pattern.name}`
+          : '';
       let out = `${p}if (${layout(s.cond, indent, indent + 4, pattern.length + 3)}${pattern}) {`;
       out += s.then.length || s.else?.length ? `\n${printStmts(s.then, indent + 2)}${p}}` : '}';
       if (s.else?.length === 1 && s.else[0]!.kind === 'if')
@@ -366,17 +434,24 @@ function printStmt(s: Stmt, indent: number): string {
 function printParam(param: Param): string {
   const head = param.formal
     ? `${param.formal}.${param.name}`
-    : `${param.type ? `${printType(param.type)} ` : ''}${param.name}`;
+    : `${param.covariant ? 'covariant ' : ''}${param.type ? `${printType(param.type)} ` : ''}${param.name}`;
   return `${param.required ? 'required ' : ''}${head}${param.default ? ` = ${flat(param.default)}` : ''}`;
 }
 
-/** `(a, b)` or `({a, b})`, split one parameter per line when it does not fit. */
-function printParams(positional: Param[], named: Param[] | undefined, col: number, tail: number) {
+/** `(a, b)`, `({a, b})`, or `([a, b])`, split one parameter per line when it does not fit. */
+function printParams(
+  positional: Param[],
+  named: Param[] | undefined,
+  col: number,
+  tail: number,
+  optional?: Param[]
+) {
   const list = [...positional.map(printParam)];
-  const opts = named?.map(printParam) ?? [];
-  const one = `(${list.join(', ')}${opts.length ? `${list.length ? ', ' : ''}{${opts.join(', ')}}` : ''})`;
-  if (col + one.length + tail <= WIDTH) return { text: one, split: false };
-  return { text: one, split: true, list, opts };
+  const opts = (named ?? optional)?.map(printParam) ?? [];
+  const delim = optional?.length ? (['[', ']'] as const) : (['{', '}'] as const);
+  const one = `(${list.join(', ')}${opts.length ? `${list.length ? ', ' : ''}${delim[0]}${opts.join(', ')}${delim[1]}` : ''})`;
+  if (col + one.length + tail <= WIDTH) return { text: one, split: false, delim };
+  return { text: one, split: true, list, opts, delim };
 }
 
 function printMember(m: Member, indent: number): string {
@@ -410,10 +485,24 @@ function printMember(m: Member, indent: number): string {
       let sig: string;
       if (m.getter) sig = `${p}${head}`;
       else {
-        const params = printParams(m.params ?? [], undefined, indent + head.length, arrow ? 3 : 2);
-        sig = params.split
-          ? `${p}${head}(\n${params.list!.map((x) => `${pad(indent + 2)}${x},\n`).join('')}${p})`
-          : `${p}${head}${params.text}`;
+        const params = printParams(
+          m.params ?? [],
+          undefined,
+          indent + head.length,
+          arrow ? 3 : 2,
+          m.optionalParams
+        );
+        if (!params.split) sig = `${p}${head}${params.text}`;
+        else if (params.opts!.length) {
+          const [openDelim, closeDelim] = params.delim;
+          const pos = params.list!.map((x) => `${pad(indent + 2)}${x},\n`).join('');
+          const opts = params.opts!.map((x) => `${pad(indent + 2)}${x},\n`).join('');
+          sig = pos
+            ? `${p}${head}(\n${pos.slice(0, -1)} ${openDelim}\n${opts}${p}${closeDelim})`
+            : `${p}${head}(${openDelim}\n${opts}${p}${closeDelim})`;
+        } else {
+          sig = `${p}${head}(\n${params.list!.map((x) => `${pad(indent + 2)}${x},\n`).join('')}${p})`;
+        }
       }
       if (arrow) {
         const col = sig.length - sig.lastIndexOf('\n') - 1 + 4;
