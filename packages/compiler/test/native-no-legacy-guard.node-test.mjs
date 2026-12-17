@@ -9,8 +9,8 @@ import test from 'node:test';
 const NATIVE_LOCAL_ID = 'override/local-only-web/NativeLocal-d16d9049';
 const COHORT_URL = new URL('./golden/no-legacy-cohort.json', import.meta.url);
 // #2670 left 201 native. Slice 3 adds Context, SVG, root slots and controlled
-// inputs: of the 325 produced programs, native 230, legacy 83 (shared-backend
-// rejects), and 12 ComponentIRDiagnostic results. Any other throw fails the test.
+// inputs: of the 325 produced programs, native 230, legacy 71 (shared-backend
+// rejects), and 24 ComponentIRDiagnostic results. Any other throw fails the test.
 const WC_NATIVE = 230;
 
 test('admitted web targets never fall back to the legacy string emitters', async (t) => {

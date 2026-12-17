@@ -145,6 +145,11 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
       ir.provides.every(({ fn }) =>
         [...unit.bodies.get(ir.id)!.behaviors.get(fn)!.reads].every((read) => inputIds.has(read))
       )) &&
+    // Input acceptance that changes a watched local needs observation this host does not realize.
+    !affectedObservers(
+      unit.bodies.get(ir.id)!.observers,
+      unit.bodies.get(ir.id)!.inputPublication.bindings
+    ).length &&
     // A Context change reaches renders and providers here, not observers.
     !affectedObservers(
       unit.bodies.get(ir.id)!.observers,
