@@ -1,4 +1,5 @@
-import type { Binding, SourceSpan, ValueType } from '../ir.ts';
+import { componentBodies, type Binding, type SourceSpan, type ValueType } from '../ir.ts';
+import type { LoweredUnit } from '../middle.ts';
 import { reject } from '../targets/validate.ts';
 
 const RAW_KW = new Set(
@@ -9,11 +10,93 @@ const RAW_KW = new Set(
 const NON_RAW_KW = new Set(['crate', 'self', 'Self', 'super', '_']);
 const IDENT_RE = /^[\p{XID_Start}_][\p{XID_Continue}]*$/u;
 
+/** Type-namespace identifiers already bound inside a generated GPUI module or required
+ * unqualified from Rust's primitive types and 2021 prelude by generated declarations. */
+export const RESERVED_RUST_TYPE_NAMES: ReadonlySet<string> = new Set([
+  // Generated module imports and type aliases (hosts/gpui.ts and emit/gpui.ts).
+  'g',
+  'p',
+  'pc',
+  'ot',
+  'Cx',
+  'Str',
+  'Sty',
+  'Res',
+  'Prov',
+  'ActionOutcome',
+  'Committed',
+  'Queued',
+  'Disposed',
+  'Failed',
+  'ContextScope',
+  'MissingContext',
+  'ChildKeyConflict',
+  'ScopeKey',
+  // Rust 2021 std prelude items referenced unqualified in generated declarations/bodies.
+  'Box',
+  'Clone',
+  'Copy',
+  'Debug',
+  'Default',
+  'Eq',
+  'Err',
+  'Fn',
+  'FnMut',
+  'FnOnce',
+  'None',
+  'Ok',
+  'Option',
+  'PartialEq',
+  'Result',
+  'Some',
+  'String',
+  'Vec',
+  // Rust primitive types (shadowed by a same-named module item in type position).
+  'bool',
+  'char',
+  'str',
+  'f32',
+  'f64',
+  'i8',
+  'i16',
+  'i32',
+  'i64',
+  'i128',
+  'isize',
+  'u8',
+  'u16',
+  'u32',
+  'u64',
+  'u128',
+  'usize',
+]);
+
+/** Methods derived onto `<Component>Projection` (`#[derive(Clone, Debug)]`) that an inherent
+ * getter of the same name would shadow. */
+export const RESERVED_PROJECTION_METHODS: ReadonlySet<string> = new Set([
+  'clone',
+  'clone_from',
+  'fmt',
+]);
+
+/** Inherent/derived names on generated tagged enums (`#[derive(Clone, Debug, PartialEq)]`). */
+export const RESERVED_TAGGED_METHODS: ReadonlySet<string> = new Set([
+  'kind',
+  'clone',
+  'clone_from',
+  'eq',
+  'ne',
+  'fmt',
+]);
+
 function rustIdent(name: string): string | undefined {
   if (!name || name.startsWith('r#') || name.normalize('NFC') !== name) return undefined;
   if (NON_RAW_KW.has(name) || !IDENT_RE.test(name)) return undefined;
   return RAW_KW.has(name) ? `r#${name}` : name;
 }
+
+/** Strip a leading raw-identifier prefix before appending a derived suffix (`Props`, `Data0`). */
+export const rawStem = (ident: string): string => (ident.startsWith('r#') ? ident.slice(2) : ident);
 
 export function publicIdent(name: string, id: string, src: SourceSpan): string {
   const valid = rustIdent(name);
@@ -28,13 +111,124 @@ export function publicIdent(name: string, id: string, src: SourceSpan): string {
   return valid;
 }
 
+function isRustPathIdent(segment: string): boolean {
+  if (!segment || segment.normalize('NFC') !== segment) return false;
+  if (segment.startsWith('r#')) {
+    const body = segment.slice(2);
+    return body.length > 0 && !NON_RAW_KW.has(body) && IDENT_RE.test(body);
+  }
+  return !NON_RAW_KW.has(segment) && !RAW_KW.has(segment) && IDENT_RE.test(segment);
+}
+
+/** Rust Edition 2021 item path check: requires an item segment, allows valid `r#` identifiers,
+ * rejects unescaped keywords, and restricts `crate`/`self`/`super` to valid leading prefixes. */
 export function isValidRustPath(path: string): boolean {
   if (!path || /[\0<>]/.test(path)) return false;
-  const segs = (path.startsWith('::') ? path.slice(2) : path).split('::');
-  return (
-    segs.length > 0 &&
-    segs.every((s) => s === 'crate' || s === 'super' || s === 'self' || rustIdent(s) !== undefined)
-  );
+  const global = path.startsWith('::');
+  const segs = (global ? path.slice(2) : path).split('::');
+  if (segs.length === 0) return false;
+  if (global) return segs.every(isRustPathIdent);
+  let start = 0;
+  if (segs[0] === 'crate' || segs[0] === 'self') {
+    start = 1;
+  } else {
+    while (start < segs.length && segs[start] === 'super') start++;
+  }
+  return start < segs.length && segs.slice(start).every(isRustPathIdent);
+}
+
+/** Validate every public Rust declaration and module-scope type name before any GPUI printer
+ * runs, so invalid spellings, reserved module/prelude types and item collisions fail closed
+ * with `host-name` diagnostics instead of emitting uncompilable Rust. */
+export function validateGpuiNames(unit: LoweredUnit): void {
+  const { ir } = unit;
+  const bodies = componentBodies(ir);
+  const claimedTypes = new Map<string, { id: string; label: string }>();
+  const claimType = (rustName: string, label: string, id: string, src: SourceSpan) => {
+    const key = rawStem(rustName);
+    if (RESERVED_RUST_TYPE_NAMES.has(key)) {
+      reject(
+        'host-name',
+        src,
+        `GPUI cannot expose ${JSON.stringify(label)} because ${JSON.stringify(rustName)} is reserved in the generated Rust module.`,
+        [id]
+      );
+    }
+    const existing = claimedTypes.get(key);
+    if (existing) {
+      reject(
+        'host-name',
+        src,
+        `GPUI generated Rust type ${JSON.stringify(rustName)} for ${JSON.stringify(label)} collides with ${JSON.stringify(existing.label)}.`,
+        existing.id === id ? [id] : [existing.id, id]
+      );
+    }
+    claimedTypes.set(key, { id, label });
+  };
+
+  const bodyNames = bodies.map((body) => publicIdent(body.name, body.id, body.source));
+  const rootStem = rawStem(bodyNames[0]!);
+  ir.types.forEach((dt, i) => {
+    if (dt.kind === 'part' || dt.kind === 'parts') return;
+    claimType(`${rootStem}Data${i}`, `data:${i}`, ir.id, dt.source);
+    if (dt.kind === 'record') {
+      for (const f of dt.fields) publicIdent(f.name, `data:${i}.${f.name}`, f.source);
+    }
+  });
+
+  bodies.forEach((body, index) => {
+    const name = bodyNames[index]!;
+    const stem = rawStem(name);
+    claimType(name, body.name, body.id, body.source);
+    claimType(`${stem}Props`, `${body.name}Props`, body.id, body.source);
+    claimType(`${stem}Projection`, `${body.name}Projection`, body.id, body.source);
+    if (body.signals.length > 0)
+      claimType(`${stem}Signal`, `${body.name}Signal`, body.id, body.source);
+    if (body.actions.length > 0)
+      claimType(`${stem}Actions`, `${body.name}Actions`, body.id, body.source);
+    if (body.props.some((p) => p.controlMode === 'fixed-instance'))
+      claimType(`${stem}InputError`, `${body.name}InputError`, body.id, body.source);
+    if (body.tasks.length > 0) claimType(`${stem}Tasks`, `${body.name}Tasks`, body.id, body.source);
+    const bodyInfo = unit.bodies.get(body.id);
+    if (bodyInfo && [...bodyInfo.behaviors.values()].some((f) => f.execution.reenter))
+      claimType(`${stem}Command`, `${body.name}Command`, body.id, body.source);
+
+    const behById = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
+    for (const p of body.props) publicIdent(p.name, p.id, p.source);
+    for (const p of body.projections) {
+      const src = behById.get(p.fn)!.binding.source;
+      const ident = publicIdent(p.name, p.fn, src);
+      if (RESERVED_PROJECTION_METHODS.has(ident)) {
+        reject(
+          'host-name',
+          src,
+          `GPUI cannot expose projection ${JSON.stringify(p.name)} because it shadows derived method ${JSON.stringify(ident)} on ${stem}Projection.`,
+          [p.fn]
+        );
+      }
+    }
+    for (const a of body.actions) {
+      publicIdent(a.name, a.fn, behById.get(a.fn)!.binding.source);
+    }
+    for (const s of body.signals) publicIdent(s.name, s.id, s.source);
+  });
+
+  const exportedKeys = new Map<string, { id: string; name: string }>();
+  for (const k of ir.keys) {
+    if (!k.exportName) continue;
+    const exp = publicIdent(k.exportName, k.binding.id, k.binding.source);
+    const key = rawStem(exp);
+    const prev = exportedKeys.get(key);
+    if (prev) {
+      reject(
+        'host-name',
+        k.binding.source,
+        `GPUI exported context key ${JSON.stringify(k.exportName)} collides with ${JSON.stringify(prev.name)}.`,
+        [prev.id, k.binding.id]
+      );
+    }
+    exportedKeys.set(key, { id: k.binding.id, name: k.exportName });
+  }
 }
 
 /** Rust patterns share the value namespace with imported constructors and constants.
