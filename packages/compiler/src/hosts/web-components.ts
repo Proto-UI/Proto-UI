@@ -422,6 +422,8 @@ export function webComponentsLocalBinding({
     },
     slot: () => refuse('slots'),
     stable: (name, initializer) => variable(name, initializer),
+    // Only capability realizations (control labels) synchronize; WC admission excludes them.
+    sync: () => refuse('synchronized capability effects'),
     publicOwner: {
       expression: id(owner),
       admit: (read, check) => call(values('acceptedInputs'), [read, check]),
