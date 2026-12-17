@@ -26,7 +26,8 @@ export interface FlowOperations<C, J> {
       continuation: TaskContinuation,
       context: C,
       outer: J | undefined,
-      body: (context: C) => void
+      body: (context: C) => void,
+      statement: FlowBranch
     ): J;
     suspend(
       statement: FlowAwait,
@@ -63,7 +64,13 @@ export function emitFlow<C, J>(
       const next = task?.plan.splits.get(statement);
       const split = next !== undefined;
       const armJoin = next
-        ? task!.join(next, context, join, (inner) => emitFlow(next.body, inner, ops, true, join))
+        ? task!.join(
+            next,
+            context,
+            join,
+            (inner) => emitFlow(next.body, inner, ops, true, join),
+            statement
+          )
         : join;
       const terminal = ops.branch(statement, context, split, armJoin, (arm, inner) =>
         emitFlow(arm, inner, ops, split, armJoin)

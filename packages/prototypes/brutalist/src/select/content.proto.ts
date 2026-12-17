@@ -41,7 +41,7 @@ const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSele
     def.rule({
       when: (w) =>
         w.all(
-          w.state(open).eq(true),
+          w.state(transitionState).eq('entering'),
           w.prop('side').eq('bottom'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),
@@ -50,7 +50,7 @@ const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSele
     def.rule({
       when: (w) =>
         w.all(
-          w.state(open).eq(true),
+          w.state(transitionState).eq('entering'),
           w.prop('side').eq('top'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),
@@ -59,7 +59,7 @@ const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSele
     def.rule({
       when: (w) =>
         w.all(
-          w.state(open).eq(true),
+          w.state(transitionState).eq('entering'),
           w.prop('side').eq('left'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),
@@ -68,7 +68,7 @@ const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSele
     def.rule({
       when: (w) =>
         w.all(
-          w.state(open).eq(true),
+          w.state(transitionState).eq('entering'),
           w.prop('side').eq('right'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),

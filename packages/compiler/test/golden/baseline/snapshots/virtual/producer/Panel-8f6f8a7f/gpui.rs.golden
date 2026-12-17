@@ -1,179 +1,444 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
-#[derive(Clone)] pub struct ContextScope {  }
-impl Default for ContextScope { fn default() -> Self { Self {  } } }
-impl ContextScope {
-  fn same(&self, o: &Self) -> bool { true }
-  fn withdraw(&mut self, cx: &mut g::App) {  }
-}
-#[derive(Clone, Debug)] pub struct PanelProps {  }
-impl PanelProps { pub fn new() -> Self { Self {  } } }
-impl Default for PanelProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct PanelProjection { count: f64 }
-impl PanelProjection { pub fn count(&self) -> f64 { self.count } }
-#[derive(Clone, Debug)] pub enum PanelSignal { announced(String) }
-impl g::EventEmitter<PanelSignal> for Panel {}
-pub struct Panel { props: PanelProps, appearance: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>, field_0: f64, scope: ContextScope, retired: bool, child_0: Option<(Str, g::Entity<Inner>)> }
-impl Panel {
-fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
-fn __pui_release(&mut self, app: &mut g::App) {
-  if ::core::mem::replace(&mut self.retired, true) { return; }
-  if let Some((_, ch)) = self.child_0.take() { ch.update(app, |o, c| o.__pui_retire(c)); }
-  self.scope.withdraw(app);
-  p::replace_opt(app, &mut self.appearance, None);
-}
-fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
-pub fn mount(props: PanelProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
-  Ok(Self::__pui_mount(props, scope, app))
-}
-fn __pui_mount(props: PanelProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
-  use g::AppContext as _;
-  app.new(|cx| {
-    let field_0 = Self::__pui_fn_0();
-    Self::__pui_observe_release(cx);
-    let mut owner = Self { props, appearance: None, field_0, scope: scope.clone(), retired: false, child_0: None };
-    owner.__pui_children(cx);
-    owner
-  })
-}
-pub fn set_appearance(&mut self, style: impl Fn(&PanelProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
-  if self.retired { p::release_after_update(cx, style); return; }
-  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
-  cx.notify();
-}
-pub fn child_scope(&self) -> ContextScope { ContextScope {  } }
-pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
-  if !(self.retired) { self.__pui_sync(Some(scope), None, cx); }
-  Ok(())
-}
-fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<PanelProps>, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else {  self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
-  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
-  if changed {
-    self.__pui_refresh(moved, cx); cx.notify();
-  }
-}
-fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  if moved { self.__pui_children(cx); }
-}
-fn __pui_children(&mut self, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  let key_0 = Str::from(Self::__pui_fn_2());
-  let scope = self.child_scope();
-  let mut prev_1 = [self.child_0.take()];
-  {
-    let props = InnerProps {  };
-    let ret = prev_1.iter_mut().find(|e| e.as_ref().is_some_and(|(k, _)| *k == key_0)).and_then(Option::take);
-    let ch = if let Some((_, c)) = ret { c.update(cx, |v, c| v.__pui_link(props, &scope, c)); c } else { Inner::__pui_mount(props, &scope, cx) };
-    self.child_0 = Some((key_0, ch));
-  }
-  for (_, ch) in prev_1.into_iter().flatten() { ch.update(cx, |o, c| o.__pui_retire(c)); }
-}
-fn __pui_link(&mut self, props: PanelProps, scope: &ContextScope, cx: &mut Cx<Self>) {
-  self.__pui_sync(Some(scope), Some(props), cx);
-}
-pub fn projection(&self) -> PanelProjection { PanelProjection { count: Self::__pui_fn_1(*(&self.field_0)) } }
-pub fn set_props(&mut self, props: PanelProps, cx: &mut Cx<Self>) {
-  if self.retired { return ; }
-  self.__pui_sync(None, Some(props), cx);
-}
-fn __pui_fn_0() -> f64 {
-  return f64::from_bits(0x0000000000000000_u64);
-}
-fn __pui_fn_1(f0: f64) -> f64 {
-  return f0;
-}
-fn __pui_fn_2() -> String {
-  return String::from("inner");
-}
-}
-impl g::Render for Panel {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    {
-      let mut node = g::div().flex().flex_row();
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));
-      node
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
     }
-  }
-}
-#[derive(Clone, Debug)] pub struct InnerProps {  }
-impl InnerProps { pub fn new() -> Self { Self {  } } }
-impl Default for InnerProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct InnerProjection {  }
-impl InnerProjection {  }
-pub struct Inner { props: InnerProps, appearance: Option<Box<dyn Fn(&InnerProjection, &mut Sty)>>, scope: ContextScope, retired: bool }
-impl Inner {
-fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
-fn __pui_release(&mut self, app: &mut g::App) {
-  if ::core::mem::replace(&mut self.retired, true) { return; }
-  self.scope.withdraw(app);
-  p::replace_opt(app, &mut self.appearance, None);
-}
-fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
-pub fn mount(props: InnerProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
-  Ok(Self::__pui_mount(props, scope, app))
-}
-fn __pui_mount(props: InnerProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
-  use g::AppContext as _;
-  app.new(|cx| {
-    let mut owner = Self { props, appearance: None, scope: scope.clone(), retired: false };
-    owner
-  })
-}
-pub fn set_appearance(&mut self, style: impl Fn(&InnerProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
-  if self.retired { p::release_after_update(cx, style); return; }
-  if self.appearance.is_none() { Self::__pui_observe_release(cx); }
-  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
-  cx.notify();
-}
-pub fn child_scope(&self) -> ContextScope { ContextScope {  } }
-pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
-  if !(self.retired) { self.__pui_sync(Some(scope), None, cx); }
-  Ok(())
-}
-fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<InnerProps>, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else {  self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
-  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
-  if changed {
-    self.__pui_refresh(moved, cx); cx.notify();
-  }
-}
-fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-}
-fn __pui_link(&mut self, props: InnerProps, scope: &ContextScope, cx: &mut Cx<Self>) {
-  self.__pui_sync(Some(scope), Some(props), cx);
-}
-pub fn projection(&self) -> InnerProjection { InnerProjection {  } }
-pub fn set_props(&mut self, props: InnerProps, cx: &mut Cx<Self>) {
-  if self.retired { return ; }
-  self.__pui_sync(None, Some(props), cx);
-}
-fn __pui_fn_0() -> String {
-  return String::from("inner");
-}
-}
-impl g::Render for Inner {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    let text_1 = Str::from(Self::__pui_fn_0());
-    {
-      let mut node = g::div().flex().flex_row();
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node = node.child(g::Text::new(("Inner/1", cx.entity_id()).into(), text_1));
-      node
+
+    #[derive(Clone)]
+    pub struct ContextScope {}
+
+    impl Default for ContextScope {
+        fn default() -> Self {
+            Self {}
+        }
     }
-  }
+
+    impl ContextScope {
+        fn same(&self, o: &Self) -> bool {
+            true
+        }
+
+        fn withdraw(&mut self, cx: &mut g::App) {}
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct PanelProps {}
+
+    impl PanelProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for PanelProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct PanelProjection {
+        count: f64,
+    }
+
+    impl PanelProjection {
+        pub fn count(&self) -> f64 {
+            self.count
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub enum PanelSignal {
+        announced(String),
+    }
+
+    impl g::EventEmitter<PanelSignal> for Panel {}
+
+    pub struct Panel {
+        props: PanelProps,
+        appearance: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>,
+        field_0: f64,
+        scope: ContextScope,
+        retired: bool,
+        child_0: Option<(Str, g::Entity<Inner>)>,
+    }
+
+    impl Panel {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            if let Some((_, ch)) = self.child_0.take() {
+                ch.update(app, |o, c| o.__pui_retire(c));
+            }
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.appearance, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: PanelProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: PanelProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let field_0 = 0.0;
+                Self::__pui_observe_release(cx);
+                let mut owner = Self {
+                    props,
+                    appearance: None,
+                    field_0,
+                    scope: scope.clone(),
+                    retired: false,
+                    child_0: None,
+                };
+                owner.__pui_children(cx);
+                owner
+            })
+        }
+
+        pub fn set_appearance(
+            &mut self,
+            style: impl Fn(&PanelProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {}
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_sync(Some(scope), None, cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<PanelProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            if moved {
+                self.__pui_children(cx);
+            }
+        }
+
+        fn __pui_children(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            let key_0 = Str::from("inner");
+            let scope = self.child_scope();
+            let mut prev_1 = [self.child_0.take()];
+            {
+                let props = InnerProps {};
+                let mut ret = None;
+                for slot in &mut prev_1 {
+                    if slot.as_ref().is_some_and(|(k, _)| *k == key_0) {
+                        ret = slot.take();
+                        break;
+                    }
+                }
+                let ch = if let Some((_, c)) = ret {
+                    c.update(cx, |v, c| v.__pui_link(props, &scope, c));
+                    c
+                } else {
+                    Inner::__pui_mount(props, &scope, cx)
+                };
+                self.child_0 = Some((key_0, ch));
+            }
+            for (_, ch) in prev_1.into_iter().flatten() {
+                ch.update(cx, |o, c| o.__pui_retire(c));
+            }
+        }
+
+        fn __pui_link(&mut self, props: PanelProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_sync(Some(scope), Some(props), cx);
+        }
+
+        pub fn projection(&self) -> PanelProjection {
+            PanelProjection {
+                count: self.field_0,
+            }
+        }
+
+        pub fn set_props(&mut self, props: PanelProps, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.__pui_sync(None, Some(props), cx);
+        }
+    }
+
+    impl g::Render for Panel {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));
+            node
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct InnerProps {}
+
+    impl InnerProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for InnerProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct InnerProjection {}
+
+    impl InnerProjection {}
+
+    pub struct Inner {
+        props: InnerProps,
+        appearance: Option<Box<dyn Fn(&InnerProjection, &mut Sty)>>,
+        scope: ContextScope,
+        retired: bool,
+    }
+
+    impl Inner {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.appearance, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: InnerProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: InnerProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let owner = Self {
+                    props,
+                    appearance: None,
+                    scope: scope.clone(),
+                    retired: false,
+                };
+                owner
+            })
+        }
+
+        pub fn set_appearance(
+            &mut self,
+            style: impl Fn(&InnerProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            if self.appearance.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {}
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_sync(Some(scope), None, cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<InnerProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        fn __pui_link(&mut self, props: InnerProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_sync(Some(scope), Some(props), cx);
+        }
+
+        pub fn projection(&self) -> InnerProjection {
+            InnerProjection {}
+        }
+
+        pub fn set_props(&mut self, props: InnerProps, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.__pui_sync(None, Some(props), cx);
+        }
+    }
+
+    impl g::Render for Inner {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from("inner");
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(("Inner/1", cx.entity_id()).into(), text_1));
+            node
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;

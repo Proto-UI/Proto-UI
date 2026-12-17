@@ -69,7 +69,8 @@ export function createFocusTarget() {
           for (const event of ['focus', 'keydown', 'pointerdown'])
             next.addEventListener(event, sample, { signal: listeners.signal });
           next.addEventListener('blur', clear, { signal: listeners.signal });
-          const attributes = new MutationObserver(sample);
+          const Observer = next.ownerDocument?.defaultView?.MutationObserver ?? MutationObserver;
+          const attributes = new Observer(sample);
           attributes.observe(next, {
             attributes: true,
             attributeFilter: ['disabled', 'aria-disabled', 'tabindex'],
