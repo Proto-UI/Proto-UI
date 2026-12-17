@@ -126,16 +126,18 @@ const method = (name: string, statements: readonly ts.Statement[]) =>
 
 /** Inputs are element properties and handle members are element members. A view
  * without a public owner lives in its connection; a public owner opens one view
- * that outlives moves and serves the handle before the first connection. Composition,
- * Context, slots, SVG and inputs published into local state stay on the existing emitter. */
+ * that outlives moves and serves the handle before the first connection. Root
+ * accessible and control-label capabilities lower natively; composition, Context,
+ * slots, SVG, other capabilities and inputs published into local state stay on the
+ * existing emitter. */
 export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
   const { ir } = unit,
     inputs = new Set(ir.props.map((input) => input.name));
   return (
-    // Composition, anatomy and capabilities are not realized here, whatever the shared backend lowers.
+    // Composition, anatomy and unrealized capabilities stay off this host, whatever the shared backend lowers.
     !ir.components.length &&
     !ir.families?.length &&
-    !ir.capabilities.length &&
+    ir.capabilities.every((use) => use.kind === 'accessible' || use.kind === 'control-label') &&
     !ir.keys.length &&
     !ir.consumes.length &&
     !ir.provides.length &&
@@ -333,7 +335,9 @@ export function webComponentsLocalBinding({
   const inputs: { name: string; type: ts.TypeNode; field: string }[] = [],
     signals: NativeSignal[] = [],
     renderSetup: ts.Statement[] = [],
-    scheduler = priv('#invalidate');
+    syncs: ts.Identifier[] = [],
+    scheduler = priv('#invalidate'),
+    synchronizer = priv('#sync');
   const values = (name: string) => id(imports.add('@proto.ui/compiler/support/values', name));
   const input = ({ name, type, optional, defaultValue, domain }: NativeInput) => {
     // A name that is no identifier keys its private field by position.
@@ -422,8 +426,47 @@ export function webComponentsLocalBinding({
     },
     slot: () => refuse('slots'),
     stable: (name, initializer) => variable(name, initializer),
-    // Only capability realizations (control labels) synchronize; WC admission excludes them.
-    sync: () => refuse('synchronized capability effects'),
+    sync(dependencies, effect) {
+      if (!dependencies.length) return [stmt(call(effect))];
+      const read = id(names.take('$syncDeps')),
+        apply = id(names.take('$syncEffect')),
+        previous = id(names.take('$prevDeps')),
+        next = id(names.take('$nextDeps')),
+        run = id(names.take('$sync'));
+      const comparisons: ts.Expression[] = dependencies.map((_, index) =>
+        call(member(id('Object'), 'is'), [
+          f.createElementAccessExpression(previous, index),
+          f.createElementAccessExpression(next, index),
+        ])
+      );
+      const same = comparisons.reduce((left, right) => f.createLogicalAnd(left, right));
+      syncs.push(run);
+      return [
+        variable(
+          read.text,
+          f.createArrowFunction(
+            undefined,
+            undefined,
+            [],
+            undefined,
+            undefined,
+            f.createArrayLiteralExpression([...dependencies])
+          )
+        ),
+        variable(apply.text, effect),
+        variable(previous.text, call(read), undefined, true),
+        stmt(call(apply)),
+        variable(
+          run.text,
+          arrow([
+            variable(next.text, call(read)),
+            leave(same),
+            assign(previous, next),
+            stmt(call(apply)),
+          ])
+        ),
+      ];
+    },
     publicOwner: {
       expression: id(owner),
       admit: (read, check) => call(values('acceptedInputs'), [read, check]),
@@ -494,6 +537,10 @@ export function webComponentsLocalBinding({
                 ])
               )
             );
+          else if (key === 'role' || key.startsWith('aria-'))
+            (key === 'role' ? build : patch).push(
+              stmt(call(member(node, 'setAttribute'), [f.createStringLiteral(key), value]))
+            );
           // A whole replacement: properties the projection no longer sets are cleared.
           else if (key === 'style')
             patch.push(
@@ -547,6 +594,26 @@ export function webComponentsLocalBinding({
         )
       );
       const { bind, created = [], retire = [] } = lifecycle ?? {};
+      const bindType = () =>
+        f.createFunctionTypeNode(
+          undefined,
+          [
+            param(
+              'root',
+              f.createUnionTypeNode([typeRef('Element'), f.createLiteralTypeNode(f.createNull())])
+            ),
+          ],
+          voidType()
+        );
+      const assignSync = syncs.length
+        ? [
+            assign(
+              synchronizer,
+              syncs.length === 1 ? syncs[0]! : arrow(syncs.map((fn) => stmt(call(fn))))
+            ),
+          ]
+        : [];
+      const clearSync = syncs.length ? [assign(synchronizer, id('undefined'))] : [];
       const viewProperty = (name: string, value: ts.Expression) =>
         f.createPropertyAssignment(name, value);
       const field = (name: string, type: ts.TypeNode, initializer?: ts.Expression) =>
@@ -613,27 +680,7 @@ export function webComponentsLocalBinding({
                 ],
               ] as const)
             : []),
-          ...(bind
-            ? ([
-                [
-                  'bind',
-                  f.createFunctionTypeNode(
-                    undefined,
-                    [
-                      param(
-                        'root',
-                        f.createUnionTypeNode([
-                          typeRef('Element'),
-                          f.createLiteralTypeNode(f.createNull()),
-                        ])
-                      ),
-                    ],
-                    voidType()
-                  ),
-                  id(bind.name),
-                ],
-              ] as const)
-            : []),
+          ...(bind ? ([['bind', bindType(), id(bind.name)]] as const) : []),
           ['retire', thunk(), arrow(release)],
         ];
         const viewName = names.take(`${localName}View`),
@@ -681,6 +728,7 @@ export function webComponentsLocalBinding({
             block([
               ...(dispatches ? [variable(self, f.createThis())] : []),
               ...body,
+              ...assignSync,
               ...(bind ? [variable(bind.name, bind.initializer)] : []),
               ...(mount.length ? [variable(done, f.createFalse(), undefined, true)] : []),
               ...build,
@@ -818,20 +866,62 @@ export function webComponentsLocalBinding({
           ...(bind?.cleanup
             ? [rebind(f.createNull()), leave(member(f.createThis(), 'isConnected'))]
             : []),
+          ...clearSync,
           assign(mounted, id('undefined')),
           stmt(call(member(id(root), 'remove'))),
           stmt(call(member(id(current), 'retire'))),
         ];
       } else {
-        if (handle || lifecycle) refuse('a lifecycle without a public owner');
+        if (handle || created.length || retire.length || bind?.cleanup)
+          refuse('a lifecycle without a public owner');
+        const binder = priv('#bind');
+        if (bind) {
+          shell.push(field('#bind', optional(f.createParenthesizedType(bindType()))));
+          detach.push(
+            stmt(
+              f.createCallChain(
+                binder,
+                f.createToken(ts.SyntaxKind.QuestionDotToken),
+                undefined,
+                [f.createNull()]
+              )
+            )
+          );
+        }
         connect = [
+          ...(bind
+            ? [
+                f.createIfStatement(
+                  mounted,
+                  block([
+                    stmt(
+                      f.createCallChain(
+                        binder,
+                        f.createToken(ts.SyntaxKind.QuestionDotToken),
+                        undefined,
+                        [mounted]
+                      )
+                    ),
+                    f.createReturnStatement(),
+                  ])
+                ),
+              ]
+            : []),
           ...body,
+          ...assignSync,
+          ...(bind ? [variable(bind.name, bind.initializer), assign(binder, id(bind.name))] : []),
           ...build,
           assign(mounted, id(root)),
           stmt(call(member(f.createThis(), 'append'), [id(root)])),
           ...(draws ? [stmt(call(id(render)))] : []),
+          ...(bind ? [stmt(call(id(bind.name), [id(root)]))] : []),
         ];
-        retired = [assign(mounted, id('undefined')), stmt(call(member(id(root), 'remove')))];
+        retired = [
+          ...clearSync,
+          ...(bind ? [assign(binder, id('undefined'))] : []),
+          assign(mounted, id('undefined')),
+          stmt(call(member(id(root), 'remove'))),
+        ];
       }
       return [
         ...types,
@@ -870,6 +960,9 @@ export function webComponentsLocalBinding({
                   field('#invalidate', optional(f.createParenthesizedType(thunk()))),
                 ]
               : []),
+            ...(syncs.length
+              ? [field('#sync', optional(f.createParenthesizedType(thunk())))]
+              : []),
             // A projection that shares an input's name reads the projection; writes set the input.
             ...inputs.flatMap(({ name, type, field: key }) => [
               field(key, optional(type)),
@@ -890,6 +983,18 @@ export function webComponentsLocalBinding({
                 [param('value', optional(type))],
                 block([
                   assign(priv(key), id('value')),
+                  ...(syncs.length
+                    ? [
+                        stmt(
+                          f.createCallChain(
+                            synchronizer,
+                            f.createToken(ts.SyntaxKind.QuestionDotToken),
+                            undefined,
+                            []
+                          )
+                        ),
+                      ]
+                    : []),
                   stmt(
                     f.createCallChain(
                       scheduler,
@@ -907,7 +1012,7 @@ export function webComponentsLocalBinding({
             // One view owns its state. A move keeps both; retirement drops both.
             method('connectedCallback', [
               leave(
-                hasOwner && (bind || created.length)
+                bind || (hasOwner && created.length)
                   ? f.createLogicalNot(member(f.createThis(), 'isConnected'))
                   : either(f.createLogicalNot(member(f.createThis(), 'isConnected')), mounted)
               ),
