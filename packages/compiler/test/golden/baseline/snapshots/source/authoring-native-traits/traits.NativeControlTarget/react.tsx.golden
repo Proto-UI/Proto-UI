@@ -1,32 +1,35 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-import { type ActionDispatch, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/react";
-import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { createElement, useLayoutEffect, useState } from "react";
-
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
 export interface NativeControlTargetProps {
-  readonly instanceAssociations?: InstanceAssociations;
+    readonly instanceAssociations?: InstanceAssociations;
 }
-function readNativeControlTargetInputs($props: NativeControlTargetProps) {
-  return { instanceAssociations: $props.instanceAssociations };
-}
-type NativeControlTargetInputs = ReturnType<typeof readNativeControlTargetInputs>;
-function NativeControlTarget($props: NativeControlTargetProps) {
-  const [$labelParticipant] = useState(() => createLabelParticipant());
-  useLayoutEffect(() => $labelParticipant.update($props.instanceAssociations), [$props.instanceAssociations, $props.instanceAssociations?.controlLabel]);
-  const $inputs = readNativeControlTargetInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $labelParticipant.attach($root, $signal, { naming: false, activation: false }, (cur) => { if (cur()) observeNativeAction(activate()); });
-  }));
-  const $owner = usePublishedInputs($inputs);
-  function activate(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  return createElement("div", { ref: $bindInputs }, "Target");
+function NativeControlTarget(props: NativeControlTargetProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $labelParticipant.attach(_root, $signal, { naming: false, activation: false }, cur => {
+            if (cur()) {
+                observeNativeAction(activate());
+            }
+        });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const $owner = useRetainedInputs(undefined);
+    const [$labelParticipant] = useState(() => createLabelParticipant());
+    useLayoutEffect(() => $labelParticipant.update(props.instanceAssociations), [props.instanceAssociations, props.instanceAssociations?.controlLabel]);
+    function activate(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    return createElement("div", {
+        ref: $bindView
+    }, "Target");
 }
 export { NativeControlTarget };

@@ -1207,25 +1207,38 @@ export function emitTraitAttachments(w: CodeWriter, ops: TraitAttachOps): void {
   }
 }
 
-export function rootA11yEntries(
-  acc: CapabilityUse<'accessible'> | undefined,
-  call: (fnId: string) => string
-): { name: string; value: string; dynamic: boolean }[] {
+/** Root accessibility attributes: fixed text, a text input, or a boolean input shown as "true"/"false". */
+export type RootA11yFact =
+  | { readonly name: string; readonly text: string }
+  | { readonly name: string; readonly fn: string; readonly flag?: true };
+
+export function rootA11yFacts(acc: CapabilityUse<'accessible'> | undefined): RootA11yFact[] {
   if (!acc) return [];
-  const out: { name: string; value: string; dynamic: boolean }[] = [];
-  if (acc.meta?.role !== undefined)
-    out.push({ name: 'role', value: quoteStr(acc.meta.role), dynamic: false });
+  const out: RootA11yFact[] = [];
+  if (acc.meta?.role !== undefined) out.push({ name: 'role', text: acc.meta.role });
   const nameFn = capInputFn(acc, 'name');
-  if (nameFn) out.push({ name: 'aria-label', value: call(nameFn), dynamic: true });
+  if (nameFn) out.push({ name: 'aria-label', fn: nameFn });
   for (const st of ['pressed', 'disabled'] as const) {
     const fn = capInputFn(acc, st);
-    if (fn)
-      out.push({ name: `aria-${st}`, value: `${call(fn)} ? "true" : "false"`, dynamic: true });
+    if (fn) out.push({ name: `aria-${st}`, fn, flag: true });
   }
-  if (acc.callback)
-    out.push({ name: 'data-pui-a11y-actions', value: '"activate"', dynamic: false });
+  if (acc.callback) out.push({ name: 'data-pui-a11y-actions', text: 'activate' });
   return out;
 }
+
+export const rootA11yEntries = (
+  acc: CapabilityUse<'accessible'> | undefined,
+  call: (fnId: string) => string
+): { name: string; value: string; dynamic: boolean }[] =>
+  rootA11yFacts(acc).map((fact) =>
+    'fn' in fact
+      ? {
+          name: fact.name,
+          value: fact.flag ? `${call(fact.fn)} ? "true" : "false"` : call(fact.fn),
+          dynamic: true,
+        }
+      : { name: fact.name, value: quoteStr(fact.text), dynamic: false }
+  );
 
 /** Select only helpers that can read a rebound value. Name all selected helpers
  * before printing any body so a recursive edge cannot fall back to live storage. */
