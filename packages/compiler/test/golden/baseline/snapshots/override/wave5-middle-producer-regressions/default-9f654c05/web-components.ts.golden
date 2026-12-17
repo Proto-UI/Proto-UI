@@ -129,7 +129,7 @@ export class Input extends HTMLElement {
       this.#_created = false;
     }
     const $epoch = ++this.#_ver;
-    this.#u_c?.(); this.#u_c = undefined;
+    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
     const $off_c = requestContext(this, A, (read) => {
       if ($epoch !== this.#_ver) return;
       this.#c = read; this.#_inv();
@@ -137,7 +137,7 @@ export class Input extends HTMLElement {
     if ($epoch !== this.#_ver) { $off_c?.(); return; }
     this.#u_c = $off_c;
     if ($off_c === undefined) this.#c = missingProvider("a", "Input.a");
-    this.#u_c_2?.(); this.#u_c_2 = undefined;
+    { const $previous = this.#u_c_2; this.#u_c_2 = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
     const $off_c_2 = requestContext(this, B, (read) => {
       if ($epoch !== this.#_ver) return;
       this.#c_2 = read; this.#_inv();

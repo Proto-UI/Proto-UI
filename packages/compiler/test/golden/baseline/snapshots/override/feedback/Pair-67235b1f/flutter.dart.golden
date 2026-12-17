@@ -2,36 +2,15 @@ import 'package:flutter/widgets.dart';
 
 class Pair extends StatefulWidget {
   const Pair({super.key});
-  @override State<Pair> createState() => PairState();
+
+  @override
+  State<Pair> createState() => PairState();
 }
 
 class PairState extends State<Pair> {
   late final PairHandle handle = PairHandle._(this);
-  late final bool _left_2;
-  late final bool _right_2;
-
-  @override
-  void initState() {
-    super.initState();
-    _left_2 = _init_left();
-    _right_2 = _init_right();
-  }
-
-  bool _init_left() {
-    return false;
-  }
-
-  bool _left() {
-    return _left_2;
-  }
-
-  bool _init_right() {
-    return true;
-  }
-
-  bool _right() {
-    return _right_2;
-  }
+  final bool _left = false;
+  final bool _right = true;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +20,20 @@ class PairState extends State<Pair> {
 
 class PairHandle {
   PairHandle._(this._state);
+
   final PairState _state;
-  bool get left { if (!_state.mounted) throw StateError('Disposed.'); return _state._left(); }
-  bool get right { if (!_state.mounted) throw StateError('Disposed.'); return _state._right(); }
+
+  bool get left {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._left;
+  }
+
+  bool get right {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._right;
+  }
 }

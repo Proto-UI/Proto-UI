@@ -85,8 +85,9 @@ jobs:
           {
             sudo apt-get update
             sudo apt-get install --no-install-recommends -y build-essential pkg-config libssl-dev
-            rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+            rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt
             rustc --version --verbose
+            rustfmt --version
             cargo --version
             flutter --version
             dart --version

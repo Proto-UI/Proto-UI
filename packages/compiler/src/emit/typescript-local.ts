@@ -130,7 +130,8 @@ export interface NativeContextProvider {
   wrap(view: ts.Expression): ts.Expression;
 }
 export interface NativeLifecycle {
-  bind: { name: string; initializer: ts.Expression } | undefined;
+  /** `cleanup`: detaching the view runs authored cleanup actions. */
+  bind: { name: string; initializer: ts.Expression; cleanup: boolean } | undefined;
   created: readonly ts.Statement[];
   retire: readonly ts.Statement[];
 }
@@ -195,6 +196,8 @@ export interface LocalHost {
   stable(name: string, initializer: ts.Expression): ts.Statement;
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
+  /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
+  render?(setup: readonly ts.Statement[], view: ts.Expression): ts.Expression;
   /** Assemble only the native lifecycle/module shell around already compiled nodes. */
   module(
     body: readonly ts.Statement[],
@@ -1639,6 +1642,7 @@ function lowerLocalBody({
       viewGroups.length || cleanup.length
         ? {
             name: names.take('$bindView'),
+            cleanup: cleanup.length > 0,
             initializer: call(
               id(imports.add('@proto.ui/compiler/support/elements', 'bindViewEpoch')),
               [
@@ -1792,9 +1796,10 @@ function lowerLocalBody({
       : captureInRender
         ? inputs
         : [];
-  const result = renderSetup.length
-    ? call(arrow(block([...renderSetup, f.createReturnStatement(wrappedView)])))
-    : wrappedView;
+  const result = !renderSetup.length
+    ? wrappedView
+    : (host.render?.(renderSetup, wrappedView) ??
+      call(arrow(block([...renderSetup, f.createReturnStatement(wrappedView)]))));
   const components = host.module(body, result, ir.view.kind === 'slot', publicHandle, lifecycle);
   const exports = f.createExportDeclaration(
     undefined,

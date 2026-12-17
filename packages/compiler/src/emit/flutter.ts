@@ -10,8 +10,8 @@ import {
 import type * as IR from '../ir.ts';
 import {
   affectedObservers,
-  analyzeComponent,
   type BehaviorFacts,
+  type LoweredUnit,
   type TaskPlan,
 } from '../middle.ts';
 import { requireExternBinding, type FlutterExternBindings } from '../targets/extern-bindings.ts';
@@ -19,37 +19,24 @@ import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { CodeWriter, IDENT_RE, NameAllocator } from './code-writer.ts';
 import { emitFlow } from './flow.ts';
 import { eventPropName } from './ts-common.ts';
+import { dartDouble, dartString } from './dart-ast.ts';
+import {
+  checkDartName,
+  CLASS_RESERVED,
+  DATA_MEMBERS,
+  KEYWORDS,
+  LOCAL_RESERVED,
+  OBJECT_MEMBERS,
+  WIDGET_MEMBERS,
+} from './dart-names.ts';
+
+const dartNumber = (bits: string) => dartDouble(bitsToNumber(bits));
 
 export type { FlutterExternBindings };
 export interface EmitFlutterOptions {
   readonly support?: string;
   readonly bindings?: FlutterExternBindings;
 }
-
-const wordSet = (words: string, extra?: Iterable<string>) =>
-  new Set([...(extra ?? []), ...words.split(' ')]);
-
-const RESERVED = wordSet(
-  'assert break case catch class const continue default do else enum extends false final finally for if in is new null rethrow return super switch this throw true try var void while with'
-);
-const KEYWORDS = wordSet(
-  'abstract as async await covariant deferred dynamic export extension external factory Function get hide implements import interface late library mixin on operator part required sealed set show static sync typedef when yield',
-  RESERVED
-);
-const OBJECT_MEMBERS = wordSet('hashCode runtimeType toString noSuchMethod');
-const WIDGET_MEMBERS = wordSet(
-  'key createState createElement toStringShort toDiagnosticsNode debugFillProperties debugDescribeChildren',
-  OBJECT_MEMBERS
-);
-const DATA_MEMBERS = wordSet(
-  'Object bool int double num String List Type Null Never sameTokens',
-  OBJECT_MEMBERS
-);
-const CLASS_RESERVED = wordSet(
-  'Error StateError ArgumentError FlutterError FlutterErrorDetails Future Widget StatefulWidget State BuildContext Key GlobalKey ValueKey VoidCallback ValueChanged ProtoContextKey ProtoViewEpoch OwnedTaskGroup TaskPolicy TokenStyle ProtoActionFailure ProtoActionDispatch ProtoActionDispatcher ProtoTaskInvocation ProtoPostCommitFailure',
-  new Set([...KEYWORDS, ...DATA_MEMBERS])
-);
-const LOCAL_RESERVED = [...KEYWORDS, ...OBJECT_MEMBERS, 'widget', 'context', 'mounted', 'setState'];
 
 const BIN_OPS: Record<string, string> = {
   add: '+',
@@ -76,24 +63,6 @@ const PRIM_TYPES: Record<string, string> = {
 };
 const SHRINK = 'const SizedBox.shrink()';
 
-function dartString(value: string): string {
-  const escaped = JSON.stringify(value)
-    .slice(1, -1)
-    .replace(/'/g, "\\'")
-    .replace(/\\"/g, '"')
-    .replace(/\$/g, '\\$');
-  return `'${escaped}'`;
-}
-
-function dartNumber(bits: string): string {
-  const num = bitsToNumber(bits);
-  if (Number.isNaN(num)) return 'double.nan';
-  if (!Number.isFinite(num)) return num > 0 ? 'double.infinity' : 'double.negativeInfinity';
-  if (Object.is(num, -0)) return '-0.0';
-  const text = `${num}`;
-  return /[.eE]/.test(text) ? text : `${text}.0`;
-}
-
 function dartLiteral(lit: IR.LiteralValue): string {
   if (lit.kind === 'bool') return `${lit.value}`;
   if (lit.kind === 'text') return dartString(lit.value);
@@ -113,18 +82,6 @@ function wrapWidget(widget: string, args: string, child: string): string {
 
 const dartRecord = (values: readonly string[]) =>
   `(${values.join(', ')}${values.length === 1 ? ',' : ''})`;
-
-function checkDartName(
-  name: string,
-  blocked: ReadonlySet<string>,
-  reason: string,
-  source: IR.SourceSpan,
-  bindings: string[]
-): void {
-  if (name[0] === '_' || !IDENT_RE.test(name) || RESERVED.has(name) || blocked.has(name)) {
-    unsupportedHostName('Flutter', name, source, reason, bindings);
-  }
-}
 
 interface StmtEnv {
   readonly locals: Map<string, string>;
@@ -146,8 +103,7 @@ interface TaskEmission {
 }
 
 /** Emit one self-contained Dart library of Flutter widgets from Structured HIR v6. */
-export function emitFlutter(authored: IR.ComponentIR, options: EmitFlutterOptions = {}): string {
-  const unit = analyzeComponent(authored, 'flutter');
+export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions = {}): string {
   const ir = unit.ir;
   const allBodies = componentBodies(ir);
   let emitsUnionCasts = false;

@@ -1,27 +1,31 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart' as widgets;
+
 import 'proto_support.dart';
 
-class Text extends StatefulWidget {
+class Text extends widgets.StatefulWidget {
   const Text({super.key, this.label = '', this.tone = 'offline'});
+
   final String label;
   final String tone;
-  @override State<Text> createState() => TextState();
+
+  @override
+  widgets.State<Text> createState() => TextState();
 }
 
-class TextState extends State<Text> {
+class TextState extends widgets.State<Text> {
   late final TextHandle handle = TextHandle._(this);
 
   List<String> _badgeStyle(String tone) {
-    if ((tone == 'online')) {
+    if (tone == 'online') {
       return const <String>['shenko-status-chip', 'shenko-status-online'];
     }
-    if ((tone == 'connecting')) {
+    if (tone == 'connecting') {
       return const <String>['shenko-status-chip', 'shenko-status-connecting'];
     }
-    if ((tone == 'reconnecting')) {
+    if (tone == 'reconnecting') {
       return const <String>['shenko-status-chip', 'shenko-status-reconnecting'];
     }
-    if ((tone == 'local')) {
+    if (tone == 'local') {
       return const <String>['shenko-status-chip', 'shenko-status-local'];
     }
     return const <String>['shenko-status-chip'];
@@ -31,35 +35,44 @@ class TextState extends State<Text> {
     return _badgeStyle(widget.tone);
   }
 
-  String _proj_label() {
-    return widget.label;
-  }
-
-  String _proj_tone() {
-    return widget.tone;
-  }
-
   List<String> _style_2() {
-    return const <String>['shenko-status-dot'];
-  }
-
-  String _text() {
-    return widget.label;
-  }
-
-  List<String> _style_3() {
     return _style();
   }
 
   @override
-  Widget build(BuildContext context) {
-    return TokenStyle(tokens: _style_3(), child: Row(mainAxisSize: MainAxisSize.min, children: [TokenStyle(tokens: _style_2(), child: const SizedBox.shrink()), Text(_text())]));
+  widgets.Widget build(widgets.BuildContext context) {
+    return TokenStyle(
+      tokens: _style_2(),
+      child: widgets.Row(
+        mainAxisSize: widgets.MainAxisSize.min,
+        children: [
+          TokenStyle(
+            tokens: const <String>['shenko-status-dot'],
+            child: const widgets.SizedBox.shrink(),
+          ),
+          widgets.Text(widget.label),
+        ],
+      ),
+    );
   }
 }
 
 class TextHandle {
   TextHandle._(this._state);
+
   final TextState _state;
-  String get label { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_label(); }
-  String get tone { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_tone(); }
+
+  String get label {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state.widget.label;
+  }
+
+  String get tone {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state.widget.tone;
+  }
 }
