@@ -143,6 +143,111 @@ test('child enum inputs require a proven subset and retain their React union', (
   invalid();
 });
 
+test('child enum inputs follow helper parameters, branches, and locals', () => {
+  const ir = component([]);
+  const binding = (id, type) => ({ id, name: id, type, source });
+  const lit = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
+  const returns = (value) => ({ kind: 'return', value, source });
+  const child = component([]);
+  child.id = 'badge';
+  child.name = 'Badge';
+  child.props = [{ ...binding('tone', 'text'), options: ['info', 'warn'] }];
+  ir.components = [child];
+  ir.props = [binding('urgent', 'bool'), binding('label', 'text')];
+  ir.view.children = [
+    {
+      kind: 'child',
+      component: child.id,
+      key: 'rowKey',
+      props: [{ name: 'tone', fn: 'supply', source }],
+      source,
+    },
+  ];
+  const rowKey = {
+    binding: binding('rowKey', 'text'),
+    phase: 'pure',
+    params: [],
+    body: [returns(lit('k'))],
+    dependencies: [],
+  };
+  const helper = (id, param, body) => ({
+    binding: binding(id, 'text'),
+    phase: 'pure',
+    params: [binding(param, 'bool')],
+    body,
+    dependencies: [],
+  });
+  const supplyCall = (fn, arg, dependencies = ['urgent']) => {
+    ir.behaviors = [
+      rowKey,
+      helper('condTone', 'condFlag', [
+        returns({
+          kind: 'cond',
+          test: { kind: 'ref', id: 'condFlag' },
+          then: lit('warn'),
+          else: lit('info'),
+        }),
+      ]),
+      helper('branchTone', 'branchFlag', [
+        {
+          kind: 'if',
+          test: { kind: 'ref', id: 'branchFlag' },
+          then: [returns(lit('warn'))],
+          else: [],
+          source,
+        },
+        returns(lit('info')),
+      ]),
+      helper('localTone', 'localFlag', [
+        {
+          kind: 'let',
+          binding: binding('picked', 'text'),
+          value: {
+            kind: 'cond',
+            test: { kind: 'ref', id: 'localFlag' },
+            then: lit('warn'),
+            else: lit('info'),
+          },
+          source,
+        },
+        returns({ kind: 'ref', id: 'picked' }),
+      ]),
+      helper('invalidTone', 'invalidFlag', [
+        returns({
+          kind: 'cond',
+          test: { kind: 'ref', id: 'invalidFlag' },
+          then: lit('warn'),
+          else: lit('outside'),
+        }),
+      ]),
+      {
+        binding: binding('identityTone', 'text'),
+        phase: 'pure',
+        params: [binding('echoText', 'text')],
+        body: [returns({ kind: 'ref', id: 'echoText' })],
+        dependencies: [],
+      },
+      {
+        binding: binding('supply', 'text'),
+        phase: 'pure',
+        params: [],
+        body: [returns({ kind: 'call', fn, args: [arg] })],
+        dependencies,
+      },
+    ];
+  };
+  const urgent = { kind: 'prop', id: 'urgent' };
+  for (const fn of ['condTone', 'branchTone', 'localTone']) {
+    supplyCall(fn, urgent);
+    validateComponent(ir);
+  }
+  const invalid = () => assert.throws(() => validateComponent(ir), { code: 'type-mismatch' });
+  supplyCall('invalidTone', urgent);
+  invalid();
+  supplyCall('identityTone', { kind: 'prop', id: 'label' }, ['label']);
+  invalid();
+});
+
 test('omitted inputs and checked metadata preserve binary64 values and escaped text', () => {
   const ir = component([]);
   const omitted = (value) =>
