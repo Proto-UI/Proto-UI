@@ -1,7 +1,6 @@
-/** React host realization with a direct TypeScript AST path for proven local components. */
+/** Fallback React emitter for capabilities and topologies outside the native AST path. */
 import ts from 'typescript';
 import {
-  bitsToNumber,
   capabilityActionIds,
   capabilityOf,
   componentBodies,
@@ -94,7 +93,6 @@ import {
   type StmtOps,
   triggerBodyIds,
   viewReadFns,
-  type HostHooks,
 } from './ts-common.ts';
 
 export interface ReactEmitOptions {
@@ -215,7 +213,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
 
   const families = buildAnatomyFamilies(ir, names);
 
-  const tsCtx = moduleTsContext(unit, names, imports, dataUsage, null as never, {
+  const tsCtx = moduleTsContext(unit, names, imports, dataUsage, {
     trustedHostTypes: trusted,
   });
   const externs = bindTaskExterns(unit, tsCtx, names, imports, options.bindings, claim, true);
@@ -227,9 +225,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
   const readValue = moduleValueReader(tsCtx, support);
   const readVal = (type: ValueType, raw: string, origin: string) =>
     printExpression(readValue(type, hostExpression(raw), hostExpression(origin)));
-  const nans = new Map<string, string>();
-  const nanConst = (hex: string) =>
-    nans.get(hex) ?? nans.set(hex, names.take(`nan_${hex}`)).get(hex)!;
 
   // Emit module-level context keys and anatomy channels.
   const w = new CodeWriter();
@@ -316,15 +311,14 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         p.controlMode === 'fixed-instance' && lookupDataType(ir.types, p.type)?.kind === 'presence'
     );
     const hasOwner =
-      !info.localOnly &&
-      (hasHandle ||
-        body.tasks.length > 0 ||
-        body.provides.length > 0 ||
-        body.created.length > 0 ||
-        needsInputView ||
-        info.observers.inputDependencies.length > 0 ||
-        Boolean(loneBtn) ||
-        activateIds.length > 0);
+      hasHandle ||
+      body.tasks.length > 0 ||
+      body.provides.length > 0 ||
+      body.created.length > 0 ||
+      needsInputView ||
+      info.observers.inputDependencies.length > 0 ||
+      Boolean(loneBtn) ||
+      activateIds.length > 0;
 
     const obsInputIds = new Set(info.observers.inputDependencies);
     const ctxs = new Map(
@@ -407,11 +401,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       ),
     ];
     const bindExpr = (e: Expr): Expr => {
-      if (e.kind === 'lit' && e.value.kind === 'number') {
-        const hex = e.value.bits.toLowerCase();
-        if (Number.isNaN(bitsToNumber(hex)) && hex !== '7ff8000000000000')
-          return { kind: 'ref', id: nanConst(hex) };
-      }
       if (e.kind === 'derived' || (e.kind === 'call' && !e.args.length)) {
         const id = e.kind === 'call' ? e.fn : e.id,
           value = trivialPureValue(fns.get(id));
@@ -434,6 +423,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         mode === 'render' ? ctxs.get(id)!.val : `${inE}.${ctxs.get(id)!.src}.getSnapshot()`,
     });
     const emitNode = (e: Expr, h: ExprHooks) => {
+      const prevHooks = tsCtx.hooks;
       curPart = h.part;
       tsCtx.localNames = h.locals;
       tsCtx.hooks = {
@@ -441,9 +431,15 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         readState: (f) => h.field(f.binding.id),
         readCapture: (f) => h.field(f.binding.id),
         readContext: (c) => h.ctx(c.binding.id),
+        writePlace: () =>
+          reject('host-lowering', body.source, 'React write has no host realization.'),
         anatomyPart: (famId) => h.part?.(famId) ?? `$${families.get(famId)!.slot}`,
-      } as HostHooks;
-      return emitTsExprNode(tsCtx, bindExpr(e));
+      };
+      try {
+        return emitTsExprNode(tsCtx, bindExpr(e));
+      } finally {
+        tsCtx.hooks = prevHooks;
+      }
     };
     const emitExpr = (e: Expr, h: ExprHooks): string => printExpression(emitNode(e, h));
     const callPure = (id: string, h: ExprHooks, args: readonly Expr[] = []) =>
@@ -1193,7 +1189,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           cleanup = body.unmounted?.includes(id) ?? false;
         const reenter = f.execution.reenter;
         const stage = f.execution.stageWrites;
-        const carriesValue = !info.localOnly && fn.binding.type !== 'unit';
+        const carriesValue = fn.binding.type !== 'unit';
         const sc = names.scope(),
           locals = new Map<string, string>(),
           checks: string[] = [],
@@ -1250,9 +1246,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           emitStmtList(tsCtx, w, fn.body, sc, ops);
         };
 
-        const resultType = info.localOnly
-          ? 'void'
-          : `${useSup('ActionDispatch', true)}${carriesValue ? `<${tsType(fn.binding.type)}>` : ''}`;
+        const resultType = `${useSup('ActionDispatch', true)}${carriesValue ? `<${tsType(fn.binding.type)}>` : ''}`;
         w.block(`function ${actNames.get(id)!}(${ps.join(', ')}): ${resultType} {`, () => {
           if (checks.length)
             w.block('if ($owner.active()) {', () => checks.forEach((c) => w.line(c)));
@@ -1261,21 +1255,19 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
             : reenter
               ? '$inputs'
               : `$inputs: ${hasIn ? inputsT : 'undefined'}`;
-          if (info.localOnly) emitInner();
-          else
-            emitDispatchShell(
-              w,
-              {
-                reenter,
-                sup: useSup,
-                via: sched,
-                param,
-                ...(carriesValue && {
-                  result: `${useSup('ActionResult', true)}<${tsType(fn.binding.type)}>`,
-                }),
-              },
-              emitInner
-            );
+          emitDispatchShell(
+            w,
+            {
+              reenter,
+              sup: useSup,
+              via: sched,
+              param,
+              ...(carriesValue && {
+                result: `${useSup('ActionResult', true)}<${tsType(fn.binding.type)}>`,
+              }),
+            },
+            emitInner
+          );
         });
       }
 
@@ -1407,13 +1399,13 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
                 : undefined;
           if (clickFn) {
             // A descendant can synchronously replace this owner after React collects listeners.
-            const steps = hasOwner ? ['if (!$owner.active()) return;'] : [];
+            const steps = ['if (!$owner.active()) return;'];
             if (node.disabled) {
               if (info.behaviors.get(node.disabled)?.readsInputs && hasIn)
                 steps.push('const $inputs = $owner.read();');
               steps.push(`if (${callPure(node.disabled, lH)}) return;`);
             }
-            steps.push(info.localOnly ? `${actNames.get(clickFn)!}();` : `${obsCall(clickFn)};`);
+            steps.push(`${obsCall(clickFn)};`);
             a.push(`onClick: () => { ${steps.join(' ')} }`);
           }
           if (isRoot && needsInputView) a.push('ref: $bindInputs');
@@ -1507,24 +1499,17 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     w.line(`export { ${local === pub ? local : `${local} as ${pub}`} };`);
   }
 
-  // Emit extern result aliases, anatomy part aliases, runtime host-value readers, and NaN constants.
-  const headW = new CodeWriter(),
-    constW = new CodeWriter();
+  // Emit extern result aliases and anatomy part aliases.
+  const headW = new CodeWriter();
   for (const node of externs.declarations) headW.line(printNode(node));
   emitPartAliases(ir, dataUsage, families, headW);
-  for (const [hex, c] of nans)
-    constW.line(
-      `const ${c} = ${useSup('numberFromBits')}(0x${hex.slice(0, 8)}, 0x${hex.slice(8)});`
-    );
 
   const out = new CodeWriter();
   imports.emit(out);
   out.blank();
   emitDataDecls(tsCtx, out);
-  for (const sec of [headW, constW]) {
-    const txt = sec.toString();
-    if (txt) out.raw(txt.trimEnd());
-  }
+  const head = headW.toString();
+  if (head) out.raw(head.trimEnd());
   out.blank();
   out.raw(w.toString().trimEnd());
   return out.toString();

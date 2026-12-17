@@ -2,12 +2,14 @@ import 'package:flutter/widgets.dart';
 
 class Content extends StatefulWidget {
   const Content({super.key, this.child});
+
   final Widget? child;
-  @override State<Content> createState() => ContentState();
+
+  @override
+  State<Content> createState() => ContentState();
 }
 
 class ContentState extends State<Content> {
-
   @override
   Widget build(BuildContext context) {
     return widget.child ?? const SizedBox.shrink();

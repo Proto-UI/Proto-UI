@@ -1,85 +1,226 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-pub type ToggleData0 = Option<bool>;
-fn __pui_changed_0(l: &ToggleData0, r: &ToggleData0) -> bool { match (l, r) { (Some(a), Some(b)) => (*a != *b), (None, None) => false, _ => true } }
-#[derive(Clone, Debug, PartialEq)] pub struct ToggleData1 { pub active: bool }
-fn __pui_changed_1(l: &ToggleData1, r: &ToggleData1) -> bool { (l.active != r.active) }
-#[derive(Clone, Debug)] pub struct ToggleProps { pub active: ToggleData0 }
-impl ToggleProps { pub fn new() -> Self { Self { active: None } } }
-impl Default for ToggleProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct ToggleProjection {  }
-impl ToggleProjection {  }
-#[derive(Clone, Debug)] pub enum ToggleSignal { activeChange(ToggleData1) }
-impl g::EventEmitter<ToggleSignal> for Toggle {}
-#[derive(Clone, Copy, Debug, Eq, PartialEq)] pub struct ToggleInputError { pub field: &'static str, pub was_present: bool, pub requested_present: bool }
-pub struct Toggle { props: ToggleProps, appearance: Option<Box<dyn Fn(&ToggleProjection, &mut Sty)>>, publication: p::PublicationQueue<ToggleCommand> }
-pub struct ToggleActions<'a, 'app> { owner: &'a mut Toggle, cx: &'a mut Cx<'app, Toggle> }
-impl ToggleActions<'_, '_> {
-  pub fn activate(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(ToggleCommand::Action0(), __pui_c), |_, _| {}) }
-}
-enum ToggleCommand { Props(ToggleProps), Action0() }
-impl Toggle {
-pub fn new(props: ToggleProps) -> Self {
-  Self { props, appearance: None, publication: p::PublicationQueue::new() }
-}
-pub fn with_appearance(mut self, s: impl Fn(&ToggleProjection, &mut Sty) + 'static) -> Self { self.appearance = Some(Box::new(s)); self }
-pub fn projection(&self) -> ToggleProjection { ToggleProjection {  } }
-pub fn set_props(&mut self, props: ToggleProps, cx: &mut Cx<Self>) -> Result<ActionOutcome, ToggleInputError> { if self.props.active.is_some() != props.active.is_some() { return Err(ToggleInputError { field: "active", was_present: self.props.active.is_some(), requested_present: props.active.is_some() }); } Ok(self.__pui_submit(ToggleCommand::Props(props), cx)) }
-pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> ToggleActions<'a, 'app> { ToggleActions { owner: self, cx } }
-fn __pui_submit(&mut self, cmd: ToggleCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
-  self.__pui_run(cmd, cx)
-}
-fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
-  self.publication.publishing = false;
-  while !self.publication.publishing {
-    let Some(cmd) = self.publication.q.pop_front() else { break; };
-    self.__pui_run(cmd, cx);
-  }
-}
-fn __pui_run(&mut self, cmd: ToggleCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  match cmd {
-    ToggleCommand::Props(props) => {
-      let changed = false; self.props = props;
-      if changed {
-        p::begin_delivery(cx);
-        cx.notify();
-        self.publication.mark(cx, true, Self::__pui_resume);
-      }
-      Committed
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+    pub type ToggleData0 = Option<bool>;
+
+    fn __pui_changed_0(l: &ToggleData0, r: &ToggleData0) -> bool {
+        match (l, r) {
+            (Some(a), Some(b)) => a != b,
+            (None, None) => false,
+            _ => true,
+        }
     }
-    ToggleCommand::Action0() => {
-      let local_1: ToggleData0 = (&self.props.active).clone();
-      let local_2: ToggleData1 = ToggleData1 { active: (if ((if (&local_1).is_some() { "present" } else { "omitted" }) == "present") { !(*(&local_1).as_ref().unwrap()) } else { true }) };
-      p::begin_delivery(cx);
-      cx.emit(ToggleSignal::activeChange(local_2));
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ToggleData1 {
+        pub active: bool,
     }
-  }
-}
-fn __pui_fn_1() -> String {
-  return String::from("Toggle");
-}
-}
-impl g::Render for Toggle {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    let text_1 = Str::from(Self::__pui_fn_1());
-    {
-      let mut node = g::div().id(("Toggle", cx.entity_id())).role(g::Role::Button);
-      node = node.aria_label(text_1.clone());
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node = node.tab_index(0);
-      node = node.on_click(cx.listener(|view, ev: &g::ClickEvent, window, cx| { p::dispatch_action(!view.publication.publishing, view, cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(ToggleCommand::Action0(), __pui_c), |_, _| {});  }));
-      node = node.child(text_1);
-      node
+
+    fn __pui_changed_1(l: &ToggleData1, r: &ToggleData1) -> bool {
+        l.active != r.active
     }
-  }
+
+    #[derive(Clone, Debug)]
+    pub struct ToggleProps {
+        pub active: ToggleData0,
+    }
+
+    impl ToggleProps {
+        pub fn new() -> Self {
+            Self { active: None }
+        }
+    }
+
+    impl Default for ToggleProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ToggleProjection {}
+
+    impl ToggleProjection {}
+
+    #[derive(Clone, Debug)]
+    pub enum ToggleSignal {
+        activeChange(ToggleData1),
+    }
+
+    impl g::EventEmitter<ToggleSignal> for Toggle {}
+
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub struct ToggleInputError {
+        pub field: &'static str,
+        pub was_present: bool,
+        pub requested_present: bool,
+    }
+
+    pub struct Toggle {
+        props: ToggleProps,
+        appearance: Option<Box<dyn Fn(&ToggleProjection, &mut Sty)>>,
+        publication: p::PublicationQueue<ToggleCommand>,
+    }
+
+    pub struct ToggleActions<'a, 'app> {
+        owner: &'a mut Toggle,
+        cx: &'a mut Cx<'app, Toggle>,
+    }
+
+    impl ToggleActions<'_, '_> {
+        pub fn activate(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(ToggleCommand::Action0, __pui_c),
+                |_, _| {},
+            )
+        }
+    }
+
+    enum ToggleCommand {
+        Props(ToggleProps),
+        Action0,
+    }
+
+    impl Toggle {
+        pub fn new(props: ToggleProps) -> Self {
+            Self {
+                props,
+                appearance: None,
+                publication: p::PublicationQueue::new(),
+            }
+        }
+
+        pub fn with_appearance(
+            mut self,
+            s: impl Fn(&ToggleProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.appearance = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> ToggleProjection {
+            ToggleProjection {}
+        }
+
+        pub fn set_props(
+            &mut self,
+            props: ToggleProps,
+            cx: &mut Cx<Self>,
+        ) -> Result<ActionOutcome, ToggleInputError> {
+            if self.props.active.is_some() != props.active.is_some() {
+                return Err(ToggleInputError {
+                    field: "active",
+                    was_present: self.props.active.is_some(),
+                    requested_present: props.active.is_some(),
+                });
+            }
+            Ok(self.__pui_submit(ToggleCommand::Props(props), cx))
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> ToggleActions<'a, 'app> {
+            ToggleActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: ToggleCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: ToggleCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                ToggleCommand::Props(props) => {
+                    self.props = props;
+                    ActionOutcome::Committed
+                }
+                ToggleCommand::Action0 => self.__pui_action_0(cx),
+            }
+        }
+
+        fn __pui_action_0(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            let local_1: ToggleData0 = (&self.props.active).clone();
+            let local_2: ToggleData1 = ToggleData1 {
+                active: if if (&local_1).is_some() {
+                    "present"
+                } else {
+                    "omitted"
+                } == "present"
+                {
+                    !*(&local_1).as_ref().unwrap()
+                } else {
+                    true
+                },
+            };
+            p::begin_delivery(cx);
+            cx.emit(ToggleSignal::activeChange(local_2));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+    }
+
+    impl g::Render for Toggle {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from("Toggle");
+            let mut node = g::div()
+                .id(("Toggle", cx.entity_id()))
+                .role(g::Role::Button);
+            node = node.aria_label(text_1.clone());
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.tab_index(0);
+            node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
+                p::dispatch_action(
+                    !view.publication.publishing,
+                    view,
+                    cx,
+                    move |__pui_v, __pui_c| __pui_v.__pui_submit(ToggleCommand::Action0, __pui_c),
+                    |_, _| {},
+                );
+            }));
+            node = node.child(text_1);
+            node
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;

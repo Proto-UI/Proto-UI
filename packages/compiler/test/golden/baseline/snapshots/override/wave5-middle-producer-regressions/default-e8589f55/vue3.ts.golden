@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
-import { requireProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, shallowRef } from "vue";
 const Flag: InjectionKey<() => boolean> = Symbol("flag");
@@ -70,9 +70,9 @@ const Input = defineComponent({
         }
     },
     setup(_props, { expose: $expose }) {
-        const context_flag = requireProvider(inject(Flag, undefined), "flag", "Input.flag");
-        const context_maybe = requireProvider(inject(Maybe, undefined), "maybe", "Input.maybe");
-        const context_outcome = requireProvider(inject(Outcome, undefined), "outcome", "Input.outcome");
+        const context_flag = requireContextReader(inject(Flag, undefined), "flag", "Input.flag", $contextValue => readBool($contextValue, "Context \"flag\""));
+        const context_maybe = requireContextReader(inject(Maybe, undefined), "maybe", "Input.maybe", $contextValue => readData0($contextValue, "Context \"maybe\""));
+        const context_outcome = requireContextReader(inject(Outcome, undefined), "outcome", "Input.outcome", $contextValue => readData3($contextValue, "Context \"outcome\""));
         const $owner = new LiveInputs(() => ({
             context_flag: context_flag,
             context_maybe: context_maybe,
