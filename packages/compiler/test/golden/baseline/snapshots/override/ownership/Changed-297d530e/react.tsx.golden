@@ -87,7 +87,14 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>(function Changed($props,
     observeNativeAction(press());
 }, { signal: $signal });
   }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup))));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  useInsertionEffect(() => () => {
+    try {
+      $bindInputs(null);
+    }
+    finally {
+      $owner.release();
+    }
+  }, [$bindInputs]);
   const $owner = useRetainedInputs($inputs);
   const [active, setActive] = useState<boolean>(() => $inputs.initial);
   const [pressed, setPressed] = useState<boolean>(() => false);

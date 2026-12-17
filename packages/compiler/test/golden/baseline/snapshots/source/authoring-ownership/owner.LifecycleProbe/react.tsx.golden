@@ -95,7 +95,14 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>(fun
     observeNativeAction(press());
 }, { signal: $signal });
   }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup))));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
+  useInsertionEffect(() => () => {
+    try {
+      $bindInputs(null);
+    }
+    finally {
+      $owner.release();
+    }
+  }, [$bindInputs]);
   const $owner = useRetainedInputs($inputs);
   const [activeCell, active, activeBefore] = useInputState($inputs, () => initialize_active($inputs.active, $inputs.initial), ($before, $after, $local) => $after.active.kind === "present" && ($before.active.kind === "omitted" || !($before.active.value === $after.active.value)) ? $after.active.value : $local);
   const [pressed, setPressed] = useState<boolean>(() => false);
