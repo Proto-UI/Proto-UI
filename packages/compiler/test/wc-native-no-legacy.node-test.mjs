@@ -142,7 +142,7 @@ test('the local counter compiles for Web Components without the old emitter or C
   assert.equal(supportsWebComponentsLocal(composedUnit), true);
   const composedOutput = emitWebComponents(composed);
   assert.equal(trap.calls, 0, 'native child composition reached the old emitter');
-  assert.match(composedOutput, /createChild\(NativeChild, "NativeChild"\)/);
+  assert.match(composedOutput, /createChild\(NativeChild, "only"\)/);
   assert.match(composedOutput, /\.append\(child/);
 
   // Every admitted corpus program avoids it too: public inputs, handles, events and tasks.
