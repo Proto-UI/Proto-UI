@@ -1,10 +1,87 @@
 import { fixtureContextTurn as waitTurn } from "./externs";
-import { type ActionDispatch, LiveInputs, committed, dispatchAction, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
-
+const LEVEL = Symbol("level");
+export { LEVEL as LEVEL };
+export type WaitTurnResult = string;
+export interface LevelTaskOwnerProjection {
+}
+export interface LevelTaskOwnerHandle extends LevelTaskOwnerProjection {
+    select(next: string): ActionDispatch<void>;
+}
+const LevelTaskOwnerKey = Symbol();
+const readLevelTaskOwnerOwner = (vm: object) => (vm as {
+    [LevelTaskOwnerKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: LevelTaskOwnerHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly beforeDestroy: () => void;
+    };
+})[LevelTaskOwnerKey];
+const LevelTaskOwner = Vue.extend({
+    name: "LevelTaskOwner",
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const value = Vue.observable({
+            value: "first" as string
+        });
+        function select(next: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(next, "LevelTaskOwner.select.next");
+            return dispatchAction($owner, () => {
+                value.value = next;
+                return;
+            });
+        }
+        Object.defineProperty($vm, LevelTaskOwnerKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, [h(LevelTask, { key: ":stable" })]),
+                provide() {
+                    return {
+                        [LEVEL]: () => value.value
+                    };
+                },
+                handle: Object.freeze({
+                    select: select
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readLevelTaskOwnerOwner(this).render(h);
+    },
+    computed: {
+        handle(): LevelTaskOwnerHandle {
+            return readLevelTaskOwnerOwner(this).handle;
+        }
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readLevelTaskOwnerOwner(this).provide();
+    },
+    beforeDestroy() {
+        readLevelTaskOwnerOwner(this).beforeDestroy();
+    }
+});
+export { LevelTaskOwner };
+type checkView = {
+    "st_log:2": string;
+    "ctx_level:1": string;
+};
+export interface LevelTaskProjection {
+    readonly log: string;
+}
+export interface LevelTaskHandle extends LevelTaskProjection {
+    start(): ActionDispatch<void>;
+}
 const LevelTaskKey = Symbol();
 const readLevelTaskOwner = (vm: object) => (vm as {
     [LevelTaskKey]: {
@@ -15,157 +92,114 @@ const readLevelTaskOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[LevelTaskKey];
-const LevelTaskOwnerKey = Symbol();
-const readLevelTaskOwnerOwner = (vm: object) => (vm as {
-    [LevelTaskOwnerKey]: {
-        readonly render: (h: CreateElement) => VNode;
-        readonly handle: LevelTaskOwnerHandle;
-        readonly provide: () => Record<PropertyKey, unknown>;
-        readonly beforeDestroy: () => void;
-    };
-})[LevelTaskOwnerKey];
-const LEVEL = Symbol("level");
-export { LEVEL };
-export type WaitTurnResult = string;
-
-interface LevelTaskProjection {
-  readonly log: string;
-}
-interface LevelTaskHandle extends LevelTaskProjection {
-  start(): ActionDispatch;
-}
-interface LevelTaskInputs {
-  readonly appearance?: (p: LevelTaskProjection) => Partial<CSSStyleDeclaration>;
-}
-const LevelTask = (Vue as VueConstructor<Vue & { readonly ctx_level: () => string }>).extend({
-  name: "LevelTask",
-  props: {
-    appearance: { type: Function as PropType<(p: LevelTaskProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
-  },
-  inject: {
-    ctx_level: { from: LEVEL, default: () => missingProvider("level", "LevelTask.level") },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): LevelTaskInputs => ({ appearance: readCallback($vm.appearance, "LevelTask.appearance") });
-    const $published = $read; let $inputs!: LevelTaskInputs;
-    const $owner = new (LiveInputs)($published);
-    let $viewActive = true;
-    const init_log: string = "";
-    const $st: { st_log: string } = Vue.observable({ st_log: init_log });
-    const fn_proj_log = (): string => $st.st_log;
-    const fn_text = (): string => $st.st_log;
-    const $run_check = ($view: { log: string; $publication?: number }, $task: TaskControl<{ log: string; $publication?: number }, void>): TaskExit<{ log: string; $publication?: number }, void> => {
-      let $tv = $view;
-      const before = $vm.ctx_level();
-      const operand = before;
-      $tv.$publication = 0;
-      const arg: string = operand;
-      return $task.await($signal => checkTaskResult(waitTurn(arg, $signal), $value => readText($value, "fixture.context-turn")), ($nv, $nt, turn) => {
-          $tv = $nv;
-          $task = $nt;
-          $tv.log = before + ">" + $vm.ctx_level() + "=" + turn;
-          $tv.$publication = 1;
-          return $task.complete(undefined);
-      });
-    };
-    const $tasks = {
-      check: new OwnedTaskGroup<{ log: string; $publication?: number }, void>("serial", ($enter) => dispatchAction($owner, ($in: LevelTaskInputs) => $enter(($body) => {
-        $inputs = $in;
-        const $view: { log: string; $publication?: number } = { log: $st.st_log }; $body($view);
-        switch ($view.$publication) {
-          case 1: {
-            $st.st_log = $view.log;
-            break;
-          }
+const LevelTask = (Vue as VueConstructor<Vue & {
+    readonly context_level_2: () => string;
+}>).extend({
+    name: "LevelTask",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: LevelTaskProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
         }
-        return finishAction($owner);
-      }))),
-    };
-    const act_start = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        return sendSignals($owner, () => {
-            $tasks.check.start($afterCommit => $afterCommit(), ($view_2, $task_2) => $run_check($view_2, $task_2), observeNativeTask);
+    },
+    inject: {
+        context_level_2: {
+            from: LEVEL,
+            default: () => missingProvider("level", "LevelTask.level")
+        }
+    },
+    data() {
+        const $vm_2 = this;
+        let $viewActive_2 = true;
+        const context_level = $vm_2.context_level_2;
+        const $owner_2 = new LiveInputs(() => ({
+            context_level: context_level
+        }));
+        const log = Vue.observable({
+            value: "" as string
         });
-      });
-    };
-    const $handle: LevelTaskHandle = {
-      get log() {
-        $owner.read();
-        return fn_proj_log();
-      },
-      start() { return act_start(); },
-    };
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("button", { style: $inputs.appearance?.(Object.freeze({ log: fn_proj_log() })), attrs: { type: "button" }, on: { click: () => { if (!$viewActive || !$owner.active()) return; observeNativeAction(act_start()); } } }, [fn_text()]);
-    };
-    Object.defineProperty($vm, LevelTaskKey, { value: { render: $render, handle: $handle, activated() { $viewActive = true; }, deactivated() { $viewActive = false; }, beforeDestroy() { $owner.release(); $tasks.check.dispose(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readLevelTaskOwner(this).render(h);
-  },
-  computed: {
-      handle(): LevelTaskHandle {
-          return readLevelTaskOwner(this).handle;
-      }
-  },
-  activated() {
-      readLevelTaskOwner(this).activated();
-  },
-  deactivated() {
-      readLevelTaskOwner(this).deactivated();
-  },
-  beforeDestroy() {
-      readLevelTaskOwner(this).beforeDestroy();
-  },
+        function check($view: checkView, $task: TaskControl<checkView, void>): TaskExit<checkView, void> {
+            const before = $view["ctx_level:1"];
+            const operand = before;
+            const arg: string = operand;
+            return $task.await($signal_3 => checkTaskResult(waitTurn(arg, $signal_3), $value => readText($value, "fixture.context-turn")), ($view, $task, turn) => {
+                $view["st_log:2"] = before + ">" + $view["ctx_level:1"] + "=" + turn;
+                log.value = $view["st_log:2"];
+                return $task.complete(undefined);
+            });
+        }
+        const $checkTasks = new OwnedTaskGroup<checkView, void>("serial", $enter => dispatchAction($owner_2, $inputs_2 => $enter($body => {
+            const $view: checkView = {
+                "st_log:2": log.value,
+                "ctx_level:1": $inputs_2.context_level()
+            };
+            $body($view);
+            return finishAction($owner_2);
+        })));
+        function start(): ActionDispatch<void> {
+            return dispatchAction($owner_2, () => {
+                return sendSignals($owner_2, () => {
+                    $checkTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => check($view_2, $task_2), observeNativeTask);
+                });
+            });
+        }
+        Object.defineProperty($vm_2, LevelTaskKey, {
+            value: {
+                render: (h_2: CreateElement): VNode => h_2("button", {
+                    style: readCallback($vm_2.appearance, "LevelTask.appearance")?.(Object.freeze({
+                        log: log.value
+                    })),
+                    on: {
+                        click: () => {
+                            if (!$viewActive_2)
+                                return;
+                            if (!$owner_2.active())
+                                return;
+                            observeNativeAction(start());
+                        }
+                    },
+                    attrs: {
+                        type: "button"
+                    }
+                }, [log.value]),
+                handle: Object.freeze({
+                    get log(): string {
+                        $owner_2.read();
+                        return log.value;
+                    },
+                    start: start
+                }),
+                activated() {
+                    $viewActive_2 = true;
+                },
+                deactivated() {
+                    $viewActive_2 = false;
+                },
+                beforeDestroy() {
+                    $viewActive_2 = false;
+                    $owner_2.release();
+                    $checkTasks.dispose();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readLevelTaskOwner(this).render(h);
+    },
+    computed: {
+        handle(): LevelTaskHandle {
+            return readLevelTaskOwner(this).handle;
+        }
+    },
+    activated() {
+        readLevelTaskOwner(this).activated();
+    },
+    deactivated() {
+        readLevelTaskOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readLevelTaskOwner(this).beforeDestroy();
+    }
 });
-export { LevelTask, type LevelTaskProjection as LevelTaskProjection, type LevelTaskHandle as LevelTaskHandle };
-
-interface LevelTaskOwnerHandle {
-  select(a0: string): ActionDispatch;
-}
-const LevelTaskOwner = Vue.extend({
-  name: "LevelTaskOwner",
-  data() {
-    const $vm = this;
-    const $owner = new (LiveInputs)(() => undefined);
-    const init_value: string = "first";
-    const $st: { st_value: string } = Vue.observable({ st_value: init_value });
-    const fn_provide_level = (): string => $st.st_value;
-    const fn_child_key = (): string => "stable";
-    const act_select = (next: string): ActionDispatch => {
-      if ($owner.active()) {
-        readText(next, "LevelTaskOwner.select.next");
-      }
-      return dispatchAction($owner, () => {
-        $st.st_value = next;
-        return committed;
-      });
-    };
-    const $handle: LevelTaskOwnerHandle = {
-      select(a0: string) { return act_select(a0); },
-    };
-    const $render = (h: CreateElement): VNode => {
-      return h("div", {  }, [h(LevelTask, { key: ":" + fn_child_key(), props: {  } })]);
-    };
-    Object.defineProperty($vm, LevelTaskOwnerKey, { value: { render: $render, handle: $handle, provide: () => ({ [LEVEL]: () => fn_provide_level() }), beforeDestroy() { $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readLevelTaskOwnerOwner(this).render(h);
-  },
-  computed: {
-      handle(): LevelTaskOwnerHandle {
-          return readLevelTaskOwnerOwner(this).handle;
-      }
-  },
-  provide(): Record<PropertyKey, unknown> {
-      return readLevelTaskOwnerOwner(this).provide();
-  },
-  beforeDestroy() {
-      readLevelTaskOwnerOwner(this).beforeDestroy();
-  },
-});
-export { LevelTaskOwner, type LevelTaskOwnerHandle as LevelTaskOwnerHandle };
+export { LevelTask };
