@@ -5,51 +5,93 @@ import 'package:flutter/widgets.dart';
 
 final class PanelData0 {
   const PanelData0({required this.other, required this.value});
+
   final double other;
   final double value;
-  @override bool operator ==(Object other) => other is PanelData0 && this.other == other.other && value == other.value;
-  @override int get hashCode => Object.hashAll([PanelData0, (other == 0.0 ? 0.0 : other), (value == 0.0 ? 0.0 : value)]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is PanelData0 && this.other == other.other && value == other.value;
+
+  @override
+  int get hashCode => Object.hash(
+    PanelData0,
+    other == 0.0 ? 0.0 : other,
+    value == 0.0 ? 0.0 : value,
+  );
 }
 
 final class PanelData2 {
   const PanelData2({required this.value});
+
   final double value;
-  @override bool operator ==(Object other) => other is PanelData2 && value == other.value;
-  @override int get hashCode => Object.hashAll([PanelData2, (value == 0.0 ? 0.0 : value)]);
+
+  @override
+  bool operator ==(Object other) => other is PanelData2 && value == other.value;
+
+  @override
+  int get hashCode => Object.hash(PanelData2, value == 0.0 ? 0.0 : value);
 }
 
 final class PanelData3 {
   const PanelData3({required this.other});
+
   final String other;
-  @override bool operator ==(Object other) => other is PanelData3 && this.other == other.other;
-  @override int get hashCode => Object.hashAll([PanelData3, other]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is PanelData3 && this.other == other.other;
+
+  @override
+  int get hashCode => Object.hash(PanelData3, other);
 }
 
-sealed class PanelData4 { const PanelData4(); String get kind; }
+sealed class PanelData4 {
+  const PanelData4();
+
+  String get kind;
+}
 
 final class PanelData4_a extends PanelData4 {
   const PanelData4_a(this.payload);
+
   final PanelData2 payload;
-  @override String get kind => 'a';
-  @override bool operator ==(Object other) => other is PanelData4_a && payload == other.payload;
-  @override int get hashCode => Object.hash(PanelData4_a, payload);
+
+  @override
+  String get kind => 'a';
+
+  @override
+  bool operator ==(Object other) =>
+      other is PanelData4_a && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(PanelData4_a, payload);
 }
 
 final class PanelData4_b extends PanelData4 {
   const PanelData4_b(this.payload);
+
   final PanelData3 payload;
-  @override String get kind => 'b';
-  @override bool operator ==(Object other) => other is PanelData4_b && payload == other.payload;
-  @override int get hashCode => Object.hash(PanelData4_b, payload);
+
+  @override
+  String get kind => 'b';
+
+  @override
+  bool operator ==(Object other) =>
+      other is PanelData4_b && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(PanelData4_b, payload);
 }
 
 class Panel extends StatefulWidget {
   const Panel({super.key});
-  @override State<Panel> createState() => PanelState();
+
+  @override
+  State<Panel> createState() => PanelState();
 }
 
 class PanelState extends State<Panel> {
-
   PanelData0 _record() {
     return PanelData0(other: 2.0, value: 3.0);
   }
@@ -66,8 +108,13 @@ class PanelState extends State<Panel> {
     final r = _record();
     final p = _presence();
     final t = _tagged();
-    if (((p != null) && (t.kind == 'a'))) {
-      return (((((r.value == 3.0) && (r.other == 2.0)) && ((p)! == 4.0)) && ((t as PanelData4_a).payload.value == 5.0)) ? 'last-write' : 'wrong');
+    if (p != null && t.kind == 'a') {
+      return r.value == 3.0 &&
+              r.other == 2.0 &&
+              p == 4.0 &&
+              (t as PanelData4_a).payload.value == 5.0
+          ? 'last-write'
+          : 'wrong';
     }
     return 'missing';
   }

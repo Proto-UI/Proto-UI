@@ -296,10 +296,10 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   const hasHandle = handleMembers.length > 0;
 
   // State: storage, lifecycle hooks, behaviors and the widget tree.
-  const render = (node: ViewNode): Expr => {
+  const render = (node: ViewNode, root = false): Expr => {
     if (node.kind === 'text') return call(name(fw('Text')), [lowered.value(node.value)]);
     if (node.kind !== 'element') throw new Error(`${node.kind} views are not admitted to Flutter`);
-    const kids = node.children.map(render);
+    const kids = node.children.map((child) => render(child));
     let w: Expr =
       kids.length === 0
         ? SHRINK
@@ -319,17 +319,48 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         fn: name(host.support('TokenStyle')),
         args: [named('tokens', lowered.value(node.style)), named('child', w)],
       };
+    // The root's press gate announces the root's own availability.
+    if (node.disabled && !root) w = semantics(node.tag === 'button', node.disabled, w);
     return w;
   };
-  const rootTree = render(ir.view);
+  const semantics = (button: boolean, disabled: string | undefined, child: Expr): Expr =>
+    call(name(fw('Semantics')), [
+      named('button', { kind: 'bool', value: button }),
+      ...(disabled
+        ? [named('enabled', { kind: 'unary', op: '!', expr: lowered.value(disabled) } as Expr)]
+        : []),
+      named('child', child),
+    ]);
+  // Press commits run their entries in order from one tap, unless the root is disabled.
+  let tree = render(ir.view, true);
+  const presses = ir.connections ?? [];
+  if (presses.length) {
+    const root = ir.view.kind === 'element' ? ir.view : undefined;
+    const entries = presses.map((c) => lowered.entry(c.fn));
+    const tap: Expr =
+      entries.length === 1
+        ? entries[0]!
+        : { kind: 'closure', body: entries.map((e) => ({ kind: 'expr', expr: call(e) })) };
+    tree = call(name(fw('GestureDetector')), [
+      named('behavior', member(name(fw('HitTestBehavior')), 'opaque')),
+      named(
+        'onTap',
+        root?.disabled
+          ? { kind: 'cond', test: lowered.value(root.disabled), then: { kind: 'null' }, else: tap }
+          : tap
+      ),
+      named('child', tree),
+    ]);
+    if (root?.tag === 'button') tree = semantics(true, root.disabled, tree);
+  }
   const buildTree: Expr = hasViewEpoch
     ? call(name(host.support('ProtoViewEpoch')), [
         named('key', name(viewKey)),
         named('onMounted', name(beginView)),
         named('onUnmounted', name(endView)),
-        named('child', rootTree),
+        named('child', tree),
       ])
-    : rootTree;
+    : tree;
   const build: Member = {
     kind: 'method',
     override: true,
@@ -777,7 +808,16 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         ...handleMembers.flatMap((m) => [undefined, m]),
       ],
     });
+  decls.unshift(...lowered.data.decls());
   return {
+    ...(lowered.casts
+      ? {
+          header: [
+            'Preserve explicit union casts; Dart can narrow some branches more than the IR.',
+            'ignore_for_file: unnecessary_cast',
+          ],
+        }
+      : {}),
     imports: [
       { uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) },
       ...(usesSupport ? [{ uri: support }] : []),

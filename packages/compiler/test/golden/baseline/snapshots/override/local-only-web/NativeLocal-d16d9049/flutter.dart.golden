@@ -2,79 +2,74 @@ import 'package:flutter/widgets.dart';
 
 class NativeLocal extends StatefulWidget {
   const NativeLocal({super.key});
-  @override State<NativeLocal> createState() => NativeLocalState();
+
+  @override
+  State<NativeLocal> createState() => NativeLocalState();
 }
 
 class NativeLocalState extends State<NativeLocal> {
-  late double _count;
-  late double _copied;
-  late double _value;
-  late bool _active;
-
-  @override
-  void initState() {
-    super.initState();
-    _count = _init_count();
-    _copied = _init_copied();
-    _value = _init_value();
-    _active = _init_active();
-  }
-
-  double _init_count() {
-    return 0.0;
-  }
-
-  double _init_copied() {
-    return 0.0;
-  }
-
-  double _init_value() {
-    return 0.0;
-  }
-
-  bool _init_active() {
-    return false;
-  }
+  double _count = 0.0;
+  double _copied = 0.0;
+  double _value = 0.0;
+  bool _active = false;
 
   bool _disabled() {
-    return (_count >= 4.0);
+    return _count >= 4.0;
   }
 
   double _advance() {
-    _count = (_count + 1.0);
+    _count = _count + 1.0;
     _copied = _count;
     _active = true;
-    if ((_count == 1.0)) {
+    if (_count == 1.0) {
       _value = -0.0;
       final operand = _copied;
       setState(() {});
       return operand;
     }
-    if ((_count == 2.0)) {
+    if (_count == 2.0) {
       _value = double.nan;
-      final operand = _copied;
+      final operand_2 = _copied;
       setState(() {});
-      return operand;
+      return operand_2;
     }
-    if ((_count == 3.0)) {
+    if (_count == 3.0) {
       _value = double.nan;
-      final operand = _copied;
+      final operand_3 = _copied;
       setState(() {});
-      return operand;
+      return operand_3;
     }
     _value = 0.0;
     _active = false;
-    final operand = _copied;
+    final operand_4 = _copied;
     setState(() {});
-    return operand;
+    return operand_4;
   }
 
   String _label() {
     final c = _count;
     final n = _value;
-    final step = ((c == 0.0) ? 'zero' : ((c == 1.0) ? 'one' : ((c == 2.0) ? 'two' : ((c == 3.0) ? 'three' : 'four'))));
-    final numeric = ((n != n) ? 'NaN' : (((1.0 / n) == -(double.infinity)) ? '-0' : '+0'));
-    return ((((((step + ':') + numeric) + ':') + ((_copied == c) ? 'copied' : 'stale')) + ':') + (_active ? 'active' : 'idle'));
+    final step = c == 0.0
+        ? 'zero'
+        : c == 1.0
+        ? 'one'
+        : c == 2.0
+        ? 'two'
+        : c == 3.0
+        ? 'three'
+        : 'four';
+    final numeric = n != n
+        ? 'NaN'
+        : 1.0 / n == -double.infinity
+        ? '-0'
+        : '+0';
+    return step +
+        ':' +
+        numeric +
+        ':' +
+        (_copied == c ? 'copied' : 'stale') +
+        ':' +
+        (_active ? 'active' : 'idle');
   }
 
   String _text() {
@@ -87,6 +82,14 @@ class NativeLocalState extends State<NativeLocal> {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(button: true, enabled: !(_disabled_2()), child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _disabled_2() ? null : () { _advance(); }, child: Text(_text())));
+    return Semantics(
+      button: true,
+      enabled: !_disabled_2(),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _disabled_2() ? null : _advance,
+        child: Text(_text()),
+      ),
+    );
   }
 }

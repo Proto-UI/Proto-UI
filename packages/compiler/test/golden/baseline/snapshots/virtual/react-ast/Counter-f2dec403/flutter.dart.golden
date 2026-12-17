@@ -2,44 +2,37 @@ import 'package:flutter/widgets.dart';
 
 class Counter extends StatefulWidget {
   const Counter({super.key});
-  @override State<Counter> createState() => CounterState();
+
+  @override
+  State<Counter> createState() => CounterState();
 }
 
 class CounterState extends State<Counter> {
-  late final double _seed;
+  final double _seed = 2.0;
   late double __props;
-  late bool _reached;
+  bool _reached = false;
 
   @override
   void initState() {
     super.initState();
-    _seed = _init_seed();
     __props = _init__props();
-    _reached = _init_reached();
-  }
-
-  double _init_seed() {
-    return 2.0;
   }
 
   double _add(double value, double increment) {
-    return (value + increment);
+    return value + increment;
   }
 
   double _init__props() {
     return _add(_seed, 2.0);
   }
 
-  bool _init_reached() {
-    return false;
-  }
-
   void _increment() {
-    helperExit: {
-      if ((__props == 4.0)) {
+    scope:
+    {
+      if (__props == 4.0) {
         __props = _add(__props, _seed);
         _reached = true;
-        break helperExit;
+        break scope;
       }
       __props = _add(__props, _seed);
     }
@@ -50,10 +43,10 @@ class CounterState extends State<Counter> {
 
   String _label(double value) {
     final saved = value;
-    if ((saved >= 10.0)) {
+    if (saved >= 10.0) {
       return 'ten';
     }
-    if ((saved == 7.0)) {
+    if (saved == 7.0) {
       return 'seven';
     }
     return 'four';
@@ -64,11 +57,21 @@ class CounterState extends State<Counter> {
   }
 
   String _text_2() {
-    return (_reached ? ':yes' : ':no');
+    return _reached ? ':yes' : ':no';
   }
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () { _increment(); }, child: Row(mainAxisSize: MainAxisSize.min, children: [Text(_text()), Text(_text_2())])));
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _increment,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [Text(_text()), Text(_text_2())],
+        ),
+      ),
+    );
   }
 }
