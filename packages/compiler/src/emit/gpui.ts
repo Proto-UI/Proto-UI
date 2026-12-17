@@ -839,33 +839,8 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
                 ? `pending_${p[1]}.write(${v});`
                 : `self.field_${p[1]} = ${v};`
             );
-          } else if (s.kind === 'emit') {
-            reject(
-              'host-lowering',
-              s.source,
-              'A signal reached GPUI before middle-end commit resolution.',
-              [body.id]
-            );
           } else if (s.kind === 'call') {
-            if (s.effect && s.effect !== 'invoke') {
-              reject(
-                'host-lowering',
-                s.source,
-                'A command reached GPUI before middle-end commit resolution.',
-                [body.id]
-              );
-            } else {
-              if (beh(s.fn).phase === 'pure' || beh(s.fn).phase === 'init') {
-                sw.line(`${emitExpr({ kind: 'call', fn: s.fn, args: s.args }, env())[0]};`);
-              } else {
-                reject(
-                  'host-lowering',
-                  s.source,
-                  'An action invocation reached GPUI before middle-end resolution.',
-                  [body.id, s.fn]
-                );
-              }
-            }
+            sw.line(`${emitExpr({ kind: 'call', fn: s.fn, args: s.args }, env())[0]};`);
           } else if (s.kind === 'commit') {
             const committed = s.fields.map((id) => places.get(id)!);
             const observedWrites = committed.filter((place) => observed.has(place[2]));
@@ -967,10 +942,6 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
             else if (ctx.mode === 'value')
               sw.line(`return p::ValueCompletion::Committed(${v ? own(v) : '()'});`);
             else sw.line('return Committed;');
-          } else {
-            reject('host-lowering', s.source, 'Unresolved await reached Rust leaf emission.', [
-              body.id,
-            ]);
           }
         },
         scope: (s, ctx, emitBody) => {
