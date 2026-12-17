@@ -1,4 +1,10 @@
-import { tw, type DefHandle, type RenderFn, type RunHandle } from '@proto.ui/core';
+import {
+  tw,
+  type AnatomyPartView,
+  type DefHandle,
+  type RenderFn,
+  type RunHandle,
+} from '@proto.ui/core';
 import {
   asAccessible,
   asFocusable,
@@ -558,11 +564,17 @@ export function setupMenuSubContent<ParentCtx extends Record<string, any>>(
     leave: transition.controls.leave,
     present: transition.isPresent,
   });
+  const syncTriggerAnchor = (trigger: AnatomyPartView | null) => {
+    if (trigger) overlay.registerAnchorPart(trigger);
+    else overlay.registerAnchor(null);
+  };
+  def.anatomy.subscribeParts(subFamily, 'trigger', (_run, parts) => {
+    syncTriggerAnchor(parts[0] ?? null);
+  });
   def.lifecycle.onMounted((run) => {
     logicalRun = run;
     mountedRun = run;
-    const trigger = run.anatomy.partsOf(subFamily, 'trigger')[0];
-    if (trigger) overlay.registerAnchorPart(trigger);
+    syncTriggerAnchor(run.anatomy.partsOf(subFamily, 'trigger')[0] ?? null);
     syncPosition(run);
     updateOpen(run, readSub(run));
   });

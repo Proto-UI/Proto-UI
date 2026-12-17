@@ -1,59 +1,76 @@
-import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
-
-interface InputProjection {
-  readonly count: number;
+export interface InputProjection {
+    readonly count: number;
 }
-interface InputHandle extends InputProjection {
-}
-interface InputInputs {
-  readonly disabled: boolean;
-  readonly appearance?: (p: InputProjection) => CSSProperties;
+export interface InputHandle extends InputProjection {
 }
 const Input = defineComponent({
-  name: "Input",
-  props: {
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
-    appearance: { type: Function as PropType<(p: InputProjection) => CSSProperties>, default: undefined },
-  },
-  setup($props, { expose: $expose }) {
-    const $read = (): InputInputs => ({ disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "Input.disabled")), appearance: readCallback($props.appearance, "Input.appearance") });
-    const $published = $read; let $inputs!: InputInputs;
-    const $owner = new (LiveInputs)($published);
-    const init_count: number = 0;
-    const st_count = shallowRef<number>(init_count);
-    const fn_acc_disabled = (): boolean => $inputs.disabled;
-    const fn_proj_count = (): number => st_count.value;
-    const act_inc = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        st_count.value = (st_count.value + 1);
-        return committed;
-      });
-    };
-    const $inputRoot = shallowRef<HTMLElement | null>(null);
-    const $bindInputs = bindInputView(($root, $signal) => {
-      bindPress($root, $signal, { commit: [() => {
-    observeNativeAction(act_inc());
-}] }, () => { $inputs = $owner.read(); return !(fn_acc_disabled()); });
-    });
-    const $handle: InputHandle = {
-      get count() {
-        $owner.read();
-        return fn_proj_count();
-      },
-    };
-    const $render = () => {
-      $inputs = $published();
-      return h("button", { type: "button", role: "button", "aria-disabled": fn_acc_disabled() ? "true" : "false", style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count() })), ref: $inputRoot }, []);
-    };
-    onMounted(() => { $bindInputs($inputRoot.value); });
-    onActivated(() => { $bindInputs($inputRoot.value); });
-    onDeactivated(() => { $bindInputs(null); });
-    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
-    $expose($handle);
-    return $render;
-  },
+    name: "Input",
+    props: {
+        disabled: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: InputProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => ({
+            disabled: props.disabled as unknown === undefined ? false : readBool(props.disabled, "Input.disabled")
+        }));
+        const $initialInputs = $owner.read();
+        const count = shallowRef<number>(0);
+        function inc(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                count.value = count.value + 1;
+                return;
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            bindPress(_root, $signal, { commit: [() => {
+                        observeNativeAction(inc());
+                    }] }, () => {
+                const $inputs = $owner.read();
+                return !$inputs.disabled;
+            });
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        $expose({
+            get count(): number {
+                $owner.read();
+                return count.value;
+            }
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("button", {
+                ref: $bindView,
+                type: "button",
+                style: readCallback(props.appearance, "Input.appearance")?.(Object.freeze({
+                    count: count.value
+                })),
+                role: "button",
+                "aria-disabled": $renderInputs.disabled ? "true" : "false"
+            }, []);
+        })();
+    }
 });
-export { Input, type InputProjection as InputProjection, type InputHandle as InputHandle };
+export { Input };

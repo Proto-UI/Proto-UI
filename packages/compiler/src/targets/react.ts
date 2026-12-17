@@ -27,8 +27,11 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
     bindings: options.bindings,
     identifierExports: true,
     keyedChildren: true,
-    capabilities: ['overlay'],
+    elementActivate: true,
+    anatomy: true,
+    sharedControlledLocals: true,
     trustedHostTypes: options.trustedHostTypes,
+    capabilities: ['geometry', 'overlay'],
   });
   return native ? printFile(native) : emitReactModule(unit, options);
 }

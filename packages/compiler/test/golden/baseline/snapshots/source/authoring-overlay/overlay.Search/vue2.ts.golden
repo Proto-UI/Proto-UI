@@ -1,41 +1,50 @@
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-
+function matches(item_2: string, query_2: string): boolean {
+    return item_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(query_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
+}
+function when(item_2: string, query_2: string): boolean {
+    return matches(item_2, query_2);
+}
+function text(item_2: string, query_2: string): string {
+    return matches(item_2, query_2) ? item_2 : "";
+}
 const SearchKey = Symbol();
 const readSearchOwner = (vm: object) => (vm as {
     [SearchKey]: {
         readonly render: (h: CreateElement) => VNode;
     };
 })[SearchKey];
-
-interface SearchInputs {
-  readonly item: string;
-  readonly query: string;
-}
 const Search = Vue.extend({
-  name: "Search",
-  props: {
-    item: { type: String as unknown as PropType<string>, default: "" },
-    query: { type: String as unknown as PropType<string>, default: "" },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): SearchInputs => ({ item: ($vm.item as unknown === undefined ? "" : readText($vm.item, "Search.item")), query: ($vm.query as unknown === undefined ? "" : readText($vm.query, "Search.query")) });
-    const $published = $read; let $inputs!: SearchInputs;
-    const fn_matches = (): boolean => $inputs.item.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes($inputs.query.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
-    const fn_when = (): boolean => fn_matches();
-    const fn_rule_style = (): readonly string[] => Object.freeze(["match"]);
-    const fn_text = (): string => (fn_matches() ? $inputs.item : "");
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("span", { class: mergeTwTokensV0([...(fn_when() ? fn_rule_style() : [])]).tokens }, [fn_text()]);
-    };
-    Object.defineProperty($vm, SearchKey, { value: { render: $render } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readSearchOwner(this).render(h);
-  },
+    name: "Search",
+    props: {
+        item: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        },
+        query: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        }
+    },
+    data() {
+        const $vm = this;
+        Object.defineProperty($vm, SearchKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const item = $vm.item as unknown === undefined ? "" : readText($vm.item, "Search.item");
+                    const query = $vm.query as unknown === undefined ? "" : readText($vm.query, "Search.query");
+                    return h("span", {
+                        class: mergeTwTokensV0([...(when(item, query) ? Object.freeze(["match"]) : [])]).tokens.join(" ")
+                    }, [text(item, query)]);
+                })()
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readSearchOwner(this).render(h);
+    }
 });
 export { Search };
