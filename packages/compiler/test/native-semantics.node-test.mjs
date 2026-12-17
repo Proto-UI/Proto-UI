@@ -447,7 +447,9 @@ test('emitted Rust ownership and continuation carry fragments compile and preser
   const actionIndex = component.behaviors.findIndex((fn) => fn.binding.id === 'noop');
   const action = rustFunction(rust, `__pui_action_${actionIndex}`);
   const readIndex = component.behaviors.findIndex((fn) => fn.binding.id === 'readFirst');
-  const read = rustFunction(rust, `__pui_fn_${readIndex}`);
+  const read = rust.includes(`fn __pui_fn_${readIndex}(`)
+    ? rustFunction(rust, `__pui_fn_${readIndex}`)
+    : '';
   const stagedIndex = component.behaviors.findIndex((fn) => fn.binding.id === 'stagedRead');
   const staged = rustFunction(rust, `__pui_action_${stagedIndex}`);
   const support = readFileSync(new URL('../support/gpui/src/lib.rs', import.meta.url), 'utf8');

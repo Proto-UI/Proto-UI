@@ -1,8 +1,8 @@
 /**
- * Native Rust lowering of one unscoped component body whose entries commit directly: no
- * context, children, tasks, observers, staged writes or delivery queue, and no input event but
- * a plain press commit. A host binds the lowered pieces to its framework; behaviors and data
- * stay plain Rust.
+ * Native Rust lowering of one unscoped component body whose entries commit without a delivery
+ * queue: no context, children, tasks, observers or committed effects, and no input event but
+ * a plain press commit. Failing state-mutating actions stage writes through PendingWrite; a
+ * host binds the lowered pieces to its framework while behaviors and data stay plain Rust.
  */
 import { componentBodies, viewNodes, type ComponentBody, type ValueType } from '../ir.ts';
 import { trivialPureValue, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
@@ -17,7 +17,18 @@ import {
 } from './rust-ast.ts';
 import { rustExprs, type RustEnv, type RustExprs, type Val } from './rust-expr.ts';
 import { finishBlock, rustFlow, type FlowMode, type RustFlowHost } from './rust-flow.ts';
-import { rBorrow, rField, rIdent, rMethod, rPath, RustTypes } from './rust-data.ts';
+import {
+  rBin,
+  rBool,
+  rBorrow,
+  rCall,
+  rDeref,
+  rField,
+  rIdent,
+  rMethod,
+  rPath,
+  RustTypes,
+} from './rust-data.ts';
 import { argument, publicIdent } from './rust-names.ts';
 
 /** Capability realizations a body may use here; every other kind stays with its old printer. */
@@ -64,7 +75,6 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       fn.phase === 'action' &&
       facts.execution.resolved &&
       !facts.execution.reenter &&
-      !facts.execution.stageWrites &&
       !facts.execution.effects
     );
   });
@@ -186,17 +196,77 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
     if (p.kind === 'p') return rField(rPath(`${on}props`), propIds[p.index]!);
     return rPath(`${on}field_${p.index}`);
   };
-  const env = (at: Receiver, lastUse: RustEnv['lastUse'] = new Set()): RustEnv => ({
+  const readPlace = (id: string, at: Receiver, staged: ReadonlySet<string>): Val => {
+    const p = places.get(id)!;
+    if (!staged.has(id)) return asInput(storage(id, at), p.type);
+    const ref = rMethod(rPath(`pending_${p.index}`), 'read');
+    return copy(p.type)
+      ? { e: rDeref(ref), t: p.type, owned: true }
+      : { e: p.type === 'text' ? rMethod(ref, 'as_str') : ref, t: p.type, owned: false };
+  };
+  const env = (
+    at: Receiver,
+    lastUse: RustEnv['lastUse'] = new Set(),
+    staged: ReadonlySet<string> = new Set()
+  ): RustEnv => ({
     locals: new Map(),
     narrowed: new Map(),
-    read: (id) => asInput(storage(id, at), places.get(id)!.type),
+    read: (id) => readPlace(id, at, staged),
     lastUse,
   });
   const value = (fn: string, at: Receiver) => call(fn, [], env(at));
 
-  const flowHost = (observed: ReadonlySet<string>): RustFlowHost => ({
-    write: (field, v) => ({ kind: 'binary', op: '=', left: storage(field, 'self'), right: v }),
+  const flowHost = (
+    observed: ReadonlySet<string>,
+    staged: ReadonlySet<string>
+  ): RustFlowHost => ({
+    write: (field, v) => {
+      const p = places.get(field)!;
+      return staged.has(field)
+        ? rMethod(rPath(`pending_${p.index}`), 'write', [v])
+        : { kind: 'binary', op: '=', left: storage(field, 'self'), right: v };
+    },
     commit: (fields) => {
+      if (staged.size) {
+        const observedWrites = fields.filter((id) => observed.has(id));
+        const out: Stmt[] = [];
+        if (observedWrites.length)
+          out.push({ kind: 'let', pat: rIdent('changed', true), init: rBool(false) });
+        for (const id of fields) {
+          const p = places.get(id)!;
+          const field = storage(id, 'self');
+          const next = rPath('next');
+          const body: Stmt[] = [];
+          if (observed.has(id))
+            body.push({
+              kind: 'expr',
+              expr: rBin('|=', rPath('changed'), types.differs(p.type, field, next)),
+            });
+          body.push({ kind: 'expr', expr: rBin('=', field, next) });
+          out.push({
+            kind: 'expr',
+            expr: {
+              kind: 'if',
+              cond: {
+                kind: 'let',
+                pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('next')] },
+                expr: rMethod(rPath(`pending_${p.index}`), 'finish'),
+              },
+              then: { stmts: body },
+            },
+          });
+        }
+        if (observedWrites.length)
+          out.push({
+            kind: 'expr',
+            expr: {
+              kind: 'if',
+              cond: rPath('changed'),
+              then: { stmts: [host.repaint()] },
+            },
+          });
+        return out;
+      }
       const tests = fields.flatMap((id) => {
         const p = places.get(id)!;
         return observed.has(id)
@@ -219,8 +289,13 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
       host.failure(x.text(reason), x.text(source.file), source.start, source.end),
   });
   const fnInfo = (id: string) => ({ phase: beh(id).phase, type: beh(id).binding.type });
-  const lowerFlow = (id: string, mode: FlowMode, observed: ReadonlySet<string>, base: RustEnv) =>
-    rustFlow(types, x, flowHost(observed), facts(id), fnInfo)(beh(id).body, mode, base);
+  const lowerFlow = (
+    id: string,
+    mode: FlowMode,
+    observed: ReadonlySet<string>,
+    staged: ReadonlySet<string>,
+    base: RustEnv
+  ) => rustFlow(types, x, flowHost(observed, staged), facts(id), fnInfo)(beh(id).body, mode, base);
 
   const lowered = new Map<number, RustEntry>();
   const entry = (id: string): RustEntry => {
@@ -232,23 +307,34 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
   const lowerEntry = (id: string, index: number): RustEntry => {
     const fn = beh(id),
       f = facts(id);
-    const observed = new Set([...f.writes].filter((w) => info.viewReads.has(w)));
-    const prev: Stmt[] = [...observed].map((w) => {
-      const p = places.get(w)!;
-      const current = storage(w, 'self');
-      return {
-        kind: 'let',
-        pat: rIdent(`__prev_${p.index}`),
-        init: copy(p.type) ? current : rMethod(current, 'clone'),
-      };
-    });
+    const written = [...f.writes].filter((w) => places.has(w));
+    const observed = new Set(written.filter((w) => info.viewReads.has(w)));
+    const staged = f.execution.stageWrites ? new Set(written) : new Set<string>();
+    const setup: Stmt[] = staged.size
+      ? written.map((w) => {
+          const p = places.get(w)!;
+          return {
+            kind: 'let',
+            pat: rIdent(`pending_${p.index}`, true),
+            init: rCall('p::PendingWrite::new', [rBorrow(storage(w, 'self'))]),
+          };
+        })
+      : [...observed].map((w) => {
+          const p = places.get(w)!;
+          const current = storage(w, 'self');
+          return {
+            kind: 'let',
+            pat: rIdent(`__prev_${p.index}`),
+            init: copy(p.type) ? current : rMethod(current, 'clone'),
+          };
+        });
     const mode: FlowMode = fn.binding.type === 'unit' ? 'direct' : 'value';
-    const base = env('self', f.lastUse);
+    const base = env('self', f.lastUse, staged);
     const locals = base.locals as Map<string, Val>;
     fn.params.forEach((p, j) =>
       locals.set(p.id, { e: rPath(argument(j)), t: p.type, owned: true })
     );
-    const { stmts, terminal } = lowerFlow(id, mode, observed, base);
+    const { stmts, terminal } = lowerFlow(id, mode, observed, staged, base);
     return {
       index,
       params: fn.params.map((p, j) => ({
@@ -260,7 +346,7 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
       type: fn.binding.type,
       mayFail: f.mayFail,
       body: finishBlock(
-        [...prev, ...stmts],
+        [...setup, ...stmts],
         terminal ? undefined : rPath('ActionOutcome::Committed')
       ),
     };
@@ -287,7 +373,7 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
       },
       lastUse: facts(id).lastUse,
     };
-    const { stmts } = lowerFlow(id, 'pure', new Set(), base);
+    const { stmts } = lowerFlow(id, 'pure', new Set(), new Set(), base);
     return {
       kind: 'fn',
       name: `__pui_fn_${i}`,
