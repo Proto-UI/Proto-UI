@@ -233,6 +233,16 @@ export function reactLocalBinding(
       },
     },
     stable,
+    geometryEffects({ beforePaint, afterLayout }) {
+      return [
+        f.createExpressionStatement(
+          call(react('useInsertionEffect'), [arrow(block([...beforePaint]))])
+        ),
+        f.createExpressionStatement(
+          call(react('useLayoutEffect'), [arrow(block([...afterLayout]))])
+        ),
+      ];
+    },
     keyedChild(component, key) {
       return call(h, [
         component,
