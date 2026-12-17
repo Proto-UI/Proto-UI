@@ -470,9 +470,12 @@ function ifExpr(e: If, c: Ctx): Out {
   const own =
     head.includes('\n') &&
     (!/^\s*[)\]}?>]+$/.test(last) || /^\s*/.exec(last)![0].length > pad(c.ind).length);
-  let text = `if ${head}${own ? `\n${pad(c.ind)}` : ' '}${block(e.then, c.ind)}`;
+  // Beside an else, rustfmt opens an empty block over two lines.
+  const arm = (b: Block) =>
+    els && !b.stmts.length && !b.tail ? `{\n${pad(c.ind)}}` : block(b, c.ind);
+  let text = `if ${head}${own ? `\n${pad(c.ind)}` : ' '}${arm(e.then)}`;
   if (els)
-    text += ` else ${'kind' in els ? ifExpr(els, { ind: c.ind, stmt: true, used: c.used })! : block(els, c.ind)}`;
+    text += ` else ${'kind' in els ? ifExpr(els, { ind: c.ind, stmt: true, used: c.used })! : arm(els)}`;
   return text;
 }
 

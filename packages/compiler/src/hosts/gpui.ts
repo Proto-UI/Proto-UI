@@ -622,7 +622,11 @@ function component(b: RustBody): Item[] {
     const i = seq++;
     const id = i === 0 ? body.name : `${body.name}/${i}`;
     const el = view as HtmlView;
-    const presses = root ? (body.connections ?? []) : [];
+    // A click commits the root's press connections, then the element's own activation.
+    const presses = [
+      ...(root ? (body.connections ?? []).map((c) => c.fn) : []),
+      ...(el.activate ? [el.activate] : []),
+    ];
     const button = el.tag === 'button' || Boolean(el.disabled) || presses.length > 0;
     const named = labels.length;
     const children = el.children.map((child): Expr => {
@@ -754,7 +758,7 @@ function component(b: RustBody): Item[] {
           { pat: { kind: 'wild' } },
           { pat: rIdent('cx') },
         ],
-        body: { kind: 'block', block: { stmts: [...guard, ...presses.map((c) => press(c.fn))] } },
+        body: { kind: 'block', block: { stmts: [...guard, ...presses.map(press)] } },
       };
       inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
     }

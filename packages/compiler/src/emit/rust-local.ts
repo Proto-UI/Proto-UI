@@ -1,6 +1,7 @@
 /**
  * Native Rust lowering of one unscoped component body: no context, children, tasks or
- * observers, no input event but a plain press commit, and no committed effect but a signal.
+ * observers, no input event but a plain press commit or element activation, and no committed
+ * effect but a signal.
  * Entries commit directly or through staged writes; a serialized body (middle-end fact) runs
  * them behind its host's publication queue. A host binds the lowered pieces to its framework;
  * behaviors and data stay plain Rust.
@@ -31,6 +32,8 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     info = unit.bodies.get(ir.id)!;
   const valueEntry = (id: string) =>
     ir.behaviors.some((fn) => fn.binding.id === id && fn.binding.type !== 'unit');
+  const paramsOf = (id: string) =>
+    ir.behaviors.some((fn) => fn.binding.id === id && fn.params.length);
   if (
     componentBodies(ir).length !== 1 ||
     ir.keys.length ||
@@ -47,7 +50,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
         c.scope ||
         c.payload ||
         c.response ||
-        ir.behaviors.some((fn) => fn.binding.id === c.fn && fn.params.length) ||
+        paramsOf(c.fn) ||
         (info.serialized && valueEntry(c.fn))
     ) ||
     ir.types.some((t) => t.kind === 'part' || t.kind === 'parts') ||
@@ -56,7 +59,12 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     return false;
   for (const node of viewNodes(ir.view)) {
     if (node.kind === 'text') continue;
-    if (node.kind !== 'element' || node.tag === 'native-control' || node.activate) return false;
+    if (node.kind !== 'element' || node.tag === 'native-control') return false;
+    if (
+      node.activate &&
+      (paramsOf(node.activate) || (info.serialized && valueEntry(node.activate)))
+    )
+      return false;
   }
   return ir.behaviors.every((fn) => {
     const facts = info.behaviors.get(fn.binding.id);
@@ -355,6 +363,8 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
   };
   const actions = body.actions.map((a, i): RustAction => ({ name: actionIds[i]!, ...entry(a.fn) }));
   for (const c of body.connections ?? []) entry(c.fn);
+  for (const node of viewNodes(body.view))
+    if (node.kind === 'element' && node.activate) entry(node.activate);
   const entries = [...lowered.values()];
 
   const helper = (i: number): Item => {
