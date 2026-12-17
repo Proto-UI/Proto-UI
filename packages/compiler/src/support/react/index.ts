@@ -16,7 +16,7 @@ import { HostValueError } from '../values.ts';
 
 export * from '../values.ts';
 export * from '../actions.ts';
-export { checkTaskResult, observeNativeTask } from '../task.ts';
+export { checkTaskResult, observeNativeTask } from '@proto.ui/module-base/web/tasks';
 export { MissingProviderError };
 
 type Sub = (fn: () => void) => () => void;

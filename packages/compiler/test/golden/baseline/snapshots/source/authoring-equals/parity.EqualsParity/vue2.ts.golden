@@ -103,6 +103,7 @@ const readEqualsParityOwner = (vm: object) => (vm as {
     [EqualsParityKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: EqualsParityHandle;
+        readonly created: () => void;
         readonly beforeDestroy: () => void;
     };
 })[EqualsParityKey];
@@ -144,14 +145,27 @@ const EqualsParity = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            leftNum: $vm.leftNum,
+            rightNum: $vm.rightNum,
+            leftText: $vm.leftText,
+            rightText: $vm.rightText,
+            optA: $vm.optA,
+            optB: $vm.optB,
+            ok: $vm.ok,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         const $owner = new LiveInputs(() => ({
-            leftNum: $vm.leftNum as unknown === undefined ? 0 : readNumber($vm.leftNum, "EqualsParity.leftNum"),
-            rightNum: $vm.rightNum as unknown === undefined ? 0 : readNumber($vm.rightNum, "EqualsParity.rightNum"),
-            leftText: $vm.leftText as unknown === undefined ? "a" : readText($vm.leftText, "EqualsParity.leftText"),
-            rightText: $vm.rightText as unknown === undefined ? "a" : readText($vm.rightText, "EqualsParity.rightText"),
-            optA: $vm.optA as unknown === undefined ? omittedInput : presentInput(readText($vm.optA, "EqualsParity.optA")),
-            optB: $vm.optB as unknown === undefined ? omittedInput : presentInput(readText($vm.optB, "EqualsParity.optB")),
-            ok: $vm.ok as unknown === undefined ? true : readBool($vm.ok, "EqualsParity.ok")
+            leftNum: publishedProps.value.leftNum as unknown === undefined ? 0 : readNumber(publishedProps.value.leftNum, "EqualsParity.leftNum"),
+            rightNum: publishedProps.value.rightNum as unknown === undefined ? 0 : readNumber(publishedProps.value.rightNum, "EqualsParity.rightNum"),
+            leftText: publishedProps.value.leftText as unknown === undefined ? "a" : readText(publishedProps.value.leftText, "EqualsParity.leftText"),
+            rightText: publishedProps.value.rightText as unknown === undefined ? "a" : readText(publishedProps.value.rightText, "EqualsParity.rightText"),
+            optA: publishedProps.value.optA as unknown === undefined ? omittedInput : presentInput(readText(publishedProps.value.optA, "EqualsParity.optA")),
+            optB: publishedProps.value.optB as unknown === undefined ? omittedInput : presentInput(readText(publishedProps.value.optB, "EqualsParity.optB")),
+            ok: publishedProps.value.ok as unknown === undefined ? true : readBool(publishedProps.value.ok, "EqualsParity.ok")
         }));
         const $initialInputs = $owner.read();
         Object.defineProperty($vm, EqualsParityKey, {
@@ -159,7 +173,7 @@ const EqualsParity = Vue.extend({
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
                     return h("span", {
-                        style: readCallback($vm.appearance, "EqualsParity.appearance")?.(Object.freeze({
+                        style: readCallback(publishedProps.value.appearance, "EqualsParity.appearance")?.(Object.freeze({
                             records: records($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText),
                             presence: presence($renderInputs.optA, $renderInputs.optB),
                             outcome: outcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok),
@@ -185,6 +199,11 @@ const EqualsParity = Vue.extend({
                         return branded($inputs.leftText, $inputs.rightText);
                     }
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 beforeDestroy() {
                     $owner.release();
                 }
@@ -199,6 +218,9 @@ const EqualsParity = Vue.extend({
         handle(): EqualsParityHandle {
             return readEqualsParityOwner(this).handle;
         }
+    },
+    created() {
+        readEqualsParityOwner(this).created();
     },
     beforeDestroy() {
         readEqualsParityOwner(this).beforeDestroy();

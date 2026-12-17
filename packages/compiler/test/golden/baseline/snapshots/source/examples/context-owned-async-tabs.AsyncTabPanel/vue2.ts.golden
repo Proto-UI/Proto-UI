@@ -1,6 +1,6 @@
 import { authoringLoadTab as loadTab } from "./externs";
 import { type ActionDispatch, LiveInputs, dispatchAction, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { missingProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { ownMember, readCallback, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
@@ -131,7 +131,7 @@ const readAsyncTabPanelOwner = (vm: object) => (vm as {
     };
 })[AsyncTabPanelKey];
 const AsyncTabPanel = (Vue as VueConstructor<Vue & {
-    readonly context_authoring_tab_selection_2: () => Data0;
+    readonly context_authoring_tab_selection_2?: () => Data0;
 }>).extend({
     name: "AsyncTabPanel",
     props: {
@@ -143,12 +143,12 @@ const AsyncTabPanel = (Vue as VueConstructor<Vue & {
     inject: {
         context_authoring_tab_selection_2: {
             from: TAB_SELECTION,
-            default: () => missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection")
+            default: undefined
         }
     },
     data() {
         const $vm = this;
-        const context_authoring_tab_selection = $vm.context_authoring_tab_selection_2;
+        const context_authoring_tab_selection = requireContextReader($vm.context_authoring_tab_selection_2, "authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection", $contextValue => readData0($contextValue, "Context \"authoring-tab-selection\""));
         const $owner = new LiveInputs(() => ({
             context_authoring_tab_selection: context_authoring_tab_selection
         }));

@@ -49,16 +49,22 @@ export function gpuiInputHandlers(options: NativeInputEmission) {
     ['pointer.down', 'g::MouseDownEvent', 'on_any_mouse_down'],
     ['pointer.move', 'g::MouseMoveEvent', 'on_mouse_move'],
   ]) {
+    const items = group(event!);
     let code = calls(
-      group(event!),
+      items,
       event === 'pointer.move'
         ? '(if ev.pressed_button.is_some() { "active" } else { "none" })'
         : event === 'pointer.down'
           ? '"active"'
           : '"unknown"'
     );
-    if (event === 'key.down' && boundary)
-      code += ` if ${boundary.when ? `${pure(boundary.when, [])} && ` : ''}ev.keystroke.key == "escape" { ${action(boundary.callback, [])} }`;
+    if (event === 'key.down' && boundary) {
+      if (boundary.when && items.length > 0) {
+        code = `let __pui_close_escape = ${pure(boundary.when, [])}; ${code} if ev.keystroke.key == "escape" && __pui_close_escape { ${action(boundary.callback, [])} }`;
+      } else {
+        code += ` if ${boundary.when ? `${pure(boundary.when, [])} && ` : ''}ev.keystroke.key == "escape" { ${action(boundary.callback, [])} }`;
+      }
+    }
     if (code) lines.push(`node = node.${method}(${callback(eventType!, code)});`);
   }
   const up = calls(group('pointer.up'));
