@@ -3,10 +3,10 @@
  * inputs and listeners, a State that owns the fields and behaviors, and a Handle exposing
  * projections and actions while the State is mounted.
  */
-import type { ViewNode } from '../ir.ts';
+import { viewNodes, type SourceSpan, type ValueType, type ViewNode } from '../ir.ts';
 import { affectedObservers, type LoweredUnit } from '../middle.ts';
 import { NameAllocator } from '../emit/code-writer.ts';
-import type { Arg, Class, Expr, Library, Member, Param, Stmt, Type } from '../emit/dart-ast.ts';
+import type { Arg, Class, Decl, Expr, Library, Member, Param, Stmt, Type } from '../emit/dart-ast.ts';
 import { lowerDartBody, type DartHost } from '../emit/dart-local.ts';
 import {
   checkDartName,
@@ -55,10 +55,60 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   const widget = ir.name,
     stateCls = `${widget}State`,
     handleCls = `${widget}Handle`;
-  for (const cls of [widget, stateCls, handleCls])
-    checkDartName(cls, CLASS_RESERVED, 'Reserved Dart name.', ir.source, [ir.id]);
-  // A component named like a widget the tree uses reaches Flutter through a prefix.
-  const prefix = [widget, stateCls, handleCls].some((n) => UNRESERVED.has(n)) ? 'widgets' : '';
+  const claimed = new Map<string, string>();
+  const claimTop = (n: string, owner: string, source: SourceSpan, ids: string[]) => {
+    checkDartName(n, CLASS_RESERVED, 'Reserved Dart name.', source, ids);
+    if (claimed.has(n))
+      unsupportedHostName(
+        'Flutter',
+        n,
+        source,
+        `${claimed.get(n)!} already uses this top-level Dart name.`,
+        ids
+      );
+    claimed.set(n, owner);
+  };
+  claimTop(widget, 'Component', ir.source, [ir.id]);
+  claimTop(stateCls, `State of ${widget}`, ir.source, [ir.id]);
+  claimTop(handleCls, `Handle of ${widget}`, ir.source, [ir.id]);
+  for (const key of ir.keys)
+    if (key.exportName)
+      claimTop(key.exportName, 'Context key', key.binding.source, [key.binding.id]);
+
+  // Allocate nominal Context marker classes and key constants up front so locals cannot shadow them.
+  const topNames = new NameAllocator([...CLASS_RESERVED, ...claimed.keys()]);
+  const referencedKeys = new Set([
+    ...ir.consumes.map((c) => c.key),
+    ...ir.provides.map((p) => p.key),
+  ]);
+  const contextKeys: {
+    id: string;
+    marker: string;
+    constName: string;
+    debugName: string;
+    type: ValueType;
+  }[] = [];
+  const contextKeyName = new Map<string, string>();
+  ir.keys.forEach((key, idx) => {
+    if (!key.exportName && !referencedKeys.has(key.binding.id)) return;
+    const marker = key.exportName
+      ? topNames.take(`${widget}Context${idx}`)
+      : `_${topNames.take(`ContextMarker${idx}`)}`;
+    const constName = key.exportName ?? `_${topNames.take(`contextKey${idx}`)}`;
+    contextKeyName.set(key.binding.id, constName);
+    contextKeys.push({
+      id: key.binding.id,
+      marker,
+      constName,
+      debugName: key.debugName,
+      type: key.binding.type,
+    });
+  });
+
+  // A component or exported key named like a widget the tree uses reaches Flutter through a prefix.
+  const prefix = [...claimed.keys()].some((n) => UNRESERVED.has(n))
+    ? topNames.take('widgets')
+    : '';
   const fw = (n: string) => (prefix ? `${prefix}.${n}` : n);
   const SHRINK: Expr = {
     kind: 'call',
@@ -157,14 +207,44 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     support: (n) => ((usesSupport = true), n),
   };
   // `_state` is the Handle's own field, so no action parameter may take it.
+  const topReserved = [
+    ...claimed.keys(),
+    ...(prefix ? [prefix] : []),
+    ...contextKeys.flatMap((k) => [k.marker, k.constName]),
+  ];
   const lowered = lowerDartBody(
     unit,
     host,
-    [widget, stateCls, handleCls, '_state', ...(prefix ? [prefix] : []), ...hostPriv],
+    [...topReserved, widget, stateCls, handleCls, '_state', ...(prefix ? [prefix] : []), ...hostPriv],
     priv
   );
   const { body, type } = lowered;
   const isTokens = (t: string) => t === 'tokens';
+
+  // Nominal Context keys: marker classes and top-level ProtoContextKey constants.
+  const contextDecls: Decl[] = [];
+  for (const key of contextKeys) {
+    contextDecls.push(
+      {
+        kind: 'class',
+        mods: 'final',
+        name: key.marker,
+        members: [{ kind: 'ctor', const: true, name: `${key.marker}._`, params: [] }],
+      },
+      {
+        kind: 'const',
+        name: key.constName,
+        init: call(
+          {
+            kind: 'name',
+            name: host.support('ProtoContextKey'),
+            types: [{ name: key.marker }, type(key.type)],
+          },
+          [{ kind: 'string', value: key.debugName }, name(lowered.sameHelper(key.type))]
+        ),
+      }
+    );
+  }
 
   // Widget: inputs and listeners in declaration order.
   const widgetFields = new Set<string>();
@@ -211,6 +291,25 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         ? { name: fw('VoidCallback'), nullable: true }
         : { name: fw('ValueChanged'), args: [type(s.type)], nullable: true };
     fields.push({ kind: 'field', mods: 'final', type: t, name: cb });
+  }
+  const slotNode = [...viewNodes(body.view)].find((n) => n.kind === 'slot');
+  if (slotNode) {
+    if (widgetFields.has('child'))
+      unsupportedHostName(
+        'Flutter',
+        'child',
+        slotNode.source,
+        'Slot child conflicts with Widget member.',
+        [body.id]
+      );
+    widgetFields.add('child');
+    ctor.push({ name: 'child', formal: 'this' });
+    fields.push({
+      kind: 'field',
+      mods: 'final',
+      type: { name: fw('Widget'), nullable: true },
+      name: 'child',
+    });
   }
   const widgetClass: Class = {
     kind: 'class',
@@ -298,6 +397,8 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   // State: storage, lifecycle hooks, behaviors and the widget tree.
   const render = (node: ViewNode, root = false): Expr => {
     if (node.kind === 'text') return call(name(fw('Text')), [lowered.value(node.value)]);
+    if (node.kind === 'slot')
+      return { kind: 'binary', op: '??', left: member(name('widget'), 'child'), right: SHRINK };
     if (node.kind !== 'element') throw new Error(`${node.kind} views are not admitted to Flutter`);
     const kids = node.children.map((child) => render(child));
     let w: Expr =
@@ -361,16 +462,42 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         named('child', tree),
       ])
     : tree;
+  const buildStmts: Stmt[] = [];
+  const buildNames = new NameAllocator([
+    ...LOCAL_RESERVED,
+    ...CLASS_RESERVED,
+    ...topReserved,
+    ...lowered.memberNames(),
+  ]);
+  const provided = body.provides.map((prov, idx) => {
+    const snap = buildNames.take(`p${idx}`);
+    const value = lowered.value(prov.fn);
+    buildStmts.push({ kind: 'final', name: snap, init: value });
+    return { key: contextKeyName.get(prov.key)!, snap, value };
+  });
+  let providedTree = buildTree;
+  for (const { key, snap, value } of [...provided].reverse()) {
+    providedTree = call(member(name(key), 'provideValue'), [
+      named('sourceToken', name('this')),
+      named('value', name(snap)),
+      named('read', {
+        kind: 'closure',
+        body: { kind: 'cond', test: name('mounted'), then: value, else: name(snap) },
+      }),
+      named('child', providedTree),
+    ]);
+  }
+  buildStmts.push({ kind: 'return', value: providedTree });
   const build: Member = {
     kind: 'method',
     override: true,
     ret: { name: fw('Widget') },
     name: 'build',
     params: [{ name: 'context', type: { name: fw('BuildContext') } }],
-    body: [{ kind: 'return', value: buildTree }],
+    body: buildStmts,
   };
   const storage: Member[] = [];
-  const initState: Stmt[] = [];
+  const fieldInits: Stmt[] = [];
   for (const f of lowered.fields()) {
     // A literal initial value needs no lifecycle hook.
     const constant = /^(bool|double|string|list|unary)$/.test(f.init.kind);
@@ -383,7 +510,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       ...(constant ? { init: f.init } : {}),
     });
     if (!constant)
-      initState.push({
+      fieldInits.push({
         kind: 'expr',
         expr: { kind: 'binary', op: '=', left: name(f.name), right: f.init },
       });
@@ -682,6 +809,35 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   }
   if (observerMethod) hostMethods.push(observerMethod);
 
+  const contextFields: Member[] = [];
+  const contextInits: Stmt[] = [];
+  const contextDeps: Stmt[] = [];
+  for (const c of lowered.contexts()) {
+    const keyConst = contextKeyName.get(c.key)!;
+    const origin: Expr = { kind: 'string', value: `${widget}.${c.name}` };
+    const readOnce = call(member(name(keyConst), 'readOnce'), [name('context'), origin]);
+    const depend = call(member(name(keyConst), 'depend'), [name('context'), origin]);
+    if (c.read) {
+      contextFields.push({
+        kind: 'field',
+        mods: 'late',
+        type: { name: host.support('ProtoContextSource'), args: [c.type] },
+        name: c.member,
+      });
+      contextInits.push({
+        kind: 'expr',
+        expr: { kind: 'binary', op: '=', left: name(c.member), right: readOnce },
+      });
+      contextDeps.push({
+        kind: 'expr',
+        expr: { kind: 'binary', op: '=', left: name(c.member), right: depend },
+      });
+    } else {
+      contextInits.push({ kind: 'expr', expr: readOnce });
+      contextDeps.push({ kind: 'expr', expr: depend });
+    }
+  }
+  const initState = [...contextInits, ...fieldInits];
   const stateMembers: (Member | undefined)[] = [];
   if (dispatcher)
     stateMembers.push({
@@ -729,7 +885,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       name: createdFlag,
       init: { kind: 'bool', value: false },
     });
-  stateMembers.push(...storage);
+  stateMembers.push(...contextFields, ...storage);
   if (hasViewEpoch) {
     stateMembers.push(
       {
@@ -757,7 +913,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       name: 'initState',
       body: [{ kind: 'expr', expr: call(member(name('super'), 'initState')) }, ...initState],
     });
-  if (depStmts.length)
+  if (depStmts.length || contextDeps.length)
     lifecycles.push({
       kind: 'method',
       override: true,
@@ -765,6 +921,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       name: 'didChangeDependencies',
       body: [
         { kind: 'expr', expr: call(member(name('super'), 'didChangeDependencies')) },
+        ...contextDeps,
         ...depStmts,
       ],
     });
@@ -788,7 +945,8 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     if (stateMembers.length) stateMembers.push(undefined);
     stateMembers.push(m);
   }
-  const decls: Class[] = [
+  const decls: Decl[] = [
+    ...contextDecls,
     widgetClass,
     {
       kind: 'class',

@@ -39,7 +39,6 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     info = unit.bodies.get(ir.id)!;
   if (
     componentBodies(ir).length !== 1 ||
-    ir.keys.length ||
     ir.families?.length ||
     ir.domains?.length ||
     unit.reachedExterns.length ||
@@ -54,15 +53,16 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
         ir.behaviors.some((fn) => fn.binding.id === c.fn && fn.params.length)
     ) ||
     ir.capabilities.length ||
-    ir.consumes.length ||
-    ir.provides.length ||
     ir.controlled?.some((pair) => pair.local === undefined) ||
+    ((ir.consumes.length || ir.provides.length) && ir.actions.length > 0) ||
     ir.props.some((p) => p.controlMode === 'fixed-instance') ||
+    // A unit context key has no Dart value type for provideValue / ProtoContextSource.
+    ir.keys.some((k) => k.binding.type === 'unit') ||
     !ir.types.every((t) => dataAdmitted(ir.types, t))
   )
     return false;
   for (const node of viewNodes(ir.view)) {
-    if (node.kind === 'text') continue;
+    if (node.kind === 'text' || node.kind === 'slot') continue;
     if (node.kind !== 'element' || node.tag === 'native-control' || node.activate || node.tabIndex)
       return false;
   }
@@ -136,6 +136,15 @@ export interface DartAction {
   ret: Type;
 }
 
+export interface DartContext {
+  id: string;
+  key: string;
+  name: string;
+  member: string;
+  type: Type;
+  read: boolean;
+}
+
 /** One lowered component, read by its host. */
 export interface DartBody {
   readonly body: ComponentBody;
@@ -158,6 +167,8 @@ export interface DartBody {
   memberNames(): readonly string[];
   /** Each field something reads: its private name, type and whether an action writes it. */
   fields(): { id: string; name: string; type: Type; written: boolean; init: Expr }[];
+  /** Each consumed context binding and whether any emitted expression read it. */
+  contexts(): DartContext[];
   /** The method a press connection calls, as a tear-off: the action's own method for a public
    * action, else a direct method returning the entry's value. */
   entry(fn: string): Expr;
@@ -269,10 +280,13 @@ export function lowerDartBody(
   const read = new Set([...info.behaviors.values()].flatMap((f) => [...f.reads]));
   const memberName = new Map<string, string>();
   // Named up front so no local can shadow a member; an inlined leaf needs no method.
+  for (const c of body.consumes)
+    memberName.set(c.binding.id, `_${members.take(`ctx_${c.binding.name}`)}`);
   for (const f of body.fields) memberName.set(f.binding.id, `_${members.take(f.binding.name)}`);
   for (const fn of body.behaviors)
     if (!trivialPureValue(fn)) memberName.set(fn.binding.id, `_${members.take(fn.binding.name)}`);
   const methodName = (id: string) => memberName.get(id)!;
+  const readContexts = new Set<string>();
   /** The state object as an outside reader reaches it; undefined inside it. */
   let self: Expr | undefined;
   const on = (m: string) => (self ? member(self, m) : name(m));
@@ -309,6 +323,8 @@ export function lowerDartBody(
       case 'state':
       case 'capture':
         return body.fields.find((f) => f.binding.id === e.id)?.binding.type;
+      case 'context':
+        return body.consumes.find((c) => c.binding.id === e.id)?.binding.type;
       case 'derived':
       case 'call':
         return byId.get(e.kind === 'call' ? e.fn : e.id)?.binding.type;
@@ -399,6 +415,9 @@ export function lowerDartBody(
       case 'state':
       case 'capture':
         return storage(e.kind, e.id, env);
+      case 'context':
+        readContexts.add(e.id);
+        return call(member(on(memberName.get(e.id)!), 'read'));
       case 'derived':
         return invoke(e.id, [], env);
       case 'call':
@@ -498,8 +517,6 @@ export function lowerDartBody(
       }
       case 'capOp':
         return call(member(sub(e.args[0]!), 'contains'), [sub(e.args[1]!)]);
-      case 'context':
-        throw new Error(`${e.kind} expressions are not admitted to Dart lowering`);
     }
   };
 
@@ -829,6 +846,7 @@ export function lowerDartBody(
         .filter((s): s is Stmt => s !== undefined);
       if (stmts.length) env.out.splice(insertAt, 0, ...stmts);
     };
+  };
 
   /** A union match: one switch case per subclass, which Dart promotes a local subject to. */
   const union = (
@@ -955,6 +973,15 @@ export function lowerDartBody(
           written: info.writtenFields.has(f.binding.id),
           init: invoke(f.init, []),
         })),
+    contexts: () =>
+      body.consumes.map((c) => ({
+        id: c.binding.id,
+        key: c.key,
+        name: c.binding.name,
+        member: memberName.get(c.binding.id)!,
+        type: type(c.binding.type),
+        read: readContexts.has(c.binding.id),
+      })),
     methods: () => {
       const out = new Map<string, Member>(actionMethods);
       for (
