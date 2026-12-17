@@ -287,12 +287,31 @@ export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
 function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
   const lastUses = new Set<Expr>();
   const exits = new Map<string, Set<string>>();
+  const borrowedFrom = new Map<string, ReadonlySet<string>>();
+  const borrowedLocals = (expr: Expr, out = new Set<string>()): Set<string> => {
+    if (expr.kind === 'ref') {
+      out.add(expr.id);
+      const roots = borrowedFrom.get(expr.id);
+      if (roots) for (const root of roots) out.add(root);
+    } else if (expr.kind === 'field') borrowedLocals(expr.value, out);
+    else if (expr.kind === 'cond') {
+      borrowedLocals(expr.then, out);
+      borrowedLocals(expr.else, out);
+    }
+    return out;
+  };
   const mergeInto = (target: Set<string>, branches: Set<string>[]) => {
     target.clear();
     for (const set of branches) for (const id of set) target.add(id);
   };
   const scanExpr = (expr: Expr, live: Set<string>): void => {
     if (expr.kind === 'ref') {
+      const borrowed = borrowedFrom.get(expr.id);
+      if (borrowed) {
+        for (const root of borrowed) live.add(root);
+        live.add(expr.id);
+        return;
+      }
       if (!live.has(expr.id)) {
         lastUses.add(expr);
         live.add(expr.id);
@@ -347,10 +366,15 @@ function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
         mergeInto(live, [thenLive, elseLive]);
         scanExpr(stmt.test, live);
       } else if (stmt.kind === 'match') {
+        const borrowed = borrowedLocals(stmt.value);
         const armLives = stmt.cases.map((arm) => {
           const armLive = new Set(live);
+          if (arm.binding) borrowedFrom.set(arm.binding.id, borrowed);
           scanStmts(arm.body, armLive);
-          if (arm.binding) armLive.delete(arm.binding.id);
+          if (arm.binding) {
+            borrowedFrom.delete(arm.binding.id);
+            armLive.delete(arm.binding.id);
+          }
           return armLive;
         });
         mergeInto(live, armLives);
