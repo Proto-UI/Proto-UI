@@ -305,11 +305,10 @@ export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
 
 /** Inputs are element properties and handle members are element members. A view
  * without a public owner lives in its connection; a public owner opens one view
- * that outlives moves and serves the handle before the first connection. Composition,
- * nested slots, and Context that an observer watches stay on the existing emitter. */
+ * that outlives moves and serves the handle before the first connection. Composition
+ * and Context that an observer watches stay on the existing emitter. */
 export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
   const { ir } = unit,
-    inputs = new Set(ir.props.map((input) => input.name)),
     inputIds = new Set(ir.props.map((input) => input.id));
   return (
     // Composition, anatomy and capabilities are not realized here, whatever the shared backend lowers.
@@ -331,9 +330,9 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
       unit.bodies.get(ir.id)!.observers,
       ir.consumes.map((item) => item.binding.id)
     ).length &&
-    !ir.actions.some((action) => inputs.has(action.name)) &&
-    // Stateless root slots keep the element's light-DOM children; nested slots use markers.
-    (ir.view.kind === 'element' || (ir.view.kind === 'slot' && !ownsPublicInstance(unit))) &&
+    // A root slot keeps the element's own children and has no view for a public owner
+    // to retain; a nested one binds them between markers.
+    (ir.view.kind !== 'slot' || !ownsPublicInstance(unit)) &&
     [...viewNodes(ir.view)].every(
       (node) =>
         node.kind === 'text' ||
@@ -513,11 +512,11 @@ export function webComponentsLocalBinding({
   const detached = f.createStrictInequality(mounted, id(root));
   const attached = f.createStrictEquality(mounted, id(root));
   // Children are lowered before their parent, so names wait for the known root.
+  const slotNodes = new Set<ts.Expression>();
   const elements = new Map<
     ts.Expression,
     { tag: string; svg: boolean; attributes: Attributes; children: readonly ts.Expression[] }
   >();
-  const slotNodes = new Set<ts.Expression>();
   let invalidates = false,
     capturesHost = false;
   // Inputs are element properties. A write schedules a render of the mounted view.
@@ -911,13 +910,11 @@ export function webComponentsLocalBinding({
             patch.push(assign(member(id(text), 'data'), child));
           }
       };
-      if (rootSlot) build.push(variable(root, f.createThis()));
-      else create(view, root);
+      if (!rootSlot) create(view, root);
       const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
-      // A root slot draws nothing, so its inputs schedule no render.
-      const schedules = (inputs.length > 0 || readers.length > 0) && !rootSlot;
+      const schedules = inputs.length > 0 || readers.length > 0;
       patch.unshift(...renderSetup);
-      if (inputs.length || schedules) invalidates = true;
+      if (schedules) invalidates = true;
       const draws = invalidates || patch.length > 0;
       const viewDetached = rootSlot ? f.createStrictInequality(mounted, f.createThis()) : detached;
       const viewAttached = rootSlot ? f.createStrictEquality(mounted, f.createThis()) : attached;
@@ -1414,10 +1411,6 @@ export function webComponentsLocalBinding({
           ),
         ]),
       ];
-      // A transparent view with nothing to draw or hold has no lifetime to observe.
-      const inert = rootSlot && !draws && !body.length && !readers.length;
-      const lifetime = ([name, statements]: [string, ts.Statement[]]) =>
-        inert ? [] : [method(name, statements)];
       return [
         ...types,
         f.createClassDeclaration(
@@ -1510,57 +1503,47 @@ export function webComponentsLocalBinding({
                 ])
               ),
             ]),
-            ...(inert
-              ? []
-              : [
-                  field('#root', optional(rootType)),
-                  field('#epoch', typeRef('number'), f.createNumericLiteral(0)),
-                ]),
+            field('#root', optional(rootType)),
+            field('#epoch', typeRef('number'), f.createNumericLiteral(0)),
             ...shell,
             // One view owns its state. A move keeps both; retirement drops both.
             ...contextFields,
-            ...lifetime([
-              'connectedCallback',
-              [
-                // Every connection, a move included, asks its current providers again.
-                ...(hasOwner && (bind || created.length)
-                  ? [leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))), ...subscribe]
-                  : subscribe.length
-                    ? [
-                        leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))),
-                        ...subscribe,
-                        leave(mounted),
-                      ]
-                    : [
-                        leave(
-                          either(f.createLogicalNot(member(f.createThis(), 'isConnected')), mounted)
-                        ),
-                      ]),
-                ...connect,
-              ],
+            method('connectedCallback', [
+              // Every connection, a move included, asks its current providers again.
+              ...(hasOwner && (bind || created.length)
+                ? [leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))), ...subscribe]
+                : subscribe.length
+                  ? [
+                      leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))),
+                      ...subscribe,
+                      leave(mounted),
+                    ]
+                  : [
+                      leave(
+                        either(f.createLogicalNot(member(f.createThis(), 'isConnected')), mounted)
+                      ),
+                    ]),
+              ...connect,
             ]),
-            ...lifetime([
-              'disconnectedCallback',
-              [
-                ...detach,
-                variable(root, mounted),
-                readers.length
-                  ? f.createIfStatement(
-                      f.createLogicalNot(id(root)),
-                      block([...unsubscribe(false), f.createReturnStatement()])
-                    )
-                  : leave(f.createLogicalNot(id(root))),
-                variable(pending, f.createPrefixIncrement(epoch)),
-                microtask([
-                  leave(
-                    either(
-                      f.createStrictInequality(id(pending), epoch),
-                      member(f.createThis(), 'isConnected')
-                    )
-                  ),
-                  ...retired,
-                ]),
-              ],
+            method('disconnectedCallback', [
+              ...detach,
+              variable(root, mounted),
+              readers.length
+                ? f.createIfStatement(
+                    f.createLogicalNot(id(root)),
+                    block([...unsubscribe(false), f.createReturnStatement()])
+                  )
+                : leave(f.createLogicalNot(id(root))),
+              variable(pending, f.createPrefixIncrement(epoch)),
+              microtask([
+                leave(
+                  either(
+                    f.createStrictInequality(id(pending), epoch),
+                    member(f.createThis(), 'isConnected')
+                  )
+                ),
+                ...retired,
+              ]),
             ]),
           ]
         ),

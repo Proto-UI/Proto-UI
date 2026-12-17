@@ -329,6 +329,7 @@ function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | unde
 /** Whether the root component lowers with a public owner. */
 export const ownsPublicInstance = ({ ir, bodies }: LoweredUnit): boolean =>
   !bodies.get(ir.id)!.localOnly && ownsInstance(ir);
+
 export interface LocalAdmissionOptions {
   keyedChildren?: boolean;
   capabilities?: readonly CapabilityKind[];
@@ -2311,11 +2312,11 @@ function lowerLocalBody({
               result: implicitUnit ? 'void' : fn.binding.type === 'unit' ? 'unit' : 'value',
               ...(stageWrites
                 ? { publish: publishSegment(environment) }
-                : provided?.capture.length || viewPublisher
+                : viewPublisher || provided?.capture.length
                   ? {
-                      publish: (fields) => [
+                      publish: (keys: readonly string[]) => [
                         ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
-                        ...(provided?.capture.length ? provided.notify(fields) : []),
+                        ...(provided?.notify(keys) ?? []),
                       ],
                     }
                   : {}),
