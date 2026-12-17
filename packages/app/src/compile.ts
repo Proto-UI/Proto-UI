@@ -1,6 +1,7 @@
 import path from 'node:path';
 import {
   createProtoProgram,
+  locationOf,
   ProtoProjectError,
   type ProtoDiagnostic,
   type ProtoSourceClosure,
@@ -207,10 +208,25 @@ export async function compileUnit(
     }
     if (error instanceof ComponentIRDiagnostic) {
       const span = error.source;
-      const file = span && path.resolve(project.root, span.file);
-      const at =
-        file && span && program?.getSourceFile(file)?.getLineAndCharacterOfPosition(span.start);
-      // The class prefixes its message with the span in offsets. A position replaces that here.
+      const spanFile = span?.file;
+      const files =
+        spanFile && program
+          ? program.getSourceFiles().filter((file) => {
+              const relative = path.relative(project.root, file.fileName);
+              const recorded =
+                relative && !relative.startsWith('..') && !path.isAbsolute(relative)
+                  ? relative.split(path.sep).join('/')
+                  : path.basename(file.fileName);
+              return recorded === spanFile;
+            })
+          : [];
+      const [sourceFile, ...other] = files;
+      const located =
+        span && sourceFile && other.length === 0
+          ? locationOf(sourceFile, span.start, span.end - span.start)
+          : undefined;
+      // The class prefixes its message with the span in offsets. Replace it only when the
+      // span belongs to one resolved source file; an ambiguous basename keeps the raw span.
       const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
       const unavailable =
         error.category === 'extern-unbound' || error.category === 'backend-missing';
@@ -222,11 +238,12 @@ export async function compileUnit(
           {
             code: error.code,
             category: error.category,
-            message: error.message.startsWith(prefix)
-              ? error.message.slice(prefix.length)
-              : error.message,
-            ...(file && at
-              ? { location: { file, line: at.line + 1, column: at.character + 1 } }
+            message:
+              located && error.message.startsWith(prefix)
+                ? error.message.slice(prefix.length)
+                : error.message,
+            ...(located
+              ? { location: { file: located.file, line: located.line, column: located.column } }
               : {}),
             ...(error.bindings.length ? { callChain: [...error.bindings] } : {}),
           },
