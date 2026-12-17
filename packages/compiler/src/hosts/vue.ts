@@ -7,6 +7,7 @@ import type {
   NativeInput,
   NativeContextRead,
   NativeContextProvider,
+  NativePortalView,
   NativeSignal,
 } from '../emit/typescript-local.ts';
 import {
@@ -162,6 +163,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     const emits: ts.PropertyAssignment[] = [];
     let model: ts.PropertyAssignment | undefined;
     const watchers: ts.Statement[] = [];
+    const updatedHooks: ts.Statement[] = [];
+    let portalSurfaceRef: string | undefined;
+    let watchBindRoot = false;
     const inputNames = new Set<string>();
     const contextDeclarations: ts.Statement[] = [];
     const contextInjections: {
@@ -403,6 +407,66 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         watchers.push(registration);
         return [];
       },
+      portal(): NativePortalView {
+        if (legacy) {
+          portalSurfaceRef = 'overlaySurface';
+          return {
+            setup: [],
+            owner: () =>
+              f.createAsExpression(member(vm, '$el'), f.createTypeReferenceNode('HTMLElement')),
+            wrap: (view) =>
+              call(h, [
+                f.createStringLiteral('span'),
+                object([
+                  property('style', object([property('display', f.createStringLiteral('contents'))])),
+                ]),
+                f.createArrayLiteralExpression([view]),
+              ]),
+          };
+        }
+        watchBindRoot = true;
+        const portalOwner = id(names.take('$portalOwner'));
+        const portalOwnerValue = member(portalOwner, 'value');
+        return {
+          setup: [
+            variable(
+              portalOwner.text,
+              f.createCallExpression(
+                vue('shallowRef'),
+                [f.createTypeReferenceNode('HTMLElement')],
+                []
+              )
+            ),
+          ],
+          owner: (overlay) =>
+            f.createAsExpression(member(overlay, 'owner'), f.createTypeReferenceNode('HTMLElement')),
+          wrap: (view, overlay) =>
+            call(h, [
+              f.createStringLiteral('span'),
+              object([
+                property('ref', portalOwner),
+                property('style', object([property('display', f.createStringLiteral('contents'))])),
+              ]),
+              f.createConditionalExpression(
+                portalOwnerValue,
+                undefined,
+                f.createArrayLiteralExpression([
+                  call(h, [
+                    vue('Teleport'),
+                    object([property('to', call(member(overlay, 'target'), [portalOwnerValue]))]),
+                    f.createArrayLiteralExpression([view]),
+                  ]),
+                ]),
+                undefined,
+                f.createArrayLiteralExpression([])
+              ),
+            ]),
+        };
+      },
+      viewCommit(steps) {
+        updatedHooks.push(...steps);
+        return [];
+      },
       ...(hasEvents
         ? { inactive: f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, active) }
         : {}),
@@ -417,6 +481,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             );
           } else if (key === 'ref') {
             if (!legacy) plain.push(property(key, raw));
+            else if (portalSurfaceRef)
+              plain.push(property(key, f.createStringLiteral(portalSurfaceRef)));
           } else if (!svg && key === 'className') plain.push(property('class', raw));
           else if (!svg && key === 'style') plain.push(property(key, raw));
           else {
@@ -442,7 +508,12 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                   call(epoch, [
                     on
                       ? legacy
-                        ? member(vm, '$el')
+                        ? portalSurfaceRef
+                          ? f.createAsExpression(
+                              member(member(vm, '$refs'), portalSurfaceRef),
+                              f.createTypeReferenceNode('HTMLElement')
+                            )
+                          : member(vm, '$el')
                         : member(id(bind.name), 'value')
                       : f.createNull(),
                   ])
@@ -497,7 +568,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           if (emit) bindings.push(f.createBindingElement(undefined, 'emit', emit));
           const params = [param(props)];
           const setupBody = [...(frame?.setup ?? []), ...activity, ...body, ...hooks];
-          if (bind)
+          if (bind) {
             setupBody.push(
               variable(
                 bind.name,
@@ -513,10 +584,34 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                 )
               )
             );
+            if (watchBindRoot) {
+              const watchScope = names.scope();
+              const el = id(watchScope.take('$el')),
+                prev = id(watchScope.take('$prev'));
+              setupBody.push(
+                stmt(
+                  call(vue('watch'), [
+                    id(bind.name),
+                    arrow(
+                      [param(el.text), param(prev.text)],
+                      block([
+                        f.createIfStatement(
+                          f.createStrictInequality(el, prev),
+                          stmt(call(epoch!, [el]))
+                        ),
+                      ])
+                    ),
+                    object([property('flush', f.createStringLiteral('post'))]),
+                  ])
+                )
+              );
+            }
+          }
           const hook = (name: string, steps: ts.Statement[]) => {
             if (steps.length) setupBody.push(stmt(call(vue(name), [arrow([], block(steps))])));
           };
           hook('onMounted', mount);
+          hook('onUpdated', updatedHooks);
           hook('onActivated', [...activityStep(true), ...bindRoot(true)]);
           hook('onDeactivated', [...activityStep(false), ...bindRoot(false)]);
           hook('onBeforeUnmount', [...activityStep(false), ...dispose]);
@@ -586,6 +681,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         };
         hook('created', watchers);
         hook('mounted', mount);
+        hook('updated', updatedHooks);
         hook('activated', [...activityStep(true), ...bindRoot(true)]);
         hook('deactivated', [...activityStep(false), ...bindRoot(false)]);
         hook('beforeDestroy', [...activityStep(false), ...dispose]);

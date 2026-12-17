@@ -16,6 +16,7 @@ import {
   type ViewNode,
   type ValueType,
 } from '../ir.ts';
+import { CAPABILITY_REGISTRY } from '../capabilities.ts';
 import {
   affectedObservers,
   buttonCommit,
@@ -139,6 +140,14 @@ export interface NativeLifecycle {
   created: readonly ts.Statement[];
   retire: readonly ts.Statement[];
 }
+/** Host portal layer for a root overlay whose physical surface moves between trees. */
+export interface NativePortalView {
+  readonly setup: readonly ts.Statement[];
+  /** Logical owner element anchored in the component's host tree. */
+  owner(overlay: ts.Expression): ts.Expression;
+  /** Wrap the compiled root surface in its host portal shell. */
+  wrap(view: ts.Expression, overlay: ts.Expression): ts.Expression;
+}
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
   /** Input callback (React) or instance-bound event delivery (Vue). */
@@ -200,6 +209,10 @@ export interface LocalHost {
   stable(name: string, initializer: ts.Expression): ts.Statement;
   /** Run `effect` before the first view binding and again after a dependency changes. */
   sync(dependencies: readonly ts.Expression[], effect: ts.Expression): readonly ts.Statement[];
+  /** Host portal shell and owner binding for a root overlay capability. */
+  portal?(): NativePortalView;
+  /** Run `steps` after the host commits updated view DOM. */
+  viewCommit?(steps: readonly ts.Statement[]): readonly ts.Statement[];
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
@@ -226,6 +239,7 @@ export interface LocalPublicHandle {
  * do not determine whether its actions can execute transactionally. */
 function ownsInstance(ir: ComponentBody): boolean {
   return Boolean(
+    capabilityOf(ir.capabilities, 'overlay') ||
     ir.connections?.length ||
     ir.observers?.length ||
     ir.controlled?.length ||
@@ -259,9 +273,68 @@ export const NATIVE_CAPABILITIES: {
   'style-rule': () => true,
 };
 
-export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
+export interface LocalAdmissionOptions {
+  keyedChildren?: boolean;
+  capabilities?: readonly CapabilityKind[];
+}
+
+/** Bounded native admission for a standalone root `overlay` driven by the target realization. */
+function supportsNativeOverlay(
+  use: CapabilityUse<'overlay'>,
+  body: ComponentBody,
+  unit: LoweredUnit
+): boolean {
+  if (
+    unit.ir.components.length ||
+    body.capabilities.length !== 1 ||
+    body.view.kind !== 'element' ||
+    body.view.tag === 'native-control'
+  )
+    return false;
+  const info = unit.bodies.get(body.id)!;
+  const realization = unit.description.realizations.overlay;
+  if (realization.role === 'unsupported' || info.realizations.get('overlay') !== realization)
+    return false;
+  if (realization.roots && !realization.roots.includes('element')) return false;
+  if (use.callback || use.mode !== undefined) return false;
+  if (use.policies && Object.keys(use.policies).length) return false;
+  if (use.meta && Object.keys(use.meta).length) return false;
+  const spec = CAPABILITY_REGISTRY.overlay;
+  const seen = new Set<string>();
+  for (const input of use.inputs) {
+    if (!Object.hasOwn(spec.inputs, input.name) || seen.has(input.name)) return false;
+    seen.add(input.name);
+  }
+  if (!seen.has('open')) return false;
+  if (realization.inputs && use.inputs.some((input) => !realization.inputs!.includes(input.name)))
+    return false;
+  return true;
+}
+
+function supportsCapability(
+  use: CapabilityUse,
+  body: ComponentBody,
+  unit: LoweredUnit,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
+  if (use.kind === 'overlay')
+    return capabilities.has('overlay') && supportsNativeOverlay(use, body, unit);
+  const check = NATIVE_CAPABILITIES[use.kind] as
+    | ((use: CapabilityUse, body: ComponentBody, unit: LoweredUnit) => boolean)
+    | undefined;
+  return check?.(use, body, unit) ?? false;
+}
+
+export function supportsLocalModule(
+  unit: LoweredUnit,
+  options: boolean | LocalAdmissionOptions = false
+): boolean {
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
+  const keyedChildren = typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
+  const capabilities = new Set<CapabilityKind>(
+    typeof options === 'boolean' ? [] : (options.capabilities ?? [])
+  );
 
   // Only React's native binding has keyed children today. Retire the legacy
   // path for a root composing static, prop-free leaves; no prop/event/slot
@@ -288,11 +361,15 @@ export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): b
   }
   return (
     children.size === referenced.size &&
-    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body))
+    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body, capabilities))
   );
 }
 
-function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
+function supportsLocalBody(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
   const info = unit.bodies.get(ir.id)!;
   if (
     unit.ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
@@ -305,10 +382,7 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
   if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
   if (
-    !ir.capabilities.every(
-      <K extends CapabilityKind>(use: CapabilityUse<K>) =>
-        NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false
-    ) ||
+    !ir.capabilities.every((use) => supportsCapability(use, ir, unit, capabilities)) ||
     // Input acceptance can change a watched local even without an action commit.
 
     ir.props.some((input) => input.controlMode && !inputShape(unit.ir, input).presence) ||
@@ -365,9 +439,16 @@ export function lowerLocalModule(
     localName?: string;
     trustedHostTypes?: boolean;
     keyedChildren?: boolean;
+    capabilities?: readonly CapabilityKind[];
   } = {}
 ): ts.SourceFile | undefined {
-  if (!supportsLocalModule(unit, options.keyedChildren)) return undefined;
+  if (
+    !supportsLocalModule(unit, {
+      keyedChildren: options.keyedChildren,
+      capabilities: options.capabilities,
+    })
+  )
+    return undefined;
   const ir = unit.ir;
   const names = new NameAllocator();
   for (const name of [
@@ -410,10 +491,11 @@ export function lowerLocalModule(
         'A component export requires a native identifier.',
         [body.id]
       );
-    // An accessible or labelling root keeps the shared press recognizer and its eligibility.
+    // An accessible, labelling, or presentation root keeps the shared press recognizer and its eligibility.
     const click =
       capabilityOf(body.capabilities, 'accessible') ||
-      capabilityOf(body.capabilities, 'control-label')
+      capabilityOf(body.capabilities, 'control-label') ||
+      capabilityOf(body.capabilities, 'overlay')
         ? undefined
         : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
@@ -1079,7 +1161,10 @@ function lowerLocalBody({
     signal = names.take('$signal'),
     root = names.take('_root');
   const accessible = capabilityOf(ir.capabilities, 'accessible'),
-    label = capabilityOf(ir.capabilities, 'control-label');
+    label = capabilityOf(ir.capabilities, 'control-label'),
+    overlay = capabilityOf(ir.capabilities, 'overlay');
+  let overlayOpen: (() => ts.Expression) | undefined,
+    overlayWrap: ((view: ts.Expression) => ts.Expression) | undefined;
   // Root eligibility joins the element and its accessible state, as one press guard.
   const rootDisabled = [
     ir.view.kind === 'element' ? ir.view.disabled : undefined,
@@ -1091,6 +1176,20 @@ function lowerLocalBody({
       handleMembers: ts.TypeElement[] = [],
       properties: ts.ObjectLiteralElementLike[] = [],
       snapshot = accepted;
+    if (overlay && (!host.portal || !host.viewCommit))
+      reject(
+        'host-lowering',
+        overlay.source,
+        `${unit.description.name} host binding has no portal/view-commit realization for overlay.`,
+        [ir.id]
+      );
+    const portal = overlay ? host.portal!() : undefined;
+    const geometry = overlay ? id(names.take('$geometry')) : undefined;
+    const overlayController = overlay ? id(names.take('$overlay')) : undefined;
+    const publishView = overlay ? id(names.take('$publishView')) : undefined;
+    const overlayInputsReadOwner = Boolean(
+      overlay?.inputs.some((input) => info.behaviors.get(input.fn)!.readsInputs)
+    );
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
     // Capture watched values, publish, then reserve every changed observer
     // before effect delivery can reenter.
@@ -1189,6 +1288,7 @@ function lowerLocalBody({
           )
         );
       }
+      if (publishView) commit = [...commit, exprStmt(call(publishView))];
       body.push(
         ...publicOwner.observe!(
           reader,
@@ -1241,17 +1341,71 @@ function lowerLocalBody({
         )
       );
     }
+    if (overlay && portal && geometry && overlayController && publishView) {
+      body.push(
+        host.stable(
+          geometry.text,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
+            undefined,
+            []
+          )
+        ),
+        host.stable(
+          overlayController.text,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/overlay', 'OverlaySurface')),
+            undefined,
+            []
+          )
+        ),
+        ...portal.setup
+      );
+      const pubScope = names.scope();
+      const pubBody: ts.Statement[] = [];
+      if (overlayInputsReadOwner) pubBody.push(variable(current, call(member(owner, 'read'))));
+      const pubValues = overlay.inputs.map((input) => {
+        const val = pubScope.take(input.name);
+        pubBody.push(variable(val, invoke(input.fn, [], snapshot)));
+        return id(val);
+      });
+      const revision = pubScope.take('$revision');
+      pubBody.push(
+        variable(revision, call(member(geometry, 'revisionFor'), pubValues)),
+        exprStmt(call(member(geometry, 'publishInputs'), pubValues)),
+        f.createReturnStatement(id(revision))
+      );
+      const commitScope = names.scope();
+      const committed = id(commitScope.take('$revision'));
+      body.push(
+        f.createFunctionDeclaration(
+          undefined,
+          undefined,
+          publishView.text,
+          undefined,
+          [],
+          f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword),
+          block(pubBody)
+        ),
+        ...host.viewCommit!([
+          variable(committed.text, call(publishView)),
+          exprStmt(call(member(overlayController, 'project'))),
+          exprStmt(call(member(geometry, 'commit'), [committed])),
+        ])
+      );
+    }
     // Capture live values, never the segment draft.
     const publishSegment =
       (values: Environment): NonNullable<TsCommit['publish']> =>
       (keys, scope) => {
         const observed = affectedObservers(info.observers, keys);
         const commit = publish(keys, values);
-        if (!observed.length) return commit;
+        const after = publishView ? [exprStmt(call(publishView))] : [];
+        if (!observed.length) return [...commit, ...after];
         const reads = observed.some(({ watched }) =>
           watched.some((key) => info.behaviors.get(key)!.readsInputs)
         );
-        if (!reads) return observeChanges(observed, live, live, commit, scope);
+        if (!reads) return [...observeChanges(observed, live, live, commit, scope), ...after];
         // A watched value that mixes a committed field with inputs reads the
         // owner's accepted record, never a render capture.
         const inputs = id(scope.take('$accepted'));
@@ -1261,6 +1415,7 @@ function lowerLocalBody({
         return [
           variable(inputs.text, call(member(owner, 'read'))),
           ...observeChanges(observed, environment, environment, commit, scope),
+          ...after,
         ];
       };
     const taskSupport = (name: string, typeOnly = false) =>
@@ -1476,6 +1631,52 @@ function lowerLocalBody({
         );
       }
     }
+    if (overlay && portal && geometry && overlayController && publishView) {
+      const overlayScope = names.scope();
+      const revision = overlayScope.take('$revision');
+      const readScope = overlayScope.scope();
+      const openInput = overlay.inputs.find((input) => input.name === 'open')!;
+      const portalInput = overlay.inputs.find((input) => input.name === 'portal');
+      const containerInput = overlay.inputs.find((input) => input.name === 'container');
+      const openVal = id(readScope.take('$open'));
+      const readInputs = arrow(
+        block([
+          ...(overlayInputsReadOwner ? [variable(current, readOwner())] : []),
+          variable(openVal.text, invoke(openInput.fn, [], snapshot)),
+          f.createReturnStatement(
+            f.createObjectLiteralExpression(
+              [
+                property('open', openVal),
+                property('shown', openVal),
+                ...(portalInput ? [property('portal', invoke(portalInput.fn, [], snapshot))] : []),
+                ...(containerInput
+                  ? [property('container', invoke(containerInput.fn, [], snapshot))]
+                  : []),
+              ],
+              true
+            )
+          ),
+        ])
+      );
+      viewGroups.push(
+        exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
+        variable(revision, call(publishView)),
+        exprStmt(
+          call(member(overlayController, 'attach'), [
+            geometry,
+            id(root),
+            portal.owner(overlayController),
+            id(signal),
+            readInputs,
+            f.createObjectLiteralExpression([], true),
+          ])
+        ),
+        exprStmt(call(member(overlayController, 'project'))),
+        exprStmt(call(member(geometry, 'commit'), [id(revision)]))
+      );
+      overlayOpen = () => read(openInput.fn);
+      overlayWrap = (viewNode) => portal.wrap(viewNode, overlayController);
+    }
     const projectionFields = ir.projections.map(({ name, fn }) => {
       const type = typeOf(functions.get(fn)!.binding.type);
       properties.push(
@@ -1607,7 +1808,11 @@ function lowerLocalBody({
             commit: {
               delivery,
               result: implicitUnit ? 'void' : fn.binding.type === 'unit' ? 'unit' : 'value',
-              ...(stageWrites && { publish: publishSegment(environment) }),
+              ...(stageWrites
+                ? { publish: publishSegment(environment) }
+                : publishView
+                  ? { publish: () => [exprStmt(call(publishView))] }
+                  : {}),
             },
           }
         )
@@ -1893,18 +2098,34 @@ function lowerLocalBody({
         attributes.push(['onClick', arrow(block(steps))]);
       }
     }
+    const elementChildren = node.children.map((child) =>
+      child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
+        ? f.createSpreadElement(view(child))
+        : view(child)
+    );
     return host.element(
       node.tag,
       node.kind === 'svg',
       attributes,
-      node.children.map((child) =>
-        child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
-          ? f.createSpreadElement(view(child))
-          : view(child)
-      )
+      node === ir.view && overlayOpen && elementChildren.length
+        ? [
+            f.createSpreadElement(
+              f.createParenthesizedExpression(
+                f.createConditionalExpression(
+                  overlayOpen(),
+                  undefined,
+                  f.createArrayLiteralExpression(elementChildren),
+                  undefined,
+                  f.createArrayLiteralExpression([])
+                )
+              )
+            ),
+          ]
+        : elementChildren
     );
   };
   let wrappedView = view(ir.view);
+  if (overlayWrap) wrappedView = overlayWrap(wrappedView);
   for (const provide of ir.provides.toReversed()) {
     const key = contextKeys.get(provide.key)!,
       currentValue = read(provide.fn, accepted),
@@ -1921,12 +2142,24 @@ function lowerLocalBody({
     body.push(...provider.setup);
     wrappedView = provider.wrap(wrappedView);
   }
-  const renderSetup =
-    liveHostInputs && publicOwner
+  const overlayRenderReads = overlay
+    ? overlay.inputs
+        .filter((input) => {
+          const facts = info.behaviors.get(input.fn)!;
+          return [...facts.reads].some(
+            (dep) => info.writtenFields.has(dep) || ir.consumes.some((c) => c.binding.id === dep)
+          );
+        })
+        .map((input) => exprStmt(f.createVoidExpression(invoke(input.fn, [], rendered))))
+    : [];
+  const renderSetup = [
+    ...(liveHostInputs && publicOwner
       ? [variable(renderInputs, call(member(publicOwner.expression, 'read')))]
       : captureInRender
         ? inputs
-        : [];
+        : []),
+    ...overlayRenderReads,
+  ];
   const result = !renderSetup.length
     ? wrappedView
     : (host.render?.(renderSetup, wrappedView) ??
