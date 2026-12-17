@@ -1,0 +1,25 @@
+import { createRef } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { RelayOwner, type RelayOwnerHandle } from './RelayOwner';
+
+declare global {
+  interface Window {
+    relayTrace?: Record<string, unknown>;
+  }
+}
+
+const owner = createRef<RelayOwnerHandle>();
+const app = document.getElementById('app')!;
+flushSync(() => createRoot(app).render(<RelayOwner ref={owner} />));
+const initial = app.textContent;
+const span = app.querySelector('span');
+const status = owner.current!.select('second').status;
+setTimeout(() => {
+  window.relayTrace = {
+    initial,
+    status,
+    updated: app.textContent,
+    retainedSpan: app.querySelector('span') === span,
+  };
+});
