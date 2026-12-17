@@ -166,7 +166,11 @@ export interface LocalHost {
     select?: { inputs: ts.Expression; value: ts.Expression }
   ): LocalStorage;
   slot(): ts.Expression;
-  keyedChild?(component: ts.Expression, key: string): ts.Expression;
+  keyedChild?(
+    component: ts.Expression,
+    key: string,
+    props: readonly [string, ts.Expression][]
+  ): ts.Expression;
   element(
     tag: string,
     svg: boolean,
@@ -232,8 +236,9 @@ export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): b
   if (unit.description.language !== 'typescript') return false;
 
   // Only React's native binding has keyed children today. Retire the legacy
-  // path for a root composing static, prop-free leaves; no prop/event/slot
-  // routing or window inheritance is implied by this admission.
+  // path for a root composing static keyed children and forwarding declared
+  // child props; child signals, slots, nested child graphs, window
+  // inheritance and dynamic keys remain outside this admission.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
   const referenced = new Set<string>();
@@ -243,9 +248,7 @@ export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): b
     if (
       staticChildKey(trivialPureValue(ir.behaviors.find((fn) => fn.binding.id === node.key))) ===
         undefined ||
-      node.props.length ||
       !child ||
-      child.props.length ||
       child.signals.length ||
       hasSlot(child.view) ||
       unit.bodies.get(child.id)!.rendersWindow ||
@@ -483,6 +486,7 @@ export function lowerLocalModule(
     );
   }
   const componentNames = new Map(components.map(({ ir, localName }) => [ir.id, localName]));
+  const componentBodies = new Map(components.map(({ ir }) => [ir.id, ir]));
   const bodies = components.map((component) =>
     lowerLocalBody({
       ...component,
@@ -493,6 +497,7 @@ export function lowerLocalModule(
       externs,
       contextKeys,
       componentNames,
+      componentBodies,
       trustedHostTypes: options.trustedHostTypes ?? false,
     })
   );
@@ -529,6 +534,7 @@ function lowerLocalBody({
   externs,
   contextKeys,
   componentNames,
+  componentBodies,
   trustedHostTypes,
 }: {
   ir: LoweredUnit['ir'];
@@ -550,6 +556,7 @@ function lowerLocalBody({
   externs: ReturnType<typeof bindTaskExterns>;
   contextKeys: ReadonlyMap<string, ts.Expression>;
   componentNames: ReadonlyMap<string, string>;
+  componentBodies: ReadonlyMap<string, LoweredUnit['ir']>;
   trustedHostTypes: boolean;
 }): readonly ts.Statement[] {
   const publicOwner = isPublicModule ? host.publicOwner : undefined;
@@ -1518,9 +1525,21 @@ function lowerLocalBody({
     if (node.kind === 'child') {
       const name = componentNames.get(node.component);
       const key = staticChildKey(trivialPureValue(functions.get(node.key)));
-      if (!name || key === undefined || !host.keyedChild)
+      const child = componentBodies.get(node.component);
+      if (!name || key === undefined || !child || !host.keyedChild)
         throw new TypeError('Expected an admitted native keyed child.');
-      return host.keyedChild(id(name), key);
+      const props = node.props.map((prop): [string, ts.Expression] => {
+        const input = child.props.find((candidate) => candidate.name === prop.name);
+        if (!input) throw new TypeError(`Expected an admitted child prop ${prop.name}.`);
+        const value = read(prop.fn);
+        return [
+          prop.name,
+          input.options?.length
+            ? f.createAsExpression(value, f.createUnionTypeNode(input.options.map(textType)))
+            : value,
+        ];
+      });
+      return host.keyedChild(id(name), key, props);
     }
     if (node.kind === 'geometry-choice') {
       const selector = names.take('geometry');
