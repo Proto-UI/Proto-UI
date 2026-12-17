@@ -81,6 +81,94 @@ test('unknown expression calls, statement calls, signals and views are rejected'
   rejects(ir, 'ir-shape');
 });
 
+test('malformed SVG children are rejected with their own source span', () => {
+  const ir = fixture();
+  const childSource = { ...source, start: 30, end: 38 };
+  ir.view = {
+    kind: 'svg',
+    tag: 'svg',
+    attributes: [],
+    children: [{ kind: 'text', source: childSource }],
+    source,
+  };
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, childSource);
+      assert.match(error.message, /Invalid SVG child text/);
+      return true;
+    }
+  );
+
+  const cycle = { kind: 'svg', tag: 'svg', attributes: [], children: [], source };
+  cycle.children.push(cycle);
+  ir.view = cycle;
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, source);
+      assert.match(error.message, /Cyclic view node/);
+      return true;
+    }
+  );
+});
+
+test('malformed nested view traversal is rejected as invalid IR', () => {
+  const ir = fixture();
+  ir.view = { kind: 'svg', tag: 'svg', attributes: [], children: [null], source };
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, source);
+      assert.match(error.message, /Invalid view node/);
+      return true;
+    }
+  );
+
+  ir.view = {
+    kind: 'svg',
+    tag: 'svg',
+    attributes: [],
+    children: [{ kind: 'svg', tag: 'g', attributes: [], source }],
+    source,
+  };
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, source);
+      assert.match(error.message, /Invalid svg children/);
+      return true;
+    }
+  );
+
+  const hostileKind = Object.create(null);
+  ir.view = {
+    kind: 'svg',
+    tag: 'svg',
+    attributes: [],
+    children: [{ kind: hostileKind, source }],
+    source,
+  };
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, source);
+      assert.match(error.message, /Invalid SVG child <object>/);
+      return true;
+    }
+  );
+});
+
 test('pure cycles report the closing use and the exact active binding path', () => {
   const ir = fixture();
   const derived = (id) => ({ kind: 'derived', id });
