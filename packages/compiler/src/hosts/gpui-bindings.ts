@@ -142,11 +142,15 @@ export function gpuiEntityStorage(
   ctorFields: { name: string; value?: Expr }[];
 } {
   const { body, name: N, ty } = b;
+  const queued = b.info.serialized;
   const param = (name: string, type: Type): Param => ({ kind: 'param', pat: rIdent(name), type });
   const fields: Field[] = [
     { name: 'props', type: rType(`${N}Props`) },
     { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
     ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
+    ...(queued
+      ? [{ name: 'publication', type: rType('p::PublicationQueue', [rType(`${N}Command`)]) }]
+      : []),
     ...(caps.focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
     ...(caps.styled
       ? [
@@ -181,6 +185,7 @@ export function gpuiEntityStorage(
     { name: 'props' },
     { name: 'appearance', value: rPath('None') },
     ...body.fields.map((_, i) => ({ name: `field_${i}` })),
+    ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
     ...(caps.focus ? [{ name: 'focus_handle', value: rMethod(gpuiCx, 'focus_handle') }] : []),
     ...(caps.styled
       ? [{ name: 'resolve_token', value: rCall('Box::new', [rPath('resolve_token')]) }]
@@ -363,9 +368,28 @@ export function dispatchGpuiEntry(b: RustBody, fnId: string): Stmt {
   const e = b.entry(fnId);
   const v = rPath('__pui_v'),
     c = rPath('__pui_c');
+  const queued = b.info.serialized;
+  const variant = (name: string, args: Expr[]) =>
+    args.length ? rCall(`${b.name}Command::${name}`, args) : rPath(`${b.name}Command::${name}`);
+  const enqueue = (on: Expr, cmd: Expr, context: Expr) =>
+    rMethod(on, '__pui_submit', [cmd, context]);
+  const idle = (owner: Expr): Expr =>
+    queued
+      ? { kind: 'unary', op: '!', expr: rField(rField(owner, 'publication'), 'publishing') }
+      : { kind: 'bool', value: true };
+  const mark = (owner: Expr, delivered: boolean) =>
+    gpuiStmt(
+      rMethod(rField(owner, 'publication'), 'mark', [
+        gpuiCx,
+        { kind: 'bool', value: delivered },
+        rPath('Self::__pui_resume'),
+      ])
+    );
   const run: Expr =
     e.type === 'unit'
-      ? rMethod(v, `__pui_action_${e.index}`, [c])
+      ? queued
+        ? enqueue(v, variant(`Action${e.index}`, []), c)
+        : rMethod(v, `__pui_action_${e.index}`, [c])
       : {
           kind: 'if',
           cond: {
@@ -381,7 +405,7 @@ export function dispatchGpuiEntry(b: RustBody, fnId: string): Stmt {
           else: { stmts: [], tail: rPath('ActionOutcome::Committed') },
         };
   const call = rCall('p::dispatch_action', [
-    { kind: 'bool', value: true },
+    idle(rPath('view')),
     rPath('view'),
     gpuiCx,
     gpuiClosure(['__pui_v', '__pui_c'], run, true),
@@ -395,7 +419,12 @@ export function dispatchGpuiEntry(b: RustBody, fnId: string): Stmt {
           pat: { kind: 'tupleStruct', path: path('ActionOutcome::Failed'), items: [rIdent('f')] },
           expr: call,
         },
-        then: { stmts: [gpuiStmt(rMethod(gpuiCx, 'emit', [rPath('f')]))] },
+        then: {
+          stmts: [
+            gpuiStmt(rMethod(gpuiCx, 'emit', [rPath('f')])),
+            ...(queued ? [mark(rPath('view'), false)] : []),
+          ],
+        },
       })
     : gpuiStmt(call);
 }

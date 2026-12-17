@@ -290,11 +290,16 @@ export class Session {
           'unmanaged'
         );
         // The file can leave while no source changes, and before its directory is watched:
-        // what stands there now is what the watch compares with.
-        const now = await stat(held).catch(() => undefined);
+        // what stands there now is what the watch compares with. Record lstat alongside
+        // followed stat so removing a dangling symlink or replacing a live symlink with a
+        // regular file is noticed without changing symlink-following resolution probes.
+        const link = await lstat(held).catch(() => undefined);
+        const now = link?.isSymbolicLink() ? await stat(held).catch(() => undefined) : link;
         dependencies.set(held, {
           file: now?.isFile() ?? false,
           directory: now?.isDirectory() ?? false,
+          present: link !== undefined,
+          symbolicLink: link?.isSymbolicLink() ?? false,
         });
       } else if (there !== file) respelled.set(unit.key, held);
     }

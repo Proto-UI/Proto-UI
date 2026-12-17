@@ -1,23 +1,19 @@
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { createElement, useLayoutEffect, useState } from "react";
-
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
 export interface PanelProps {
-  readonly instanceAssociations?: InstanceAssociations;
+    readonly instanceAssociations?: InstanceAssociations;
 }
-function readPanelInputs($props: PanelProps) {
-  return { instanceAssociations: $props.instanceAssociations };
-}
-type PanelInputs = ReturnType<typeof readPanelInputs>;
-function Panel($props: PanelProps) {
-  const [$labelParticipant] = useState(() => createLabelParticipant());
-  useLayoutEffect(() => $labelParticipant.update($props.instanceAssociations), [$props.instanceAssociations, $props.instanceAssociations?.controlLabel]);
-  const $inputs = readPanelInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $labelParticipant.attach($root, $signal, { naming: false, activation: false });
-  }));
-  const $owner = usePublishedInputs($inputs);
-  return createElement("div", { "aria-label": "", ref: $bindInputs });
+function Panel(props: PanelProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $labelParticipant.attach(_root, $signal, { naming: false, activation: false });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$labelParticipant] = useState(() => createLabelParticipant());
+    useLayoutEffect(() => $labelParticipant.update(props.instanceAssociations), [props.instanceAssociations, props.instanceAssociations?.controlLabel]);
+    return createElement("div", {
+        ref: $bindView,
+        "aria-label": ""
+    });
 }
 export { Panel };

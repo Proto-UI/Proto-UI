@@ -153,27 +153,36 @@ function setupFieldControl(def: DefHandle<FieldControlProps, FieldControlExposes
   def.lifecycle.onBeforeDispose(() => {
     controlledReports.cancel();
     viewEpoch++;
+    syncRevision++;
     resetRun = null;
   });
   let minLength = -1,
-    maxLength = -1;
+    maxLength = -1,
+    syncRevision = 0;
   const sync = (props: Readonly<FieldControlProps>) => {
+    const revision = ++syncRevision;
     const controlled = typeof props.value === 'string';
     const nextDisabled = binding.state.fieldDisabled.get();
-    if (disabled.get() !== nextDisabled || readOnly.get() !== binding.state.fieldReadOnly.get())
+    const nextReadOnly = binding.state.fieldReadOnly.get();
+    const nextRequired = binding.state.fieldRequired.get();
+    if (disabled.get() !== nextDisabled || readOnly.get() !== nextReadOnly)
       controlledReports.cancel();
     disabled.set(nextDisabled, 'reason: field control sync disabled');
-    readOnly.set(binding.state.fieldReadOnly.get(), 'reason: field control sync readonly');
+    if (revision !== syncRevision) return;
+    readOnly.set(nextReadOnly, 'reason: field control sync readonly');
+    if (revision !== syncRevision) return;
     ariaLabel.set(props.ariaLabel ?? '', 'reason: field control sync aria label');
+    if (revision !== syncRevision) return;
     focusable.setDisabled(nextDisabled);
+    if (revision !== syncRevision) return;
     control.sync({
       valueMode: controlled ? 'controlled' : 'uncontrolled',
       value: controlled ? props.value : undefined,
       defaultValue: props.defaultValue ?? '',
       disabled: nextDisabled,
-      readOnly: binding.state.fieldReadOnly.get(),
+      readOnly: nextReadOnly,
       placeholder: props.placeholder ?? '',
-      required: binding.state.fieldRequired.get(),
+      required: nextRequired,
       name: props.name ?? '',
       autoComplete: props.autoComplete ?? '',
       minLength,
@@ -181,7 +190,9 @@ function setupFieldControl(def: DefHandle<FieldControlProps, FieldControlExposes
       inputMode: props.inputMode,
       enterKeyHint: props.enterKeyHint,
     });
+    if (revision !== syncRevision) return;
     value.set(control.snapshot()?.value ?? '', 'reason: field control sync value');
+    if (revision !== syncRevision) return;
     binding.report({
       value: value.get(),
       focused: focused.get(),
@@ -189,7 +200,8 @@ function setupFieldControl(def: DefHandle<FieldControlProps, FieldControlExposes
       reason: 'sync',
     });
   };
-  def.context.subscribe(FIELD_CONTEXT, (run, ctx) => {
+  def.context.subscribe(FIELD_CONTEXT, (run) => {
+    const ctx = run.context.read(FIELD_CONTEXT);
     minLength = ctx.minLength;
     maxLength = ctx.maxLength;
     sync(run.props.get());
@@ -233,7 +245,7 @@ function setupFieldControl(def: DefHandle<FieldControlProps, FieldControlExposes
       'enterKeyHint',
       'ariaLabel',
     ],
-    (_run, next) => sync(next)
+    (run) => sync(run.props.get())
   );
 
   control.on('input', (run, event) => {
