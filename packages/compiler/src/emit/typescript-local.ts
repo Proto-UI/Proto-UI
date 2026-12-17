@@ -238,10 +238,16 @@ export interface LocalPublicHandle {
   properties: readonly ts.ObjectLiteralElementLike[];
 }
 
+function hasElementActivate(ir: ComponentBody): boolean {
+  for (const node of viewNodes(ir.view))
+    if (node.kind === 'element' && node.activate) return true;
+  return false;
+}
+
 /** The checked execution plan owns staging and failure. A stateful public
  * module needs one physical element for its view lifetime. Context and slots
  * do not determine whether its actions can execute transactionally. */
-function ownsInstance(ir: ComponentBody): boolean {
+function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
   return Boolean(
     ir.connections?.length ||
     ir.observers?.length ||
@@ -252,6 +258,7 @@ function ownsInstance(ir: ComponentBody): boolean {
     ir.created.length ||
     ir.unmounted?.length ||
     ir.tasks.length ||
+    (elementActivate && hasElementActivate(ir)) ||
     ir.capabilities.some((cap) => cap.kind === 'anatomy')
   );
 }
@@ -314,6 +321,7 @@ export const NATIVE_CAPABILITIES: {
 
 export interface LocalAdmissionOptions {
   keyedChildren?: boolean;
+  elementActivate?: boolean;
   sharedControlledLocals?: boolean;
   anatomy?: boolean;
 }
@@ -326,6 +334,8 @@ export function supportsLocalModule(
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
   const keyedChildren = typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
+  const elementActivate =
+    typeof options === 'boolean' ? false : (options.elementActivate ?? false);
   const anatomyEnabled =
     typeof options === 'boolean' ? anatomy : (options.anatomy ?? false);
   const sharedControlledLocals =
@@ -390,7 +400,7 @@ export function supportsLocalModule(
   return (
     children.size === referenced.size &&
     [ir, ...ir.components].every((body) =>
-      supportsLocalBody(unit, body, anatomyEnabled, sharedControlledLocals)
+      supportsLocalBody(unit, body, elementActivate, anatomyEnabled, sharedControlledLocals)
     )
   );
 }
@@ -398,6 +408,7 @@ export function supportsLocalModule(
 function supportsLocalBody(
   unit: LoweredUnit,
   ir: ComponentBody,
+  elementActivate: boolean,
   anatomy: boolean,
   sharedControlledLocals: boolean
 ): boolean {
@@ -429,9 +440,9 @@ function supportsLocalBody(
     (pairs.length > 1 && new Set(pairs.map((pair) => pair.prop)).size !== pairs.length)
   )
     return false;
-  if (!ownsInstance(ir))
+  if (!ownsInstance(ir, elementActivate))
     return (
-      ![...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.activate) &&
+      !hasElementActivate(ir) &&
       ir.behaviors.every(
         (fn) =>
           !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
@@ -502,6 +513,7 @@ export function lowerLocalModule(
     localName?: string;
     trustedHostTypes?: boolean;
     keyedChildren?: boolean;
+    elementActivate?: boolean;
     anatomy?: boolean;
     sharedControlledLocals?: boolean;
   } = {}
@@ -509,6 +521,7 @@ export function lowerLocalModule(
   if (
     !supportsLocalModule(unit, {
       keyedChildren: options.keyedChildren,
+      elementActivate: options.elementActivate,
       anatomy: options.anatomy,
       sharedControlledLocals: options.sharedControlledLocals,
     })
@@ -577,7 +590,7 @@ export function lowerLocalModule(
     const props = names.take(
       hasChildren || body.props.length || info.reservedProps.length ? 'props' : '_props'
     );
-    const isPublicModule = !info.localOnly && ownsInstance(body);
+    const isPublicModule = !info.localOnly && ownsInstance(body, options.elementActivate);
     const host = bindHost({
       names,
       imports,
@@ -586,9 +599,7 @@ export function lowerLocalModule(
       propsName,
       props,
       hasChildren,
-      hasEvents: Boolean(
-        click || [...viewNodes(body.view)].some((node) => node.kind === 'element' && node.activate)
-      ),
+      hasEvents: Boolean(click || hasElementActivate(body)),
       hasOwner: isPublicModule,
       projectsInputs: !inputCell(info) && projectsInputs(component, info),
       trustedHostTypes: options.trustedHostTypes ?? false,
