@@ -286,7 +286,14 @@ export function createReferenceFactory(root) {
         if (!(error instanceof ReferenceFailure)) throw error;
         return;
       }
-      const errors = publish(run.execution);
+      let errors;
+      try {
+        errors = publish(run.execution);
+      } catch (error) {
+        // A failed publication must not leave a dead invocation at the head of a serial group.
+        finish(id, run);
+        throw error;
+      }
       if (!alive || !run.active) return;
       if (result.done || errors.length) {
         finish(id, run);
