@@ -526,6 +526,8 @@ export function webComponentsLocalBinding({
     // Only a root slot is admitted: the element itself is the view and its children stay.
     slot: () => transparent,
     stable: (name, initializer) => variable(name, initializer),
+    // Only capability realizations (control labels) synchronize; WC admission excludes them.
+    sync: () => refuse('synchronized capability effects'),
     publicOwner: {
       expression: id(owner),
       admit: (read, check) => call(values('acceptedInputs'), [read, check]),
