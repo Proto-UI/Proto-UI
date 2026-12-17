@@ -29,6 +29,7 @@ const readdocumentOwner = (vm: object) => (vm as {
     [documentKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: documentHandle;
+        readonly created: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
@@ -56,12 +57,21 @@ const document = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            active: $vm.active,
+            defaultActive: $vm.defaultActive,
+            disabled: $vm.disabled,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         let $viewActive = true;
         const $owner = new LiveInputs(acceptedInputs(() => ({
-            active: $vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "document.active")),
-            defaultActive: $vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "document.defaultActive"),
-            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "document.disabled"),
-            appearance: readCallback($vm.appearance, "document.appearance")
+            active: publishedProps.value.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value.active, "document.active")),
+            defaultActive: publishedProps.value.defaultActive as unknown === undefined ? false : readBool(publishedProps.value.defaultActive, "document.defaultActive"),
+            disabled: publishedProps.value.disabled as unknown === undefined ? false : readBool(publishedProps.value.disabled, "document.disabled"),
+            appearance: readCallback(publishedProps.value.appearance, "document.appearance")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "document.active");
@@ -125,6 +135,11 @@ const document = Vue.extend({
                     },
                     activate: activate
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 activated() {
                     $viewActive = true;
                 },
@@ -146,6 +161,9 @@ const document = Vue.extend({
         handle(): documentHandle {
             return readdocumentOwner(this).handle;
         }
+    },
+    created() {
+        readdocumentOwner(this).created();
     },
     activated() {
         readdocumentOwner(this).activated();

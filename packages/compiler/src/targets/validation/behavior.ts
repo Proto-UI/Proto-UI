@@ -201,7 +201,7 @@ class BehaviorValidator {
         if (!parent) return;
         // Share visits only within this derivation. Another derivation may call the
         // same recursive group on a path back to itself.
-        helpers = (parent.helpers ??= new Set());
+        helpers = parent.helpers ??= new Set();
         if (helpers.has(id)) return;
         helpers.add(id);
       } else {
@@ -560,7 +560,8 @@ class BehaviorValidator {
       if (!e.type || this.dataType(e.type)?.kind !== 'text-list')
         this.context.fail('type-mismatch', src, 'List requires a text-list result type.');
       for (let i = 0; i < e.items.length; i++) {
-        if (!Object.hasOwn(e.items, i)) this.context.fail('ir-shape', src, `Missing list item ${i}.`);
+        if (!Object.hasOwn(e.items, i))
+          this.context.fail('ir-shape', src, `Missing list item ${i}.`);
         this.requireType(e.items[i]!, 'text', scope, src, phase, 'List item');
       }
       return e.type;
@@ -586,10 +587,18 @@ class BehaviorValidator {
           this.requireAssignable(e.left, left, e.operandType, src, 'Equality left operand');
           this.requireAssignable(e.right, right, e.operandType, src, 'Equality right operand');
         } else if (
+          left === 'tokens' ||
+          right === 'tokens' ||
           (this.dataType(left) && !this.isText(left)) ||
           (this.dataType(right) && !this.isText(right))
         )
           this.context.fail('type-mismatch', src, 'Composite equality requires an operand type.');
+        else if (left !== right && !(this.isText(left) && this.isText(right)))
+          this.context.fail(
+            'type-mismatch',
+            src,
+            `Equality requires operands from one domain: received ${left} and ${right}.`
+          );
         return 'bool';
       }
       if (e.op === 'concat') {
@@ -964,7 +973,9 @@ class BehaviorValidator {
         const receiver = this.dataType(args[0]);
         const role =
           receiver?.kind === 'part'
-            ? this.context.families.get(receiver.family)?.roles.find((item) => item.name === receiver.role)
+            ? this.context.families
+                .get(receiver.family)
+                ?.roles.find((item) => item.name === receiver.role)
             : undefined;
         if (!role)
           this.context.fail('type-mismatch', stmt.source, 'Anatomy call requires a part receiver.');
