@@ -183,11 +183,21 @@ export function createReferenceFactory(root) {
     function drain() {
       if (domain.busy) return;
       domain.busy = true;
+      const errors = [];
       try {
-        while (queue.length) queue.shift()();
+        // Report failed jobs after their siblings settle; do not defer them to another caller.
+        while (queue.length) {
+          try {
+            queue.shift()();
+          } catch (error) {
+            errors.push(error);
+          }
+        }
       } finally {
         domain.busy = false;
       }
+      if (errors.length === 1) throw errors[0];
+      if (errors.length) throw new AggregateError(errors, 'Reference queue drain failed');
     }
     function enqueue(work) {
       queue.push(work);
