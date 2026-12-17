@@ -395,11 +395,7 @@ test('native React anatomy lowering produces synthetic TypeScript without legacy
     ['Deck', deckIr],
   ]) {
     const unit = analyzeComponent(ir, 'react');
-    assert.equal(
-      supportsLocalModule(unit, true, true),
-      true,
-      `${name} should be natively admitted`
-    );
+    assert.equal(supportsLocalModule(unit, true, true), true, `${name} should be natively admitted`);
     const file = lowerLocalModule(unit, reactLocalBinding, {
       identifierExports: true,
       keyedChildren: true,
@@ -409,20 +405,12 @@ test('native React anatomy lowering produces synthetic TypeScript without legacy
     assertSyntheticTree(file);
     const printed = printFile(file);
     assert.equal(emitReact(ir), printed);
-    assert.doesNotMatch(
-      printed,
-      /^  [^ ]/m,
-      `${name} should print with 4-space native AST indentation`
-    );
+    assert.doesNotMatch(printed, /^  [^ ]/m, `${name} should print with 4-space native AST indentation`);
     assert.match(printed, /PartParticipant/);
     assert.match(printed, /createContext<PartDomain</);
     assert.match(printed, /bindViewEpoch/);
   }
-  assert.equal(
-    reactTrap.calls,
-    beforeCalls,
-    'Legacy emitReactModule must not run for admitted anatomy'
-  );
+  assert.equal(reactTrap.calls, beforeCalls, 'Legacy emitReactModule must not run for admitted anatomy');
   // Verify the subscription `parts` alias uses valid parenthesized readonly function-array syntax.
   const selectorCode = emitReact(selectorIr);
   assert.match(selectorCode, /type Data\d+ = readonly \(\(\) => SelectorParts\["choice"\]\)\[\];/);
@@ -515,17 +503,9 @@ test('anatomy admission has no predicate weakening across targets and excluded c
   for (const [label, source] of cases) {
     const ir = await authored(t, source, 'Rejected');
     const unit = analyzeComponent(ir, 'react');
-    assert.equal(
-      supportsLocalModule(unit, true, true),
-      false,
-      `${label} must stay out of native admission`
-    );
+    assert.equal(supportsLocalModule(unit, true, true), false, `${label} must stay out of native admission`);
     const before = reactTrap.calls;
-    assert.throws(
-      () => emitReact(ir),
-      /unexpected legacy react emission/,
-      `${label} must hit legacy trap`
-    );
+    assert.throws(() => emitReact(ir), /unexpected legacy react emission/, `${label} must hit legacy trap`);
     assert.equal(reactTrap.calls, before + 1);
   }
 });
@@ -545,11 +525,7 @@ test('native React anatomy preserves shared owners, part calls, rollback, portal
   const deckIr = await authored(t, deckSource, 'Deck');
   const selectorTs = emitReact(selectorIr);
   const deckTs = emitReact(deckIr);
-  assert.equal(
-    reactTrap.calls,
-    beforeCalls,
-    'Runtime test modules must come from native React emission'
-  );
+  assert.equal(reactTrap.calls, beforeCalls, 'Runtime test modules must come from native React emission');
 
   const clientTsx = `import { createRef } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -783,9 +759,7 @@ window.anatomy = {
       ['A', 1, 0],
       ['B', 2, -1],
     ]);
-    assert.ok(
-      await retainedC.evaluate((el) => el === document.querySelector('#outer-rows button'))
-    );
+    assert.ok(await retainedC.evaluate((el) => el === document.querySelector('#outer-rows button')));
     assert.equal(await retainedC.evaluate((el) => el.style.order), '3');
     assert.ok((await changes()) > initialChanges);
 

@@ -4160,7 +4160,9 @@ export function produceComponentIR(
       // their offsets to an arbitrary file with that basename.
       const sourceFile = span && files.length === 1 ? files[0]! : undefined;
       const located =
-        span && sourceFile ? locationOf(sourceFile, span.start, span.end - span.start) : undefined;
+        span && sourceFile
+          ? locationOf(sourceFile, span.start, span.end - span.start)
+          : undefined;
       // A resolved location replaces the class's offset prefix. An unresolved
       // or ambiguous span stays in the message rather than being misattributed.
       const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';

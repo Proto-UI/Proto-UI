@@ -39,23 +39,20 @@ for (const disposing of [false, true]) {
       domain,
       disposing ? { unmounted: [fail] } : { actions: [{ name: 'run', fn: fail }] }
     );
-    assert.throws(
-      () => (disposing ? owner.dispose() : owner.handle.run()),
-      (failure) => {
-        assert.ok(failure instanceof AggregateError);
-        assert.equal(failure.errors.length, 2);
-        const [first, second] = failure.errors;
-        if (disposing) {
-          assert.ok(first instanceof AggregateError);
-          assert.equal(first.errors.length, 1);
-          assert.equal(first.errors[0], initial);
-        } else {
-          assert.equal(first, initial);
-        }
-        assert.equal(second, queued);
-        return true;
+    assert.throws(() => (disposing ? owner.dispose() : owner.handle.run()), (failure) => {
+      assert.ok(failure instanceof AggregateError);
+      assert.equal(failure.errors.length, 2);
+      const [first, second] = failure.errors;
+      if (disposing) {
+        assert.ok(first instanceof AggregateError);
+        assert.equal(first.errors.length, 1);
+        assert.equal(first.errors[0], initial);
+      } else {
+        assert.equal(first, initial);
       }
-    );
+      assert.equal(second, queued);
+      return true;
+    });
     assert.equal(domain.busy, false);
     assert.equal(domain.queue.length, 0);
     sibling.updateProps({ bad: false });

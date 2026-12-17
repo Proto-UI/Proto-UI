@@ -193,8 +193,7 @@ function createFakeRealm({ viewless = false } = {}) {
       const out = [];
       const walk = (node) => {
         for (const child of node.children) {
-          if (child.tagName === 'BUTTON' || child.getAttribute('tabindex') !== null)
-            out.push(child);
+          if (child.tagName === 'BUTTON' || child.getAttribute('tabindex') !== null) out.push(child);
           walk(child);
         }
       };
@@ -426,10 +425,7 @@ test('compiler overlay and geometry support rebind cleanly when adopted across d
   geometry.commit(1);
 
   assert.deepEqual(first.raf.cancelled, [1]);
-  assert.equal(
-    first.observers.every((obs) => obs.disconnected),
-    true
-  );
+  assert.equal(first.observers.every((obs) => obs.disconnected), true);
   assert.equal(first.doc.listenerCount('keydown'), 0);
   assert.equal(first.doc.listenerCount('scroll'), 0);
   assert.equal(first.win.listenerCount('resize'), 0);
@@ -466,10 +462,7 @@ test('compiler overlay and geometry support rebind cleanly when adopted across d
   assert.equal(root.style.left, '');
 
   ac.abort();
-  assert.equal(
-    second.observers.every((obs) => obs.disconnected),
-    true
-  );
+  assert.equal(second.observers.every((obs) => obs.disconnected), true);
   assert.equal(second.doc.listenerCount('keydown'), 0);
   assert.equal(second.win.listenerCount('resize'), 0);
 });

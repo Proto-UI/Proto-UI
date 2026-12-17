@@ -468,8 +468,5 @@ test('requestContext and bridgePortal interoperate with a real happy-dom Window 
   assert.deepEqual(sub, ['v1', 'v2', 'v3']);
 
   ac.abort();
-  assert.equal(
-    requestContext(child, ctx, () => {}),
-    undefined
-  );
+  assert.equal(requestContext(child, ctx, () => {}), undefined);
 });

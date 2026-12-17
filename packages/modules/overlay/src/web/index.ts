@@ -62,10 +62,7 @@ function isRealmNode(doc: Document | null | undefined, value: unknown): value is
   );
 }
 
-function isRealmHtmlElement(
-  doc: Document | null | undefined,
-  value: unknown
-): value is HTMLElement {
+function isRealmHtmlElement(doc: Document | null | undefined, value: unknown): value is HTMLElement {
   if (!value || typeof value !== 'object') return false;
   const RealmHTMLElement = doc?.defaultView?.HTMLElement;
   if (typeof RealmHTMLElement === 'function' && value instanceof RealmHTMLElement) return true;

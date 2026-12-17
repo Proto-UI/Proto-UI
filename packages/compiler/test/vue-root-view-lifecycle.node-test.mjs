@@ -116,7 +116,8 @@ function load(sourceText, Vue, modules = {}) {
   });
   const module = { exports: {} };
   new Function('require', 'module', 'exports', outputText)(
-    (name) => (name === 'vue' ? Vue : Object.hasOwn(modules, name) ? modules[name] : require(name)),
+    (name) =>
+      name === 'vue' ? Vue : Object.hasOwn(modules, name) ? modules[name] : require(name),
     module,
     module.exports
   );
@@ -249,11 +250,7 @@ test('Vue root slot and SVG views bind view epochs independently of slot element
       const errors = [];
       const previous =
         target === 'vue2'
-          ? {
-              errorHandler: Vue.config.errorHandler,
-              devtools: Vue.config.devtools,
-              productionTip: Vue.config.productionTip,
-            }
+          ? { errorHandler: Vue.config.errorHandler, devtools: Vue.config.devtools, productionTip: Vue.config.productionTip }
           : undefined;
       if (target === 'vue2') {
         Vue.config.errorHandler = (error) => errors.push(error);

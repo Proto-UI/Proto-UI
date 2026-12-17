@@ -26,11 +26,7 @@ test('a post-commit child cleanup error does not strand the next serial invocati
       {
         *invoke({ props }) {
           if (props.get('epoch') === 'old') {
-            visibleAtCleanup.push(
-              owner.handle.epoch,
-              Boolean(owner.child('new')),
-              owner.child('old')
-            );
+            visibleAtCleanup.push(owner.handle.epoch, Boolean(owner.child('new')), owner.child('old'));
             throw failure;
           }
         },

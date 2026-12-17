@@ -272,9 +272,7 @@ test('rust-ast parenthesizes compound casts before < and << and formats traits, 
     '(a + b as i32) << 1'
   );
   assert.equal(
-    printExpr(
-      bin('<', bin('+', ref('a'), bin('+', ref('b'), cast(ref('c'), ty('f64')))), ref('d'))
-    ),
+    printExpr(bin('<', bin('+', ref('a'), bin('+', ref('b'), cast(ref('c'), ty('f64')))), ref('d'))),
     'a + (b + c as f64) < d'
   );
   assert.equal(printExpr(bin('<', cast(ref('a'), ty('f64')), ref('b'))), '(a as f64) < b');
@@ -367,10 +365,7 @@ test('rust-ast parenthesizes compound casts before < and << and formats traits, 
       fields: {
         kind: 'tuple',
         fields: [
-          {
-            vis: 'pub',
-            type: ty('std::collections::BTreeMap', [ty('String'), ty('Vec', [ty('String')])]),
-          },
+          { vis: 'pub', type: ty('std::collections::BTreeMap', [ty('String'), ty('Vec', [ty('String')])]) },
           { vis: 'pub', type: ty('Option', [ty('String')]) },
         ],
       },
@@ -394,11 +389,7 @@ test('rust-ast parenthesizes compound casts before < and << and formats traits, 
           ret: ty('i64'),
           body: block(
             [],
-            bin(
-              '+',
-              bin('+', bin('+', ref('alpha_val'), ref('beta_val')), ref('gamma_val')),
-              ref('delta')
-            )
+            bin('+', bin('+', bin('+', ref('alpha_val'), ref('beta_val')), ref('gamma_val')), ref('delta'))
           ),
         },
       ],
@@ -417,21 +408,24 @@ test('rust-ast parenthesizes compound casts before < and << and formats traits, 
       name: 'classify_code',
       params: [param('code', ty('Option', [ty('i64')])), param('extra', ty('i64'))],
       ret: ty('i64'),
-      body: block([], {
-        kind: 'match',
-        on: ref('code'),
-        arms: [
-          {
-            pat: {
-              kind: 'tupleStruct',
-              path: p('Some'),
-              items: [{ kind: 'lit', value: int(1), neg: true }],
+      body: block(
+        [],
+        {
+          kind: 'match',
+          on: ref('code'),
+          arms: [
+            {
+              pat: {
+                kind: 'tupleStruct',
+                path: p('Some'),
+                items: [{ kind: 'lit', value: int(1), neg: true }],
+              },
+              body: { kind: 'return', value: longReturn },
             },
-            body: { kind: 'return', value: longReturn },
-          },
-          { pat: { kind: 'wild' }, body: int(0) },
-        ],
-      }),
+            { pat: { kind: 'wild' }, body: int(0) },
+          ],
+        }
+      ),
     },
     {
       kind: 'fn',
@@ -461,7 +455,7 @@ test('rust-ast parenthesizes compound casts before < and << and formats traits, 
   const source = printItems(items);
   assert.ok(source.includes('#[allow(non_upper_case_globals)]\npub const ThemeKey: u8 = 1;'));
   assert.ok(source.includes('/// Shared marker.\npub static MARKER: &\'static str = "ok";'));
-  assert.ok(source.includes("pub trait NominalKey: Copy + 'static {"));
+  assert.ok(source.includes('pub trait NominalKey: Copy + \'static {'));
   assert.ok(source.includes('        S: Clone;\n'));
   assert.ok(source.includes('Some(-1) => {\n            return '));
   assert.ok(source.includes(' + 1234;\n        }'));

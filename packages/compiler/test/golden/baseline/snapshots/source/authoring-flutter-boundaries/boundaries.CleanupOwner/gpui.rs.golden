@@ -78,7 +78,7 @@ mod __pui_generated {
     impl CleanupOwnerActions<'_, '_> {
         pub fn increment(&mut self) -> ActionOutcome {
             p::dispatch_action(
-                !self.owner.publication.publishing,
+                true,
                 self.owner,
                 self.cx,
                 move |__pui_v, __pui_c| __pui_v.__pui_submit(CleanupOwnerCommand::Action4, __pui_c),

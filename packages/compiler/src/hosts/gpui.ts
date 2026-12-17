@@ -1,61 +1,64 @@
-/** GPUI owner shell for a lowered native Rust component: Props, Projection, EventEmitter,
- * Actions facade, Entity construction/lifecycle and Render impl. Storage, event and capability
- * bindings live in `./gpui-bindings.ts`; behaviors arrive already lowered. */
+/** GPUI bindings for lowered native Rust components: entity state, construction, scoped
+ * keyed child composition, props, appearance, the actions facade and the render tree.
+ * Storage, event and capability bindings are delegated to `./gpui-bindings.ts` where shared;
+ * scoped lifecycle and keyed child composition remain in this owner shell.
+ * Behaviors arrive already lowered. */
 import {
-  componentBodies,
+  capabilityOf,
   viewNodes,
+  type InputBinding,
   type HtmlView,
   type SourceSpan,
   type ViewNode,
 } from '../ir.ts';
-import type { LoweredUnit } from '../middle.ts';
+
 import {
   path,
   type Block,
   type Expr,
   type Item,
   type Param,
+  type Pat,
   type Stmt,
   type Type,
 } from '../emit/rust-ast.ts';
 import {
+  rBool,
   rBorrow,
   rCall,
+  rDeref,
   rField,
   rIdent,
   rMethod,
   rPath,
   rType,
-  type RustTypes,
 } from '../emit/rust-data.ts';
 import type { RustEnv } from '../emit/rust-expr.ts';
+import type { RustBody, RustHost, RustModule } from '../emit/rust-local.ts';
 import { rustName } from '../emit/rust-names.ts';
-import type { RustBody, RustHost } from '../emit/rust-local.ts';
 import {
   applyGpuiPostChildCapabilities,
   applyGpuiPreChildCapabilities,
   bindGpuiElementEvents,
   dispatchGpuiEntry,
-  gpuiAssign as assign,
   gpuiClosure as closure,
-  gpuiCx as cx,
-  gpuiCxType as cxType,
   gpuiDisabledFn,
   gpuiElementButtonRole,
   gpuiEntityStorage,
-  gpuiFnBound as fnBound,
-  gpuiLifetime as lt,
   gpuiNeedsStatefulId,
-  gpuiNotify as notify,
-  gpuiOutcomeType as outcome,
   gpuiReportFailure as report,
-  gpuiStmt as stmt,
   gpuiStorage,
-  gpuiStyType as sty,
   resolveGpuiCapabilities,
   wrapGpuiElement,
 } from './gpui-bindings.ts';
 
+const stmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
+const assign = (left: Expr, right: Expr): Stmt => stmt({ kind: 'binary', op: '=', left, right });
+const returnStmt = (value?: Expr): Stmt => stmt({ kind: 'return', value });
+const mutBorrow = (expr: Expr): Expr => ({ kind: 'unary', op: '&mut', expr });
+const tuplePat = (...items: Pat[]): Pat => ({ kind: 'tuple', items });
+const somePat = (item: Pat): Pat => ({ kind: 'tupleStruct', path: path('Some'), items: [item] });
+const nonePat: Pat = { kind: 'path', path: path('None') };
 const param = (name: string, type: Type): Param => ({ kind: 'param', pat: rIdent(name), type });
 const selfRef = (mut = false): Param => ({ kind: 'self', ref: true, mut });
 const fn = (
@@ -69,21 +72,210 @@ const pubFn: typeof fn = (...args) => ({ ...fn(...args), vis: 'pub' });
 const derive = (...names: string[]) => [
   { meta: { path: path('derive'), args: names.map((n) => ({ path: path(n) })) } },
 ];
+const lt = (name: string) => ({ kind: 'lifetime' as const, name });
+const cx = rPath('cx');
+const cxType: Type = { kind: 'ref', mut: true, to: rType('Cx', [rType('Self')]) };
+const cxRefType: Type = { kind: 'ref', to: rType('Cx', [rType('Self')]) };
+const appType: Type = { kind: 'ref', mut: true, to: rType('g::App') };
+const scopeRef: Type = { kind: 'ref', to: rType('ContextScope') };
+const missingCtx = rType('MissingContext');
+const staticStr: Type = { kind: 'ref', lifetime: 'static', to: rType('str') };
+const sty: Type = { kind: 'ref', mut: true, to: rType('Sty') };
+const fnBound = (params: Type[]) => ({
+  kind: 'path' as const,
+  path: { segments: [{ name: 'Fn', fn: { params } }] },
+});
+const outcome = rType('ActionOutcome');
+const notify = stmt(rMethod(cx, 'notify'));
 const node = rPath('node');
 const setNode = (value: Expr) => assign(node, value);
 
-function component(b: RustBody): Item[] {
+function scopeItems(mod: RustModule): Item[] {
+  if (!mod.scoped) return [];
+  const items: Item[] = [
+    {
+      kind: 'struct',
+      vis: 'pub',
+      attrs: derive('Clone', 'Copy', 'Debug', 'PartialEq', 'Eq'),
+      name: 'MissingContext',
+      fields: {
+        kind: 'named',
+        fields: [
+          { vis: 'pub', name: 'key', type: staticStr },
+          { vis: 'pub', name: 'file', type: staticStr },
+          { vis: 'pub', name: 'start', type: rType('u64') },
+          { vis: 'pub', name: 'end', type: rType('u64') },
+        ],
+      },
+    },
+  ];
+  if (mod.unitStyled) {
+    items.push({
+      kind: 'impl',
+      self: missingCtx,
+      items: [
+        {
+          kind: 'const',
+          vis: 'pub',
+          name: 'GPUI_STYLE_RESOLVER',
+          type: staticStr,
+          value: { kind: 'str', value: 'gpui:host/style-resolver' },
+        },
+      ],
+    });
+  }
+  if (mod.hasMultiChild) {
+    items.push({
+      kind: 'struct',
+      vis: 'pub',
+      attrs: derive('Clone', 'Debug', 'PartialEq', 'Eq'),
+      name: 'ChildKeyConflict',
+      fields: {
+        kind: 'named',
+        fields: [
+          { vis: 'pub', name: 'key', type: rType('Str') },
+          { vis: 'pub', name: 'file', type: staticStr },
+          { vis: 'pub', name: 'start', type: rType('u64') },
+          { vis: 'pub', name: 'end', type: rType('u64') },
+        ],
+      },
+    });
+  }
+  const self = rPath('self');
+  const scopeMethods: Item[] = [];
+  if (mod.unitStyled) {
+    items.push({
+      kind: 'struct',
+      vis: 'pub',
+      attrs: derive('Clone'),
+      name: 'ContextScope',
+      fields: {
+        kind: 'named',
+        fields: [{ name: 'resolve_token', type: rType('Option', [rType('Res')]) }],
+      },
+    });
+    scopeMethods.push(
+      pubFn(
+        'new',
+        [
+          param('r', {
+            kind: 'impl',
+            bounds: [fnBound([{ kind: 'ref', to: rType('str') }, sty]), lt('static')],
+          }),
+        ],
+        rType('Self'),
+        {
+          stmts: [],
+          tail: {
+            kind: 'struct',
+            path: path('Self'),
+            fields: [
+              {
+                name: 'resolve_token',
+                value: rCall('Some', [rCall('::std::rc::Rc::new', [rPath('r')])]),
+              },
+            ],
+          },
+        }
+      ),
+      fn('same', [selfRef(), param('o', { kind: 'ref', to: rType('Self') })], rType('bool'), {
+        stmts: [],
+        tail: {
+          kind: 'match',
+          on: {
+            kind: 'tuple',
+            items: [
+              rBorrow(rField(self, 'resolve_token')),
+              rBorrow(rField(rPath('o'), 'resolve_token')),
+            ],
+          },
+          arms: [
+            {
+              pat: tuplePat(somePat(rIdent('a')), somePat(rIdent('b'))),
+              body: rCall('::std::rc::Rc::ptr_eq', [rPath('a'), rPath('b')]),
+            },
+            { pat: tuplePat(nonePat, nonePat), body: rBool(true) },
+            { pat: { kind: 'wild' }, body: rBool(false) },
+          ],
+        },
+      }),
+      fn('withdraw', [selfRef(true), param('cx', appType)], undefined, {
+        stmts: [
+          stmt({
+            kind: 'if',
+            cond: {
+              kind: 'let',
+              pat: somePat(rIdent('r')),
+              expr: rMethod(rField(self, 'resolve_token'), 'take'),
+            },
+            then: {
+              stmts: [
+                stmt({
+                  kind: 'if',
+                  cond: {
+                    kind: 'binary',
+                    op: '==',
+                    left: rCall('::std::rc::Rc::strong_count', [rBorrow(rPath('r'))]),
+                    right: { kind: 'int', value: 1 },
+                  },
+                  then: { stmts: [stmt(rCall('p::release_after_update', [cx, rPath('r')]))] },
+                }),
+              ],
+            },
+          }),
+        ],
+      })
+    );
+  } else {
+    items.push(
+      {
+        kind: 'struct',
+        vis: 'pub',
+        attrs: derive('Clone'),
+        name: 'ContextScope',
+        fields: { kind: 'named', fields: [] },
+      },
+      {
+        kind: 'impl',
+        trait: path('Default'),
+        self: rType('ContextScope'),
+        items: [
+          fn('default', [], rType('Self'), {
+            stmts: [],
+            tail: { kind: 'struct', path: path('Self'), fields: [] },
+          }),
+        ],
+      }
+    );
+    scopeMethods.push(
+      fn('same', [selfRef(), param('o', { kind: 'ref', to: rType('Self') })], rType('bool'), {
+        stmts: [],
+        tail: rBool(true),
+      }),
+      fn('withdraw', [selfRef(true), param('cx', appType)], undefined, { stmts: [] })
+    );
+  }
+  items.push({ kind: 'impl', self: rType('ContextScope'), items: scopeMethods });
+  return items;
+}
+
+function component(b: RustBody, mod: RustModule): Item[] {
   const { body, name: N, ty, x, types } = b;
+  const scoped = mod.scoped;
+  const sites = b.childSites;
   const projection = rType(`${N}Projection`);
   const appearance: Type = {
     kind: 'dyn',
     bounds: [fnBound([{ kind: 'ref', to: projection }, sty])],
   };
   const caps = resolveGpuiCapabilities(body, b.info);
+  const styled = b.styled;
+  const focus = caps.focus;
+  const storage = scoped ? undefined : gpuiEntityStorage(b, appearance, caps);
   const self = rPath('self');
   const items: Item[] = [];
   // A serialized body runs every entry and input publication behind one queue.
-  const queued = b.info.serialized;
+  const queued = !scoped && b.info.serialized;
   const command = rType(`${N}Command`);
   const variant = (name: string, args: Expr[]) =>
     args.length ? rCall(`${N}Command::${name}`, args) : rPath(`${N}Command::${name}`);
@@ -105,9 +297,9 @@ function component(b: RustBody): Item[] {
     p.controlMode === 'fixed-instance' ? [{ name: p.name, id: b.propIds[i]! }] : []
   );
   const inputError = rType(`${N}InputError`);
-  // A scoped body mounts into a ContextScope: it reads and provides context and runs its
+  // A rooted body mounts into a ContextScope: it reads and provides context and runs its
   // lifecycle hooks. Only a parent's retirement could end it before release, and a root has none.
-  const scoped = isScoped(b.unit);
+  const rooted = mod.rooted;
   const keyed = b.unit.ir.keys.length > 0;
   const cleanup = b.unmounted.length > 0;
   if (cleanup && !queued)
@@ -207,6 +399,7 @@ function component(b: RustBody): Item[] {
     );
   }
   if (b.mayFail) items.push(emitter(rType('p::SegmentFailure'), N));
+  if (sites.length > 1) items.push(emitter(rType('ChildKeyConflict'), N));
   if (fixed.length)
     items.push({
       kind: 'struct',
@@ -237,14 +430,28 @@ function component(b: RustBody): Item[] {
     })),
     ...b.provides.map((pr) => ({ name: `provider_${pr.key}`, type: provType(pr.key) })),
   ];
-  // Entity state (delegated to GPUI storage & capability binding layer).
-  const storage = gpuiEntityStorage(b, appearance, caps);
-  items.push({
-    kind: 'struct',
-    vis: 'pub',
-    name: N,
-    fields: { kind: 'named', fields: [...storage.fields, ...scopeFields] },
-  });
+  // Entity state. The shared binding helper owns direct GPUI storage; scoped bodies add their
+  // lifecycle and keyed child state around the same props and field places.
+  const fields = scoped
+    ? [
+        { name: 'props', type: rType(`${N}Props`) },
+        { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
+        ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
+        ...(focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
+        { name: 'scope', type: rType('ContextScope') },
+        { name: 'retired', type: rType('bool') },
+        ...sites.map((s, si) => ({
+          name: `child_${si}`,
+          type: rType('Option', [
+            {
+              kind: 'tuple',
+              items: [rType('Str'), rType('g::Entity', [rType(mod.body(s.component).name)])],
+            },
+          ]),
+        })),
+      ]
+    : [...storage!.fields, ...scopeFields];
+  items.push({ kind: 'struct', vis: 'pub', name: N, fields: { kind: 'named', fields } });
 
   // Actions facade.
   const methods: Item[] = [];
@@ -285,7 +492,7 @@ function component(b: RustBody): Item[] {
             return pubFn(a.name, ps, outcome, {
               stmts: [],
               tail: rCall('p::dispatch_action', [
-                idle(owner),
+                scoped ? { kind: 'unary', op: '!', expr: rField(owner, 'retired') } : rBool(true),
                 owner,
                 ctx,
                 closure(['__pui_v', '__pui_c'], run, true),
@@ -304,6 +511,15 @@ function component(b: RustBody): Item[] {
           ]);
           return pubFn(a.name, ps, rType('p::ValueOutcome', [ty(a.type)]), {
             stmts: [
+              ...(scoped
+                ? [
+                    stmt({
+                      kind: 'if',
+                      cond: rField(owner, 'retired'),
+                      then: { stmts: [returnStmt(rPath('p::ValueOutcome::Disposed'))] },
+                    }),
+                  ]
+                : []),
               stmt({
                 kind: 'if',
                 cond: queued
@@ -314,7 +530,7 @@ function component(b: RustBody): Item[] {
                       right: { kind: 'unary', op: '!', expr: rCall('p::is_delivering', [ctx]) },
                     }
                   : { kind: 'unary', op: '!', expr: rCall('p::is_delivering', [ctx]) },
-                then: { stmts: [stmt({ kind: 'return', value: direct })] },
+                then: { stmts: [returnStmt(direct)] },
               }),
             ],
             tail: rCall('p::queue_value', [
@@ -331,7 +547,7 @@ function component(b: RustBody): Item[] {
 
   // Scoped mount: the scope supplies every required provider before the entity exists, and
   // the mounted body keeps its scope only when the unit has context keys to forward.
-  function scopedConstruction(): Item[] {
+  function rootConstruction(): Item[] {
     const missing = b.contexts.filter((k) => !b.requirements.some((r) => r.index === k));
     if (missing.length)
       throw new Error(`GPUI internal error: ${N} reads context keys it does not require.`);
@@ -785,41 +1001,24 @@ function component(b: RustBody): Item[] {
     return out;
   }
 
-  // Construction, appearance, projection and props.
-  const unscopedConstruction = () => [
-    pubFn('new', storage.ctorParams, rType('Self'), {
-      stmts: b.fieldInits(),
-      tail: { kind: 'struct', path: path('Self'), fields: storage.ctorFields },
-    }),
-    pubFn(
-      'with_appearance',
-      [
-        { kind: 'self', mut: true },
-        param('s', { kind: 'impl', bounds: [...appearance.bounds, lt('static')] } as Type),
-      ],
-      rType('Self'),
-      {
-        stmts: [
-          assign(rField(self, 'appearance'), rCall('Some', [rCall('Box::new', [rPath('s')])])),
-        ],
-        tail: self,
-      }
-    ),
-  ];
-  methods.push(
-    ...(scoped ? scopedConstruction() : unscopedConstruction()),
-    pubFn('projection', [selfRef()], projection, {
-      stmts: [],
-      tail: {
-        kind: 'struct',
-        path: path(`${N}Projection`),
-        fields: projected.map((p) => ({ name: p.name, value: x.own(b.value(p.fn, 'self')) })),
-      },
-    })
-  );
+  const retiredGuard = (value?: Expr): Stmt =>
+    stmt({
+      kind: 'if',
+      cond: rField(self, 'retired'),
+      then: { stmts: [returnStmt(value)] },
+    });
+
+  // Construction, appearance, scoped lifecycle, projection and props.
   const changed = b.propsChanged();
   const hasEntries = b.entries.length > 0;
-  // Accepting new props publishes like a commit: directly, or as a queued command.
+  const projectionFn = pubFn('projection', [selfRef()], projection, {
+    stmts: [],
+    tail: {
+      kind: 'struct',
+      path: path(`${N}Projection`),
+      fields: projected.map((p) => ({ name: p.name, value: x.own(b.value(p.fn, 'self')) })),
+    },
+  });
   const accept = (deliver: boolean): Stmt[] =>
     changed
       ? [
@@ -834,57 +1033,676 @@ function component(b: RustBody): Item[] {
           }),
         ]
       : [assign(rField(self, 'props'), rPath('props'))];
-  // A fixed-instance input keeps the presence it was constructed with.
-  const checks: Stmt[] = fixed.map(({ name, id }) => {
-    const present = (on: Expr) => rMethod(rField(on, id), 'is_some');
-    const was = present(rField(self, 'props')),
-      requested = present(rPath('props'));
-    return stmt({
-      kind: 'if',
-      cond: { kind: 'binary', op: '!=', left: was, right: requested },
-      then: {
-        stmts: [
-          stmt({
-            kind: 'return',
-            value: rCall('Err', [
-              {
-                kind: 'struct',
-                path: path(`${N}InputError`),
-                fields: [
-                  { name: 'field', value: x.text(name) },
-                  { name: 'was_present', value: was },
-                  { name: 'requested_present', value: requested },
+  if (scoped) {
+    const obsRel = sites.length > 0 || mod.unitStyled;
+    const preflight = (span: SourceSpan | undefined): Stmt[] =>
+      span
+        ? [
+            stmt({
+              kind: 'if',
+              cond: rMethod(rField(rPath('scope'), 'resolve_token'), 'is_none'),
+              then: {
+                stmts: [
+                  returnStmt(
+                    rCall('Err', [
+                      {
+                        kind: 'struct',
+                        path: path('MissingContext'),
+                        fields: [
+                          { name: 'key', value: rPath('MissingContext::GPUI_STYLE_RESOLVER') },
+                          { name: 'file', value: x.text(span.file) },
+                          { name: 'start', value: { kind: 'int', value: span.start } },
+                          { name: 'end', value: { kind: 'int', value: span.end } },
+                        ],
+                      },
+                    ])
+                  ),
                 ],
               },
-            ]),
-          }),
-        ],
-      },
-    });
-  });
-  const result = (value: Expr | undefined): Expr | undefined =>
-    fixed.length ? rCall('Ok', [value ?? rPath('ActionOutcome::Committed')]) : value;
-  const setProps: Block = queued
-    ? {
-        stmts: checks,
-        tail: result(enqueue(self, variant('Props', [rPath('props')]), cx)),
+            }),
+          ]
+        : [];
+    const childPropExpr = (
+      site: (typeof sites)[number],
+      childBody: RustBody,
+      cp: InputBinding
+    ): Expr => {
+      const sup = site.props.find((sp) => sp.name === cp.name);
+      if (!sup) {
+        if (cp.default) return x.own(x.expr({ kind: 'lit', value: cp.default }, emptyEnv));
+        if (types.data(cp.type)?.kind === 'presence') return rPath('None');
+        throw new Error(`Missing required child prop ${cp.name} for ${childBody.name}`);
       }
-    : {
-        stmts: [...checks, ...accept(false)],
-        tail: result(hasEntries ? rPath('ActionOutcome::Committed') : undefined),
-      };
-  methods.push(
-    pubFn(
-      'set_props',
-      [selfRef(true), param('props', rType(`${N}Props`)), param('cx', cxType)],
-      fixed.length
-        ? rType('Result', [outcome, inputError])
-        : queued || hasEntries
-          ? outcome
-          : undefined,
-      setProps
-    )
-  );
+      const val = b.value(sup.fn, 'self');
+      if (cp.type === 'text' && types.data(val.t)?.kind === 'text-literal')
+        return rCall('String::from', [rMethod(val.e, 'as_str')]);
+      return x.own(val);
+    };
+    const app = rPath('app');
+    const releaseStmts: Stmt[] = [
+      stmt({
+        kind: 'if',
+        cond: rCall('::core::mem::replace', [mutBorrow(rField(self, 'retired')), rBool(true)]),
+        then: { stmts: [returnStmt()] },
+      }),
+      ...sites.map((_, si) =>
+        stmt({
+          kind: 'if',
+          cond: {
+            kind: 'let',
+            pat: somePat(tuplePat({ kind: 'wild' }, rIdent('ch'))),
+            expr: rMethod(rField(self, `child_${si}`), 'take'),
+          },
+          then: {
+            stmts: [
+              stmt(
+                rMethod(rPath('ch'), 'update', [
+                  app,
+                  closure(['o', 'c'], rMethod(rPath('o'), '__pui_retire', [rPath('c')])),
+                ])
+              ),
+            ],
+          },
+        })
+      ),
+      stmt(rMethod(rField(self, 'scope'), 'withdraw', [app])),
+      stmt(rCall('p::replace_opt', [app, mutBorrow(rField(self, 'appearance')), rPath('None')])),
+    ];
+    const mountClosure: Expr = {
+      kind: 'closure',
+      params: [{ pat: rIdent('cx') }],
+      body: {
+        kind: 'block',
+        block: {
+          stmts: [
+            ...b.fieldInits(),
+            ...(obsRel ? [stmt(rCall('Self::__pui_observe_release', [cx]))] : []),
+            {
+              kind: 'let',
+              pat: rIdent('owner', sites.length > 0),
+              init: {
+                kind: 'struct',
+                path: path('Self'),
+                fields: [
+                  { name: 'props' },
+                  { name: 'appearance', value: rPath('None') },
+                  ...body.fields.map((_, i) => ({ name: `field_${i}` })),
+                  ...(focus ? [{ name: 'focus_handle', value: rMethod(cx, 'focus_handle') }] : []),
+                  { name: 'scope', value: rMethod(rPath('scope'), 'clone') },
+                  { name: 'retired', value: rBool(false) },
+                  ...sites.map((_, si) => ({ name: `child_${si}`, value: rPath('None') })),
+                ],
+              },
+            },
+            ...(sites.length > 0 ? [stmt(rMethod(rPath('owner'), '__pui_children', [cx]))] : []),
+          ],
+          tail: rPath('owner'),
+        },
+      },
+    };
+    const syncChangedThen: Block = changed
+      ? {
+          stmts: [
+            { kind: 'let', pat: rIdent('c'), init: changed },
+            assign(rField(self, 'props'), rPath('props')),
+          ],
+          tail: { kind: 'binary', op: '||', left: rPath('moved'), right: rPath('c') },
+        }
+      : {
+          stmts: [assign(rField(self, 'props'), rPath('props'))],
+          tail: rPath('moved'),
+        };
+    methods.push(
+      fn('__pui_observe_release', [param('cx', cxRefType)], undefined, {
+        stmts: [
+          {
+            kind: 'let',
+            pat: rIdent('sub'),
+            init: rMethod(cx, 'on_release', [
+              {
+                kind: 'closure',
+                params: [
+                  { pat: rIdent('o'), type: { kind: 'ref', mut: true, to: rType('Self') } },
+                  { pat: rIdent('a') },
+                ],
+                body: rMethod(rPath('o'), '__pui_release', [rPath('a')]),
+              },
+            ]),
+          },
+          stmt(rMethod(rPath('sub'), 'detach')),
+        ],
+      }),
+      fn('__pui_release', [selfRef(true), param('app', appType)], undefined, {
+        stmts: releaseStmts,
+      }),
+      fn('__pui_retire', [selfRef(true), param('cx', cxType)], undefined, {
+        stmts: [stmt(rMethod(self, '__pui_release', [cx]))],
+      }),
+      pubFn(
+        'mount',
+        [param('props', rType(`${N}Props`)), param('scope', scopeRef), param('app', appType)],
+        rType('Result', [rType('g::Entity', [rType('Self')]), missingCtx]),
+        {
+          stmts: preflight(b.reqStyle),
+          tail: rCall('Ok', [rCall('Self::__pui_mount', [rPath('props'), rPath('scope'), app])]),
+        }
+      ),
+      fn(
+        '__pui_mount',
+        [param('props', rType(`${N}Props`)), param('scope', scopeRef), param('app', appType)],
+        rType('g::Entity', [rType('Self')]),
+        {
+          stmts: [
+            {
+              kind: 'item',
+              item: { kind: 'use', tree: { path: ['g', 'AppContext'], alias: '_' } },
+            },
+          ],
+          tail: rMethod(app, 'new', [mountClosure]),
+        }
+      ),
+      pubFn(
+        'set_appearance',
+        [
+          selfRef(true),
+          param('style', { kind: 'impl', bounds: [...appearance.bounds, lt('static')] }),
+          param('cx', cxType),
+        ],
+        undefined,
+        {
+          stmts: [
+            stmt({
+              kind: 'if',
+              cond: rField(self, 'retired'),
+              then: {
+                stmts: [stmt(rCall('p::release_after_update', [cx, rPath('style')])), returnStmt()],
+              },
+            }),
+            ...(!obsRel
+              ? [
+                  stmt({
+                    kind: 'if',
+                    cond: rMethod(rField(self, 'appearance'), 'is_none'),
+                    then: { stmts: [stmt(rCall('Self::__pui_observe_release', [cx]))] },
+                  }),
+                ]
+              : []),
+            stmt(
+              rCall('p::replace_opt', [
+                cx,
+                mutBorrow(rField(self, 'appearance')),
+                rCall('Some', [rCall('Box::new', [rPath('style')])]),
+              ])
+            ),
+            notify,
+          ],
+        }
+      ),
+      pubFn('child_scope', [selfRef()], rType('ContextScope'), {
+        stmts: [],
+        tail: {
+          kind: 'struct',
+          path: path('ContextScope'),
+          fields: mod.unitStyled
+            ? [
+                {
+                  name: 'resolve_token',
+                  value: rMethod(rField(rField(self, 'scope'), 'resolve_token'), 'clone'),
+                },
+              ]
+            : [],
+        },
+      }),
+      pubFn(
+        'rebind',
+        [selfRef(true), param('scope', scopeRef), param('cx', cxType)],
+        rType('Result', [{ kind: 'tuple', items: [] }, missingCtx]),
+        {
+          stmts: [
+            ...preflight(b.reqStyle),
+            stmt({
+              kind: 'if',
+              cond: { kind: 'unary', op: '!', expr: rField(self, 'retired') },
+              then: {
+                stmts: [
+                  stmt(
+                    rMethod(self, '__pui_sync', [
+                      rCall('Some', [rPath('scope')]),
+                      rPath('None'),
+                      cx,
+                    ])
+                  ),
+                ],
+              },
+            }),
+          ],
+          tail: rCall('Ok', [{ kind: 'tuple', items: [] }]),
+        }
+      ),
+      fn(
+        '__pui_sync',
+        [
+          selfRef(true),
+          param('sc', rType('Option', [scopeRef])),
+          param('pr', rType('Option', [rType(`${N}Props`)])),
+          param('cx', cxType),
+        ],
+        undefined,
+        {
+          stmts: [
+            retiredGuard(),
+            {
+              kind: 'let',
+              pat: rIdent('moved'),
+              init: {
+                kind: 'if',
+                cond: { kind: 'let', pat: somePat(rIdent('scope')), expr: rPath('sc') },
+                then: {
+                  stmts: [],
+                  tail: {
+                    kind: 'if',
+                    cond: rMethod(rField(self, 'scope'), 'same', [rPath('scope')]),
+                    then: { stmts: [], tail: rBool(false) },
+                    else: {
+                      stmts: [
+                        stmt(rMethod(rField(self, 'scope'), 'withdraw', [cx])),
+                        assign(rField(self, 'scope'), rMethod(rPath('scope'), 'clone')),
+                      ],
+                      tail: rBool(true),
+                    },
+                  },
+                },
+                else: { stmts: [], tail: rBool(false) },
+              },
+            },
+            {
+              kind: 'let',
+              pat: rIdent('changed'),
+              init: {
+                kind: 'if',
+                cond: { kind: 'let', pat: somePat(rIdent('props')), expr: rPath('pr') },
+                then: syncChangedThen,
+                else: {
+                  stmts: [],
+                  tail: {
+                    kind: 'binary',
+                    op: '||',
+                    left: rMethod(rPath('sc'), 'is_none'),
+                    right: rPath('moved'),
+                  },
+                },
+              },
+            },
+            stmt({
+              kind: 'if',
+              cond: rPath('changed'),
+              then: {
+                stmts: [
+                  ...b.acceptInputs(),
+                  stmt(rMethod(self, '__pui_refresh', [rPath('moved'), cx])),
+                  notify,
+                ],
+              },
+            }),
+          ],
+        }
+      ),
+      fn(
+        '__pui_refresh',
+        [selfRef(true), param('moved', rType('bool')), param('cx', cxType)],
+        undefined,
+        {
+          stmts: [
+            retiredGuard(),
+            ...(sites.length > 0
+              ? b.reactiveChildren
+                ? [stmt(rMethod(self, '__pui_children', [cx]))]
+                : [
+                    stmt({
+                      kind: 'if',
+                      cond: rPath('moved'),
+                      then: { stmts: [stmt(rMethod(self, '__pui_children', [cx]))] },
+                    }),
+                  ]
+              : []),
+          ],
+        }
+      )
+    );
+    if (sites.length > 0) {
+      const childStmts: Stmt[] = [retiredGuard()];
+      const byTarget = new Map<number, number[]>();
+      sites.forEach((s, si) => {
+        const keyVal = b.value(s.key, 'self');
+        const keyArg =
+          types.data(keyVal.t)?.kind === 'text-literal' ? rMethod(keyVal.e, 'as_str') : keyVal.e;
+        childStmts.push({
+          kind: 'let',
+          pat: rIdent(`key_${si}`),
+          init: rCall('Str::from', [keyArg]),
+        });
+        const ci = mod.body(s.component).index;
+        const list = byTarget.get(ci);
+        if (list) list.push(si);
+        else byTarget.set(ci, [si]);
+      });
+      if (sites.length > 1) {
+        childStmts.push(
+          {
+            kind: 'let',
+            pat: rIdent('keys'),
+            init: {
+              kind: 'array',
+              items: sites.map((s, si) => ({
+                kind: 'tuple',
+                items: [
+                  rBorrow(rPath(`key_${si}`)),
+                  x.text(s.source.file),
+                  { kind: 'int', value: s.source.start },
+                  { kind: 'int', value: s.source.end },
+                ],
+              })),
+            },
+          },
+          stmt({
+            kind: 'for',
+            pat: tuplePat(rIdent('i'), {
+              kind: 'ref',
+              pat: tuplePat(rIdent('k'), rIdent('file'), rIdent('start'), rIdent('end')),
+            }),
+            iter: rMethod(rMethod(rPath('keys'), 'iter'), 'enumerate'),
+            body: {
+              stmts: [
+                stmt({
+                  kind: 'if',
+                  cond: rMethod(
+                    rMethod(rMethod(rPath('keys'), 'iter'), 'take', [rPath('i')]),
+                    'any',
+                    [
+                      closure(['e'], {
+                        kind: 'binary',
+                        op: '==',
+                        left: rField(rPath('e'), '0'),
+                        right: rPath('k'),
+                      }),
+                    ]
+                  ),
+                  then: {
+                    stmts: [
+                      stmt(
+                        rMethod(cx, 'emit', [
+                          {
+                            kind: 'struct',
+                            path: path('ChildKeyConflict'),
+                            fields: [
+                              { name: 'key', value: rMethod(rPath('k'), 'clone') },
+                              { name: 'file' },
+                              { name: 'start' },
+                              { name: 'end' },
+                            ],
+                          },
+                        ])
+                      ),
+                      returnStmt(),
+                    ],
+                  },
+                }),
+              ],
+            },
+          })
+        );
+      }
+      childStmts.push({
+        kind: 'let',
+        pat: rIdent('scope'),
+        init: rMethod(self, 'child_scope'),
+      });
+      for (const [ci, indices] of byTarget) {
+        childStmts.push({
+          kind: 'let',
+          pat: rIdent(`prev_${ci}`, true),
+          init: {
+            kind: 'array',
+            items: indices.map((si) => rMethod(rField(self, `child_${si}`), 'take')),
+          },
+        });
+      }
+      sites.forEach((s, si) => {
+        const childBody = mod.body(s.component);
+        const ci = childBody.index;
+        const cn = childBody.name;
+        const propFields = childBody.body.props.map((cp, pi) => ({
+          name: childBody.propIds[pi]!,
+          value: childPropExpr(s, childBody, cp),
+        }));
+        const keyPath = rPath(`key_${si}`);
+        childStmts.push(
+          stmt({
+            kind: 'block',
+            block: {
+              stmts: [
+                {
+                  kind: 'let',
+                  pat: rIdent('props'),
+                  init: { kind: 'struct', path: path(`${cn}Props`), fields: propFields },
+                },
+                { kind: 'let', pat: rIdent('ret', true), init: rPath('None') },
+                stmt({
+                  kind: 'for',
+                  pat: rIdent('slot'),
+                  iter: mutBorrow(rPath(`prev_${ci}`)),
+                  body: {
+                    stmts: [
+                      stmt({
+                        kind: 'if',
+                        cond: rMethod(rMethod(rPath('slot'), 'as_ref'), 'is_some_and', [
+                          {
+                            kind: 'closure',
+                            params: [{ pat: tuplePat(rIdent('k'), { kind: 'wild' }) }],
+                            body: {
+                              kind: 'binary',
+                              op: '==',
+                              left: rDeref(rPath('k')),
+                              right: keyPath,
+                            },
+                          },
+                        ]),
+                        then: {
+                          stmts: [
+                            assign(rPath('ret'), rMethod(rPath('slot'), 'take')),
+                            stmt({ kind: 'break' }),
+                          ],
+                        },
+                      }),
+                    ],
+                  },
+                }),
+                {
+                  kind: 'let',
+                  pat: rIdent('ch'),
+                  init: {
+                    kind: 'if',
+                    cond: {
+                      kind: 'let',
+                      pat: somePat(tuplePat({ kind: 'wild' }, rIdent('c'))),
+                      expr: rPath('ret'),
+                    },
+                    then: {
+                      stmts: [
+                        stmt(
+                          rMethod(rPath('c'), 'update', [
+                            cx,
+                            closure(
+                              ['v', 'c'],
+                              rMethod(rPath('v'), '__pui_link', [
+                                rPath('props'),
+                                rBorrow(rPath('scope')),
+                                rPath('c'),
+                              ])
+                            ),
+                          ])
+                        ),
+                      ],
+                      tail: rPath('c'),
+                    },
+                    else: {
+                      stmts: [],
+                      tail: rCall(`${cn}::__pui_mount`, [
+                        rPath('props'),
+                        rBorrow(rPath('scope')),
+                        cx,
+                      ]),
+                    },
+                  },
+                },
+                assign(
+                  rField(self, `child_${si}`),
+                  rCall('Some', [{ kind: 'tuple', items: [keyPath, rPath('ch')] }])
+                ),
+              ],
+            },
+          })
+        );
+      });
+      for (const [ci] of byTarget) {
+        childStmts.push(
+          stmt({
+            kind: 'for',
+            pat: tuplePat({ kind: 'wild' }, rIdent('ch')),
+            iter: rMethod(rMethod(rPath(`prev_${ci}`), 'into_iter'), 'flatten'),
+            body: {
+              stmts: [
+                stmt(
+                  rMethod(rPath('ch'), 'update', [
+                    cx,
+                    closure(['o', 'c'], rMethod(rPath('o'), '__pui_retire', [rPath('c')])),
+                  ])
+                ),
+              ],
+            },
+          })
+        );
+      }
+      methods.push(
+        fn('__pui_children', [selfRef(true), param('cx', cxType)], undefined, { stmts: childStmts })
+      );
+    }
+    methods.push(
+      fn(
+        '__pui_link',
+        [
+          selfRef(true),
+          param('props', rType(`${N}Props`)),
+          param('scope', scopeRef),
+          param('cx', cxType),
+        ],
+        undefined,
+        {
+          stmts: [
+            stmt(
+              rMethod(self, '__pui_sync', [
+                rCall('Some', [rPath('scope')]),
+                rCall('Some', [rPath('props')]),
+                cx,
+              ])
+            ),
+          ],
+        }
+      ),
+      projectionFn,
+      pubFn(
+        'set_props',
+        [selfRef(true), param('props', rType(`${N}Props`)), param('cx', cxType)],
+        hasEntries ? outcome : undefined,
+        {
+          stmts: [
+            retiredGuard(hasEntries ? rPath('ActionOutcome::Disposed') : undefined),
+            stmt(rMethod(self, '__pui_sync', [rPath('None'), rCall('Some', [rPath('props')]), cx])),
+          ],
+          tail: hasEntries ? rPath('ActionOutcome::Committed') : undefined,
+        }
+      )
+    );
+  } else {
+    methods.push(
+      ...(rooted
+        ? rootConstruction()
+        : [
+            pubFn('new', storage!.ctorParams, rType('Self'), {
+              stmts: b.fieldInits(),
+              tail: { kind: 'struct', path: path('Self'), fields: storage!.ctorFields },
+            }),
+            pubFn(
+              'with_appearance',
+              [
+                { kind: 'self', mut: true },
+                param('s', { kind: 'impl', bounds: [...appearance.bounds, lt('static')] } as Type),
+              ],
+              rType('Self'),
+              {
+                stmts: [
+                  assign(
+                    rField(self, 'appearance'),
+                    rCall('Some', [rCall('Box::new', [rPath('s')])])
+                  ),
+                ],
+                tail: self,
+              }
+            ),
+          ]),
+      projectionFn
+    );
+    const checks: Stmt[] = fixed.map(({ name, id }) => {
+      const present = (on: Expr) => rMethod(rField(on, id), 'is_some');
+      const was = present(rField(self, 'props')),
+        requested = present(rPath('props'));
+      return stmt({
+        kind: 'if',
+        cond: { kind: 'binary', op: '!=', left: was, right: requested },
+        then: {
+          stmts: [
+            stmt({
+              kind: 'return',
+              value: rCall('Err', [
+                {
+                  kind: 'struct',
+                  path: path(`${N}InputError`),
+                  fields: [
+                    { name: 'field', value: x.text(name) },
+                    { name: 'was_present', value: was },
+                    { name: 'requested_present', value: requested },
+                  ],
+                },
+              ]),
+            }),
+          ],
+        },
+      });
+    });
+    const result = (value: Expr | undefined): Expr | undefined =>
+      fixed.length ? rCall('Ok', [value ?? rPath('ActionOutcome::Committed')]) : value;
+    const setProps: Block = queued
+      ? {
+          stmts: checks,
+          tail: result(enqueue(self, variant('Props', [rPath('props')]), cx)),
+        }
+      : {
+          stmts: [...checks, ...accept(false)],
+          tail: result(hasEntries ? rPath('ActionOutcome::Committed') : undefined),
+        };
+    methods.push(
+      pubFn(
+        'set_props',
+        [selfRef(true), param('props', rType(`${N}Props`)), param('cx', cxType)],
+        fixed.length
+          ? rType('Result', [outcome, inputError])
+          : queued || hasEntries
+            ? outcome
+            : undefined,
+        setProps
+      )
+    );
+  }
   if (b.actions.length)
     methods.push(
       pubFn(
@@ -1097,18 +1915,48 @@ function component(b: RustBody): Item[] {
   for (const a of b.entries) {
     const ps = [selfRef(true), param('cx', cxType), ...a.params];
     if (a.type === 'unit') {
-      methods.push(fn(`__pui_action_${a.index}`, ps, outcome, a.body));
+      const entryBody: Block = scoped
+        ? {
+            stmts: [retiredGuard(rPath('ActionOutcome::Disposed')), ...a.body.stmts],
+            tail: a.body.tail,
+          }
+        : a.body;
+      methods.push(fn(`__pui_action_${a.index}`, ps, outcome, entryBody));
       continue;
     }
     const completion = rType('p::ValueCompletion', [ty(a.type)]);
+    const valueBody: Block = scoped
+      ? {
+          stmts: [retiredGuard(rPath('p::ValueCompletion::Disposed')), ...a.body.stmts],
+          tail: a.body.tail,
+        }
+      : a.body;
     methods.push(
-      fn(`__pui_value_${a.index}`, ps, completion, a.body),
+      fn(`__pui_value_${a.index}`, ps, completion, valueBody),
       fn(
         `__pui_submit_value_${a.index}`,
         [...ps, param('reply', rType('p::ValueReply', [ty(a.type)]))],
         undefined,
         {
           stmts: [
+            ...(scoped
+              ? [
+                  stmt({
+                    kind: 'if',
+                    cond: rField(self, 'retired'),
+                    then: {
+                      stmts: [
+                        stmt(
+                          rMethod(rPath('reply'), 'complete', [
+                            rPath('p::ValueCompletion::Disposed'),
+                          ])
+                        ),
+                        returnStmt(),
+                      ],
+                    },
+                  }),
+                ]
+              : []),
             ...(queued
               ? [
                   stmt({
@@ -1121,7 +1969,7 @@ function component(b: RustBody): Item[] {
                             variant(`Value${a.index}`, entryArgs(a, rPath('reply'))),
                           ])
                         ),
-                        stmt({ kind: 'return' }),
+                        returnStmt(),
                       ],
                     },
                   }),
@@ -1143,6 +1991,7 @@ function component(b: RustBody): Item[] {
   const texts: Stmt[] = [];
   const labels: string[] = [];
   let seq = 0;
+  let childSeq = 0;
   const element = (view: ViewNode, root: boolean, inButton: boolean): Block => {
     const i = seq++;
     const id = i === 0 ? body.name : `${body.name}/${i}`;
@@ -1151,7 +2000,21 @@ function component(b: RustBody): Item[] {
     const button = gpuiElementButtonRole(el, root, presses, caps);
     const disabledFn = gpuiDisabledFn(el, root, caps);
     const named = labels.length;
-    const children = el.children.map((child): Expr => {
+    const children = el.children.map((child): { multi: boolean; expr: Expr } => {
+      if (child.kind === 'child') {
+        seq++;
+        const ci = childSeq++;
+        return {
+          multi: true,
+          expr: rMethod(rMethod(rField(self, `child_${ci}`), 'as_ref'), 'map', [
+            {
+              kind: 'closure',
+              params: [{ pat: tuplePat({ kind: 'wild' }, rIdent('c')) }],
+              body: rMethod(rPath('c'), 'clone'),
+            },
+          ]),
+        };
+      }
       if (child.kind === 'text') {
         const t = seq++;
         const name = `text_${t}`;
@@ -1162,11 +2025,17 @@ function component(b: RustBody): Item[] {
         });
         if (button || inButton) {
           labels.push(name);
-          return rPath(name);
+          return { multi: false, expr: rPath(name) };
         }
-        return rCall('g::Text::new', [elementId(x.text(`${body.name}/${t}`)), rPath(name)]);
+        return {
+          multi: false,
+          expr: rCall('g::Text::new', [elementId(x.text(`${body.name}/${t}`)), rPath(name)]),
+        };
       }
-      return { kind: 'block', block: element(child, false, button || inButton) };
+      return {
+        multi: false,
+        expr: { kind: 'block', block: element(child, false, button || inButton) },
+      };
     });
     const label = labels.slice(named);
     if (!inButton) labels.length = named;
@@ -1179,19 +2048,204 @@ function component(b: RustBody): Item[] {
       if (button || el.tag === 'section')
         base = rMethod(base, 'role', [rPath(button ? 'g::Role::Button' : 'g::Role::Section')]);
     }
-    const lines: Stmt[] = [
-      { kind: 'let', pat: rIdent('node', true), init: base },
-      ...applyGpuiPreChildCapabilities(b, el, root, button, label, caps),
-      ...bindGpuiElementEvents(b, el, root, button, disabledFn, presses, caps),
-    ];
-    for (const child of children) lines.push(setNode(rMethod(node, 'child', [child])));
-    lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
+    const lines: Stmt[] = [{ kind: 'let', pat: rIdent('node', true), init: base }];
+    if (!scoped) {
+      lines.push(...applyGpuiPreChildCapabilities(b, el, root, button, label, caps));
+      lines.push(...bindGpuiElementEvents(b, el, root, button, disabledFn, presses, caps));
+    } else {
+      if (button && label.length)
+        lines.push(
+          setNode(
+            rMethod(node, 'aria_label', [
+              label.length === 1
+                ? rMethod(rPath(label[0]!), 'clone')
+                : rMethod(
+                    { kind: 'array', items: label.map((n) => rMethod(rPath(n), 'as_str')) },
+                    'concat'
+                  ),
+            ])
+          )
+        );
+      if (el.style) {
+        const resolveCall = (resolver: Expr): Stmt[] => [
+          { kind: 'let', pat: rIdent('tokens'), init: b.value(el.style!, 'self').e },
+          stmt({
+            kind: 'for',
+            pat: rIdent('t'),
+            iter: rMethod(rPath('tokens'), 'iter'),
+            body: {
+              stmts: [
+                stmt(rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')])),
+              ],
+            },
+          }),
+        ];
+        if (scoped) {
+          lines.push(
+            stmt({
+              kind: 'if',
+              cond: {
+                kind: 'let',
+                pat: somePat(rIdent('r')),
+                expr: rBorrow(rField(rField(self, 'scope'), 'resolve_token')),
+              },
+              then: { stmts: resolveCall(rPath('r')) },
+            })
+          );
+        } else {
+          lines.push(...resolveCall(rField(self, 'resolve_token')));
+        }
+      }
+      const position = root ? capabilityOf(body.capabilities, 'positioning') : undefined;
+      if (position) {
+        lines.push(setNode(rMethod(node, 'absolute')));
+        for (const [input, side] of [
+          ['x', 'left'],
+          ['y', 'top'],
+        ] as const) {
+          const fnId = position.inputs.find((p) => p.name === input)?.fn;
+          if (fnId)
+            lines.push(
+              setNode(
+                rMethod(node, side, [
+                  rCall('g::px', [
+                    { kind: 'cast', expr: b.value(fnId, 'self').e, to: rType('f32') },
+                  ]),
+                ])
+              )
+            );
+        }
+      }
+      if (root && focus)
+        lines.push(setNode(rMethod(node, 'track_focus', [rBorrow(rField(self, 'focus_handle'))])));
+      if (root)
+        lines.push(
+          stmt({
+            kind: 'if',
+            cond: {
+              kind: 'let',
+              pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('a')] },
+              expr: rBorrow(rField(self, 'appearance')),
+            },
+            then: {
+              stmts: [
+                stmt(rCall('a', [rBorrow(rMethod(self, 'projection')), rMethod(node, 'style')])),
+              ],
+            },
+          })
+        );
+      if (el.tabIndex)
+        lines.push(
+          setNode(
+            rMethod(node, 'tab_index', [
+              { kind: 'cast', expr: b.value(el.tabIndex, 'self').e, to: rType('isize') },
+            ])
+          )
+        );
+      // A button is focusable and commits on click unless its disabled value holds, which the
+      // listener reads again from the view it is delivered to.
+      const inputs: Stmt[] = [];
+      if (button && !el.tabIndex)
+        inputs.push(setNode(rMethod(node, 'tab_index', [{ kind: 'int', value: 0 }])));
+      if (presses.length) {
+        const unavailable: Expr[] = [
+          ...(scoped ? [rField(rPath('view'), 'retired')] : []),
+          ...(el.disabled ? [b.value(el.disabled, 'view').e] : []),
+        ];
+        const guard: Stmt[] = unavailable.length
+          ? [
+              stmt({
+                kind: 'if',
+                cond: unavailable.reduce((a, c) => ({
+                  kind: 'binary',
+                  op: '||',
+                  left: a,
+                  right: c,
+                })),
+                then: { stmts: [returnStmt()] },
+              }),
+            ]
+          : [];
+        const listener: Expr = {
+          kind: 'closure',
+          params: [
+            { pat: rIdent('view') },
+            { pat: { kind: 'wild' }, type: { kind: 'ref', to: rType('g::ClickEvent') } },
+            { pat: { kind: 'wild' } },
+            { pat: rIdent('cx') },
+          ],
+          body: { kind: 'block', block: { stmts: [...guard, ...presses.map((c) => press(c.fn))] } },
+        };
+        inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
+      }
+      if (el.disabled) {
+        lines.push({ kind: 'let', pat: rIdent('disabled'), init: b.value(el.disabled, 'self').e });
+        if (inputs.length)
+          lines.push(
+            stmt({
+              kind: 'if',
+              cond: { kind: 'unary', op: '!', expr: rPath('disabled') },
+              then: { stmts: inputs },
+            })
+          );
+      } else lines.push(...inputs);
+    }
+    if (!scoped) lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
+    for (const child of children)
+      lines.push(setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])));
     return {
       stmts: lines,
       tail: wrapGpuiElement(b, root, disabledFn, caps),
     };
   };
-
+  // One delivered commit: the entry runs now, or after the delivery in progress.
+  const press = (fnId: string): Stmt => {
+    const e = b.entry(fnId);
+    const v = rPath('__pui_v'),
+      c = rPath('__pui_c');
+    const run: Expr =
+      e.type === 'unit'
+        ? queued
+          ? enqueue(v, variant(`Action${e.index}`, []), c)
+          : rMethod(v, `__pui_action_${e.index}`, [c])
+        : {
+            kind: 'if',
+            cond: {
+              kind: 'let',
+              pat: {
+                kind: 'tupleStruct',
+                path: path('p::ValueCompletion::Failed'),
+                items: [rIdent('f')],
+              },
+              expr: rMethod(v, `__pui_value_${e.index}`, [c]),
+            },
+            then: { stmts: [], tail: rCall('ActionOutcome::Failed', [rPath('f')]) },
+            else: { stmts: [], tail: rPath('ActionOutcome::Committed') },
+          };
+    const call = rCall('p::dispatch_action', [
+      scoped ? { kind: 'unary', op: '!', expr: rField(rPath('view'), 'retired') } : rBool(true),
+      rPath('view'),
+      cx,
+      closure(['__pui_v', '__pui_c'], run, true),
+      report(e.mayFail),
+    ]);
+    return e.mayFail
+      ? stmt({
+          kind: 'if',
+          cond: {
+            kind: 'let',
+            pat: { kind: 'tupleStruct', path: path('ActionOutcome::Failed'), items: [rIdent('f')] },
+            expr: call,
+          },
+          then: {
+            stmts: [
+              stmt(rMethod(cx, 'emit', [rPath('f')])),
+              ...(queued ? [mark(rPath('view'), false)] : []),
+            ],
+          },
+        })
+      : stmt(call);
+  };
   const root = element(body.view, true, false);
   const traits = [
     'InteractiveElement',
@@ -1241,19 +2295,16 @@ function component(b: RustBody): Item[] {
   return items;
 }
 
-/** Whether a unit's components mount into a ContextScope rather than being constructed. */
-export const isScoped = (unit: LoweredUnit) =>
-  unit.ir.keys.length > 0 ||
-  componentBodies(unit.ir).some((b) => b.created.length > 0 || (b.unmounted?.length ?? 0) > 0);
 const keyType = (k: number) => rType(`__PuiContextKey${k}`);
 const provType = (k: number) => rType('Prov', [keyType(k)]);
 const repaintStmts = (publishes: boolean): Stmt[] =>
   publishes ? [stmt(rMethod(rPath('self'), '__pui_refresh', [cx])), notify] : [notify];
 
-/** The scope a scoped unit mounts into: one provider slot per context key, the nominal key
+/** The scope a rooted unit mounts into: one provider slot per context key, the nominal key
  * types a host uses to supply them, and the error a mount reports for a missing one. */
-function scopeItems(unit: LoweredUnit, types: RustTypes): Item[] {
-  if (!isScoped(unit)) return [];
+function rootScopeItems(mod: RustModule): Item[] {
+  if (!mod.rooted) return [];
+  const { unit, types } = mod;
   const keys = unit.ir.keys;
   const scope = rType('ContextScope');
   const sRef = (mut = false): Type => ({ kind: 'ref', mut, to: scope });
@@ -1467,7 +2518,10 @@ const ALLOW = [
 
 export const gpuiHost: RustHost = {
   storage: gpuiStorage,
-  repaint: repaintStmts,
+  repaint: (scoped, publishes) =>
+    scoped
+      ? [stmt(rMethod(rPath('self'), '__pui_refresh', [rBool(false), cx])), notify]
+      : repaintStmts(publishes),
   committed: () => rPath('ActionOutcome::Committed'),
   delivery: () => [
     [stmt(rCall('p::begin_delivery', [cx]))],
@@ -1492,9 +2546,9 @@ export const gpuiHost: RustHost = {
       { name: 'end', value: { kind: 'int', value: end } },
     ],
   }),
-  unit: scopeItems,
+  scope: (mod) => [...scopeItems(mod), ...rootScopeItems(mod)],
   component,
-  module: (name, items, unit) => [
+  module: (name, items, mod) => [
     {
       kind: 'mod',
       attrs: [{ meta: { path: path('allow'), args: ALLOW.map((a) => ({ path: path(a) })) } }],
@@ -1509,7 +2563,7 @@ export const gpuiHost: RustHost = {
             // rustfmt order: `self`, then lower-case names, then types.
             group: [
               { path: ['self'], alias: 'p' },
-              ...(unit.ir.keys.length ? [{ path: ['context'], alias: 'pc' }] : []),
+              ...(mod.unit.ir.keys.length ? [{ path: ['context'], alias: 'pc' }] : []),
               { path: ['ActionOutcome'] },
             ],
           },
@@ -1520,7 +2574,7 @@ export const gpuiHost: RustHost = {
           generics: [lt('a'), { kind: 'type', name: 'T' }],
           type: rType('g::Context', [lt('a'), rType('T')]),
         },
-        ...(unit.ir.keys.length
+        ...(mod.unit.ir.keys.length
           ? [
               {
                 kind: 'type' as const,
@@ -1532,12 +2586,26 @@ export const gpuiHost: RustHost = {
           : []),
         { kind: 'type', name: 'Str', type: rType('g::SharedString') },
         { kind: 'type', name: 'Sty', type: rType('g::StyleRefinement') },
+        ...(mod.scoped && mod.unitStyled
+          ? [
+              {
+                kind: 'type' as const,
+                name: 'Res',
+                type: rType('::std::rc::Rc', [
+                  {
+                    kind: 'dyn' as const,
+                    bounds: [fnBound([{ kind: 'ref', to: rType('str') }, sty])],
+                  },
+                ]),
+              },
+            ]
+          : []),
         ...items,
       ],
     },
     { kind: 'use', vis: 'pub', tree: { path: ['self', name], glob: true } },
     // Exported context keys are constants of their nominal key types.
-    ...unit.ir.keys.flatMap((key, k): Item[] =>
+    ...mod.unit.ir.keys.flatMap((key, k): Item[] =>
       key.exportName
         ? [
             {

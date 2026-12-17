@@ -220,10 +220,7 @@ test('multiple dynamic controlled props sharing one local state lower natively o
 
   const generated = emitReact(sharedIr);
   assert.equal(generated, printFile(ast));
-  assert.match(
-    generated,
-    /import \{ useInputState \} from "@proto\.ui\/compiler\/support\/react";/
-  );
+  assert.match(generated, /import \{ useInputState \} from "@proto\.ui\/compiler\/support\/react";/);
   assert.match(generated, /function initialize_selected\(/);
   assert.match(generated, /function initialize_selected_2\(/);
   assert.match(
@@ -435,55 +432,28 @@ test('shared dynamic controlled locals preserve precedence, withdrawal, action w
 
   // Withdrawing override retains beta without replaying unchanged primary ('alpha').
   await page.evaluate(() => window.sharedControlledApi.updateMain({ override: undefined }));
-  assert.equal(
-    (await page.evaluate(() => window.sharedControlledApi.snapshot())).mainText,
-    'v1:beta'
-  );
-  assert.equal(
-    (await page.evaluate(() => window.sharedControlledApi.snapshot())).mainSelected,
-    'beta'
-  );
+  assert.equal((await page.evaluate(() => window.sharedControlledApi.snapshot())).mainText, 'v1:beta');
+  assert.equal((await page.evaluate(() => window.sharedControlledApi.snapshot())).mainSelected, 'beta');
 
   // Changing primary while override remains omitted adopts primary.
   await page.evaluate(() => window.sharedControlledApi.updateMain({ primary: 'gamma' }));
-  assert.equal(
-    (await page.evaluate(() => window.sharedControlledApi.snapshot())).mainText,
-    'v1:gamma'
-  );
-  assert.equal(
-    (await page.evaluate(() => window.sharedControlledApi.snapshot())).mainSelected,
-    'gamma'
-  );
+  assert.equal((await page.evaluate(() => window.sharedControlledApi.snapshot())).mainText, 'v1:gamma');
+  assert.equal((await page.evaluate(() => window.sharedControlledApi.snapshot())).mainSelected, 'gamma');
 
   // Changing both owners in one commit folds in declaration order: override wins.
   await page.evaluate(() =>
     window.sharedControlledApi.updateMain({ primary: 'delta', override: 'epsilon' })
   );
-  assert.equal(
-    (await page.evaluate(() => window.sharedControlledApi.snapshot())).mainText,
-    'v1:epsilon'
-  );
-  assert.equal(
-    (await page.evaluate(() => window.sharedControlledApi.snapshot())).mainSelected,
-    'epsilon'
-  );
+  assert.equal((await page.evaluate(() => window.sharedControlledApi.snapshot())).mainText, 'v1:epsilon');
+  assert.equal((await page.evaluate(() => window.sharedControlledApi.snapshot())).mainSelected, 'epsilon');
 
   // Changing only primary while override stays equal adopts primary without replaying override.
   await page.evaluate(() => window.sharedControlledApi.updateMain({ primary: 'zeta' }));
-  assert.equal(
-    (await page.evaluate(() => window.sharedControlledApi.snapshot())).mainText,
-    'v1:zeta'
-  );
-  assert.equal(
-    (await page.evaluate(() => window.sharedControlledApi.snapshot())).mainSelected,
-    'zeta'
-  );
+  assert.equal((await page.evaluate(() => window.sharedControlledApi.snapshot())).mainText, 'v1:zeta');
+  assert.equal((await page.evaluate(() => window.sharedControlledApi.snapshot())).mainSelected, 'zeta');
 
   // Local action writes update rendered view, projection and emit both signals.
-  assert.equal(
-    await page.evaluate(() => window.sharedControlledApi.chooseMain('manual')),
-    'committed'
-  );
+  assert.equal(await page.evaluate(() => window.sharedControlledApi.chooseMain('manual')), 'committed');
   let state = await page.evaluate(() => window.sharedControlledApi.snapshot());
   assert.equal(state.mainText, 'v1:manual');
   assert.equal(state.mainSelected, 'manual');
@@ -518,9 +488,6 @@ test('shared dynamic controlled locals preserve precedence, withdrawal, action w
   assert.equal(state.txCurrent, 'three');
 
   // Disposing the owner rejects subsequent imperative dispatches.
-  assert.equal(
-    await page.evaluate(() => window.sharedControlledApi.unmountAndChoose()),
-    'disposed'
-  );
+  assert.equal(await page.evaluate(() => window.sharedControlledApi.unmountAndChoose()), 'disposed');
   assert.deepEqual(errors, []);
 });

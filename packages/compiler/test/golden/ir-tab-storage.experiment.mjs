@@ -46,14 +46,12 @@ for (const id of fixtures) {
     const damaged = stored.replace(/^\t/m, ' ');
     assert.notEqual(damaged, stored);
     assert.throws(() => decode(damaged), /noncanonical packed IR indentation/);
-    t.diagnostic(
-      JSON.stringify({
-        logical: byteLength(logical),
-        stored: byteLength(stored),
-        originalDeflate: packedBytes(logical),
-        compactDeflate: packedBytes(stored),
-      })
-    );
+    t.diagnostic(JSON.stringify({
+      logical: byteLength(logical),
+      stored: byteLength(stored),
+      originalDeflate: packedBytes(logical),
+      compactDeflate: packedBytes(stored),
+    }));
   });
 }
 

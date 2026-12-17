@@ -44,7 +44,9 @@ test('rust-local delegates storage layout and committed outcome to RustHost', ()
       prop: (name, at) =>
         rField(at === 'new' ? rPath('incoming') : rField(rPath(at), 'inputs'), name),
       field: (index, at) =>
-        at === 'new' ? rPath(`slot_${index}`) : rField(rField(rPath(at), 'slots'), `s${index}`),
+        at === 'new'
+          ? rPath(`slot_${index}`)
+          : rField(rField(rPath(at), 'slots'), `s${index}`),
       writeField: (index, value) => ({
         kind: 'binary',
         op: '=',

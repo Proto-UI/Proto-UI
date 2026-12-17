@@ -131,8 +131,7 @@ describe('OverlaySurface capture scroll rAF coalescing', () => {
     cleanups.push(() => {
       raf.restore();
       globalThis.ResizeObserver = origResizeObserver;
-      if (origWinResizeObserver)
-        Object.defineProperty(win, 'ResizeObserver', origWinResizeObserver);
+      if (origWinResizeObserver) Object.defineProperty(win, 'ResizeObserver', origWinResizeObserver);
       else Reflect.deleteProperty(win, 'ResizeObserver');
       if (origWidth) Object.defineProperty(docEl, 'clientWidth', origWidth);
       else Reflect.deleteProperty(docEl, 'clientWidth');
@@ -355,8 +354,7 @@ describe('OverlaySurface Shadow DOM focus scope and restoration', () => {
     cleanups.push(() => {
       controller.abort();
       globalThis.ResizeObserver = origResizeObserver;
-      if (origWinResizeObserver)
-        Object.defineProperty(win, 'ResizeObserver', origWinResizeObserver);
+      if (origWinResizeObserver) Object.defineProperty(win, 'ResizeObserver', origWinResizeObserver);
       else Reflect.deleteProperty(win, 'ResizeObserver');
     });
 

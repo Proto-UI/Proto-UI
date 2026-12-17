@@ -76,13 +76,11 @@ function propSignalActivate() {
       read('isLocked', 'bool', ['locked'], ref('prop', 'locked')),
       read('currentSelected', 'text', ['selected'], ref('state', 'selected')),
       read('buttonText', 'text', ['label'], ref('prop', 'label')),
-      beh(
-        'choose',
-        'unit',
-        'action',
-        ['label'],
-        [set('selected', ref('prop', 'label')), emit('chosen', ref('prop', 'label')), ret()]
-      ),
+      beh('choose', 'unit', 'action', ['label'], [
+        set('selected', ref('prop', 'label')),
+        emit('chosen', ref('prop', 'label')),
+        ret(),
+      ]),
     ],
     view: {
       kind: 'element',
@@ -153,23 +151,17 @@ function transactionalFailActivate() {
           else: litText(':1'),
         })
       ),
-      beh(
-        'attempt',
-        'unit',
-        'action',
-        ['reject', 'count'],
-        [
-          set('status', litText('updated')),
-          set('count', bin('add', ref('state', 'count'), litNum(1))),
-          {
-            kind: 'if',
-            test: ref('prop', 'reject'),
-            then: [fail('refused')],
-            else: [emit('committed', litText('updated')), ret()],
-            source,
-          },
-        ]
-      ),
+      beh('attempt', 'unit', 'action', ['reject', 'count'], [
+        set('status', litText('updated')),
+        set('count', bin('add', ref('state', 'count'), litNum(1))),
+        {
+          kind: 'if',
+          test: ref('prop', 'reject'),
+          then: [fail('refused')],
+          else: [emit('committed', litText('updated')), ret()],
+          source,
+        },
+      ]),
     ],
     view: {
       kind: 'element',
@@ -195,25 +187,17 @@ function contextRelayActivate() {
     fields: [{ kind: 'state', binding: bind('mode', 'text'), init: 'initialMode' }],
     behaviors: [
       read('initialMode', 'text', [], litText('idle'), 'init'),
-      read(
-        'isLocked',
-        'bool',
-        ['zone'],
-        bin('eq', ref('context', 'zone'), litText('locked'), 'text')
-      ),
+      read('isLocked', 'bool', ['zone'], bin('eq', ref('context', 'zone'), litText('locked'), 'text')),
       read(
         'statusValue',
         'text',
         ['zone', 'mode'],
         bin('concat', bin('concat', ref('context', 'zone'), litText(':')), ref('state', 'mode'))
       ),
-      beh(
-        'activate',
-        'unit',
-        'action',
-        ['zone'],
-        [set('mode', bin('concat', litText('active@'), ref('context', 'zone'))), ret()]
-      ),
+      beh('activate', 'unit', 'action', ['zone'], [
+        set('mode', bin('concat', litText('active@'), ref('context', 'zone'))),
+        ret(),
+      ]),
     ],
     view: {
       kind: 'element',
@@ -261,13 +245,10 @@ function accessibleActivate() {
         then: litText('on'),
         else: litText('off'),
       }),
-      beh(
-        'toggle',
-        'unit',
-        'action',
-        ['pressed'],
-        [set('pressed', { kind: 'unary', op: 'not', value: ref('state', 'pressed') }), ret()]
-      ),
+      beh('toggle', 'unit', 'action', ['pressed'], [
+        set('pressed', { kind: 'unary', op: 'not', value: ref('state', 'pressed') }),
+        ret(),
+      ]),
     ],
     view: {
       kind: 'element',

@@ -173,18 +173,10 @@ test('pure cycles report the closing use and the exact active binding path', () 
   const ir = fixture();
   const derived = (id) => ({ kind: 'derived', id });
   const closing = { ...source, start: 24, end: 39 };
-  const leaf = behavior('shared', 'number', 'pure', [
-    returns(number()),
-    returns(derived('shared')),
-  ]);
+  const leaf = behavior('shared', 'number', 'pure', [returns(number()), returns(derived('shared'))]);
   const outer = behavior('outer', 'number', 'pure', [returns(derived('left'))]);
   const left = behavior('left', 'number', 'pure', [
-    returns({
-      kind: 'bin',
-      op: 'add',
-      left: derived('shared'),
-      right: { kind: 'call', fn: 'right', args: [] },
-    }),
+    returns({ kind: 'bin', op: 'add', left: derived('shared'), right: { kind: 'call', fn: 'right', args: [] } }),
   ]);
   const right = behavior('right', 'number', 'pure', [
     { ...stmt('call', { effect: 'invoke', fn: 'left', args: [] }), source: closing },
@@ -192,15 +184,12 @@ test('pure cycles report the closing use and the exact active binding path', () 
   ]);
   ir.behaviors.push(outer, leaf, left, right);
   ir.projections.push({ name: 'value', fn: 'outer' });
-  assert.throws(
-    () => validateComponent(ir),
-    (error) => {
-      assert.equal(error.code, 'pure-cycle');
-      assert.deepEqual(error.source, closing);
-      assert.deepEqual(error.bindings, [ir.id, 'left', 'right', 'left']);
-      return true;
-    }
-  );
+  assert.throws(() => validateComponent(ir), (error) => {
+    assert.equal(error.code, 'pure-cycle');
+    assert.deepEqual(error.source, closing);
+    assert.deepEqual(error.bindings, [ir.id, 'left', 'right', 'left']);
+    return true;
+  });
   right.body.shift();
   const analysis = analyzeComponent(ir, 'react').bodies.get(ir.id);
   assert.deepEqual(analysis.behaviors.get('left').calls, new Set(['shared', 'right']));
@@ -212,61 +201,34 @@ test('recursive helpers retain the dependency path back to a derivation', () => 
   const ir = fixture();
   const call = (fn) => ({ kind: 'call', fn, args: [number()] });
   const read = (id) => ({ kind: 'derived', id });
-  const helper = (id, param, value) =>
-    behavior(id, 'number', 'pure', [returns(value)], [binding(param, 'number')]);
-  const first = helper('first', 'x', {
-    kind: 'bin',
-    op: 'add',
-    left: call('second'),
-    right: read('total'),
-  });
+  const helper = (id, param, value) => behavior(id, 'number', 'pure', [returns(value)], [binding(param, 'number')]);
+  const first = helper('first', 'x', { kind: 'bin', op: 'add', left: call('second'), right: read('total') });
   const second = helper('second', 'y', call('first'));
   const total = behavior('total', 'number', 'pure', [returns(call('second'))]);
-  ir.behaviors.push(
-    behavior('outer', 'number', 'pure', [returns(call('first'))]),
-    first,
-    second,
-    total
-  );
+  ir.behaviors.push(behavior('outer', 'number', 'pure', [returns(call('first'))]), first, second, total);
   ir.projections.push({ name: 'value', fn: 'outer' });
-  assert.throws(
-    () => validateComponent(ir),
-    (error) => {
-      assert.equal(error.code, 'pure-cycle');
-      assert.deepEqual(error.bindings, [ir.id, 'total', 'second', 'first', 'total']);
-      return true;
-    }
-  );
+  assert.throws(() => validateComponent(ir), (error) => {
+    assert.equal(error.code, 'pure-cycle');
+    assert.deepEqual(error.bindings, [ir.id, 'total', 'second', 'first', 'total']);
+    return true;
+  });
 });
 
 test('enum selection follows the returned prop through helpers, independent of dependency hints', () => {
   const ir = fixture();
   ir.props.push({ ...binding('choice', 'text'), options: ['a', 'b'] });
   const read = behavior('read', 'text', 'pure', [returns({ kind: 'prop', id: 'choice' })]);
-  ir.behaviors.push(
-    read,
-    behavior('select', 'text', 'pure', [returns({ kind: 'derived', id: 'read' })])
-  );
+  ir.behaviors.push(read, behavior('select', 'text', 'pure', [returns({ kind: 'derived', id: 'read' })]));
   ir.view.children.push({
-    kind: 'geometry-choice',
-    selector: 'select',
-    source,
+    kind: 'geometry-choice', selector: 'select', source,
     cases: ['a', 'b'].map((key) => ({ key, children: [], source })),
   });
   const analysis = analyzeComponent(ir, 'react').bodies.get(ir.id);
   assert.deepEqual([...analysis.behaviors.get('select').reads], ['choice']);
   ir.behaviors.at(-1).dependencies = ['choice'];
-  const remap = {
-    kind: 'cond',
-    test: { kind: 'bin', op: 'eq', left: { kind: 'prop', id: 'choice' }, right: text('a') },
-    then: text('b'),
-    else: text('a'),
-  };
+  const remap = { kind: 'cond', test: { kind: 'bin', op: 'eq', left: { kind: 'prop', id: 'choice' }, right: text('a') }, then: text('b'), else: text('a') };
   read.body = [returns(remap)];
-  assert.deepEqual(
-    [...analyzeComponent(ir, 'react').bodies.get(ir.id).behaviors.get('select').reads],
-    ['choice']
-  );
+  assert.deepEqual([...analyzeComponent(ir, 'react').bodies.get(ir.id).behaviors.get('select').reads], ['choice']);
   remap.else = text('outside');
   rejects(ir, 'ir-shape');
   read.body = [returns(text('outside'))];
@@ -334,36 +296,25 @@ test('literal expressions and defaults reject the same malformed values without 
   }
   const list = fixture();
   list.types.push({ kind: 'text-list', source });
-  list.behaviors.push(
-    behavior('read', 'data:0', 'pure', [
-      returns({ kind: 'list', type: 'data:0', items: new Array(1) }),
-    ])
-  );
+  list.behaviors.push(behavior('read', 'data:0', 'pure', [
+    returns({ kind: 'list', type: 'data:0', items: new Array(1) }),
+  ]));
   rejects(list, 'ir-shape');
 });
 
 test('defaults respect presence, singleton and enum domains and payloads cannot replace a tag', () => {
   const ir = fixture();
-  ir.types.push(
-    { kind: 'presence', value: 'text', source },
-    { kind: 'text-literal', value: 'x', source }
-  );
+  ir.types.push({ kind: 'presence', value: 'text', source }, { kind: 'text-literal', value: 'x', source });
   for (const prop of [
     { ...binding('mode', 'text'), options: ['x'], default: bool(false).value },
     { ...binding('optional', 'data:0'), default: text('x').value },
     { ...binding('fixed', 'data:1'), default: text('y').value },
-  ])
-    rejects({ ...ir, props: [prop] }, 'type-mismatch');
+  ]) rejects({ ...ir, props: [prop] }, 'type-mismatch');
   for (const options of [[], ['\udfff'], new Array(1)])
     rejects({ ...ir, props: [{ ...binding('mode', 'text'), options }] }, 'ir-shape');
   ir.types.push(
     { kind: 'record', fields: [binding('kind', 'text')], source },
-    {
-      kind: 'tagged',
-      discriminant: 'kind',
-      cases: [{ tag: 'ok', payload: 'data:2', source }],
-      source,
-    }
+    { kind: 'tagged', discriminant: 'kind', cases: [{ tag: 'ok', payload: 'data:2', source }], source }
   );
   rejects(ir, 'ir-shape');
 });
@@ -561,20 +512,11 @@ test('a dotted local cannot borrow the presence refinement of a nested field', (
   const nested = () => ({ kind: 'field', value: local('row'), field: 'part' });
   const payload = { kind: 'field', value: nested(), field: 'value' };
   const test = {
-    kind: 'bin',
-    op: 'and',
-    left: bool(true),
-    right: { kind: 'hasValue', value: nested() },
+    kind: 'bin', op: 'and', left: bool(true), right: { kind: 'hasValue', value: nested() },
   };
-  ir.behaviors.push(
-    behavior(
-      'choose',
-      'number',
-      'pure',
-      [returns({ kind: 'cond', test, then: payload, else: number() })],
-      [binding('row', 'data:1'), binding('row.part', 'data:0')]
-    )
-  );
+  ir.behaviors.push(behavior('choose', 'number', 'pure', [
+    returns({ kind: 'cond', test, then: payload, else: number() }),
+  ], [binding('row', 'data:1'), binding('row.part', 'data:0')]));
   const expressionTypes = new Map();
   validateComponent(ir, { expressionTypes });
   assert.equal(expressionTypes.get(payload), 'number');
@@ -596,10 +538,7 @@ test('one prepared read reaches early and fallthrough commits with independent o
   const body = analyzeComponent(ir, 'gpui').ir.behaviors[1].body;
   assert.deepEqual(ir, before);
   const live = body.filter((s) => s.kind !== 'effect-slot');
-  assert.deepEqual(
-    live.map((s) => s.kind),
-    ['prepare', 'set', 'if', 'prepare', 'commit', 'return']
-  );
+  assert.deepEqual(live.map((s) => s.kind), ['prepare', 'set', 'if', 'prepare', 'commit', 'return']);
   const [first, , branch, second, late] = live;
   const early = branch.then[0];
   assert.equal(early.kind, 'commit');
@@ -607,14 +546,10 @@ test('one prepared read reaches early and fallthrough commits with independent o
   assert.deepEqual([first.values, second.values], [[read], [read]]);
   assert.notEqual(first.values[0], second.values[0]);
   assert.notEqual(first.slot, second.slot);
-  const delivery = (commit) =>
-    commit.effects.map((effect) => [effect.target, effect.guard, effect.value]);
+  const delivery = (commit) => commit.effects.map((effect) => [effect.target, effect.guard, effect.value]);
   const prior = ['changed', first.slot, { kind: 'prepared', slot: first.slot, index: 0 }];
   assert.deepEqual(delivery(early), [prior]);
-  assert.deepEqual(delivery(late), [
-    prior,
-    ['after', second.slot, { kind: 'prepared', slot: second.slot, index: 0 }],
-  ]);
+  assert.deepEqual(delivery(late), [prior, ['after', second.slot, { kind: 'prepared', slot: second.slot, index: 0 }]]);
   assert.notEqual(early.effects[0].value, late.effects[0].value);
 });
 
@@ -622,18 +557,11 @@ test('extern discovery retains the first path and still validates later bodies',
   const start = stmt('call', { fn: 'work', effect: 'start', args: [] });
   const ir = fixture([start]);
   ir.externs.push({
-    binding: binding('load', 'unit'),
-    name: 'load',
-    params: [],
-    effect: 'after-state-commit',
-    lifetime: 'task',
-    async: true,
-    targets: ['react'],
+    binding: binding('load', 'unit'), name: 'load', params: [], effect: 'after-state-commit',
+    lifetime: 'task', async: true, targets: ['react'],
   });
   ir.tasks.push({ fn: 'work', policy: 'latest', source });
-  ir.behaviors.push(
-    behavior('work', 'unit', 'task', [stmt('await', { extern: 'load', args: [] })])
-  );
+  ir.behaviors.push(behavior('work', 'unit', 'task', [stmt('await', { extern: 'load', args: [] })]));
   const child = structuredClone(ir);
   child.id = 'inner';
   ir.components.push(child);

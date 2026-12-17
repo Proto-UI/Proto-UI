@@ -34,8 +34,14 @@ test('Exact geometry lowers natively with attached measurement and commit hooks'
     /\$geometry\.attach\(_root, \$signal, \$sample => \{\s+observeNativeAction\(measure\(\$sample\)\);/
   );
   assert.match(source, /\$geometry\.publish\(revisionRef\.current\);/);
-  assert.match(source, /useInsertionEffect\(\(\) => \{\s+\$geometry\.publish\(revision\);\s+\}\);/);
-  assert.match(source, /useLayoutEffect\(\(\) => \{\s+\$geometry\.commit\(\$revision\);\s+\}\);/);
+  assert.match(
+    source,
+    /useInsertionEffect\(\(\) => \{\s+\$geometry\.publish\(revision\);\s+\}\);/
+  );
+  assert.match(
+    source,
+    /useLayoutEffect\(\(\) => \{\s+\$geometry\.commit\(\$revision\);\s+\}\);/
+  );
   assert.match(
     source,
     /set_measured\(measuredRef\.current = measured_2\);\s+\$publishView\(\);\s+return sendSignals\(/
@@ -68,7 +74,10 @@ test('native geometry admission keeps unsupported capability shapes on legacy lo
 
   const slotRoot = authored('Exact');
   slotRoot.view = { kind: 'slot', source: slotRoot.view.source };
-  assert.equal(supportsLocalModule(reactUnit(slotRoot), { capabilities: ['geometry'] }), false);
+  assert.equal(
+    supportsLocalModule(reactUnit(slotRoot), { capabilities: ['geometry'] }),
+    false
+  );
 
   const wideCallback = authored('Exact');
   const callback = wideCallback.behaviors.find(
@@ -80,5 +89,8 @@ test('native geometry admission keeps unsupported capability shapes on legacy lo
     id: 'extra_measure_sample',
     name: 'extra',
   });
-  assert.equal(supportsLocalModule(reactUnit(wideCallback), { capabilities: ['geometry'] }), false);
+  assert.equal(
+    supportsLocalModule(reactUnit(wideCallback), { capabilities: ['geometry'] }),
+    false
+  );
 });

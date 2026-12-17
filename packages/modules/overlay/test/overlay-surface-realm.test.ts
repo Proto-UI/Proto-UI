@@ -290,8 +290,7 @@ function createFakeRealm(options: { readonly viewless?: boolean } = {}) {
       const out: FakeElement[] = [];
       const walk = (node: FakeElement) => {
         for (const child of node.children) {
-          if (child.tagName === 'BUTTON' || child.getAttribute('tabindex') !== null)
-            out.push(child);
+          if (child.tagName === 'BUTTON' || child.getAttribute('tabindex') !== null) out.push(child);
           walk(child);
         }
       };

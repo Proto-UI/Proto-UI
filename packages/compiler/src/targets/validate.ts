@@ -932,7 +932,11 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         return undefined;
       }
 
-      return keysOfBehavior(id, new Map<string, ReadonlySet<string>>(), new Set<string>());
+      return keysOfBehavior(
+        id,
+        new Map<string, ReadonlySet<string>>(),
+        new Set<string>()
+      );
     };
     for (const cap of body.capabilities) {
       if (CAPABILITY_REGISTRY[cap.kind]?.category !== 'native') continue;

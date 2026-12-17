@@ -3,7 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { lstatSync, readlinkSync } from 'node:fs';
 import { open, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { createProtoProgram, locationOf, PROTO_TARGETS, ProtoProjectError } from './frontend.ts';
+import {
+  createProtoProgram,
+  locationOf,
+  PROTO_TARGETS,
+  ProtoProjectError,
+} from './frontend.ts';
 import { produceComponentIR } from './producer.ts';
 import { selectExternBindings } from './targets/extern-bindings.ts';
 import { ComponentIRDiagnostic } from './targets/validate.ts';
@@ -177,11 +182,14 @@ export async function runCompileCli(args, io = process) {
     if (err instanceof ComponentIRDiagnostic) {
       const span = err.source;
       const sourceFile = span && program ? findSpanSourceFile(program, cwd, span.file) : undefined;
-      const located =
-        span && sourceFile ? locationOf(sourceFile, span.start, span.end - span.start) : undefined;
+      const located = span && sourceFile
+        ? locationOf(sourceFile, span.start, span.end - span.start)
+        : undefined;
       const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
       const message =
-        located && err.message.startsWith(prefix) ? err.message.slice(prefix.length) : err.message;
+        located && err.message.startsWith(prefix)
+          ? err.message.slice(prefix.length)
+          : err.message;
       const at = located ? `${located.file}:${located.line}:${located.column}: ` : '';
       io.stderr.write(`${at}[${err.code}] (${err.category}) ${message}\n`);
       if (err.category === 'extern-unbound') {
@@ -204,13 +212,15 @@ export async function runCompileCli(args, io = process) {
  */
 function findSpanSourceFile(program, cwd, name) {
   if (!name) return undefined;
-  const matches = program.getSourceFiles().filter((file) => {
-    const relative = path.relative(cwd, file.fileName);
-    const recorded =
-      relative && !relative.startsWith('..') && !path.isAbsolute(relative)
-        ? relative.split(path.sep).join('/')
-        : path.basename(file.fileName);
-    return recorded === name;
-  });
+  const matches = program
+    .getSourceFiles()
+    .filter((file) => {
+      const relative = path.relative(cwd, file.fileName);
+      const recorded =
+        relative && !relative.startsWith('..') && !path.isAbsolute(relative)
+          ? relative.split(path.sep).join('/')
+          : path.basename(file.fileName);
+      return recorded === name;
+    });
   return matches.length === 1 ? matches[0] : undefined;
 }

@@ -46,7 +46,8 @@ const cond = (test: ts.Expression, yes: ts.Expression, no: ts.Expression) =>
 export function projectsInputs(body: ComponentBody, facts: BodyAnalysis): boolean {
   const readsInputs = ({ fn }: { readonly fn: string }) => facts.behaviors.get(fn)!.readsInputs;
   return (
-    body.props.length > 1 && (body.projections.some(readsInputs) || body.provides.some(readsInputs))
+    body.props.length > 1 &&
+    (body.projections.some(readsInputs) || body.provides.some(readsInputs))
   );
 }
 

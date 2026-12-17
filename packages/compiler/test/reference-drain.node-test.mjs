@@ -60,25 +60,19 @@ for (const failures of [0, 1, 2]) {
     if (failures === 0) {
       assert.deepEqual(a.handle.schedule(), { status: 'committed' });
     } else {
-      assert.throws(
-        () => a.handle.schedule(),
-        (error) => {
-          if (failures === 1) return error === errors[0];
-          assert.ok(error instanceof AggregateError);
-          assert.equal(error.errors.length, 2);
-          assert.equal(error.errors[0], errors[0]);
-          assert.equal(error.errors[1], errors[1]);
-          return true;
-        }
-      );
+      assert.throws(() => a.handle.schedule(), (error) => {
+        if (failures === 1) return error === errors[0];
+        assert.ok(error instanceof AggregateError);
+        assert.equal(error.errors.length, 2);
+        assert.equal(error.errors[0], errors[0]);
+        assert.equal(error.errors[1], errors[1]);
+        return true;
+      });
     }
     assert.equal(domain.busy, false);
     assert.equal(domain.queue.length, 0);
     assert.deepEqual(trace, ['before valid update', 'after valid update']);
-    assert.deepEqual(
-      queued.map(({ status }) => status),
-      ['queued', 'queued']
-    );
+    assert.deepEqual(queued.map(({ status }) => status), ['queued', 'queued']);
     const pending = Symbol('completion is still pending after drain');
     const settlements = await Promise.all(
       queued.map(({ completion }) => Promise.race([completion, Promise.resolve(pending)]))
