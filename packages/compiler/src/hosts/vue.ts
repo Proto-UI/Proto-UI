@@ -15,6 +15,7 @@ import {
   identifier as id,
   member,
   property,
+  propertyName,
   readonlyField,
   scalarType,
 } from '../emit/typescript-ast.ts';
@@ -127,6 +128,8 @@ export function vue2Instance(
   return { declarations: [variable(key, call(id('Symbol'))), variable(read, reader)], options };
 }
 
+const contextChecks = new WeakMap<ts.Expression, ts.Expression>();
+
 export type VueApi = typeof vue2LocalBinding | typeof vue3LocalBinding;
 
 /** The two versions use the same language compiler; this binding chooses only SDK operations. */
@@ -168,8 +171,6 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       name: string;
       key: ts.Expression;
       type: ts.TypeNode;
-      debugName: string;
-      origin: string;
     }[] = [];
     let contextProviders: ts.PropertyAssignment[] | undefined;
     const assignActive = (on: ts.Expression) => stmt(f.createAssignment(active, on));
@@ -247,7 +248,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         );
         return (args) => call(publish, args);
       },
-      contextKey(key, type, _check, _same) {
+      contextKey(key, type, check, _same) {
         const local = names.take(key.binding.name),
           valueType = f.createFunctionTypeNode(undefined, [], type),
           keyType = !legacy
@@ -268,28 +269,41 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
               f.createNamedExports([f.createExportSpecifier(false, id(local), id(key.exportName))])
             )
           );
-        return id(local);
+        const reference = id(local);
+        contextChecks.set(reference, check);
+        return reference;
       },
       contextRead(key, type, debugName, origin): NativeContextRead {
+        const check = contextChecks.get(key);
+        if (!check) throw new TypeError(`Missing Vue context check for ${debugName}.`);
         if (legacy) {
           // Vue 2 still proxies injections and normalized props onto the same instance.
           let name;
           do name = names.take(`context_${debugName}`);
           while (inputNames.has(name));
-          contextInjections.push({ name, key, type, debugName, origin });
+          contextInjections.push({ name, key, type });
+          const requireReader = id(
+            imports.add('@proto.ui/compiler/support/context', 'requireContextReader')
+          );
           return {
-            initialize: member(vm, name),
+            initialize: call(requireReader, [
+              member(vm, name),
+              f.createStringLiteral(debugName),
+              f.createStringLiteral(origin),
+              check,
+            ]),
             value: (reference) => call(reference, []),
           };
         }
         const inject = vue('inject'),
-          requireProvider = id(
-            imports.add('@proto.ui/compiler/support/context', 'requireProvider')
+          requireReader = id(
+            imports.add('@proto.ui/compiler/support/context', 'requireContextReader')
           ),
-          provider = call(requireProvider, [
+          provider = call(requireReader, [
             call(inject, [key, id('undefined')]),
             f.createStringLiteral(debugName),
             f.createStringLiteral(origin),
+            check,
           ]);
         return { initialize: provider, value: (reference) => call(reference) };
       },
@@ -463,29 +477,14 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         if (model) entries.push(model);
         if (inputProperties.length) entries.push(property('props', object(inputProperties)));
         if (legacy && contextInjections.length) {
-          const missingProvider = id(
-            imports.add('@proto.ui/compiler/support/context', 'missingProvider')
-          );
           entries.push(
             property(
               'inject',
               object(
-                contextInjections.map(({ name, key, debugName, origin }) =>
+                contextInjections.map(({ name, key }) =>
                   property(
                     name,
-                    object([
-                      property('from', key),
-                      property(
-                        'default',
-                        arrow(
-                          [],
-                          call(missingProvider, [
-                            f.createStringLiteral(debugName),
-                            f.createStringLiteral(origin),
-                          ])
-                        )
-                      ),
-                    ])
+                    object([property('from', key), property('default', id('undefined'))])
                   )
                 )
               )
@@ -634,7 +633,12 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                   f.createTypeReferenceNode(Vue),
                   f.createTypeLiteralNode(
                     contextInjections.map(({ name, type }) =>
-                      readonlyField(name, f.createFunctionTypeNode(undefined, [], type))
+                      f.createPropertySignature(
+                        [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
+                        propertyName(name),
+                        f.createToken(ts.SyntaxKind.QuestionToken),
+                        f.createFunctionTypeNode(undefined, [], type)
+                      )
                     )
                   ),
                 ]),
