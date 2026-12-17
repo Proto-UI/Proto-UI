@@ -323,8 +323,14 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
           !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
       )
     );
+  const slotRoot =
+    ir.view.kind === 'slot' &&
+    !ir.connections?.length &&
+    !ir.unmounted?.length &&
+    !ir.projections.length &&
+    !ir.tasks.some(({ lifetime }) => lifetime === 'view');
   return (
-    ir.view.kind === 'element' &&
+    (ir.view.kind === 'element' || slotRoot) &&
     ir.tasks.every(({ fn }) => {
       const facts = info.behaviors.get(fn)!;
       return (
