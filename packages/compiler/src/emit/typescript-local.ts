@@ -261,9 +261,20 @@ export const NATIVE_CAPABILITIES: {
   'style-rule': () => true,
 };
 
-export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
+export interface LocalAdmissionOptions {
+  keyedChildren?: boolean;
+  sharedControlledLocals?: boolean;
+}
+
+export function supportsLocalModule(
+  unit: LoweredUnit,
+  options: boolean | LocalAdmissionOptions = false
+): boolean {
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
+  const keyedChildren = typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
+  const sharedControlledLocals =
+    typeof options === 'boolean' ? false : (options.sharedControlledLocals ?? false);
 
   // Only React's native binding has keyed children today. Retire the legacy
   // path for a root composing static, prop-free children; nested composition
@@ -303,11 +314,15 @@ export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): b
   if (!admitChildren(ir)) return false;
   return (
     children.size === referenced.size &&
-    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body))
+    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body, sharedControlledLocals))
   );
 }
 
-function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
+function supportsLocalBody(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  sharedControlledLocals: boolean
+): boolean {
   const info = unit.bodies.get(ir.id)!;
   if (
     unit.ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
@@ -319,6 +334,7 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
     return false;
   if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
+  const sharedLocals = pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length;
   if (
     !ir.capabilities.every(
       <K extends CapabilityKind>(use: CapabilityUse<K>) =>
@@ -327,7 +343,8 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
     // Input acceptance can change a watched local even without an action commit.
 
     ir.props.some((input) => input.controlMode && !inputShape(unit.ir, input).presence) ||
-    (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
+    (sharedLocals && (!sharedControlledLocals || unit.description.publication !== 'deferred')) ||
+    (pairs.length > 1 && new Set(pairs.map((pair) => pair.prop)).size !== pairs.length)
   )
     return false;
   if (!ownsInstance(ir))
@@ -388,9 +405,16 @@ export function lowerLocalModule(
     localName?: string;
     trustedHostTypes?: boolean;
     keyedChildren?: boolean;
+    sharedControlledLocals?: boolean;
   } = {}
 ): ts.SourceFile | undefined {
-  if (!supportsLocalModule(unit, options.keyedChildren)) return undefined;
+  if (
+    !supportsLocalModule(unit, {
+      keyedChildren: options.keyedChildren,
+      sharedControlledLocals: options.sharedControlledLocals,
+    })
+  )
+    return undefined;
   const ir = unit.ir;
   const names = new NameAllocator();
   for (const name of [
