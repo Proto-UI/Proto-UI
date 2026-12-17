@@ -16,6 +16,7 @@ mod native_inputs;
 mod public_action_values;
 mod pair_source;
 mod resumed_failure;
+mod staged_failure;
 mod support;
 mod structured_flow;
 mod sync_retirement;

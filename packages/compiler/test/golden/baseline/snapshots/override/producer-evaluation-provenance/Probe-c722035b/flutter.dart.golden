@@ -1,70 +1,46 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 final class ProbeData0 {
-  ProbeData0({required List<String> captured, required List<String> literal}) : captured = List<String>.unmodifiable(captured), literal = List<String>.unmodifiable(literal);
+  ProbeData0({required List<String> captured, required List<String> literal})
+    : captured = List<String>.unmodifiable(captured),
+      literal = List<String>.unmodifiable(literal);
+
   final List<String> captured;
   final List<String> literal;
-  @override bool operator ==(Object other) => other is ProbeData0 && sameTokens(captured, other.captured) && sameTokens(literal, other.literal);
-  @override int get hashCode => Object.hashAll([ProbeData0, Object.hashAll(captured), Object.hashAll(literal)]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProbeData0 &&
+      sameTokens(captured, other.captured) &&
+      sameTokens(literal, other.literal);
+
+  @override
+  int get hashCode => Object.hash(
+    ProbeData0,
+    Object.hashAll(captured),
+    Object.hashAll(literal),
+  );
 }
 
 class Probe extends StatefulWidget {
   const Probe({super.key});
-  @override State<Probe> createState() => ProbeState();
+
+  @override
+  State<Probe> createState() => ProbeState();
 }
 
 class ProbeState extends State<Probe> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
   late final ProbeHandle handle = ProbeHandle._(this);
-  late final double _count;
-
-  @override
-  void initState() {
-    super.initState();
-    _count = _init_count();
-  }
-
-  @override
-  void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  double _init_count() {
-    return 0.0;
-  }
+  final double _count = 0.0;
 
   ProtoActionDispatch<ProbeData0> _exercise() {
-    return _actions.run<ProbeData0>(() {
-      final operand = ProbeData0(literal: const <String>['p-2'], captured: const <String>['text-red-500']);
-      return operand;
-    });
-  }
-
-  double _proj_count() {
-    return _count;
+    final operand = ProbeData0(
+      literal: const <String>['p-2'],
+      captured: const <String>['text-red-500'],
+    );
+    return ProtoActionDispatch<ProbeData0>.completed(operand);
   }
 
   @override
@@ -75,7 +51,20 @@ class ProbeState extends State<Probe> {
 
 class ProbeHandle {
   ProbeHandle._(this._state);
+
   final ProbeState _state;
-  double get count { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_count(); }
-  ProtoActionDispatch<ProbeData0> exercise() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._exercise(); }
+
+  double get count {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._count;
+  }
+
+  ProtoActionDispatch<ProbeData0> exercise() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._exercise();
+  }
 }

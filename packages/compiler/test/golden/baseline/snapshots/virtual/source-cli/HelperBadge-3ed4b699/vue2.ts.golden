@@ -33,6 +33,7 @@ const readHelperBadgeOwner = (vm: object) => (vm as {
     [HelperBadgeKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: HelperBadgeHandle;
+        readonly created: () => void;
         readonly beforeDestroy: () => void;
     };
 })[HelperBadgeKey];
@@ -54,9 +55,17 @@ const HelperBadge = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            label: $vm.label,
+            tone: $vm.tone,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         const $owner = new LiveInputs(() => ({
-            label: $vm.label as unknown === undefined ? "" : readText($vm.label, "HelperBadge.label"),
-            tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "HelperBadge.tone")
+            label: publishedProps.value.label as unknown === undefined ? "" : readText(publishedProps.value.label, "HelperBadge.label"),
+            tone: publishedProps.value.tone as unknown === undefined ? "offline" : readText(publishedProps.value.tone, "HelperBadge.tone")
         }));
         const $initialInputs = $owner.read();
         Object.defineProperty($vm, HelperBadgeKey, {
@@ -65,7 +74,7 @@ const HelperBadge = Vue.extend({
                     const $renderInputs = $owner.read();
                     return h("span", {
                         class: style_3($renderInputs.tone).join(" "),
-                        style: readCallback($vm.appearance, "HelperBadge.appearance")?.(Object.freeze({
+                        style: readCallback(publishedProps.value.appearance, "HelperBadge.appearance")?.(Object.freeze({
                             label: $renderInputs.label,
                             tone: $renderInputs.tone
                         }))
@@ -83,6 +92,11 @@ const HelperBadge = Vue.extend({
                         return $inputs.tone;
                     }
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 beforeDestroy() {
                     $owner.release();
                 }
@@ -97,6 +111,9 @@ const HelperBadge = Vue.extend({
         handle(): HelperBadgeHandle {
             return readHelperBadgeOwner(this).handle;
         }
+    },
+    created() {
+        readHelperBadgeOwner(this).created();
     },
     beforeDestroy() {
         readHelperBadgeOwner(this).beforeDestroy();

@@ -26,6 +26,7 @@ const readUtf16OrderOwner = (vm: object) => (vm as {
     [Utf16OrderKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: Utf16OrderHandle;
+        readonly created: () => void;
         readonly beforeDestroy: () => void;
     };
 })[Utf16OrderKey];
@@ -47,9 +48,17 @@ const Utf16Order = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            left: $vm.left,
+            right: $vm.right,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         const $owner = new LiveInputs(() => ({
-            left: $vm.left as unknown === undefined ? "a" : readText($vm.left, "Utf16Order.left"),
-            right: $vm.right as unknown === undefined ? "a" : readText($vm.right, "Utf16Order.right")
+            left: publishedProps.value.left as unknown === undefined ? "a" : readText(publishedProps.value.left, "Utf16Order.left"),
+            right: publishedProps.value.right as unknown === undefined ? "a" : readText(publishedProps.value.right, "Utf16Order.right")
         }));
         const $initialInputs = $owner.read();
         Object.defineProperty($vm, Utf16OrderKey, {
@@ -57,7 +66,7 @@ const Utf16Order = Vue.extend({
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
                     return h("span", {
-                        style: readCallback($vm.appearance, "Utf16Order.appearance")?.(Object.freeze({
+                        style: readCallback(publishedProps.value.appearance, "Utf16Order.appearance")?.(Object.freeze({
                             order: order($renderInputs.left, $renderInputs.right),
                             fixed: fixed()
                         }))
@@ -73,6 +82,11 @@ const Utf16Order = Vue.extend({
                         return fixed();
                     }
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 beforeDestroy() {
                     $owner.release();
                 }
@@ -87,6 +101,9 @@ const Utf16Order = Vue.extend({
         handle(): Utf16OrderHandle {
             return readUtf16OrderOwner(this).handle;
         }
+    },
+    created() {
+        readUtf16OrderOwner(this).created();
     },
     beforeDestroy() {
         readUtf16OrderOwner(this).beforeDestroy();
