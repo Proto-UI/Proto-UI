@@ -113,7 +113,12 @@ export function lowerCheckedEquality(
       else right = f.createAsExpression(right, scalarType('text'));
     }
   }
-  return lowerEquality(ctx, expr.operandType, left, right);
+  return lowerEquality(
+    ctx,
+    expr.operandType ?? checked.expressionTypes.get(expr.left),
+    left,
+    right
+  );
 }
 
 export function lowerEquality(

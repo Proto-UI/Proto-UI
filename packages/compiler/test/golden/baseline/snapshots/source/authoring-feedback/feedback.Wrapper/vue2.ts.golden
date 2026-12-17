@@ -1,8 +1,12 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-
+export interface WrapperProjection {
+}
+export interface WrapperHandle extends WrapperProjection {
+    toggle(): ActionDispatch<void>;
+}
 const WrapperKey = Symbol();
 const readWrapperOwner = (vm: object) => (vm as {
     [WrapperKey]: {
@@ -11,59 +15,62 @@ const readWrapperOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[WrapperKey];
-
-interface WrapperHandle {
-  toggle(): ActionDispatch;
-}
-interface WrapperInputs {
-  readonly label: string;
-}
 const Wrapper = Vue.extend({
-  name: "Wrapper",
-  props: {
-    label: { type: String as unknown as PropType<string>, default: "before" },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): WrapperInputs => ({ label: ($vm.label as unknown === undefined ? "before" : readText($vm.label, "Wrapper.label")) });
-    const $published = $read; let $inputs!: WrapperInputs;
-    const $owner = new (LiveInputs)($published);
-    const init_active: boolean = false;
-    const $st: { st_active: boolean } = Vue.observable({ st_active: init_active });
-    const fn_when = (): boolean => $st.st_active;
-    const fn_rule_style = (): readonly string[] => Object.freeze(["active"]);
-    const fn_text = (): string => $inputs.label;
-    const fn_text_2 = (): string => "after";
-    const act_toggle = (): ActionDispatch => {
-      if (!$owner.active()) return disposed;
-      const $run = () => {
-        $st.st_active = (!$st.st_active);
-        return committed;
-      };
-      if (deferAction) return deferAction($owner, $run);
-      $owner.read();
-      return $run() ?? committed;
-    };
-    const $handle: WrapperHandle = {
-      toggle() { return act_toggle(); },
-    };
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("section", { class: mergeTwTokensV0([...(fn_when() ? fn_rule_style() : [])]).tokens }, [fn_text(), h("div", {  }, [...($vm.$slots.default ?? [])]), fn_text_2()]);
-    };
-    Object.defineProperty($vm, WrapperKey, { value: { render: $render, handle: $handle, beforeDestroy() { $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readWrapperOwner(this).render(h);
-  },
-  computed: {
-      handle(): WrapperHandle {
-          return readWrapperOwner(this).handle;
-      }
-  },
-  beforeDestroy() {
-      readWrapperOwner(this).beforeDestroy();
-  },
+    name: "Wrapper",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: "before"
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            label: $vm.label as unknown === undefined ? "before" : readText($vm.label, "Wrapper.label")
+        }));
+        const $initialInputs = $owner.read();
+        const active = Vue.observable({
+            value: false as boolean
+        });
+        function toggle(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                active.value = !active.value;
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        Object.defineProperty($vm, WrapperKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("section", {
+                        class: mergeTwTokensV0([...(active.value ? Object.freeze(["active"]) : [])]).tokens.join(" ")
+                    }, [$renderInputs.label, h("div", {}, [...$vm.$slots.default ?? []]), "after"]);
+                })(),
+                handle: Object.freeze({
+                    toggle: toggle
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readWrapperOwner(this).render(h);
+    },
+    computed: {
+        handle(): WrapperHandle {
+            return readWrapperOwner(this).handle;
+        }
+    },
+    beforeDestroy() {
+        readWrapperOwner(this).beforeDestroy();
+    }
 });
-export { Wrapper, type WrapperHandle as WrapperHandle };
+export { Wrapper };
