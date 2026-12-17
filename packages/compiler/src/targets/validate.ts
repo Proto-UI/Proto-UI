@@ -21,6 +21,7 @@ import {
   PROTO_TARGETS,
   viewNodes,
   walkReachable,
+  walkStmts,
   type Behavior,
   type Binding,
   type ComponentIR,
@@ -29,7 +30,6 @@ import {
   type SourceSpan,
   type Stmt,
   type ValueType,
-  type ViewNode,
 } from '../ir.ts';
 
 export type DiagnosticCategory =
@@ -100,6 +100,26 @@ export function unsupportedHostName(
     `${target} cannot expose ${JSON.stringify(name)}. ${reason}`,
     bindings
   );
+}
+
+function sourceSpanOf(value: unknown): SourceSpan | undefined {
+  if (value === null || typeof value !== 'object') return undefined;
+  const file = Reflect.get(value, 'file');
+  const start = Reflect.get(value, 'start');
+  const end = Reflect.get(value, 'end');
+  return typeof file === 'string' &&
+    Number.isSafeInteger(start) &&
+    Number.isSafeInteger(end) &&
+    start >= 0 &&
+    end >= start
+    ? { file, start, end }
+    : undefined;
+}
+
+function displayKind(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (value === null) return 'null';
+  return `<${typeof value}>`;
 }
 
 export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}): ReachedExtern[] {
@@ -230,6 +250,44 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     ): never {
       return reject(code, src, detail, path ? [body.id, ...path] : [body.id]);
     }
+    const activeViews = new Set<object>();
+    const validateViewTraversal = (value: unknown, fallback: SourceSpan | undefined): void => {
+      if (value === null || typeof value !== 'object')
+        fail('ir-shape', fallback, 'Invalid view node.');
+      const object = value;
+      const source = sourceSpanOf(Reflect.get(object, 'source')) ?? fallback;
+      if (activeViews.has(object)) fail('ir-shape', source, 'Cyclic view node.');
+      activeViews.add(object);
+      try {
+        const kind = Reflect.get(object, 'kind');
+        if (kind === 'element' || kind === 'svg') {
+          const children = Reflect.get(object, 'children');
+          if (!Array.isArray(children)) fail('ir-shape', source, `Invalid ${kind} children.`);
+          for (const child of children) validateViewTraversal(child, source);
+        } else if (kind === 'geometry-choice') {
+          const cases = Reflect.get(object, 'cases');
+          if (!Array.isArray(cases)) fail('ir-shape', source, 'Invalid geometry-choice cases.');
+          for (const arm of cases) {
+            if (arm === null || typeof arm !== 'object')
+              fail('ir-shape', source, 'Invalid geometry-choice case.');
+            const armSource = sourceSpanOf(Reflect.get(arm, 'source')) ?? source;
+            if (activeViews.has(arm)) fail('ir-shape', armSource, 'Cyclic view node.');
+            activeViews.add(arm);
+            try {
+              const children = Reflect.get(arm, 'children');
+              if (!Array.isArray(children))
+                fail('ir-shape', armSource, 'Invalid geometry-choice case children.');
+              for (const child of children) validateViewTraversal(child, armSource);
+            } finally {
+              activeViews.delete(arm);
+            }
+          }
+        }
+      } finally {
+        activeViews.delete(object);
+      }
+    };
+    validateViewTraversal(body.view, sourceSpanOf(Reflect.get(body, 'source')));
     const domainBindings: Binding[] = [];
     const domainKinds = new Set<string>();
     for (const domain of body.domains ?? []) {
@@ -479,6 +537,10 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       }
     }
     const seenCaps = new Set<string>();
+    const privatePublishers = new Map<
+      string,
+      { kind: 'focus' | 'preferences'; source: SourceSpan }
+    >();
     for (const cap of body.capabilities) {
       const shapeFail: (detail: string) => never = (detail) => fail('ir-shape', cap.source, detail);
       const spec = Object.hasOwn(CAPABILITY_REGISTRY, cap.kind)
@@ -657,6 +719,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           fail('unknown-binding', cap.source, 'Focus publisher writes unknown state.');
         if (targets.length === 2 && targets[0] === targets[1])
           fail('illegal-effect', cap.source, 'Focus publisher must write distinct states.');
+        privatePublishers.set(cap.meta.publish, { kind: 'focus', source: cap.source });
       }
       if (cap.kind === 'preferences' && cap.meta?.publish !== undefined) {
         if (typeof cap.meta.publish !== 'string')
@@ -676,6 +739,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           fail('wrong-arity', cap.source, 'Preferences publisher params must match declared keys.');
         if (pub.params.some((parameter) => parameter.type !== 'text'))
           fail('type-mismatch', cap.source, 'Preferences publisher params must be text.');
+        privatePublishers.set(cap.meta.publish, { kind: 'preferences', source: cap.source });
       }
       if (cap.kind === 'window') {
         if (!body.capabilities.some((c) => c.kind === 'scroll'))
@@ -695,6 +759,20 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         }
         if (extIn && fns.get(extIn.fn)!.binding.type !== 'number')
           fail('type-mismatch', extIn.source, 'window.itemExtent requires number.');
+      }
+    }
+    for (const [id, publisher] of privatePublishers) {
+      if (
+        body.actions.some((action) => action.fn === id) ||
+        body.capabilities.some((capability) => capability.callback === id) ||
+        body.connections?.some((connection) => connection.fn === id)
+      ) {
+        fail(
+          'illegal-effect',
+          publisher.source,
+          `${publisher.kind} publisher is a private host entry.`,
+          [id]
+        );
       }
     }
     const firstPres = body.capabilities.find(
@@ -722,6 +800,22 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       checkBinding,
       uniqueBindings,
     });
+    if (privatePublishers.size) {
+      for (const behavior of body.behaviors) {
+        walkStmts(behavior.body, (stmt) => {
+          if (stmt.kind !== 'call' || stmt.effect === 'cap') return;
+          const publisher = privatePublishers.get(stmt.fn);
+          if (publisher) {
+            fail(
+              'illegal-effect',
+              stmt.source,
+              `${publisher.kind} publisher is a private host entry.`,
+              [stmt.fn]
+            );
+          }
+        });
+      }
+    }
     // A single dependency does not prove that a selector returns that prop unchanged.
     const projectedValue = (id: string): Expr | undefined => {
       let fn = fns.get(id);
@@ -734,36 +828,111 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       }
       return undefined;
     };
-    // Geometry selectors and child enum inputs need a finite range for every result arm.
-    const choiceKeys = (id: string) => {
-      const resultType = dtOf(fns.get(id)?.binding.type);
-      if (resultType?.kind === 'text-literal') return new Set([resultType.value]);
-      const pending = [projectedValue(id)];
-      const seen = new Set<Expr>();
-      const keys = new Set<string>();
-      while (pending.length) {
-        const value = pending.pop();
-        if (!value) return undefined;
-        if (seen.has(value)) continue;
-        seen.add(value);
-        if (value.kind === 'cond') pending.push(value.then, value.else);
-        else if (value.kind === 'derived') pending.push(projectedValue(value.id));
-        else if (value.kind === 'call' && !value.args.length)
-          pending.push(projectedValue(value.fn));
-        else if (value.kind === 'lit' && value.value.kind === 'text') keys.add(value.value.value);
-        else if (value.kind === 'prop') {
-          const prop = props.get(value.id);
-          const type = dtOf(prop?.type);
-          if (type?.kind === 'text-literal') {
-            keys.add(type.value);
-            continue;
+    // Geometry selectors and child enum inputs need a finite range for every returned value.
+    const choiceKeys = (id: string): ReadonlySet<string> | undefined => {
+      function keysOfBehavior(
+        fnId: string,
+        params: ReadonlyMap<string, ReadonlySet<string>>,
+        active: ReadonlySet<string>
+      ): ReadonlySet<string> | undefined {
+        const fn = fns.get(fnId);
+        if (!fn || fn.phase !== 'pure' || active.has(fnId)) return undefined;
+        const resultType = dtOf(fn.binding.type);
+        if (resultType?.kind === 'text-literal') return new Set([resultType.value]);
+        const nextActive = new Set(active).add(fnId);
+        const keys = new Set<string>();
+        function keysOfStmts(
+          stmts: readonly Stmt[],
+          locals: ReadonlyMap<string, Expr>
+        ): { open: boolean; valid: boolean } {
+          let open = true;
+          let current = locals;
+          for (const stmt of stmts) {
+            if (!open) break;
+            if (stmt.kind === 'let') {
+              current = new Map(current).set(stmt.binding.id, stmt.value);
+            } else if (stmt.kind === 'return') {
+              const value = stmt.value
+                ? keysOfExpr(stmt.value, current, params, nextActive, new Set<string>())
+                : undefined;
+              if (!value) return { open: false, valid: false };
+              for (const key of value) keys.add(key);
+              open = false;
+            } else if (stmt.kind === 'fail') {
+              open = false;
+            } else if (stmt.kind === 'if') {
+              const thenResult = keysOfStmts(stmt.then, current);
+              if (!thenResult.valid) return thenResult;
+              const elseResult = keysOfStmts(stmt.else, current);
+              if (!elseResult.valid) return elseResult;
+              open = thenResult.open || elseResult.open;
+            } else if (stmt.kind === 'match') {
+              if (!stmt.cases.length) return { open: false, valid: false };
+              let anyOpen = false;
+              for (const arm of stmt.cases) {
+                const armResult = keysOfStmts(arm.body, current);
+                if (!armResult.valid) return armResult;
+                if (armResult.open) anyOpen = true;
+              }
+              open = anyOpen;
+            } else {
+              return { open: false, valid: false };
+            }
           }
-          const options = prop?.options;
-          if (!options) return undefined;
-          for (const key of options) keys.add(key);
-        } else return undefined;
+          return { open, valid: true };
+        }
+        const result = keysOfStmts(fn.body, new Map<string, Expr>());
+        return result.valid && !result.open && keys.size ? keys : undefined;
       }
-      return keys;
+
+      function keysOfExpr(
+        expr: Expr,
+        locals: ReadonlyMap<string, Expr>,
+        params: ReadonlyMap<string, ReadonlySet<string>>,
+        active: ReadonlySet<string>,
+        seenLocals: ReadonlySet<string>
+      ): ReadonlySet<string> | undefined {
+        if (expr.kind === 'lit')
+          return expr.value.kind === 'text' ? new Set([expr.value.value]) : undefined;
+        if (expr.kind === 'prop') {
+          const prop = props.get(expr.id);
+          const type = dtOf(prop?.type);
+          if (type?.kind === 'text-literal') return new Set([type.value]);
+          return prop?.options ? new Set(prop.options) : undefined;
+        }
+        if (expr.kind === 'ref') {
+          const local = locals.get(expr.id);
+          if (local) {
+            if (seenLocals.has(expr.id)) return undefined;
+            return keysOfExpr(local, locals, params, active, new Set(seenLocals).add(expr.id));
+          }
+          const param = params.get(expr.id);
+          return param ? new Set(param) : undefined;
+        }
+        if (expr.kind === 'derived')
+          return keysOfBehavior(expr.id, new Map<string, ReadonlySet<string>>(), active);
+        if (expr.kind === 'call') {
+          const callee = fns.get(expr.fn);
+          const argKeys = new Map<string, ReadonlySet<string>>();
+          if (callee) {
+            for (let i = 0; i < callee.params.length && i < expr.args.length; i++) {
+              const keys = keysOfExpr(expr.args[i]!, locals, params, active, seenLocals);
+              if (keys) argKeys.set(callee.params[i]!.id, keys);
+            }
+          }
+          return keysOfBehavior(expr.fn, argKeys, active);
+        }
+        if (expr.kind === 'cond') {
+          const thenKeys = keysOfExpr(expr.then, locals, params, active, seenLocals);
+          if (!thenKeys) return undefined;
+          const elseKeys = keysOfExpr(expr.else, locals, params, active, seenLocals);
+          if (!elseKeys) return undefined;
+          return new Set([...thenKeys, ...elseKeys]);
+        }
+        return undefined;
+      }
+
+      return keysOfBehavior(id, new Map<string, ReadonlySet<string>>(), new Set<string>());
     };
     for (const cap of body.capabilities) {
       if (CAPABILITY_REGISTRY[cap.kind]?.category !== 'native') continue;
@@ -793,7 +962,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     let slots = 0;
     for (const node of nodes) {
       if (!['element', 'text', 'slot', 'child', 'svg', 'geometry-choice'].includes(node.kind))
-        fail('ir-shape', node.source, `Unknown view node ${node.kind}.`);
+        fail('ir-shape', node.source, `Unknown view node ${displayKind(node.kind)}.`);
       if (node.kind === 'element') {
         if (!HTML_TAGS.includes(node.tag))
           fail('ir-shape', node.source, `Invalid element tag ${node.tag}.`);
@@ -835,9 +1004,17 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         if (!isSvgTag(node.tag)) fail('ir-shape', node.source, `Invalid SVG tag ${node.tag}.`);
         if (node.tag !== 'svg' && node.tag !== 'g' && node.children.length > 0)
           fail('ir-shape', node.source, `SVG ${node.tag} cannot have children.`);
-        for (const c of node.children)
-          if (c.kind !== 'svg' && c.kind !== 'geometry-choice')
-            fail('ir-shape', (c as ViewNode).source, `Invalid SVG child ${(c as ViewNode).kind}.`);
+        const children: readonly unknown[] = node.children;
+        for (const child of children) {
+          const kind =
+            child !== null && typeof child === 'object' ? Reflect.get(child, 'kind') : undefined;
+          if (kind === 'svg' || kind === 'geometry-choice') continue;
+          const childSource =
+            child !== null && typeof child === 'object'
+              ? sourceSpanOf(Reflect.get(child, 'source'))
+              : undefined;
+          fail('ir-shape', childSource ?? node.source, `Invalid SVG child ${displayKind(kind)}.`);
+        }
         if (node.tag !== 'svg')
           for (const req of SVG_REQUIRED[node.tag])
             if (!node.attributes.some((a) => a.name === req))

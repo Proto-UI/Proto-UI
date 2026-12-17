@@ -24,6 +24,7 @@ export class ViewGeometry {
   #pending: number[] = [];
   #root?: HTMLElement;
   #observer?: ResizeObserver;
+  #observerDoc?: Document | null;
   #report?: (sample: GeometrySample) => void;
   #frame?: LayoutFrame;
   #lastAck?: GeometrySample;
@@ -74,14 +75,21 @@ export class ViewGeometry {
     }
   }
 
-  attach(root: HTMLElement, signal: AbortSignal, report?: (sample: GeometrySample) => void) {
-    if (signal.aborted) return;
-    if (this.#root) this.dispose();
-    this.#disposed = false;
-    const epoch = this.#generation;
-    this.#root = root;
-    this.#report = report;
-    this.#observer = new ResizeObserver(() => {
+  #observe(root: HTMLElement, epoch: number) {
+    const doc = root.ownerDocument ?? null;
+    if (this.#observer && this.#observerDoc === doc) return;
+    this.#observer?.disconnect();
+    this.#observer = undefined;
+    this.#observerDoc = doc;
+    const viewObserver = doc?.defaultView?.ResizeObserver;
+    const Observer =
+      typeof viewObserver === 'function'
+        ? viewObserver
+        : typeof ResizeObserver === 'function'
+          ? ResizeObserver
+          : undefined;
+    if (!Observer) return;
+    this.#observer = new Observer(() => {
       if (
         !this.#live(epoch) ||
         this.#committedRevision !== this.#published ||
@@ -95,6 +103,16 @@ export class ViewGeometry {
       this.#measure(this.#committedRevision, true);
     });
     this.#observer.observe(root);
+  }
+
+  attach(root: HTMLElement, signal: AbortSignal, report?: (sample: GeometrySample) => void) {
+    if (signal.aborted) return;
+    if (this.#root) this.dispose();
+    this.#disposed = false;
+    const epoch = this.#generation;
+    this.#root = root;
+    this.#report = report;
+    this.#observe(root, epoch);
     signal.addEventListener(
       'abort',
       () => {
@@ -147,10 +165,12 @@ export class ViewGeometry {
       revision > this.#published
     )
       return;
-    if (!this.#root?.isConnected) {
+    const root = this.#root;
+    if (!root?.isConnected) {
       this.unavailable();
       return;
     }
+    this.#observe(root, this.#generation);
     this.#measure(revision, false);
   }
 
@@ -253,6 +273,7 @@ export class ViewGeometry {
     ++this.#generation;
     this.#observer?.disconnect();
     this.#observer =
+      this.#observerDoc =
       this.#root =
       this.#report =
       this.#frame =

@@ -81,14 +81,110 @@ test('unknown expression calls, statement calls, signals and views are rejected'
   rejects(ir, 'ir-shape');
 });
 
+test('malformed SVG children are rejected with their own source span', () => {
+  const ir = fixture();
+  const childSource = { ...source, start: 30, end: 38 };
+  ir.view = {
+    kind: 'svg',
+    tag: 'svg',
+    attributes: [],
+    children: [{ kind: 'text', source: childSource }],
+    source,
+  };
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, childSource);
+      assert.match(error.message, /Invalid SVG child text/);
+      return true;
+    }
+  );
+
+  const cycle = { kind: 'svg', tag: 'svg', attributes: [], children: [], source };
+  cycle.children.push(cycle);
+  ir.view = cycle;
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, source);
+      assert.match(error.message, /Cyclic view node/);
+      return true;
+    }
+  );
+});
+
+test('malformed nested view traversal is rejected as invalid IR', () => {
+  const ir = fixture();
+  ir.view = { kind: 'svg', tag: 'svg', attributes: [], children: [null], source };
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, source);
+      assert.match(error.message, /Invalid view node/);
+      return true;
+    }
+  );
+
+  ir.view = {
+    kind: 'svg',
+    tag: 'svg',
+    attributes: [],
+    children: [{ kind: 'svg', tag: 'g', attributes: [], source }],
+    source,
+  };
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, source);
+      assert.match(error.message, /Invalid svg children/);
+      return true;
+    }
+  );
+
+  const hostileKind = Object.create(null);
+  ir.view = {
+    kind: 'svg',
+    tag: 'svg',
+    attributes: [],
+    children: [{ kind: hostileKind, source }],
+    source,
+  };
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, source);
+      assert.match(error.message, /Invalid SVG child <object>/);
+      return true;
+    }
+  );
+});
+
 test('pure cycles report the closing use and the exact active binding path', () => {
   const ir = fixture();
   const derived = (id) => ({ kind: 'derived', id });
   const closing = { ...source, start: 24, end: 39 };
-  const leaf = behavior('shared', 'number', 'pure', [returns(number()), returns(derived('shared'))]);
+  const leaf = behavior('shared', 'number', 'pure', [
+    returns(number()),
+    returns(derived('shared')),
+  ]);
   const outer = behavior('outer', 'number', 'pure', [returns(derived('left'))]);
   const left = behavior('left', 'number', 'pure', [
-    returns({ kind: 'bin', op: 'add', left: derived('shared'), right: { kind: 'call', fn: 'right', args: [] } }),
+    returns({
+      kind: 'bin',
+      op: 'add',
+      left: derived('shared'),
+      right: { kind: 'call', fn: 'right', args: [] },
+    }),
   ]);
   const right = behavior('right', 'number', 'pure', [
     { ...stmt('call', { effect: 'invoke', fn: 'left', args: [] }), source: closing },
@@ -96,12 +192,15 @@ test('pure cycles report the closing use and the exact active binding path', () 
   ]);
   ir.behaviors.push(outer, leaf, left, right);
   ir.projections.push({ name: 'value', fn: 'outer' });
-  assert.throws(() => validateComponent(ir), (error) => {
-    assert.equal(error.code, 'pure-cycle');
-    assert.deepEqual(error.source, closing);
-    assert.deepEqual(error.bindings, [ir.id, 'left', 'right', 'left']);
-    return true;
-  });
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.equal(error.code, 'pure-cycle');
+      assert.deepEqual(error.source, closing);
+      assert.deepEqual(error.bindings, [ir.id, 'left', 'right', 'left']);
+      return true;
+    }
+  );
   right.body.shift();
   const analysis = analyzeComponent(ir, 'react').bodies.get(ir.id);
   assert.deepEqual(analysis.behaviors.get('left').calls, new Set(['shared', 'right']));
@@ -113,34 +212,61 @@ test('recursive helpers retain the dependency path back to a derivation', () => 
   const ir = fixture();
   const call = (fn) => ({ kind: 'call', fn, args: [number()] });
   const read = (id) => ({ kind: 'derived', id });
-  const helper = (id, param, value) => behavior(id, 'number', 'pure', [returns(value)], [binding(param, 'number')]);
-  const first = helper('first', 'x', { kind: 'bin', op: 'add', left: call('second'), right: read('total') });
+  const helper = (id, param, value) =>
+    behavior(id, 'number', 'pure', [returns(value)], [binding(param, 'number')]);
+  const first = helper('first', 'x', {
+    kind: 'bin',
+    op: 'add',
+    left: call('second'),
+    right: read('total'),
+  });
   const second = helper('second', 'y', call('first'));
   const total = behavior('total', 'number', 'pure', [returns(call('second'))]);
-  ir.behaviors.push(behavior('outer', 'number', 'pure', [returns(call('first'))]), first, second, total);
+  ir.behaviors.push(
+    behavior('outer', 'number', 'pure', [returns(call('first'))]),
+    first,
+    second,
+    total
+  );
   ir.projections.push({ name: 'value', fn: 'outer' });
-  assert.throws(() => validateComponent(ir), (error) => {
-    assert.equal(error.code, 'pure-cycle');
-    assert.deepEqual(error.bindings, [ir.id, 'total', 'second', 'first', 'total']);
-    return true;
-  });
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.equal(error.code, 'pure-cycle');
+      assert.deepEqual(error.bindings, [ir.id, 'total', 'second', 'first', 'total']);
+      return true;
+    }
+  );
 });
 
 test('enum selection follows the returned prop through helpers, independent of dependency hints', () => {
   const ir = fixture();
   ir.props.push({ ...binding('choice', 'text'), options: ['a', 'b'] });
   const read = behavior('read', 'text', 'pure', [returns({ kind: 'prop', id: 'choice' })]);
-  ir.behaviors.push(read, behavior('select', 'text', 'pure', [returns({ kind: 'derived', id: 'read' })]));
+  ir.behaviors.push(
+    read,
+    behavior('select', 'text', 'pure', [returns({ kind: 'derived', id: 'read' })])
+  );
   ir.view.children.push({
-    kind: 'geometry-choice', selector: 'select', source,
+    kind: 'geometry-choice',
+    selector: 'select',
+    source,
     cases: ['a', 'b'].map((key) => ({ key, children: [], source })),
   });
   const analysis = analyzeComponent(ir, 'react').bodies.get(ir.id);
   assert.deepEqual([...analysis.behaviors.get('select').reads], ['choice']);
   ir.behaviors.at(-1).dependencies = ['choice'];
-  const remap = { kind: 'cond', test: { kind: 'bin', op: 'eq', left: { kind: 'prop', id: 'choice' }, right: text('a') }, then: text('b'), else: text('a') };
+  const remap = {
+    kind: 'cond',
+    test: { kind: 'bin', op: 'eq', left: { kind: 'prop', id: 'choice' }, right: text('a') },
+    then: text('b'),
+    else: text('a'),
+  };
   read.body = [returns(remap)];
-  assert.deepEqual([...analyzeComponent(ir, 'react').bodies.get(ir.id).behaviors.get('select').reads], ['choice']);
+  assert.deepEqual(
+    [...analyzeComponent(ir, 'react').bodies.get(ir.id).behaviors.get('select').reads],
+    ['choice']
+  );
   remap.else = text('outside');
   rejects(ir, 'ir-shape');
   read.body = [returns(text('outside'))];
@@ -208,25 +334,36 @@ test('literal expressions and defaults reject the same malformed values without 
   }
   const list = fixture();
   list.types.push({ kind: 'text-list', source });
-  list.behaviors.push(behavior('read', 'data:0', 'pure', [
-    returns({ kind: 'list', type: 'data:0', items: new Array(1) }),
-  ]));
+  list.behaviors.push(
+    behavior('read', 'data:0', 'pure', [
+      returns({ kind: 'list', type: 'data:0', items: new Array(1) }),
+    ])
+  );
   rejects(list, 'ir-shape');
 });
 
 test('defaults respect presence, singleton and enum domains and payloads cannot replace a tag', () => {
   const ir = fixture();
-  ir.types.push({ kind: 'presence', value: 'text', source }, { kind: 'text-literal', value: 'x', source });
+  ir.types.push(
+    { kind: 'presence', value: 'text', source },
+    { kind: 'text-literal', value: 'x', source }
+  );
   for (const prop of [
     { ...binding('mode', 'text'), options: ['x'], default: bool(false).value },
     { ...binding('optional', 'data:0'), default: text('x').value },
     { ...binding('fixed', 'data:1'), default: text('y').value },
-  ]) rejects({ ...ir, props: [prop] }, 'type-mismatch');
+  ])
+    rejects({ ...ir, props: [prop] }, 'type-mismatch');
   for (const options of [[], ['\udfff'], new Array(1)])
     rejects({ ...ir, props: [{ ...binding('mode', 'text'), options }] }, 'ir-shape');
   ir.types.push(
     { kind: 'record', fields: [binding('kind', 'text')], source },
-    { kind: 'tagged', discriminant: 'kind', cases: [{ tag: 'ok', payload: 'data:2', source }], source }
+    {
+      kind: 'tagged',
+      discriminant: 'kind',
+      cases: [{ tag: 'ok', payload: 'data:2', source }],
+      source,
+    }
   );
   rejects(ir, 'ir-shape');
 });
@@ -424,11 +561,20 @@ test('a dotted local cannot borrow the presence refinement of a nested field', (
   const nested = () => ({ kind: 'field', value: local('row'), field: 'part' });
   const payload = { kind: 'field', value: nested(), field: 'value' };
   const test = {
-    kind: 'bin', op: 'and', left: bool(true), right: { kind: 'hasValue', value: nested() },
+    kind: 'bin',
+    op: 'and',
+    left: bool(true),
+    right: { kind: 'hasValue', value: nested() },
   };
-  ir.behaviors.push(behavior('choose', 'number', 'pure', [
-    returns({ kind: 'cond', test, then: payload, else: number() }),
-  ], [binding('row', 'data:1'), binding('row.part', 'data:0')]));
+  ir.behaviors.push(
+    behavior(
+      'choose',
+      'number',
+      'pure',
+      [returns({ kind: 'cond', test, then: payload, else: number() })],
+      [binding('row', 'data:1'), binding('row.part', 'data:0')]
+    )
+  );
   const expressionTypes = new Map();
   validateComponent(ir, { expressionTypes });
   assert.equal(expressionTypes.get(payload), 'number');
@@ -450,7 +596,10 @@ test('one prepared read reaches early and fallthrough commits with independent o
   const body = analyzeComponent(ir, 'gpui').ir.behaviors[1].body;
   assert.deepEqual(ir, before);
   const live = body.filter((s) => s.kind !== 'effect-slot');
-  assert.deepEqual(live.map((s) => s.kind), ['prepare', 'set', 'if', 'prepare', 'commit', 'return']);
+  assert.deepEqual(
+    live.map((s) => s.kind),
+    ['prepare', 'set', 'if', 'prepare', 'commit', 'return']
+  );
   const [first, , branch, second, late] = live;
   const early = branch.then[0];
   assert.equal(early.kind, 'commit');
@@ -458,10 +607,14 @@ test('one prepared read reaches early and fallthrough commits with independent o
   assert.deepEqual([first.values, second.values], [[read], [read]]);
   assert.notEqual(first.values[0], second.values[0]);
   assert.notEqual(first.slot, second.slot);
-  const delivery = (commit) => commit.effects.map((effect) => [effect.target, effect.guard, effect.value]);
+  const delivery = (commit) =>
+    commit.effects.map((effect) => [effect.target, effect.guard, effect.value]);
   const prior = ['changed', first.slot, { kind: 'prepared', slot: first.slot, index: 0 }];
   assert.deepEqual(delivery(early), [prior]);
-  assert.deepEqual(delivery(late), [prior, ['after', second.slot, { kind: 'prepared', slot: second.slot, index: 0 }]]);
+  assert.deepEqual(delivery(late), [
+    prior,
+    ['after', second.slot, { kind: 'prepared', slot: second.slot, index: 0 }],
+  ]);
   assert.notEqual(early.effects[0].value, late.effects[0].value);
 });
 
@@ -469,11 +622,18 @@ test('extern discovery retains the first path and still validates later bodies',
   const start = stmt('call', { fn: 'work', effect: 'start', args: [] });
   const ir = fixture([start]);
   ir.externs.push({
-    binding: binding('load', 'unit'), name: 'load', params: [], effect: 'after-state-commit',
-    lifetime: 'task', async: true, targets: ['react'],
+    binding: binding('load', 'unit'),
+    name: 'load',
+    params: [],
+    effect: 'after-state-commit',
+    lifetime: 'task',
+    async: true,
+    targets: ['react'],
   });
   ir.tasks.push({ fn: 'work', policy: 'latest', source });
-  ir.behaviors.push(behavior('work', 'unit', 'task', [stmt('await', { extern: 'load', args: [] })]));
+  ir.behaviors.push(
+    behavior('work', 'unit', 'task', [stmt('await', { extern: 'load', args: [] })])
+  );
   const child = structuredClone(ir);
   child.id = 'inner';
   ir.components.push(child);
@@ -719,6 +879,93 @@ test('domain publishers have checked behavior references and host callback signa
   preferencesPublisher.params.pop();
   meta.items[0].key = 'preference.invented';
   rejects(preferences, 'ir-shape');
+});
+
+test('focus and preferences publishers remain private host entries', () => {
+  const focus = fixture();
+  focus.behaviors.push(
+    behavior(
+      'publishFocus',
+      'unit',
+      'action',
+      [],
+      [binding('focused', 'bool'), binding('visible', 'bool')]
+    )
+  );
+  focus.capabilities.push({ kind: 'focus', inputs: [], meta: { publish: 'publishFocus' }, source });
+
+  const preferences = fixture();
+  preferences.behaviors.push(
+    behavior('publishPreferences', 'unit', 'action', [], [binding('motion', 'text')])
+  );
+  preferences.capabilities.push({
+    kind: 'preferences',
+    inputs: [],
+    meta: { publish: 'publishPreferences', items: [{ key: 'preference.reducedMotion' }] },
+    source,
+  });
+
+  const rejectPrivate = (ir, id) => {
+    assert.throws(
+      () => validateComponent(ir),
+      (error) => {
+        assert.ok(error instanceof ComponentIRDiagnostic);
+        assert.equal(error.code, 'illegal-effect', error.message);
+        assert.equal(error.category, 'invalid-ir');
+        assert.deepEqual(error.source, source);
+        assert.deepEqual(error.bindings, [ir.id, id]);
+        return true;
+      }
+    );
+  };
+
+  for (const [base, id, args] of [
+    [focus, 'publishFocus', [bool(true), bool(false)]],
+    [preferences, 'publishPreferences', [text('reduce')]],
+  ]) {
+    assert.doesNotThrow(() => validateComponent(base));
+
+    const asAction = structuredClone(base);
+    asAction.actions.push({ name: 'leak', fn: id });
+    rejectPrivate(asAction, id);
+
+    const asConnection = structuredClone(base);
+    asConnection.connections = [{ event: 'press.commit', fn: id, source }];
+    rejectPrivate(asConnection, id);
+
+    const asBoundary = structuredClone(base);
+    asBoundary.behaviors.push(behavior('open', 'bool', 'pure', [returns(bool(true))]));
+    asBoundary.capabilities.push(
+      { kind: 'overlay', inputs: [{ name: 'open', fn: 'open', source }], source },
+      { kind: 'boundary', inputs: [], callback: id, source }
+    );
+    rejectPrivate(asBoundary, id);
+
+    const asAccessible = structuredClone(base);
+    asAccessible.capabilities.unshift({ kind: 'accessible', inputs: [], callback: id, source });
+    rejectPrivate(asAccessible, id);
+
+    const asDirectCall = structuredClone(base);
+    asDirectCall.behaviors[1].body.push(stmt('call', { fn: id, args, effect: 'invoke' }));
+    rejectPrivate(asDirectCall, id);
+  }
+
+  const asImageView = structuredClone(preferences);
+  asImageView.behaviors.push(
+    behavior('src', 'text', 'pure', [returns(text('a.png'))]),
+    behavior('onStatus', 'unit', 'action', [], [binding('status', 'text')])
+  );
+  const imageView = {
+    kind: 'image-view',
+    inputs: [{ name: 'src', fn: 'src', source }],
+    callback: 'onStatus',
+    source,
+  };
+  asImageView.capabilities.push(imageView);
+  asImageView.view = { kind: 'element', tag: 'native-control', children: [], source };
+  assert.doesNotThrow(() => validateComponent(asImageView));
+  imageView.callback = 'publishPreferences';
+  rejectPrivate(asImageView, 'publishPreferences');
 });
 
 test('diagnostic category is explicit and independent of code substrings', () => {

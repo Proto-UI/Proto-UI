@@ -42,10 +42,11 @@ const record = (fields: readonly ts.ObjectLiteralElementLike[]) =>
 const cond = (test: ts.Expression, yes: ts.Expression, no: ts.Expression) =>
   f.createConditionalExpression(test, undefined, yes, undefined, no);
 
-/** Synchronous projection consumers must not see a partially patched host prop set. */
+/** Synchronous projection and Context consumers must not see a partially patched host prop set. */
 export function projectsInputs(body: ComponentBody, facts: BodyAnalysis): boolean {
+  const readsInputs = ({ fn }: { readonly fn: string }) => facts.behaviors.get(fn)!.readsInputs;
   return (
-    body.props.length > 1 && body.projections.some(({ fn }) => facts.behaviors.get(fn)!.readsInputs)
+    body.props.length > 1 && (body.projections.some(readsInputs) || body.provides.some(readsInputs))
   );
 }
 

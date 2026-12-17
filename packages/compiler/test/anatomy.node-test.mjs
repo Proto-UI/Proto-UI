@@ -87,6 +87,33 @@ test('family identity follows each allocation, including repeated calls of the s
   assert.equal(ios.args[0].value.value, ir.families[0].id);
 });
 
+test('a top-level helper creating a family inside setup() cannot be hoisted to module identity', () => {
+  const source = (
+    callInSetup
+  ) => `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+  function makeFamily() {
+    return createAnatomyFamily('dyn', { roles: { root: {} } });
+  }
+  ${callInSetup ? '' : 'const family = makeFamily();'}
+  export default definePrototype({
+    name: 'dyn-root',
+    setup(def) {
+      def.anatomy.claim(${callInSetup ? 'makeFamily()' : 'family'}, { role: 'root' });
+      return (view) => view.el('div');
+    },
+  });`;
+  const dynamic = produce(source(true));
+  assert.equal(dynamic.status, 'unavailable', JSON.stringify(dynamic.diagnostics));
+  assert.ok(
+    dynamic.diagnostics.some(
+      (diagnostic) => diagnostic.capabilityKey === 'producer/anatomy-family-lifetime'
+    ),
+    JSON.stringify(dynamic.diagnostics)
+  );
+  const shared = produce(source(false));
+  assert.equal(shared.status, 'produced', JSON.stringify(shared.diagnostics));
+});
+
 test('unknown roles, wrong public members, duplicate claims, scope and cancellation report the authored line', () => {
   const prefix =
     "import {createAnatomyFamily,definePrototype} from '@proto.ui/core/authoring';\nconst make = () => createAnatomyFamily('duplicate',{roles:{root:{},member:{}}});\nconst family = make(); const other = make();\nexport default definePrototype({name:'test',setup(def){\n";

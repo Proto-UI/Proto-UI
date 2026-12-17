@@ -5,6 +5,8 @@ import {
   hasSlot,
   viewNodes,
   lookupDataType,
+  type AnatomyFamilyIR,
+  type AnatomyRole,
   type CapabilityKind,
   type CapabilityUse,
   type Expr,
@@ -12,6 +14,7 @@ import {
   type ChangeObserver,
   type ComponentBody,
   type ContextKeyIR,
+  type PartSubscription,
   type Stmt,
   type ViewNode,
   type ValueType,
@@ -48,6 +51,7 @@ import {
   member,
   property,
   propertyName,
+  readonlyArray,
   readonlyField,
   sourceFile,
   literalNode,
@@ -133,11 +137,23 @@ export interface NativeContextProvider {
   setup: readonly ts.Statement[];
   wrap(view: ts.Expression): ts.Expression;
 }
+export interface NativeAnatomyHost {
+  family(table: string, channel: string): ts.Expression;
+  bind(channel: ts.Expression, participant: ts.Expression, hint: string): readonly ts.Statement[];
+  provide(channel: ts.Expression, domain: ts.Expression, view: ts.Expression): ts.Expression;
+}
 export interface NativeLifecycle {
   /** `cleanup`: detaching the view runs authored cleanup actions. */
   bind: { name: string; initializer: ts.Expression; cleanup: boolean } | undefined;
   created: readonly ts.Statement[];
   retire: readonly ts.Statement[];
+}
+/** Host render-commit phases that publish inputs before layout and commit after it. */
+export interface NativeViewCommit {
+  commit(
+    publish: readonly ts.Statement[],
+    layout: readonly ts.Statement[]
+  ): readonly ts.Statement[];
 }
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
@@ -163,6 +179,8 @@ export interface LocalHost {
     rendered: ts.Expression,
     read: ts.Expression
   ): NativeContextProvider;
+  /** Read accepted inputs for a provided Context getter, even during descendant teardown. */
+  contextInputs?(): ts.Expression;
   inputAbsence: 'own-property' | 'defined-value';
   hasOwnInput?: (name: string) => ts.Expression;
   storage(
@@ -174,6 +192,12 @@ export interface LocalHost {
   ): LocalStorage;
   slot(): ts.Expression;
   keyedChild?(component: ts.Expression, key: string): ts.Expression;
+  child?(
+    component: ts.Expression,
+    key: ts.Expression,
+    props: readonly [string, ts.Expression][]
+  ): ts.Expression;
+  anatomy?: NativeAnatomyHost;
   element(
     tag: string,
     svg: boolean,
@@ -198,6 +222,7 @@ export interface LocalHost {
     ): ts.Statement;
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
+  viewCommit?: NativeViewCommit;
   /** Run `effect` before the first view binding and again after a dependency changes. */
   sync(dependencies: readonly ts.Expression[], effect: ts.Expression): readonly ts.Statement[];
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
@@ -221,11 +246,17 @@ export interface LocalPublicHandle {
   properties: readonly ts.ObjectLiteralElementLike[];
 }
 
+function hasElementActivate(ir: ComponentBody): boolean {
+  for (const node of viewNodes(ir.view)) if (node.kind === 'element' && node.activate) return true;
+  return false;
+}
+
 /** The checked execution plan owns staging and failure. A stateful public
  * module needs one physical element for its view lifetime. Context and slots
  * do not determine whether its actions can execute transactionally. */
-function ownsInstance(ir: ComponentBody): boolean {
+function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
   return Boolean(
+    ir.capabilities.length ||
     ir.connections?.length ||
     ir.observers?.length ||
     ir.controlled?.length ||
@@ -234,12 +265,79 @@ function ownsInstance(ir: ComponentBody): boolean {
     ir.projections.length ||
     ir.created.length ||
     ir.unmounted?.length ||
-    ir.tasks.length
+    ir.tasks.length ||
+    (elementActivate && hasElementActivate(ir)) ||
+    ir.capabilities.some((cap) => cap.kind === 'anatomy')
   );
+}
+
+const ANATOMY_OPS = new Set([
+  'anatomy.partsOf',
+  'anatomy.indexOfSelf',
+  'anatomy.length',
+  'anatomy.at',
+  'anatomy.get',
+  'anatomy.where',
+  'anatomy.indexOfState',
+  'anatomy.call',
+]);
+
+function isSupportedOperation(op: string, anatomy: boolean): boolean {
+  return hasTsOperation(op) || (anatomy && (ANATOMY_OPS.has(op) || op.startsWith('anatomy:')));
+}
+
+function supportsAnatomyCapabilities(unit: LoweredUnit, body: ComponentBody): boolean {
+  if (!body.capabilities.length) return true;
+  const families = new Map((unit.ir.families ?? []).map((fam) => [fam.id, fam]));
+  return body.capabilities.every((cap) => {
+    if (
+      cap.kind !== 'anatomy' ||
+      cap.inputs.length ||
+      cap.callback ||
+      cap.mode ||
+      cap.policies ||
+      !cap.meta?.role
+    )
+      return false;
+    const role = families
+      .get(cap.meta.family)
+      ?.roles.find((entry) => entry.name === cap.meta!.role);
+    return Boolean(role && !role.focusSelf);
+  });
 }
 
 function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | undefined {
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
+}
+
+export interface LocalAdmissionOptions {
+  keyedChildren?: boolean;
+  capabilities?: readonly CapabilityKind[];
+  elementActivate?: boolean;
+  sharedControlledLocals?: boolean;
+  anatomy?: boolean;
+}
+
+function supportsNativeGeometry(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  info: BodyAnalysis,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!capabilities.has('geometry')) return false;
+  if (!info.realizations.has('geometry')) return false;
+  if (unit.description.realizations.geometry.role === 'unsupported') return false;
+  if (
+    ir.capabilities.length !== 1 ||
+    ir.view.kind !== 'element' ||
+    ir.view.tag === 'native-control'
+  )
+    return false;
+  const geometry = capabilityOf(ir.capabilities, 'geometry');
+  if (!geometry) return false;
+  if (!geometry.callback) return true;
+  const callback = ir.behaviors.find((fn) => fn.binding.id === geometry.callback);
+  return callback !== undefined && callback.params.length <= 1;
 }
 
 /** A capability without an activation callback, attached to the HTML root of an uncomposed module. */
@@ -259,72 +357,147 @@ export const NATIVE_CAPABILITIES: {
   'style-rule': () => true,
 };
 
-export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
+export function supportsLocalModule(
+  unit: LoweredUnit,
+  options: boolean | LocalAdmissionOptions = false,
+  anatomy = false
+): boolean {
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
+  const keyedChildren = typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
+  const capabilities = new Set<CapabilityKind>(
+    typeof options === 'boolean' ? [] : (options.capabilities ?? [])
+  );
+  const elementActivate = typeof options === 'boolean' ? false : (options.elementActivate ?? false);
+  const anatomyEnabled = typeof options === 'boolean' ? anatomy : (options.anatomy ?? false);
+  const sharedControlledLocals =
+    typeof options === 'boolean' ? false : (options.sharedControlledLocals ?? false);
 
   // Only React's native binding has keyed children today. Retire the legacy
-  // path for a root composing static, prop-free leaves; no prop/event/slot
-  // routing or window inheritance is implied by this admission.
+  // path for a root composing static, prop-free leaves; anatomy composition
+  // additionally admits the family-owned child props while retaining keyed
+  // lifetime and rejecting nested anatomy composition.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
+  const richChild = anatomyEnabled && Boolean(ir.families?.length);
   const referenced = new Set<string>();
-  for (const node of viewNodes(ir.view)) {
-    if (node.kind !== 'child') continue;
-    const child = children.get(node.component);
-    if (
-      staticChildKey(trivialPureValue(ir.behaviors.find((fn) => fn.binding.id === node.key))) ===
-        undefined ||
-      node.props.length ||
-      !child ||
-      child.props.length ||
-      child.signals.length ||
-      hasSlot(child.view) ||
-      unit.bodies.get(child.id)!.rendersWindow ||
-      [...viewNodes(child.view)].some((nested) => nested.kind === 'child')
-    )
-      return false;
-    referenced.add(child.id);
+  if (richChild) {
+    for (const node of viewNodes(ir.view)) {
+      if (node.kind !== 'child') continue;
+      const child = children.get(node.component);
+      if (!child || unit.bodies.get(child.id)!.rendersWindow) return false;
+      if ([...viewNodes(child.view)].some((nested) => nested.kind === 'child')) return false;
+      const supplied = new Set(node.props.map((item) => item.name));
+      for (const prop of child.props) {
+        const { presence } = inputShape(ir, prop);
+        if (supplied.has(prop.name)) {
+          if (presence) return false;
+        } else if (!presence && prop.default === undefined) {
+          return false;
+        }
+      }
+      referenced.add(child.id);
+    }
+  } else {
+    const active = new Set<string>();
+    const admitted = new Set<string>();
+    const admitChildren = (body: ComponentBody): boolean => {
+      if (active.has(body.id)) return false;
+      if (admitted.has(body.id)) return true;
+      active.add(body.id);
+      for (const node of viewNodes(body.view)) {
+        if (node.kind !== 'child') continue;
+        const child = children.get(node.component);
+        if (
+          staticChildKey(
+            trivialPureValue(body.behaviors.find((fn) => fn.binding.id === node.key))
+          ) === undefined ||
+          node.props.length ||
+          !child ||
+          child.props.length ||
+          child.signals.length ||
+          hasSlot(child.view) ||
+          unit.bodies.get(child.id)!.rendersWindow ||
+          !admitChildren(child)
+        )
+          return false;
+        referenced.add(child.id);
+      }
+      active.delete(body.id);
+      admitted.add(body.id);
+      return true;
+    };
+    if (!admitChildren(ir)) return false;
   }
   return (
     children.size === referenced.size &&
-    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body))
+    [ir, ...ir.components].every((body) =>
+      supportsLocalBody(
+        unit,
+        body,
+        elementActivate,
+        anatomyEnabled,
+        sharedControlledLocals,
+        capabilities
+      )
+    )
   );
 }
 
-function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
+function supportsLocalBody(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  elementActivate: boolean,
+  anatomy: boolean,
+  sharedControlledLocals: boolean,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
   const info = unit.bodies.get(ir.id)!;
   if (
-    unit.ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
-    unit.ir.families?.length ||
+    (!anatomy && unit.ir.types.some((type) => type.kind === 'part' || type.kind === 'parts')) ||
+    (!anatomy && unit.ir.families?.length) ||
     [...info.behaviors.values()].some((facts) =>
-      [...facts.capOps].some((op) => !hasTsOperation(op))
+      [...facts.capOps].some((op) => !isSupportedOperation(op, anatomy))
     )
   )
     return false;
   if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
+  const sharedLocals =
+    pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length;
   if (
-    !ir.capabilities.every(
-      <K extends CapabilityKind>(use: CapabilityUse<K>) =>
-        NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false
-    ) ||
+    (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
+      (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
+    !ir.capabilities
+      .filter((cap) => cap.kind !== 'anatomy')
+      .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
+        use.kind === 'geometry'
+          ? supportsNativeGeometry(unit, ir, info, capabilities)
+          : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
+      ) ||
     // Input acceptance can change a watched local even without an action commit.
 
     ir.props.some((input) => input.controlMode && !inputShape(unit.ir, input).presence) ||
-    (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
+    (sharedLocals && (!sharedControlledLocals || unit.description.publication !== 'deferred')) ||
+    (pairs.length > 1 && new Set(pairs.map((pair) => pair.prop)).size !== pairs.length)
   )
     return false;
-  if (!ownsInstance(ir))
+  if (!ownsInstance(ir, elementActivate))
     return (
-      ![...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.activate) &&
+      !hasElementActivate(ir) &&
       ir.behaviors.every(
         (fn) =>
           !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
       )
     );
+  const slotRoot =
+    ir.view.kind === 'slot' &&
+    !ir.connections?.length &&
+    !ir.unmounted?.length &&
+    !ir.projections.length &&
+    !ir.tasks.some(({ lifetime }) => lifetime === 'view');
   return (
-    ir.view.kind === 'element' &&
+    (ir.view.kind === 'element' || slotRoot) &&
     ir.tasks.every(({ fn }) => {
       const facts = info.behaviors.get(fn)!;
       return (
@@ -348,10 +521,27 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
       (node) =>
         node.kind === 'text' ||
         node.kind === 'element' ||
+        node.kind === 'svg' ||
+        node.kind === 'geometry-choice' ||
         node.kind === 'slot' ||
         node.kind === 'child'
     )
   );
+}
+
+interface ModuleAnatomyFamily {
+  readonly family: AnatomyFamilyIR;
+  readonly table: string;
+  readonly channel: ts.Expression;
+  readonly slot: string;
+}
+
+interface BodyAnatomyClaim {
+  readonly family: ModuleAnatomyFamily;
+  readonly role: string;
+  readonly roleSpec: AnatomyRole;
+  readonly partName: string;
+  readonly subs: readonly PartSubscription[];
 }
 
 export function lowerLocalModule(
@@ -365,9 +555,22 @@ export function lowerLocalModule(
     localName?: string;
     trustedHostTypes?: boolean;
     keyedChildren?: boolean;
+    capabilities?: readonly CapabilityKind[];
+    elementActivate?: boolean;
+    anatomy?: boolean;
+    sharedControlledLocals?: boolean;
   } = {}
 ): ts.SourceFile | undefined {
-  if (!supportsLocalModule(unit, options.keyedChildren)) return undefined;
+  if (
+    !supportsLocalModule(unit, {
+      keyedChildren: options.keyedChildren,
+      capabilities: options.capabilities,
+      elementActivate: options.elementActivate,
+      anatomy: options.anatomy,
+      sharedControlledLocals: options.sharedControlledLocals,
+    })
+  )
+    return undefined;
   const ir = unit.ir;
   const names = new NameAllocator();
   for (const name of [
@@ -394,6 +597,7 @@ export function lowerLocalModule(
         : ({
             ...body,
             version: ir.version,
+            ...(ir.families ? { families: ir.families } : {}),
             types: ir.types,
             keys: ir.keys,
             externs: ir.externs,
@@ -412,6 +616,7 @@ export function lowerLocalModule(
       );
     // An accessible or labelling root keeps the shared press recognizer and its eligibility.
     const click =
+      body.capabilities.some((cap) => cap.kind === 'anatomy') ||
       capabilityOf(body.capabilities, 'accessible') ||
       capabilityOf(body.capabilities, 'control-label')
         ? undefined
@@ -429,7 +634,7 @@ export function lowerLocalModule(
     const props = names.take(
       hasChildren || body.props.length || info.reservedProps.length ? 'props' : '_props'
     );
-    const isPublicModule = !info.localOnly && ownsInstance(body);
+    const isPublicModule = !info.localOnly && ownsInstance(body, options.elementActivate);
     const host = bindHost({
       names,
       imports,
@@ -438,9 +643,7 @@ export function lowerLocalModule(
       propsName,
       props,
       hasChildren,
-      hasEvents: Boolean(
-        click || [...viewNodes(body.view)].some((node) => node.kind === 'element' && node.activate)
-      ),
+      hasEvents: Boolean(click || hasElementActivate(body)),
       hasOwner: isPublicModule,
       projectsInputs: !inputCell(info) && projectsInputs(component, info),
       trustedHostTypes: options.trustedHostTypes ?? false,
@@ -523,7 +726,78 @@ export function lowerLocalModule(
       root.host.contextKey(key, typeOf(key.binding.type), check, same)
     );
   }
+  const anatomyFamilies = new Map<string, ModuleAnatomyFamily>();
+  const anatomyDeclarations: ts.Statement[] = [];
+  for (const family of ir.families ?? []) {
+    if (!root.host.anatomy) throw new TypeError('Expected an admitted native anatomy host.');
+    const base = family.debugName.replace(/[^a-zA-Z0-9_$]+/g, '_');
+    const title = base ? `${base[0]!.toUpperCase()}${base.slice(1)}` : 'Family';
+    const table = names.take(`${title}Parts`);
+    const channelName = names.take(`${title}Domain`);
+    const slot = `part_${family.id.replace(/[^a-zA-Z0-9_]/g, '_')}`;
+    const channel = root.host.anatomy.family(table, channelName);
+    anatomyDeclarations.push(
+      f.createInterfaceDeclaration(
+        undefined,
+        table,
+        undefined,
+        undefined,
+        family.roles.map((role) =>
+          readonlyField(
+            role.name,
+            f.createTypeLiteralNode([
+              ...role.states.map((state) =>
+                readonlyField(
+                  state.name,
+                  f.createFunctionTypeNode(undefined, [], typeOf(state.type))
+                )
+              ),
+              ...role.actions.map((action) =>
+                readonlyField(
+                  action.name,
+                  f.createFunctionTypeNode(
+                    undefined,
+                    action.params.map((type, index) => param(`a${index}`, typeOf(type))),
+                    f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+                  )
+                )
+              ),
+              ...(role.focusSelf
+                ? [
+                    readonlyField(
+                      'focusSelf',
+                      f.createFunctionTypeNode(
+                        undefined,
+                        [
+                          f.createParameterDeclaration(
+                            undefined,
+                            undefined,
+                            'options',
+                            f.createToken(ts.SyntaxKind.QuestionToken),
+                            f.createTypeReferenceNode(
+                              imports.add(
+                                '@proto.ui/compiler/support/traits',
+                                'FocusRequestOptions',
+                                'FocusRequestOptions',
+                                true
+                              )
+                            )
+                          ),
+                        ],
+                        f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+                      )
+                    ),
+                  ]
+                : []),
+            ])
+          )
+        )
+      )
+    );
+    anatomyFamilies.set(family.id, { family, table, channel, slot });
+  }
   const componentNames = new Map(components.map(({ ir, localName }) => [ir.id, localName]));
+  const childBodies = new Map(components.map(({ ir }) => [ir.id, ir]));
   const bodies = components.map((component) =>
     lowerLocalBody({
       ...component,
@@ -533,16 +807,40 @@ export function lowerLocalModule(
       data,
       externs,
       contextKeys,
+      anatomyFamilies,
       componentNames,
+      childBodies,
       trustedHostTypes: options.trustedHostTypes ?? false,
     })
   );
+  const partAliases: ts.Statement[] = [];
+  ir.types.forEach((dt, index) => {
+    if (dt.kind !== 'part' && dt.kind !== 'parts') return;
+    const usage = data.dataUsage.get(`data:${index}`)!;
+    if (!usage.used) return;
+    const family = anatomyFamilies.get(dt.family)!;
+    const lease = f.createFunctionTypeNode(
+      undefined,
+      [],
+      f.createIndexedAccessTypeNode(f.createTypeReferenceNode(family.table), textType(dt.role))
+    );
+    partAliases.push(
+      f.createTypeAliasDeclaration(
+        undefined,
+        usage.alias,
+        undefined,
+        dt.kind === 'part' ? lease : readonlyArray(f.createParenthesizedType(lease))
+      )
+    );
+  });
   const hostDeclarations = components.flatMap(({ host }) => host.declarations?.() ?? []);
   return sourceFile(
     [
       ...imports.declarations(),
+      ...anatomyDeclarations,
       ...hostDeclarations,
       ...lowerDataDeclarations(data),
+      ...partAliases,
       ...externs.declarations,
       ...bodies.flat(),
     ],
@@ -569,7 +867,9 @@ function lowerLocalBody({
   data,
   externs,
   contextKeys,
+  anatomyFamilies,
   componentNames,
+  childBodies,
   trustedHostTypes,
 }: {
   ir: LoweredUnit['ir'];
@@ -590,7 +890,9 @@ function lowerLocalBody({
   data: DataContext;
   externs: ReturnType<typeof bindTaskExterns>;
   contextKeys: ReadonlyMap<string, ts.Expression>;
+  anatomyFamilies: ReadonlyMap<string, ModuleAnatomyFamily>;
   componentNames: ReadonlyMap<string, string>;
+  childBodies: ReadonlyMap<string, ComponentBody>;
   trustedHostTypes: boolean;
 }): readonly ts.Statement[] {
   const publicOwner = isPublicModule ? host.publicOwner : undefined;
@@ -796,25 +1098,77 @@ function lowerLocalBody({
     );
   const ownerInputs = (places: Environment) =>
     ir.props.length || listeners.length || sources.length ? inputObject(places) : id('undefined');
+  const anatomySupport = (name: string, typeOnly = false) =>
+    id(imports.add('@proto.ui/compiler/support/anatomy', name, name, typeOnly));
+  const claims: BodyAnatomyClaim[] = ir.capabilities.flatMap((cap) => {
+    if (cap.kind !== 'anatomy' || cap.meta?.role === undefined) return [];
+    const family = anatomyFamilies.get(cap.meta.family)!;
+    const role = cap.meta.role;
+    const roleSpec = family.family.roles.find((entry) => entry.name === role)!;
+    return [
+      {
+        family,
+        role,
+        roleSpec,
+        partName: names.take(`$${family.slot}`),
+        subs: cap.meta.subscriptions ?? [],
+      },
+    ];
+  });
+  const bodyParts = new Map<string, ts.Expression>(
+    claims.map((claim) => [claim.family.family.id, id(claim.partName)])
+  );
+  const fnParts = (fnId: string) => {
+    const ops = info.behaviors.get(fnId)?.capOps;
+    return ops ? claims.filter((claim) => ops.has(`anatomy:${claim.family.family.id}`)) : [];
+  };
+  const anatomySetup: ts.Statement[] = [];
+  for (const claim of claims) {
+    anatomySetup.push(
+      host.stable(
+        claim.partName,
+        f.createNewExpression(
+          anatomySupport('PartParticipant'),
+          [f.createTypeReferenceNode(claim.family.table), textType(claim.role)],
+          [
+            f.createStringLiteral(claim.role),
+            claim.role === 'root' ? f.createTrue() : f.createFalse(),
+          ]
+        )
+      )
+    );
+    if (claim.role !== 'root') {
+      if (!host.anatomy) throw new TypeError('Expected an admitted native anatomy host.');
+      anatomySetup.push(
+        ...host.anatomy.bind(claim.family.channel, id(claim.partName), `$inj_${claim.family.slot}`)
+      );
+    }
+  }
   const invoke = (
     fn: string,
     values: readonly ts.Expression[],
-    environment: Environment
+    environment: Environment,
+    parts: ReadonlyMap<string, ts.Expression> = bodyParts
   ): ts.Expression => {
     const behavior = functions.get(fn)!;
     if (!behavior) throw new TypeError(`Unknown reached behavior ${fn}.`);
     const value = trivialPureValue(behavior);
-    if (value) return expression(value, environment, new Map());
+    if (value) return expression(value, environment, new Map(), parts);
     const closure =
       behavior.phase === 'action'
         ? []
-        : captured(fn).map((binding) => environment.get(binding.id)!);
+        : [
+            ...captured(fn).map((binding) => environment.get(binding.id)!),
+            ...fnParts(fn).map((claim) => parts.get(claim.family.family.id)!),
+          ];
     return call(id(fnNames.get(fn)!), [...closure, ...values]);
   };
   const expression = (
     value: Expr,
     environment: Environment,
-    locals: ReadonlyMap<string, string>
+    locals: ReadonlyMap<string, string>,
+    parts: ReadonlyMap<string, ts.Expression> = bodyParts,
+    scope?: NameAllocator
   ): ts.Expression =>
     lowerExpression(value, {
       prepared(ref) {
@@ -823,7 +1177,7 @@ function lowerLocalBody({
         return f.createElementAccessExpression(f.createNonNullExpression(id(slot)), ref.index);
       },
       reference(ref) {
-        if (ref.kind === 'derived') return invoke(ref.id, [], environment);
+        if (ref.kind === 'derived') return invoke(ref.id, [], environment, parts);
         if (ref.kind === 'ref') {
           const name = locals.get(ref.id);
           if (!name) throw new TypeError(`Unknown local reference ${ref.id}.`);
@@ -834,10 +1188,62 @@ function lowerLocalBody({
         return result;
       },
       invoke(fn, args) {
-        return invoke(fn, args, environment);
+        return invoke(fn, args, environment, parts);
       },
       equal(expr, left, right) {
         return lowerCheckedEquality(data, unit, expr, left, right);
+      },
+      capability(expr, args) {
+        if (expr.cap !== 'anatomy')
+          reject(
+            'host-lowering',
+            expr.source ?? ir.source,
+            `Local TypeScript backend has no ${expr.cap}.${expr.op} realization.`
+          );
+        const lit = (node?: Expr) =>
+          node?.kind === 'lit' && node.value.kind === 'text' ? node.value.value : '';
+        if (expr.op === 'partsOf') {
+          const part = parts.get(lit(expr.args[0]));
+          if (!part) reject('ir-shape', expr.source ?? ir.source, 'Unknown anatomy family.');
+          return call(member(part, 'partsOf'), [args[1]!]);
+        }
+        if (expr.op === 'indexOfSelf') {
+          const part = parts.get(lit(expr.args[0]));
+          if (!part) reject('ir-shape', expr.source ?? ir.source, 'Unknown anatomy family.');
+          return call(member(part, 'indexOfSelf'));
+        }
+        if (expr.op === 'length') return member(args[0]!, 'length');
+        if (expr.op === 'at')
+          return f.createNonNullExpression(f.createElementAccessExpression(args[0]!, args[1]!));
+        if (expr.op === 'get') return call(member(call(args[0]!), lit(expr.args[1])));
+        if (expr.op === 'where' || expr.op === 'indexOfState') {
+          const stateName = lit(expr.args[1]);
+          const receiver = unit.expressionTypes.get(expr.args[0]!);
+          const receiverData = receiver ? lookupDataType(ir.types, receiver) : undefined;
+          const stateType =
+            receiverData?.kind === 'parts'
+              ? ir.families
+                  ?.find((fam) => fam.id === receiverData.family)
+                  ?.roles.find((role) => role.name === receiverData.role)
+                  ?.states.find((state) => state.name === stateName)?.type
+              : undefined;
+          const item = (scope ? scope.scope() : names.scope()).take('$p');
+          const same = lowerEquality(
+            data,
+            stateType,
+            call(member(call(id(item)), stateName)),
+            args[2]!,
+            true
+          );
+          return call(member(args[0]!, expr.op === 'where' ? 'filter' : 'findIndex'), [
+            functionArrow([param(item)], same),
+          ]);
+        }
+        reject(
+          'host-lowering',
+          expr.source ?? ir.source,
+          `Local TypeScript backend has no anatomy.${expr.op} realization.`
+        );
       },
       tagged(expr) {
         const type = lookupDataType(ir.types, expr.type);
@@ -858,9 +1264,10 @@ function lowerLocalBody({
       set?: (target: string, value: ts.Expression, scope: NameAllocator) => readonly ts.Statement[];
       commit?: TsCommit;
       task?: TsTaskNodes;
-    } = {}
+    } = {},
+    parts: ReadonlyMap<string, ts.Expression> = bodyParts
   ): ts.Statement[] => {
-    const ex = (value: Expr) => expression(value, environment, locals);
+    const ex = (value: Expr) => expression(value, environment, locals, parts, scope);
     return lowerTsStatements(list, scope, {
       expression: ex,
       typeOf,
@@ -874,7 +1281,7 @@ function lowerLocalBody({
             ? extensions.set(stmt.target, ex(stmt.value), inner)
             : fields.get(stmt.target)!.storage.write(ex(stmt.value));
         if (stmt.kind === 'call' && (!stmt.effect || stmt.effect === 'invoke'))
-          return [exprStmt(invoke(stmt.fn, stmt.args.map(ex), environment))];
+          return [exprStmt(invoke(stmt.fn, stmt.args.map(ex), environment, parts))];
         if (stmt.kind === 'fail' && failure) return failure(stmt);
         if (stmt.kind === 'commit' && !stmt.effects.length) {
           if (!host.notify || !stmt.fields.length) return [];
@@ -907,12 +1314,26 @@ function lowerLocalBody({
     if (fn.phase === 'action' || fn.phase === 'task' || trivialPureValue(fn)) continue;
     const scope = names.scope(),
       environment = new Map<string, ts.Expression>(),
+      helperParts = new Map<string, ts.Expression>(),
       locals = new Map<string, string>();
     const parameters = captured(fn.binding.id).map((binding) => {
       const name = scope.take(binding.name);
       environment.set(binding.id, id(name));
       return param(name, typeOf(binding.type));
     });
+    for (const claim of fnParts(fn.binding.id)) {
+      const name = scope.take(claim.partName);
+      helperParts.set(claim.family.family.id, id(name));
+      parameters.push(
+        param(
+          name,
+          f.createTypeReferenceNode(anatomySupport('PartParticipant', true), [
+            f.createTypeReferenceNode(claim.family.table),
+            textType(claim.role),
+          ])
+        )
+      );
+    }
     for (const binding of fn.params) {
       const name = scope.take(binding.name);
       locals.set(binding.id, name);
@@ -926,11 +1347,13 @@ function lowerLocalBody({
         undefined,
         parameters,
         typeOf(fn.binding.type),
-        block(statements(fn.body, environment, locals, scope))
+        block(
+          statements(fn.body, environment, locals, scope, new Map(), undefined, {}, helperParts)
+        )
       )
     );
   }
-  const body: ts.Statement[] = contextReads;
+  const body: ts.Statement[] = [...anatomySetup, ...contextReads];
   // Vue setup precedes the render closure. Initializers capture one ordered
   // read here, while every render still validates the current inputs.
   if (
@@ -1087,6 +1510,7 @@ function lowerLocalBody({
   ].filter((fn) => fn !== undefined);
   if (publicOwner) {
     const owner = publicOwner.expression,
+      readOwner = () => call(member(owner, 'read')),
       exported = [f.createModifier(ts.SyntaxKind.ExportKeyword)],
       handleMembers: ts.TypeElement[] = [],
       properties: ts.ObjectLiteralElementLike[] = [],
@@ -1241,12 +1665,107 @@ function lowerLocalBody({
         )
       );
     }
-    // Capture live values, never the segment draft.
+    const geometryCap = capabilityOf(ir.capabilities, 'geometry');
+    let publishView: ts.Identifier | undefined;
+    let attachGeometry: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
+    let commitGeometry: (() => readonly ts.Statement[]) | undefined;
+    if (geometryCap) {
+      if (!host.viewCommit)
+        reject(
+          'host-lowering',
+          geometryCap.source,
+          `${unit.description.name} host binding has no view-commit realization for geometry.`,
+          [ir.id]
+        );
+      const viewCommit = host.viewCommit;
+      const geometryName = names.take('$geometry');
+      const geometry = id(geometryName);
+      body.push(
+        host.stable(
+          geometryName,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
+            undefined,
+            geometryCap.mode ? [f.createStringLiteral(geometryCap.mode)] : []
+          )
+        )
+      );
+      const geometryInputs = ['revision', 'request'].flatMap((name) => {
+        const input = geometryCap.inputs.find((item) => item.name === name);
+        return input ? [input] : [];
+      });
+      const geometryValues = (environment: Environment) =>
+        geometryInputs.map((input) => read(input.fn, environment));
+      const geometryReadsInputs = geometryInputs.some(
+        (input) => info.behaviors.get(input.fn)!.readsInputs
+      );
+      if (info.writtenFields.size > 0) {
+        publishView = id(names.take('$publishView'));
+        body.push(
+          f.createFunctionDeclaration(
+            undefined,
+            undefined,
+            publishView,
+            undefined,
+            [],
+            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+            block([
+              ...(geometryReadsInputs ? [variable(current, readOwner())] : []),
+              exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot))),
+            ])
+          )
+        );
+      }
+      attachGeometry = (rootName, signalName) => {
+        let reportSample: ts.Expression = id('undefined');
+        if (geometryCap.callback) {
+          const callbackFn = functions.get(geometryCap.callback)!;
+          const callbackId = id(fnNames.get(geometryCap.callback)!);
+          if (callbackFn.params.length === 0) {
+            reportSample = arrow(
+              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
+            );
+          } else {
+            const sampleParam = names.scope().take('$sample');
+            reportSample = functionArrow(
+              [param(sampleParam)],
+              block([
+                exprStmt(
+                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
+                ),
+              ])
+            );
+          }
+        }
+        return [
+          exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), reportSample])),
+          ...(geometryReadsInputs ? [variable(current, readOwner())] : []),
+          exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot))),
+        ];
+      };
+      commitGeometry = () => {
+        const values = geometryValues(rendered);
+        const revisionName = names.take('$revision');
+        return [
+          variable(revisionName, values[0]!),
+          ...viewCommit.commit(
+            [exprStmt(call(member(geometry, 'publish'), values))],
+            [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))]
+          ),
+        ];
+      };
+    }
+    const viewPublisher = publishView;
+    // Capture live values, never the segment draft. Reserve every changed observer
+    // after the entire field group is visible and before effect delivery can reenter.
     const publishSegment =
       (values: Environment): NonNullable<TsCommit['publish']> =>
       (keys, scope) => {
         const observed = affectedObservers(info.observers, keys);
-        const commit = publish(keys, values);
+        const commit = [
+          ...publish(keys, values),
+          ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
+        ];
         if (!observed.length) return commit;
         const reads = observed.some(({ watched }) =>
           watched.some((key) => info.behaviors.get(key)!.readsInputs)
@@ -1414,7 +1933,6 @@ function lowerLocalBody({
       if (viewOwned) viewGroups.push(exprStmt(call(member(group, 'bindView'), [id(signal)])));
       retire.push(exprStmt(call(member(group, 'dispose'))));
     }
-    const readOwner = () => call(member(owner, 'read'));
     if (inputGroups) {
       const elements = (name: string) =>
         id(imports.add('@proto.ui/compiler/support/elements', name));
@@ -1476,6 +1994,68 @@ function lowerLocalBody({
         );
       }
     }
+    if (attachGeometry) viewGroups.push(...attachGeometry(root, signal));
+    for (const claim of claims) {
+      const surfaceMembers: ts.ObjectLiteralElementLike[] = [
+        ...claim.roleSpec.states.map((state) => {
+          const projFn = ir.projections.find((item) => item.name === state.name)!.fn;
+          const value = read(projFn, accepted);
+          return property(
+            state.name,
+            info.behaviors.get(projFn)!.readsInputs
+              ? arrow(block([variable(current, readOwner()), f.createReturnStatement(value)]))
+              : arrow(value)
+          );
+        }),
+        ...claim.roleSpec.actions.map((action) => {
+          const actionFn = ir.actions.find((item) => item.name === action.name)!.fn;
+          const scope = names.scope();
+          const argNames = action.params.map((_, index) => scope.take(`a${index}`));
+          return property(
+            action.name,
+            functionArrow(
+              action.params.map((type, index) => param(argNames[index]!, typeOf(type))),
+              call(actions('observeNativeAction'), [
+                call(
+                  id(fnNames.get(actionFn)!),
+                  argNames.map((arg) => id(arg))
+                ),
+              ])
+            )
+          );
+        }),
+      ];
+      const attachArgs: ts.Expression[] = [
+        id(root),
+        id(signal),
+        f.createObjectLiteralExpression(surfaceMembers),
+      ];
+      if (claim.subs.length) {
+        const subScope = names.scope();
+        const domainParam = subScope.take('$d');
+        attachArgs.push(
+          functionArrow(
+            [param(domainParam)],
+            f.createArrayLiteralExpression(
+              claim.subs.map((sub) => {
+                const hasParam = functions.get(sub.fn)!.params.length > 0;
+                const partsParam = hasParam ? subScope.scope().take('$p') : undefined;
+                return call(member(id(domainParam), 'subscribe'), [
+                  f.createStringLiteral(sub.role),
+                  functionArrow(
+                    partsParam ? [param(partsParam)] : [],
+                    call(actions('observeNativeAction'), [
+                      call(id(fnNames.get(sub.fn)!), partsParam ? [id(partsParam)] : []),
+                    ])
+                  ),
+                ]);
+              })
+            )
+          )
+        );
+      }
+      viewGroups.push(exprStmt(call(member(id(claim.partName), 'attach'), attachArgs)));
+    }
     const projectionFields = ir.projections.map(({ name, fn }) => {
       const type = typeOf(functions.get(fn)!.binding.type);
       properties.push(
@@ -1534,18 +2114,21 @@ function lowerLocalBody({
       const params = fn.params.map((item) => {
         const name = scope.take(item.name);
         locals.set(item.id, name);
-        const input = readValue(
-          item.type,
-          id(name),
-          f.createStringLiteral(`${publicName}.${fn.binding.name}.${item.name}`)
-        );
-        prefix.push(
-          exprStmt(
-            item.type === 'tokens' || !SCALAR_READ[item.type]
-              ? f.createAssignment(id(name), input)
-              : input
-          )
-        );
+        const paramData = lookupDataType(ir.types, item.type);
+        if (paramData?.kind !== 'part' && paramData?.kind !== 'parts') {
+          const input = readValue(
+            item.type,
+            id(name),
+            f.createStringLiteral(`${publicName}.${fn.binding.name}.${item.name}`)
+          );
+          prefix.push(
+            exprStmt(
+              item.type === 'tokens' || !SCALAR_READ[item.type]
+                ? f.createAssignment(id(name), input)
+                : input
+            )
+          );
+        }
         return param(name, typeOf(item.type));
       });
       const cleanup = ir.unmounted?.includes(key) ? scope.take('$dispatch') : undefined;
@@ -1607,7 +2190,11 @@ function lowerLocalBody({
             commit: {
               delivery,
               result: implicitUnit ? 'void' : fn.binding.type === 'unit' ? 'unit' : 'value',
-              ...(stageWrites && { publish: publishSegment(environment) }),
+              ...(stageWrites
+                ? { publish: publishSegment(environment) }
+                : viewPublisher
+                  ? { publish: () => [exprStmt(call(viewPublisher))] }
+                  : {}),
             },
           }
         )
@@ -1677,6 +2264,7 @@ function lowerLocalBody({
       );
       publicHandle = { owner, typeName: handleTypeName, properties };
     }
+    if (commitGeometry) body.push(...commitGeometry());
   }
   if (label) {
     const participant = id(names.take('$labelParticipant')),
@@ -1760,9 +2348,28 @@ function lowerLocalBody({
     if (node.kind === 'child') {
       const name = componentNames.get(node.component);
       const key = staticChildKey(trivialPureValue(functions.get(node.key)));
-      if (!name || key === undefined || !host.keyedChild)
-        throw new TypeError('Expected an admitted native keyed child.');
-      return host.keyedChild(id(name), key);
+      if (!name) throw new TypeError('Expected an admitted native keyed child.');
+      if (key !== undefined && !node.props.length && host.keyedChild)
+        return host.keyedChild(id(name), key);
+      if (!host.child) throw new TypeError('Expected an admitted native keyed child.');
+      const childBody = childBodies.get(node.component)!;
+      return host.child(
+        id(name),
+        read(node.key),
+        node.props.map((prop): [string, ts.Expression] => {
+          const options = childBody.props.find((item) => item.name === prop.name)?.options;
+          const value = read(prop.fn);
+          return [
+            prop.name,
+            options
+              ? f.createAsExpression(
+                  f.createParenthesizedExpression(value),
+                  f.createUnionTypeNode(options.map(textType))
+                )
+              : value,
+          ];
+        })
+      );
     }
     if (node.kind === 'geometry-choice') {
       const selector = names.take('geometry');
@@ -1912,7 +2519,10 @@ function lowerLocalBody({
         publicOwner && info.behaviors.get(provide.fn)!.readsInputs
           ? arrow(
               block([
-                variable(current, call(member(publicOwner.expression, 'read'))),
+                variable(
+                  current,
+                  host.contextInputs?.() ?? call(member(publicOwner.expression, 'read'))
+                ),
                 f.createReturnStatement(currentValue),
               ])
             )
@@ -1920,6 +2530,17 @@ function lowerLocalBody({
     const provider = host.contextProvide(key, read(provide.fn), reader);
     body.push(...provider.setup);
     wrappedView = provider.wrap(wrappedView);
+  }
+  if (host.anatomy) {
+    for (const claim of claims) {
+      if (claim.role === 'root') {
+        wrappedView = host.anatomy.provide(
+          claim.family.channel,
+          member(id(claim.partName), 'domain'),
+          wrappedView
+        );
+      }
+    }
   }
   const renderSetup =
     liveHostInputs && publicOwner
