@@ -424,6 +424,15 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       },
       slot,
       flattenSlots: true,
+      // Vue 2 indexes keyed VNodes on a plain object; prefix keys to avoid prototype collisions.
+      keyedChild(component, key) {
+        return call(h, [
+          component,
+          f.createObjectLiteralExpression([
+            property('key', f.createStringLiteral(legacy ? `:${key}` : key)),
+          ]),
+        ]);
+      },
       publicOwner: {
         expression: ownerExpr,
         admit(read, check) {

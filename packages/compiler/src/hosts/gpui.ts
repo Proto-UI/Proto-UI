@@ -1,5 +1,7 @@
 /** GPUI bindings for lowered native Rust components: entity state, construction, scoped
  * keyed child composition, props, appearance, the actions facade and the render tree.
+ * Storage, event and capability bindings are delegated to `./gpui-bindings.ts` where shared;
+ * scoped lifecycle and keyed child composition remain in this owner shell.
  * Behaviors arrive already lowered. */
 import {
   capabilityOf,
@@ -31,6 +33,20 @@ import {
 } from '../emit/rust-data.ts';
 import type { RustEnv } from '../emit/rust-expr.ts';
 import type { RustBody, RustHost, RustModule } from '../emit/rust-local.ts';
+import {
+  applyGpuiPostChildCapabilities,
+  applyGpuiPreChildCapabilities,
+  bindGpuiElementEvents,
+  gpuiClosure as closure,
+  gpuiDisabledFn,
+  gpuiElementButtonRole,
+  gpuiEntityStorage,
+  gpuiNeedsStatefulId,
+  gpuiReportFailure as report,
+  gpuiStorage,
+  resolveGpuiCapabilities,
+  wrapGpuiElement,
+} from './gpui-bindings.ts';
 
 const stmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
 const assign = (left: Expr, right: Expr): Stmt => stmt({ kind: 'binary', op: '=', left, right });
@@ -248,8 +264,10 @@ function component(b: RustBody, mod: RustModule): Item[] {
     kind: 'dyn',
     bounds: [fnBound([{ kind: 'ref', to: projection }, sty])],
   };
+  const caps = resolveGpuiCapabilities(body, b.info);
   const styled = b.styled;
-  const focus = Boolean(capabilityOf(body.capabilities, 'focus'));
+  const focus = caps.focus;
+  const storage = scoped ? undefined : gpuiEntityStorage(b, appearance, caps);
   const self = rPath('self');
   const items: Item[] = [];
   // A serialized body runs every entry and input publication behind one queue.
@@ -385,39 +403,27 @@ function component(b: RustBody, mod: RustModule): Item[] {
       },
     });
 
-  // Entity state.
-  const fields = [
-    { name: 'props', type: rType(`${N}Props`) },
-    { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
-    ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
-    ...(queued ? [{ name: 'publication', type: rType('p::PublicationQueue', [command]) }] : []),
-    ...(focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
-    ...(styled && !scoped
-      ? [
-          {
-            name: 'resolve_token',
-            type: rType('Box', [
-              { kind: 'dyn', bounds: [fnBound([{ kind: 'ref', to: rType('str') }, sty])] },
-            ]),
-          },
-        ]
-      : []),
-    ...(scoped
-      ? [
-          { name: 'scope', type: rType('ContextScope') },
-          { name: 'retired', type: rType('bool') },
-        ]
-      : []),
-    ...sites.map((s, si) => ({
-      name: `child_${si}`,
-      type: rType('Option', [
-        {
-          kind: 'tuple',
-          items: [rType('Str'), rType('g::Entity', [rType(mod.body(s.component).name)])],
-        },
-      ]),
-    })),
-  ];
+  // Entity state. The shared binding helper owns direct GPUI storage; scoped bodies add their
+  // lifecycle and keyed child state around the same props and field places.
+  const fields = scoped
+    ? [
+        { name: 'props', type: rType(`${N}Props`) },
+        { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
+        ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
+        ...(focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
+        { name: 'scope', type: rType('ContextScope') },
+        { name: 'retired', type: rType('bool') },
+        ...sites.map((s, si) => ({
+          name: `child_${si}`,
+          type: rType('Option', [
+            {
+              kind: 'tuple',
+              items: [rType('Str'), rType('g::Entity', [rType(mod.body(s.component).name)])],
+            },
+          ]),
+        })),
+      ]
+    : storage!.fields;
   items.push({ kind: 'struct', vis: 'pub', name: N, fields: { kind: 'named', fields } });
 
   // Actions facade.
@@ -1150,39 +1156,10 @@ function component(b: RustBody, mod: RustModule): Item[] {
     );
   } else {
     methods.push(
-      pubFn(
-        'new',
-        [
-          param('props', rType(`${N}Props`)),
-          ...(styled
-            ? [
-                param('resolve_token', {
-                  kind: 'impl',
-                  bounds: [fnBound([{ kind: 'ref', to: rType('str') }, sty]), lt('static')],
-                } as Type),
-              ]
-            : []),
-          ...(focus ? [param('cx', cxType)] : []),
-        ],
-        rType('Self'),
-        {
-          stmts: b.fieldInits(),
-          tail: {
-            kind: 'struct',
-            path: path('Self'),
-            fields: [
-              { name: 'props' },
-              { name: 'appearance', value: rPath('None') },
-              ...body.fields.map((_, i) => ({ name: `field_${i}` })),
-              ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
-              ...(focus ? [{ name: 'focus_handle', value: rMethod(cx, 'focus_handle') }] : []),
-              ...(styled
-                ? [{ name: 'resolve_token', value: rCall('Box::new', [rPath('resolve_token')]) }]
-                : []),
-            ],
-          },
-        }
-      ),
+      pubFn('new', storage!.ctorParams, rType('Self'), {
+        stmts: b.fieldInits(),
+        tail: { kind: 'struct', path: path('Self'), fields: storage!.ctorFields },
+      }),
       pubFn(
         'with_appearance',
         [
@@ -1472,8 +1449,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
     );
   }
 
-  // Render tree: text values are read first, then the element builders in view order.
-  // Text under a button is its bare label child and names it.
+  // Render tree: text values are read first, then element builders in view order.
+  // Text under a button is its bare label child and names it unless `accessible.name` overrides.
   const texts: Stmt[] = [];
   const labels: string[] = [];
   let seq = 0;
@@ -1482,12 +1459,9 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const i = seq++;
     const id = i === 0 ? body.name : `${body.name}/${i}`;
     const el = view as HtmlView;
-    // A click commits the root's press connections, then the element's own activation.
-    const presses = [
-      ...(root ? (body.connections ?? []).map((c) => c.fn) : []),
-      ...(el.activate ? [el.activate] : []),
-    ];
-    const button = el.tag === 'button' || Boolean(el.disabled) || presses.length > 0;
+    const presses = root ? (body.connections ?? []) : [];
+    const button = gpuiElementButtonRole(el, root, presses, caps);
+    const disabledFn = gpuiDisabledFn(el, root, caps);
     const named = labels.length;
     const children = el.children.map((child): { multi: boolean; expr: Expr } => {
       if (child.kind === 'child') {
@@ -1530,7 +1504,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
     if (!inButton) labels.length = named;
     let base: Expr = rCall('g::div');
     if (el.tag === 'span' || el.tag === 'i') base = rMethod(rMethod(base, 'flex'), 'flex_row');
-    if (button || el.tag === 'section' || (root && focus)) {
+    if (gpuiNeedsStatefulId(el, root, button, caps)) {
       base = rMethod(base, 'id', [
         { kind: 'tuple', items: [x.text(id), rMethod(cx, 'entity_id')] },
       ]);
@@ -1538,6 +1512,10 @@ function component(b: RustBody, mod: RustModule): Item[] {
         base = rMethod(base, 'role', [rPath(button ? 'g::Role::Button' : 'g::Role::Section')]);
     }
     const lines: Stmt[] = [{ kind: 'let', pat: rIdent('node', true), init: base }];
+    if (!scoped) {
+      lines.push(...applyGpuiPreChildCapabilities(b, el, root, button, label, caps));
+      lines.push(...bindGpuiElementEvents(b, el, root, button, disabledFn, presses, caps));
+    } else {
     if (button && label.length)
       lines.push(
         setNode(
@@ -1665,11 +1643,13 @@ function component(b: RustBody, mod: RustModule): Item[] {
           })
         );
     } else lines.push(...inputs);
+    }
+    if (!scoped) lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
     for (const child of children)
       lines.push(setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])));
     return {
       stmts: lines,
-      tail: el.disabled ? rCall('p::button_availability', [node, rPath('disabled')]) : node,
+      tail: wrapGpuiElement(b, root, disabledFn, caps),
     };
   };
   // One delivered commit: the entry runs now, or after the delivery in progress.
@@ -1773,17 +1753,6 @@ const shorthand = ({ name, value }: { name: string; value: Expr }) =>
   value.kind === 'path' && value.path.segments.length === 1 && value.path.segments[0]!.name === name
     ? { name }
     : { name, value };
-const closure = (params: string[], body: Expr, move = false): Expr => ({
-  kind: 'closure',
-  move,
-  params: params.map((p) => ({ pat: p === '_' ? { kind: 'wild' } : rIdent(p) })),
-  body,
-});
-/** A deferred entry's failure is emitted once it runs. */
-const report = (mayFail: boolean): Expr =>
-  mayFail
-    ? closure(['f', 'c'], rMethod(rPath('c'), 'emit', [rPath('f')]))
-    : closure(['_', '_'], { kind: 'block', block: { stmts: [] } });
 const elementId = (id: Expr) =>
   rMethod({ kind: 'tuple', items: [id, rMethod(cx, 'entity_id')] }, 'into');
 const emitter = (event: Type, owner: string): Item => ({
@@ -1807,10 +1776,12 @@ const ALLOW = [
 ];
 
 export const gpuiHost: RustHost = {
+  storage: gpuiStorage,
   repaint: (scoped) =>
     scoped
       ? [stmt(rMethod(rPath('self'), '__pui_refresh', [rBool(false), cx])), notify]
       : [notify],
+  committed: () => rPath('ActionOutcome::Committed'),
   delivery: () => [
     [stmt(rCall('p::begin_delivery', [cx]))],
     [
