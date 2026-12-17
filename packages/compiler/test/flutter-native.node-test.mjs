@@ -177,11 +177,12 @@ test('every native Flutter golden is dart format output and dart analyze clean',
   t.diagnostic(`${files.length} native Flutter goldens are format-stable and analyze clean`);
 });
 
-test('native Flutter widgets render, commit, fail and dispose like the old emitter', async (t) => {
+test('native Flutter widgets render, commit, fail, signal and dispose like the old emitter', async (t) => {
   const env = sdk(t);
   if (!env) return;
   const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
   const { emitFlutterModule } = await import('../src/emit/flutter.ts');
+  const { supportsDartModule } = await import('../src/emit/dart-local.ts');
   const ids = {
     choice: 'override/source-switch/SwitchProbe-000bac0e',
     latched: 'ir/gpui-v6-programs/latchedVersion',
@@ -190,12 +191,18 @@ test('native Flutter widgets render, commit, fail and dispose like the old emitt
     union: 'override/source-switch/SwitchProbe-5b4c99c9',
     press: 'override/local-only-web/NativeLocal-d16d9049',
     record: 'override/producer-evaluation-provenance/Probe-c722035b',
+    // Serialized bodies: staged writes, signals, re-entry, activation, fixed inputs, clock.now.
+    staged: 'ir/backend-programs/orderedSignalLedger',
+    queue: 'ir/gpui-v6-programs/orderedSignalLedger',
+    effects: 'ir/vue-backend-programs/orderedSignalLedger',
+    fixed: 'source/examples/controlled-toggle.ControlledToggle',
+    time: 'override/producer-evaluation-provenance/Probe-0479870c',
   };
   const write = (mutate = (text) => text) => {
     for (const [key, id] of Object.entries(ids)) {
       const ir = program(id);
       const text = emitFlutter(ir);
-      assert.ok(!text.includes('ProtoActionDispatcher'), `${id} is native`);
+      assert.ok(supportsDartModule(analyzeComponent(ir, 'flutter')), `${id} is native`);
       writeFileSync(path.join(env.dir, `lib/native_${key}.dart`), mutate(text, key));
       const old = emitFlutterModule(analyzeComponent(ir, 'flutter'));
       writeFileSync(path.join(env.dir, `lib/legacy_${key}.dart`), old);
@@ -270,6 +277,74 @@ test('native Flutter widgets render, commit, fail and dispose like the old emitt
     ]);
     expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.button == true && w.properties.enabled == false), findsOneWidget);
     expect(tester.widget<GestureDetector>(find.byType(GestureDetector)).onTap, isNull);
+  });
+  testWidgets('${p}: a failed staged entry publishes nothing; a commit signals in order', (tester) async {
+    final key = GlobalKey<${p}s.LedgerState>();
+    final events = <String>[];
+    Widget ledger(String next) => wrap(${p}s.Ledger(key: key, allowed: 'ok', next: next, locked: false, initial: 'start',
+        onChanged: (v) => events.add('changed:\$v:\${key.currentState!.handle.count}'), onAudit: (n) => events.add('audit:\$n')));
+    await tester.pumpWidget(ledger('bad'));
+    final handle = key.currentState!.handle;
+    expect(() => handle.apply(), throwsA(isA<ProtoActionFailure>()));
+    expect([handle.value, handle.count, events], ['start', 0.0, isEmpty]);
+    await tester.pumpWidget(ledger('ok'));
+    expect(handle.ordered().outcome!.status, ProtoActionStatus.completed);
+    expect(events, ['changed:ok:1.0', 'audit:1.0']);
+    await tester.pump();
+    expect(find.text('ok'), findsOneWidget);
+  });
+  testWidgets('${p}: an activated root takes taps until it disables itself', (tester) async {
+    final events = <String>[];
+    Widget ledger(bool locked) => wrap(${p}s.Ledger(allowed: 'ok', next: 'tapped', locked: locked, initial: 'start', onChanged: events.add));
+    await tester.pumpWidget(ledger(true));
+    expect(tester.widget<GestureDetector>(find.byType(GestureDetector)).onTap, isNull);
+    expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.button == true && w.properties.enabled == false), findsOneWidget);
+    await tester.pumpWidget(ledger(false));
+    await tester.tap(find.text('start'));
+    await tester.pump();
+    expect([find.text('tapped').evaluate().length, events], [1, ['tapped']]);
+  });
+  testWidgets('${p}: a listener that re-enters waits for the publication in progress', (tester) async {
+    final key = GlobalKey<${p}q.LedgerState>();
+    final events = <String>[];
+    ProtoActionDispatch<void>? nested;
+    await tester.pumpWidget(wrap(${p}q.Ledger(key: key, allowed: 'ok', next: 'ok', locked: false, initial: 'start',
+        onChanged: (v) { events.add('changed:\$v'); if (events.length == 1) nested = key.currentState!.handle.bump(); },
+        onAudit: (n) => events.add('audit:\$n'))));
+    final handle = key.currentState!.handle;
+    handle.ordered();
+    expect([nested!.queued, events, handle.count], [true, ['changed:ok', 'audit:1.0', 'changed:ok'], 2.0]);
+  });
+  testWidgets('${p}: a throwing listener does not hide the next signal', (tester) async {
+    final key = GlobalKey<${p}e.LedgerState>();
+    final audits = <double>[];
+    await tester.pumpWidget(wrap(${p}e.Ledger(key: key, allowed: 'ok', next: 'ok', locked: false, initial: 'start',
+        onChanged: (_) => throw StateError('listener'), onAudit: audits.add)));
+    final handle = key.currentState!.handle;
+    expect(() => handle.ordered(), throwsA(isA<ProtoPostCommitFailure>()));
+    expect([handle.value, audits], ['ok', [1.0]]);
+  });
+  testWidgets('${p}: a fixed input keeps its presence and the inputs it last accepted', (tester) async {
+    final key = GlobalKey<${p}f.ControlledToggleState>();
+    final changes = <bool>[];
+    await tester.pumpWidget(wrap(${p}f.ControlledToggle(key: key, onActiveChange: (c) => changes.add(c.active))));
+    final handle = key.currentState!.handle;
+    handle.activate();
+    await tester.pump();
+    expect([handle.active, find.text('On').evaluate().length, changes], [true, 1, [true]]);
+    await tester.pumpWidget(wrap(${p}f.ControlledToggle(key: key, active: false, disabled: true)));
+    expect(tester.takeException(), isArgumentError);
+    expect([handle.active, handle.disabled], [true, false]);
+  });
+  testWidgets('${p}: clock.now reads a monotonic clock in milliseconds', (tester) async {
+    final key = GlobalKey<${p}t.ProbeState>();
+    await tester.pumpWidget(wrap(${p}t.Probe(key: key)));
+    final handle = key.currentState!.handle;
+    const input = ${p}t.ProbeData1_a(${p}t.ProbeData0());
+    final first = handle.exercise(input).outcome!.value!;
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    final elapsed = handle.exercise(input).outcome!.value! - first;
+    expect(elapsed >= 15 && elapsed < 10000, isTrue, reason: '\$elapsed');
   });`;
   const imports = ['native', 'legacy']
     .flatMap((p) =>
@@ -299,21 +374,67 @@ void main() {${suite('native')}${suite('legacy')}
   const passed = flutterTest();
   assert.equal(passed.status, 0, passed.stdout + passed.stderr);
   t.diagnostic(passed.stdout.trim().split('\n').at(-1));
-  // Controls, one per widget, each failing its own test: without its repaint the native widget
-  // keeps the old text; without its first case's body the union match answers like the other
-  // cases; a wrong payload read answers the wrong error; a record comparing list identity loses
-  // equality with a copy; and without its gate the disabled root still takes taps.
+  // Controls, one per behaviour, each failing its own test: without its repaint the native
+  // widget keeps the old text; without its first case's body the union match answers like the
+  // other cases; a wrong payload read answers the wrong error; a record comparing list identity
+  // loses equality with a copy; without its gate the disabled root still takes taps; a staged
+  // write made in place survives its failed entry, and a read of the field instead of its
+  // pending local signals the old count; an activated root without its gate takes
+  // taps while locked; an entry outside the dispatcher runs inside the publication it re-enters;
+  // a signal delivered in place lets its throwing listener hide the next one; a missing presence
+  // check accepts a switch; and a constant in place of the clock reads no elapsed time.
+  const after = (marker, from, to) => (text) => {
+    const at = text.indexOf(marker);
+    return text.slice(0, at) + text.slice(at).replace(from, to);
+  };
   const mutants = {
-    choice: ['setState(() {});', ''],
-    union: ["_log = 'a';", ''],
-    nested: ['(current as NestedTaggedProbeData2_err).payload.error', "'?'"],
-    record: ['sameTokens(captured, other.captured)', 'identical(captured, other.captured)'],
-    press: ['_disabled_2() ? null : ', ''],
+    choice: [['setState(() {});', '']],
+    union: [["_log = 'a';", '']],
+    nested: [['(current as NestedTaggedProbeData2_err).payload.error', "'?'"]],
+    record: [['sameTokens(captured, other.captured)', 'identical(captured, other.captured)']],
+    press: [['_disabled_2() ? null : ', '']],
+    staged: [
+      ['      value = widget.next;\n', '      _value = value = widget.next;\n'],
+      ['onTap: widget.locked ? null : _guarded', 'onTap: _guarded'],
+      [
+        '_ordered() {',
+        after('_ordered() {', 'pendingEffect_2 = (count,);', 'pendingEffect_2 = (_count,);'),
+      ],
+    ],
+    queue: [
+      [
+        '_bump() {\n    return _actions.run<void>',
+        '_bump() {\n    return ProtoActionDispatcher(() => mounted).run<void>',
+      ],
+    ],
+    effects: [
+      [
+        '_ordered() {',
+        after(
+          '_ordered() {',
+          /_actions\.effect\(\(\) \{\n\s*(widget\.onChanged\?\.call\(prepared\);)\n\s*\}\);/,
+          '$1'
+        ),
+      ],
+    ],
+    fixed: [[/ *if \(\(oldWidget\.active == null\)[^]*?\n {4}\}\n/, '']],
+    time: [['final operand = protoNow();', 'final operand = 0.0;']],
   };
   write((text, key) => {
-    if (!mutants[key]) return text;
-    assert.ok(text.includes(mutants[key][0]), `${key} mutant applies`);
-    return text.replace(...mutants[key]);
+    for (const [from, to] of mutants[key] ?? []) {
+      if (typeof to === 'function') {
+        const next = to(text);
+        assert.notEqual(next, text, `${key} mutant applies`);
+        text = next;
+        continue;
+      }
+      assert.ok(
+        typeof from === 'string' ? text.includes(from) : from.test(text),
+        `${key} mutant applies`
+      );
+      text = text.replace(from, to);
+    }
+    return text;
   });
   const failed = flutterTest();
   assert.notEqual(failed.status, 0, 'the suite passed without the repaint');
@@ -327,9 +448,15 @@ void main() {${suite('native')}${suite('legacy')}
     failed.stdout,
     /native: a record copies its lists and compares and hashes their items \[E\]/
   );
-  assert.match(
-    failed.stdout,
-    /native: a press commits its entry until the root disables itself \[E\]/
-  );
+  for (const name of [
+    'a press commits its entry until the root disables itself',
+    'a failed staged entry publishes nothing; a commit signals in order',
+    'an activated root takes taps until it disables itself',
+    'a listener that re-enters waits for the publication in progress',
+    'a throwing listener does not hide the next signal',
+    'a fixed input keeps its presence and the inputs it last accepted',
+    'clock.now reads a monotonic clock in milliseconds',
+  ])
+    assert.ok(failed.stdout.includes(`native: ${name} [E]`), `${name} catches its mutant`);
   assert.doesNotMatch(failed.stdout, /legacy: [^\n]*\[E\]/);
 });
