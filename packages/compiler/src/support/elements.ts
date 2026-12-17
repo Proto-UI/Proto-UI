@@ -141,40 +141,93 @@ declare const provided: unique symbol;
 export interface ElementContext<T> { readonly debugName: string; readonly [provided]?: () => T }
 export const createElementContext = <T>(debugName: string): Ctx<T> => Object.freeze({ debugName });
 const CTX_REQ = 'context-request';
-export class ContextRequestEvent<T> extends Event {
-  readonly context!: Ctx<T>; readonly contextTarget!: Element; readonly callback!: Receive<T>; readonly subscribe = true;
-  constructor(context: Ctx<T>, contextTarget: Element, callback: Receive<T>) {
-    super(CTX_REQ, { bubbles: true, composed: true }); Object.assign(this, { context, contextTarget, callback });
+const BaseEvent = Event;
+export class ContextRequestEvent<T> extends BaseEvent {
+  readonly context!: Ctx<T>;
+  readonly contextTarget!: Element;
+  readonly callback!: Receive<T>;
+  readonly subscribe!: boolean;
+  constructor(context: Ctx<T>, contextTarget: Element, callback: Receive<T>, subscribe = true) {
+    super(CTX_REQ, { bubbles: true, composed: true });
+    Object.assign(this, { context, contextTarget, callback, subscribe });
   }
+}
+export function createContextRequestEvent<T>(
+  dispatcher: Element,
+  context: Ctx<T>,
+  contextTarget: Element,
+  callback: Receive<T>,
+  subscribe = true
+): ContextRequestEvent<T> {
+  const ViewEvent = dispatcher.ownerDocument?.defaultView?.Event;
+  if (typeof ViewEvent === 'function' && ViewEvent !== BaseEvent) {
+    return Object.assign(new ViewEvent(CTX_REQ, { bubbles: true, composed: true }), {
+      context,
+      contextTarget,
+      callback,
+      subscribe,
+    }) as ContextRequestEvent<T>;
+  }
+  return new ContextRequestEvent(context, contextTarget, callback, subscribe);
 }
 export class ElementProvider<T> {
   readonly publish: Fn;
   constructor(el: Element, ctx: Ctx<T>, read: () => T) {
     const subs = new Set<Fn>();
     el.addEventListener(CTX_REQ, (e) => {
-      const r = e as ContextRequestEvent<T>;
-      if (r.context !== ctx || r.contextTarget === el) return;
+      const r = e as Partial<ContextRequestEvent<T>>;
+      if (
+        r.context !== ctx ||
+        (r.contextTarget ?? e.target) === el ||
+        typeof r.callback !== 'function'
+      )
+        return;
       e.stopPropagation();
       const receive = r.callback;
       if (!r.subscribe) return receive(read);
       const notify: Fn = () => receive(read, release);
       const release = () => void subs.delete(notify);
       subs.add(notify);
-      try { notify(); } catch (error) { release(); throw error; }
+      try {
+        notify();
+      } catch (error) {
+        release();
+        throw error;
+      }
     });
     this.publish = () => {
       // A preceding callback may move a reader to another provider during publication.
       let errors: unknown[] | undefined;
       for (const notify of [...subs]) {
         if (!subs.has(notify)) continue;
-        try { notify(); } catch (error) { (errors ??= []).push(error); }
+        try {
+          notify();
+        } catch (error) {
+          (errors ??= []).push(error);
+        }
       }
-      if (errors) throw errors.length === 1 ? errors[0] : new AggregateError(errors, 'Context subscribers failed.');
+      if (errors)
+        throw errors.length === 1
+          ? errors[0]
+          : new AggregateError(errors, 'Context subscribers failed.');
     };
   }
 }
 export function requestContext<T>(el: Element, ctx: Ctx<T>, recv: (r: () => T) => void) {
   let off: Fn | undefined;
-  el.dispatchEvent(new ContextRequestEvent(ctx, el, (r, u) => { off ??= u ?? (() => {}); recv(r); }));
+  let initial = true;
+  el.dispatchEvent(
+    createContextRequestEvent(el, ctx, el, (r, u) => {
+      const first = initial;
+      initial = false;
+      try {
+        recv(r);
+        if (first) off = u ?? (() => {});
+      } catch (error) {
+        if (first) off = undefined;
+        throw error;
+      }
+    })
+  );
   return off;
 }
