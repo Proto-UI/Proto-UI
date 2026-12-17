@@ -1628,7 +1628,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           { pat: { kind: 'wild' } },
           { pat: rIdent('cx') },
         ],
-        body: { kind: 'block', block: { stmts: [...guard, ...presses.map(press)] } },
+        body: { kind: 'block', block: { stmts: [...guard, ...presses.map((c) => press(c.fn))] } },
       };
       inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
     }
