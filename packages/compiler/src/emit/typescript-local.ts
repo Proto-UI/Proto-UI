@@ -334,7 +334,8 @@ function supportsLocalBody(
     return false;
   if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
-  const sharedLocals = pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length;
+  const sharedLocals =
+    pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length;
   if (
     !ir.capabilities.every(
       <K extends CapabilityKind>(use: CapabilityUse<K>) =>
@@ -828,7 +829,11 @@ function lowerLocalBody({
     }
     const accepted = (inputs: ts.Expression) => read.value(member(inputs, name));
     acceptedContexts.set(context.binding.id, accepted);
-    logicalContexts.set(context.binding.id, publicOwner ? accepted(id(current)) : value);
+    // Logical reads stay live: an owner reads its accepted record, anything else the source.
+    logicalContexts.set(
+      context.binding.id,
+      publicOwner ? accepted(id(current)) : read.value(reference)
+    );
     live.set(context.binding.id, value);
     rendered.set(context.binding.id, value);
   }
