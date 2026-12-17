@@ -2,13 +2,15 @@ import 'package:flutter/widgets.dart';
 
 class HookProbe extends StatefulWidget {
   const HookProbe({super.key, this.onFirst, this.onSecond});
+
   final VoidCallback? onFirst;
   final VoidCallback? onSecond;
-  @override State<HookProbe> createState() => HookProbeState();
+
+  @override
+  State<HookProbe> createState() => HookProbeState();
 }
 
 class HookProbeState extends State<HookProbe> {
-
   @override
   Widget build(BuildContext context) {
     return const SizedBox.shrink();

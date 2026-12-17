@@ -1,67 +1,77 @@
-import { type ActionDispatch, type ContextValue, committed, createNativeContext, deferAction, dispatchAction, disposed, observeNativeAction, readText, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
-import { useProvidedContext, usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readText } from "@proto.ui/compiler/support/values";
 import { type Ref, createElement, forwardRef, useRef, useState } from "react";
-
 const SPANId = Symbol();
-export const SPAN = createNativeContext<string, typeof SPANId>(SPANId, "span", ($v) => readText($v, "Context \"span\""), ($a, $b) => ($a === $b));
-
+const SPAN = createNativeContext<string, typeof SPANId>(SPANId, "span", $contextValue => readText($contextValue, "Context \"span\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+export { SPAN as SPAN };
 export interface NoteOwnerProps {
-  readonly ref?: Ref<NoteOwnerHandle>;
+    readonly ref?: Ref<NoteOwnerHandle>;
 }
-export interface NoteOwnerHandle {
-  readonly move: (next: string) => ActionDispatch;
-}
-function SPAN_2(from: string, to: string): string {
-  return from + ".." + to;
-}
-const NoteOwner = forwardRef<NoteOwnerHandle, NoteOwnerProps>(function NoteOwner($props, $ref) {
-  const $owner = useRetainedInputs(undefined);
-  const [from, setFrom] = useState<string>(() => "a");
-  const [to, setTo] = useState<string>(() => "a");
-  const [$self] = useState(() => ({ from, to }));
-  function move(next: string): ActionDispatch {
-    if ($owner.active()) {
-      readText(next, "NoteOwner.move.next");
-    }
-    return dispatchAction($owner, () => {
-      $self.from = next;
-      setFrom(next);
-      $self.to = next;
-      setTo(next);
-      return;
-    });
-  }
-  const prov_SPAN = useProvidedContext(SPAN, SPAN_2(from, to), () => SPAN_2($self.from, $self.to));
-  const $view = createElement(SPAN.Provider, { value: prov_SPAN }, createElement("div", null, createElement(NoteReader, { key: "reader" })));
-  const $handle = useRef<NoteOwnerHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    move(next: string) { return move(next); },
-  })), [$owner], $view);
-});
-export { NoteOwner };
-
 export interface NoteReaderProps {
 }
-type NoteReaderInputs = { readonly $c0: ContextValue<string> };
-function NoteReader($props: NoteReaderProps) {
-  const $c0 = useRequiredContext(SPAN, "NoteReader.span");
-  const $v0 = useContextSnapshot($c0);
-  const $inputs: NoteReaderInputs = { $c0 };
-  const $owner = usePublishedInputs($inputs);
-  const [noted, setNoted] = useState<string>(() => $v0);
-  const notedRef = useRef(noted);
-  function note(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = ($inputs: NoteReaderInputs) => {
-      let w_noted = notedRef.current;
-      w_noted = $inputs.$c0.getSnapshot();
-      notedRef.current = w_noted;
-      setNoted(w_noted);
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run($owner.read()) ?? committed;
-  }
-  return createElement("button", { type: "button", onClick: () => { if (!$owner.active()) return; observeNativeAction(note()); } }, noted);
+function provide_span(from_2: string, to_2: string): string {
+    return from_2 + ".." + to_2;
+}
+export interface NoteOwnerProjection {
+}
+export interface NoteOwnerHandle extends NoteOwnerProjection {
+    move(next: string): ActionDispatch<void>;
+}
+const NoteOwner = forwardRef<NoteOwnerHandle, NoteOwnerProps>((_props, ref) => {
+    const $owner = useRetainedInputs(undefined);
+    const [from, set_from] = useState<string>(() => "a");
+    const fromRef = useRef(from);
+    const [to, set_to] = useState<string>(() => "a");
+    const toRef = useRef(to);
+    function move(next: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(next, "NoteOwner.move.next");
+        return dispatchAction($owner, () => {
+            set_from(fromRef.current = next);
+            set_to(toRef.current = next);
+            return;
+        });
+    }
+    const contextValue = useProvidedContext(SPAN, provide_span(from, to), () => provide_span(fromRef.current, toRef.current));
+    const $handle = useRef<NoteOwnerHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        move: move
+    }), [$owner], createElement(SPAN.Provider, {
+        value: contextValue
+    }, createElement("div", null, createElement(NoteReader, { key: "reader" }))));
+});
+export { NoteOwner };
+function NoteReader(_props_2: NoteReaderProps) {
+    const context_span = useRequiredContext(SPAN, "NoteReader.span");
+    const context_spanValue = useContextSnapshot(context_span);
+    const $owner_2 = useRetainedInputs({
+        context_span: context_span
+    });
+    const [noted, set_noted] = useState<string>(() => context_spanValue);
+    const notedRef = useRef(noted);
+    function note(): ActionDispatch<void> {
+        if (!$owner_2.active())
+            return disposed;
+        const $run = ($inputs_2: ReturnType<typeof $owner_2.read>): ActionResult<void> => {
+            let noted_2: string = notedRef.current;
+            noted_2 = $inputs_2.context_span.getSnapshot();
+            set_noted(notedRef.current = noted_2);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner_2, $run);
+        return $run($owner_2.read());
+    }
+    return createElement("button", {
+        type: "button",
+        onClick: () => {
+            if (!$owner_2.active())
+                return;
+            observeNativeAction(note());
+        }
+    }, noted);
 }
 export { NoteReader };

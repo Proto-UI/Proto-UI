@@ -2,18 +2,16 @@ import 'package:flutter/widgets.dart';
 
 class Input extends StatefulWidget {
   const Input({super.key, this.label = 'input'});
+
   final String label;
-  @override State<Input> createState() => InputState();
+
+  @override
+  State<Input> createState() => InputState();
 }
 
 class InputState extends State<Input> {
-
-  String _text() {
-    return widget.label;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(widget.label);
   }
 }

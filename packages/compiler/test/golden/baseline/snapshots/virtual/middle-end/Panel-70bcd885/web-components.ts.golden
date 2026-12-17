@@ -1,5 +1,5 @@
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readText } from "@proto.ui/compiler/support/values";
-
 type Data0 = {};
 type Data1 = {
     readonly label: string;
@@ -10,90 +10,87 @@ type Data2 = {
 } | {
     readonly kind: "idle";
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
-interface PanelInputs {
-  readonly label: string;
-  readonly fallback: string;
-}
-export class Panel extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["label", "fallback"]); }
-  #p: string | undefined;
-  #p_2: string | undefined;
-  #_in: PanelInputs | undefined;
-  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(level: Data2, fallback: string): string {
+function describe(level: Data2, fallback_2: string): string {
     switch (level.kind) {
         case "busy": {
             return level.label;
         }
         case "idle": {
-            return fallback;
+            return fallback_2;
         }
     }
-  }
-  #m_2(label: string): Data2 {
-    return label === "" ? Object.freeze({ kind: "idle" as const }) : Object.freeze({ kind: "busy" as const, label: label });
-  }
-  #m_3(): string {
-    return this.#m(this.#m_2(this.#_in!.label), this.#_in!.fallback);
-  }
-  #m_4(): string {
-    return this.#m_3();
-  }
-  #m_5(): readonly string[] {
-    return Object.freeze(["chip"]);
-  }
-  get label(): string | undefined { return this.#p; }
-  set label(value: string | undefined) { this.#p = value; this.#_inv(); }
-  get fallback(): string | undefined { return this.#p_2; }
-  set fallback(value: string | undefined) { this.#p_2 = value; this.#_inv(); }
-  #_read(): PanelInputs {
-    return {
-      label: this.#p === undefined ? "" : readText(this.#p, "Panel.label"),
-      fallback: this.#p_2 === undefined ? "Idle" : readText(this.#p_2, "Panel.fallback"),
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_read(), () => {
-      this.#_root!.className = this.#m_5().join(" ");
-      this.#t!.data = this.#m_4();
-    });
-  }
 }
+function levelOf(label_2: string): Data2 {
+    return label_2 === "" ? Object.freeze({ kind: "idle" as const }) : Object.freeze({ kind: "busy" as const, label: label_2 });
+}
+function text(label_2: string, fallback_2: string): string {
+    return describe(levelOf(label_2), fallback_2);
+}
+function text_2(label_2: string, fallback_2: string): string {
+    return text(label_2, fallback_2);
+}
+class Panel extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["label", "fallback"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_label: string | undefined;
+    get label(): string | undefined {
+        return this.#in_label;
+    }
+    set label(value: string | undefined) {
+        this.#in_label = value;
+        this.#invalidate?.();
+    }
+    #in_fallback: string | undefined;
+    get fallback(): string | undefined {
+        return this.#in_fallback;
+    }
+    set fallback(value: string | undefined) {
+        this.#in_fallback = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root = this.ownerDocument.createElement("span");
+        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const label = this.#in_label as unknown === undefined ? "" : readText(this.#in_label, "Panel.label");
+            const fallback = this.#in_fallback as unknown === undefined ? "Idle" : readText(this.#in_fallback, "Panel.fallback");
+            _root.className = "chip";
+            text_3.data = text_2(label, fallback);
+        };
+        this.#root = _root;
+        this.append(_root);
+        $render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
+}
+export { Panel };

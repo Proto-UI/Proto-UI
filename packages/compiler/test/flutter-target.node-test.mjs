@@ -116,10 +116,10 @@ test('Flutter status identifies a probe and accepted pure widgets retain native 
   assert.equal(badge.status, 'produced', JSON.stringify(badge.diagnostics));
   const dart = emitFlutter(badge.component);
   assert.match(dart, /class TransportBadge extends StatefulWidget/);
-  assert.match(dart, /TokenStyle\(tokens:/);
+  assert.match(dart, /TokenStyle\(\s*tokens:/);
   const record = emitFlutter(statelessRecordSummaryV6());
   assert.match(record, /final StatelessRecordSummaryData0\? entry;/);
-  assert.match(record, /if \(matched != null\)/);
+  assert.match(record, /if \(widget\.entry case final \w+\?\)/);
   assert.doesNotMatch(record, /proto_support\.dart/);
   assert.match(emitFlutter(remainderProbe()), /\.remainder\(/);
 });

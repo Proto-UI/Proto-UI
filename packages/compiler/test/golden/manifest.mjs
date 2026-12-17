@@ -1105,6 +1105,15 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'source/authoring-bidi-text/text.BidiText',
+    kind: 'source',
+    origin: 'gpui-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-bidi-text/tsconfig.json',
+    publicName: 'BidiText',
+    exportName: 'default',
+  },
+  {
     id: 'source/authoring-context-commit/owner.SpanOwner',
     kind: 'source',
     origin: 'context-vue.node-test.mjs',
@@ -1688,6 +1697,15 @@ export const MANIFEST = [
     entry: 'packages/compiler/test/fixtures/authoring-transition/transition.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-transition/tsconfig.json',
     publicName: 'AuthoringTransition',
+    exportName: 'default',
+  },
+  {
+    id: 'source/authoring-utf16-order/order.Utf16Order',
+    kind: 'source',
+    origin: 'gpui-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-utf16-order/order.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-utf16-order/tsconfig.json',
+    publicName: 'Utf16Order',
     exportName: 'default',
   },
   {

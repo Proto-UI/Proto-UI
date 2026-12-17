@@ -1,85 +1,89 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindInputView, keyFacts } from "@proto.ui/compiler/support/elements";
-
-export class InputTest extends HTMLElement {
-  #s!: boolean;
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #_bind = bindInputView((root, signal) => {
-    root.ownerDocument.defaultView?.addEventListener("keydown", sample => {
-    const facts = keyFacts(sample);
-    if (signal.aborted)
-        return;
-    if (this.#m_2() && sample.cancelable) {
-        if (signal.aborted)
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
+type InputTestView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+};
+class InputTest extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: InputTestView | undefined;
+    #open(): InputTestView {
+        const $owner = new LiveInputs(() => undefined);
+        const enabled: boolean = true;
+        function run(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            _root_2.ownerDocument.defaultView?.addEventListener("keydown", sample => {
+                const facts = keyFacts(sample);
+                if ($signal.aborted)
+                    return;
+                if (true && sample.cancelable) {
+                    if ($signal.aborted)
+                        return;
+                    sample.preventDefault();
+                }
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(run());
+            }, { signal: $signal });
+        });
+        const _root = this.ownerDocument.createElement("button");
+        _root.type = "button";
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $render = () => {
+            text_2.data = "Test";
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+            }
+        };
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
             return;
-        sample.preventDefault();
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.bind(view.root);
     }
-    if (signal.aborted)
-        return;
-    observeNativeAction(this.#a());
-}, { signal: signal });
-  });
-  #m(): boolean {
-    return true;
-  }
-  #m_2(): boolean {
-    return true;
-  }
-  #m_3(): string {
-    return "Test";
-  }
-  #a(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = () => {
-      this.#_create();
-      return committed;
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run() ?? committed;
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("button");
-      _root.type = "button";
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    this.#_bind(null);
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#t!.data = this.#m_3();
-  }
 }
+export { InputTest };

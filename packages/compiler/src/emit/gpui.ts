@@ -14,7 +14,6 @@ import {
   type ChildView,
   type ComponentIR,
   type DataType,
-  type EventConnection,
   type Expr,
   type HtmlView,
   type LiteralValue,
@@ -24,12 +23,13 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import type { BehaviorFacts, LoweredUnit } from '../middle.ts';
-import { ComponentIRDiagnostic, reject } from '../targets/validate.ts';
+import { reject } from '../targets/validate.ts';
 import { CodeWriter } from './code-writer.ts';
-import { emitFlow } from './flow.ts';
+import { emitFlow, type FlowBranch } from './flow.ts';
 import { gpuiObservers } from './gpui-observers.ts';
-import { gpuiInputHandlers, validateGpuiConnections } from './gpui-events.ts';
-import { argument, memberName, parameterSuffix, publicIdent } from './rust-names.ts';
+import { gpuiInputHandlers } from './gpui-events.ts';
+import { hasButtonRole } from '../targets/gpui-admission.ts';
+import { argument, boundaryAliases, memberName, parameterSuffix, rustName } from './rust-names.ts';
 
 const BIN_OPS: Record<string, string> = {
   add: '+',
@@ -68,19 +68,19 @@ function rStr(value: string, source?: SourceSpan): string {
     else if (character === '\n') literal += '\\n';
     else if (character === '\r') literal += '\\r';
     else if (character === '\t') literal += '\\t';
-    else if (code < 0x20 || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029)
+    // rustc denies raw bidirectional controls (U+202A-E, U+2066-9) in literals.
+    else if (
+      code < 0x20 ||
+      (code >= 0x7f && code <= 0x9f) ||
+      code === 0x2028 ||
+      code === 0x2029 ||
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2066 && code <= 0x2069)
+    )
       literal += `\\u{${code.toString(16)}}`;
     else literal += character;
   }
   return `${literal}"`;
-}
-
-function pascalCase(name: string): string {
-  return name
-    .split(/[^A-Za-z0-9]+/)
-    .filter(Boolean)
-    .map((p) => p[0]!.toUpperCase() + (/[a-z]/.test(p) ? p.slice(1) : p.slice(1).toLowerCase()))
-    .join('');
 }
 
 const dataIdx = (t: ValueType) => (t.startsWith('data:') ? Number(t.slice(5)) : undefined);
@@ -118,20 +118,6 @@ function diffExpr(type: ValueType, a: string, b: string): string {
 
 const cin = (c: CapabilityUse | undefined, k: string) => c?.inputs.find((i) => i.name === k)?.fn;
 
-const hasButtonRole = (
-  view: ViewNode,
-  accessible: CapabilityUse | undefined,
-  connections?: readonly EventConnection[]
-) =>
-  view.kind === 'element' &&
-  Boolean(
-    view.tag === 'button' ||
-    view.activate ||
-    view.disabled ||
-    cin(accessible, 'disabled') ||
-    connections?.some((c) => c.event === 'press.commit')
-  );
-
 function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
   const { ir } = unit;
   const bodies = componentBodies(ir);
@@ -141,35 +127,11 @@ function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
   const viewActs: string[][] = [];
 
   for (const body of bodies) {
-    validateGpuiConnections(body);
-    const accessible = capabilityOf(body.capabilities, 'accessible');
-    const pressed = accessible?.inputs.find((input) => input.name === 'pressed');
-    if (pressed && !hasButtonRole(body.view, accessible, body.connections))
-      reject(
-        'host-lowering',
-        pressed.source,
-        'GPUI: accessible pressed requires a root with a native button role.',
-        [body.id, pressed.fn]
-      );
     const sites: ChildView[] = [];
     const obs: string[] = [];
     const acts: string[] = [];
     let styleSpan = body.capabilities.find((c) => c.kind === 'style-rule')?.source;
     for (const node of viewNodes(body.view)) {
-      if (
-        node.kind === 'slot' ||
-        node.kind === 'svg' ||
-        node.kind === 'geometry-choice' ||
-        (node.kind === 'element' && node.tag === 'native-control')
-      ) {
-        const label = node.kind === 'element' ? node.tag : node.kind;
-        throw new ComponentIRDiagnostic(
-          'host-lowering',
-          node.source,
-          `GPUI does not yet support native lowering for ${label} view nodes.`,
-          [body.id]
-        );
-      }
       if (node.kind === 'text') {
         obs.push(node.value);
       } else if (node.kind === 'child') {
@@ -193,16 +155,14 @@ function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
     viewActs.push(acts);
   }
 
-  const bodyNames = bodies.map((b) => publicIdent(b.name, b.id, b.source));
+  const bodyNames = bodies.map((b) => rustName(b.name));
   const root = bodyNames[0]!;
   const bodyIdx = new Map(bodies.map((b, i) => [b.id, i]));
   const keyIdx = new Map(ir.keys.map((k, i) => [k.binding.id, i]));
   const extIdx = new Map(ir.externs.map((e, i) => [e.binding.id, i]));
   const dataNames = ir.types.map((_, i) => `${root}Data${i}`);
   const recMembers = ir.types.map((dt, i) =>
-    dt.kind === 'record'
-      ? dt.fields.map((f) => publicIdent(f.name, `data:${i}.${f.name}`, f.source))
-      : []
+    dt.kind === 'record' ? dt.fields.map((f) => rustName(f.name)) : []
   );
   const tagGetters = ir.types.map((dt) => {
     if (dt.kind !== 'tagged') return [];
@@ -331,49 +291,11 @@ function emitDataAndScope(link: UnitLink, w: CodeWriter): void {
     w.line(`fn __pui_changed_${i}(l: &${nm}, r: &${nm}) -> bool { ${changed} }`);
   });
 
-  // Public boundary type aliases for exported context keys and reached externs.
+  // Public boundary type aliases for exported context keys and reached externs; admission
+  // rejected invalid spellings and colliding types.
   const aliases = new Map<string, ValueType>();
-  const addAlias = (alias: string, type: ValueType, id: string, src: SourceSpan) => {
-    const valid = publicIdent(alias, id, src);
-    if (aliases.has(valid) && aliases.get(valid) !== type) {
-      reject(
-        'host-name',
-        src,
-        `Native data alias ${JSON.stringify(alias)} collides with a different type.`,
-        [id]
-      );
-    }
-    aliases.set(valid, type);
-  };
-  for (const key of ir.keys) {
-    if (key.exportName)
-      addAlias(
-        `${pascalCase(key.exportName)}Value`,
-        key.binding.type,
-        key.binding.id,
-        key.binding.source
-      );
-  }
-  for (const idx of link.reachedExt) {
-    const ext = ir.externs[idx]!;
-    if (ext.intrinsic) continue;
-    const base = `${pascalCase(ext.binding.name)}Result`;
-    addAlias(base, ext.binding.type, ext.binding.id, ext.binding.source);
-    const dt = lookupDataType(ir.types, ext.binding.type);
-    if (dt?.kind === 'tagged') {
-      dt.cases.forEach((c, j) => {
-        const pa = `${base}${pascalCase(c.tag) || `Case${j}`}`;
-        addAlias(pa, c.payload, ext.binding.id, c.source);
-        const rec = lookupDataType(ir.types, c.payload);
-        if (rec?.kind === 'record') {
-          for (const f of rec.fields) {
-            if (f.type.startsWith('data:'))
-              addAlias(`${pa}${pascalCase(f.name)}`, f.type, ext.binding.id, f.source);
-          }
-        }
-      });
-    }
-  }
+  for (const { alias, type } of boundaryAliases(ir, link.reachedExt))
+    aliases.set(rustName(alias), type);
   for (const [alias, type] of aliases) w.line(`pub type ${alias} = ${rustTy(root, type)};`);
 
   if (link.scoped) {
@@ -516,10 +438,10 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   const beh = (id: string) => body.behaviors[behIdx.get(id)!]!;
   const facts = (id: string) => an.behaviors.get(id)!;
 
-  const propIds = body.props.map((p) => publicIdent(p.name, p.id, p.source));
-  const projIds = body.projections.map((p) => publicIdent(p.name, p.fn, beh(p.fn).binding.source));
-  const actIds = body.actions.map((a) => publicIdent(a.name, a.fn, beh(a.fn).binding.source));
-  const sigIds = body.signals.map((s) => publicIdent(s.name, s.id, s.source));
+  const propIds = body.props.map((p) => rustName(p.name));
+  const projIds = body.projections.map((p) => rustName(p.name));
+  const actIds = body.actions.map((a) => rustName(a.name));
+  const sigIds = body.signals.map((s) => rustName(s.name));
 
   const places = new Map<string, Place>();
   const ctxKeys: number[] = [];
@@ -560,7 +482,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     ...viewActs[idx]!,
   ]);
   const anyFails = [...entries].some((id) => facts(id).mayFail);
-  const needsQueue = [...entries].some((id) => facts(id).execution.reenter);
+  const needsQueue = an.serialized;
 
   const ty = (t: ValueType) => rustTy(root, t);
   const cp = (t: ValueType) => isCopy(ir, t);
@@ -625,18 +547,85 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     if (
       test.kind === 'bin' &&
       (test.op === 'eq' || test.op === 'neq') &&
-      (test.op === 'eq') === truthy &&
       test.left.kind === 'tag' &&
       test.left.value.kind === 'ref' &&
       test.right.kind === 'lit' &&
       test.right.value.kind === 'text'
     ) {
-      return {
-        ...env,
-        narrowed: new Map(env.narrowed).set(test.left.value.id, [test.right.value.value]),
-      };
+      const tag = test.right.value.value;
+      if ((test.op === 'eq') === truthy) {
+        return {
+          ...env,
+          narrowed: new Map(env.narrowed).set(test.left.value.id, [tag]),
+        };
+      }
+      const localType = env.locals.get(test.left.value.id)?.[1];
+      const dt = typeof localType === 'string' ? lookupDataType(ir.types, localType) : undefined;
+      if (dt?.kind === 'tagged') {
+        const remaining = dt.cases.filter((c) => c.tag !== tag);
+        if (remaining.length === 1) {
+          return {
+            ...env,
+            narrowed: new Map(env.narrowed).set(test.left.value.id, [remaining[0]!.tag]),
+          };
+        }
+      }
     }
     return env;
+  };
+
+  const stmtTerminates = (
+    stmts: readonly Stmt[],
+    locals: ReadonlyMap<string, Local>,
+    innerScopes: ReadonlySet<string> = new Set()
+  ): boolean => {
+    for (const stmt of stmts) {
+      if (stmt.kind === 'return' || stmt.kind === 'fail') return true;
+      if (stmt.kind === 'exit') return !innerScopes.has(stmt.label);
+      if (stmt.kind === 'scope') {
+        if (stmtTerminates(stmt.body, locals, new Set(innerScopes).add(stmt.label))) return true;
+      } else if (stmt.kind === 'if') {
+        if (
+          stmtTerminates(stmt.then, locals, innerScopes) &&
+          stmtTerminates(stmt.else, locals, innerScopes)
+        )
+          return true;
+      } else if (stmt.kind === 'match') {
+        const localType = stmt.value.kind === 'ref' ? locals.get(stmt.value.id)?.[1] : undefined;
+        const dt = typeof localType === 'string' ? lookupDataType(ir.types, localType) : undefined;
+        const total =
+          stmt.mode === 'presence' ? 2 : dt?.kind === 'tagged' ? dt.cases.length : undefined;
+        if (
+          total !== undefined &&
+          stmt.cases.length === total &&
+          stmt.cases.every((arm) => stmtTerminates(arm.body, locals, innerScopes))
+        )
+          return true;
+      }
+    }
+    return false;
+  };
+
+  const narrowAfterBranch = (s: FlowBranch, ctx: EmitEnv): EmitEnv['narrowed'] => {
+    if (s.kind === 'if') {
+      const leftEnds = stmtTerminates(s.then, ctx.locals);
+      const rightEnds = stmtTerminates(s.else, ctx.locals);
+      if (leftEnds && !rightEnds) return narrow(s.test, false, ctx).narrowed;
+      if (!leftEnds && rightEnds) return narrow(s.test, true, ctx).narrowed;
+      return ctx.narrowed;
+    }
+    if (s.mode === 'tagged' && s.value.kind === 'ref') {
+      const localType = ctx.locals.get(s.value.id)?.[1];
+      const dt = typeof localType === 'string' ? lookupDataType(ir.types, localType) : undefined;
+      if (dt?.kind === 'tagged') {
+        const ended = new Set(
+          s.cases.filter((arm) => stmtTerminates(arm.body, ctx.locals)).map((arm) => arm.tag)
+        );
+        const surviving = dt.cases.map((c) => c.tag).filter((tag) => !ended.has(tag));
+        if (surviving.length === 1) return new Map(ctx.narrowed).set(s.value.id, [surviving[0]!]);
+      }
+    }
+    return ctx.narrowed;
   };
 
   const emitExpr = (e: Expr, env: EmitEnv, wantOwned = false): ExprVal => {
@@ -798,33 +787,28 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
                 : `${bor(l)} ${op} ${bor(r)}`;
           return [`(${expr})`, 'bool', true];
         }
+        // JavaScript orders strings by UTF-16 code unit, not Rust's scalar order.
+        if (/^(lt|lte|gt|gte)$/.test(e.op) && l[1] === 'text')
+          return [
+            `${str(l)}.encode_utf16().cmp(${str(r)}.encode_utf16()).is_${e.op.replace('te', 'e')}()`,
+            'bool',
+            true,
+          ];
         const retTy: ValueType = /^(lt|lte|gt|gte|and|or)$/.test(e.op) ? 'bool' : 'number';
         return [`((${l[0]}) ${BIN_OPS[e.op]} (${r[0]}))`, retTy, true];
       }
       case 'capOp': {
         const a = e.args.map((x) => emitExpr(x, env));
-        if (e.cap === 'text' && e.op === 'fold')
-          throw new ComponentIRDiagnostic(
-            'host-lowering',
-            e.source ?? body.source,
-            'GPUI does not yet bind text.fold Unicode NFKD decomposition and Mark removal.',
-            [body.id]
-          );
-        if (e.cap === 'text' && e.op === 'contains')
+        const op = `${e.cap}.${e.op}`;
+        if (op === 'text.contains')
           return [`(${str(a[0]!)}).contains(${str(a[1]!)})`, 'bool', true];
-        if (e.cap === 'clock' && e.op === 'now') {
+        if (op === 'clock.now')
           return [
             '(::std::time::SystemTime::now().duration_since(::std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0))',
             'number',
             true,
           ];
-        }
-        throw new ComponentIRDiagnostic(
-          'host-lowering',
-          e.source ?? body.source,
-          `GPUI does not support capability operation ${e.cap}.${e.op}.`,
-          [body.id]
-        );
+        throw new Error(`GPUI admission did not decline capability operation ${op}.`);
       }
     }
   };
@@ -874,33 +858,8 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
                 ? `pending_${p[1]}.write(${v});`
                 : `self.field_${p[1]} = ${v};`
             );
-          } else if (s.kind === 'emit') {
-            reject(
-              'host-lowering',
-              s.source,
-              'A signal reached GPUI before middle-end commit resolution.',
-              [body.id]
-            );
           } else if (s.kind === 'call') {
-            if (s.effect && s.effect !== 'invoke') {
-              reject(
-                'host-lowering',
-                s.source,
-                'A command reached GPUI before middle-end commit resolution.',
-                [body.id]
-              );
-            } else {
-              if (beh(s.fn).phase === 'pure' || beh(s.fn).phase === 'init') {
-                sw.line(`${emitExpr({ kind: 'call', fn: s.fn, args: s.args }, env())[0]};`);
-              } else {
-                reject(
-                  'host-lowering',
-                  s.source,
-                  'An action invocation reached GPUI before middle-end resolution.',
-                  [body.id, s.fn]
-                );
-              }
-            }
+            sw.line(`${emitExpr({ kind: 'call', fn: s.fn, args: s.args }, env())[0]};`);
           } else if (s.kind === 'commit') {
             const committed = s.fields.map((id) => places.get(id)!);
             const observedWrites = committed.filter((place) => observed.has(place[2]));
@@ -1002,10 +961,6 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
             else if (ctx.mode === 'value')
               sw.line(`return p::ValueCompletion::Committed(${v ? own(v) : '()'});`);
             else sw.line('return Committed;');
-          } else {
-            reject('host-lowering', s.source, 'Unresolved await reached Rust leaf emission.', [
-              body.id,
-            ]);
           }
         },
         scope: (s, ctx, emitBody) => {
@@ -1036,6 +991,11 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
                 right = sub(s.else, locals, narrow(s.test, false, env()).narrowed);
               });
               sw.line('}');
+            }
+            if (!split && left !== right) {
+              for (const [id, tag] of narrow(s.test, !left, env()).narrowed) {
+                narrowed.set(id, tag);
+              }
             }
             return left && right;
           } else {
@@ -1106,14 +1066,22 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
           ? {
               task: {
                 plan: initial.facts.task!,
-                join: (next, ctx, _outer, emitJoin) => {
-                  const { locals, narrowed } = ctx;
+                join: (next, ctx, _outer, emitJoin, branch) => {
+                  const { locals } = ctx;
                   const name = `__pui_task_${ctx.taskFn!}_join_${++segSeq}`;
                   const captures = next.locals.flatMap((id) => {
                     const local = locals.get(id);
                     return local ? [[id, local[0], local[1]] as [string, string, LocalType]] : [];
                   });
-                  emitTaskSeg(ctx.taskFn!, name, emitJoin, captures, undefined, true, narrowed);
+                  emitTaskSeg(
+                    ctx.taskFn!,
+                    name,
+                    emitJoin,
+                    captures,
+                    undefined,
+                    true,
+                    narrowAfterBranch(branch, ctx)
+                  );
                   return { name, locals: captures.map(([id]) => id) };
                 },
                 suspend: (s, next, ctx, _join, resume) => {
@@ -1126,16 +1094,21 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
                     sw.line(`let ${n} = ${own(emitExpr(a, env(), true))};`);
                     return n;
                   });
-                  const caps: [id: string, varName: string, type: LocalType][] = [];
-                  for (const id of next.locals) {
+                  // Continuation parameters use cap_N. Clone borrowed pattern bindings
+                  // before moving any owned local they borrow from (Rust E0505).
+                  const carryEntries = next.locals.flatMap((id) => {
                     const loc = locals.get(id);
-                    if (!loc) continue;
-                    // Continuation parameters use cap_N. A new carry must never shadow a
-                    // parameter that a later carry in this same segment still reads.
-                    const cv = `carry_${++ctx.seq.n}`;
-                    sw.line(`let ${cv}: ${localTy(loc[1])} = ${ownLocal(loc)};`);
-                    caps.push([id, cv, loc[1]]);
+                    return loc ? ([[id, loc, `carry_${++ctx.seq.n}`]] as const) : [];
+                  });
+                  for (const [, loc, cv] of carryEntries) {
+                    if (!loc[2]) sw.line(`let ${cv}: ${localTy(loc[1])} = ${ownLocal(loc)};`);
                   }
+                  for (const [, loc, cv] of carryEntries) {
+                    if (loc[2]) sw.line(`let ${cv}: ${localTy(loc[1])} = ${ownLocal(loc)};`);
+                  }
+                  const caps: [id: string, varName: string, type: LocalType][] = carryEntries.map(
+                    ([id, loc, cv]) => [id, cv, loc[1]]
+                  );
                   const sid = ++segSeq;
                   const sm = `__pui_task_${ctx.taskFn!}_seg_${sid}`;
                   const aw = s.binding
@@ -1156,7 +1129,14 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
                   const { locals, sw } = ctx;
                   if (!join) sw.line('return Ok(ot::TaskStep::complete(()));');
                   else {
-                    const args = join.locals.map((id) => ownLocal(locals.get(id)!));
+                    // Clone borrowed pattern bindings before moving any owned local they borrow from (Rust E0505).
+                    const args = join.locals.map((id) => {
+                      const loc = locals.get(id)!;
+                      if (loc[2]) return ownLocal(loc);
+                      const name = `join_arg_${++ctx.seq.n}`;
+                      sw.line(`let ${name}: ${localTy(loc[1])} = ${ownLocal(loc)};`);
+                      return name;
+                    });
                     const wr = writes(body.behaviors[ctx.taskFn!]!.binding.id);
                     // Detach pending values before borrowing self for the join.
                     for (const place of wr) {
@@ -1657,7 +1637,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
           const cn = bodyNames[ci]!;
           const pIn = cb.props
             .map((cp) => {
-              const id = publicIdent(cp.name, cp.id, cp.source);
+              const id = rustName(cp.name);
               const sup = s.props.find((sp) => sp.name === cp.name);
               if (!sup)
                 return `${id}: ${cp.default ? schemaDefault(cp.default, cp.source) : 'None'}`;
@@ -2128,7 +2108,7 @@ export function emitGpuiModule(unit: LoweredUnit, extPaths: ReadonlyMap<string, 
   out.line(`pub use self::${modName}::*;`);
   link.ir.keys.forEach((k, i) => {
     if (!k.exportName) return;
-    const exp = publicIdent(k.exportName, k.binding.id, k.binding.source);
+    const exp = rustName(k.exportName);
     out.line(
       `#[allow(non_upper_case_globals)] pub const ${exp}: ${modName}::__PuiContextKey${i} = ${modName}::__PuiContextKey${i}::KEY;`
     );

@@ -1,380 +1,343 @@
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
-
+interface PressableEvents {
+    readonly left: globalThis.CustomEvent<Data0>;
+}
+type PressableKey = keyof PressableEvents | keyof globalThis.HTMLElementEventMap;
+interface Pressable {
+    addEventListener<K extends PressableKey>(type: K, listener: ((this: Pressable, event: (K extends keyof PressableEvents ? PressableEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof PressableEvents ? PressableEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends PressableKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends PressableKey>(type: K, listener: ((this: Pressable, event: (K extends keyof PressableEvents ? PressableEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof PressableEvents ? PressableEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends PressableKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 type Data0 = {
     readonly pressed: boolean;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
-export interface PressableProjection {
-  readonly hovered: boolean;
-  readonly pressed: boolean;
-  readonly moves: number;
-  readonly leaves: number;
-  readonly commits: number;
-}
-interface PressableInputs {
-  readonly disabled: boolean;
-  readonly appearance?: ((projection: PressableProjection) => Partial<CSSStyleDeclaration>);
-}
-export class Pressable extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["disabled", "appearance"]); }
-  #p: boolean | undefined;
-  #_app: ((projection: PressableProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: boolean;
-  #s_2!: boolean;
-  #s_3!: number;
-  #s_4!: number;
-  #s_5!: number;
-  #_in: PressableInputs | undefined;
-  #_with<T>(v: PressableInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PressableInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #_bind = bindInputView((root, signal) => {
-    root.addEventListener("pointerenter", () => {
-    observeNativeAction(this.#a());
-}, { signal: signal });
-    root.addEventListener("pointerleave", () => {
-    try {
-        observeNativeAction(this.#a_2());
-    }
-    catch (error) {
-        globalThis.reportError(error);
-    }
-    if (signal.aborted)
-        return;
-    observeNativeAction(this.#a_3());
-}, { signal: signal });
-    root.addEventListener("pointerdown", () => {
-    observeNativeAction(this.#a_4());
-}, { signal: signal });
-    root.addEventListener("pointerup", () => {
-    observeNativeAction(this.#a_5());
-}, { signal: signal });
-    root.addEventListener("pointermove", () => {
-    observeNativeAction(this.#a_6());
-}, { signal: signal });
-    root.addEventListener("pointercancel", () => {
-    observeNativeAction(this.#a_7());
-}, { signal: signal });
-    bindPress(root, signal, { commit: [() => {
-    observeNativeAction(this.#a_8());
-}] });
-  });
-  #m(): boolean {
-    return false;
-  }
-  #m_2(): boolean {
-    return false;
-  }
-  #m_3(): number {
-    return 0;
-  }
-  #m_4(): number {
-    return 0;
-  }
-  #m_5(): number {
-    return 0;
-  }
-  #m_6(): boolean {
-    return this.#s;
-  }
-  #m_7(): boolean {
-    return this.#s_2;
-  }
-  #m_8(): number {
-    return this.#s_3;
-  }
-  #m_9(): number {
-    return this.#s_4;
-  }
-  #m_10(): number {
-    return this.#s_5;
-  }
-  #m_11(hovered: boolean, pressed: boolean): string {
-    if (pressed) {
+function label(hovered_2: boolean, pressed_2: boolean): string {
+    if (pressed_2) {
         return "pressed";
     }
-    if (hovered) {
+    if (hovered_2) {
         return "hovered";
     }
     return "resting";
-  }
-  #m_12(): string {
-    return this.#m_11(this.#s, this.#s_2);
-  }
-  #m_13(): string {
-    return this.#m_12();
-  }
-  #m_14(): readonly string[] {
-    return Object.freeze(["pressable"]);
-  }
-  get disabled(): boolean | undefined { return this.#p; }
-  set disabled(value: boolean | undefined) { this.#p = value; this.#_inv(); }
-  get appearance(): ((projection: PressableProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: PressableProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get hovered(): boolean {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_6();
-  }
-  get pressed(): boolean {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_7();
-  }
-  get moves(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_8();
-  }
-  get leaves(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_9();
-  }
-  get commits(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_10();
-  }
-  #a(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: PressableInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        if (this.#_in!.disabled) {
-            return committed;
+}
+function shown(hovered_2: boolean, pressed_2: boolean): string {
+    return label(hovered_2, pressed_2);
+}
+function text(hovered_2: boolean, pressed_2: boolean): string {
+    return shown(hovered_2, pressed_2);
+}
+export interface PressableProjection {
+    readonly hovered: boolean;
+    readonly pressed: boolean;
+    readonly moves: number;
+    readonly leaves: number;
+    readonly commits: number;
+}
+export interface PressableHandle extends PressableProjection {
+}
+type PressableView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+    readonly handle: PressableHandle;
+};
+class Pressable extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["disabled", "appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_disabled: boolean | undefined;
+    get disabled(): boolean | undefined {
+        return this.#in_disabled;
+    }
+    set disabled(value: boolean | undefined) {
+        this.#in_disabled = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: PressableProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: PressableProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: PressableProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: PressableView | undefined;
+    #open(): PressableView {
+        const $host = this;
+        const $owner = new LiveInputs(() => ({
+            disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "Pressable.disabled")
+        }));
+        const $initialInputs = $owner.read();
+        let hovered: boolean = false;
+        let pressed: boolean = false;
+        let moves: number = 0;
+        let leaves: number = 0;
+        let commits: number = 0;
+        function enter(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<void> => {
+                if ($inputs.disabled) {
+                    return committed;
+                }
+                if (!Object.is(hovered, hovered = true))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run($owner.read());
         }
-        this.#s = true;
-        const $previous0 = before;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #a_2(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        const before_2 = this.#s_2;
-        let pending_2 = before_2;
-        const abandoned = pending_2;
-        pending = false;
-        pending_2 = false;
-        const operand = Object.freeze({ pressed: abandoned });
-        const $previous0 = before;
-        const $previous1 = before_2;
-        this.#s = pending;
-        this.#s_2 = pending_2;
-        const $c0 = !($previous0 === this.#s);
-        const $c1 = !($previous1 === this.#s_2);
-        if ($c0 || $c1)
-            this.#_inv();
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("left", { detail: operand, bubbles: true, cancelable: true }));
+        function leave(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let hovered_2: boolean = hovered;
+                let pressed_2: boolean = pressed;
+                const abandoned = pressed_2;
+                hovered_2 = false;
+                pressed_2 = false;
+                const operand = Object.freeze({ pressed: abandoned });
+                if (!Object.is(hovered, hovered = hovered_2))
+                    $invalidate();
+                if (!Object.is(pressed, pressed = pressed_2))
+                    $invalidate();
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("left", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function countLeave(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(leaves, leaves = leaves + 1))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        function down(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<void> => {
+                if ($inputs.disabled) {
+                    return committed;
+                }
+                if (!Object.is(pressed, pressed = true))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run($owner.read());
+        }
+        function up(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(pressed, pressed = false))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        function move(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(moves, moves = moves + 1))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        function cancel(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(hovered, hovered = false))
+                    $invalidate();
+                if (!Object.is(pressed, pressed = false))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        function commit(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(pressed, pressed = false))
+                    $invalidate();
+                if (!Object.is(commits, commits = commits + 1))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            _root_2.addEventListener("pointerenter", () => {
+                observeNativeAction(enter());
+            }, { signal: $signal });
+            _root_2.addEventListener("pointerleave", () => {
+                try {
+                    observeNativeAction(leave());
+                }
+                catch (error) {
+                    globalThis.reportError(error);
+                }
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(countLeave());
+            }, { signal: $signal });
+            _root_2.addEventListener("pointerdown", () => {
+                observeNativeAction(down());
+            }, { signal: $signal });
+            _root_2.addEventListener("pointerup", () => {
+                observeNativeAction(up());
+            }, { signal: $signal });
+            _root_2.addEventListener("pointermove", () => {
+                observeNativeAction(move());
+            }, { signal: $signal });
+            _root_2.addEventListener("pointercancel", () => {
+                observeNativeAction(cancel());
+            }, { signal: $signal });
+            bindPress(_root_2, $signal, { commit: [() => {
+                        observeNativeAction(commit());
+                    }] });
         });
-      });
-    });
-  }
-  #a_3(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: PressableInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_4;
-        this.#s_4 = this.#s_4 + 1;
-        const $previous0 = before;
-        const $c0 = !Object.is($previous0, this.#s_4);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #a_4(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: PressableInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_2;
-        if (this.#_in!.disabled) {
-            return committed;
+        const _root = this.ownerDocument.createElement("button");
+        _root.type = "button";
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.className = "pressable";
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "Pressable.appearance")?.(Object.freeze({
+                hovered: hovered,
+                pressed: pressed,
+                moves: moves,
+                leaves: leaves,
+                commits: commits
+            })));
+            text_2.data = text(hovered, pressed);
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get hovered(): boolean {
+                    $owner.read();
+                    return hovered;
+                },
+                get pressed(): boolean {
+                    $owner.read();
+                    return pressed;
+                },
+                get moves(): number {
+                    $owner.read();
+                    return moves;
+                },
+                get leaves(): number {
+                    $owner.read();
+                    return leaves;
+                },
+                get commits(): number {
+                    $owner.read();
+                    return commits;
+                }
+            })
+        };
+    }
+    get hovered() {
+        return (this.#view ?? this.#open()).handle.hovered;
+    }
+    get pressed() {
+        return (this.#view ?? this.#open()).handle.pressed;
+    }
+    get moves() {
+        return (this.#view ?? this.#open()).handle.moves;
+    }
+    get leaves() {
+        return (this.#view ?? this.#open()).handle.leaves;
+    }
+    get commits() {
+        return (this.#view ?? this.#open()).handle.commits;
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            return;
         }
-        this.#s_2 = true;
-        const $previous0 = before;
-        const $c0 = !($previous0 === this.#s_2);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #a_5(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: PressableInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_2;
-        this.#s_2 = false;
-        const $previous0 = before;
-        const $c0 = !($previous0 === this.#s_2);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #a_6(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: PressableInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_3;
-        this.#s_3 = this.#s_3 + 1;
-        const $previous0 = before;
-        const $c0 = !Object.is($previous0, this.#s_3);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #a_7(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: PressableInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        const before_2 = this.#s_2;
-        this.#s = false;
-        this.#s_2 = false;
-        const $previous0 = before;
-        const $previous1 = before_2;
-        const $c0 = !($previous0 === this.#s);
-        const $c1 = !($previous1 === this.#s_2);
-        if ($c0 || $c1)
-            this.#_inv();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #a_8(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: PressableInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_2;
-        const before_2 = this.#s_5;
-        this.#s_2 = false;
-        this.#s_5 = this.#s_5 + 1;
-        const $previous0 = before;
-        const $previous1 = before_2;
-        const $c0 = !($previous0 === this.#s_2);
-        const $c1 = !Object.is($previous1, this.#s_5);
-        if ($c0 || $c1)
-            this.#_inv();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #_read(): PressableInputs {
-    return {
-      disabled: this.#p === undefined ? false : readBool(this.#p, "Pressable.disabled"),
-      appearance: readCallback(this.#_app, "Pressable.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#s_2 = this.#m_2();
-    this.#s_3 = this.#m_3();
-    this.#s_4 = this.#m_4();
-    this.#s_5 = this.#m_5();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.bind(view.root);
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("button");
-      _root.type = "button";
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    this.#_bind(null);
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.className = this.#m_14().join(" ");
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ hovered: this.#m_6(), pressed: this.#m_7(), moves: this.#m_8(), leaves: this.#m_9(), commits: this.#m_10() })));
-      this.#t!.data = this.#m_13();
-    });
-  }
 }
-interface PressableEvents {
-  readonly left: globalThis.CustomEvent<Data0>;
-}
-type PressableKey = keyof PressableEvents | keyof globalThis.HTMLElementEventMap;
-export interface Pressable {
-  addEventListener<K extends PressableKey>(type: K, listener: ((this: Pressable, event: (K extends keyof PressableEvents ? PressableEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PressableEvents ? PressableEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends PressableKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends PressableKey>(type: K, listener: ((this: Pressable, event: (K extends keyof PressableEvents ? PressableEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PressableEvents ? PressableEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends PressableKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
+export { Pressable };

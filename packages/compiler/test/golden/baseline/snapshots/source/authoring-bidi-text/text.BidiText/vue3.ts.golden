@@ -1,0 +1,38 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount } from "vue";
+function text(): string {
+    return "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c";
+}
+export interface BidiTextProjection {
+    readonly label: string;
+}
+export interface BidiTextHandle extends BidiTextProjection {
+}
+const BidiText = defineComponent({
+    name: "BidiText",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: BidiTextProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            get label(): string {
+                $owner.read();
+                return "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c";
+            }
+        });
+        return () => h("span", {
+            style: readCallback(_props.appearance, "BidiText.appearance")?.(Object.freeze({
+                label: "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"
+            }))
+        }, [text()]);
+    }
+});
+export { BidiText };

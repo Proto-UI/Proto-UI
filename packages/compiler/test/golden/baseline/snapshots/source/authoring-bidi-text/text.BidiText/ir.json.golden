@@ -1,0 +1,114 @@
+{
+  "version": 6,
+  "id": "BidiText",
+  "name": "BidiText",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
+    "start": 230,
+    "end": 526
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "drv_label:1",
+        "name": "label",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
+          "start": 330,
+          "end": 417
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "a‪‫‬‭‮b⁦⁧⁨⁩c"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
+            "start": 344,
+            "end": 411
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:2",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
+          "start": 500,
+          "end": 515
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_label:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
+            "start": 500,
+            "end": 515
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_label:1"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "label",
+      "fn": "drv_label:1"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:2",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
+          "start": 500,
+          "end": 515
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-bidi-text/text.proto.ts.txt",
+      "start": 479,
+      "end": 517
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}
