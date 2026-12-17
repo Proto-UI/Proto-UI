@@ -285,7 +285,16 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         ...handleMembers.flatMap((m) => [undefined, m]),
       ],
     });
+  decls.unshift(...lowered.data.decls());
   return {
+    ...(lowered.casts
+      ? {
+          header: [
+            'Preserve explicit union casts; Dart can narrow some branches more than the IR.',
+            'ignore_for_file: unnecessary_cast',
+          ],
+        }
+      : {}),
     imports: [
       { uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) },
       ...(usesSupport ? [{ uri: support }] : []),

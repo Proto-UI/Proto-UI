@@ -167,6 +167,8 @@ test('native Flutter widgets render, commit, fail and dispose like the old emitt
     choice: 'override/source-switch/SwitchProbe-000bac0e',
     latched: 'ir/gpui-v6-programs/latchedVersion',
     badge: 'ir/gpui-v6-programs/readonlyBadge',
+    nested: 'source/authoring-flutter-composite/nested-tagged.NestedTaggedProbe',
+    union: 'override/source-switch/SwitchProbe-5b4c99c9',
   };
   const write = (mutate = (text) => text) => {
     for (const [key, id] of Object.entries(ids)) {
@@ -206,12 +208,26 @@ test('native Flutter widgets render, commit, fail and dispose like the old emitt
     await tester.pumpWidget(wrap(${p}b.DeliveryBadge(key: key, connected: false, caption: 'Ready')));
     expect(find.text('Offline'), findsOneWidget);
     expect(key.currentState!.handle.available, isFalse);
+  });
+  testWidgets('${p}: union values construct, match their case and read its payload', (tester) async {
+    final key = GlobalKey<${p}n.NestedTaggedProbeState>();
+    await tester.pumpWidget(wrap(${p}n.NestedTaggedProbe(key: key)));
+    final handle = key.currentState!.handle;
+    expect([handle.value, handle.error, handle.aliasedValue, handle.missing], [7.0, '', 7.0, false]);
+    handle.apply(const ${p}n.NestedTaggedProbeData2_err(${p}n.NestedTaggedProbeData1(error: 'x')));
+    expect([handle.value, handle.error, handle.aliasedValue], [0.0, 'x', 0.0]);
+    const ok = ${p}n.NestedTaggedProbeData2_ok(${p}n.NestedTaggedProbeData0(value: 1.0));
+    expect(ok, const ${p}n.NestedTaggedProbeData2_ok(${p}n.NestedTaggedProbeData0(value: 1.0)));
+    expect(ok == const ${p}n.NestedTaggedProbeData2_ok(${p}n.NestedTaggedProbeData0(value: 2.0)), isFalse);
+    final switchKey = GlobalKey<${p}u.SwitchProbeState>();
+    await tester.pumpWidget(wrap(${p}u.SwitchProbe(key: switchKey)));
+    final probe = switchKey.currentState!.handle;
+    expect(probe.choose(const ${p}u.SwitchProbeData1_a(${p}u.SwitchProbeData0())).outcome!.value, 'a!');
+    expect(probe.choose(const ${p}u.SwitchProbeData1_b(${p}u.SwitchProbeData0())).outcome!.value, '!');
   });`;
   const imports = ['native', 'legacy']
     .flatMap((p) =>
-      ['choice', 'latched', 'badge'].map(
-        (k) => `import 'package:ledger_probe/${p}_${k}.dart' as ${p}${k[0]};`
-      )
+      Object.keys(ids).map((k) => `import 'package:ledger_probe/${p}_${k}.dart' as ${p}${k[0]};`)
     )
     .join('\n');
   writeFileSync(
@@ -237,9 +253,15 @@ void main() {${suite('native')}${suite('legacy')}
   const passed = flutterTest();
   assert.equal(passed.status, 0, passed.stdout + passed.stderr);
   t.diagnostic(passed.stdout.trim().split('\n').at(-1));
-  // Control: without its repaint the native widget keeps the old text, and the suite fails.
-  write((text) => text.replace('setState(() {});', ''));
+  // Controls: without its repaint the native widget keeps the old text, and without its
+  // first case's body the union match answers like the other cases; each fails its test.
+  write((text) => text.replace('setState(() {});', '').replace("_log = 'a';", ''));
   const failed = flutterTest();
   assert.notEqual(failed.status, 0, 'the suite passed without the repaint');
   assert.match(failed.stdout, /native: an action commits, repaints and returns its value \[E\]/);
+  assert.match(
+    failed.stdout,
+    /native: union values construct, match their case and read its payload \[E\]/
+  );
+  assert.doesNotMatch(failed.stdout, /legacy: [^\n]*\[E\]/);
 });

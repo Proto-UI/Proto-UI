@@ -1,0 +1,222 @@
+/**
+ * Dart spelling of portable data types: an immutable value class per record, a sealed class
+ * with one final subclass per case for a tagged union, and a nullable type per presence. A
+ * class is declared once a lowered piece names its type; names follow the old printer's
+ * `<Root>Data<n>` and `<Root>Data<n>_<tag>` so the public surface keeps its spelling.
+ */
+import { lookupDataType, type ComponentIR, type DataType, type ValueType } from '../ir.ts';
+import { NameAllocator } from './code-writer.ts';
+import type { Class, Expr, Member, Type } from './dart-ast.ts';
+import { checkDartName, CLASS_RESERVED, DATA_MEMBERS } from './dart-names.ts';
+
+type Tagged = Extract<DataType, { kind: 'tagged' }>;
+
+const name = (n: string): Expr => ({ kind: 'name', name: n });
+const member = (on: Expr, n: string): Expr => ({ kind: 'member', on, name: n });
+const and = (left: Expr, right: Expr): Expr => ({ kind: 'binary', op: '&&', left, right });
+const eq = (left: Expr, right: Expr): Expr => ({ kind: 'binary', op: '==', left, right });
+const override = (ret: string, n: string, body: Expr, getter = false): Member => ({
+  kind: 'method',
+  override: true,
+  ret: { name: ret },
+  name: n,
+  getter,
+  ...(getter ? {} : { params: [{ name: 'other', type: { name: 'Object' } }] }),
+  body,
+});
+
+export class DartData {
+  readonly #ir: ComponentIR;
+  readonly #names = new Map<number, string>();
+  readonly #variants = new Map<string, string>();
+  readonly #used = new Set<number>();
+  readonly #scalar: (t: ValueType) => Type;
+
+  /** `scalar` spells the non-data value types; `taken` holds the library's other top names. */
+  constructor(
+    ir: ComponentIR,
+    root: string,
+    taken: Iterable<string>,
+    scalar: (t: ValueType) => Type
+  ) {
+    this.#ir = ir;
+    this.#scalar = scalar;
+    const top = new NameAllocator([...CLASS_RESERVED, ...taken]);
+    ir.types.forEach((dt, i) => {
+      if (dt.kind !== 'record' && dt.kind !== 'tagged') return;
+      const cls = top.take(`${root}Data${i}`);
+      this.#names.set(i, cls);
+      if (dt.kind === 'tagged')
+        for (const arm of dt.cases)
+          this.#variants.set(
+            `${i}\0${arm.tag}`,
+            top.take(`${cls}_${arm.tag.replace(/\W+/g, '_') || 'case'}`)
+          );
+    });
+  }
+
+  data(t: ValueType | undefined): DataType | undefined {
+    return t ? lookupDataType(this.#ir.types, t) : undefined;
+  }
+
+  /** The Dart type of `t`; naming a record or tagged type declares its class. */
+  type(t: ValueType): Type {
+    const dt = this.data(t);
+    if (!dt) return this.#scalar(t);
+    if (dt.kind === 'presence') return { ...this.type(dt.value), nullable: true };
+    if (dt.kind !== 'record' && dt.kind !== 'tagged') return { name: 'String' };
+    this.#use(t);
+    return { name: this.#names.get(index(t))! };
+  }
+
+  /** The subclass of a tagged type's case. */
+  variant(t: ValueType, tag: string): Type {
+    this.#use(t);
+    return { name: this.#variants.get(`${index(t)}\0${tag}`)! };
+  }
+
+  /** The member holding a case's payload: `payload`, unless the discriminant took that name. */
+  payload(t: ValueType): string {
+    return (this.data(t) as Tagged).discriminant === 'payload' ? 'data' : 'payload';
+  }
+
+  #use(t: ValueType) {
+    const i = index(t);
+    if (this.#used.has(i)) return;
+    this.#used.add(i);
+    const dt = this.#ir.types[i]!;
+    if (dt.kind === 'record')
+      for (const f of dt.fields) {
+        checkDartName(f.name, DATA_MEMBERS, 'Reserved data member.', f.source, [t, f.name]);
+        this.type(f.type);
+      }
+    else if (dt.kind === 'tagged') {
+      checkDartName(dt.discriminant, DATA_MEMBERS, 'Reserved sealed member.', dt.source, [
+        t,
+        dt.discriminant,
+      ]);
+      for (const arm of dt.cases) this.type(arm.payload);
+    }
+  }
+
+  /** Every declared class, in type order. */
+  decls(): Class[] {
+    const out: Class[] = [];
+    const equal = (field: string, t: ValueType): Expr =>
+      eq(
+        field === 'other' ? member(name('this'), field) : name(field),
+        member(name('other'), field)
+      );
+    // `-0.0 == 0.0`, so both must hash alike.
+    const hashed = (field: string, t: ValueType): Expr =>
+      t === 'number'
+        ? {
+            kind: 'cond',
+            test: eq(name(field), { kind: 'double', value: 0 }),
+            then: { kind: 'double', value: 0 },
+            else: name(field),
+          }
+        : name(field);
+    // `Object.hash` takes two to twenty values.
+    const hash = (cls: string, parts: Expr[]): Expr =>
+      parts.length && parts.length < 20
+        ? { kind: 'call', fn: member(name('Object'), 'hash'), args: [name(cls), ...parts] }
+        : {
+            kind: 'call',
+            fn: member(name('Object'), 'hashAll'),
+            args: [{ kind: 'list', items: [name(cls), ...parts] }],
+          };
+    const value = (
+      cls: string,
+      fields: { name: string; type: ValueType }[],
+      ctor: Member,
+      extra: Member[] = []
+    ): Class => ({
+      kind: 'class',
+      mods: 'final',
+      name: cls,
+      members: [
+        ctor,
+        ...(fields.length ? [undefined] : []),
+        ...fields.map(
+          (f): Member => ({ kind: 'field', mods: 'final', type: this.type(f.type), name: f.name })
+        ),
+        ...extra.flatMap((m) => [undefined, m]),
+        undefined,
+        override(
+          'bool',
+          'operator ==',
+          fields.reduce((test, f) => and(test, equal(f.name, f.type)), {
+            kind: 'is',
+            expr: name('other'),
+            type: { name: cls },
+          } as Expr)
+        ),
+        undefined,
+        override(
+          'int',
+          'hashCode',
+          hash(
+            cls,
+            fields.map((f) => hashed(f.name, f.type))
+          ),
+          true
+        ),
+      ],
+    });
+    this.#ir.types.forEach((dt, i) => {
+      if (!this.#used.has(i)) return;
+      const t = `data:${i}` as ValueType;
+      const cls = this.#names.get(i)!;
+      if (dt.kind === 'record') {
+        out.push(
+          value(cls, [...dt.fields], {
+            kind: 'ctor',
+            const: true,
+            name: cls,
+            params: [],
+            named: dt.fields.map((f) => ({
+              name: f.name,
+              formal: 'this',
+              required: this.data(f.type)?.kind !== 'presence',
+            })),
+          })
+        );
+      } else if (dt.kind === 'tagged') {
+        out.push({
+          kind: 'class',
+          mods: 'sealed',
+          name: cls,
+          members: [
+            { kind: 'ctor', const: true, name: cls, params: [] },
+            undefined,
+            { kind: 'method', ret: { name: 'String' }, getter: true, name: dt.discriminant },
+          ],
+        });
+        const field = this.payload(t);
+        for (const arm of dt.cases) {
+          const vc = this.variant(t, arm.tag).name;
+          const decl = value(
+            vc,
+            [{ name: field, type: arm.payload }],
+            { kind: 'ctor', const: true, name: vc, params: [{ name: field, formal: 'this' }] },
+            [
+              {
+                kind: 'method',
+                override: true,
+                ret: { name: 'String' },
+                getter: true,
+                name: dt.discriminant,
+                body: { kind: 'string', value: arm.tag },
+              },
+            ]
+          );
+          out.push({ ...decl, extends: { name: cls } });
+        }
+      }
+    });
+    return out;
+  }
+}
+
+const index = (t: ValueType) => Number(t.slice(5));

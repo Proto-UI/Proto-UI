@@ -27,6 +27,8 @@ export type Expr =
   | { kind: 'list'; type?: Type; items: Expr[]; const?: boolean }
   | { kind: 'closure'; body: Stmt[] }
   | { kind: 'throw'; expr: Expr }
+  /** A type test or a cast. */
+  | { kind: 'is' | 'as'; expr: Expr; type: Type }
   /** Inserted by the printer where precedence requires it; lowering never builds one. */
   | { kind: 'paren'; expr: Expr };
 
@@ -37,7 +39,9 @@ export type Stmt =
   /** `if (cond)`, or `if (subject case final name?)` when `bind` names the non-null value. */
   | { kind: 'if'; cond: Expr; bind?: string; then: Stmt[]; else?: Stmt[] }
   | { kind: 'block'; label?: string; body: Stmt[] }
-  | { kind: 'break'; label: string };
+  /** `switch (subject)` with one object pattern `Type()` per case. */
+  | { kind: 'switch'; subject: Expr; cases: { type: Type; body: Stmt[] }[] }
+  | { kind: 'break'; label?: string };
 
 export type Param = {
   name: string;
@@ -64,7 +68,8 @@ export type Member =
       name: string;
       getter?: boolean;
       params?: Param[];
-      body: Stmt[] | Expr;
+      /** Absent for an abstract member. */
+      body?: Stmt[] | Expr;
     };
 export type Class = {
   kind: 'class';
@@ -74,7 +79,12 @@ export type Class = {
   /** Members; `undefined` prints a blank line between groups. */
   members: (Member | undefined)[];
 };
-export type Library = { imports: { uri: string; as?: string }[]; decls: Class[] };
+export type Library = {
+  /** Comment lines before the imports. */
+  header?: string[];
+  imports: { uri: string; as?: string }[];
+  decls: Class[];
+};
 
 // ---------------------------------------------------------------------------
 // Literals and types
@@ -132,6 +142,9 @@ function prec(e: Expr): number {
       return PREC[e.op]!;
     case 'cond':
       return 2;
+    case 'is':
+    case 'as':
+      return 7;
     case 'unary':
       return 14;
     case 'double':
@@ -175,6 +188,9 @@ function children(e: Expr): Expr {
         : { ...e, expr: operand(e.expr, 15) };
     case 'call':
       return { ...e, fn: operand(e.fn, 15) };
+    case 'is':
+    case 'as':
+      return { ...e, expr: operand(e.expr, 8) };
     default:
       return e;
   }
@@ -221,6 +237,9 @@ function flat(e0: Expr): string {
       return e.body.length ? '() {...}' : '() {}';
     case 'throw':
       return `throw ${flat(e.expr)}`;
+    case 'is':
+    case 'as':
+      return `${flat(e.expr)} ${e.kind} ${printType(e.type)}`;
   }
 }
 
@@ -348,9 +367,15 @@ function printStmt(s: Stmt, indent: number): string {
     case 'return':
       return s.value ? exprLine('return ', s.value, ';', indent) : `${p}return;\n`;
     case 'break':
-      return `${p}break ${s.label};\n`;
+      return `${p}break${s.label ? ` ${s.label}` : ''};\n`;
     case 'block':
       return `${p}${s.label ? `${s.label}:\n${p}` : ''}{\n${printStmts(s.body, indent + 2)}${p}}\n`;
+    case 'switch': {
+      const arms = s.cases.map(
+        (c) => `${pad(indent + 2)}case ${printType(c.type)}():\n${printStmts(c.body, indent + 4)}`
+      );
+      return `${p}switch (${layout(s.subject, indent, indent + 8, 3)}) {\n${arms.join('')}${p}}\n`;
+    }
     case 'if': {
       const pattern = s.bind ? ` case final ${s.bind}?` : '';
       let out = `${p}if (${layout(s.cond, indent, indent + 4, pattern.length + 3)}${pattern}) {`;
@@ -406,7 +431,7 @@ function printMember(m: Member, indent: number): string {
     case 'method': {
       const annot = m.override ? `${p}@override\n` : '';
       const head = `${m.ret ? `${printType(m.ret)} ` : ''}${m.getter ? 'get ' : ''}${m.name}`;
-      const arrow = !Array.isArray(m.body);
+      const arrow = m.body !== undefined && !Array.isArray(m.body);
       let sig: string;
       if (m.getter) sig = `${p}${head}`;
       else {
@@ -415,11 +440,15 @@ function printMember(m: Member, indent: number): string {
           ? `${p}${head}(\n${params.list!.map((x) => `${pad(indent + 2)}${x},\n`).join('')}${p})`
           : `${p}${head}${params.text}`;
       }
+      if (m.body === undefined) return `${annot}${sig};\n`;
       if (arrow) {
         const col = sig.length - sig.lastIndexOf('\n') - 1 + 4;
         const body = m.body as Expr;
         const one = flat(body);
         if (fits(col, one, 1)) return `${annot}${sig} => ${one};\n`;
+        // A call or a list too long for the next line splits inside its brackets after the arrow.
+        if ((body.kind === 'call' || body.kind === 'list') && !fits(indent + 4, one, 1))
+          return `${annot}${sig} => ${layout(body, indent, col, 1)};\n`;
         return `${annot}${sig} =>\n${pad(indent + 4)}${layout(body, indent + 2, indent + 4, 1)};\n`;
       }
       return `${annot}${sig} {\n${printStmts(m.body as Stmt[], indent + 2)}${p}}\n`;
@@ -441,5 +470,6 @@ export function printLibrary(lib: Library): string {
       .map((i) => `import ${dartString(i.uri)}${i.as ? ` as ${i.as}` : ''};\n`)
       .join('');
   const imports = [group(true), group(false)].filter(Boolean).join('\n');
-  return [imports, ...lib.decls.map(printClass)].filter(Boolean).join('\n');
+  const header = lib.header?.map((line) => `// ${line}\n`).join('') ?? '';
+  return [header, imports, ...lib.decls.map(printClass)].filter(Boolean).join('\n');
 }
