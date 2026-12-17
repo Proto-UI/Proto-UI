@@ -127,7 +127,7 @@ const method = (name: string, statements: readonly ts.Statement[]) =>
 /** Inputs are element properties and handle members are element members. A view
  * without a public owner lives in its connection; a public owner opens one view
  * that outlives moves and serves the handle before the first connection. Composition,
- * Context, slots, SVG and inputs published into local state stay on the existing emitter. */
+ * Context, SVG and inputs published into local state stay on the existing emitter. */
 export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
   const { ir } = unit,
     inputs = new Set(ir.props.map((input) => input.name));
@@ -147,10 +147,11 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
       unit.bodies.get(ir.id)!.inputPublication.bindings
     ).length &&
     !ir.actions.some((action) => inputs.has(action.name)) &&
-    ir.view.kind === 'element' &&
+    (ir.view.kind === 'element' || ir.view.kind === 'slot') &&
     [...viewNodes(ir.view)].every(
       (node) =>
         node.kind === 'text' ||
+        node.kind === 'slot' ||
         (node.kind === 'element' && (!node.disabled || node.tag === 'button'))
     ) &&
     supportsLocalModule(unit)
@@ -327,6 +328,7 @@ export function webComponentsLocalBinding({
     ts.Expression,
     { tag: string; attributes: Attributes; children: readonly ts.Expression[] }
   >();
+  const slotNodes = new Set<ts.Expression>();
   let invalidates = false,
     dispatches = false;
   // Inputs are element properties. A write schedules a render of the mounted view.
@@ -420,7 +422,11 @@ export function webComponentsLocalBinding({
         ? raw
         : call(values('readCallback'), [raw, f.createStringLiteral(origin)]);
     },
-    slot: () => refuse('slots'),
+    slot() {
+      const handle = f.createIdentifier('slot');
+      slotNodes.add(handle);
+      return handle;
+    },
     stable: (name, initializer) => variable(name, initializer),
     // Only capability realizations (control labels) synchronize; WC admission excludes them.
     sync: () => refuse('synchronized capability effects'),
@@ -468,9 +474,11 @@ export function webComponentsLocalBinding({
       return handle;
     },
     module(body, view, rootSlot, handle, lifecycle) {
-      if (rootSlot || !elements.has(view)) refuse('this module shell');
+      if (rootSlot ? hasOwner || !slotNodes.has(view) : !elements.has(view))
+        refuse('this module shell');
       const build: ts.Statement[] = [],
         patch: ts.Statement[] = [];
+      let slotMarkers: readonly [string, string] | undefined;
       const create = (handle: ts.Expression, name: string) => {
         const { tag, attributes, children } = elements.get(handle)!,
           node = id(name);
@@ -506,6 +514,25 @@ export function webComponentsLocalBinding({
             const inner = names.take('node');
             create(child, inner);
             build.push(stmt(call(member(node, 'append'), [id(inner)])));
+          } else if (slotNodes.has(child)) {
+            if (slotMarkers) refuse('multiple slots');
+            const start = names.take('slotStart'),
+              end = names.take('slotEnd');
+            build.push(
+              variable(
+                start,
+                call(member(node, 'appendChild'), [
+                  call(member(document, 'createTextNode'), [f.createStringLiteral('')]),
+                ])
+              ),
+              variable(
+                end,
+                call(member(node, 'appendChild'), [
+                  call(member(document, 'createTextNode'), [f.createStringLiteral('')]),
+                ])
+              )
+            );
+            slotMarkers = [start, end];
           } else {
             const text = names.take('text');
             build.push(
@@ -519,21 +546,23 @@ export function webComponentsLocalBinding({
             patch.push(assign(member(id(text), 'data'), child));
           }
       };
-      create(view, root);
+      if (!rootSlot) create(view, root);
       patch.unshift(...renderSetup);
       if (inputs.length) invalidates = true;
       const draws = invalidates || patch.length > 0;
+      const viewDetached = rootSlot ? f.createStrictInequality(mounted, f.createThis()) : detached;
+      const viewAttached = rootSlot ? f.createStrictEquality(mounted, f.createThis()) : attached;
       if (invalidates)
         build.push(
           variable(stale, f.createFalse(), undefined, true),
           variable(
             invalidate,
             arrow([
-              leave(either(id(stale), detached)),
+              leave(either(id(stale), viewDetached)),
               assign(id(stale), f.createTrue()),
               microtask([
                 assign(id(stale), f.createFalse()),
-                f.createIfStatement(attached, stmt(call(id(render)))),
+                f.createIfStatement(viewAttached, stmt(call(id(render)))),
               ]),
             ])
           ),
@@ -563,6 +592,19 @@ export function webComponentsLocalBinding({
       let connect: ts.Statement[], retired: ts.Statement[];
       const detach: ts.Statement[] = [],
         types: ts.Statement[] = [];
+      const bindSlot = ([start, end]: readonly [string, string]) =>
+        call(id(imports.add('@proto.ui/compiler/support/elements', 'bindContentSlot')), [
+          f.createThis(),
+          id(root),
+          id(start),
+          id(end),
+        ]);
+      const clearSlot = (place: ts.Expression): readonly ts.Statement[] => [
+        stmt(
+          f.createCallChain(place, f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [])
+        ),
+        assign(place, id('undefined')),
+      ];
       if (hasOwner) {
         // Like the existing emitter, a move detaches view listeners and view tasks at once
         // unless detaching runs authored cleanup, which waits for retirement.
@@ -571,6 +613,7 @@ export function webComponentsLocalBinding({
         const release = [stmt(call(member(id(owner), 'release'))), ...retire],
           done = names.take('$created'),
           draw = names.take('$draw'),
+          unslot = slotMarkers ? names.take('$unslot') : undefined,
           mount = created.length
             ? [
                 leave(id(done)),
@@ -634,6 +677,24 @@ export function webComponentsLocalBinding({
                 ],
               ] as const)
             : []),
+          ...(slotMarkers && unslot
+            ? ([
+                [
+                  'slot',
+                  thunk(),
+                  arrow([
+                    stmt(
+                      f.createBinaryExpression(
+                        id(unslot),
+                        ts.SyntaxKind.QuestionQuestionEqualsToken,
+                        bindSlot(slotMarkers)
+                      )
+                    ),
+                  ]),
+                ],
+                ['unslot', thunk(), arrow(clearSlot(id(unslot)))],
+              ] as const)
+            : []),
           ['retire', thunk(), arrow(release)],
         ];
         const viewName = names.take(`${localName}View`),
@@ -683,6 +744,9 @@ export function webComponentsLocalBinding({
               ...body,
               ...(bind ? [variable(bind.name, bind.initializer)] : []),
               ...(mount.length ? [variable(done, f.createFalse(), undefined, true)] : []),
+              ...(unslot
+                ? [variable(unslot, undefined, optional(f.createParenthesizedType(thunk())), true)]
+                : []),
               ...build,
               f.createReturnStatement(
                 f.createAssignment(
@@ -793,6 +857,7 @@ export function webComponentsLocalBinding({
           ),
           assign(mounted, member(id(current), 'root')),
           stmt(call(member(f.createThis(), 'append'), [member(id(current), 'root')])),
+          ...(slotMarkers ? [stmt(call(member(id(current), 'slot')))] : []),
           ...(draws ? [stmt(call(member(id(current), 'render')))] : []),
           ...(bind ? [rebind(member(id(current), 'root'))] : []),
           ...(mount.length ? [stmt(call(member(id(current), 'mount'), [f.createFalse()]))] : []),
@@ -818,20 +883,28 @@ export function webComponentsLocalBinding({
           ...(bind?.cleanup
             ? [rebind(f.createNull()), leave(member(f.createThis(), 'isConnected'))]
             : []),
+          ...(slotMarkers ? [stmt(call(member(id(current), 'unslot')))] : []),
           assign(mounted, id('undefined')),
           stmt(call(member(id(root), 'remove'))),
           stmt(call(member(id(current), 'retire'))),
         ];
       } else {
         if (handle || lifecycle) refuse('a lifecycle without a public owner');
+        const unslot = slotMarkers ? priv('#unslot') : undefined;
+        if (unslot) shell.push(field('#unslot', optional(f.createParenthesizedType(thunk()))));
         connect = [
           ...body,
           ...build,
-          assign(mounted, id(root)),
-          stmt(call(member(f.createThis(), 'append'), [id(root)])),
+          assign(mounted, rootSlot ? f.createThis() : id(root)),
+          ...(rootSlot ? [] : [stmt(call(member(f.createThis(), 'append'), [id(root)]))]),
+          ...(slotMarkers && unslot ? [assign(unslot, bindSlot(slotMarkers))] : []),
           ...(draws ? [stmt(call(id(render)))] : []),
         ];
-        retired = [assign(mounted, id('undefined')), stmt(call(member(id(root), 'remove')))];
+        retired = [
+          ...(unslot ? clearSlot(unslot) : []),
+          assign(mounted, id('undefined')),
+          ...(rootSlot ? [] : [stmt(call(member(id(root), 'remove')))]),
+        ];
       }
       return [
         ...types,

@@ -33,6 +33,7 @@ const readCSSStyleDeclarationOwner = (vm: object) => (vm as {
     [CSSStyleDeclarationKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: CSSStyleDeclarationHandle;
+        readonly created: () => void;
         readonly beforeDestroy: () => void;
     };
 })[CSSStyleDeclarationKey];
@@ -54,9 +55,17 @@ const CSSStyleDeclaration = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            label: $vm.label,
+            tone: $vm.tone,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         const $owner = new LiveInputs(() => ({
-            label: $vm.label as unknown === undefined ? "" : readText($vm.label, "CSSStyleDeclaration.label"),
-            tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "CSSStyleDeclaration.tone")
+            label: publishedProps.value.label as unknown === undefined ? "" : readText(publishedProps.value.label, "CSSStyleDeclaration.label"),
+            tone: publishedProps.value.tone as unknown === undefined ? "offline" : readText(publishedProps.value.tone, "CSSStyleDeclaration.tone")
         }));
         const $initialInputs = $owner.read();
         Object.defineProperty($vm, CSSStyleDeclarationKey, {
@@ -65,7 +74,7 @@ const CSSStyleDeclaration = Vue.extend({
                     const $renderInputs = $owner.read();
                     return h("span", {
                         class: style_3($renderInputs.tone).join(" "),
-                        style: readCallback($vm.appearance, "CSSStyleDeclaration.appearance")?.(Object.freeze({
+                        style: readCallback(publishedProps.value.appearance, "CSSStyleDeclaration.appearance")?.(Object.freeze({
                             label: $renderInputs.label,
                             tone: $renderInputs.tone
                         }))
@@ -83,6 +92,11 @@ const CSSStyleDeclaration = Vue.extend({
                         return $inputs.tone;
                     }
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 beforeDestroy() {
                     $owner.release();
                 }
@@ -97,6 +111,9 @@ const CSSStyleDeclaration = Vue.extend({
         handle(): CSSStyleDeclarationHandle {
             return readCSSStyleDeclarationOwner(this).handle;
         }
+    },
+    created() {
+        readCSSStyleDeclarationOwner(this).created();
     },
     beforeDestroy() {
         readCSSStyleDeclarationOwner(this).beforeDestroy();

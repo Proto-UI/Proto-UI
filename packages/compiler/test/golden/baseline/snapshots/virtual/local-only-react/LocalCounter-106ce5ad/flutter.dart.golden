@@ -2,34 +2,37 @@ import 'package:flutter/widgets.dart';
 
 class LocalCounter extends StatefulWidget {
   const LocalCounter({super.key});
-  @override State<LocalCounter> createState() => LocalCounterState();
+
+  @override
+  State<LocalCounter> createState() => LocalCounterState();
 }
 
 class LocalCounterState extends State<LocalCounter> {
-  late double _count;
-
-  @override
-  void initState() {
-    super.initState();
-    _count = _init_count();
-  }
-
-  double _init_count() {
-    return 0.0;
-  }
+  double _count = 0.0;
 
   void _increment() {
-    _count = (_count + 1.0);
+    _count = _count + 1.0;
     setState(() {});
     return;
   }
 
   String _text() {
-    return ((_count == 2.0) ? 'two' : ((_count == 1.0) ? 'one' : 'zero'));
+    return _count == 2.0
+        ? 'two'
+        : _count == 1.0
+        ? 'one'
+        : 'zero';
   }
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () { _increment(); }, child: Text(_text())));
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _increment,
+        child: Text(_text()),
+      ),
+    );
   }
 }

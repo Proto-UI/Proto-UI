@@ -26,6 +26,7 @@ const readControlledSwitchOwner = (vm: object) => (vm as {
     [ControlledSwitchKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: ControlledSwitchHandle;
+        readonly created: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
@@ -57,12 +58,21 @@ const ControlledSwitch = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            active: $vm.active,
+            defaultActive: $vm.defaultActive,
+            disabled: $vm.disabled,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         let $viewActive = true;
         const $owner = new LiveInputs(acceptedInputs(() => ({
-            active: $vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "ControlledSwitch.active")),
-            defaultActive: $vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "ControlledSwitch.defaultActive"),
-            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "ControlledSwitch.disabled"),
-            appearance: readCallback($vm.appearance, "ControlledSwitch.appearance")
+            active: publishedProps.value.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value.active, "ControlledSwitch.active")),
+            defaultActive: publishedProps.value.defaultActive as unknown === undefined ? false : readBool(publishedProps.value.defaultActive, "ControlledSwitch.defaultActive"),
+            disabled: publishedProps.value.disabled as unknown === undefined ? false : readBool(publishedProps.value.disabled, "ControlledSwitch.disabled"),
+            appearance: readCallback(publishedProps.value.appearance, "ControlledSwitch.appearance")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "ControlledSwitch.active");
@@ -130,6 +140,11 @@ const ControlledSwitch = Vue.extend({
                     },
                     activate: activate
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 activated() {
                     $viewActive = true;
                 },
@@ -151,6 +166,9 @@ const ControlledSwitch = Vue.extend({
         handle(): ControlledSwitchHandle {
             return readControlledSwitchOwner(this).handle;
         }
+    },
+    created() {
+        readControlledSwitchOwner(this).created();
     },
     activated() {
         readControlledSwitchOwner(this).activated();
