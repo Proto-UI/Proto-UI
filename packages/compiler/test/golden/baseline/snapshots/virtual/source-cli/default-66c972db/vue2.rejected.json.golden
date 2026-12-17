@@ -1,0 +1,5 @@
+{
+  "code": "host-name",
+  "category": "backend-missing",
+  "message": "created.proto.ts:436-496: vue2 cannot expose \"ready\". Two signals claim \"ready\"."
+}

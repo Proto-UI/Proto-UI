@@ -2197,7 +2197,7 @@
     "virtual/source-cli/default-66c972db/gpui.rs.golden",
     "virtual/source-cli/default-66c972db/ir.json.golden",
     "virtual/source-cli/default-66c972db/react.rejected.json.golden",
-    "virtual/source-cli/default-66c972db/vue2.ts.golden",
+    "virtual/source-cli/default-66c972db/vue2.rejected.json.golden",
     "virtual/source-cli/default-66c972db/vue3.rejected.json.golden",
     "virtual/source-cli/default-66c972db/web-components.ts.golden",
     "virtual/source-cli/default-86f0b3dd/flutter.dart.golden",
