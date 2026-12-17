@@ -13,6 +13,8 @@ export function emitVue(authored: ComponentIR, host: VueApi, options: EmitVueOpt
     localName: options.componentName,
     bindings: options.bindings,
     trustedHostTypes: options.trustedHostTypes,
+    keyedChildren: true,
+    slotRoot: true,
   });
   return native ? printFile(native) : emitVueModule(unit, host, options);
 }

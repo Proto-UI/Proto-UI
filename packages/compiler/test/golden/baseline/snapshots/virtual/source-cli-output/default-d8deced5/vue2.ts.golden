@@ -33,6 +33,7 @@ const readEntryWithParentOwner = (vm: object) => (vm as {
     [EntryWithParentKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: EntryWithParentHandle;
+        readonly created: () => void;
         readonly beforeDestroy: () => void;
     };
 })[EntryWithParentKey];
@@ -54,9 +55,17 @@ const EntryWithParent = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            label: $vm.label,
+            tone: $vm.tone,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         const $owner = new LiveInputs(() => ({
-            label: $vm.label as unknown === undefined ? "" : readText($vm.label, "EntryWithParent.label"),
-            tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "EntryWithParent.tone")
+            label: publishedProps.value.label as unknown === undefined ? "" : readText(publishedProps.value.label, "EntryWithParent.label"),
+            tone: publishedProps.value.tone as unknown === undefined ? "offline" : readText(publishedProps.value.tone, "EntryWithParent.tone")
         }));
         const $initialInputs = $owner.read();
         Object.defineProperty($vm, EntryWithParentKey, {
@@ -65,7 +74,7 @@ const EntryWithParent = Vue.extend({
                     const $renderInputs = $owner.read();
                     return h("span", {
                         class: style_3($renderInputs.tone).join(" "),
-                        style: readCallback($vm.appearance, "EntryWithParent.appearance")?.(Object.freeze({
+                        style: readCallback(publishedProps.value.appearance, "EntryWithParent.appearance")?.(Object.freeze({
                             label: $renderInputs.label,
                             tone: $renderInputs.tone
                         }))
@@ -83,6 +92,11 @@ const EntryWithParent = Vue.extend({
                         return $inputs.tone;
                     }
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 beforeDestroy() {
                     $owner.release();
                 }
@@ -97,6 +111,9 @@ const EntryWithParent = Vue.extend({
         handle(): EntryWithParentHandle {
             return readEntryWithParentOwner(this).handle;
         }
+    },
+    created() {
+        readEntryWithParentOwner(this).created();
     },
     beforeDestroy() {
         readEntryWithParentOwner(this).beforeDestroy();

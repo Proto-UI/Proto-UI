@@ -2,13 +2,19 @@ import 'package:flutter/widgets.dart';
 
 final class PanelData0 {
   const PanelData0();
-  @override bool operator ==(Object other) => other is PanelData0;
-  @override int get hashCode => Object.hashAll([PanelData0]);
+
+  @override
+  bool operator ==(Object other) => other is PanelData0;
+
+  @override
+  int get hashCode => Object.hashAll([PanelData0]);
 }
 
 class Panel extends StatefulWidget {
   const Panel({super.key});
-  @override State<Panel> createState() => PanelState();
+
+  @override
+  State<Panel> createState() => PanelState();
 }
 
 class PanelState extends State<Panel> {
@@ -26,6 +32,13 @@ class PanelState extends State<Panel> {
 
 class PanelHandle {
   PanelHandle._(this._state);
+
   final PanelState _state;
-  PanelData0 get item { if (!_state.mounted) throw StateError('Disposed.'); return _state._item(); }
+
+  PanelData0 get item {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._item();
+  }
 }
