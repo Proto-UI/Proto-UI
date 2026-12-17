@@ -1635,7 +1635,7 @@ export function emitVueModule(
     names.take(name);
   const imports = new ImportBag(names);
   const dataUsage = allocDataUsage(unit.ir, names);
-  const baseCtx = moduleTsContext(unit, names, imports, dataUsage, {} as HostHooks, options);
+  const baseCtx = moduleTsContext(unit, names, imports, dataUsage, options);
   const claim = moduleExports(unit);
   const externs = bindTaskExterns(unit, baseCtx, names, imports, options.bindings, claim);
   const keys = new Map(

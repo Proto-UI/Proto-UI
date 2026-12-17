@@ -140,7 +140,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
     })
   );
   const dataUsage = allocDataUsage(ir, names);
-  const shared = moduleTsContext(unit, names, imports, dataUsage, {} as HostHooks, options);
+  const shared = moduleTsContext(unit, names, imports, dataUsage, options);
   const keyNames = new Map(
     ir.keys.map((key) => [key.binding.id, names.take(key.exportName ?? key.binding.name)])
   );
