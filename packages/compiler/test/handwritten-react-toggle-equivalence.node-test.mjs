@@ -417,7 +417,7 @@ test('the React equivalence harness rejects extra projection work and missing di
   const optimistic = load(optimisticSource, { react: React }).ControlledToggle;
   const optimisticTrace = await runScenario(
     optimistic,
-    { active: false, defaultActive: true, disabled: false },
+    { active: false, disabled: false },
     CONTROLLED_STEPS
   );
   assert.notDeepEqual(optimisticTrace, expectedControlled);
