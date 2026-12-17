@@ -806,14 +806,28 @@ export function webComponentsLocalBinding({
             )
           );
         // The retired view keeps serving its released handle until a new connection.
-        retired = [
-          variable(current, f.createNonNullExpression(opened)),
-          ...(bind?.cleanup
-            ? [rebind(f.createNull()), leave(member(f.createThis(), 'isConnected'))]
-            : []),
+        // Failing authored cleanup must still remove the view and release its owner.
+        const finish = [
           assign(mounted, id('undefined')),
           stmt(call(member(id(root), 'remove'))),
           stmt(call(member(id(current), 'retire'))),
+        ];
+        retired = [
+          variable(current, f.createNonNullExpression(opened)),
+          ...(bind?.cleanup
+            ? [
+                f.createTryStatement(
+                  block([rebind(f.createNull())]),
+                  undefined,
+                  block([
+                    f.createIfStatement(
+                      f.createLogicalNot(member(f.createThis(), 'isConnected')),
+                      block(finish)
+                    ),
+                  ])
+                ),
+              ]
+            : finish),
         ];
       } else {
         if (handle || lifecycle) refuse('a lifecycle without a public owner');
