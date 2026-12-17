@@ -21,6 +21,7 @@ import {
   PROTO_TARGETS,
   viewNodes,
   walkReachable,
+  walkStmts,
   type Behavior,
   type Binding,
   type ComponentIR,
@@ -536,6 +537,10 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       }
     }
     const seenCaps = new Set<string>();
+    const privatePublishers = new Map<
+      string,
+      { kind: 'focus' | 'preferences'; source: SourceSpan }
+    >();
     for (const cap of body.capabilities) {
       const shapeFail: (detail: string) => never = (detail) => fail('ir-shape', cap.source, detail);
       const spec = Object.hasOwn(CAPABILITY_REGISTRY, cap.kind)
@@ -714,6 +719,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           fail('unknown-binding', cap.source, 'Focus publisher writes unknown state.');
         if (targets.length === 2 && targets[0] === targets[1])
           fail('illegal-effect', cap.source, 'Focus publisher must write distinct states.');
+        privatePublishers.set(cap.meta.publish, { kind: 'focus', source: cap.source });
       }
       if (cap.kind === 'preferences' && cap.meta?.publish !== undefined) {
         if (typeof cap.meta.publish !== 'string')
@@ -733,6 +739,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           fail('wrong-arity', cap.source, 'Preferences publisher params must match declared keys.');
         if (pub.params.some((parameter) => parameter.type !== 'text'))
           fail('type-mismatch', cap.source, 'Preferences publisher params must be text.');
+        privatePublishers.set(cap.meta.publish, { kind: 'preferences', source: cap.source });
       }
       if (cap.kind === 'window') {
         if (!body.capabilities.some((c) => c.kind === 'scroll'))
@@ -752,6 +759,20 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         }
         if (extIn && fns.get(extIn.fn)!.binding.type !== 'number')
           fail('type-mismatch', extIn.source, 'window.itemExtent requires number.');
+      }
+    }
+    for (const [id, publisher] of privatePublishers) {
+      if (
+        body.actions.some((action) => action.fn === id) ||
+        body.capabilities.some((capability) => capability.callback === id) ||
+        body.connections?.some((connection) => connection.fn === id)
+      ) {
+        fail(
+          'illegal-effect',
+          publisher.source,
+          `${publisher.kind} publisher is a private host entry.`,
+          [id]
+        );
       }
     }
     const firstPres = body.capabilities.find(
@@ -779,6 +800,22 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       checkBinding,
       uniqueBindings,
     });
+    if (privatePublishers.size) {
+      for (const behavior of body.behaviors) {
+        walkStmts(behavior.body, (stmt) => {
+          if (stmt.kind !== 'call' || stmt.effect === 'cap') return;
+          const publisher = privatePublishers.get(stmt.fn);
+          if (publisher) {
+            fail(
+              'illegal-effect',
+              stmt.source,
+              `${publisher.kind} publisher is a private host entry.`,
+              [stmt.fn]
+            );
+          }
+        });
+      }
+    }
     // A single dependency does not prove that a selector returns that prop unchanged.
     const projectedValue = (id: string): Expr | undefined => {
       let fn = fns.get(id);
