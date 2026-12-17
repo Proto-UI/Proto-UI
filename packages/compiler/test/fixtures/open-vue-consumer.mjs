@@ -16,7 +16,7 @@ const compiler = fileURLToPath(new URL('../../', import.meta.url));
 export async function openVueConsumer(
   t,
   runtime,
-  { source, also = [], bindings, files, client, origin }
+  { source, also = [], bindings, files, client, origin, transform }
 ) {
   const emit = runtime === 'vue2' ? emitVue2 : emitVue3;
   const dependency = runtime === 'vue2' ? 'vue2' : 'vue';
@@ -32,11 +32,13 @@ export async function openVueConsumer(
     path.join(modules, 'vue'),
     'dir'
   );
-  for (const each of [source, ...also])
-    await writeFile(
-      path.join(directory, `${each.component.name}.ts`),
-      emit(each.component, { bindings })
-    );
+  const generated = new Map();
+  for (const each of [source, ...also]) {
+    const code = emit(each.component, { bindings });
+    const output = transform ? transform(code, each.component.name) : code;
+    generated.set(each.component.name, output);
+    await writeFile(path.join(directory, `${each.component.name}.ts`), output);
+  }
   for (const [fixture, name] of files) {
     await copyFile(new URL(`../consumers/${fixture}`, import.meta.url), path.join(directory, name));
   }
@@ -76,5 +78,5 @@ export async function openVueConsumer(
   if (origin) await page.goto(origin);
   else await page.setContent('<main id="app"></main>');
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
-  return { page, errors };
+  return { page, errors, generated };
 }

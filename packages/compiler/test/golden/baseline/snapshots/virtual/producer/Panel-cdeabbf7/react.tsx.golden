@@ -1,42 +1,39 @@
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { createContext, createElement, useState } from "react";
-
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createContext, createElement, useInsertionEffect, useState } from "react";
 interface FParts {
-  readonly root: {  };
-  readonly member: {  };
+    readonly root: {};
+    readonly member: {};
 }
 const FDomain = createContext<PartDomain<FParts> | undefined>(undefined);
-
 export interface PanelProps {
 }
-function readPanelInputs($props: PanelProps, $part_fam_0: PartParticipant<FParts, "root">) {
-  return { part_fam_0: $part_fam_0 };
-}
-type PanelInputs = ReturnType<typeof readPanelInputs>;
 function depth(n: number): number {
-  if (n <= 0) {
-      return 0;
-  }
-  const rest = depth(n - 1);
-  return rest + 1;
+    if (n <= 0) {
+        return 0;
+    }
+    const rest = depth(n - 1);
+    return rest + 1;
 }
 function depthOf(n: number): number {
-  return depth(n);
+    return depth(n);
 }
 function text(): string {
-  return depthOf(3) > 2 ? "deep" : "shallow";
+    return depthOf(3) > 2 ? "deep" : "shallow";
 }
-function Panel($props: PanelProps) {
-  const [$part_fam_0] = useState(() => new (PartParticipant)<FParts, "root">("root", true));
-  const $inputs = readPanelInputs($props, $part_fam_0);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $part_fam_0.attach($root, $signal, {  });
-  }));
-  const $owner = usePublishedInputs($inputs);
-  const [a] = useState<number>(() => 1);
-  const [$self] = useState(() => ({ a }));
-  return createElement(FDomain.Provider, { value: $part_fam_0.domain }, createElement("i", { ref: $bindInputs }, text()));
+function Panel(_props: PanelProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $part_fam_0.attach(_root, $signal, {});
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<FParts, "root">("root", true));
+    const $owner = useRetainedInputs(undefined);
+    const [a] = useState<number>(() => 1);
+    return createElement(FDomain.Provider, {
+        value: $part_fam_0.domain
+    }, createElement("i", {
+        ref: $bindView
+    }, text()));
 }
 export { Panel };

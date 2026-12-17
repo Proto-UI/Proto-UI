@@ -2,7 +2,8 @@
  * GPUI admission: structural decisions over the analyzed unit, taken before any GPUI printer
  * runs. A printer is entered only with programs it can print, so it carries no rejections of
  * its own for these classes. Order matches the former emit-time checks: every body's
- * connections, pressed role and view nodes, then capability operations.
+ * connections, pressed role and view nodes, then capability operations, then the Rust
+ * spelling of every authored name the printers expose.
  */
 import {
   capabilityOf,
@@ -13,6 +14,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
+import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-names.ts';
 import { reject } from './validate.ts';
 
 /** Window-global pointer phases with a native GPUI route. */
@@ -100,4 +102,49 @@ export function admitGpui(unit: LoweredUnit): void {
       }
     }
   }
+  validateGpuiNames(unit);
+  admitNames(unit);
+}
+
+/**
+ * Every authored name a GPUI printer spells as a Rust identifier, in the order the printers
+ * name them: components, record fields, boundary aliases, each body's props, projections,
+ * actions and signals, then exported context keys. A printer only spells accepted names.
+ */
+function admitNames(unit: LoweredUnit): void {
+  const ir = unit.ir;
+  const bodies = componentBodies(ir);
+  for (const body of bodies) publicIdent(body.name, body.id, body.source);
+  ir.types.forEach((dt, i) => {
+    if (dt.kind === 'record')
+      for (const f of dt.fields) publicIdent(f.name, `data:${i}.${f.name}`, f.source);
+  });
+  const externs = new Map(ir.externs.map((e, i) => [e.binding.id, i]));
+  const reached = new Set(
+    unit.reachedExterns.flatMap(({ extern }) => {
+      const i = externs.get(extern.binding.id);
+      return i === undefined ? [] : [i];
+    })
+  );
+  const aliases = new Map<string, string>();
+  for (const { alias, type, id, source } of boundaryAliases(ir, reached)) {
+    const valid = publicIdent(alias, id, source);
+    if (aliases.has(valid) && aliases.get(valid) !== type)
+      reject(
+        'host-name',
+        source,
+        `Native data alias ${JSON.stringify(alias)} collides with a different type.`,
+        [id]
+      );
+    aliases.set(valid, type);
+  }
+  for (const body of bodies) {
+    const binding = (fn: string) => body.behaviors.find((b) => b.binding.id === fn)!.binding;
+    for (const p of body.props) publicIdent(p.name, p.id, p.source);
+    for (const p of body.projections) publicIdent(p.name, p.fn, binding(p.fn).source);
+    for (const a of body.actions) publicIdent(a.name, a.fn, binding(a.fn).source);
+    for (const s of body.signals) publicIdent(s.name, s.id, s.source);
+  }
+  for (const key of ir.keys)
+    if (key.exportName) publicIdent(key.exportName, key.binding.id, key.binding.source);
 }
