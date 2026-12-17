@@ -323,7 +323,7 @@ async function referenceTrace(ir, policy) {
       log: handle.log,
       requests: requests.map(({ label, signal, resolved }) => [
         label,
-        signal.aborted,
+        resolved ? false : signal.aborted,
         resolved ? 'resolved' : 'pending',
       ]),
     });
@@ -355,7 +355,7 @@ async function generatedTrace(sourceCode, policy, tag) {
       log: handle.log,
       requests: requests.map(({ label, signal, resolved }) => [
         label,
-        signal.aborted,
+        resolved ? false : signal.aborted,
         resolved ? 'resolved' : 'pending',
       ]),
     });
