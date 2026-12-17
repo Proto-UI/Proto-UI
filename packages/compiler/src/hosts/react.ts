@@ -268,7 +268,7 @@ export function reactLocalBinding(
         ),
       ];
     },
-    module(body, view, _rootSlot, handle, lifecycle) {
+    module(body, view, rootSlot, handle, lifecycle) {
       const { bind, created, retire } = lifecycle ?? { created: [], retire: [] };
       const setup: ts.Statement[] = [];
       // Retire a still-bound root before releasing its accepted input lease.
@@ -299,6 +299,11 @@ export function reactLocalBinding(
             )
           )
         );
+      // A slot root is ReactNode, while retained views require a single ReactElement.
+      const renderedView =
+        rootSlot && (handle || retire.length)
+          ? call(h, [react('Fragment'), f.createNull(), view])
+          : view;
 
       if (handle) {
         inputProperties.push(
@@ -332,7 +337,7 @@ export function reactLocalBinding(
             id(ref),
             createHandle,
             f.createArrayLiteralExpression([handle.owner]),
-            view,
+            renderedView,
             ...(retire.length ? [f.createTrue()] : []),
           ]);
         return [
@@ -367,8 +372,8 @@ export function reactLocalBinding(
             ...setup,
             f.createReturnStatement(
               hasOwner && retire.length
-                ? call(id(imports.add(retained, 'useRetainedView')), [ownerExpr, view])
-                : view
+                ? call(id(imports.add(retained, 'useRetainedView')), [ownerExpr, renderedView])
+                : renderedView
             ),
           ])
         ),
