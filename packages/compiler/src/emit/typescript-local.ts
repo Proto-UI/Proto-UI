@@ -264,28 +264,41 @@ export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): b
   if (unit.description.language !== 'typescript') return false;
 
   // Only React's native binding has keyed children today. Retire the legacy
-  // path for a root composing static, prop-free leaves; no prop/event/slot
-  // routing or window inheritance is implied by this admission.
+  // path for a root composing static, prop-free children; nested composition
+  // remains bounded to an acyclic component graph without prop/event/slot
+  // routing or window inheritance.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
-  const referenced = new Set<string>();
-  for (const node of viewNodes(ir.view)) {
-    if (node.kind !== 'child') continue;
-    const child = children.get(node.component);
-    if (
-      staticChildKey(trivialPureValue(ir.behaviors.find((fn) => fn.binding.id === node.key))) ===
-        undefined ||
-      node.props.length ||
-      !child ||
-      child.props.length ||
-      child.signals.length ||
-      hasSlot(child.view) ||
-      unit.bodies.get(child.id)!.rendersWindow ||
-      [...viewNodes(child.view)].some((nested) => nested.kind === 'child')
-    )
-      return false;
-    referenced.add(child.id);
-  }
+  const referenced = new Set<string>(),
+    active = new Set<string>(),
+    admitted = new Set<string>();
+  const admitChildren = (body: ComponentBody): boolean => {
+    if (active.has(body.id)) return false;
+    if (admitted.has(body.id)) return true;
+    active.add(body.id);
+    for (const node of viewNodes(body.view)) {
+      if (node.kind !== 'child') continue;
+      const child = children.get(node.component);
+      if (
+        staticChildKey(
+          trivialPureValue(body.behaviors.find((fn) => fn.binding.id === node.key))
+        ) === undefined ||
+        node.props.length ||
+        !child ||
+        child.props.length ||
+        child.signals.length ||
+        hasSlot(child.view) ||
+        unit.bodies.get(child.id)!.rendersWindow ||
+        !admitChildren(child)
+      )
+        return false;
+      referenced.add(child.id);
+    }
+    active.delete(body.id);
+    admitted.add(body.id);
+    return true;
+  };
+  if (!admitChildren(ir)) return false;
   return (
     children.size === referenced.size &&
     [ir, ...ir.components].every((body) => supportsLocalBody(unit, body))
