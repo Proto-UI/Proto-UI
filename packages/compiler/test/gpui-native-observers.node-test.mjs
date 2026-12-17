@@ -400,7 +400,7 @@ test('multi-observer baselines, selective commits, failing observers and prop-on
   const propOnlyProps = sliceBetween(
     propOnly,
     'PropOnlyObserverCommand::Props(props) => {',
-    'PropOnlyObserverCommand::Action1'
+    'fn __pui_action_1('
   );
   assert.ok(
     propOnlyProps.indexOf('PropOnlyObserverCommand::Action1') <

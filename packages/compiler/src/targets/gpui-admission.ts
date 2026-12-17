@@ -14,7 +14,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
-import { boundaryAliases, publicIdent } from '../emit/rust-names.ts';
+import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-names.ts';
 import { reject } from './validate.ts';
 
 /** Window-global pointer phases with a native GPUI route. */
@@ -102,6 +102,7 @@ export function admitGpui(unit: LoweredUnit): void {
       }
     }
   }
+  validateGpuiNames(unit);
   admitNames(unit);
 }
 

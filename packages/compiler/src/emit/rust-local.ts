@@ -1,12 +1,16 @@
-/**
- * Native Rust lowering of one unscoped component body: no context, children or tasks, no input
- * event but a plain press commit or element activation, and no committed effect but a signal.
- * Change observers compare typed baselines across commits and accepted inputs.
- * Entries commit directly or through staged writes; a serialized body (middle-end fact) runs
- * them behind its host's publication queue. A host binds the lowered pieces to its framework;
- * behaviors and data stay plain Rust.
- */
-import { componentBodies, viewNodes, type ComponentBody, type ValueType } from '../ir.ts';
+/** Native Rust lowering of one or more component bodies whose entries commit directly. Multi-body
+ * units share data types and compose keyed child components through a host's scoped lifecycle;
+ * a serialized body runs its entries behind the host's publication queue. Behaviors and data stay
+ * plain Rust while the host binds the lowered pieces to its framework. */
+import {
+  componentBodies,
+  lookupDataType,
+  viewNodes,
+  type ChildView,
+  type ComponentBody,
+  type SourceSpan,
+  type ValueType,
+} from '../ir.ts';
 import {
   affectedObservers,
   trivialPureValue,
@@ -28,64 +32,136 @@ import { rBorrow, rCall, rField, rIdent, rMethod, rPath, RustTypes } from './rus
 import { argument, rustName } from './rust-names.ts';
 
 /** Capability realizations a body may use here; every other kind stays with its old printer. */
-const CAPABILITIES = new Set(['focus', 'positioning']);
+const CAPABILITIES = new Set([
+  'focus',
+  'positioning',
+  'accessible',
+  'style-rule',
+  'overlay',
+  'boundary',
+]);
 const OPERATIONS = new Set(['text.contains', 'clock.now']);
 
 /** Whether a GPUI unit is inside the native Rust cohort; decided from structure and facts only. */
 export function supportsRustModule(unit: LoweredUnit): boolean {
-  const ir = unit.ir,
-    info = unit.bodies.get(ir.id)!;
-  const valueEntry = (id: string) =>
-    ir.behaviors.some((fn) => fn.binding.id === id && fn.binding.type !== 'unit');
-  const paramsOf = (id: string) =>
-    ir.behaviors.some((fn) => fn.binding.id === id && fn.params.length);
+  const ir = unit.ir;
+  const bodies = componentBodies(ir);
   if (
-    componentBodies(ir).length !== 1 ||
     ir.keys.length ||
     ir.families?.length ||
     ir.domains?.length ||
     unit.reachedExterns.length ||
-    ir.tasks.length ||
-    ir.created.length ||
-    ir.unmounted?.length ||
-    ir.observers?.some((o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)) ||
-    ir.connections?.some(
-      (c) =>
-        c.event !== 'press.commit' ||
-        c.scope ||
-        c.payload ||
-        c.response ||
-        paramsOf(c.fn) ||
-        (info.serialized && valueEntry(c.fn))
-    ) ||
-    ir.types.some((t) => t.kind === 'part' || t.kind === 'parts') ||
-    ir.capabilities.some((c) => !CAPABILITIES.has(c.kind) || c.callback)
+    ir.types.some((t) => t.kind === 'part' || t.kind === 'parts')
   )
     return false;
-  for (const node of viewNodes(ir.view)) {
-    if (node.kind === 'text') continue;
-    if (node.kind !== 'element' || node.tag === 'native-control') return false;
+  if (bodies.length === 1) {
+    const info = unit.bodies.get(ir.id)!;
+    const valueEntry = (id: string) =>
+      ir.behaviors.some((fn) => fn.binding.id === id && fn.binding.type !== 'unit');
+    const paramsOf = (id: string) =>
+      ir.behaviors.some((fn) => fn.binding.id === id && fn.params.length);
     if (
-      node.activate &&
-      (paramsOf(node.activate) || (info.serialized && valueEntry(node.activate)))
+      ir.tasks.length ||
+      ir.created.length ||
+      ir.unmounted?.length ||
+      ir.observers?.some((o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)) ||
+      ir.connections?.some(
+        (c) =>
+          c.event !== 'press.commit' ||
+          c.scope ||
+          c.payload ||
+          c.response ||
+          paramsOf(c.fn) ||
+          (info.serialized && valueEntry(c.fn))
+      ) ||
+      ir.props.some((p) => p.controlMode === 'fixed-instance') ||
+      ir.capabilities.some(
+        (c) =>
+          !CAPABILITIES.has(c.kind) ||
+          (c.callback !== undefined &&
+            (c.kind !== 'boundary' ||
+              ir.behaviors.some((fn) => fn.binding.id === c.callback && fn.params.length)))
+      )
     )
       return false;
+    for (const node of viewNodes(ir.view)) {
+      if (node.kind === 'text') continue;
+      if (node.kind !== 'element' || node.tag === 'native-control') return false;
+      if (
+        node.activate &&
+        (paramsOf(node.activate) || (info.serialized && valueEntry(node.activate)))
+      )
+        return false;
+    }
+    return ir.behaviors.every((fn) => {
+      const facts = info.behaviors.get(fn.binding.id);
+      if (!facts) return true;
+      if (![...facts.capOps].every((op) => OPERATIONS.has(op))) return false;
+      if (fn.phase === 'pure' || fn.phase === 'init') return true;
+      const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
+      return (
+        fn.phase === 'action' &&
+        facts.execution.resolved &&
+        !facts.starts.size &&
+        !facts.cancels.size &&
+        [...facts.capOps].every((op) => sites.has(op))
+      );
+    });
   }
-  return ir.behaviors.every((fn) => {
-    const facts = info.behaviors.get(fn.binding.id);
-    if (!facts) return true;
-    if (![...facts.capOps].every((op) => OPERATIONS.has(op))) return false;
-    if (fn.phase === 'pure' || fn.phase === 'init') return true;
-    // Committed effects are signals only: no task starts or cancellations, and every
-    // capability operation is an expression site rather than a capability statement.
-    const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
-    return (
-      fn.phase === 'action' &&
-      facts.execution.resolved &&
-      !facts.starts.size &&
-      !facts.cancels.size &&
-      [...facts.capOps].every((op) => sites.has(op))
-    );
+  const byId = new Map(bodies.map((b) => [b.id, b]));
+  return bodies.every((body) => {
+    const info = unit.bodies.get(body.id);
+    if (!info) return false;
+    if (
+      body.consumes.length ||
+      body.provides.length ||
+      body.tasks.length ||
+      body.created.length ||
+      body.unmounted?.length ||
+      body.observers?.length ||
+      body.connections?.some(
+        (c) =>
+          c.event !== 'press.commit' ||
+          c.scope ||
+          c.payload ||
+          c.response ||
+          body.behaviors.some((fn) => fn.binding.id === c.fn && fn.params.length)
+      ) ||
+      body.props.some((p) => p.controlMode === 'fixed-instance') ||
+      body.capabilities.some((c) => !CAPABILITIES.has(c.kind) || c.callback)
+    )
+      return false;
+    for (const node of viewNodes(body.view)) {
+      if (node.kind === 'text') continue;
+      if (node.kind === 'child') {
+        if (bodies.length === 1) return false;
+        const child = byId.get(node.component);
+        if (!child) return false;
+        for (const prop of child.props) {
+          if (
+            !prop.default &&
+            lookupDataType(ir.types, prop.type)?.kind !== 'presence' &&
+            !node.props.some((supplied) => supplied.name === prop.name)
+          )
+            return false;
+        }
+        continue;
+      }
+      if (node.kind !== 'element' || node.tag === 'native-control' || node.activate) return false;
+    }
+    return body.behaviors.every((fn) => {
+      const facts = info.behaviors.get(fn.binding.id);
+      if (!facts) return true;
+      if (![...facts.capOps].every((op) => OPERATIONS.has(op))) return false;
+      if (fn.phase === 'pure' || fn.phase === 'init') return true;
+      return (
+        fn.phase === 'action' &&
+        facts.execution.resolved &&
+        !facts.execution.reenter &&
+        !facts.execution.stageWrites &&
+        !facts.execution.effects
+      );
+    });
   });
 }
 
@@ -112,6 +188,7 @@ export type Receiver = 'self' | 'view' | 'new';
 export interface RustBody {
   readonly unit: LoweredUnit;
   readonly body: ComponentBody;
+  readonly index: number;
   readonly info: BodyAnalysis;
   readonly name: string;
   readonly types: RustTypes;
@@ -123,6 +200,10 @@ export interface RustBody {
   /** Every private entry, once per behavior: actions, connections, activations and observers. */
   readonly entries: readonly RustEntry[];
   readonly observerFields: readonly { name: string; type: Type }[];
+  readonly childSites: readonly ChildView[];
+  readonly reactiveChildren: boolean;
+  readonly styled: boolean;
+  readonly reqStyle: SourceSpan | undefined;
   readonly mayFail: boolean;
   /** The private entry of an action behavior. */
   entry(fn: string): RustEntry;
@@ -142,18 +223,45 @@ export interface RustBody {
   helpers(): Item[];
 }
 
+/** Host storage layout for component inputs and instance state places. */
+export interface RustStorageBinding {
+  /** Place expression reading a component prop on `at`. */
+  prop(name: string, at: Receiver): Expr;
+  /** Place expression reading an instance state field on `at`. */
+  field(index: number, at: Receiver): Expr;
+  /** Assignment expression writing an owned value into an instance state field on `self`. */
+  writeField(index: number, value: Expr): Expr;
+}
+
+/** Unit-level native Rust lowering context shared across all component bodies. */
+export interface RustModule {
+  readonly unit: LoweredUnit;
+  readonly name: string;
+  readonly mod: string;
+  readonly types: RustTypes;
+  readonly scoped: boolean;
+  readonly unitStyled: boolean;
+  readonly hasMultiChild: boolean;
+  readonly bodies: readonly RustBody[];
+  body(id: string): RustBody;
+}
+
 export interface RustHost {
-  /** Statement that publishes a repaint after a commit. */
-  repaint(): Stmt;
+  readonly storage: RustStorageBinding;
+  /** Statements that publish a repaint after a commit. */
+  repaint(scoped: boolean): Stmt | Stmt[];
   /** Statements opening and closing one delivered publication of a serialized body. */
   delivery(): [open: Stmt[], close: Stmt[]];
   /** Delivery of a committed signal value. */
   emit(signal: Expr): Stmt;
   /** Reservation of a nullary observer entry behind the current publication. */
   reserve(component: string, entry: number): Stmt;
+  /** Terminal outcome expression of a directly committed unit action. */
+  committed(): Expr;
   failure(reason: Expr, file: Expr, start: number, end: number): Expr;
-  component(body: RustBody): Item[];
-  module(name: string, items: Item[]): Item[];
+  scope?(mod: RustModule): Item[];
+  component(body: RustBody, mod: RustModule): Item[];
+  module(name: string, items: Item[], mod: RustModule): Item[];
 }
 
 type Place = { kind: 'p' | 'f'; index: number; type: ValueType };
@@ -162,8 +270,17 @@ const orChanged = (changed: Expr, test: Expr): Stmt => ({
   expr: { kind: 'binary', op: '|=', left: changed, right: test },
 });
 
-function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBody {
-  const body: ComponentBody = unit.ir;
+function lowerBody(
+  unit: LoweredUnit,
+  body: ComponentBody,
+  index: number,
+  host: RustHost,
+  types: RustTypes,
+  scoped: boolean,
+  childSites: readonly ChildView[],
+  styled: boolean,
+  reqStyle: SourceSpan | undefined
+): RustBody {
   const info = unit.bodies.get(body.id)!;
   const name = rustName(body.name);
   const behIdx = new Map(body.behaviors.map((fn, i) => [fn.binding.id, i]));
@@ -212,10 +329,10 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
   const x = rustExprs(types, body.source, call);
 
   const storage = (id: string, at: Receiver): Expr => {
-    const p = places.get(id)!,
-      on = at === 'new' ? '' : `${at}.`;
-    if (p.kind === 'p') return rField(rPath(`${on}props`), propIds[p.index]!);
-    return rPath(`${on}field_${p.index}`);
+    const p = places.get(id)!;
+    return p.kind === 'p'
+      ? host.storage.prop(propIds[p.index]!, at)
+      : host.storage.field(p.index, at);
   };
   const pending = (id: string) => rPath(`pending_${places.get(id)!.index}`);
   /** Storage reads; a staged field reads its pending value. */
@@ -295,7 +412,7 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
     write: (field, v) =>
       staged.has(field)
         ? rMethod(pending(field), 'write', [v])
-        : { kind: 'binary', op: '=', left: storage(field, 'self'), right: v },
+        : host.storage.writeField(places.get(field)!.index, v),
     commit: (fields, effects) => {
       const changed = rPath('changed');
       const stagedObserved = fields.some((id) => staged.has(id) && observed.has(id));
@@ -340,24 +457,28 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
         kind: 'expr',
         expr: { kind: 'if', cond, then: { stmts } },
       });
+      const repaintStmts = (): Stmt[] => {
+        const value = host.repaint(scoped);
+        return Array.isArray(value) ? value : [value];
+      };
       if (effects.length)
         return [
           ...out,
           ...open,
           ...obs.schedule,
-          ...(test ? [publish(test, [host.repaint()])] : []),
+          ...(test ? [publish(test, repaintStmts())] : []),
           ...effects,
           ...close,
         ];
       if (!obs.flags.length)
-        return test ? [...out, publish(test, [...open, host.repaint(), ...close])] : out;
+        return test ? [...out, publish(test, [...open, ...repaintStmts(), ...close])] : out;
       const any = orExprs([...(test ? [test] : []), ...obs.flags]);
       return [
         ...out,
         publish(any, [
           ...open,
           ...obs.schedule,
-          ...(test ? [publish(test, [host.repaint()])] : []),
+          ...(test ? [publish(test, repaintStmts())] : []),
           ...close,
         ]),
       ];
@@ -425,14 +546,12 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
       args: fn.params.map((_, j) => rPath(argument(j))),
       type: fn.binding.type,
       mayFail: f.mayFail,
-      body: finishBlock(
-        [...prev, ...stmts],
-        terminal ? undefined : rPath('ActionOutcome::Committed')
-      ),
+      body: finishBlock([...prev, ...stmts], terminal ? undefined : host.committed()),
     };
   };
   const actions = body.actions.map((a, i): RustAction => ({ name: actionIds[i]!, ...entry(a.fn) }));
   for (const c of body.connections ?? []) entry(c.fn);
+  for (const cap of body.capabilities) if (cap.callback) entry(cap.callback);
   for (const node of viewNodes(body.view))
     if (node.kind === 'element' && node.activate) entry(node.activate);
   for (const o of body.observers ?? []) entry(o.fn);
@@ -477,9 +596,16 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
     };
   };
 
+  const reactiveChildren = childSites.some((site) =>
+    [site.key, ...site.props.map((p) => p.fn)].some((id) =>
+      Boolean(info.behaviors.get(id)?.reads.size)
+    )
+  );
+
   return {
     unit,
     body,
+    index,
     info,
     name,
     types,
@@ -493,6 +619,10 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
       name: `observer_value_${i}`,
       type: ty(beh(id).binding.type),
     })),
+    childSites,
+    reactiveChildren,
+    styled,
+    reqStyle,
     mayFail: entries.some((e) => e.mayFail),
     entry,
     ty,
@@ -515,13 +645,15 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
           ? [
               types.differs(
                 p.type,
-                rField(rPath('self.props'), propIds[i]!),
-                rField(rPath('props'), propIds[i]!)
+                host.storage.prop(propIds[i]!, 'self'),
+                host.storage.prop(propIds[i]!, 'new')
               ),
             ]
           : []
       );
-      return tests.length ? orExprs(tests) : undefined;
+      return tests.length
+        ? tests.reduce((a, b) => ({ kind: 'binary', op: '||', left: a, right: b }))
+        : undefined;
     },
     acceptInputs: () =>
       info.inputPublication.controlled.map((pair): Stmt => {
@@ -540,14 +672,10 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
               stmts: [
                 {
                   kind: 'expr',
-                  expr: {
-                    kind: 'binary',
-                    op: '=',
-                    left: storage(pair.local, 'self'),
-                    right: copy(local.type)
-                      ? { kind: 'unary', op: '*', expr: v }
-                      : rMethod(v, 'clone'),
-                  },
+                  expr: host.storage.writeField(
+                    local.index,
+                    copy(local.type) ? { kind: 'unary', op: '*', expr: v } : rMethod(v, 'clone')
+                  ),
                 },
               ],
             },
@@ -571,12 +699,71 @@ function lowerBody(unit: LoweredUnit, host: RustHost, types: RustTypes): RustBod
   };
 }
 
-/** The unit as Rust items; undefined when it is outside the native cohort. */
+/** The unit as Rust items; every body shares one RustTypes table and host scope. */
 export function lowerRustModule(unit: LoweredUnit, host: RustHost): Item[] {
-  const name = rustName(unit.ir.name);
-  const types = new RustTypes(unit.ir, name);
-  const items = [...types.items(), ...host.component(lowerBody(unit, host, types))];
+  const rawBodies = componentBodies(unit.ir);
+  const scoped = rawBodies.length > 1;
+  const rootName = rustName(unit.ir.name);
+  const types = new RustTypes(unit.ir, rootName);
+  const sitesByBody = rawBodies.map((body) =>
+    [...viewNodes(body.view)].filter((n): n is ChildView => n.kind === 'child')
+  );
+  const styleSpans = rawBodies.map((body) => {
+    let span = body.capabilities.find((c) => c.kind === 'style-rule')?.source;
+    for (const node of viewNodes(body.view)) {
+      if (node.kind === 'element' && node.style) {
+        span ??=
+          body.behaviors.find((fn) => fn.binding.id === node.style)?.binding.source ?? node.source;
+      }
+    }
+    return span;
+  });
+  const bodyIdx = new Map(rawBodies.map((b, i) => [b.id, i]));
+  const reqStyles = [...styleSpans];
+  for (let pass = 0; pass < rawBodies.length; pass++) {
+    rawBodies.forEach((_, i) => {
+      for (const site of sitesByBody[i]!) {
+        const ci = bodyIdx.get(site.component);
+        if (ci !== undefined && !reqStyles[i] && reqStyles[ci]) reqStyles[i] = reqStyles[ci];
+      }
+    });
+  }
+  const loweredBodies = rawBodies.map((body, index) =>
+    lowerBody(
+      unit,
+      body,
+      index,
+      host,
+      types,
+      scoped,
+      sitesByBody[index]!,
+      Boolean(styleSpans[index]),
+      reqStyles[index]
+    )
+  );
+  const byId = new Map(loweredBodies.map((b) => [b.body.id, b]));
+  const bodyNames = loweredBodies.map((b) => b.name);
   let mod = '__pui_generated';
-  while (mod === name) mod += '_';
-  return host.module(mod, items);
+  while (bodyNames.includes(mod)) mod += '_';
+  const moduleInfo: RustModule = {
+    unit,
+    name: rootName,
+    mod,
+    types,
+    scoped,
+    unitStyled: styleSpans.some(Boolean),
+    hasMultiChild: sitesByBody.some((sites) => sites.length > 1),
+    bodies: loweredBodies,
+    body: (id) => {
+      const found = byId.get(id);
+      if (!found) throw new Error(`Unknown lowered Rust body ${id}`);
+      return found;
+    },
+  };
+  const items = [
+    ...types.items(),
+    ...(host.scope?.(moduleInfo) ?? []),
+    ...loweredBodies.flatMap((b) => host.component(b, moduleInfo)),
+  ];
+  return host.module(mod, items, moduleInfo);
 }

@@ -4,7 +4,7 @@
  */
 import { lookupDataType, type ComponentIR, type DataType, type ValueType } from '../ir.ts';
 import { path, type Expr, type GenericArg, type Item, type Type } from './rust-ast.ts';
-import { memberName, rustName } from './rust-names.ts';
+import { memberName, publicIdent, rawStem, RESERVED_TAGGED_METHODS, rustName } from './rust-names.ts';
 
 type Record = Extract<DataType, { kind: 'record' }>;
 
@@ -48,13 +48,14 @@ export class RustTypes {
   readonly ir: ComponentIR;
   constructor(ir: ComponentIR, root: string) {
     this.ir = ir;
-    this.names = ir.types.map((_, i) => `${root}Data${i}`);
+    const stem = rawStem(root);
+    this.names = ir.types.map((_, i) => `${stem}Data${i}`);
     this.members = ir.types.map((dt, i) =>
       dt.kind === 'record' ? dt.fields.map((f) => rustName(f.name)) : []
     );
     this.getters = ir.types.map((dt) => {
       if (dt.kind !== 'tagged') return [];
-      const used = new Set(['kind']);
+      const used = new Set(RESERVED_TAGGED_METHODS);
       return dt.cases.map((c, j) => memberName(used, `as_${c.tag}`, `__pui_payload_${j}`));
     });
   }
@@ -189,7 +190,7 @@ export class RustTypes {
             fields: { kind: 'tuple', fields: [{ type: rType(this.names[pi]!) }] },
           })),
         });
-        const used = new Set(['kind', ...this.getters[i]!]);
+        const used = new Set([...RESERVED_TAGGED_METHODS, ...this.getters[i]!]);
         const variant = (j: number) => path(`Self::Case${j}`);
         const methods: Item[] = [
           {
