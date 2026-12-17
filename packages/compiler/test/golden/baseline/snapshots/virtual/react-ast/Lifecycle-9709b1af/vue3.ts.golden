@@ -27,8 +27,12 @@ const Lifecycle = defineComponent({
             $viewEpoch(null);
         });
         onBeforeUnmount(() => {
-            $viewEpoch(null);
-            $owner.release();
+            try {
+                $viewEpoch(null);
+            }
+            finally {
+                $owner.release();
+            }
         });
         return () => h("span", {
             ref: $bindView

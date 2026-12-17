@@ -1,58 +1,54 @@
 function text(count_2: number): string {
     return count_2 === 2 ? "two" : count_2 === 1 ? "one" : "zero";
 }
-class LocalCounter extends HTMLElement {
-    #root: HTMLElement | undefined;
-    #epoch = 0;
-    connectedCallback(): void {
-        if (!this.isConnected || this.#root)
+class $Element extends HTMLElement {
+    #root?: HTMLButtonElement;
+    connectedCallback() {
+        if (this.#root || !this.isConnected)
             return;
         let count: number = 0;
         function increment(): void {
             const before = count;
             count = count + 1;
             if (!Object.is(before, count)) {
-                $invalidate();
+                invalidate();
             }
             return;
         }
-        const _root = this.ownerDocument.createElement("button");
-        _root.type = "button";
-        _root.addEventListener("click", () => {
-            if (this.#root !== _root)
+        const button = this.ownerDocument.createElement("button");
+        const label = this.ownerDocument.createTextNode("");
+        button.type = "button";
+        button.append(label);
+        let pending = false;
+        const render = () => {
+            label.data = text(count);
+        };
+        const invalidate = () => {
+            if (pending)
+                return;
+            pending = true;
+            queueMicrotask(() => {
+                pending = false;
+                if (button === this.#root)
+                    render();
+            });
+        };
+        button.addEventListener("click", () => {
+            if (button !== this.#root || !this.isConnected)
                 return;
             increment();
         });
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        let $stale = false;
-        const $invalidate = () => {
-            if ($stale || this.#root !== _root)
-                return;
-            $stale = true;
-            queueMicrotask(() => {
-                $stale = false;
-                if (this.#root === _root)
-                    $render();
-            });
-        };
-        const $render = () => {
-            text_2.data = text(count);
-        };
-        this.#root = _root;
-        this.append(_root);
-        $render();
+        render();
+        this.#root = button;
+        this.append(this.#root);
     }
-    disconnectedCallback(): void {
-        const _root = this.#root;
-        if (!_root)
-            return;
-        const $epoch = ++this.#epoch;
+    disconnectedCallback() {
         queueMicrotask(() => {
-            if ($epoch !== this.#epoch || this.isConnected)
+            if (this.isConnected || !this.#root)
                 return;
+            this.#root.remove();
             this.#root = undefined;
-            _root.remove();
         });
     }
 }
-export { LocalCounter };
+export { $Element as LocalCounter };

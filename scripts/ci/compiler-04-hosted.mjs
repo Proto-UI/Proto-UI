@@ -90,6 +90,13 @@ function commandExecutable(kind) {
   return kind === 'docs' ? 'corepack' : process.execPath;
 }
 
+export function commandEnv(kind, env = process.env) {
+  if (kind === 'compiler') {
+    return { ...env, PROTO_UI_REQUIRE_RUST_TOOLS: '1' };
+  }
+  return env;
+}
+
 export function validateExecution(
   execution,
   plan,
@@ -400,7 +407,7 @@ async function run(root, evidence, kind) {
   let error = null;
   const child = spawn(executable, args, {
     cwd: root,
-    env: process.env,
+    env: commandEnv(kind, process.env),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stdout.on('data', (chunk) => {

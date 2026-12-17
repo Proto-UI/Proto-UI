@@ -43,15 +43,61 @@ interface Layer {
 const stackKey = Symbol.for('@proto.ui/compiler/overlay-stack');
 type LayerDocument = Document & { [stackKey]?: LayerStack };
 const targets = (l: Layer) => [...(l.regions.trigger?.() ?? []), ...(l.regions.anchor?.() ?? [])];
+
+function ownerDoc(node: Node): Document | null {
+  return node.nodeType === 9 ? (node as Document) : node.ownerDocument;
+}
+
+function isRealmNode(doc: Document | null | undefined, value: unknown): value is Node {
+  if (!value || typeof value !== 'object') return false;
+  const RealmNode = doc?.defaultView?.Node;
+  if (typeof RealmNode === 'function' && value instanceof RealmNode) return true;
+  if (typeof Node === 'function' && value instanceof Node) return true;
+  const node = value as { nodeType?: unknown; ownerDocument?: unknown };
+  return (
+    typeof node.nodeType === 'number' &&
+    (node.ownerDocument === doc ||
+      node === doc ||
+      (typeof RealmNode !== 'function' && typeof Node !== 'function'))
+  );
+}
+
+function isRealmHtmlElement(doc: Document | null | undefined, value: unknown): value is HTMLElement {
+  if (!value || typeof value !== 'object') return false;
+  const RealmHTMLElement = doc?.defaultView?.HTMLElement;
+  if (typeof RealmHTMLElement === 'function' && value instanceof RealmHTMLElement) return true;
+  if (typeof HTMLElement === 'function' && value instanceof HTMLElement) return true;
+  const el = value as {
+    nodeType?: unknown;
+    namespaceURI?: unknown;
+    ownerDocument?: unknown;
+    focus?: unknown;
+  };
+  if (typeof el.focus !== 'function') return false;
+  if (
+    el.nodeType === 1 &&
+    el.ownerDocument === doc &&
+    (el.namespaceURI === 'http://www.w3.org/1999/xhtml' || el.namespaceURI === undefined)
+  )
+    return true;
+  return typeof RealmHTMLElement !== 'function' && typeof HTMLElement !== 'function';
+}
+
+function computedStyle(el: HTMLElement): CSSStyleDeclaration | null {
+  const view = el.ownerDocument?.defaultView;
+  if (view && typeof view.getComputedStyle === 'function') return view.getComputedStyle(el);
+  return typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
+}
+
 const inside = (root: Node, target: EventTarget | null) =>
-  target instanceof Node && root.contains(target);
+  isRealmNode(ownerDoc(root), target) && root.contains(target);
 
 function activeEl(doc: Document): HTMLElement | null {
   let cur: Element | null = doc.activeElement;
   while (cur?.shadowRoot?.activeElement && cur.shadowRoot.activeElement !== cur) {
     cur = cur.shadowRoot.activeElement;
   }
-  return cur instanceof HTMLElement ? cur : null;
+  return isRealmHtmlElement(doc, cur) ? cur : null;
 }
 
 function focusEl(target: HTMLElement | null | undefined): boolean {
@@ -76,8 +122,8 @@ function tabbable(root: HTMLElement) {
         e.tabIndex >= 0 &&
         !e.matches(':disabled,[aria-disabled="true"],input[type="hidden"]') &&
         !e.closest('[inert],[hidden]') &&
-        e.getClientRects().length &&
-        getComputedStyle(e).visibility === 'visible'
+        e.getClientRects().length > 0 &&
+        computedStyle(e)?.visibility === 'visible'
     )
     .sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
 }
@@ -203,6 +249,7 @@ class LayerStack {
   }
   remove(layer: Layer, restore: boolean) {
     const idx = this.layers.indexOf(layer);
+    if (idx < 0) return;
     const wasTop = restore && !this.layers.slice(idx + 1).some(this.#isLive);
     this.layers.splice(idx, 1);
     if (this.#press?.owner === layer.root) this.#press.owner = undefined;
@@ -231,7 +278,8 @@ function projectPortal(
   container?: string
 ) {
   const doc = owner.ownerDocument;
-  const parent = shown && portal ? (container && doc.getElementById(container)) || doc.body : owner;
+  const parent =
+    shown && portal ? (container && doc.getElementById(container)) || doc.body || owner : owner;
   if (root.parentNode !== parent) parent.append(root);
   root.hidden = !shown;
 }
@@ -284,13 +332,14 @@ export class OverlaySurface {
       },
       { once: true }
     );
-    const doc: LayerDocument = root.ownerDocument;
-    const win = doc.defaultView!;
     let life: AbortController | undefined;
+    let activeDoc: LayerDocument | undefined;
+    let activeWin: Document['defaultView'] = null;
     let anchor: HTMLElement | undefined;
     let entering = false;
     let observer: ResizeObserver | undefined;
     let scrollFrame: number | undefined;
+    let scrollFrameWin: Document['defaultView'] = null;
     let last: PositionSample | undefined;
     let tabIndex: string | null = null;
     let styles: string[] = [];
@@ -298,15 +347,19 @@ export class OverlaySurface {
     const cancelScrollFrame = () => {
       if (scrollFrame === undefined) return;
       const frameId = scrollFrame;
+      const frameWin = scrollFrameWin;
       scrollFrame = undefined;
-      if (typeof win.cancelAnimationFrame === 'function') win.cancelAnimationFrame(frameId);
+      scrollFrameWin = null;
+      if (frameWin && typeof frameWin.cancelAnimationFrame === 'function')
+        frameWin.cancelAnimationFrame(frameId);
       else if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frameId);
     };
     const scheduleScrollUpdate = () => {
       if (scrollFrame !== undefined || !life || life.signal.aborted || signal.aborted) return;
+      const frameWin = activeWin;
       const raf =
-        typeof win.requestAnimationFrame === 'function'
-          ? (cb: FrameRequestCallback) => win.requestAnimationFrame(cb)
+        frameWin && typeof frameWin.requestAnimationFrame === 'function'
+          ? (cb: FrameRequestCallback) => frameWin.requestAnimationFrame(cb)
           : typeof requestAnimationFrame === 'function'
             ? requestAnimationFrame
             : undefined;
@@ -318,12 +371,16 @@ export class OverlaySurface {
       let fired = false;
       const frameId = raf(() => {
         fired = true;
-        scrollFrame = undefined;
+        if (scrollFrame === frameId) {
+          scrollFrame = undefined;
+          scrollFrameWin = null;
+        }
         if (currentLife.signal.aborted || signal.aborted) return;
         update();
       });
       if (!fired && !currentLife.signal.aborted && !signal.aborted) {
         scrollFrame = frameId;
+        scrollFrameWin = frameWin;
       }
     };
     const update = () => {
@@ -337,8 +394,18 @@ export class OverlaySurface {
       if (!frame.measurable || !owner.isConnected) return;
       // Supersede any queued scroll frame because position is measured synchronously below.
       cancelScrollFrame();
+      const doc: LayerDocument = root.ownerDocument;
+      const win = doc.defaultView;
+      const adopted = Boolean(life && (activeDoc !== doc || activeWin !== win));
+      const priorFocus = adopted ? this.#layer?.previous : undefined;
+      if (adopted) {
+        this.#stop?.(false);
+        if (signal.aborted) return;
+      }
       if (!life) {
         life = new AbortController();
+        activeDoc = doc;
+        activeWin = win;
         const stack = (doc[stackKey] ??= new LayerStack(doc));
         const layer: Layer = {
           root,
@@ -346,17 +413,24 @@ export class OverlaySurface {
           regions,
           read,
           dismiss,
-          previous: activeEl(doc),
+          previous: priorFocus ?? activeEl(doc),
         };
         this.#layer = layer;
         stack.add(layer);
-        entering = true;
+        entering = !adopted;
         tabIndex = root.getAttribute('tabindex');
         styles = styleNames.map((k) => root.style.getPropertyValue(k));
         if (inputs.scope && tabIndex === null) root.tabIndex = -1;
         if (inputs.position) {
-          observer = new ResizeObserver(update);
-          win.addEventListener('resize', update, { signal: life.signal });
+          const viewObserver = win?.ResizeObserver;
+          const Observer =
+            typeof viewObserver === 'function'
+              ? viewObserver
+              : typeof ResizeObserver === 'function'
+                ? ResizeObserver
+                : undefined;
+          if (Observer) observer = new Observer(update);
+          win?.addEventListener('resize', update, { signal: life.signal });
           // Coalesce high-frequency capture-phase scroll events to at most one layout pass per frame.
           doc.addEventListener('scroll', scheduleScrollUpdate, {
             capture: true,
@@ -368,6 +442,8 @@ export class OverlaySurface {
           cancelScrollFrame();
           life!.abort();
           life = undefined;
+          activeDoc = undefined;
+          activeWin = null;
           observer?.disconnect();
           observer = anchor = last = undefined;
           if (inputs.scope && tabIndex === null) root.removeAttribute('tabindex');
