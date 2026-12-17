@@ -1,17 +1,26 @@
 import 'package:flutter/widgets.dart';
 
 class Parity extends StatefulWidget {
-  const Parity({super.key, required this.same_true, required this.equal_true, required this.different_false, required this.nested_true, required this.nested_different_false});
+  const Parity({
+    super.key,
+    required this.same_true,
+    required this.equal_true,
+    required this.different_false,
+    required this.nested_true,
+    required this.nested_different_false,
+  });
+
   final bool same_true;
   final bool equal_true;
   final bool different_false;
   final bool nested_true;
   final bool nested_different_false;
-  @override State<Parity> createState() => ParityState();
+
+  @override
+  State<Parity> createState() => ParityState();
 }
 
 class ParityState extends State<Parity> {
-
   @override
   Widget build(BuildContext context) {
     return const SizedBox.shrink();

@@ -4,7 +4,7 @@
  */
 import { lookupDataType, type ComponentIR, type DataType, type ValueType } from '../ir.ts';
 import { path, type Expr, type GenericArg, type Item, type Type } from './rust-ast.ts';
-import { memberName, publicIdent, rawStem, RESERVED_TAGGED_METHODS } from './rust-names.ts';
+import { memberName, publicIdent, rawStem, RESERVED_TAGGED_METHODS, rustName } from './rust-names.ts';
 
 type Record = Extract<DataType, { kind: 'record' }>;
 
@@ -51,9 +51,7 @@ export class RustTypes {
     const stem = rawStem(root);
     this.names = ir.types.map((_, i) => `${stem}Data${i}`);
     this.members = ir.types.map((dt, i) =>
-      dt.kind === 'record'
-        ? dt.fields.map((f) => publicIdent(f.name, `data:${i}.${f.name}`, f.source))
-        : []
+      dt.kind === 'record' ? dt.fields.map((f) => rustName(f.name)) : []
     );
     this.getters = ir.types.map((dt) => {
       if (dt.kind !== 'tagged') return [];

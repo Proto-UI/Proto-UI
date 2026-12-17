@@ -1,4 +1,11 @@
-import { componentBodies, type Binding, type SourceSpan, type ValueType } from '../ir.ts';
+import {
+  componentBodies,
+  lookupDataType,
+  type Binding,
+  type ComponentIR,
+  type SourceSpan,
+  type ValueType,
+} from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { reject } from '../targets/validate.ts';
 
@@ -109,6 +116,62 @@ export function publicIdent(name: string, id: string, src: SourceSpan): string {
     );
   }
   return valid;
+}
+
+/** The spelling of an authored name that GPUI admission has already accepted. */
+export function rustName(name: string): string {
+  const valid = rustIdent(name);
+  if (!valid) throw new Error(`GPUI admission let ${JSON.stringify(name)} reach a printer`);
+  return valid;
+}
+
+export function pascalCase(name: string): string {
+  return name
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((p) => p[0]!.toUpperCase() + (/[a-z]/.test(p) ? p.slice(1) : p.slice(1).toLowerCase()))
+    .join('');
+}
+
+export interface BoundaryAlias {
+  alias: string;
+  type: ValueType;
+  id: string;
+  source: SourceSpan;
+}
+/** Public type aliases for exported context keys and reached externs, in declaration order. */
+export function boundaryAliases(
+  ir: ComponentIR,
+  reachedExterns: Iterable<number>
+): BoundaryAlias[] {
+  const out: BoundaryAlias[] = [];
+  for (const key of ir.keys)
+    if (key.exportName)
+      out.push({
+        alias: `${pascalCase(key.exportName)}Value`,
+        type: key.binding.type,
+        id: key.binding.id,
+        source: key.binding.source,
+      });
+  for (const idx of reachedExterns) {
+    const ext = ir.externs[idx]!;
+    if (ext.intrinsic) continue;
+    const { id, source } = ext.binding;
+    const base = `${pascalCase(ext.binding.name)}Result`;
+    out.push({ alias: base, type: ext.binding.type, id, source });
+    const dt = lookupDataType(ir.types, ext.binding.type);
+    if (dt?.kind !== 'tagged') continue;
+    dt.cases.forEach((c, j) => {
+      const pa = `${base}${pascalCase(c.tag) || `Case${j}`}`;
+      out.push({ alias: pa, type: c.payload, id, source: c.source });
+      const rec = lookupDataType(ir.types, c.payload);
+      if (rec?.kind === 'record')
+        for (const f of rec.fields)
+          if (f.type.startsWith('data:'))
+            out.push({ alias: `${pa}${pascalCase(f.name)}`, type: f.type, id, source: f.source });
+    });
+  }
+  return out;
 }
 
 function isRustPathIdent(segment: string): boolean {

@@ -50,6 +50,7 @@ export type Expr =
   | { kind: 'cast'; expr: Expr; to: Type }
   | { kind: 'block'; block: Block; label?: string }
   | { kind: 'for'; pat: Pat; iter: Expr; body: Block }
+  | { kind: 'while'; cond: Cond; body: Block }
   | { kind: 'match'; on: Expr; arms: Arm[] }
   | { kind: 'closure'; params: ClosureParam[]; body: Expr; ret?: Type; move?: boolean }
   | { kind: 'macro'; path: Path; args: Expr[]; brackets?: boolean }
@@ -309,7 +310,11 @@ function prec(e: Expr): number {
 }
 
 const blockLike = (e: Expr) =>
-  e.kind === 'if' || e.kind === 'match' || e.kind === 'block' || e.kind === 'for';
+  e.kind === 'if' ||
+  e.kind === 'match' ||
+  e.kind === 'block' ||
+  e.kind === 'for' ||
+  e.kind === 'while';
 
 /** `a as T < b` or `x + a as T < b` would open generic arguments on `T`. */
 function endsWithCast(e: Expr): boolean {
@@ -414,16 +419,25 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
       return `${open}${text}${close}`;
   }
   if (c.flat) return undefined;
-  const last = items.at(-1);
+  const last = items.at(-1)!;
   const head = flat.slice(0, -1);
   // rustfmt overflows a trailing closure or block-like argument, and the only argument when
   // it is itself a call, literal or tuple.
+  // A borrow, dereference, cast or `?` overflows as its operand would.
+  let inner: Expr = last;
+  while (inner.kind === 'unary' || inner.kind === 'cast' || inner.kind === 'try')
+    inner = inner.expr;
   const overflow =
-    last &&
-    (['closure', 'struct', 'block', 'match'].includes(last.kind) ||
-      (items.length === 1 && ['call', 'method', 'macro', 'tuple', 'array'].includes(last.kind)));
+    ['closure', 'struct', 'block', 'match'].includes(inner.kind) ||
+    (items.length === 1 && ['call', 'method', 'macro', 'tuple', 'array'].includes(inner.kind));
   if (overflow && head.every((a) => a !== undefined)) {
     const lead = `${open}${head.length ? `${join(head as string[])}, ` : ''}`;
+    // A chain that must break is not overflowed: the arguments go one per line.
+    if (
+      inner.kind === 'method' &&
+      (chainLength(inner) > 1 || expr(inner.on, { ind: c.ind, flat: true }) === undefined)
+    )
+      return vertical(items, c, open, close);
     const tail = expr(last, {
       ...after({ ind: c.ind, used: c.used }, lead, (c.trail ?? 0) + close.length),
       brk: true,
@@ -431,6 +445,10 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
     const text = `${lead}${tail}${close}`;
     if (tail.includes('\n') && firstFits(text, c)) return text;
   }
+  return vertical(items, c, open, close);
+}
+
+function vertical(items: Expr[], c: Ctx, open: string, close: string): string {
   const lines = items.map((a) => `${pad(c.ind + 1)}${expr(a, { ind: c.ind + 1, trail: 1 })!},`);
   return `${open}\n${lines.join('\n')}\n${pad(c.ind)}${close}`;
 }
@@ -473,9 +491,12 @@ function ifExpr(e: If, c: Ctx): Out {
   const own =
     head.includes('\n') &&
     (!/^\s*[)\]}?>]+$/.test(last) || /^\s*/.exec(last)![0].length > pad(c.ind).length);
-  let text = `if ${head}${own ? `\n${pad(c.ind)}` : ' '}${block(e.then, c.ind)}`;
+  // Beside an else, rustfmt opens an empty block over two lines.
+  const arm = (b: Block) =>
+    els && !b.stmts.length && !b.tail ? `{\n${pad(c.ind)}}` : block(b, c.ind);
+  let text = `if ${head}${own ? `\n${pad(c.ind)}` : ' '}${arm(e.then)}`;
   if (els)
-    text += ` else ${'kind' in els ? ifExpr(els, { ...after({ ind: c.ind, used: c.used }, `${text} else `), stmt: true })! : block(els, c.ind)}`;
+    text += ` else ${'kind' in els ? ifExpr(els, { ...after({ ind: c.ind, used: c.used }, `${text} else `), stmt: true })! : arm(els)}`;
   return text;
 }
 
@@ -496,9 +517,10 @@ function arm(a: Arm, ind: number): string {
   return wrapped;
 }
 
+/** Chain items after the root: methods and fields both count, as in rustfmt's chains. */
 function chainLength(e: Expr): number {
-  if (e.kind === 'method') return 1 + chainLength(e.on);
-  return e.kind === 'field' ? chainLength(e.on) : e.kind === 'try' ? chainLength(e.expr) : 0;
+  if (e.kind === 'method' || e.kind === 'field') return 1 + chainLength(e.on);
+  return e.kind === 'try' ? chainLength(e.expr) : 0;
 }
 
 const suffix = (e: Extract<Expr, { kind: 'method' }>) =>
@@ -515,7 +537,13 @@ function method(e: Extract<Expr, { kind: 'method' }>, c: Ctx): Out {
   }
   if (c.flat) return undefined;
   if (!chained) {
-    const on = `${operand(e.on, POSTFIX, { ...c, trail: 0, brk: false }, true)!}${suffix(e)}`;
+    const receiver = operand(e.on, POSTFIX, { ...c, trail: 0, brk: false }, true)!;
+    // After a receiver call that spans lines, the method starts the next line.
+    const broken =
+      receiver.includes('\n') && ['call', 'method', 'macro'].includes(e.on.kind)
+        ? `\n${pad(c.ind)}`
+        : '';
+    const on = `${receiver}${broken}${suffix(e)}`;
     return `${on}${list(e.args, after(c, on), '(', ')')!}`;
   }
   const parts: Extract<Expr, { kind: 'method' | 'field' | 'try' }>[] = [];
@@ -525,15 +553,24 @@ function method(e: Extract<Expr, { kind: 'method' }>, c: Ctx): Out {
     root = root.kind === 'try' ? root.expr : root.on;
   }
   let out = operand(root, POSTFIX, { ...c, trail: 0 }, true)!;
-  for (const part of parts) {
-    if (part.kind === 'try') out += '?';
-    else if (part.kind === 'field') out += `.${part.name}`;
-    else {
-      const name = suffix(part);
-      const args = list(part.args, { ind: c.ind + 1, used: name.length, trail: c.trail }, '(', ')');
-      out += `\n${pad(c.ind + 1)}${name}${args!}`;
+  // A root no wider than one indent keeps the first item on its line; every other item,
+  // field or method, starts its own line.
+  const joined = !out.includes('\n') && out.length <= 4;
+  parts.forEach((part, i) => {
+    if (part.kind === 'try') {
+      out += '?';
+      return;
     }
-  }
+    const name = part.kind === 'field' ? `.${part.name}` : suffix(part);
+    const lead = i === 0 && joined ? out : '';
+    const used = (lead ? (c.used ?? 0) : 0) + lead.length + name.length;
+    const ind = lead ? c.ind : c.ind + 1;
+    const text =
+      part.kind === 'field'
+        ? name
+        : `${name}${list(part.args, { ind, used, trail: c.trail }, '(', ')')!}`;
+    out = lead ? `${out}${text}` : `${out}\n${pad(c.ind + 1)}${text}`;
+  });
   return out;
 }
 
@@ -548,7 +585,13 @@ function expr(e: Expr, c: Ctx): Out {
       return pathText(e.path, true);
     case 'field': {
       const on = operand(e.on, POSTFIX, c, true);
-      return on === undefined ? undefined : `${on}.${e.name}`;
+      if (on === undefined) return undefined;
+      // After a receiver that spans lines, the field starts the next line.
+      const broken =
+        on.includes('\n') && ['call', 'method', 'macro', 'struct'].includes(e.on.kind)
+          ? `\n${pad(c.ind)}`
+          : '';
+      return `${on}${broken}.${e.name}`;
     }
     case 'try': {
       const on = operand(e.expr, POSTFIX, c, true);
@@ -561,7 +604,15 @@ function expr(e: Expr, c: Ctx): Out {
         { ...c, trail: 0, brk: false },
         true
       );
-      const args = callee === undefined ? undefined : list(e.args, after(c, callee), '(', ')');
+      if (callee === undefined) return undefined;
+      // rustfmt formats the only argument of a callee shorter than one indent as if the
+      // callee were part of it.
+      const [only] = e.args;
+      if (e.args.length === 1 && callee.length < 4 && !c.flat) {
+        const arg = expr(only!, after(c, `${callee}(`, (c.trail ?? 0) + 1));
+        if (arg !== undefined) return `${callee}(${arg})`;
+      }
+      const args = list(e.args, after(c, callee), '(', ')');
       return args === undefined ? undefined : `${callee}${args}`;
     }
     case 'method':
@@ -657,6 +708,10 @@ function expr(e: Expr, c: Ctx): Out {
       if (c.flat) return undefined;
       const iter = operand(e.iter, 0, { ind: c.ind, noStruct: true })!;
       return `for ${pat(e.pat)} in ${iter} ${block(e.body, c.ind)}`;
+    }
+    case 'while': {
+      if (c.flat) return undefined;
+      return `while ${cond(e.cond, { ind: c.ind })!} ${block(e.body, c.ind)}`;
     }
     case 'block':
       return c.flat && (e.block.stmts.length || e.block.tail)

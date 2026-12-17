@@ -37,7 +37,7 @@ import {
 } from './fixtures/native-inputs.mjs';
 import { returnedValues } from './fixtures/public-action-values.mjs';
 import { conditionalTaskFlow, structuredTaskFlow } from './fixtures/structured-task-flow.ts';
-import { latchedVersion, localCounter } from './fixtures/backend-programs.ts';
+import { dynamicSelection, latchedVersion, localCounter } from './fixtures/backend-programs.ts';
 import { loadProgram } from './golden/harness.mjs';
 import { MANIFEST } from './golden/manifest.mjs';
 
@@ -530,6 +530,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['delivery_badge', readonlyBadge()],
     ['focused_badge', focused],
     ['selection_control', controlledSelection()],
+    ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
     ['authoring_badge', authoredInput.component],
     ['controlled_toggle', toggle.component],
@@ -618,6 +619,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test public_action_values::queued_typed_results_resolve_in_order_and_wake_their_futures \.\.\. ok\r?$/m,
     /^test public_action_values::queued_typed_results_become_disposed_when_their_owner_is_released \.\.\. ok\r?$/m,
     /^test public_action_values::another_owners_signal_queues_a_typed_public_result \.\.\. ok\r?$/m,
+    /^test staged_failure::a_failed_entry_publishes_nothing_and_a_reentrant_request_waits_for_the_publication \.\.\. ok\r?$/m,
     /^test structured_flow::helper_exit_preserves_caller_suffix_and_operand_snapshots \.\.\. ok\r?$/m,
     /^test structured_flow::converging_calls_preserve_each_branch_and_the_caller_suffix \.\.\. ok\r?$/m,
     /^test structured_flow::conditional_await_joins_consume_each_prepared_site_once \.\.\. ok\r?$/m,
