@@ -116,15 +116,23 @@ describe('OverlaySurface capture scroll rAF coalescing', () => {
     const origWidth = Object.getOwnPropertyDescriptor(docEl, 'clientWidth');
     const origHeight = Object.getOwnPropertyDescriptor(docEl, 'clientHeight');
     const origResizeObserver = globalThis.ResizeObserver;
+    const origWinResizeObserver = Object.getOwnPropertyDescriptor(win, 'ResizeObserver');
 
     Object.defineProperty(docEl, 'clientWidth', { configurable: true, value: 1000 });
     Object.defineProperty(docEl, 'clientHeight', { configurable: true, value: 800 });
     globalThis.ResizeObserver = FakeResizeObserver as unknown as typeof ResizeObserver;
+    Object.defineProperty(win, 'ResizeObserver', {
+      configurable: true,
+      writable: true,
+      value: FakeResizeObserver,
+    });
 
     const raf = stubAnimationFrames(win);
     cleanups.push(() => {
       raf.restore();
       globalThis.ResizeObserver = origResizeObserver;
+      if (origWinResizeObserver) Object.defineProperty(win, 'ResizeObserver', origWinResizeObserver);
+      else Reflect.deleteProperty(win, 'ResizeObserver');
       if (origWidth) Object.defineProperty(docEl, 'clientWidth', origWidth);
       else Reflect.deleteProperty(docEl, 'clientWidth');
       if (origHeight) Object.defineProperty(docEl, 'clientHeight', origHeight);
@@ -333,12 +341,21 @@ describe('OverlaySurface Shadow DOM focus scope and restoration', () => {
   }
 
   function setupShadowOverlay(initialInputs: OverlayLayerInputs, triggers: HTMLElement[] = []) {
+    const win = document.defaultView!;
     const origResizeObserver = globalThis.ResizeObserver;
+    const origWinResizeObserver = Object.getOwnPropertyDescriptor(win, 'ResizeObserver');
     globalThis.ResizeObserver = FakeResizeObserver as unknown as typeof ResizeObserver;
+    Object.defineProperty(win, 'ResizeObserver', {
+      configurable: true,
+      writable: true,
+      value: FakeResizeObserver,
+    });
     const controller = new AbortController();
     cleanups.push(() => {
       controller.abort();
       globalThis.ResizeObserver = origResizeObserver;
+      if (origWinResizeObserver) Object.defineProperty(win, 'ResizeObserver', origWinResizeObserver);
+      else Reflect.deleteProperty(win, 'ResizeObserver');
     });
 
     const host = document.createElement('div');

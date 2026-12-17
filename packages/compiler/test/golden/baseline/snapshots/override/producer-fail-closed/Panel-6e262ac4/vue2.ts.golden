@@ -1,8 +1,6 @@
-import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -14,52 +12,65 @@ const readPanelOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[PanelKey];
-
-interface PanelInputs {
-  readonly instanceAssociations?: InstanceAssociations;
-}
 const Panel = Vue.extend({
-  name: "Panel",
-  props: {
-    instanceAssociations: { type: Object as PropType<InstanceAssociations>, default: undefined },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): PanelInputs => ({ instanceAssociations: $vm.instanceAssociations });
-    const $published = $read; let $inputs!: PanelInputs;
-    const $owner = new (LiveInputs)($published);
-    const $labelParticipant = createLabelParticipant();
-    const fn_acc_name = (): string => "";
-    const $init = () => {
-      $vm.$watch('instanceAssociations', (v: any) => $labelParticipant.update(v), { immediate: true });
-    };
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $labelParticipant.attach($root, $signal, { naming: false, activation: false });
-    });
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("div", { attrs: { "aria-label": fn_acc_name() } }, []);
-    };
-    Object.defineProperty($vm, PanelKey, { value: { render: $render, created: $init, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readPanelOwner(this).render(h);
-  },
-  created() {
-      readPanelOwner(this).created();
-  },
-  mounted() {
-      readPanelOwner(this).mounted();
-  },
-  activated() {
-      readPanelOwner(this).activated();
-  },
-  deactivated() {
-      readPanelOwner(this).deactivated();
-  },
-  beforeDestroy() {
-      readPanelOwner(this).beforeDestroy();
-  },
+    name: "Panel",
+    props: {
+        instanceAssociations: {
+            type: null as unknown as PropType<InstanceAssociations>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $labelParticipant = createLabelParticipant();
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $labelParticipant.attach(_root, $signal, { naming: false, activation: false });
+        });
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {
+                    attrs: {
+                        "aria-label": ""
+                    }
+                }, []),
+                created() {
+                    $vm.$watch(() => [$vm.instanceAssociations, $vm.instanceAssociations?.controlLabel], () => $labelParticipant.update($vm.instanceAssociations), {
+                        immediate: true
+                    });
+                },
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    created() {
+        readPanelOwner(this).created();
+    },
+    mounted() {
+        readPanelOwner(this).mounted();
+    },
+    activated() {
+        readPanelOwner(this).activated();
+    },
+    deactivated() {
+        readPanelOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
 });
 export { Panel };
