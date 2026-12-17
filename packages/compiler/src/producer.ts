@@ -339,6 +339,7 @@ class ModuleProducer {
   readonly sites = new Map<ts.Node, object | null>();
   readonly run: SetupRun;
   cur?: CompBuilder;
+  setupDepth = 0;
   globalSeq = 0;
 
   constructor(program: ts.Program, entryFile: ts.SourceFile, rootDir: string) {
@@ -2670,9 +2671,15 @@ class ModuleProducer {
       createContextKey: this.authFn('createContextKey', (site, name) =>
         this.make({ kind: 'key', site, name })
       ),
-      createAnatomyFamily: this.authFn('createAnatomyFamily', (site, name, spec) =>
-        this.make({ kind: 'family', site, name, spec })
-      ),
+      createAnatomyFamily: this.authFn('createAnatomyFamily', (site, name, spec) => {
+        if (this.setupDepth > 0)
+          fail(
+            'producer/anatomy-family-lifetime',
+            site,
+            'An anatomy family created during setup has instance lifetime; only module-level families can be emitted.'
+          );
+        return this.make({ kind: 'family', site, name, spec });
+      }),
       declareExtern: this.authFn('declareExtern', (site, decl) =>
         this.make({ kind: 'extern', site, decl })
       ),
@@ -3572,10 +3579,12 @@ class ModuleProducer {
       def = (comp.def = this.defOf(comp));
     this.staticEnv = this.capturedEnv(setup, call);
     this.cur = comp;
+    this.setupDepth++;
     let render: unknown;
     try {
       render = this.exec(call, () => this.run.call(setup, def));
     } finally {
+      this.setupDepth--;
       this.cur = prev;
     }
     try {
