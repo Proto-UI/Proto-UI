@@ -28,6 +28,7 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
     identifierExports: true,
     keyedChildren: true,
     trustedHostTypes: options.trustedHostTypes,
+    capabilities: ['geometry'],
   });
   return native ? printFile(native) : emitReactModule(unit, options);
 }

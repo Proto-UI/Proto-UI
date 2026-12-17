@@ -1,9 +1,11 @@
 /** Complete native TypeScript modules for the checked local component slice. */
 import ts from 'typescript';
 import {
+  capabilityOf,
   hasSlot,
   viewNodes,
   lookupDataType,
+  type CapabilityKind,
   type Expr,
   type Binding,
   type ComponentBody,
@@ -132,6 +134,13 @@ export interface NativeLifecycle {
   created: readonly ts.Statement[];
   retire: readonly ts.Statement[];
 }
+/** Host render-commit phases that publish inputs before layout and commit after it. */
+export interface NativeViewCommit {
+  commit(
+    publish: readonly ts.Statement[],
+    layout: readonly ts.Statement[]
+  ): readonly ts.Statement[];
+}
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
   /** Input callback (React) or instance-bound event delivery (Vue). */
@@ -185,6 +194,7 @@ export interface LocalHost {
     observe?(read: ts.Expression, accept: ts.Expression): readonly ts.Statement[];
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
+  viewCommit?: NativeViewCommit;
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
@@ -211,6 +221,7 @@ export interface LocalPublicHandle {
  * do not determine whether its actions can execute transactionally. */
 function ownsInstance(ir: ComponentBody): boolean {
   return Boolean(
+    ir.capabilities.length ||
     ir.connections?.length ||
     ir.observers?.length ||
     ir.controlled?.length ||
@@ -227,9 +238,43 @@ function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | unde
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
 }
 
-export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): boolean {
+export interface LocalAdmissionOptions {
+  keyedChildren?: boolean;
+  capabilities?: readonly CapabilityKind[];
+}
+
+function supportsNativeGeometry(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  info: BodyAnalysis,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!capabilities.has('geometry')) return false;
+  if (!info.realizations.has('geometry')) return false;
+  if (unit.description.realizations.geometry.role === 'unsupported') return false;
+  if (
+    ir.capabilities.length !== 1 ||
+    ir.view.kind !== 'element' ||
+    ir.view.tag === 'native-control'
+  )
+    return false;
+  const geometry = capabilityOf(ir.capabilities, 'geometry');
+  if (!geometry) return false;
+  if (!geometry.callback) return true;
+  const callback = ir.behaviors.find((fn) => fn.binding.id === geometry.callback);
+  return callback !== undefined && callback.params.length <= 1;
+}
+
+export function supportsLocalModule(
+  unit: LoweredUnit,
+  options: boolean | LocalAdmissionOptions = false
+): boolean {
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
+  const keyedChildren = typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
+  const capabilities = new Set<CapabilityKind>(
+    typeof options === 'boolean' ? [] : (options.capabilities ?? [])
+  );
 
   // Only React's native binding has keyed children today. Retire the legacy
   // path for a root composing static, prop-free leaves; no prop/event/slot
@@ -256,11 +301,15 @@ export function supportsLocalModule(unit: LoweredUnit, keyedChildren = false): b
   }
   return (
     children.size === referenced.size &&
-    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body))
+    [ir, ...ir.components].every((body) => supportsLocalBody(unit, body, capabilities))
   );
 }
 
-function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
+function supportsLocalBody(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
   const info = unit.bodies.get(ir.id)!;
   if (
     unit.ir.types.some((type) => type.kind === 'part' || type.kind === 'parts') ||
@@ -273,7 +322,7 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
   if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
   if (
-    ir.capabilities.length ||
+    (ir.capabilities.length > 0 && !supportsNativeGeometry(unit, ir, info, capabilities)) ||
     // Input acceptance can change a watched local even without an action commit.
     (info.inputPublication.bindings.length &&
       affectedObservers(info.observers, info.inputPublication.bindings).length) ||
@@ -331,9 +380,16 @@ export function lowerLocalModule(
     localName?: string;
     trustedHostTypes?: boolean;
     keyedChildren?: boolean;
+    capabilities?: readonly CapabilityKind[];
   } = {}
 ): ts.SourceFile | undefined {
-  if (!supportsLocalModule(unit, options.keyedChildren)) return undefined;
+  if (
+    !supportsLocalModule(unit, {
+      keyedChildren: options.keyedChildren,
+      capabilities: options.capabilities,
+    })
+  )
+    return undefined;
   const ir = unit.ir;
   const names = new NameAllocator();
   for (const name of [
@@ -998,6 +1054,7 @@ function lowerLocalBody({
   let publicHandle: LocalPublicHandle | undefined, publicAppearance: ts.Expression | undefined;
   if (publicOwner) {
     const owner = publicOwner.expression,
+      readOwner = () => call(member(owner, 'read')),
       exported = [f.createModifier(ts.SyntaxKind.ExportKeyword)],
       handleMembers: ts.TypeElement[] = [],
       properties: ts.ObjectLiteralElementLike[] = [],
@@ -1027,14 +1084,111 @@ function lowerLocalBody({
       ]);
       body.push(...publicOwner.observe!(reader, functionArrow([param(after.text)], accept)));
     }
+    const geometryCap = capabilityOf(ir.capabilities, 'geometry');
+    let publishView: ts.Identifier | undefined;
+    let attachGeometry: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
+    let commitGeometry: (() => readonly ts.Statement[]) | undefined;
+    if (geometryCap) {
+      if (!host.viewCommit)
+        reject(
+          'host-lowering',
+          geometryCap.source,
+          `${unit.description.name} host binding has no view-commit realization for geometry.`,
+          [ir.id]
+        );
+      const viewCommit = host.viewCommit;
+      const geometryName = names.take('$geometry');
+      const geometry = id(geometryName);
+      body.push(
+        host.stable(
+          geometryName,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
+            undefined,
+            geometryCap.mode ? [f.createStringLiteral(geometryCap.mode)] : []
+          )
+        )
+      );
+      const geometryInputs = ['revision', 'request'].flatMap((name) => {
+        const input = geometryCap.inputs.find((item) => item.name === name);
+        return input ? [input] : [];
+      });
+      const geometryValues = (environment: Environment) =>
+        geometryInputs.map((input) => read(input.fn, environment));
+      const geometryReadsInputs = geometryInputs.some(
+        (input) => info.behaviors.get(input.fn)!.readsInputs
+      );
+      if (info.writtenFields.size > 0) {
+        publishView = id(names.take('$publishView'));
+        body.push(
+          f.createFunctionDeclaration(
+            undefined,
+            undefined,
+            publishView,
+            undefined,
+            [],
+            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+            block([
+              ...(geometryReadsInputs ? [variable(current, readOwner())] : []),
+              exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot)))
+            ])
+          )
+        );
+      }
+      attachGeometry = (rootName, signalName) => {
+        let reportSample: ts.Expression = id('undefined');
+        if (geometryCap.callback) {
+          const callbackFn = functions.get(geometryCap.callback)!;
+          const callbackId = id(fnNames.get(geometryCap.callback)!);
+          if (callbackFn.params.length === 0) {
+            reportSample = arrow(
+              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
+            );
+          } else {
+            const sampleParam = names.scope().take('$sample');
+            reportSample = functionArrow(
+              [param(sampleParam)],
+              block([
+                exprStmt(
+                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
+                ),
+              ])
+            );
+          }
+        }
+        return [
+          exprStmt(
+            call(member(geometry, 'attach'), [id(rootName), id(signalName), reportSample])
+          ),
+          ...(geometryReadsInputs ? [variable(current, readOwner())] : []),
+          exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot)))
+        ];
+      };
+      commitGeometry = () => {
+        const values = geometryValues(rendered);
+        const revisionName = names.take('$revision');
+        return [
+          variable(revisionName, values[0]!),
+          ...viewCommit.commit(
+            [exprStmt(call(member(geometry, 'publish'), values))],
+            [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))]
+          )
+        ];
+      };
+    }
+    const viewPublisher = publishView;
     // Capture live values, never the segment draft. Reserve every changed observer
     // after the entire field group is visible and before effect delivery can reenter.
     const publishSegment =
       (values: Environment): NonNullable<TsCommit['publish']> =>
       (keys, scope) => {
-        if (!info.observers.observers.length) return publish(keys, values);
+        const publishAll = () => [
+          ...publish(keys, values),
+          ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
+        ];
+        if (!info.observers.observers.length) return publishAll();
         const observed = affectedObservers(info.observers, keys);
-        if (!observed.length) return publish(keys, values);
+        if (!observed.length) return publishAll();
         const nodes: ts.Statement[] = [];
         const reserve = lowerObserverDiff(observed, (key) => {
           const before = scope.take('previous');
@@ -1053,7 +1207,7 @@ function lowerLocalBody({
             return id(changed);
           };
         });
-        nodes.push(...publish(keys, values));
+        nodes.push(...publishAll());
         reserve((fn, changed) =>
           nodes.push(
             f.createIfStatement(
@@ -1218,7 +1372,6 @@ function lowerLocalBody({
       if (viewOwned) viewGroups.push(exprStmt(call(member(group, 'bindView'), [id(signal)])));
       retire.push(exprStmt(call(member(group, 'dispose'))));
     }
-    const readOwner = () => call(member(owner, 'read'));
     const root = names.take('_root');
     if (inputGroups) {
       const elements = (name: string) =>
@@ -1276,6 +1429,7 @@ function lowerLocalBody({
         );
       }
     }
+    if (attachGeometry) viewGroups.push(...attachGeometry(root, signal));
     const projectionFields = ir.projections.map(({ name, fn }) => {
       const type = typeOf(functions.get(fn)!.binding.type);
       properties.push(
@@ -1407,7 +1561,11 @@ function lowerLocalBody({
             commit: {
               delivery,
               result: implicitUnit ? 'void' : fn.binding.type === 'unit' ? 'unit' : 'value',
-              ...(stageWrites && { publish: publishSegment(environment) }),
+              ...(stageWrites
+                ? { publish: publishSegment(environment) }
+                : viewPublisher
+                  ? { publish: () => [exprStmt(call(viewPublisher))] }
+                  : {}),
             },
           }
         )
@@ -1477,6 +1635,7 @@ function lowerLocalBody({
       );
       publicHandle = { owner, typeName: handleTypeName, properties };
     }
+    if (commitGeometry) body.push(...commitGeometry());
     const created = ir.created.map((key) =>
       exprStmt(call(actions('observeNativeAction'), [call(id(fnNames.get(key)!))]))
     );

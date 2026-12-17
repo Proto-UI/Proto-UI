@@ -233,6 +233,14 @@ export function reactLocalBinding(
       },
     },
     stable,
+    viewCommit: {
+      commit(publish, layout) {
+        return [
+          f.createExpressionStatement(call(react('useInsertionEffect'), [arrow(block(publish))])),
+          f.createExpressionStatement(call(react('useLayoutEffect'), [arrow(block(layout))])),
+        ];
+      },
+    },
     keyedChild(component, key) {
       return call(h, [
         component,
