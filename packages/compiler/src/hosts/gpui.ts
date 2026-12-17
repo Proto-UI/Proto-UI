@@ -222,13 +222,7 @@ function component(b: RustBody): Item[] {
     { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
     ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
     ...(queued ? [{ name: 'publication', type: rType('p::PublicationQueue', [command]) }] : []),
-    ...(cleanup
-      ? [
-          { name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') },
-          { name: 'cleanup_pending', type: rType('usize') },
-          { name: 'cleanup_owner', type: rType('Option', [rType('g::Entity', [rType('Self')])]) },
-        ]
-      : []),
+    ...(cleanup ? [{ name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') }] : []),
     ...(keyed ? [{ name: 'scope', type: rType('ContextScope') }] : []),
     ...b.contexts.map((k) => ({
       name: `context_${k}`,
@@ -467,11 +461,7 @@ function component(b: RustBody): Item[] {
           ...body.fields.map((_, i) => ({ name: `field_${i}` })),
           ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
           ...(cleanup
-            ? [
-                { name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') },
-                { name: 'cleanup_pending', value: { kind: 'int' as const, value: 0 } },
-                { name: 'cleanup_owner', value: rPath('None') },
-              ]
+            ? [{ name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') }]
             : []),
           ...(keyed ? [{ name: 'scope', value: rMethod(scopeRef, 'clone') }] : []),
           ...b.contexts.map((k) => ({ name: `context_${k}` })),
@@ -751,13 +741,11 @@ function component(b: RustBody): Item[] {
       );
     if (cleanup) {
       const q = rField(rField(self, 'publication'), 'q');
-      const pending = rField(self, 'cleanup_pending');
       out.push(
-        // The view left its window: the entity keeps itself alive until its hooks have run.
+        // The view left its window. The epoch's lease holds the entity through this update,
+        // and its effect flush runs every deferred or queued hook before the handle drops.
         fn('__pui_unmounted', [selfRef(true), param('cx', cxType)], undefined, {
           stmts: [
-            assign(rField(self, 'cleanup_owner'), rCall('Some', [rMethod(cx, 'entity')])),
-            stmt({ kind: 'binary', op: '+=', left: pending, right: { kind: 'int', value: 1 } }),
             stmt(
               rCall('p::dispatch_action', [
                 { kind: 'bool', value: true },
@@ -777,7 +765,6 @@ function component(b: RustBody): Item[] {
         }),
         fn('__pui_queue_unmounted', [selfRef(true), param('cx', cxType)], undefined, {
           stmts: [
-            stmt({ kind: 'binary', op: '-=', left: pending, right: { kind: 'int', value: 1 } }),
             ...b.unmounted.map((e) =>
               stmt(rMethod(q, 'push_back', [variant(`Unmounted${e.index}`, [])]))
             ),
@@ -785,25 +772,6 @@ function component(b: RustBody): Item[] {
               kind: 'if',
               cond: { kind: 'unary', op: '!', expr: publishing(self) },
               then: { stmts: [stmt(rMethod(self, '__pui_resume', [cx]))] },
-            }),
-          ],
-        }),
-        fn('__pui_finish_cleanup', [selfRef(true), param('cx', cxType)], undefined, {
-          stmts: [
-            stmt({
-              kind: 'if',
-              cond: { kind: 'binary', op: '==', left: pending, right: { kind: 'int', value: 0 } },
-              then: {
-                stmts: [
-                  stmt(
-                    rCall('p::replace_opt', [
-                      cx,
-                      { kind: 'unary', op: '&mut', expr: rField(self, 'cleanup_owner') },
-                      rPath('None'),
-                    ])
-                  ),
-                ],
-              },
             }),
           ],
         })
@@ -1068,20 +1036,6 @@ function component(b: RustBody): Item[] {
               ],
             },
           }),
-          ...(cleanup
-            ? [
-                stmt({
-                  kind: 'if',
-                  cond: {
-                    kind: 'binary',
-                    op: '&&',
-                    left: { kind: 'unary', op: '!', expr: publishing(self) },
-                    right: rMethod(q, 'is_empty'),
-                  },
-                  then: { stmts: [stmt(rMethod(self, '__pui_finish_cleanup', [cx]))] },
-                }),
-              ]
-            : []),
         ],
       }),
       fn('__pui_run', [selfRef(true), param('cmd', command), param('cx', cxType)], outcome, {

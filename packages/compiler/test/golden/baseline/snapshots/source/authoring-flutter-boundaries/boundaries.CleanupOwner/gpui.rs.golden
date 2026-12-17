@@ -68,8 +68,6 @@ mod __pui_generated {
         field_0: f64,
         publication: p::PublicationQueue<CleanupOwnerCommand>,
         view_epoch: p::view_epoch::ViewEpoch,
-        cleanup_pending: usize,
-        cleanup_owner: Option<g::Entity<Self>>,
     }
 
     pub struct CleanupOwnerActions<'a, 'app> {
@@ -112,8 +110,6 @@ mod __pui_generated {
                     field_0,
                     publication: p::PublicationQueue::new(),
                     view_epoch: p::view_epoch::ViewEpoch::default(),
-                    cleanup_pending: 0,
-                    cleanup_owner: None,
                 }
             }))
         }
@@ -150,8 +146,6 @@ mod __pui_generated {
         }
 
         fn __pui_unmounted(&mut self, cx: &mut Cx<Self>) {
-            self.cleanup_owner = Some(cx.entity());
-            self.cleanup_pending += 1;
             p::dispatch_action(
                 true,
                 self,
@@ -165,7 +159,6 @@ mod __pui_generated {
         }
 
         fn __pui_queue_unmounted(&mut self, cx: &mut Cx<Self>) {
-            self.cleanup_pending -= 1;
             self.publication
                 .q
                 .push_back(CleanupOwnerCommand::Unmounted1);
@@ -174,12 +167,6 @@ mod __pui_generated {
                 .push_back(CleanupOwnerCommand::Unmounted2);
             if !self.publication.publishing {
                 self.__pui_resume(cx);
-            }
-        }
-
-        fn __pui_finish_cleanup(&mut self, cx: &mut Cx<Self>) {
-            if self.cleanup_pending == 0 {
-                p::replace_opt(cx, &mut self.cleanup_owner, None);
             }
         }
 
@@ -215,9 +202,6 @@ mod __pui_generated {
                     break;
                 };
                 self.__pui_run(cmd, cx);
-            }
-            if !self.publication.publishing && self.publication.q.is_empty() {
-                self.__pui_finish_cleanup(cx);
             }
         }
 
