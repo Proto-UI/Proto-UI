@@ -446,8 +446,8 @@ test('emitted Rust ownership and continuation carry fragments compile and preser
   const pure = rustFunction(rust, `__pui_fn_${functionIndex}`);
   const actionIndex = component.behaviors.findIndex((fn) => fn.binding.id === 'noop');
   const action = rustFunction(rust, `__pui_action_${actionIndex}`);
-  const readIndex = component.behaviors.findIndex((fn) => fn.binding.id === 'readFirst');
-  const read = rustFunction(rust, `__pui_fn_${readIndex}`);
+  // Native lowering inlines the field-reading pure helper as a staged read.
+  assert.match(rust, /pending_1\.write\(String::from\(pending_0\.read\(\)\.as_str\(\)\)\)/);
   const stagedIndex = component.behaviors.findIndex((fn) => fn.binding.id === 'stagedRead');
   const staged = rustFunction(rust, `__pui_action_${stagedIndex}`);
   const support = readFileSync(new URL('../support/gpui/src/lib.rs', import.meta.url), 'utf8');
@@ -473,7 +473,7 @@ use p::{ActionOutcome, ActionOutcome::*};
 struct Cx<T> { notifications: usize, owner: std::marker::PhantomData<T> }
 impl<T> Cx<T> { fn notify(&mut self) { self.notifications += 1; } }
 struct Probe { field_0: String, field_1: String }
-impl Probe { ${pure} ${read} ${action} ${staged} }
+impl Probe { ${pure} ${action} ${staged} }
 fn carry(cap_0: String, cap_1: String) -> (String, String) {
   ${captures.map((match) => match[0]).join('\n')}
   (${captures[0][1]}, ${captures[1][1]})
