@@ -314,6 +314,8 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
       (node) =>
         node.kind === 'text' ||
         node.kind === 'element' ||
+        node.kind === 'svg' ||
+        node.kind === 'geometry-choice' ||
         node.kind === 'slot' ||
         node.kind === 'child'
     )
