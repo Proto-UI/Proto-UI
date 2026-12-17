@@ -172,6 +172,7 @@ test('native Flutter widgets render, commit, fail and dispose like the old emitt
     nested: 'source/authoring-flutter-composite/nested-tagged.NestedTaggedProbe',
     union: 'override/source-switch/SwitchProbe-5b4c99c9',
     press: 'override/local-only-web/NativeLocal-d16d9049',
+    record: 'override/producer-evaluation-provenance/Probe-c722035b',
   };
   const write = (mutate = (text) => text) => {
     for (const [key, id] of Object.entries(ids)) {
@@ -228,6 +229,14 @@ test('native Flutter widgets render, commit, fail and dispose like the old emitt
     expect(probe.choose(const ${p}u.SwitchProbeData1_a(${p}u.SwitchProbeData0())).outcome!.value, 'a!');
     expect(probe.choose(const ${p}u.SwitchProbeData1_b(${p}u.SwitchProbeData0())).outcome!.value, '!');
   });
+  testWidgets('${p}: a record copies its lists and compares and hashes their items', (tester) async {
+    final recordKey = GlobalKey<${p}r.ProbeState>();
+    await tester.pumpWidget(wrap(${p}r.Probe(key: recordKey)));
+    final record = recordKey.currentState!.handle.exercise().outcome!.value!;
+    final copy = ${p}r.ProbeData0(captured: ['text-red-500'], literal: ['p-2']);
+    expect([record == copy, record.hashCode == copy.hashCode], [true, true]);
+    expect(() => record.captured.add('x'), throwsUnsupportedError);
+  });
   testWidgets('${p}: a press commits its entry until the root disables itself', (tester) async {
     await tester.pumpWidget(wrap(${p}p.NativeLocal()));
     final labels = <String>[];
@@ -277,6 +286,7 @@ void main() {${suite('native')}${suite('legacy')}
   const mutants = {
     choice: ['setState(() {});', ''],
     union: ["_log = 'a';", ''],
+    record: ['sameTokens(captured, other.captured)', 'identical(captured, other.captured)'],
     press: ['_disabled_2() ? null : ', ''],
   };
   write((text, key) => {
@@ -290,6 +300,10 @@ void main() {${suite('native')}${suite('legacy')}
   assert.match(
     failed.stdout,
     /native: union values construct, match their case and read its payload \[E\]/
+  );
+  assert.match(
+    failed.stdout,
+    /native: a record copies its lists and compares and hashes their items \[E\]/
   );
   assert.match(
     failed.stdout,

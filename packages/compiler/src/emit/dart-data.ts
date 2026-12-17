@@ -31,16 +31,20 @@ export class DartData {
   readonly #variants = new Map<string, string>();
   readonly #used = new Set<number>();
   readonly #scalar: (t: ValueType) => Type;
+  readonly #support: (n: string) => string;
 
-  /** `scalar` spells the non-data value types; `taken` holds the library's other top names. */
+  /** `scalar` spells the non-data value types; `taken` holds the library's other top names;
+   * `support` names a support library symbol. */
   constructor(
     ir: ComponentIR,
     root: string,
     taken: Iterable<string>,
-    scalar: (t: ValueType) => Type
+    scalar: (t: ValueType) => Type,
+    support: (n: string) => string
   ) {
     this.#ir = ir;
     this.#scalar = scalar;
+    this.#support = support;
     const top = new NameAllocator([...CLASS_RESERVED, ...taken]);
     ir.types.forEach((dt, i) => {
       if (dt.kind !== 'record' && dt.kind !== 'tagged') return;
@@ -102,11 +106,16 @@ export class DartData {
   /** Every declared class, in type order. */
   decls(): Class[] {
     const out: Class[] = [];
+    const self = (field: string) => (field === 'other' ? member(name('this'), field) : name(field));
+    // A list field compares and hashes its items.
     const equal = (field: string, t: ValueType): Expr =>
-      eq(
-        field === 'other' ? member(name('this'), field) : name(field),
-        member(name('other'), field)
-      );
+      t === 'tokens'
+        ? {
+            kind: 'call',
+            fn: name(this.#support('sameTokens')),
+            args: [self(field), member(name('other'), field)],
+          }
+        : eq(self(field), member(name('other'), field));
     // `-0.0 == 0.0`, so both must hash alike.
     const hashed = (field: string, t: ValueType): Expr =>
       t === 'number'
@@ -116,7 +125,9 @@ export class DartData {
             then: { kind: 'double', value: 0 },
             else: name(field),
           }
-        : name(field);
+        : t === 'tokens'
+          ? { kind: 'call', fn: member(name('Object'), 'hashAll'), args: [name(field)] }
+          : name(field);
     // `Object.hash` takes two to twenty values.
     const hash = (cls: string, parts: Expr[]): Expr =>
       parts.length && parts.length < 20
@@ -170,16 +181,30 @@ export class DartData {
       const cls = this.#names.get(i)!;
       if (dt.kind === 'record') {
         out.push(
+          // A list field keeps an unmodifiable copy of the caller's list.
           value(cls, [...dt.fields], {
             kind: 'ctor',
-            const: true,
+            const: !dt.fields.some((f) => f.type === 'tokens'),
             name: cls,
             params: [],
             named: dt.fields.map((f) => ({
               name: f.name,
-              formal: 'this',
+              ...(f.type === 'tokens' ? { type: this.type(f.type) } : { formal: 'this' as const }),
               required: this.data(f.type)?.kind !== 'presence',
             })),
+            inits: dt.fields
+              .filter((f) => f.type === 'tokens')
+              .map((f) => ({
+                field: f.name,
+                value: {
+                  kind: 'call',
+                  fn: member(
+                    { kind: 'name', name: 'List', types: [{ name: 'String' }] },
+                    'unmodifiable'
+                  ),
+                  args: [name(f.name)],
+                },
+              })),
           })
         );
       } else if (dt.kind === 'tagged') {

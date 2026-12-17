@@ -440,18 +440,26 @@ function printMember(m: Member, indent: number): string {
       const head = `${m.const ? 'const ' : ''}${m.name}`;
       const inits = m.inits?.map((i) => `${i.field} = ${flat(i.value)}`) ?? [];
       const initText = inits.length ? ` : ${inits.join(', ')}` : '';
-      const params = printParams(m.params, m.named, indent + head.length, initText.length + 1);
-      if (!params.split) {
-        const line = `${p}${head}${params.text}${initText};`;
-        if (line.length <= WIDTH) return `${line}\n`;
-        return `${p}${head}${params.text}\n${pad(indent + 4)}${initText.slice(1)};\n`;
-      }
+      const params = printParams(m.params, m.named, indent + head.length, 1);
+      const line = `${p}${head}${params.text}${initText};`;
+      if (!params.split && line.length <= WIDTH) return `${line}\n`;
+      // Initializers follow the parameters one per line: under them, or after a split list.
+      const initLines = (first: string, col: number) =>
+        m.inits!.map((i, n) => {
+          const lead = n ? pad(col) : first;
+          const at = (n ? col : first.length) + i.field.length + 3;
+          const last = n === m.inits!.length - 1;
+          return `${lead}${i.field} = ${layout(i.value, col, at, 1)}${last ? ';' : ','}\n`;
+        });
+      if (!params.split)
+        return `${p}${head}${params.text}\n${initLines(`${pad(indent + 2)}: `, indent + 4).join('')}`;
       const items = [...params.list!, ...params.opts!]
         .map((x) => `${pad(indent + 2)}${x},\n`)
         .join('');
       const open = params.opts!.length ? '({' : '(';
       const close = params.opts!.length ? '})' : ')';
-      return `${p}${head}${open}\n${items}${p}${close}${initText};\n`;
+      if (!inits.length) return `${p}${head}${open}\n${items}${p}${close};\n`;
+      return `${p}${head}${open}\n${items}${initLines(`${p}${close} : `, indent + close.length + 3).join('')}`;
     }
     case 'method': {
       const annot = m.override ? `${p}@override\n` : '';
@@ -471,13 +479,15 @@ function printMember(m: Member, indent: number): string {
         const body = m.body as Expr;
         const one = flat(body);
         if (fits(col, one, 1) && !hasBlock(body)) return `${annot}${sig} => ${one};\n`;
-        // A call or a list too long for the next line splits inside its brackets after the arrow.
+        // A call or a list too long for the next line splits inside its brackets after the
+        // arrow, and a conditional splits at its operators there; anything else moves down.
         if (
-          (body.kind === 'call' || body.kind === 'list') &&
-          !(fits(indent + 4, one, 1) && !hasBlock(body))
+          body.kind === 'cond' ||
+          ((body.kind === 'call' || body.kind === 'list') &&
+            !(fits(indent + 4, one, 1) && !hasBlock(body)))
         )
           return `${annot}${sig} => ${layout(body, indent, col, 1)};\n`;
-        return `${annot}${sig} =>\n${pad(indent + 4)}${layout(body, indent + 2, indent + 4, 1)};\n`;
+        return `${annot}${sig} =>\n${pad(indent + 4)}${layout(body, indent, indent + 4, 1)};\n`;
       }
       return `${annot}${sig} {\n${printStmts(m.body as Stmt[], indent + 2)}${p}}\n`;
     }

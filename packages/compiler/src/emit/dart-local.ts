@@ -89,8 +89,8 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
   });
 }
 
-/** Value classes hold scalars, literals, other value classes and their presence; a list
- * would need a snapshot and a nested presence has no Dart spelling. */
+/** Value classes hold scalars, literals, other value classes and their presence, and a record
+ * field may hold a list, which it copies; a nested presence has no Dart spelling. */
 function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
   const value = (t: ValueType, optional = true): boolean => {
     if (SCALARS.has(t)) return true;
@@ -101,7 +101,7 @@ function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
   };
   if (dt.kind === 'text-literal') return true;
   if (dt.kind === 'presence') return value(dt.value, false);
-  if (dt.kind === 'record') return dt.fields.every((f) => value(f.type));
+  if (dt.kind === 'record') return dt.fields.every((f) => f.type === 'tokens' || value(f.type));
   if (dt.kind === 'tagged') return dt.cases.every((c) => value(c.payload));
   return false;
 }
@@ -191,13 +191,19 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
   const info = unit.bodies.get(body.id)!;
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
   const dataOf = (t: ValueType | undefined) => (t ? lookupDataType(unit.ir.types, t) : undefined);
-  const data = new DartData(unit.ir, body.name, reserved, (t) => {
-    if (t === 'unit') return { name: 'void' };
-    if (t === 'tokens') return { name: 'List', args: [{ name: 'String' }] };
-    if (t === 'bool') return { name: 'bool' };
-    if (t === 'number') return { name: 'double' };
-    return { name: 'String' };
-  });
+  const data = new DartData(
+    unit.ir,
+    body.name,
+    reserved,
+    (t) => {
+      if (t === 'unit') return { name: 'void' };
+      if (t === 'tokens') return { name: 'List', args: [{ name: 'String' }] };
+      if (t === 'bool') return { name: 'bool' };
+      if (t === 'number') return { name: 'double' };
+      return { name: 'String' };
+    },
+    host.support
+  );
   const type = (t: ValueType): Type => data.type(t);
   let casts = false;
   const isTokens = (t: ValueType | undefined) => t === 'tokens';
