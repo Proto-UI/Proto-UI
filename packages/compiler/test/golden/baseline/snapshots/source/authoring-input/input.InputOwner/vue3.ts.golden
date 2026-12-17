@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { requireProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindPress, bindViewEpoch, keyFacts, pointerFacts } from "@proto.ui/compiler/support/elements";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
@@ -52,7 +52,7 @@ const InputOwner = defineComponent({
         entry: (_v: string) => true
     },
     setup(_props, { emit: $emit, expose: $expose }) {
-        const context_sample = requireProvider(inject(SAMPLE, undefined), "sample", "InputOwner.sample");
+        const context_sample = requireContextReader(inject(SAMPLE, undefined), "sample", "InputOwner.sample", $contextValue => readText($contextValue, "Context \"sample\""));
         const $owner = new LiveInputs(() => ({
             context_sample: context_sample
         }));
