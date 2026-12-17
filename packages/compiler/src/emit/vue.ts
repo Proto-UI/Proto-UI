@@ -1088,8 +1088,23 @@ function emitComponent(
       w.line(`let $windowRequest: ${sup('viewport', 'WindowRequest', true)} | null = null;`);
     if (isVue3 && cap('overlay'))
       w.line(`const $portalOwner = ${vue('shallowRef')}<HTMLElement>();`);
-    if (isVue3 && needsInputView)
-      w.line(`const $inputRoot = ${vue('shallowRef')}<HTMLElement | null>(null);`);
+    if (isVue3 && needsInputView) {
+      // A rootless slot view owns no element. Keep its view epoch attached to the
+      // component's activation with a stable token when attachment only binds
+      // view-owned tasks; element-root capabilities still require an owned root.
+      const rootlessSlot =
+        body.view.kind === 'slot' &&
+        !hasPres &&
+        !nativeCap &&
+        !conns.length &&
+        !body.capabilities.length &&
+        !claims.length;
+      w.line(
+        rootlessSlot
+          ? `const $inputRoot = ${vue('shallowRef')}<HTMLElement | null>({} as unknown as HTMLElement);`
+          : `const $inputRoot = ${vue('shallowRef')}<HTMLElement | null>(null);`
+      );
+    }
 
     const syncPres = () => {
       if (!hasPres) return;
@@ -1280,8 +1295,15 @@ function emitComponent(
       },
       renderSvg: (node, attrs, kids) => {
         const at = attrs.map((x) => `${pk(svgAttributeName(x.name))}: ${x.value}`).join(', ');
+        const parts =
+          isVue3 && node === body.view && needsInputView
+            ? [...(at ? [at] : []), 'ref: $inputRoot']
+            : at
+              ? [at]
+              : [];
+        const ps = parts.join(', ');
         return isVue3
-          ? `${h}(${q(node.tag)}, ${at ? `{ ${at} }` : 'null'}, [${spread(node.children, kids)}])`
+          ? `${h}(${q(node.tag)}, ${ps ? `{ ${ps} }` : 'null'}, [${spread(node.children, kids)}])`
           : `${h}(${q(node.tag)}, { ${at ? `attrs: { ${at} }` : ''} }, [${spread(node.children, kids)}])`;
       },
       renderElement: (node, readAttrs, renderChildren) => {
