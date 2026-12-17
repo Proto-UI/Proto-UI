@@ -1,6 +1,7 @@
 /** Complete native TypeScript modules for the checked local component slice. */
 import ts from 'typescript';
 import {
+  capabilityOf,
   hasSlot,
   viewNodes,
   lookupDataType,
@@ -223,6 +224,19 @@ function ownsInstance(ir: ComponentBody): boolean {
   );
 }
 
+/** A root that publishes focus state, without disabled eligibility, an exposed
+ * command or composed children. The host description must realize the focus trait. */
+function supportsNativeFocus(unit: LoweredUnit, body: ComponentBody): boolean {
+  if (unit.description.realizations.focus.role === 'unsupported') return false;
+  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+  if (body.capabilities.length !== 1) return false;
+  const focus = capabilityOf(body.capabilities, 'focus');
+  if (!focus) return false;
+  if (focus.callback || focus.mode || focus.policies) return false;
+  if (focus.inputs.length || focus.meta?.command || !focus.meta?.publish) return false;
+  return ownsInstance(body);
+}
+
 function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | undefined {
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
 }
@@ -273,7 +287,7 @@ function supportsLocalBody(unit: LoweredUnit, ir: ComponentBody): boolean {
   if (info.localOnly) return !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
   if (
-    ir.capabilities.length ||
+    (ir.capabilities.length && !supportsNativeFocus(unit, ir)) ||
     // Input acceptance can change a watched local even without an action commit.
     (info.inputPublication.bindings.length &&
       affectedObservers(info.observers, info.inputPublication.bindings).length) ||
@@ -376,7 +390,7 @@ export function lowerLocalModule(
         'A component export requires a native identifier.',
         [body.id]
       );
-    const click = buttonCommit(component);
+    const click = capabilityOf(body.capabilities, 'focus') ? undefined : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
     if (inputGroups && inputGroups.size !== body.connections?.length) names.take('globalThis');
 
@@ -553,6 +567,7 @@ function lowerLocalBody({
   trustedHostTypes: boolean;
 }): readonly ts.Statement[] {
   const publicOwner = isPublicModule ? host.publicOwner : undefined;
+  const focus = capabilityOf(ir.capabilities, 'focus');
   const captureInRender = !publicOwner && host.inputAbsence === 'defined-value';
   const typeOf = (type: ValueType) => tsTypeNode(data, type);
   const support = (name: string) =>
@@ -1002,6 +1017,16 @@ function lowerLocalBody({
       handleMembers: ts.TypeElement[] = [],
       properties: ts.ObjectLiteralElementLike[] = [],
       snapshot = accepted;
+    let focusTarget: ts.Identifier | undefined;
+    if (focus) {
+      focusTarget = id(names.take('$focusTarget'));
+      body.push(
+        host.stable(
+          focusTarget.text,
+          call(id(imports.add('@proto.ui/compiler/support/traits', 'createFocusTarget')))
+        )
+      );
+    }
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
     if (joined && reader) {
       const storage = cells.get(joined[0]!)!.storage;
@@ -1220,6 +1245,39 @@ function lowerLocalBody({
     }
     const readOwner = () => call(member(owner, 'read'));
     const root = names.take('_root');
+    if (focus && focusTarget) {
+      const publish = focus.meta!.publish!,
+        scope = names.scope(),
+        focused = scope.take('focused'),
+        visible = scope.take('visible'),
+        disabled = ir.view.kind === 'element' && ir.view.disabled,
+        enabled = disabled
+          ? functionArrow(
+              [],
+              block([
+                ...(info.behaviors.get(disabled)!.readsInputs
+                  ? [variable(current, readOwner())]
+                  : []),
+                f.createReturnStatement(f.createLogicalNot(read(disabled, snapshot))),
+              ])
+            )
+          : undefined;
+      viewGroups.push(
+        exprStmt(
+          call(member(focusTarget, 'attach'), [
+            id(root),
+            id(signal),
+            functionArrow(
+              [param(focused), param(visible)],
+              call(actions('observeNativeAction'), [
+                invoke(publish, [id(focused), id(visible)], snapshot),
+              ])
+            ),
+            ...(enabled ? [enabled] : [id('undefined')]),
+          ])
+        )
+      );
+    }
     if (inputGroups) {
       const elements = (name: string) =>
         id(imports.add('@proto.ui/compiler/support/elements', name));
@@ -1580,6 +1638,8 @@ function lowerLocalBody({
         ]);
       if (node.disabled) attributes.push(['disabled', read(node.disabled)]);
       if (node.tabIndex) attributes.push(['tabIndex', read(node.tabIndex)]);
+      else if (node === ir.view && focus && node.tag !== 'button')
+        attributes.push(['tabIndex', f.createNumericLiteral(0)]);
       const action = node.activate ?? (node === ir.view ? click?.fn : undefined);
       if (action) {
         const steps: ts.Statement[] = [];
