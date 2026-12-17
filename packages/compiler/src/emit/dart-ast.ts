@@ -279,12 +279,17 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
     case 'closure':
       return `() {\n${printStmts(e.body, indent + 2)}${pad(indent)}}`;
     case 'cond': {
+      // An else-if chain prints every test and arm at one indentation.
       const inner = indent + 4;
-      return [
-        layout(e.test, inner, col, 0),
-        `${pad(inner)}? ${layout(e.then, inner, inner + 2, 0)}`,
-        `${pad(inner)}: ${layout(e.else, inner, inner + 2, tail)}`,
-      ].join('\n');
+      const lines = [layout(e.test, inner, col, 0)];
+      let rest: Expr = e;
+      for (; rest.kind === 'cond'; rest = rest.else) {
+        const c = children(rest) as Extract<Expr, { kind: 'cond' }>;
+        if (rest !== e) lines.push(`${pad(inner)}: ${layout(c.test, inner, inner + 2, 0)}`);
+        lines.push(`${pad(inner)}? ${layout(c.then, inner, inner + 2, 0)}`);
+      }
+      lines.push(`${pad(inner)}: ${layout(rest, inner, inner + 2, tail)}`);
+      return lines.join('\n');
     }
     case 'binary': {
       if (e.op === '=') {
@@ -320,11 +325,31 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
   }
 }
 
-/** Closures with statements always print as blocks. */
+/** Closures with statements always print as blocks, and an else-if chain always splits. */
 function hasBlock(e: Expr): boolean {
-  if (e.kind === 'closure') return e.body.length > 0;
-  if (e.kind === 'call') return e.args.some((a) => hasBlock(argValue(a)));
-  return false;
+  switch (e.kind) {
+    case 'closure':
+      return e.body.length > 0;
+    case 'call':
+      return e.args.some((a) => hasBlock(argValue(a)));
+    case 'cond':
+      return e.else.kind === 'cond' || [e.test, e.then, e.else].some(hasBlock);
+    case 'binary':
+      return hasBlock(e.left) || hasBlock(e.right);
+    case 'list':
+      return e.items.some(hasBlock);
+    case 'paren':
+    case 'unary':
+    case 'postfix':
+    case 'throw':
+    case 'is':
+    case 'as':
+      return hasBlock(e.expr);
+    case 'member':
+      return hasBlock(e.on);
+    default:
+      return false;
+  }
 }
 
 function layoutArg(a: Arg, indent: number): string {
@@ -342,7 +367,7 @@ function exprLine(prefix: string, e: Expr, suffix: string, indent: number): stri
  * fit moves to its own lines; a call or a conditional stays after the `=`. */
 function assigned(e: Expr, indent: number, col: number, tail: number): string {
   const text = flat(e);
-  if (fits(col, text, tail) || /^(call|cond|list|closure)$/.test(e.kind))
+  if ((fits(col, text, tail) && !hasBlock(e)) || /^(call|cond|list|closure)$/.test(e.kind))
     return ` ${layout(e, indent, col, tail)}`;
   return `\n${pad(indent + 4)}${layout(e, indent, indent + 4, tail)}`;
 }
@@ -445,9 +470,12 @@ function printMember(m: Member, indent: number): string {
         const col = sig.length - sig.lastIndexOf('\n') - 1 + 4;
         const body = m.body as Expr;
         const one = flat(body);
-        if (fits(col, one, 1)) return `${annot}${sig} => ${one};\n`;
+        if (fits(col, one, 1) && !hasBlock(body)) return `${annot}${sig} => ${one};\n`;
         // A call or a list too long for the next line splits inside its brackets after the arrow.
-        if ((body.kind === 'call' || body.kind === 'list') && !fits(indent + 4, one, 1))
+        if (
+          (body.kind === 'call' || body.kind === 'list') &&
+          !(fits(indent + 4, one, 1) && !hasBlock(body))
+        )
           return `${annot}${sig} => ${layout(body, indent, col, 1)};\n`;
         return `${annot}${sig} =>\n${pad(indent + 4)}${layout(body, indent + 2, indent + 4, 1)};\n`;
       }

@@ -76,7 +76,9 @@ test('programs in the native Flutter cohort print without the old emitter or Cod
     assert.equal(old.calls, 0, `${name} reached the old emitter`);
   }
   // Control: a program outside the cohort still takes the old emitter, so the trap is live.
-  const outside = programs.find(([, ir]) => ir.connections?.length)[1];
+  const outside = programs.find(([, ir]) =>
+    ir.connections?.some((c) => c.event !== 'press.commit')
+  )[1];
   assert.throws(() => emitFlutter(outside), /unexpected legacy Flutter emission/);
   assert.equal(old.calls, 1);
   t.diagnostic(`${native.length} programs take the native Flutter path`);
@@ -169,13 +171,14 @@ test('native Flutter widgets render, commit, fail and dispose like the old emitt
     badge: 'ir/gpui-v6-programs/readonlyBadge',
     nested: 'source/authoring-flutter-composite/nested-tagged.NestedTaggedProbe',
     union: 'override/source-switch/SwitchProbe-5b4c99c9',
+    press: 'override/local-only-web/NativeLocal-d16d9049',
   };
   const write = (mutate = (text) => text) => {
     for (const [key, id] of Object.entries(ids)) {
       const ir = program(id);
       const text = emitFlutter(ir);
       assert.ok(!text.includes('ProtoActionDispatcher'), `${id} is native`);
-      writeFileSync(path.join(env.dir, `lib/native_${key}.dart`), mutate(text));
+      writeFileSync(path.join(env.dir, `lib/native_${key}.dart`), mutate(text, key));
       const old = emitFlutterModule(analyzeComponent(ir, 'flutter'));
       writeFileSync(path.join(env.dir, `lib/legacy_${key}.dart`), old);
     }
@@ -224,6 +227,21 @@ test('native Flutter widgets render, commit, fail and dispose like the old emitt
     final probe = switchKey.currentState!.handle;
     expect(probe.choose(const ${p}u.SwitchProbeData1_a(${p}u.SwitchProbeData0())).outcome!.value, 'a!');
     expect(probe.choose(const ${p}u.SwitchProbeData1_b(${p}u.SwitchProbeData0())).outcome!.value, '!');
+  });
+  testWidgets('${p}: a press commits its entry until the root disables itself', (tester) async {
+    await tester.pumpWidget(wrap(${p}p.NativeLocal()));
+    final labels = <String>[];
+    for (var i = 0; i < 6; i++) {
+      labels.add(tester.widget<Text>(find.byType(Text)).data!);
+      await tester.tap(find.byType(Text), warnIfMissed: false);
+      await tester.pump();
+    }
+    expect(labels, [
+      'zero:+0:copied:idle', 'one:-0:copied:active', 'two:NaN:copied:active',
+      'three:NaN:copied:active', 'four:+0:copied:idle', 'four:+0:copied:idle',
+    ]);
+    expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.button == true && w.properties.enabled == false), findsOneWidget);
+    expect(tester.widget<GestureDetector>(find.byType(GestureDetector)).onTap, isNull);
   });`;
   const imports = ['native', 'legacy']
     .flatMap((p) =>
@@ -253,15 +271,29 @@ void main() {${suite('native')}${suite('legacy')}
   const passed = flutterTest();
   assert.equal(passed.status, 0, passed.stdout + passed.stderr);
   t.diagnostic(passed.stdout.trim().split('\n').at(-1));
-  // Controls: without its repaint the native widget keeps the old text, and without its
-  // first case's body the union match answers like the other cases; each fails its test.
-  write((text) => text.replace('setState(() {});', '').replace("_log = 'a';", ''));
+  // Controls, one per widget: without its repaint the native widget keeps the old text, without
+  // its first case's body the union match answers like the other cases, and without its gate the
+  // disabled root still takes taps; each fails its own test.
+  const mutants = {
+    choice: ['setState(() {});', ''],
+    union: ["_log = 'a';", ''],
+    press: ['_disabled_2() ? null : ', ''],
+  };
+  write((text, key) => {
+    if (!mutants[key]) return text;
+    assert.ok(text.includes(mutants[key][0]), `${key} mutant applies`);
+    return text.replace(...mutants[key]);
+  });
   const failed = flutterTest();
   assert.notEqual(failed.status, 0, 'the suite passed without the repaint');
   assert.match(failed.stdout, /native: an action commits, repaints and returns its value \[E\]/);
   assert.match(
     failed.stdout,
     /native: union values construct, match their case and read its payload \[E\]/
+  );
+  assert.match(
+    failed.stdout,
+    /native: a press commits its entry until the root disables itself \[E\]/
   );
   assert.doesNotMatch(failed.stdout, /legacy: [^\n]*\[E\]/);
 });

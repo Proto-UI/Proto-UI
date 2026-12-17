@@ -5,7 +5,7 @@
  */
 import type { ViewNode } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
-import type { Class, Expr, Library, Member, Param, Stmt, Type } from '../emit/dart-ast.ts';
+import type { Arg, Class, Expr, Library, Member, Param, Stmt, Type } from '../emit/dart-ast.ts';
 import { lowerDartBody, type DartHost } from '../emit/dart-local.ts';
 import {
   checkDartName,
@@ -18,7 +18,7 @@ import { unsupportedHostName } from '../targets/validate.ts';
 
 const name = (n: string): Expr => ({ kind: 'name', name: n });
 const member = (on: Expr, n: string): Expr => ({ kind: 'member', on, name: n });
-const call = (fn: Expr, args: Expr[] = []): Expr => ({ kind: 'call', fn, args });
+const call = (fn: Expr, args: Arg[] = []): Expr => ({ kind: 'call', fn, args });
 const named = (n: string, value: Expr) => ({ kind: 'named' as const, name: n, value });
 /** Widgets the tree names that a component may also be called. */
 const UNRESERVED = new Set(['Text', 'Row', 'Column', 'SizedBox', 'MainAxisSize']);
@@ -190,10 +190,10 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   const hasHandle = handleMembers.length > 0;
 
   // State: storage, behaviors and the widget tree.
-  const render = (node: ViewNode): Expr => {
+  const render = (node: ViewNode, root = false): Expr => {
     if (node.kind === 'text') return call(name(fw('Text')), [lowered.value(node.value)]);
     if (node.kind !== 'element') throw new Error(`${node.kind} views are not admitted to Flutter`);
-    const kids = node.children.map(render);
+    const kids = node.children.map((child) => render(child));
     let w: Expr =
       kids.length === 0
         ? SHRINK
@@ -213,15 +213,47 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         fn: name(host.support('TokenStyle')),
         args: [named('tokens', lowered.value(node.style)), named('child', w)],
       };
+    // The root's press gate announces the root's own availability.
+    if (node.disabled && !root) w = semantics(node.tag === 'button', node.disabled, w);
     return w;
   };
+  const semantics = (button: boolean, disabled: string | undefined, child: Expr): Expr =>
+    call(name(fw('Semantics')), [
+      named('button', { kind: 'bool', value: button }),
+      ...(disabled
+        ? [named('enabled', { kind: 'unary', op: '!', expr: lowered.value(disabled) } as Expr)]
+        : []),
+      named('child', child),
+    ]);
+  // Press commits run their entries in order from one tap, unless the root is disabled.
+  let tree = render(ir.view, true);
+  const presses = ir.connections ?? [];
+  if (presses.length) {
+    const root = ir.view.kind === 'element' ? ir.view : undefined;
+    const entries = presses.map((c) => lowered.entry(c.fn));
+    const tap: Expr =
+      entries.length === 1
+        ? entries[0]!
+        : { kind: 'closure', body: entries.map((e) => ({ kind: 'expr', expr: call(e) })) };
+    tree = call(name(fw('GestureDetector')), [
+      named('behavior', member(name(fw('HitTestBehavior')), 'opaque')),
+      named(
+        'onTap',
+        root?.disabled
+          ? { kind: 'cond', test: lowered.value(root.disabled), then: { kind: 'null' }, else: tap }
+          : tap
+      ),
+      named('child', tree),
+    ]);
+    if (root?.tag === 'button') tree = semantics(true, root.disabled, tree);
+  }
   const build: Member = {
     kind: 'method',
     override: true,
     ret: { name: fw('Widget') },
     name: 'build',
     params: [{ name: 'context', type: { name: fw('BuildContext') } }],
-    body: [{ kind: 'return', value: render(ir.view) }],
+    body: [{ kind: 'return', value: tree }],
   };
   const storage: Member[] = [];
   const initState: Stmt[] = [];

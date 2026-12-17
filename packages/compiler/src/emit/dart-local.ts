@@ -46,7 +46,15 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     ir.created.length ||
     ir.unmounted?.length ||
     ir.observers?.length ||
-    ir.connections?.length ||
+    // A press commit calls its entry from the gesture callback, with nothing to pass or answer.
+    ir.connections?.some(
+      (c) =>
+        c.event !== 'press.commit' ||
+        c.scope ||
+        c.payload ||
+        c.response ||
+        ir.behaviors.some((fn) => fn.binding.id === c.fn && fn.params.length)
+    ) ||
     ir.capabilities.length ||
     ir.consumes.length ||
     ir.provides.length ||
@@ -58,14 +66,7 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     return false;
   for (const node of viewNodes(ir.view)) {
     if (node.kind === 'text') continue;
-    if (
-      node.kind !== 'element' ||
-      node.tag === 'native-control' ||
-      node.tag === 'button' ||
-      node.activate ||
-      node.disabled ||
-      node.tabIndex
-    )
+    if (node.kind !== 'element' || node.tag === 'native-control' || node.activate || node.tabIndex)
       return false;
   }
   // Written storage that nothing reads waits for dead-store elimination in the middle end.
@@ -141,6 +142,9 @@ export interface DartBody {
   value(fn: string, self?: Expr): Expr;
   /** Each field something reads: its private name, type and whether an action writes it. */
   fields(): { id: string; name: string; type: Type; written: boolean; init: Expr }[];
+  /** The method a press connection calls, as a tear-off: the action's own method for a public
+   * action, else a direct method returning the entry's value. */
+  entry(fn: string): Expr;
   /** Methods of every behavior a lowered piece reached; call after the host lowered its own. */
   methods(): Member[];
 }
@@ -626,6 +630,10 @@ export function lowerDartBody(unit: LoweredUnit, host: DartHost, reserved: strin
     info,
     actions,
     data,
+    entry: (fn) => {
+      if (!actionMethods.has(fn)) requested.add(fn);
+      return name(methodName(fn));
+    },
     get casts() {
       return casts;
     },
