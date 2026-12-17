@@ -1,147 +1,159 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 final class SwitchProbeData0 {
   const SwitchProbeData0();
-  @override bool operator ==(Object other) => other is SwitchProbeData0;
-  @override int get hashCode => Object.hashAll([SwitchProbeData0]);
+
+  @override
+  bool operator ==(Object other) => other is SwitchProbeData0;
+
+  @override
+  int get hashCode => Object.hashAll([SwitchProbeData0]);
 }
 
-sealed class SwitchProbeData1 { const SwitchProbeData1(); String get kind; }
+sealed class SwitchProbeData1 {
+  const SwitchProbeData1();
+
+  String get kind;
+}
 
 final class SwitchProbeData1_a extends SwitchProbeData1 {
   const SwitchProbeData1_a(this.payload);
+
   final SwitchProbeData0 payload;
-  @override String get kind => 'a';
-  @override bool operator ==(Object other) => other is SwitchProbeData1_a && payload == other.payload;
-  @override int get hashCode => Object.hash(SwitchProbeData1_a, payload);
+
+  @override
+  String get kind => 'a';
+
+  @override
+  bool operator ==(Object other) =>
+      other is SwitchProbeData1_a && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(SwitchProbeData1_a, payload);
 }
 
 final class SwitchProbeData1_b extends SwitchProbeData1 {
   const SwitchProbeData1_b(this.payload);
+
   final SwitchProbeData0 payload;
-  @override String get kind => 'b';
-  @override bool operator ==(Object other) => other is SwitchProbeData1_b && payload == other.payload;
-  @override int get hashCode => Object.hash(SwitchProbeData1_b, payload);
+
+  @override
+  String get kind => 'b';
+
+  @override
+  bool operator ==(Object other) =>
+      other is SwitchProbeData1_b && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(SwitchProbeData1_b, payload);
 }
 
 final class SwitchProbeData1_c extends SwitchProbeData1 {
   const SwitchProbeData1_c(this.payload);
+
   final SwitchProbeData0 payload;
-  @override String get kind => 'c';
-  @override bool operator ==(Object other) => other is SwitchProbeData1_c && payload == other.payload;
-  @override int get hashCode => Object.hash(SwitchProbeData1_c, payload);
+
+  @override
+  String get kind => 'c';
+
+  @override
+  bool operator ==(Object other) =>
+      other is SwitchProbeData1_c && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(SwitchProbeData1_c, payload);
 }
 
 final class SwitchProbeData1_r extends SwitchProbeData1 {
   const SwitchProbeData1_r(this.payload);
+
   final SwitchProbeData0 payload;
-  @override String get kind => 'r';
-  @override bool operator ==(Object other) => other is SwitchProbeData1_r && payload == other.payload;
-  @override int get hashCode => Object.hash(SwitchProbeData1_r, payload);
+
+  @override
+  String get kind => 'r';
+
+  @override
+  bool operator ==(Object other) =>
+      other is SwitchProbeData1_r && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(SwitchProbeData1_r, payload);
 }
 
 final class SwitchProbeData1_z extends SwitchProbeData1 {
   const SwitchProbeData1_z(this.payload);
+
   final SwitchProbeData0 payload;
-  @override String get kind => 'z';
-  @override bool operator ==(Object other) => other is SwitchProbeData1_z && payload == other.payload;
-  @override int get hashCode => Object.hash(SwitchProbeData1_z, payload);
+
+  @override
+  String get kind => 'z';
+
+  @override
+  bool operator ==(Object other) =>
+      other is SwitchProbeData1_z && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(SwitchProbeData1_z, payload);
 }
 
 class SwitchProbe extends StatefulWidget {
   const SwitchProbe({super.key});
-  @override State<SwitchProbe> createState() => SwitchProbeState();
+
+  @override
+  State<SwitchProbe> createState() => SwitchProbeState();
 }
 
 class SwitchProbeState extends State<SwitchProbe> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
   late final SwitchProbeHandle handle = SwitchProbeHandle._(this);
-  late String _log;
-
-  @override
-  void initState() {
-    super.initState();
-    _log = _init_log();
-  }
-
-  @override
-  void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  String _init_log() {
-    return '';
-  }
+  String _log = '';
 
   ProtoActionDispatch<String> _choose(SwitchProbeData1 input) {
-    return _actions.run<String>(() {
-      _log = '';
-      switch (input) {
-        case SwitchProbeData1_a():
-          _log = (_log + 'a');
-          _log = (_log + 'b');
-          break;
-        case SwitchProbeData1_b():
-          _log = (_log + 'b');
-          break;
-        case SwitchProbeData1_c():
-          _log = (_log + 'c');
-          break;
-        case SwitchProbeData1_r():
-          if (!_viewRetiring) setState(() {});
-          return 'early';
-        case SwitchProbeData1_z():
-          _log = (_log + 'd');
-          _log = (_log + 'c');
-          break;
-      }
-      _log = (_log + '!');
-      final operand = _log;
-      if (!_viewRetiring) setState(() {});
-      return operand;
-    });
-  }
-
-  String _proj_log() {
-    return _log;
-  }
-
-  String _text() {
-    return _log;
+    _log = '';
+    switch (input) {
+      case SwitchProbeData1_a():
+        _log = _log + 'a';
+        _log = _log + 'b';
+      case SwitchProbeData1_b():
+        _log = _log + 'b';
+      case SwitchProbeData1_c():
+        _log = _log + 'c';
+      case SwitchProbeData1_r():
+        setState(() {});
+        return ProtoActionDispatch<String>.completed('early');
+      case SwitchProbeData1_z():
+        _log = _log + 'd';
+        _log = _log + 'c';
+    }
+    _log = _log + '!';
+    final operand = _log;
+    setState(() {});
+    return ProtoActionDispatch<String>.completed(operand);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_log);
   }
 }
 
 class SwitchProbeHandle {
   SwitchProbeHandle._(this._state);
+
   final SwitchProbeState _state;
-  String get log { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_log(); }
-  ProtoActionDispatch<String> choose(SwitchProbeData1 input) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._choose(input); }
+
+  String get log {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._log;
+  }
+
+  ProtoActionDispatch<String> choose(SwitchProbeData1 input) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._choose(input);
+  }
 }

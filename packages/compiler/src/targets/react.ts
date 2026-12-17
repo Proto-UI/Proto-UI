@@ -27,8 +27,11 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
     bindings: options.bindings,
     identifierExports: true,
     keyedChildren: true,
-    capabilities: ['scroll'],
+    elementActivate: true,
+    anatomy: true,
+    sharedControlledLocals: true,
     trustedHostTypes: options.trustedHostTypes,
+    capabilities: ['geometry', 'scroll'],
   });
   return native ? printFile(native) : emitReactModule(unit, options);
 }
