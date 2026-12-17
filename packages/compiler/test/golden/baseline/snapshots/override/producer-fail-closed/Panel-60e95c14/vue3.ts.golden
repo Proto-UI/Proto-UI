@@ -28,8 +28,12 @@ const Panel = defineComponent({
             $viewEpoch(null);
         });
         onBeforeUnmount(() => {
-            $viewEpoch(null);
-            $owner.release();
+            try {
+                $viewEpoch(null);
+            }
+            finally {
+                $owner.release();
+            }
         });
         return () => h("div", {
             ref: $bindView

@@ -1,4 +1,4 @@
-import { requireProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { ownMember, readNumber, readObject } from "@proto.ui/compiler/support/values";
 import { type InjectionKey, defineComponent, h, inject } from "vue";
 const SHARED: InjectionKey<() => Data2> = Symbol("shared");
@@ -35,7 +35,7 @@ function sameData2(a: Data2, b: Data2): boolean {
 const SharedReaders = defineComponent({
     name: "SharedReaders",
     setup(_props) {
-        const context_shared = requireProvider(inject(SHARED, undefined), "shared", "SharedReaders.shared");
+        const context_shared = requireContextReader(inject(SHARED, undefined), "shared", "SharedReaders.shared", $contextValue => readData2($contextValue, "Context \"shared\""));
         return () => h("div", null, []);
     }
 });
