@@ -320,15 +320,23 @@ export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
 /** Inputs are element properties and handle members are element members. A view
  * without a public owner lives in its connection; a public owner opens one view
  * that outlives moves and serves the handle before the first connection. Root
- * accessible and control-label capabilities lower natively; composition, other
- * capabilities and Context that an observer watches stay on the existing emitter. */
+ * accessible and control-label capabilities and static prop-free child
+ * composition lower natively; other capabilities, Context watched by observers,
+ * SVG and inputs published into local state stay on the existing emitter. */
 export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
   const { ir } = unit,
     inputIds = new Set(ir.props.map((input) => input.id));
   return (
-    // Composition, anatomy and unrealized capabilities stay off this host, whatever the shared backend lowers.
-    !ir.components.length &&
+    // Anatomy and unrealized capabilities stay off this host, whatever the shared backend lowers.
     !ir.families?.length &&
+    // Composed Context graphs stay on the existing emitter.
+    (!ir.components.length ||
+      (!ir.keys.length &&
+        ir.components.every(
+          (component) =>
+            !component.consumes.length &&
+            !component.provides.length
+        ))) &&
     ir.capabilities.every((use) => use.kind === 'accessible' || use.kind === 'control-label') &&
     // Without a public owner a provided value reads inputs only.
     (ownsPublicInstance(unit) ||
@@ -351,12 +359,13 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
     [...viewNodes(ir.view)].every(
       (node) =>
         node.kind === 'text' ||
+        (node.kind === 'child' && !node.props.length) ||
         node.kind === 'svg' ||
         node.kind === 'geometry-choice' ||
         node.kind === 'slot' ||
         (node.kind === 'element' && node.tag !== 'native-control')
     ) &&
-    supportsLocalModule(unit)
+    supportsLocalModule(unit, { keyedChildren: true })
   );
 }
 
@@ -532,6 +541,7 @@ export function webComponentsLocalBinding({
     ts.Expression,
     { tag: string; svg: boolean; attributes: Attributes; children: readonly ts.Expression[] }
   >();
+  const childNodes = new Map<ts.Expression, ts.Expression>();
   let invalidates = false,
     capturesHost = false;
   // Inputs are element properties. A write schedules a render of the mounted view.
@@ -814,6 +824,21 @@ export function webComponentsLocalBinding({
       elements.set(handle, { tag, svg, attributes, children });
       return handle;
     },
+    keyedChild(component, key) {
+      const childKey =
+        typeof key === 'string'
+          ? key
+          : refuse('dynamic keyed children; only static prop-free composition lowers here');
+      const handle = id(names.take('child'));
+      childNodes.set(
+        handle,
+        call(
+          id(imports.add('@proto.ui/compiler/support/elements', 'createChild')),
+          [component, f.createStringLiteral(childKey)]
+        )
+      );
+      return handle;
+    },
     module(body, view, rootSlot, handle, lifecycle) {
       if (rootSlot ? hasOwner || !slotNodes.has(view) : !elements.has(view))
         refuse('this module shell');
@@ -929,6 +954,10 @@ export function webComponentsLocalBinding({
           if (elements.has(child)) {
             const inner = names.take('node');
             create(child, inner);
+            build.push(stmt(call(member(node, 'append'), [id(inner)])));
+          } else if (childNodes.has(child)) {
+            const inner = names.take('child');
+            build.push(variable(inner, childNodes.get(child)!));
             build.push(stmt(call(member(node, 'append'), [id(inner)])));
           } else if (slotNodes.has(child)) {
             if (slotMarkers) refuse('multiple slots');

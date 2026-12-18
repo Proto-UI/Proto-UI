@@ -70,6 +70,83 @@ test('the local counter compiles for Web Components without the old emitter or C
   visit(file);
   assert.equal(output, printFile(file), 'the public entrypoint uses the native module path');
 
+  // Static prop-free child composition stays on the native path and constructs the
+  // registered child through the same DOM owner as the parent view.
+  const source = ir.source;
+  const { connections: _connections, ...counterBase } = ir;
+  const childText = 'childText';
+  const childKey = 'childKey';
+  const child = {
+    ...counterBase,
+    id: 'native-child',
+    name: 'NativeChild',
+    props: [],
+    fields: [],
+    signals: [],
+    actions: [],
+    projections: [],
+    behaviors: [
+      {
+        binding: { id: childText, name: childText, type: 'text', source },
+        phase: 'pure',
+        dependencies: [],
+        body: [
+          {
+            kind: 'return',
+            value: { kind: 'lit', value: { kind: 'text', value: 'child' } },
+            source,
+          },
+        ],
+        params: [],
+      },
+    ],
+    view: {
+      kind: 'element',
+      tag: 'span',
+      source,
+      children: [{ kind: 'text', value: childText, source }],
+    },
+    components: [],
+  };
+  const composed = {
+    ...counterBase,
+    id: 'native-parent',
+    name: 'NativeParent',
+    props: [],
+    fields: [],
+    signals: [],
+    actions: [],
+    projections: [],
+    behaviors: [
+      {
+        binding: { id: childKey, name: childKey, type: 'text', source },
+        phase: 'pure',
+        dependencies: [],
+        body: [
+          {
+            kind: 'return',
+            value: { kind: 'lit', value: { kind: 'text', value: 'only' } },
+            source,
+          },
+        ],
+        params: [],
+      },
+    ],
+    view: {
+      kind: 'element',
+      tag: 'div',
+      source,
+      children: [{ kind: 'child', component: child.id, key: childKey, props: [], source }],
+    },
+    components: [child],
+  };
+  const composedUnit = analyzeComponent(composed, 'web-components');
+  assert.equal(supportsWebComponentsLocal(composedUnit), true);
+  const composedOutput = emitWebComponents(composed);
+  assert.equal(trap.calls, 0, 'native child composition reached the old emitter');
+  assert.match(composedOutput, /createChild\(NativeChild, "only"\)/);
+  assert.match(composedOutput, /\.append\(child/);
+
   // Every admitted corpus program avoids it too: public inputs, handles, events, tasks,
   // Context, SVG, root slots and controlled inputs.
   const admitted = {
@@ -100,7 +177,10 @@ test('the local counter compiles for Web Components without the old emitter or C
     } catch (error) {
       // A public name an element cannot expose, or a reached extern without a Web Components
       // binding, is rejected by the native lowering itself.
-      assert.ok(['host-name', 'extern-unbound'].includes(error.code), error.message);
+      assert.ok(
+        ['host-name', 'extern-unbound'].includes(error.code),
+        `${file}: ${error.message}`
+      );
       admitted.rejected++;
       continue;
     }
