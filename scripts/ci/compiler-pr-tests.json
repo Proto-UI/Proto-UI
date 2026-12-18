@@ -564,6 +564,10 @@
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
+      "file": "packages/compiler/test/react-tabs-teardown.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
       "file": "packages/compiler/test/react-target.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
