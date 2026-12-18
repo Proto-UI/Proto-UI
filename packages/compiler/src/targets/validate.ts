@@ -122,8 +122,68 @@ function displayKind(value: unknown): string {
   return `<${typeof value}>`;
 }
 
+const isObjectRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+function requireArrayField(
+  owner: Record<string, unknown>,
+  key: string,
+  element: 'object' | 'string',
+  source: SourceSpan | undefined,
+  optional = false
+): readonly unknown[] {
+  const value = owner[key];
+  if (optional && value === undefined) return [];
+  if (!Array.isArray(value))
+    reject('ir-shape', source, `Component IR field ${key} must be an array.`);
+  for (let index = 0; index < value.length; index++) {
+    const item: unknown = value[index];
+    if (element === 'string' ? typeof item !== 'string' : !isObjectRecord(item))
+      reject(
+        'ir-shape',
+        source,
+        `Component IR field ${key}[${index}] must be ${element === 'string' ? 'a string' : 'an object'}.`
+      );
+  }
+  return value;
+}
+
+function validateBodyShape(value: unknown, fallback: SourceSpan | undefined): void {
+  if (!isObjectRecord(value)) reject('ir-shape', fallback, 'Component IR body must be an object.');
+  const source = sourceSpanOf(value.source) ?? fallback;
+  for (const key of [
+    'props',
+    'consumes',
+    'provides',
+    'fields',
+    'signals',
+    'capabilities',
+    'behaviors',
+    'tasks',
+    'projections',
+    'actions',
+  ])
+    requireArrayField(value, key, 'object', source);
+  requireArrayField(value, 'created', 'string', source);
+  for (const key of ['domains', 'controlled', 'observers', 'connections'])
+    requireArrayField(value, key, 'object', source, true);
+  requireArrayField(value, 'unmounted', 'string', source, true);
+  if (!isObjectRecord(value.view))
+    reject('ir-shape', source, 'Component IR field view must be an object.');
+}
+
 export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}): ReachedExtern[] {
-  if (ir.version !== 6) reject('ir-shape', ir.source, `Unsupported IR version ${ir.version}.`);
+  const raw: unknown = ir;
+  if (!isObjectRecord(raw))
+    reject('ir-shape', undefined, 'Component IR root must be an object.');
+  const rootSource = sourceSpanOf(raw.source);
+  if (raw.version !== 6)
+    reject('ir-shape', rootSource, `Unsupported IR version ${String(raw.version)}.`);
+  for (const key of ['types', 'keys', 'externs']) requireArrayField(raw, key, 'object', rootSource);
+  const components = requireArrayField(raw, 'components', 'object', rootSource);
+  requireArrayField(raw, 'families', 'object', rootSource, true);
+  validateBodyShape(raw, rootSource);
+  for (const component of components) validateBodyShape(component, rootSource);
   const families = new Map((ir.families ?? []).map((f) => [f.id, f]));
   const dtOf = (t?: ValueType) => (t ? lookupDataType(ir.types, t) : undefined);
   const partTypes = new Set<ValueType>();

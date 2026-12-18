@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { analyzeComponent } from '../src/middle.ts';
+import { emitFlutter } from '../src/targets/flutter.ts';
+import { emitGpui } from '../src/targets/gpui.ts';
+import { emitReact } from '../src/targets/react.ts';
 import { ComponentIRDiagnostic, validateComponent } from '../src/targets/validate.ts';
+import { emitVue2 } from '../src/targets/vue2.ts';
+import { emitVue3 } from '../src/targets/vue3.ts';
+import { emitWebComponents } from '../src/targets/web-components.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 
 const source = { file: 'strict-ir-validation', start: 4, end: 12 };
@@ -60,6 +66,89 @@ function rejects(ir, code = 'unknown-binding', options) {
     }
   );
 }
+
+test('malformed top-level containers fail closed with located IR diagnostics', () => {
+  assert.throws(
+    () => validateComponent(null),
+    (error) =>
+      error instanceof ComponentIRDiagnostic &&
+      error.code === 'ir-shape' &&
+      error.category === 'invalid-ir' &&
+      /Component IR root must be an object/.test(error.message)
+  );
+
+  const requiredRoot = ['types', 'keys', 'externs', 'components'];
+  const requiredBody = [
+    'props',
+    'consumes',
+    'provides',
+    'fields',
+    'signals',
+    'capabilities',
+    'behaviors',
+    'tasks',
+    'projections',
+    'actions',
+    'created',
+  ];
+  for (const key of [...requiredRoot, ...requiredBody]) {
+    const ir = fixture();
+    delete ir[key];
+    rejects(ir, 'ir-shape');
+    assert.throws(
+      () => validateComponent(ir),
+      (error) =>
+        error instanceof ComponentIRDiagnostic &&
+        error.code === 'ir-shape' &&
+        new RegExp(`${key} must be an array`).test(error.message) &&
+        error.source?.file === source.file
+    );
+  }
+
+  for (const key of ['families', 'domains', 'controlled', 'observers', 'connections', 'unmounted']) {
+    const ir = fixture();
+    ir[key] = {};
+    rejects(ir, 'ir-shape');
+  }
+
+  for (const key of requiredRoot) {
+    const ir = fixture();
+    ir[key].push(null);
+    rejects(ir, 'ir-shape');
+  }
+
+  const missingView = fixture();
+  delete missingView.view;
+  rejects(missingView, 'ir-shape');
+
+  const malformedChild = fixture();
+  malformedChild.components.push({ id: 'child', source });
+  rejects(malformedChild, 'ir-shape');
+});
+
+test('all direct compile entries reject malformed IR with a located diagnostic', () => {
+  const invalid = { version: 6, source };
+  const emitters = [
+    ['analyze', (ir) => analyzeComponent(ir, 'react')],
+    ['react', emitReact],
+    ['vue3', emitVue3],
+    ['vue2', emitVue2],
+    ['web-components', emitWebComponents],
+    ['gpui', emitGpui],
+    ['flutter', emitFlutter],
+  ];
+  for (const [name, emit] of emitters) {
+    assert.throws(
+      () => emit(invalid),
+      (error) =>
+        error instanceof ComponentIRDiagnostic &&
+        error.code === 'ir-shape' &&
+        error.category === 'invalid-ir' &&
+        error.source?.file === source.file,
+      name
+    );
+  }
+});
 
 test('overlay anchor is optional but must name a role in the selected family', () => {
   const ir = fixture();
