@@ -516,6 +516,95 @@ export const NATIVE_CAPABILITIES: {
   'style-rule': () => true,
 };
 
+export function localModuleBlocker(unit: LoweredUnit): string | undefined {
+  const ir = unit.ir;
+  const info = unit.bodies.get(ir.id)!;
+  if (unit.description.language !== 'typescript') return 'language';
+  if (ir.components.length) return 'components';
+  if (ir.types.some((type) => type.kind === 'part' || type.kind === 'parts'))
+    return 'part-type';
+  if (ir.families?.length) return 'family';
+  if (
+    [...info.behaviors.values()].some((facts) =>
+      [...facts.capOps].some((op) => !hasTsOperation(op))
+    )
+  )
+    return 'capability-op';
+  if (info.localOnly) return ir.keys.length ? 'local-keys' : undefined;
+  const pairs = info.inputPublication.controlled;
+  if (
+    !ir.capabilities.every(
+      <K extends CapabilityKind>(use: CapabilityUse<K>) =>
+        NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false
+    )
+  )
+    return 'capabilities';
+  // Input acceptance can change a watched local even without an action commit.
+  if (
+    info.inputPublication.bindings.length &&
+    affectedObservers(info.observers, info.inputPublication.bindings).length
+  )
+    return 'input-observer';
+  if (ir.props.some((input) => input.controlMode && !inputShape(ir, input).presence))
+    return 'control-presence';
+  if (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
+    return 'shared-controlled-local';
+  if (!ownsInstance(ir)) {
+    if (
+      [...viewNodes(ir.view)].some(
+        (node) => node.kind === 'child' || (node.kind === 'element' && node.activate)
+      )
+    )
+      return 'view-child-or-activation';
+    if (
+      !ir.behaviors.every(
+        (fn) =>
+          !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
+      )
+    )
+      return 'reached-effect';
+    return undefined;
+  }
+  if (ir.view.kind !== 'element') return 'root-element';
+  if (
+    !ir.tasks.every(({ fn }) => {
+      const facts = info.behaviors.get(fn)!;
+      return (
+        facts.task &&
+        [...facts.awaits].every((key) => {
+          const extern = unit.ir.externs.find((ext) => ext.binding.id === key)!;
+          return extern.intrinsic
+            ? extern.intrinsic === 'delay' && extern.params.length === 1
+            : unit.reachedExterns.some((reached) => reached.extern.binding.id === key);
+        })
+      );
+    })
+  )
+    return 'task-or-extern';
+  if (
+    !ir.behaviors.every(
+      (fn) =>
+        fn.phase !== 'action' ||
+        !info.reachedBehaviors.has(fn.binding.id) ||
+        info.behaviors.get(fn.binding.id)!.execution.resolved
+    )
+  )
+    return 'unresolved-action';
+  if (
+    ![...viewNodes(ir.view)].every(
+      (node) =>
+        node.kind === 'text' ||
+        node.kind === 'element' ||
+        node.kind === 'svg' ||
+        node.kind === 'geometry-choice' ||
+        node.kind === 'slot' ||
+        node.kind === 'child'
+    )
+  )
+    return 'view-kind';
+  return undefined;
+}
+
 /** A single root preference publisher, realized by the selected target binding. */
 function supportsNativePreferences(unit: LoweredUnit, body: ComponentBody): boolean {
   if (unit.description.realizations.preferences.role === 'unsupported') return false;
