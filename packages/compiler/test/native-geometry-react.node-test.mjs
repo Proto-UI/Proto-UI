@@ -44,7 +44,7 @@ test('Exact geometry lowers natively with attached measurement and commit hooks'
     source,
     /set_revision\(revisionRef\.current = revisionRef\.current \+ 1\);\s+\$publishView\(\);\s+return committed;/
   );
-  // The legacy React emitter imports `bindInputView`; `$bindInputView` never existed.
+  // Legacy React output imports `bindInputView`; it never emits a `$bindInputView` binding.
   assert.doesNotMatch(source, /\bbindInputView\b|readExactInputs/);
   typecheckNativeModule([source], 'react');
 });
