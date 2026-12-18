@@ -138,9 +138,9 @@ class Inner extends HTMLElement {
         const _root_2 = this.#root;
         if (!_root_2)
             return;
-        const $epoch_2 = ++this.#epoch;
+        const $epoch_3 = ++this.#epoch;
         queueMicrotask(() => {
-            if ($epoch_2 !== this.#epoch || this.isConnected)
+            if ($epoch_3 !== this.#epoch || this.isConnected)
                 return;
             this.#root = undefined;
             _root_2.remove();

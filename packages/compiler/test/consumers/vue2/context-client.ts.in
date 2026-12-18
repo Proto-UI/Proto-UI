@@ -77,6 +77,39 @@ async function run(): Promise<Record<string, unknown>> {
   await Vue.nextTick();
   trace.followed = provider.$el.textContent;
 
+  // KeepAlive deactivates a compiled reader while its logical provider remains.
+  const retained = new Vue({
+    data: () => ({ active: true, level: 'kept' }),
+    provide(this: { level: string }) {
+      return { [LEVEL]: () => this.level };
+    },
+    render(h: CreateElement) {
+      return h('keep-alive', [this.active ? h(LevelReader, { ref: 'reader' }) : null]);
+    },
+  }).$mount(place());
+  await Vue.nextTick();
+  const retainedReader = retained.$refs.reader as Reader;
+  const retainedSpan = retained.$el;
+  const retainedBefore = retained.$el.textContent;
+  const retainedInitial = retainedReader.handle.initial;
+  retained.active = false;
+  await Vue.nextTick();
+  retained.level = 'detached';
+  await Vue.nextTick();
+  const retainedDetached = retainedReader.handle.current;
+  retained.active = true;
+  await Vue.nextTick();
+  trace.retained = {
+    before: retainedBefore,
+    initial: retainedInitial,
+    detached: retainedDetached,
+    afterInitial: retainedReader.handle.initial,
+    current: retainedReader.handle.current,
+    shown: retained.$el.textContent,
+    same: retained.$refs.reader === retainedReader && retained.$el === retainedSpan,
+  };
+  retained.$destroy();
+
   trace.missing = failure(undefined);
   // Another key with the same label is not this key.
   trace.mislabeled = failure(() => ({ [OTHER]: () => 'other' }));

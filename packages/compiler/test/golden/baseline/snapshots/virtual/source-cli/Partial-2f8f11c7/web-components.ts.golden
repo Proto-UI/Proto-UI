@@ -114,10 +114,10 @@ class Partial_2 extends HTMLElement {
             })
         };
     }
-    get label() {
+    get label(): PartialHandle["label"] {
         return (this.#view ?? this.#open()).handle.label;
     }
-    get tone() {
+    get tone(): PartialHandle["tone"] {
         return (this.#view ?? this.#open()).handle.tone;
     }
     connectedCallback(): void {

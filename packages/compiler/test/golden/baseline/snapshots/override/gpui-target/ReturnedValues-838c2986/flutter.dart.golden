@@ -1,65 +1,49 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 final class ReturnedValuesData0 {
   const ReturnedValuesData0({required this.label, required this.total});
+
   final String label;
   final double total;
-  @override bool operator ==(Object other) => other is ReturnedValuesData0 && label == other.label && total == other.total;
-  @override int get hashCode => Object.hashAll([ReturnedValuesData0, label, (total == 0.0 ? 0.0 : total)]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReturnedValuesData0 &&
+      label == other.label &&
+      total == other.total;
+
+  @override
+  int get hashCode =>
+      Object.hash(ReturnedValuesData0, label, total == 0.0 ? 0.0 : total);
 }
 
 class ReturnedValues extends StatefulWidget {
   const ReturnedValues({super.key, this.onChanged});
+
   final ValueChanged<double>? onChanged;
-  @override State<ReturnedValues> createState() => ReturnedValuesState();
+
+  @override
+  State<ReturnedValues> createState() => ReturnedValuesState();
 }
 
 class ReturnedValuesState extends State<ReturnedValues> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
   late final ReturnedValuesHandle handle = ReturnedValuesHandle._(this);
-  late double _count;
-
-  @override
-  void initState() {
-    super.initState();
-    _count = _init_count();
-  }
+  double _count = 0.0;
 
   @override
   void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  double _init_count() {
-    return 0.0;
+    _actions.dispose();
+    super.dispose();
   }
 
   ProtoActionDispatch<double> _increment(double delta) {
     return _actions.run<double>(() {
-      _count = (_count + delta);
+      _count = _count + delta;
       final operand = _count;
       return operand;
     });
@@ -71,19 +55,21 @@ class ReturnedValuesState extends State<ReturnedValues> {
         final operand = ReturnedValuesData0(total: _count, label: 'detailed');
         return operand;
       }
-      final operand = ReturnedValuesData0(total: _count, label: 'brief');
-      return operand;
+      final operand_2 = ReturnedValuesData0(total: _count, label: 'brief');
+      return operand_2;
     });
   }
 
   ProtoActionDispatch<double> _announce(double delta) {
     return _actions.run<double>(() {
-      var pending_count = _count;
-      final operand = pending_count;
-      pending_count = (pending_count + delta);
-      final operand_2 = pending_count;
-      _count = pending_count;
-      _actions.effect(() { widget.onChanged?.call(operand); });
+      var count = _count;
+      final operand = count;
+      count = count + delta;
+      final operand_2 = count;
+      _count = count;
+      _actions.effect(() {
+        widget.onChanged?.call(operand);
+      });
       return operand_2;
     });
   }
@@ -101,27 +87,56 @@ class ReturnedValuesState extends State<ReturnedValues> {
     });
   }
 
-  double _proj_current() {
-    return _count;
-  }
-
-  String _text() {
-    return 'ready';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text('ready');
   }
 }
 
 class ReturnedValuesHandle {
   ReturnedValuesHandle._(this._state);
+
   final ReturnedValuesState _state;
-  double get current { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_current(); }
-  ProtoActionDispatch<double> increment(double delta) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._increment(delta); }
-  ProtoActionDispatch<ReturnedValuesData0> snapshot(bool detailed) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._snapshot(detailed); }
-  ProtoActionDispatch<double> announce(double delta) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._announce(delta); }
-  ProtoActionDispatch<String> echo(String value) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._echo(value); }
-  ProtoActionDispatch<void> idle() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._idle(); }
+
+  double get current {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._count;
+  }
+
+  ProtoActionDispatch<double> increment(double delta) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._increment(delta);
+  }
+
+  ProtoActionDispatch<ReturnedValuesData0> snapshot(bool detailed) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._snapshot(detailed);
+  }
+
+  ProtoActionDispatch<double> announce(double delta) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._announce(delta);
+  }
+
+  ProtoActionDispatch<String> echo(String value) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._echo(value);
+  }
+
+  ProtoActionDispatch<void> idle() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._idle();
+  }
 }
