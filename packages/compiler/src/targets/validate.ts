@@ -151,23 +151,79 @@ function requireArrayField(
 function validateBodyShape(value: unknown, fallback: SourceSpan | undefined): void {
   if (!isObjectRecord(value)) reject('ir-shape', fallback, 'Component IR body must be an object.');
   const source = sourceSpanOf(value.source) ?? fallback;
-  for (const key of [
-    'props',
-    'consumes',
-    'provides',
-    'fields',
-    'signals',
-    'capabilities',
-    'behaviors',
-    'tasks',
-    'projections',
-    'actions',
-  ])
+  for (const key of ['props', 'provides', 'signals', 'tasks', 'projections', 'actions'])
     requireArrayField(value, key, 'object', source);
   requireArrayField(value, 'created', 'string', source);
-  for (const key of ['domains', 'controlled', 'observers', 'connections'])
-    requireArrayField(value, key, 'object', source, true);
   requireArrayField(value, 'unmounted', 'string', source, true);
+  const requireBinding = (
+    binding: unknown,
+    at: SourceSpan | undefined,
+    label: string
+  ): void => {
+    if (!isObjectRecord(binding)) reject('ir-shape', at, `${label} requires a binding object.`);
+  };
+  const fields = requireArrayField(value, 'fields', 'object', source);
+  for (const field of fields)
+    if (isObjectRecord(field)) {
+      const at = sourceSpanOf(field.source) ?? source;
+      requireBinding(field.binding, at, 'Field');
+      if (typeof field.init !== 'string') reject('ir-shape', at, 'Field init must be a behavior id.');
+    }
+  const consumes = requireArrayField(value, 'consumes', 'object', source);
+  for (const read of consumes)
+    if (isObjectRecord(read))
+      requireBinding(read.binding, sourceSpanOf(read.source) ?? source, 'Context read');
+  const behaviors = requireArrayField(value, 'behaviors', 'object', source);
+  for (const behavior of behaviors)
+    if (isObjectRecord(behavior)) {
+      const at = sourceSpanOf(behavior.source) ?? source;
+      requireBinding(behavior.binding, at, 'Behavior');
+      requireArrayField(behavior, 'params', 'object', at);
+      requireArrayField(behavior, 'body', 'object', at);
+      requireArrayField(behavior, 'dependencies', 'string', at);
+    }
+  const capabilities = requireArrayField(value, 'capabilities', 'object', source);
+  for (const capability of capabilities)
+    if (isObjectRecord(capability))
+      requireArrayField(
+        capability,
+        'inputs',
+        'object',
+        sourceSpanOf(capability.source) ?? source
+      );
+  const observers = requireArrayField(value, 'observers', 'object', source, true);
+  for (const observer of observers)
+    if (isObjectRecord(observer))
+      requireArrayField(
+        observer,
+        'watched',
+        'string',
+        sourceSpanOf(observer.source) ?? source
+      );
+  const connections = requireArrayField(value, 'connections', 'object', source, true);
+  for (const connection of connections)
+    if (isObjectRecord(connection) && connection.response !== undefined) {
+      const at = sourceSpanOf(connection.source) ?? source;
+      if (!isObjectRecord(connection.response))
+        reject('ir-shape', at, 'Input response must be an object.');
+      if (typeof connection.response.when !== 'string')
+        reject('ir-shape', at, 'Input response predicate must be a behavior id.');
+    }
+  requireArrayField(value, 'controlled', 'object', source, true);
+  const domains = requireArrayField(value, 'domains', 'object', source, true);
+  for (const domain of domains)
+    if (isObjectRecord(domain)) {
+      const at = sourceSpanOf(domain.source) ?? source;
+      if (domain.kind === 'preferences') {
+        const entries = requireArrayField(domain, 'entries', 'object', at);
+        for (const entry of entries)
+          if (isObjectRecord(entry))
+            requireBinding(entry.binding, sourceSpanOf(entry.source) ?? at, 'Preference entry');
+      } else if (domain.kind === 'focus') {
+        requireBinding(domain.focused, at, 'Focus domain focused');
+        requireBinding(domain.focusVisible, at, 'Focus domain focusVisible');
+      }
+    }
   if (!isObjectRecord(value.view))
     reject('ir-shape', source, 'Component IR field view must be an object.');
 }
@@ -179,7 +235,25 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
   const rootSource = sourceSpanOf(raw.source);
   if (raw.version !== 6)
     reject('ir-shape', rootSource, `Unsupported IR version ${String(raw.version)}.`);
-  for (const key of ['types', 'keys', 'externs']) requireArrayField(raw, key, 'object', rootSource);
+  const rootTypes = requireArrayField(raw, 'types', 'object', rootSource);
+  for (const type of rootTypes)
+    if (isObjectRecord(type)) {
+      const at = sourceSpanOf(type.source) ?? rootSource;
+      if (type.kind === 'record') requireArrayField(type, 'fields', 'object', at);
+      else if (type.kind === 'tagged') requireArrayField(type, 'cases', 'object', at);
+    }
+  const rootKeys = requireArrayField(raw, 'keys', 'object', rootSource);
+  for (const key of rootKeys)
+    if (isObjectRecord(key) && !isObjectRecord(key.binding))
+      reject('ir-shape', sourceSpanOf(key.source) ?? rootSource, 'Context key requires a binding.');
+  const rootExterns = requireArrayField(raw, 'externs', 'object', rootSource);
+  for (const extern of rootExterns)
+    if (isObjectRecord(extern)) {
+      const at = sourceSpanOf(extern.source) ?? rootSource;
+      if (!isObjectRecord(extern.binding)) reject('ir-shape', at, 'Extern requires a binding.');
+      requireArrayField(extern, 'params', 'object', at);
+      requireArrayField(extern, 'targets', 'string', at);
+    }
   const components = requireArrayField(raw, 'components', 'object', rootSource);
   requireArrayField(raw, 'families', 'object', rootSource, true);
   validateBodyShape(raw, rootSource);
