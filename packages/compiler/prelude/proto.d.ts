@@ -10,4 +10,5 @@ declare global {
   interface ReadonlyArray<T> { readonly length: number; readonly [i: number]: T }
   const NaN: number, Infinity: number, Promise: unique symbol;
   interface Promise<T> { readonly [asyncResult]: T }
+  type Awaited<T> = T extends Promise<infer U> ? Awaited<U> : T;
 }

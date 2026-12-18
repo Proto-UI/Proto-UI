@@ -178,7 +178,12 @@ const VARIANTS = [
 
 const INITIAL_STATE = Object.freeze({ left: '', right: '', tick: 0 });
 const OP = Object.freeze({
-  reset: Object.freeze({ key: 'reset', label: 'reset()', target: 'reset', args: Object.freeze([]) }),
+  reset: Object.freeze({
+    key: 'reset',
+    label: 'reset()',
+    target: 'reset',
+    args: Object.freeze([]),
+  }),
   a: Object.freeze({
     key: 'a',
     label: "commit('a', 1)",
@@ -275,11 +280,7 @@ async function compile(sourceText) {
       fileName: 'entry.ts',
       publicName: 'MetamorphicLedger',
     });
-    assert.equal(
-      produced.status,
-      'produced',
-      `producer: ${JSON.stringify(produced.diagnostics)}`
-    );
+    assert.equal(produced.status, 'produced', `producer: ${JSON.stringify(produced.diagnostics)}`);
     assert.deepEqual(validateComponent(produced.component), [], 'IR validation');
     return produced.component;
   } finally {
@@ -311,13 +312,37 @@ function loadModule(sourceText, dependencies = {}) {
   return module.exports;
 }
 
+function assertExport(target, Component, name, Vue, message) {
+  if (target === 'react') {
+    assert.equal(Component?.$$typeof, Symbol.for('react.forward_ref'), message);
+    assert.deepEqual(Object.keys(Component).sort(), ['$$typeof', 'render'], message);
+    assert.equal(typeof Component.render, 'function', message);
+  } else if (target === 'vue3') {
+    assert.equal(Object.getPrototypeOf(Component), Object.prototype, message);
+    assert.deepEqual(Object.keys(Component).sort(), ['name', 'props', 'setup'], message);
+    assert.equal(Component.name, name, message);
+    assert.equal(typeof Component.setup, 'function', message);
+  } else if (target === 'vue2') {
+    assert.equal(typeof Component, 'function', message);
+    assert.equal(Component.super, Vue, message);
+  } else assert.equal(typeof Component, 'function', message);
+}
+
 let tagSeed = 0;
 function loadComponent(target, generated) {
-  const Vue =
-    target === 'vue2' ? require('vue2') : target === 'vue3' ? require('vue') : undefined;
+  const Vue = target === 'vue2' ? require('vue2') : target === 'vue3' ? require('vue') : undefined;
   const module = loadModule(generated, Vue ? { vue: Vue } : {});
   const Component = module.MetamorphicLedger;
-  assert.equal(typeof Component, 'function', `${target}: emitted MetamorphicLedger export`);
+  // The export's shape is per host: React exports a component with a handle through forwardRef
+  // (default React floor), Vue 3 a defineComponent options object, Vue 2 and Web Components a
+  // constructor.
+  assertExport(
+    target,
+    Component,
+    'MetamorphicLedger',
+    Vue,
+    `${target}: emitted MetamorphicLedger export`
+  );
   let tag;
   if (target === 'web-components') {
     tag = `metamorphic-ledger-probe-${tagSeed++}`;
@@ -527,7 +552,10 @@ const EQUIVALENT_REPLACEMENT = `(${JSON.stringify('|ev')} + ${JSON.stringify('en
 const BROKEN_REPLACEMENT = JSON.stringify('|MUT');
 
 function mutateGenerated(generated, replacement, label) {
-  assert.ok(generated.includes(EVEN_LITERAL), `${label}: generated module must contain ${EVEN_LITERAL}`);
+  assert.ok(
+    generated.includes(EVEN_LITERAL),
+    `${label}: generated module must contain ${EVEN_LITERAL}`
+  );
   const mutated = generated.replaceAll(EVEN_LITERAL, replacement);
   assert.notEqual(mutated, generated, `${label}: mutation must change generated text`);
   return mutated;

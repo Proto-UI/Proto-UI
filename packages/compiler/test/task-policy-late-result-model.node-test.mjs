@@ -292,7 +292,8 @@ function finishInvocation(world, inv) {
   const group = inv.owner.groups[inv.groupName];
   const index = group.entries.indexOf(inv);
   if (index >= 0) group.entries.splice(index, 1);
-  if (group.policy === 'serial' && group.entries.length > 0) beginInvocation(world, group.entries[0]);
+  if (group.policy === 'serial' && group.entries.length > 0)
+    beginInvocation(world, group.entries[0]);
 }
 
 function resolveRequest(world, label, value) {
@@ -477,7 +478,12 @@ async function compileFixture(t, source, publicName) {
   });
   const produced = produceComponentIR(program, { fileName, publicName });
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
-  assert.deepEqual(validateComponent(produced.component), []);
+  // validateComponent throws on invalid IR and returns the externs the component reaches; this
+  // model's only extern is the authored loader.
+  assert.deepEqual(
+    validateComponent(produced.component).map((reached) => reached.extern.name),
+    [EXTERN_NAME]
+  );
   return produced.component;
 }
 
@@ -571,14 +577,29 @@ const EMITTERS = {
 
 let tagIndex = 0;
 
+function assertExport(target, Component, name, Vue, message) {
+  if (target === 'react') {
+    assert.equal(Component?.$$typeof, Symbol.for('react.forward_ref'), message);
+    assert.deepEqual(Object.keys(Component).sort(), ['$$typeof', 'render'], message);
+    assert.equal(typeof Component.render, 'function', message);
+  } else if (target === 'vue3') {
+    assert.equal(Object.getPrototypeOf(Component), Object.prototype, message);
+    assert.deepEqual(Object.keys(Component).sort(), ['name', 'props', 'setup'], message);
+    assert.equal(Component.name, name, message);
+    assert.equal(typeof Component.setup, 'function', message);
+  } else if (target === 'vue2') {
+    assert.equal(typeof Component, 'function', message);
+    assert.equal(Component.super, Vue, message);
+  } else assert.equal(typeof Component, 'function', message);
+}
+
 function createTargetRuntime(target, ir, publicName) {
   const generated = EMITTERS[target](ir, {
     bindings: { [EXTERN_NAME]: { module: './loader', export: 'load' } },
   });
   assert.equal(typeof generated, 'string', `${target}: emitted module`);
   assert.ok(generated.length > 0, `${target}: emitted module must not be empty`);
-  const Vue =
-    target === 'vue3' ? require('vue') : target === 'vue2' ? require('vue2') : undefined;
+  const Vue = target === 'vue3' ? require('vue') : target === 'vue2' ? require('vue2') : undefined;
   let activeLoad = () => Promise.reject(new Error('loader was not installed'));
   const loaderModule = {
     load: (label, signal) => activeLoad(label, signal),
@@ -588,7 +609,11 @@ function createTargetRuntime(target, ir, publicName) {
     './loader': loaderModule,
   });
   const Component = module[publicName];
-  assert.equal(typeof Component, 'function', `${target}: emitted ${publicName} export`);
+  // The export's shape is per host: React exports a component with a handle through forwardRef
+  // (default React floor), Vue 3 a defineComponent options object, Vue 2 and Web Components a
+  // constructor.
+  const exported = `${target}: emitted ${publicName} export`;
+  assertExport(target, Component, publicName, Vue, exported);
   let tag;
   if (target === 'web-components') {
     tag = `task-late-model-probe-${tagIndex++}`;
@@ -886,9 +911,7 @@ test('negative controls reject late delivery to a replacement owner and a rolled
   const latest = SCENARIOS.find((scenario) => scenario.name === 'latest');
   assert.ok(latest);
   const latestExpected = runModel(latest.ops);
-  const rollbackIndex = latest.ops.findIndex(
-    (op) => op.type === 'resolve' && op.label === 'B:1'
-  );
+  const rollbackIndex = latest.ops.findIndex((op) => op.type === 'resolve' && op.label === 'B:1');
   assert.ok(rollbackIndex > 0, 'latest scenario contains a committed wait segment');
   const beforeSegment = latestExpected[rollbackIndex - 1];
   const afterSegment = latestExpected[rollbackIndex];
