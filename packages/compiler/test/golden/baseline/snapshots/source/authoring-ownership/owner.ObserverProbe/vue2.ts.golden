@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
-import { missingProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
@@ -79,7 +79,7 @@ const readObserverProbeOwner = (vm: object) => (vm as {
     };
 })[ObserverProbeKey];
 const ObserverProbe = (Vue as VueConstructor<Vue & {
-    readonly context_level_2: () => number;
+    readonly context_level_2?: () => number;
 }>).extend({
     name: "ObserverProbe",
     model: {
@@ -111,12 +111,12 @@ const ObserverProbe = (Vue as VueConstructor<Vue & {
     inject: {
         context_level_2: {
             from: LEVEL,
-            default: () => missingProvider("level", "ObserverProbe.level")
+            default: undefined
         }
     },
     data() {
         const $vm = this;
-        const context_level = $vm.context_level_2;
+        const context_level = requireContextReader($vm.context_level_2, "level", "ObserverProbe.level", $contextValue => readNumber($contextValue, "Context \"level\""));
         const $accepted = acceptedInputs(() => ({
             active: $vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "ObserverProbe.active")),
             initial: $vm.initial as unknown === undefined ? false : readBool($vm.initial, "ObserverProbe.initial"),
@@ -356,8 +356,12 @@ const ObserverProbe = (Vue as VueConstructor<Vue & {
                     $viewEpoch(null);
                 },
                 beforeDestroy() {
-                    $viewEpoch(null);
-                    $owner.release();
+                    try {
+                        $viewEpoch(null);
+                    }
+                    finally {
+                        $owner.release();
+                    }
                 }
             }
         });
