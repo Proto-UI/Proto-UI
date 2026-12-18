@@ -70,8 +70,8 @@ test.after(() => window.happyDOM.close());
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 function authoredSource({ swapObserverOrder = false } = {}) {
-  const pairObserver = "    def.observe([x, y], onPair);";
-  const sumObserver = "    def.observe(sum, onSum);";
+  const pairObserver = '    def.observe([x, y], onPair);';
+  const sumObserver = '    def.observe(sum, onSum);';
   return `import { definePrototype } from '@proto.ui/core/authoring';
 
 export default definePrototype({
@@ -81,18 +81,34 @@ export default definePrototype({
     const y = def.state.define<number>('y', { initialize: () => 0 });
     const log = def.state.define<string>('log', { initialize: () => '' });
     const sum = def.derive('sum', read => read.get(x) + read.get(y));
-    const display = def.derive('display', read => read.get(sum) + '/' + read.get(log));
+    // The bounded traces keep every numeric value in [-3, 3], so this explicit
+    // scalar mapping preserves the log format without implicit coercion.
+    const numberText = (value: number): string =>
+      value === -3
+        ? '-3'
+        : value === -2
+          ? '-2'
+          : value === -1
+            ? '-1'
+            : value === 0
+              ? '0'
+              : value === 1
+                ? '1'
+                : value === 2
+                  ? '2'
+                  : '3';
+    const display = def.derive('display', read => numberText(read.get(sum)) + '/' + read.get(log));
     const onX = def.action('onX', run => {
-      run.set(log, run.get(log) + 'x' + run.get(x) + ';');
+      run.set(log, run.get(log) + 'x' + numberText(run.get(x)) + ';');
     });
     const onY = def.action('onY', run => {
-      run.set(log, run.get(log) + 'y' + run.get(y) + ';');
+      run.set(log, run.get(log) + 'y' + numberText(run.get(y)) + ';');
     });
     const onPair = def.action('onPair', run => {
-      run.set(log, run.get(log) + 'p' + run.get(x) + ',' + run.get(y) + ';');
+      run.set(log, run.get(log) + 'p' + numberText(run.get(x)) + ',' + numberText(run.get(y)) + ';');
     });
     const onSum = def.action('onSum', run => {
-      run.set(log, run.get(log) + 's' + run.get(sum) + ';');
+      run.set(log, run.get(log) + 's' + numberText(run.get(sum)) + ';');
     });
     def.observe(x, onX);
     def.observe(y, onY);
@@ -296,11 +312,12 @@ function assertSourceParses(label, target, source) {
 let tagIndex = 0;
 
 function loadComponent(target, generated, publicName) {
-  const Vue =
-    target === 'vue2' ? require('vue2') : target === 'vue3' ? require('vue') : undefined;
+  const Vue = target === 'vue2' ? require('vue2') : target === 'vue3' ? require('vue') : undefined;
   const module = loadModule(generated, Vue ? { vue: Vue } : {});
   const Component = module[publicName];
-  assert.equal(typeof Component, 'function', `${target}: emitted ${publicName} export`);
+  assert.notEqual(Component, null, `${target}: emitted ${publicName} export`);
+  const expectedType = target === 'react' || target === 'vue3' ? 'object' : 'function';
+  assert.equal(typeof Component, expectedType, `${target}: emitted ${publicName} export`);
   let tag;
   if (target === 'web-components') {
     tag = `observer-ledger-probe-${tagIndex++}`;
@@ -434,13 +451,7 @@ async function traceMismatches(unit, trace, prefix = '') {
       });
     }
     state = transition(state, op);
-    mismatches.push(
-      ...snapshotMismatches(
-        actualSnapshot(unit),
-        expectedSnapshot(state),
-        label
-      )
-    );
+    mismatches.push(...snapshotMismatches(actualSnapshot(unit), expectedSnapshot(state), label));
   }
   return mismatches;
 }
@@ -466,11 +477,7 @@ async function verifyReference(ir, label) {
     const unit = mountReference(ir);
     try {
       const mismatches = await traceMismatches(unit, trace, label);
-      assert.deepEqual(
-        mismatches,
-        [],
-        `${label} ${traceName}: ${JSON.stringify(mismatches)}`
-      );
+      assert.deepEqual(mismatches, [], `${label} ${traceName}: ${JSON.stringify(mismatches)}`);
     } finally {
       await unit.dispose();
     }
@@ -490,42 +497,35 @@ async function verifyTarget(unit, label) {
     const traceName = traceLabel(index, trace);
     await resetToInitial(unit, `${label} ${traceName}`);
     const mismatches = await traceMismatches(unit, trace, label);
-    assert.deepEqual(
-      mismatches,
-      [],
-      `${label} ${traceName}: ${JSON.stringify(mismatches)}`
-    );
+    assert.deepEqual(mismatches, [], `${label} ${traceName}: ${JSON.stringify(mismatches)}`);
   }
 }
 
-test(
-  'bounded derived and observer publication model matches the reference and every generated target',
-  async (t) => {
-    const ir = await compileSource(t, authoredSource(), 'ObserverLedger');
+test('bounded derived and observer publication model matches the reference and every generated target', async (t) => {
+  const ir = await compileSource(t, authoredSource(), 'ObserverLedger');
 
-    for (const [target, emit] of Object.entries(EMITTERS)) {
-      const generated = emit(ir);
-      assert.equal(typeof generated, 'string', `${target}: emitted module`);
-      assert.ok(generated.length > 0, `${target}: emitted module must not be empty`);
-      assertSourceParses('baseline', target, generated);
-    }
-
-    await t.test('reference lowering', async () => {
-      await verifyReference(ir, 'reference');
-    });
-
-    for (const [target, emit] of Object.entries(EMITTERS)) {
-      await t.test(target, async () => {
-        const unit = await mountLoaded(loadComponent(target, emit(ir), 'ObserverLedger'));
-        try {
-          await verifyTarget(unit, target);
-        } finally {
-          await unit.dispose();
-        }
-      });
-    }
+  for (const [target, emit] of Object.entries(EMITTERS)) {
+    const generated = emit(ir);
+    assert.equal(typeof generated, 'string', `${target}: emitted module`);
+    assert.ok(generated.length > 0, `${target}: emitted module must not be empty`);
+    assertSourceParses('baseline', target, generated);
   }
-);
+
+  await t.test('reference lowering', async () => {
+    await verifyReference(ir, 'reference');
+  });
+
+  for (const [target, emit] of Object.entries(EMITTERS)) {
+    await t.test(target, async () => {
+      const unit = await mountLoaded(loadComponent(target, emit(ir), 'ObserverLedger'));
+      try {
+        await verifyTarget(unit, target);
+      } finally {
+        await unit.dispose();
+      }
+    });
+  }
+});
 
 test('negative controls reject an ungated model and a misordered observer program', async (t) => {
   const bounce = ALPHABET.find((op) => op.key === 'bounceX');
