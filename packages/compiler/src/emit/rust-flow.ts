@@ -27,6 +27,8 @@ export interface RustFlowHost {
   commit(fields: readonly string[], effects: Stmt[]): Stmt[];
   /** Delivery of a signal with its owned value. */
   emit(signal: string, value: Expr): Stmt;
+  /** Outcome of a directly committed unit action, bound by the Rust host. */
+  committed(): Expr;
   failure(reason: string, source: IrStmt['source']): Expr;
 }
 
@@ -54,7 +56,7 @@ export function rustFlow(
       return rCall(`p::ValueCompletion::${failed ? 'Failed' : 'Committed'}`, [
         value ?? { kind: 'tuple', items: [] },
       ]);
-    return failed ? rCall('ActionOutcome::Failed', [value!]) : rPath('ActionOutcome::Committed');
+    return failed ? rCall('ActionOutcome::Failed', [value!]) : host.committed();
   };
   const fork = (ctx: RustFlowContext, out: Stmt[], extra: Partial<RustFlowContext> = {}) => ({
     ...ctx,

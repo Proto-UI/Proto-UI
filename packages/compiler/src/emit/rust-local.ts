@@ -410,6 +410,7 @@ function lowerBody(
       host.emit(
         rCall(`${name}Signal::${signalIds[body.signals.findIndex((s) => s.id === signal)]!}`, [v])
       ),
+    committed: () => host.committed(),
     failure: (reason, source) =>
       host.failure(x.text(reason), x.text(source.file), source.start, source.end),
   });
