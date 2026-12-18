@@ -172,10 +172,10 @@ class HTMLButtonElement extends HTMLElement {
             })
         };
     }
-    get active() {
+    get active(): HTMLButtonElementHandle["active"] {
         return (this.#view ?? this.#open()).handle.active;
     }
-    get disabled() {
+    get disabled(): HTMLButtonElementHandle["disabled"] {
         return (this.#view ?? this.#open()).handle.disabled;
     }
     activate(...args: Parameters<HTMLButtonElementHandle["activate"]>) {

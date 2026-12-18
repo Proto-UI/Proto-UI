@@ -31,7 +31,7 @@ import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { ImportBag, NameAllocator, IDENT_RE } from './code-writer.ts';
-import { capInputFn, rootA11yFacts } from './ts-common.ts';
+import { capInputFn, rootA11yFacts, TRAIT_PROP_TYPES, type TraitProp } from './ts-common.ts';
 import {
   lowerObserverDiff,
   lowerTsStatements,
@@ -138,6 +138,15 @@ export interface NativeContextProvider {
   setup: readonly ts.Statement[];
   wrap(view: ts.Expression): ts.Expression;
 }
+/** What a provided value reads, for a host that notifies its subscribers itself. */
+export interface ContextPublication {
+  /** Declaration order among the component's providers. */
+  index: number;
+  /** Input names the provided value reads. */
+  inputs: readonly string[];
+  /** Consumed contexts, by declaration order, the provided value reads. */
+  contexts: readonly number[];
+}
 export interface NativeAnatomyHost {
   family(table: string, channel: string): ts.Expression;
   bind(channel: ts.Expression, participant: ts.Expression, hint: string): readonly ts.Statement[];
@@ -178,7 +187,8 @@ export interface LocalHost {
   contextProvide(
     key: ts.Expression,
     rendered: ts.Expression,
-    read: ts.Expression
+    read: ts.Expression,
+    publication: ContextPublication
   ): NativeContextProvider;
   /** Read accepted inputs for a provided Context getter, even during descendant teardown. */
   contextInputs?(): ts.Expression;
@@ -191,6 +201,9 @@ export interface LocalHost {
     hint: string,
     select?: { inputs: ts.Expression; value: ts.Expression; previous: boolean }
   ): LocalStorage;
+  /** Notify the subscribers of a provider, by `ContextPublication.index`, after a commit
+   * changed what it reads. A host without it notifies on its own. */
+  publishProvider?(index: number): ts.Statement;
   slot(): ts.Expression;
   keyedChild?(component: ts.Expression, key: string): ts.Expression;
   child?(
@@ -215,6 +228,8 @@ export interface LocalHost {
     admit(read: ts.Expression, check: ts.Expression): ts.Expression;
     initialize(inputs: ts.Expression, reader: ts.Expression): readonly ts.Statement[];
     observe?(read: ts.Expression, accept: ts.Expression): readonly ts.Statement[];
+    /** A host without a selecting cell runs `publish` after each write of the named input. */
+    publishInput?(name: string, publish: ts.Expression): void;
     /** Compare each committed input record with its predecessor. */
     published?(
       inputs: ts.Expression,
@@ -435,6 +450,19 @@ export const NATIVE_CAPABILITIES: {
   'style-rule': () => true,
 };
 
+/** A single root preference publisher, realized by the selected target binding. */
+function supportsNativePreferences(unit: LoweredUnit, body: ComponentBody): boolean {
+  if (unit.description.realizations.preferences.role === 'unsupported') return false;
+  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+  if (body.capabilities.length !== 1) return false;
+  const preferences = capabilityOf(body.capabilities, 'preferences');
+  if (!preferences) return false;
+  if (preferences.callback || preferences.mode || preferences.policies) return false;
+  const meta = preferences.meta;
+  if (preferences.inputs.length || !meta?.publish || !meta.items?.length) return false;
+  return ownsInstance(body);
+}
+
 export function supportsLocalModule(
   unit: LoweredUnit,
   options: boolean | LocalAdmissionOptions = false,
@@ -508,7 +536,7 @@ export function supportsLocalModule(
           !child ||
           child.props.length ||
           child.signals.length ||
-          hasSlot(child.view) ||
+          child.view.kind === 'slot' ||
           unit.bodies.get(child.id)!.rendersWindow ||
           !admitChildren(child)
         )
@@ -562,8 +590,10 @@ function supportsLocalBody(
   if (
     (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
       (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
+    (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
+      !supportsNativePreferences(unit, ir)) ||
     !ir.capabilities
-      .filter((cap) => cap.kind !== 'anatomy')
+      .filter((cap) => cap.kind !== 'anatomy' && cap.kind !== 'preferences')
       .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
         use.kind === 'file-picker' || use.kind === 'text-control'
           ? supportsNativeCapabilities(unit, ir, info, capabilities)
@@ -657,6 +687,7 @@ export function lowerLocalModule(
     slotRoot?: boolean;
     anatomy?: boolean;
     sharedControlledLocals?: boolean;
+    reservedGlobals?: readonly string[];
   } = {}
 ): ts.SourceFile | undefined {
   if (
@@ -687,6 +718,7 @@ export function lowerLocalModule(
     'HTMLElement',
   ])
     names.take(name);
+  for (const name of options.reservedGlobals ?? []) names.take(name);
   const imports = new ImportBag(names);
   const claim = moduleExports(unit);
   const componentBodies = isStandaloneNativeRoot(ir) ? [ir] : [ir, ...ir.components];
@@ -714,11 +746,12 @@ export function lowerLocalModule(
         'A component export requires a native identifier.',
         [body.id]
       );
-    // An accessible or labelling root keeps the shared press recognizer and its eligibility.
+    // An accessible, labelling, anatomy, or preferences root keeps the shared press recognizer and its eligibility.
     const click =
       body.capabilities.some((cap) => cap.kind === 'anatomy') ||
       capabilityOf(body.capabilities, 'accessible') ||
-      capabilityOf(body.capabilities, 'control-label')
+      capabilityOf(body.capabilities, 'control-label') ||
+      capabilityOf(body.capabilities, 'preferences')
         ? undefined
         : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
@@ -1034,6 +1067,7 @@ function lowerLocalBody({
         }
       : undefined;
   };
+  const providerReads = ir.provides.map(({ fn }) => info.behaviors.get(fn)!.reads);
   const fields = new Map(
     ir.fields.map((field) => {
       const key = field.binding.id;
@@ -1089,6 +1123,15 @@ function lowerLocalBody({
     inputs.push(variable(name, value));
     inputReads.set(input.id, value);
     inputPlaces.set(input.id, id(name));
+  }
+  const reservedProps = new Map<string, ts.Expression>();
+  for (const name of info.reservedProps) {
+    if (name !== 'preferenceSource' || !Object.hasOwn(TRAIT_PROP_TYPES, name)) continue;
+    const [module, symbol] = TRAIT_PROP_TYPES[name as TraitProp];
+    const type = f.createTypeReferenceNode(
+      imports.add(`@proto.ui/compiler/support/${module}`, symbol, symbol, true)
+    );
+    reservedProps.set(name, host.input({ name, type, optional: true }));
   }
   const liveHostInputs = publicOwner && host.inputAbsence === 'defined-value' && ir.props.length;
   const renderInputs = names.take('$renderInputs');
@@ -1196,13 +1239,16 @@ function lowerLocalBody({
     f.createObjectLiteralExpression(
       [
         ...ir.props.map((input) => property(input.name, values.get(input.id)!)),
+        ...[...reservedProps].map(([name, value]) => property(name, value)),
         ...listeners,
         ...(fixed.length && published ? [] : sources),
       ],
       true
     );
   const ownerInputs = (places: Environment) =>
-    ir.props.length || listeners.length || sources.length ? inputObject(places) : id('undefined');
+    ir.props.length || reservedProps.size || listeners.length || sources.length
+      ? inputObject(places)
+      : id('undefined');
   const anatomySupport = (name: string, typeOnly = false) =>
     id(imports.add('@proto.ui/compiler/support/anatomy', name, name, typeOnly));
   const claims: BodyAnatomyClaim[] = ir.capabilities.flatMap((cap) => {
@@ -1633,7 +1679,76 @@ function lowerLocalBody({
       handleMembers: ts.TypeElement[] = [],
       properties: ts.ObjectLiteralElementLike[] = [],
       snapshot = accepted;
+    const preferences = capabilityOf(ir.capabilities, 'preferences');
+    const preferenceItems = preferences?.meta?.items?.map((item) => item.key) ?? [];
+    const preferenceObserver = preferences?.meta?.publish
+      ? id(names.take('$preferences'))
+      : undefined;
+    if (preferences?.meta?.publish && preferenceObserver && preferenceItems.length) {
+      body.push(
+        host.stable(
+          preferenceObserver.text,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/preferences', 'PreferenceObserver')),
+            undefined,
+            [
+              f.createArrayLiteralExpression(
+                preferenceItems.map((key) => f.createStringLiteral(key))
+              ),
+            ]
+          )
+        )
+      );
+      const source = reservedProps.get('preferenceSource');
+      if (source)
+        body.push(
+          ...host.sync(
+            [source],
+            arrow(call(member(preferenceObserver, 'update'), [source]))
+          )
+        );
+    }
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
+    // A provider whose value reads committed state notifies once per commit, after every
+    // field of it is visible and before observers run.
+    const announce = (keys: readonly string[], scope: NameAllocator) => {
+      const hook = host.publishProvider;
+      const watched = hook
+        ? keys.flatMap((key) =>
+            providerReads.some((reads) => reads.has(key)) ? [[key, scope.take('provided')]] : []
+          )
+        : [];
+      return {
+        capture: watched.map(([key, name]) => variable(name!, live.get(key!)!)),
+        notify: (committed: readonly string[]): ts.Statement[] => {
+          const changed = new Map<string, ts.Expression>(),
+            nodes: ts.Statement[] = [];
+          for (const [key, name] of watched) {
+            if (!committed.includes(key!)) continue;
+            const flag = scope.take('changed');
+            const type = fields.get(key!)!.field.binding.type;
+            nodes.push(
+              variable(
+                flag,
+                f.createLogicalNot(lowerEquality(data, type, id(name!), live.get(key!)!, true))
+              )
+            );
+            changed.set(key!, id(flag));
+          }
+          providerReads.forEach((reads, index) => {
+            const hit = [...changed].flatMap(([key, flag]) => (reads.has(key) ? [flag] : []));
+            if (hit.length)
+              nodes.push(
+                f.createIfStatement(
+                  hit.reduce((left, right) => f.createLogicalOr(left, right)),
+                  hook!(index)
+                )
+              );
+          });
+          return nodes;
+        },
+      };
+    };
     // Capture watched values, publish, then reserve every changed observer
     // before effect delivery can reenter.
     const observeChanges = (
@@ -1782,6 +1897,47 @@ function lowerLocalBody({
           })
         )
       );
+    } else if (dynamic.size && !published) {
+      // Without a selecting cell, each write of a controlled input publishes its present
+      // value into the local, whether or not it changed.
+      if (!publicOwner.publishInput)
+        reject('host-lowering', ir.source, 'This host does not publish controlled inputs.');
+      for (const [key, inputs] of dynamic)
+        for (const name of inputs) {
+          const scope = names.scope(),
+            after = id(scope.take('$after')),
+            value = member(after, name);
+          const provided = announce([key], scope);
+          const commit = arrow(
+            block([
+              f.createIfStatement(
+                f.createStrictEquality(member(value, 'kind'), f.createStringLiteral('present')),
+                block([
+                  ...provided.capture,
+                  ...fields.get(key)!.storage.write(member(value, 'value')),
+                  ...provided.notify([key]),
+                ])
+              ),
+            ])
+          );
+          publicOwner.publishInput(
+            name,
+            arrow(
+              block([
+                f.createIfStatement(
+                  f.createLogicalNot(call(member(owner, 'active'))),
+                  f.createReturnStatement()
+                ),
+                variable(after.text, call(member(owner, 'read'))),
+                exprStmt(
+                  call(actions('observeCallback'), [
+                    call(actions('dispatchAction'), [owner, commit]),
+                  ])
+                ),
+              ])
+            )
+          );
+        }
     }
     let nativeControlVar: ts.Identifier | undefined;
     let updateNativeControl: ts.Identifier | undefined;
@@ -1956,17 +2112,20 @@ function lowerLocalBody({
       (values: Environment): NonNullable<TsCommit['publish']> =>
       (keys, scope) => {
         const synced = syncNativeControl(keys);
+        const provided = announce(keys, scope);
         const observed = affectedObservers(info.observers, keys);
         const commit = [
           ...publish(keys, values),
           ...synced,
           ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
+          ...provided.notify(keys),
         ];
-        if (!observed.length) return commit;
+        if (!observed.length) return [...provided.capture, ...commit];
         const reads = observed.some(({ watched }) =>
           watched.some((key) => info.behaviors.get(key)!.readsInputs)
         );
-        if (!reads) return observeChanges(observed, live, live, commit, scope);
+        if (!reads)
+          return [...provided.capture, ...observeChanges(observed, live, live, commit, scope)];
         // A watched value that mixes a committed field with inputs reads the
         // owner's accepted record, never a render capture.
         const inputs = id(scope.take('$accepted'));
@@ -1974,6 +2133,7 @@ function lowerLocalBody({
         for (const input of ir.props) environment.set(input.id, member(inputs, input.name));
         for (const [key, value] of acceptedContexts) environment.set(key, value(inputs));
         return [
+          ...provided.capture,
           variable(inputs.text, call(member(owner, 'read'))),
           ...observeChanges(observed, environment, environment, commit, scope),
         ];
@@ -2128,6 +2288,40 @@ function lowerLocalBody({
       );
       if (viewOwned) viewGroups.push(exprStmt(call(member(group, 'bindView'), [id(signal)])));
       retire.push(exprStmt(call(member(group, 'dispose'))));
+    }
+    const preferencePublish = preferences?.meta?.publish;
+    if (preferencePublish && preferenceObserver && preferenceItems.length) {
+      const values = names.take('$preferenceValues');
+      viewGroups.push(
+        exprStmt(
+          call(member(preferenceObserver, 'attach'), [
+            id(root),
+            id(signal),
+            functionArrow(
+              [param(values)],
+              block([
+                exprStmt(
+                  call(actions('observeNativeAction'), [
+                    invoke(
+                      preferencePublish,
+                      preferenceItems.map((_, index) =>
+                        f.createElementAccessExpression(
+                          id(values),
+                          f.createNumericLiteral(index)
+                        )
+                      ),
+                      snapshot
+                    ),
+                  ])
+                ),
+              ])
+            ),
+            ...(reservedProps.has('preferenceSource')
+              ? [member(readOwner(), 'preferenceSource')]
+              : []),
+          ])
+        )
+      );
     }
     if (inputGroups) {
       const elements = (name: string) =>
@@ -2388,6 +2582,9 @@ function lowerLocalBody({
           actionBody.push(variable(name, live.get(field)!, typeOf(binding.type), true));
           environment.set(field, id(name));
         }
+      // Direct writes are live at once; their providers notify at the commit.
+      const provided = stageWrites ? undefined : announce([...facts.writes], scope);
+      if (provided) actionBody.push(...provided.capture);
       actionBody.push(
         ...statements(
           fn.body,
@@ -2414,9 +2611,20 @@ function lowerLocalBody({
               ...(stageWrites
                 ? { publish: publishSegment(environment) }
                 : updateNativeControl
-                  ? { publish: (keys) => syncNativeControl(keys) }
-                : viewPublisher
-                  ? { publish: () => [exprStmt(call(viewPublisher))] }
+                  ? {
+                      publish: (keys: readonly string[]) => [
+                        ...syncNativeControl(keys),
+                        ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
+                        ...(provided?.notify(keys) ?? []),
+                      ],
+                    }
+                  : viewPublisher || provided?.capture.length
+                    ? {
+                        publish: (keys: readonly string[]) => [
+                          ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
+                          ...(provided?.notify(keys) ?? []),
+                        ],
+                      }
                   : {}),
             },
           }
@@ -2766,8 +2974,9 @@ function lowerLocalBody({
     );
   };
   let wrappedView = view(ir.view);
-  for (const provide of ir.provides.toReversed()) {
+  for (const [index, provide] of [...ir.provides.entries()].toReversed()) {
     const key = contextKeys.get(provide.key)!,
+      reads = providerReads[index]!,
       currentValue = read(provide.fn, accepted),
       reader =
         publicOwner && info.behaviors.get(provide.fn)!.readsInputs
@@ -2781,7 +2990,11 @@ function lowerLocalBody({
               ])
             )
           : arrow(currentValue);
-    const provider = host.contextProvide(key, read(provide.fn), reader);
+    const provider = host.contextProvide(key, read(provide.fn), reader, {
+      index,
+      inputs: ir.props.flatMap((input) => (reads.has(input.id) ? [input.name] : [])),
+      contexts: ir.consumes.flatMap((item, at) => (reads.has(item.binding.id) ? [at] : [])),
+    });
     body.push(...provider.setup);
     wrappedView = provider.wrap(wrappedView);
   }

@@ -1,165 +1,196 @@
-import { type ActionDispatch, type ActionResult, DisposedInstanceError, LiveInputs, actionValue, committed, deferAction, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, deferAction, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { omittedInput, presentInput, readCallback, readText } from "@proto.ui/compiler/support/values";
-
+interface DynamicSelectionEvents {
+    readonly request: globalThis.CustomEvent<string>;
+}
+type DynamicSelectionKey = keyof DynamicSelectionEvents | keyof globalThis.HTMLElementEventMap;
+interface DynamicSelection {
+    addEventListener<K extends DynamicSelectionKey>(type: K, listener: ((this: DynamicSelection, event: (K extends keyof DynamicSelectionEvents ? DynamicSelectionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof DynamicSelectionEvents ? DynamicSelectionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends DynamicSelectionKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends DynamicSelectionKey>(type: K, listener: ((this: DynamicSelection, event: (K extends keyof DynamicSelectionEvents ? DynamicSelectionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof DynamicSelectionEvents ? DynamicSelectionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends DynamicSelectionKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 type Data0 = {
     readonly kind: "omitted";
 } | {
     readonly kind: "present";
     readonly value: string;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
-export interface DynamicSelectionProjection {
-  readonly current: string;
-}
-interface DynamicSelectionInputs {
-  readonly selection: Data0;
-  readonly appearance?: ((projection: DynamicSelectionProjection) => Partial<CSSStyleDeclaration>);
-}
-export class DynamicSelection extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["selection", "appearance"]); }
-  #p: string | undefined;
-  #_app: ((projection: DynamicSelectionProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: string;
-  #_in: DynamicSelectionInputs | undefined;
-  #_with<T>(v: DynamicSelectionInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<DynamicSelectionInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): string {
-    return "initial";
-  }
-  #m_2(): string {
-    return this.#s;
-  }
-  #m_3(): string {
-    const matched = this.#_in!.selection;
+function initialize_accepted(selection_2: Data0): string {
+    const matched = selection_2;
     if (matched.kind === "present") {
-        const accepted = matched.value;
-        return accepted;
+        const accepted_2 = matched.value;
+        return accepted_2;
     }
     else {
-        return this.#m();
+        return "initial";
     }
-  }
-  get selection(): string | undefined { return this.#p; }
-  set selection(value: string | undefined) {
-    if (!this.#_created || !this.#_owner.active()) { this.#p = value; this.#_inv(); return; }
-    const $before = this.#_owner.read();
-    this.#p = value; this.#_inv();
-    const $after = this.#_owner.read();
-    if (this.#_owner.active()) observeCallback(dispatchAction(this.#_owner, () => {
-      if ($after.selection.kind === "present") {
-        const $p0 = this.#s; this.#s = $after.selection.value;
-        const $c0 = !($p0 === this.#s);
-        if ($c0) this.#_inv();
-      }
-    }));
-  }
-  get appearance(): ((projection: DynamicSelectionProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: DynamicSelectionProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get current(): string {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_2();
-  }
-  choose(candidate: string): ActionDispatch<string> {
-    if (!this.#_owner.active()) return disposed;
-    const candidateV = readText(candidate, "DynamicSelection.choose.candidate");
-    return dispatchAction(this.#_owner, ($inputs): ActionResult<string> => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const operand = candidateV;
-        const operand_2 = this.#m_2();
-        return actionValue(sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: operand, bubbles: true, cancelable: true }));
-        }), operand_2);
-      });
-    });
-  }
-  discard(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: DynamicSelectionInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        pending = "unpublished";
-        return { status: "failed", reason: "selection-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } } as const;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #_read(): DynamicSelectionInputs {
-    return {
-      selection: this.#p === undefined ? omittedInput : presentInput(readText(this.#p, "DynamicSelection.selection")),
-      appearance: readCallback(this.#_app, "DynamicSelection.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#s = this.#m_3();
-      this.#_created = true;
-    });
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
+}
+export interface DynamicSelectionProjection {
+    readonly current: string;
+}
+export interface DynamicSelectionHandle extends DynamicSelectionProjection {
+    choose(candidate: string): ActionDispatch<string>;
+    discard(): ActionDispatch<void>;
+}
+type DynamicSelectionView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly publish0: () => void;
+    readonly handle: DynamicSelectionHandle;
+};
+class DynamicSelection extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["selection", "appearance"]);
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    #invalidate: (() => void) | undefined;
+    #in_selection: string | undefined;
+    get selection(): string | undefined {
+        return this.#in_selection;
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ current: this.#m_2() })));
-      this.#t!.data = this.#m_2();
-    });
-  }
+    set selection(value: string | undefined) {
+        this.#in_selection = value;
+        this.#invalidate?.();
+        this.#view?.publish0();
+    }
+    #in_appearance: ((projection: DynamicSelectionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: DynamicSelectionProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: DynamicSelectionProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: DynamicSelectionView | undefined;
+    #open(): DynamicSelectionView {
+        const $host = this;
+        const $owner = new LiveInputs(() => ({
+            selection: this.#in_selection as unknown === undefined ? omittedInput : presentInput(readText(this.#in_selection, "DynamicSelection.selection"))
+        }));
+        const $initialInputs = $owner.read();
+        let accepted: string = initialize_accepted($initialInputs.selection);
+        function choose(candidate: string): ActionDispatch<string> {
+            if (!$owner.active())
+                return disposed;
+            readText(candidate, "DynamicSelection.choose.candidate");
+            return dispatchAction($owner, (): ActionResult<string> => {
+                const operand = candidate;
+                const operand_2 = accepted;
+                return actionValue(sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: operand, bubbles: true, cancelable: true }));
+                }), operand_2);
+            });
+        }
+        function discard(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                let accepted_2: string = accepted;
+                accepted_2 = "unpublished";
+                return { status: "failed", reason: "selection-refused", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const _root = this.ownerDocument.createElement("span");
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "DynamicSelection.appearance")?.(Object.freeze({
+                current: accepted
+            })));
+            text.data = accepted;
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            publish0: () => {
+                if (!$owner.active())
+                    return;
+                const $after = $owner.read();
+                observeCallback(dispatchAction($owner, () => {
+                    if ($after.selection.kind === "present") {
+                        if (!Object.is(accepted, accepted = $after.selection.value))
+                            $invalidate();
+                    }
+                }));
+            },
+            handle: Object.freeze({
+                get current(): string {
+                    $owner.read();
+                    return accepted;
+                },
+                choose: choose,
+                discard: discard
+            })
+        };
+    }
+    get current() {
+        return (this.#view ?? this.#open()).handle.current;
+    }
+    choose(...args: Parameters<DynamicSelectionHandle["choose"]>) {
+        return (this.#view ?? this.#open()).handle.choose(...args);
+    }
+    discard(...args: Parameters<DynamicSelectionHandle["discard"]>) {
+        return (this.#view ?? this.#open()).handle.discard(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
 }
-interface DynamicSelectionEvents {
-  readonly request: globalThis.CustomEvent<string>;
-}
-type DynamicSelectionKey = keyof DynamicSelectionEvents | keyof globalThis.HTMLElementEventMap;
-export interface DynamicSelection {
-  addEventListener<K extends DynamicSelectionKey>(type: K, listener: ((this: DynamicSelection, event: (K extends keyof DynamicSelectionEvents ? DynamicSelectionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof DynamicSelectionEvents ? DynamicSelectionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends DynamicSelectionKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends DynamicSelectionKey>(type: K, listener: ((this: DynamicSelection, event: (K extends keyof DynamicSelectionEvents ? DynamicSelectionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof DynamicSelectionEvents ? DynamicSelectionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends DynamicSelectionKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
+export { DynamicSelection };
