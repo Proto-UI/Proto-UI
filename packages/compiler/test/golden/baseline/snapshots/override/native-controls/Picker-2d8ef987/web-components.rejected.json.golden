@@ -1,5 +1,0 @@
-{
-  "code": "host-name",
-  "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt:3089-3239: web-components cannot expose \"connectedCallback\". HTMLElement member, lifecycle callback, or reserved property already uses this name."
-}

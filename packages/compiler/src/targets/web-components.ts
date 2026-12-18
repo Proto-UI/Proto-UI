@@ -35,6 +35,7 @@ export function emitWebComponents(
     bindings: options.bindings,
     trustedHostTypes: options.trustedHostTypes,
     keyedChildren: true,
+    capabilities: ['file-picker', 'image-view', 'text-control'],
     validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
   });
   if (!native) throw new TypeError('The admitted local Web Components module was not lowered.');
