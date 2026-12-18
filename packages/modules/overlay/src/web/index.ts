@@ -332,6 +332,7 @@ export class OverlaySurface {
       },
       { once: true }
     );
+    this.#project();
     let life: AbortController | undefined;
     let activeDoc: LayerDocument | undefined;
     let activeWin: Document['defaultView'] = null;

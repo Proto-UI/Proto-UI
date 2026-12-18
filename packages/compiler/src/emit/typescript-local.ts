@@ -162,15 +162,23 @@ export interface NativeLifecycle {
 /** Host portal layer for a root overlay whose logical view moves between trees. */
 export interface NativePortalView {
   readonly setup: readonly ts.Statement[];
-  wrap(view: ts.Expression, overlay: ts.Expression): ts.Expression;
+  /** Owner anchor for hosts whose portal target is not created by `target()`. */
+  owner?(overlay: ts.Expression): ts.Expression;
+  wrap(
+    view: ts.Expression,
+    overlay: ts.Expression,
+    track?: readonly ts.Expression[]
+  ): ts.Expression;
 }
 /** Host render-commit phases that publish inputs before layout and commit after it. */
 export interface NativeViewCommit {
   /** Trigger a render after a view-lifetime capability settles. */
-  refresh(): { setup: readonly ts.Statement[]; trigger: ts.Expression };
+  refresh?(): { setup: readonly ts.Statement[]; trigger: ts.Expression };
   commit(
     publish: readonly ts.Statement[],
-    layout: readonly ts.Statement[]
+    layout: readonly ts.Statement[],
+    revision?: { readonly name: string; render(): ts.Expression },
+    livePublish?: readonly ts.Statement[]
   ): readonly ts.Statement[];
 }
 export interface LocalHost {
@@ -311,6 +319,7 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
     // other capabilities only decorate the view.
     ir.capabilities.some(
       (cap) =>
+        cap.kind === 'overlay' ||
         cap.kind === 'geometry' ||
         cap.kind === 'presence' ||
         cap.kind === 'material' ||
@@ -636,6 +645,7 @@ function supportsNativeOverlay(
   if (!overlay) return false;
   if (overlay.callback || overlay.mode || overlay.policies) return false;
   if (overlay.meta && Object.keys(overlay.meta).length) return false;
+  if (binding.roots && !binding.roots.includes('element')) return false;
   const inputs = binding.inputs;
   if (inputs && overlay.inputs.some((input) => !inputs.includes(input.name))) return false;
   const names = new Set(overlay.inputs.map((input) => input.name));
@@ -1188,6 +1198,7 @@ export function lowerLocalModule(
       capabilityOf(body.capabilities, 'focus') ||
       capabilityOf(body.capabilities, 'preferences') ||
       capabilityOf(body.capabilities, 'material') ||
+      capabilityOf(body.capabilities, 'overlay') ||
       capabilityOf(body.capabilities, 'scroll')
         ? undefined
         : buttonCommit(component);
@@ -2565,14 +2576,15 @@ function lowerLocalBody({
     let attachPresence: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
     let commitPresence: (() => readonly ts.Statement[]) | undefined;
     if (presenceCap) {
-      if (!host.viewCommit?.refresh)
+      const viewCommit = host.viewCommit;
+      if (!viewCommit?.refresh)
         reject(
           'host-lowering',
           presenceCap.source,
           `${unit.description.name} host binding has no view-commit refresh realization for presence.`,
           [ir.id]
         );
-      const viewCommit = host.viewCommit;
+      const refresh = viewCommit.refresh();
       const geometryName = names.take('$geometry');
       const geometry = id(geometryName);
       const presenceName = names.take('$presence');
@@ -2583,7 +2595,6 @@ function lowerLocalBody({
       const structuralPresence = id(
         imports.add('@proto.ui/compiler/support/structural-presence', 'StructuralPresence')
       );
-      const refresh = viewCommit.refresh();
       body.push(
         host.stable(geometryName, f.createNewExpression(viewGeometry, undefined, [])),
         host.stable(presenceName, f.createNewExpression(structuralPresence, undefined, [])),
@@ -2662,13 +2673,15 @@ function lowerLocalBody({
       };
       commitPresence = () => {
         const revisionName = names.take('$revision');
-        return [
-          variable(revisionName, call(member(geometry, 'revisionFor'), presenceValues(rendered))),
-          ...viewCommit.commit(
-            [publishInputsStmt(rendered)],
-            [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))]
-          ),
-        ];
+        return viewCommit.commit(
+          [publishInputsStmt(rendered)],
+          [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
+          {
+            name: revisionName,
+            render: () => call(member(geometry, 'revisionFor'), presenceValues(rendered)),
+          },
+          [publishInputsStmt(live)]
+        );
       };
       const presentInput = presenceCap.inputs.find((input) => input.name === 'present')!;
       presenceGate = call(member(presence, 'keepsContent'), [read(presentInput.fn, rendered)]);
@@ -2748,15 +2761,16 @@ function lowerLocalBody({
         ];
       };
       commitGeometry = () => {
-        const values = geometryValues(rendered);
         const revisionName = names.take('$revision');
-        return [
-          variable(revisionName, values[0]!),
-          ...viewCommit.commit(
-            [exprStmt(call(member(geometry, 'publish'), values))],
-            [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))]
-          ),
-        ];
+        return viewCommit.commit(
+          [exprStmt(call(member(geometry, 'publish'), geometryValues(rendered)))],
+          [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
+          {
+            name: revisionName,
+            render: () => geometryValues(rendered)[0]!,
+          },
+          [exprStmt(call(member(geometry, 'publish'), geometryValues(live)))]
+        );
       };
     }
     if (scroll && scrollGeometryName) {
@@ -3056,37 +3070,55 @@ function lowerLocalBody({
           )
         ),
       ];
+      const overlayOwner = portal.owner
+        ? portal.owner(overlayController)
+        : f.createAsExpression(
+            member(overlayController, 'owner'),
+            f.createTypeReferenceNode('HTMLElement')
+          );
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         exprStmt(
           call(member(overlayController, 'attach'), [
             geometry,
             id(root),
-            f.createAsExpression(
-              member(overlayController, 'owner'),
-              f.createTypeReferenceNode('HTMLElement')
-            ),
+            overlayOwner,
             id(signal),
             arrow(block(readInputs)),
             f.createObjectLiteralExpression([], true),
           ])
         )
       );
-      const values = overlay.inputs.map((input) => read(input.fn, rendered));
+      // Initial host setup runs before the render closure on Vue. Read the
+      // admitted live values here; the owner-backed callback above supplies
+      // current props on every later projection.
+      const renderValues = overlay.inputs.map((input) => read(input.fn, rendered));
+      const liveValues = overlay.inputs.map((input) => read(input.fn, live));
+      const publish = [exprStmt(call(member(geometry, 'publishInputs'), renderValues))];
+      const livePublish = [exprStmt(call(member(geometry, 'publishInputs'), liveValues))];
       const revisionName = names.take('$revision');
       const revision = id(revisionName);
       body.push(
-        variable(revisionName, call(member(geometry, 'revisionFor'), values)),
         ...viewCommit.commit(
-          [exprStmt(call(member(geometry, 'publishInputs'), values))],
+          publish,
           [
             exprStmt(call(member(overlayController, 'project'), [])),
             exprStmt(call(member(geometry, 'commit'), [revision])),
-          ]
+          ],
+          {
+            name: revisionName,
+            render: () =>
+              call(
+                member(geometry, 'revisionFor'),
+                overlay.inputs.map((input) => read(input.fn, rendered))
+              ),
+          },
+          livePublish
         )
       );
       overlayOpen = () => read(openInput.fn);
-      overlayWrap = (view) => portal.wrap(view, overlayController);
+      const track = overlay.inputs.map((input) => read(input.fn, rendered));
+      overlayWrap = (view) => portal.wrap(view, overlayController, track);
     }
     if (focus && focusTarget) {
       const publish = focus.meta!.publish!,

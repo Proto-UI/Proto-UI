@@ -341,8 +341,9 @@ export function reactLocalBinding(
           trigger: id(refresh),
         };
       },
-      commit(publish, layout) {
+      commit(publish, layout, revision) {
         return [
+          ...(revision ? [variable(revision.name, revision.render())] : []),
           f.createExpressionStatement(call(react('useInsertionEffect'), [arrow(block(publish))])),
           f.createExpressionStatement(call(react('useLayoutEffect'), [arrow(block(layout))])),
         ];

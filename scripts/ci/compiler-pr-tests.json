@@ -62,6 +62,11 @@
       "file": "packages/compiler/test/web-extern-unbound-before-legacy.node-test.mjs",
       "required": false,
       "reason": "Focused PR guard on draft branch ensuring unbound extern diagnostics fail before legacy web emission; runs automatically once present."
+    },
+    {
+      "file": "packages/compiler/test/vue-overlay-native.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR test: native Vue 3/Vue 2 standalone root overlay lowering, portal host contract and view-commit behavior."
     }
   ],
   "prGates": [
