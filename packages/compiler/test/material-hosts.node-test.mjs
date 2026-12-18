@@ -26,7 +26,7 @@ async function setPref(page, key, value) {
   await settle(page);
 }
 
-async function verifyMaterialLifecycle(page) {
+async function verifyMaterialLifecycle(page, verifyPress = false) {
   const glassBtn = page.locator('#app button.glass-root');
 
   // 1. Unknown preferences start fail-closed without faking optical eligibility.
@@ -57,6 +57,7 @@ async function verifyMaterialLifecycle(page) {
   const firstFrame = await page.evaluate(() => window.materialTest.glassProvider.committed.at(-1));
   assert.equal(firstFrame.candidate.deformation.phase, 'rest');
   assert.ok(Math.abs(firstFrame.fallback.fill[0] - 220 / 255) < 0.02);
+  if (verifyPress) await verifyVuePressCandidateTransition(page);
 
   // 3. Pointer press moves liquid-glass deformation from rest to pressed and back to rest.
   const box = await glassBtn.boundingBox();
@@ -192,6 +193,40 @@ async function verifyMaterialLifecycle(page) {
   assert.ok((await page.evaluate(() => window.materialTest.glassProvider.released)) >= 1);
   assert.ok((await page.evaluate(() => window.materialTest.compositorProvider.released)) >= 1);
   assert.ok((await page.evaluate(() => window.materialTest.sceneProvider.released)) >= 1);
+}
+
+async function verifyVuePressCandidateTransition(page) {
+  const pressButton = page.locator('#app button.press-root');
+  await page.evaluate(() => {
+    const p = window.materialTest.prefSource;
+    p.set('preference.reducedMotion', 'no-preference');
+    p.set('preference.reducedTransparency', 'no-preference');
+    p.set('preference.contrast', 'no-preference');
+    p.set('preference.forcedColors', 'none');
+  });
+  await settle(page);
+  const initialCandidate = await page.evaluate(
+    () => window.materialTest.pressProvider.committed.at(-1)?.candidate.variant
+  );
+  assert.equal(initialCandidate, 'clear');
+
+  const box = await pressButton.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await settle(page);
+
+  const candidates = await page.evaluate(() =>
+    window.materialTest.pressProvider.committed.map((frame) => frame.candidate.variant)
+  );
+  assert.deepEqual(candidates.slice(-2), ['clear', 'regular']);
+  assert.equal(
+    await page.evaluate(
+      () => window.materialTest.pressProvider.committed.at(-1)?.candidate.variant
+    ),
+    'regular'
+  );
+  await page.mouse.up();
+  await settle(page);
 }
 
 test('preferences and material feedback run consistently across all four Web targets', async (t) => {
@@ -358,6 +393,15 @@ test('preferences and material feedback run consistently across all four Web tar
               border: 0;
               color: rgb(10, 20, 30);
             }
+            .press-root {
+              display: inline-block;
+              width: 120px;
+              height: 40px;
+              border-radius: 12px;
+              border: 0;
+              background-color: rgb(220, 230, 240);
+              color: rgb(10, 20, 30);
+            }
             .surface-regular { background-color: rgb(220, 230, 240); }
             .surface-prominent { background-color: rgb(30, 120, 220); color: rgb(255, 255, 255); }
             .surface-clear { background-color: rgba(255, 255, 255, 0.5); }
@@ -374,7 +418,7 @@ test('preferences and material feedback run consistently across all four Web tar
         await page.addScriptTag({ content });
         await settle(page);
         assert.deepEqual(errors, []);
-        await verifyMaterialLifecycle(page);
+        await verifyMaterialLifecycle(page, host === 'vue2' || host === 'vue3');
         assert.deepEqual(errors, []);
       } catch (err) {
         if (errors.length) {
