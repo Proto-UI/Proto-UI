@@ -248,6 +248,13 @@ const bindNativeButton: LocalHostBinding = ({ names }) => {
               f.createTypeReferenceNode('HTMLButtonElement'),
               undefined
             ),
+            f.createPropertyDeclaration(
+              undefined,
+              f.createPrivateIdentifier('#epoch'),
+              undefined,
+              f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword),
+              f.createNumericLiteral(0)
+            ),
             nativeButtonMethod('connectedCallback', [
               f.createIfStatement(
                 f.createLogicalOr(root, f.createLogicalNot(connected)),
@@ -259,9 +266,16 @@ const bindNativeButton: LocalHostBinding = ({ names }) => {
               nativeButtonStmt(call(member(self, 'append'), [root])),
             ]),
             nativeButtonMethod('disconnectedCallback', [
+              variable(id('$epoch'), f.createPrefixIncrement(priv('#epoch'))),
               enqueue([
                 f.createIfStatement(
-                  f.createLogicalOr(connected, f.createLogicalNot(root)),
+                  f.createLogicalOr(
+                    f.createStrictInequality(
+                      id('$epoch'),
+                      f.createPropertyAccessExpression(self, f.createPrivateIdentifier('#epoch'))
+                    ),
+                    f.createLogicalOr(connected, f.createLogicalNot(root))
+                  ),
                   f.createReturnStatement()
                 ),
                 nativeButtonStmt(call(member(root, 'remove'))),
@@ -349,7 +363,7 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
         node.kind === 'svg' ||
         node.kind === 'geometry-choice' ||
         node.kind === 'slot' ||
-        (node.kind === 'element' && (!node.disabled || node.tag === 'button'))
+        (node.kind === 'element' && node.tag !== 'native-control')
     ) &&
     supportsLocalModule(unit, { keyedChildren: true })
   );
@@ -890,7 +904,22 @@ export function webComponentsLocalBinding({
       const create = (handle: ts.Expression, name: string) => {
         const { tag, svg, attributes, children } = elements.get(handle)!,
           node = id(name);
-        build.push(variable(name, make(tag, svg)));
+        const disabledNonButton =
+          !svg && tag !== 'button' && attributes.some(([key]) => key === 'disabled');
+        const nodeType = disabledNonButton
+          ? f.createIntersectionTypeNode([
+              f.createTypeReferenceNode('HTMLElement'),
+              f.createTypeLiteralNode([
+                f.createPropertySignature(
+                  undefined,
+                  'disabled',
+                  f.createToken(ts.SyntaxKind.QuestionToken),
+                  f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword)
+                ),
+              ]),
+            ])
+          : undefined;
+        build.push(variable(name, make(tag, svg), nodeType));
         for (const [key, value] of attributes)
           if (key === 'ref') continue;
           else if (svg) patch.push(setAttribute(node, key, value));
