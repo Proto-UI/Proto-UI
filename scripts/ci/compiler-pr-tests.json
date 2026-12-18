@@ -39,6 +39,11 @@
       "reason": "Focused PR regression: real-press React material-rule publication must update readCandidates from clear to regular and deliver the regular candidate through the provider."
     },
     {
+      "file": "packages/compiler/test/native-presence-react.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core test: native React presence lowering, lifecycle retention, reversal, cleanup ordering, and negative controls."
+    },
+    {
       "file": "packages/compiler/test/slot-child-react.node-test.mjs",
       "required": true,
       "reason": "Focused PR test: native React keyed element-root leaves with nested slots and the bare root-slot negative control."
