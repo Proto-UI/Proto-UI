@@ -447,6 +447,9 @@ test('native Flutter widgets render, commit, fail, signal and dispose like the o
     atomic: stagedFailure(),
   };
   const write = (mutate = (text, _key) => text) => {
+    const utf16 = program('source/authoring-utf16-order/order.Utf16Order');
+    assert.ok(supportsDartModule(analyzeComponent(utf16, 'flutter')), 'Utf16Order is native');
+    writeFileSync(path.join(env.dir, 'lib/native_utf16.dart'), mutate(emitFlutter(utf16), 'utf16'));
     for (const [key, id] of Object.entries(ids)) {
       const ir = typeof id === 'string' ? program(id) : id;
       const text = emitFlutter(ir);
@@ -657,10 +660,25 @@ test('native Flutter widgets render, commit, fail, signal and dispose like the o
     expect(() => handle.verify(0), throwsA(isA<ProtoActionFailure>()));
     expect(handle.count, 4.0);
   });`;
+  // Text relations belong to the native backend; legacy Dart emits unsupported String operators.
+  const nativeTextOrder = `
+  testWidgets('native: text relations follow UTF-16 code-unit order', (tester) async {
+    final key = GlobalKey<nativeu.Utf16OrderState>();
+    Future<String> order(String left, String right) async {
+      await tester.pumpWidget(wrap(nativeu.Utf16Order(key: key, left: left, right: right)));
+      return key.currentState!.handle.order;
+    }
+    // U+10000 begins with D800 in UTF-16, before the BMP code unit E000.
+    expect(await order('\\u{10000}', '\\u{E000}'), '1100');
+    expect(await order('\\u{E000}', '\\u{10000}'), '0011');
+    expect(await order('\\u{10000}', '\\u{10000}'), '0101');
+  });
+`;
   const imports = ['native', 'legacy']
     .flatMap((p) =>
       Object.keys(ids).map((k) => `import 'package:ledger_probe/${p}_${k}.dart' as ${p}${k[0]};`)
     )
+    .concat("import 'package:ledger_probe/native_utf16.dart' as nativeu;")
     .join('\n');
   writeFileSync(
     path.join(env.dir, 'test/native_test.dart'),
@@ -669,7 +687,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_probe/proto_support.dart';
 ${imports}
 Widget wrap(Widget child) => Directionality(textDirection: TextDirection.ltr, child: child);
-void main() {${suite('native')}${suite('legacy')}
+void main() {${suite('native')}${suite('legacy')}${nativeTextOrder}
 }
 `
   );
@@ -699,7 +717,22 @@ void main() {${suite('native')}${suite('legacy')}
     const at = text.indexOf(marker);
     return text.slice(0, at) + text.slice(at).replace(from, to);
   };
+  // Compare scalar values instead of UTF-16 code units in this one native module.
+  // Dart must compile the mutant; the widget's handle assertion is what should reject it.
+  const scalarOrder = (text) =>
+    text.replaceAll('a.compareTo(b)', '_compareScalars(a, b)') + `
+int _compareScalars(String a, String b) {
+  final left = a.runes.toList();
+  final right = b.runes.toList();
+  for (var i = 0; i < left.length && i < right.length; i++) {
+    final comparison = left[i].compareTo(right[i]);
+    if (comparison != 0) return comparison;
+  }
+  return left.length.compareTo(right.length);
+}
+`;
   const mutants = {
+    utf16: [['a.compareTo(b)', scalarOrder]],
     choice: [['setState(() {});', '']],
     provider: [['mounted ? widget.value : p0', "'stale'"]],
     reader: [["_ctx_level = LEVEL.depend(context, 'ContextReader.level');", '']],
@@ -756,6 +789,7 @@ void main() {${suite('native')}${suite('legacy')}
   });
   const failed = flutterTest();
   assert.notEqual(failed.status, 0, 'the suite passed with mutants applied');
+  assert.match(failed.stdout, /native: text relations follow UTF-16 code-unit order \[E\]/);
   assert.match(failed.stdout, /native: an action commits, repaints and returns its value \[E\]/);
   assert.match(failed.stdout, /native: a provider exposes its context and renders its slot \[E\]/);
   assert.match(failed.stdout, /native: a reader tracks its context and fails when missing \[E\]/);
