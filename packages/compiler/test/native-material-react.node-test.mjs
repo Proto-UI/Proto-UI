@@ -132,7 +132,9 @@ export default definePrototype({
   },
 });`;
 
-const reservedPropSource = (propName) => `import { definePrototype } from '@proto.ui/core/authoring';
+const reservedPropSource = (
+  propName
+) => `import { definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
   name: 'reserved-material-prop',
   setup(def) {
@@ -241,11 +243,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
         const facts = unit.bodies.get(blurIr.id);
         assert.equal(facts.realizations.get('material')?.role, 'translated', target.id);
         assert.equal(facts.realizations.get('material-rule')?.role, 'translated', target.id);
-        assert.deepEqual(
-          facts.reservedProps,
-          ['preferenceSource', 'materialProvider'],
-          target.id
-        );
+        assert.deepEqual(facts.reservedProps, ['preferenceSource', 'materialProvider'], target.id);
         assert.equal(supportsLocalModule(unit), true, target.id);
 
         const before = target.trap.calls;
@@ -303,6 +301,13 @@ test('bounded root material and material-rule native lowering', async (t) => {
         const regularAt = generated.indexOf('variant: "regular"');
         const clearAt = generated.indexOf('variant: "clear"');
         assert.ok(regularAt > 0 && clearAt > regularAt, `${target.id} lost authored rule order`);
+        if (target.id === 'vue3' || target.id === 'vue2') {
+          assert.match(
+            generated,
+            /\n\s*\$geometry\.publishInputs\([\s\S]*?\);\n\s*function toggle/,
+            `${target.id} publishes material inputs during render setup`
+          );
+        }
 
         const emptyCode = target.emit(emptyIr);
         assert.equal(target.trap.calls, before, `${target.id} empty material hit legacy`);
@@ -312,10 +317,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
       }
 
       const reactCode = emitReact(interactiveIr);
-      assert.match(
-        reactCode,
-        /forwardRef<InteractiveMaterialHandle, InteractiveMaterialProps>/
-      );
+      assert.match(reactCode, /forwardRef<InteractiveMaterialHandle, InteractiveMaterialProps>/);
     }
   );
 
@@ -450,7 +452,11 @@ test('bounded root material and material-rule native lowering', async (t) => {
           ...reactUnit.description,
           realizations: {
             ...reactUnit.description.realizations,
-            material: { role: 'translated', reason: 'no provider prop', reservedProps: ['preferenceSource'] },
+            material: {
+              role: 'translated',
+              reason: 'no provider prop',
+              reservedProps: ['preferenceSource'],
+            },
           },
         },
       };
