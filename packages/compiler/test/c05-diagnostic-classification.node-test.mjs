@@ -349,9 +349,7 @@ const readLabel = declareExtern<[key: string], string>({
 });
 export default definePrototype({ name: 'c05-extern', setup(def) {
   const label = def.state.define<string>('label', { initialize: () => '' });
-  // Typed like the authored task fixtures: an untyped async task infers its return type
-  // through TypeScript's global Awaited, which the Proto prelude does not provide.
-  const load = def.task<[], void>('load', { policy: 'latest' }, async task => {
+  const load = def.task('load', { policy: 'latest' }, async task => {
     const value = await task.await(readLabel, 'main');
     task.set(label, value);
   });
