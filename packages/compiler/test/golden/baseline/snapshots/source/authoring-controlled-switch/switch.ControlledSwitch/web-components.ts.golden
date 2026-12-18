@@ -173,10 +173,10 @@ class ControlledSwitch extends HTMLElement {
             })
         };
     }
-    get active() {
+    get active(): ControlledSwitchHandle["active"] {
         return (this.#view ?? this.#open()).handle.active;
     }
-    get disabled() {
+    get disabled(): ControlledSwitchHandle["disabled"] {
         return (this.#view ?? this.#open()).handle.disabled;
     }
     activate(...args: Parameters<ControlledSwitchHandle["activate"]>) {

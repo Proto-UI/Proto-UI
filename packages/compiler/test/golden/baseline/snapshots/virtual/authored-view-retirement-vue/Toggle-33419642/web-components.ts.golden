@@ -176,10 +176,10 @@ class Toggle extends HTMLElement {
             })
         };
     }
-    get active() {
+    get active(): ToggleHandle["active"] {
         return (this.#view ?? this.#open()).handle.active;
     }
-    get disabled() {
+    get disabled(): ToggleHandle["disabled"] {
         return (this.#view ?? this.#open()).handle.disabled;
     }
     activate(...args: Parameters<ToggleHandle["activate"]>) {

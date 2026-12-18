@@ -122,7 +122,7 @@ const WRAPPED = {
   '/src/targets/vue3.ts': ['emitVue3', 'vue3'],
   '/src/targets/vue2.ts': ['emitVue2', 'vue2'],
   '/src/targets/web-components.ts': ['emitWebComponents', 'web-components'],
-  '/src/emit/flutter.ts': ['emitFlutter', 'flutter'],
+  '/src/targets/flutter.ts': ['emitFlutter', 'flutter'],
 };
 
 const wrapper = (name, kind) => {

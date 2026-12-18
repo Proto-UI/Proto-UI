@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
-import { requireProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, provide, shallowRef } from "vue";
 const SPAN: InjectionKey<() => string> = Symbol("span");
@@ -60,7 +60,7 @@ const SpanReader = defineComponent({
         }
     },
     setup(_props_2, { expose: $expose_2 }) {
-        const context_span = requireProvider(inject(SPAN, undefined), "span", "SpanReader.span");
+        const context_span = requireContextReader(inject(SPAN, undefined), "span", "SpanReader.span", $contextValue => readText($contextValue, "Context \"span\""));
         const $owner_2 = new LiveInputs(() => ({
             context_span: context_span
         }));
