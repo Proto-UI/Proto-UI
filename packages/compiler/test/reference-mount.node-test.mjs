@@ -178,3 +178,55 @@ test('reference mount guards refresh under domain.busy and preserves both refres
   sibling.updateProps({ bad: false });
   sibling.dispose();
 });
+
+test('reference mount drains a sibling refresh after the outer mount refresh completes', () => {
+  const domain = createReferenceDomain();
+  const events = [];
+  let outerRefreshActive = false;
+  const sibling = createReferenceFactory(
+    model({
+      props: [{ id: 'bad', name: 'bad', default: false }],
+      *present({ props }) {
+        if (props.get('bad')) {
+          assert.equal(outerRefreshActive, false);
+          events.push('sibling-refresh');
+          assert.deepEqual(events, [
+            'outer-present-start',
+            'outer-present-end',
+            'sibling-refresh',
+          ]);
+        }
+        return true;
+      },
+    })
+  )({ domain });
+  const mount = createReferenceFactory(
+    model({
+      *present() {
+        events.push('outer-present-start');
+        outerRefreshActive = true;
+        sibling.updateProps({ bad: true });
+        outerRefreshActive = false;
+        events.push('outer-present-end');
+        return true;
+      },
+      created: [
+        {
+          *invoke() {
+            events.push('outer-created');
+          },
+        },
+      ],
+    })
+  );
+
+  mount({ domain });
+
+  assert.deepEqual(events, [
+    'outer-present-start',
+    'outer-present-end',
+    'sibling-refresh',
+    'outer-created',
+  ]);
+  sibling.dispose();
+});
