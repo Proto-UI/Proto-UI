@@ -689,6 +689,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test observer_probe::input_and_context_observers_keep_committed_baselines_across_rebinding \.\.\. ok\r?$/m,
     /^test observer_probe::observer_segments_follow_implicit_reentry_after_all_commit_effects \.\.\. ok\r?$/m,
     /^test observer_probe::task_segments_publish_one_observation_at_each_await \.\.\. ok\r?$/m,
+    /^test observer_probe::observed_task_unmount_cancels_queued_publication \.\.\. ok\r?$/m,
+    /^test observer_probe::observed_task_cancel_suppresses_the_next_segment \.\.\. ok\r?$/m,
     /^test observer_probe::later_native_submissions_cannot_overtake_reserved_change_observers \.\.\. ok\r?$/m,
     /^test lifecycle_probe::view_epochs_cleanup_detach_and_remount_without_recreation_or_move_cleanup \.\.\. ok\r?$/m,
     /^test lifecycle_probe::keyed_retirement_runs_cleanup_after_parent_effects_before_withdrawing_context \.\.\. ok\r?$/m,
