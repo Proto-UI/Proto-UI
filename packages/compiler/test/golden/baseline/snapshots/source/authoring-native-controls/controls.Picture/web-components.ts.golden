@@ -1,123 +1,177 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
 import { readBool, readEnum, readText } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
-interface PictureInputs {
-  readonly uri: string;
-  readonly description: string;
-  readonly decorative: boolean;
-  readonly fit: string;
-}
-export class Picture extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["uri", "description", "decorative", "fit"]); }
-  #p: string | undefined;
-  #p_2: string | undefined;
-  #p_3: boolean | undefined;
-  #p_4: "contain" | "cover" | "fill" | undefined;
-  #_in: PictureInputs | undefined;
-  #_with<T>(v: PictureInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PictureInputs>(() => this.#_read()); }
-  #_nat = createImageView();
-  #_root: HTMLElement | undefined;
-  #_bind = bindInputView((root, signal) => {
-    this.#_nat.attach(root, signal, (f) => { observeNativeAction(this.#a(f)); });
-  });
-  #m(): string {
-    return this.#_in!.uri;
-  }
-  #m_2(): string {
-    return this.#_in!.description;
-  }
-  #m_3(): boolean {
-    return this.#_in!.decorative;
-  }
-  #m_4(): string {
-    return this.#_in!.fit;
-  }
-  get uri(): string | undefined { return this.#p; }
-  set uri(value: string | undefined) { this.#p = value; this.#_inv(); }
-  get description(): string | undefined { return this.#p_2; }
-  set description(value: string | undefined) { this.#p_2 = value; this.#_inv(); }
-  get decorative(): boolean | undefined { return this.#p_3; }
-  set decorative(value: boolean | undefined) { this.#p_3 = value; this.#_inv(); }
-  get fit(): "contain" | "cover" | "fill" | undefined { return this.#p_4; }
-  set fit(value: "contain" | "cover" | "fill" | undefined) { this.#p_4 = value; this.#_inv(); }
-  #a(status: string): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const statusV = readText(status, "Picture.observe.status");
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        const operand = statusV;
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("status", { detail: operand, bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #_read(): PictureInputs {
-    return {
-      uri: this.#p === undefined ? "" : readText(this.#p, "Picture.uri"),
-      description: this.#p_2 === undefined ? "" : readText(this.#p_2, "Picture.description"),
-      decorative: this.#p_3 === undefined ? false : readBool(this.#p_3, "Picture.decorative"),
-      fit: this.#p_4 === undefined ? "contain" : readEnum(this.#p_4, ["contain", "cover", "fill"], "Picture.fit"),
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-    }
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("img");
-      this.#_root = _root;
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    this.#_bind(null);
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_nat.update({ src: this.#m(), alt: this.#m_2(), decorative: this.#m_3(), fit: this.#m_4() });
-    });
-  }
-}
 interface PictureEvents {
-  readonly status: globalThis.CustomEvent<string>;
+    readonly status: globalThis.CustomEvent<string>;
 }
 type PictureKey = keyof PictureEvents | keyof globalThis.HTMLElementEventMap;
-export interface Picture {
-  addEventListener<K extends PictureKey>(type: K, listener: ((this: Picture, event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends PictureKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends PictureKey>(type: K, listener: ((this: Picture, event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends PictureKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+interface Picture {
+    addEventListener<K extends PictureKey>(type: K, listener: ((this: Picture, event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends PictureKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends PictureKey>(type: K, listener: ((this: Picture, event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof PictureEvents ? PictureEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends PictureKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
+type PictureView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+};
+class Picture extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["uri", "description", "decorative", "fit"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_uri: string | undefined;
+    get uri(): string | undefined {
+        return this.#in_uri;
+    }
+    set uri(value: string | undefined) {
+        this.#in_uri = value;
+        this.#invalidate?.();
+    }
+    #in_description: string | undefined;
+    get description(): string | undefined {
+        return this.#in_description;
+    }
+    set description(value: string | undefined) {
+        this.#in_description = value;
+        this.#invalidate?.();
+    }
+    #in_decorative: boolean | undefined;
+    get decorative(): boolean | undefined {
+        return this.#in_decorative;
+    }
+    set decorative(value: boolean | undefined) {
+        this.#in_decorative = value;
+        this.#invalidate?.();
+    }
+    #in_fit: ("contain" | "cover" | "fill") | undefined;
+    get fit(): ("contain" | "cover" | "fill") | undefined {
+        return this.#in_fit;
+    }
+    set fit(value: ("contain" | "cover" | "fill") | undefined) {
+        this.#in_fit = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: PictureView | undefined;
+    #open(): PictureView {
+        const $host = this;
+        const $owner = new LiveInputs(() => ({
+            uri: this.#in_uri as unknown === undefined ? "" : readText(this.#in_uri, "Picture.uri"),
+            description: this.#in_description as unknown === undefined ? "" : readText(this.#in_description, "Picture.description"),
+            decorative: this.#in_decorative as unknown === undefined ? false : readBool(this.#in_decorative, "Picture.decorative"),
+            fit: this.#in_fit as unknown === undefined ? "contain" : readEnum(this.#in_fit, ["contain", "cover", "fill"], "Picture.fit")
+        }));
+        let $renderInputs = $owner.read();
+        const $initialInputs = $owner.read();
+        const $nativeControl = createImageView();
+        const $syncDeps = () => [$renderInputs.uri, $renderInputs.description, $renderInputs.decorative, $renderInputs.fit];
+        const $syncEffect = () => {
+            $nativeControl.update({ src: $renderInputs.uri, alt: $renderInputs.description, decorative: $renderInputs.decorative, fit: $renderInputs.fit });
+        };
+        let $prevDeps = $syncDeps();
+        $syncEffect();
+        const $sync = () => {
+            const $nextDeps = $syncDeps();
+            if (Object.is($prevDeps[0], $nextDeps[0]) && Object.is($prevDeps[1], $nextDeps[1]) && Object.is($prevDeps[2], $nextDeps[2]) && Object.is($prevDeps[3], $nextDeps[3]))
+                return;
+            $prevDeps = $nextDeps;
+            $syncEffect();
+        };
+        function observe(status: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(status, "Picture.observe.status");
+            return dispatchAction($owner, () => {
+                const operand = status;
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("status", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        this.#sync = () => {
+            $renderInputs = $owner.read();
+            $sync();
+        };
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $nativeControl.attach(_root_2, $signal, $facts => {
+                observeNativeAction(observe($facts));
+            });
+        });
+        const _root = this.ownerDocument.createElement("img");
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            $renderInputs = $owner.read();
+            this.#sync?.();
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+            }
+        };
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.bind(view.root);
+    }
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#sync = undefined;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { Picture };

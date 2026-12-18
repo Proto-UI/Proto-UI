@@ -28,6 +28,7 @@ import {
 } from '../emit/typescript-flow.ts';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+const NATIVE_CONTROL_CAPABILITIES = ['file-picker', 'image-view', 'text-control'] as const;
 let cachedDomMembers: Set<string> | undefined;
 const contextKeyTypes = new WeakMap<ts.Expression, ts.TypeNode>();
 
@@ -331,7 +332,12 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
   return (
     // Anatomy and unrealized capabilities stay off this host, whatever the shared backend lowers.
     !ir.families?.length &&
-    ir.capabilities.every((use) => use.kind === 'accessible' || use.kind === 'control-label') &&
+    ir.capabilities.every(
+      (use) =>
+        use.kind === 'accessible' ||
+        use.kind === 'control-label' ||
+        NATIVE_CONTROL_CAPABILITIES.includes(use.kind as (typeof NATIVE_CONTROL_CAPABILITIES)[number])
+    ) &&
     // Without a public owner a provided value reads inputs only.
     (ownsPublicInstance(unit) ||
       ir.provides.every(({ fn }) =>
@@ -357,9 +363,18 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
         node.kind === 'svg' ||
         node.kind === 'geometry-choice' ||
         node.kind === 'slot' ||
-        (node.kind === 'element' && node.tag !== 'native-control')
+        (node.kind === 'element' &&
+          (node.tag !== 'native-control' ||
+            (node === ir.view &&
+              ir.capabilities.length === 1 &&
+              NATIVE_CONTROL_CAPABILITIES.includes(
+                ir.capabilities[0]!.kind as (typeof NATIVE_CONTROL_CAPABILITIES)[number]
+              ))))
     ) &&
-    supportsLocalModule(unit, { keyedChildren: true })
+    supportsLocalModule(unit, {
+      keyedChildren: true,
+      capabilities: NATIVE_CONTROL_CAPABILITIES,
+    })
   );
 }
 
@@ -558,6 +573,8 @@ export function webComponentsLocalBinding({
     // Controlled inputs: the view member that publishes each write into local state.
     publishers = new Map<string, [string, ts.Expression]>(),
     renderSetup: ts.Statement[] = [],
+    // Live reads used by sync effects and patched views are bound in the open scope.
+    hoistedRenderInputs: { name: string; init: ts.Expression }[] = [],
     syncs: ts.Identifier[] = [],
     scheduler = priv('#invalidate'),
     synchronizer = priv('#sync');
@@ -634,7 +651,26 @@ export function webComponentsLocalBinding({
         ]);
     },
     render(setup, view) {
-      renderSetup.push(...setup);
+      for (const statement of setup)
+        if (ts.isVariableStatement(statement) && syncs.length) {
+          const declarations = statement.declarationList.declarations;
+          const declaration = declarations[0];
+          if (
+            declarations.length === 1 &&
+            declaration &&
+            ts.isIdentifier(declaration.name) &&
+            declaration.name.text.startsWith('$renderInputs') &&
+            declaration.initializer
+          ) {
+            hoistedRenderInputs.push({
+              name: declaration.name.text,
+              init: declaration.initializer,
+            });
+            renderSetup.push(assign(declaration.name, declaration.initializer));
+            continue;
+          }
+          renderSetup.push(statement);
+        } else renderSetup.push(statement);
       return view;
     },
     declarations: () => [
@@ -840,6 +876,24 @@ export function webComponentsLocalBinding({
     module(body, view, rootSlot, handle, lifecycle) {
       if (rootSlot ? hasOwner || !slotNodes.has(view) : !elements.has(view))
         refuse('this module shell');
+      if (hoistedRenderInputs.length) {
+        const ownerStatement = body.findIndex(
+          (statement) =>
+            ts.isVariableStatement(statement) &&
+            statement.declarationList.declarations.some(
+              (declaration) =>
+                ts.isIdentifier(declaration.name) && declaration.name.text === owner
+            )
+        );
+        if (ownerStatement < 0) refuse('a live input declaration without its owner');
+        body.splice(
+          ownerStatement + 1,
+          0,
+          ...hoistedRenderInputs.map(({ name, init }) =>
+            variable(name, init, undefined, true)
+          )
+        );
+      }
       const build: ts.Statement[] = [],
         patch: ts.Statement[] = [],
         ownerChildren: ts.Statement[] = [];
@@ -1038,6 +1092,19 @@ export function webComponentsLocalBinding({
       if (!rootSlot) create(view, root);
       const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
       patch.unshift(...renderSetup);
+      if (hoistedRenderInputs.length)
+        patch.splice(
+          renderSetup.length,
+          0,
+          stmt(
+            f.createCallChain(
+              synchronizer,
+              f.createToken(ts.SyntaxKind.QuestionDotToken),
+              undefined,
+              []
+            )
+          )
+        );
       if (schedules) invalidates = true;
       const draws = invalidates || patch.length > 0;
       const reconnectRender = !hasOwner && draws && readers.length > 0;
@@ -1097,7 +1164,14 @@ export function webComponentsLocalBinding({
         ? [
             assign(
               synchronizer,
-              syncs.length === 1 ? syncs[0]! : arrow(syncs.map((fn) => stmt(call(fn))))
+              hoistedRenderInputs.length || syncs.length !== 1
+                ? arrow([
+                    ...hoistedRenderInputs.map(({ name, init }) =>
+                      assign(id(name), init)
+                    ),
+                    ...syncs.map((fn) => stmt(call(fn))),
+                  ])
+                : syncs[0]!
             ),
           ]
         : [];
@@ -1725,7 +1799,7 @@ export function webComponentsLocalBinding({
                 [param('value', optional(type))],
                 block([
                   assign(priv(key), id('value')),
-                  ...(syncs.length
+                  ...(syncs.length && !hoistedRenderInputs.length
                     ? [
                         stmt(
                           f.createCallChain(
