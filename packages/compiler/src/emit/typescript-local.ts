@@ -995,8 +995,10 @@ export function supportsLocalModule(
   // admits family-owned child props while retaining keyed lifetime and
   // rejecting nested anatomy composition. A prop-free bare root-slot leaf and a
   // child whose declared props are all defaulted without explicit forwarding
-  // are admitted; prop-bearing child signals, non-defaulted omitted child props,
-  // nested child graphs and window inheritance remain outside this admission.
+  // are admitted. Static nested child graphs with declared props are admitted
+  // outside anatomy composition; prop-bearing child signals, non-defaulted
+  // omitted child props, anatomy-nested graphs and window inheritance remain
+  // outside this admission.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
   const richChild = anatomyEnabled && Boolean(ir.families?.length);
@@ -1047,8 +1049,6 @@ export function supportsLocalModule(
         )
           return false;
         if (node.props.length) {
-          if (body !== ir || [...viewNodes(child.view)].some((nested) => nested.kind === 'child'))
-            return false;
           const supplied = new Set(node.props.map((item) => item.name));
           for (const prop of node.props) {
             if (!child.props.some((item) => item.name === prop.name)) return false;
@@ -1061,6 +1061,7 @@ export function supportsLocalModule(
               return false;
             }
           }
+          if (!admitChildren(child)) return false;
         } else {
           if (
             child.props.some((prop) => {

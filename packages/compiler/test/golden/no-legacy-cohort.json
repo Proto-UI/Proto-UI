@@ -313,8 +313,6 @@
       "source/authoring-overlay/overlay.Panel",
       "source/authoring-presentation/presentation.Presentation",
       "source/authoring-presentation/presentation.Rows",
-      "source/authoring-sync-retirement/owner.SyncTree",
-      "source/authoring-sync-retirement/owner.default~packages/compiler",
       "source/authoring-traits/controls.Toggle",
       "source/authoring-traits/controls.TraitControls",
       "virtual/producer/Panel-20117d5e",
