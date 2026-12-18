@@ -114,10 +114,10 @@ class ReadonlyBadge extends HTMLElement {
             })
         };
     }
-    get label() {
+    get label(): ReadonlyBadgeHandle["label"] {
         return (this.#view ?? this.#open()).handle.label;
     }
-    get tone() {
+    get tone(): ReadonlyBadgeHandle["tone"] {
         return (this.#view ?? this.#open()).handle.tone;
     }
     connectedCallback(): void {
