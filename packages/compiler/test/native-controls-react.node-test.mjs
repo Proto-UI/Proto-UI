@@ -283,6 +283,7 @@ test('native React file-picker and text-control lowering', async (t) => {
   }
 
   const pickerIr = produce(undefined, 'Picker', { exportName: 'Picker' });
+  const pictureIr = produce(undefined, 'Picture', { exportName: 'Picture' });
   const stateEditorIr = produce(undefined, 'StateEditor', {
     entry: boundariesEntry,
     project: boundariesProject,
@@ -294,6 +295,8 @@ test('native React file-picker and text-control lowering', async (t) => {
 
   const pickerReact = emitReact(pickerIr);
   const pickerReact19 = emitReact(pickerIr, { minimumReact: '19.2' });
+  const pictureReact = emitReact(pictureIr);
+  const pictureReact19 = emitReact(pictureIr, { minimumReact: '19.2' });
   const stateEditorReact = emitReact(stateEditorIr);
   const stateEditorReact19 = emitReact(stateEditorIr, { minimumReact: '19.2' });
   const lifecyclePickerReact = emitReact(lifecyclePickerIr);
@@ -303,7 +306,7 @@ test('native React file-picker and text-control lowering', async (t) => {
   const multiEditorReact19 = emitReact(multiEditorIr, { minimumReact: '19.2' });
 
   await t.test(
-    'lowers file-picker and text-control natively on React without legacy fallback',
+    'lowers file-picker, image-view and text-control natively on React without legacy fallback',
     () => {
       assert.equal(reactTrap.calls, 0, 'admitted native controls reached legacy react emitter');
 
@@ -332,6 +335,12 @@ test('native React file-picker and text-control lowering', async (t) => {
         /\bbindInputView\b|\busePublishedInputs\b|\$updateNativeControl/
       );
 
+      assert.match(pictureReact, /createImageView\(\)/);
+      assert.match(pictureReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
+      assert.match(pictureReact, /observeNativeAction\(observe\(\$facts\)\);/);
+      assert.match(pictureReact, /createElement\("img", \{/);
+      assert.doesNotMatch(pictureReact, /\bbindInputView\b|\bFieldStore\b/);
+
       assert.match(stateEditorReact, /createTextControl\(\)/);
       assert.match(stateEditorReact, /\$nativeControl\.attach\(_root, \$signal\);/);
       assert.match(stateEditorReact, /function \$updateNativeControl\(\): void \{/);
@@ -354,6 +363,7 @@ test('native React file-picker and text-control lowering', async (t) => {
 
       for (const ir of [
         pickerIr,
+        pictureIr,
         stateEditorIr,
         lifecyclePickerIr,
         singleEditorIr,
@@ -362,7 +372,7 @@ test('native React file-picker and text-control lowering', async (t) => {
         const unit = analyzeComponent(ir, 'react');
         const ast = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, true), {
           keyedChildren: true,
-          capabilities: ['file-picker', 'text-control'],
+          capabilities: ['file-picker', 'image-view', 'text-control'],
         });
         assert.ok(ast, `expected synthetic AST for ${ir.name}`);
         assertSyntheticTree(ast);
@@ -372,6 +382,8 @@ test('native React file-picker and text-control lowering', async (t) => {
         [
           pickerReact,
           pickerReact19,
+          pictureReact,
+          pictureReact19,
           stateEditorReact,
           stateEditorReact19,
           lifecyclePickerReact,
@@ -406,13 +418,15 @@ test('native React file-picker and text-control lowering', async (t) => {
         'text-control callback/name on flutter'
       );
 
-      const opts = { capabilities: ['file-picker', 'text-control'] };
+      const opts = { capabilities: ['file-picker', 'image-view', 'text-control'] };
       const pickerUnit = analyzeComponent(pickerIr, 'react');
+      const pictureUnit = analyzeComponent(pictureIr, 'react');
       const stateUnit = analyzeComponent(stateEditorIr, 'react');
       const singleUnit = analyzeComponent(singleEditorIr, 'react');
       const multiUnit = analyzeComponent(multiEditorIr, 'react');
 
       assert.equal(supportsLocalModule(pickerUnit, opts), true);
+      assert.equal(supportsLocalModule(pictureUnit, opts), true);
       assert.equal(supportsLocalModule(stateUnit, opts), true);
       assert.equal(supportsLocalModule(singleUnit, opts), true);
       assert.equal(supportsLocalModule(multiUnit, opts), true);
@@ -518,13 +532,11 @@ test('native React file-picker and text-control lowering', async (t) => {
         );
       }
 
-      // Bounded fallback preserves sibling capabilities, image-view, composed modules, and other targets.
+      // Bounded fallback preserves sibling capabilities, composed modules, and other targets.
       const focusEditorIr = produce(undefined, 'Single', { exportName: 'Single' });
-      const pictureIr = produce(undefined, 'Picture', { exportName: 'Picture' });
       const composedControlsIr = produce(undefined, 'Controls', { exportName: 'default' });
       for (const [label, ir] of [
         ['focus + text-control', focusEditorIr],
-        ['image-view', pictureIr],
         ['composed Controls', composedControlsIr],
       ]) {
         assert.equal(
