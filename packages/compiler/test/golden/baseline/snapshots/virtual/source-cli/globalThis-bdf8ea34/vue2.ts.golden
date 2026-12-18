@@ -24,17 +24,18 @@ export interface globalThisProjection {
 export interface globalThisHandle extends globalThisProjection {
     activate(): ActionDispatch<void>;
 }
-const globalThisKey = Symbol();
-const readglobalThisOwner = (vm: object) => (vm as {
-    [globalThisKey]: {
+const globalThis_2Key = Symbol();
+const readglobalThis_2Owner = (vm: object) => (vm as {
+    [globalThis_2Key]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: globalThisHandle;
+        readonly created: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
     };
-})[globalThisKey];
-const globalThis = Vue.extend({
+})[globalThis_2Key];
+const globalThis_2 = Vue.extend({
     name: "globalThis",
     props: {
         active: {
@@ -56,15 +57,24 @@ const globalThis = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            active: $vm.active,
+            defaultActive: $vm.defaultActive,
+            disabled: $vm.disabled,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         let $viewActive = true;
         const $owner = new LiveInputs(acceptedInputs(() => ({
-            active: $vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "globalThis.active")),
-            defaultActive: $vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "globalThis.defaultActive"),
-            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "globalThis.disabled"),
-            appearance: readCallback($vm.appearance, "globalThis.appearance")
+            active: publishedProps.value.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value.active, "globalThis_2.active")),
+            defaultActive: publishedProps.value.defaultActive as unknown === undefined ? false : readBool(publishedProps.value.defaultActive, "globalThis_2.defaultActive"),
+            disabled: publishedProps.value.disabled as unknown === undefined ? false : readBool(publishedProps.value.disabled, "globalThis_2.disabled"),
+            appearance: readCallback(publishedProps.value.appearance, "globalThis.appearance")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
-                throw new HostValueError("the same input presence for this instance", "globalThis.active");
+                throw new HostValueError("the same input presence for this instance", "globalThis_2.active");
         }));
         const $initialInputs = $owner.read();
         const localActive = Vue.observable({
@@ -90,7 +100,7 @@ const globalThis = Vue.extend({
                 });
             });
         }
-        Object.defineProperty($vm, globalThisKey, {
+        Object.defineProperty($vm, globalThis_2Key, {
             value: {
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
@@ -125,6 +135,11 @@ const globalThis = Vue.extend({
                     },
                     activate: activate
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 activated() {
                     $viewActive = true;
                 },
@@ -140,21 +155,24 @@ const globalThis = Vue.extend({
         return {};
     },
     render(h: CreateElement): VNode {
-        return readglobalThisOwner(this).render(h);
+        return readglobalThis_2Owner(this).render(h);
     },
     computed: {
         handle(): globalThisHandle {
-            return readglobalThisOwner(this).handle;
+            return readglobalThis_2Owner(this).handle;
         }
     },
+    created() {
+        readglobalThis_2Owner(this).created();
+    },
     activated() {
-        readglobalThisOwner(this).activated();
+        readglobalThis_2Owner(this).activated();
     },
     deactivated() {
-        readglobalThisOwner(this).deactivated();
+        readglobalThis_2Owner(this).deactivated();
     },
     beforeDestroy() {
-        readglobalThisOwner(this).beforeDestroy();
+        readglobalThis_2Owner(this).beforeDestroy();
     }
 });
-export { globalThis };
+export { globalThis_2 as globalThis };

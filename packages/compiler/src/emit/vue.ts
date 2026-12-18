@@ -1,6 +1,6 @@
 /**
- * Unified Vue 3 (`defineComponent` + `setup`) and Vue 2.6 (`Vue.extend` Options API)
- * emitter directly from Structured HIR v6 + CodeWriter + ts-common.
+ * Fallback Vue 3 (`defineComponent` + `setup`) and Vue 2.6 (`Vue.extend` Options API)
+ * emitter for topologies and capabilities outside the native AST path.
  */
 import { svgAttributeName } from '../capabilities.ts';
 import {
@@ -147,8 +147,6 @@ function emitComponent(
 ): void {
   const { body, analysis } = ctx;
   const { composition: isVue3 } = host;
-  const localOnly = analysis.localOnly;
-  const localVue2 = localOnly && !isVue3;
   const vue2Constructor = () => ctx.imports.addDefault('vue', 'Vue');
   const vue = (exp: string, typeOnly = false) => ctx.imports.add('vue', exp, exp, typeOnly);
   const sup = (mod: string, exp: string, typeOnly = false) =>
@@ -213,15 +211,14 @@ function emitComponent(
   );
   const hasWatch = analysis.observers.inputDependencies.length > 0;
   const needsOwner =
-    !localOnly &&
-    (hasActions ||
-      hasWatch ||
-      body.tasks.length > 0 ||
-      Boolean(body.observers?.length) ||
-      Boolean(body.unmounted?.length) ||
-      needsInputView ||
-      fixedProps.length > 0 ||
-      hasActivate);
+    hasActions ||
+    hasWatch ||
+    body.tasks.length > 0 ||
+    Boolean(body.observers?.length) ||
+    Boolean(body.unmounted?.length) ||
+    needsInputView ||
+    fixedProps.length > 0 ||
+    hasActivate;
 
   const projType = ctx.names.take(`${compName}Projection`);
   const handleType = ctx.names.take(`${compName}Handle`);
@@ -280,16 +277,15 @@ function emitComponent(
   const styleType = isVue3 ? vue('CSSProperties', true) : 'Partial<CSSStyleDeclaration>';
   const numCell = (fid: string) =>
     !isVue3 &&
-    !localOnly &&
     !cellByField.has(fid) &&
     analysis.writtenFields.has(fid) &&
     ctx.fieldsById.get(fid)!.binding.type === 'number';
-  const hasReactive = !localOnly && analysis.writtenFields.size > 0;
+  const hasReactive = analysis.writtenFields.size > 0;
   const simpleAlive = !needsOwner && hasHandle;
   const watchTraits = !isVue3 && Boolean(prefCap || matCap || labelCap);
   const hasMount = needsInputView || body.created.length > 0;
   const hasAct = needsInputView || hasActivate;
-  const hasDispose = needsOwner || simpleAlive || (localOnly && hasActivate);
+  const hasDispose = needsOwner || simpleAlive;
   const frame =
     isVue3 && !joined && projectsInputs(body, analysis)
       ? vueInputFrame('$props', ctx.names.take('publishedProps'), (name) => identifier(vue(name)))
@@ -314,7 +310,7 @@ function emitComponent(
     const c = cellByField.get(fid);
     if (c) return mem(cellExpr(c), fieldKeys.get(fid)!);
     const m = fieldMembers.get(fid)!;
-    if (localVue2 || !analysis.writtenFields.has(fid)) return m;
+    if (!analysis.writtenFields.has(fid)) return m;
     return isVue3 ? `${m}.value` : numCell(fid) ? `$st.${m}.value` : `$st.${m}`;
   };
   const writeField = (fid: string, val: string, sc: NameAllocator): void => {
@@ -634,20 +630,16 @@ function emitComponent(
     for (const f of body.fields) {
       const ft = tsType(f.binding.type),
         initFn = behaviors.get(f.init)!;
-      const localMutable = localVue2 && analysis.writtenFields.has(f.binding.id);
       const lv =
-        localMutable ||
-        (!cellByField.has(f.binding.id) && !analysis.writtenFields.has(f.binding.id))
+        !cellByField.has(f.binding.id) && !analysis.writtenFields.has(f.binding.id)
           ? fieldMembers.get(f.binding.id)!
           : ctx.names.take(`init_${f.binding.name}`);
       withEnv(ctx, initHooks, initPures, () => {
         if (initFn.body.length === 1 && initFn.body[0]!.kind === 'return' && initFn.body[0]!.value)
-          w.line(
-            `${localMutable ? 'let' : 'const'} ${lv}: ${ft} = ${emitExpr(ctx, initFn.body[0]!.value)};`
-          );
+          w.line(`const ${lv}: ${ft} = ${emitExpr(ctx, initFn.body[0]!.value)};`);
         else
           w.block(
-            `${localMutable ? 'let' : 'const'} ${lv}: ${ft} = (() => {`,
+            `const ${lv}: ${ft} = (() => {`,
             () => emitStmts(ctx, initFn.body, w, ctx.names.scope()),
             '})();'
           );
@@ -861,7 +853,7 @@ function emitComponent(
       const written = body.fields.map((f) => f.binding.id).filter((id) => facts.writes.has(id));
       const staged = facts.execution.stageWrites;
       const reenter = facts.execution.reenter;
-      const carriesValue = !localOnly && fn.binding.type !== 'unit';
+      const carriesValue = fn.binding.type !== 'unit';
       const pNames = fn.params.map((p) => {
         const n = sc.take(p.name);
         ctx.localNames.set(p.id, n);
@@ -869,9 +861,7 @@ function emitComponent(
       });
       const sigParams = fn.params.map((p, i) => `${pNames[i]!}: ${tsType(p.type)}`);
       if (isCln) sigParams.push(`$dispatch = ${sup('actions', 'dispatchAction')}`);
-      const resultType = localOnly
-        ? 'void'
-        : `${sup('actions', 'ActionDispatch', true)}${carriesValue ? `<${tsType(fn.binding.type)}>` : ''}`;
+      const resultType = `${sup('actions', 'ActionDispatch', true)}${carriesValue ? `<${tsType(fn.binding.type)}>` : ''}`;
 
       withEnv(ctx, liveHooks, ctx.fnNames, () =>
         w.block(
@@ -894,15 +884,6 @@ function emitComponent(
             const emitBody = () => {
               if (needsIn) w.line('$inputs = $in;');
               const stage = new Map<string, string>();
-              const previous = new Map<string, string>();
-              // Vue 2's reactive number setter collapses signed zero. Keep proven local
-              // scalars in the closure and ask Vue to render once after the commit.
-              if (localVue2)
-                for (const field of written) {
-                  const before = sc.take(`before_${ctx.fieldsById.get(field)!.binding.name}`);
-                  previous.set(field, before);
-                  w.line(`const ${before} = ${readField(field)};`);
-                }
               if (staged)
                 for (const fid of written) {
                   const sv = sc.take(`s_${ctx.fieldsById.get(fid)!.binding.name}`);
@@ -933,16 +914,12 @@ function emitComponent(
                         : `return { status: "failed", reason: ${q(statement.reason)}, source: ${spanLit(statement.source)} } as const;`
                     ),
                   delivery,
-                  result: carriesValue ? 'value' : localOnly ? 'void' : 'unit',
+                  result: carriesValue ? 'value' : 'unit',
                   publish(fields, scope) {
                     if (staged)
                       emitPublish(
                         fields.map((field) => ({ field, value: stage.get(field)! })),
                         scope
-                      );
-                    if (localVue2)
-                      w.line(
-                        `if (${fields.map((field) => `!Object.is(${previous.get(field)!}, ${readField(field)})`).join(' || ')}) $vm.$forceUpdate();`
                       );
                   },
                 })
@@ -950,22 +927,20 @@ function emitComponent(
             };
             const via = isCln && '$dispatch',
               param = needsIn ? `$in: ${inputsType}` : '';
-            if (localOnly) emitBody();
-            else
-              emitDispatchShell(
-                w,
-                {
-                  reenter,
-                  sup: (n) => sup('actions', n),
-                  via,
-                  param,
-                  touch: hasInputs,
-                  ...(carriesValue && {
-                    result: `${sup('actions', 'ActionResult', true)}<${tsType(fn.binding.type)}>`,
-                  }),
-                },
-                emitBody
-              );
+            emitDispatchShell(
+              w,
+              {
+                reenter,
+                sup: (n) => sup('actions', n),
+                via,
+                param,
+                touch: hasInputs,
+                ...(carriesValue && {
+                  result: `${sup('actions', 'ActionResult', true)}<${tsType(fn.binding.type)}>`,
+                }),
+              },
+              emitBody
+            );
           },
           '};'
         )
@@ -1088,8 +1063,23 @@ function emitComponent(
       w.line(`let $windowRequest: ${sup('viewport', 'WindowRequest', true)} | null = null;`);
     if (isVue3 && cap('overlay'))
       w.line(`const $portalOwner = ${vue('shallowRef')}<HTMLElement>();`);
-    if (isVue3 && needsInputView)
-      w.line(`const $inputRoot = ${vue('shallowRef')}<HTMLElement | null>(null);`);
+    if (isVue3 && needsInputView) {
+      // A rootless slot view owns no element. Keep its view epoch attached to the
+      // component's activation with a stable token when attachment only binds
+      // view-owned tasks; element-root capabilities still require an owned root.
+      const rootlessSlot =
+        body.view.kind === 'slot' &&
+        !hasPres &&
+        !nativeCap &&
+        !conns.length &&
+        !body.capabilities.length &&
+        !claims.length;
+      w.line(
+        rootlessSlot
+          ? `const $inputRoot = ${vue('shallowRef')}<HTMLElement | null>({} as unknown as HTMLElement);`
+          : `const $inputRoot = ${vue('shallowRef')}<HTMLElement | null>(null);`
+      );
+    }
 
     const syncPres = () => {
       if (!hasPres) return;
@@ -1280,8 +1270,15 @@ function emitComponent(
       },
       renderSvg: (node, attrs, kids) => {
         const at = attrs.map((x) => `${pk(svgAttributeName(x.name))}: ${x.value}`).join(', ');
+        const parts =
+          isVue3 && node === body.view && needsInputView
+            ? [...(at ? [at] : []), 'ref: $inputRoot']
+            : at
+              ? [at]
+              : [];
+        const ps = parts.join(', ');
         return isVue3
-          ? `${h}(${q(node.tag)}, ${at ? `{ ${at} }` : 'null'}, [${spread(node.children, kids)}])`
+          ? `${h}(${q(node.tag)}, ${ps ? `{ ${ps} }` : 'null'}, [${spread(node.children, kids)}])`
           : `${h}(${q(node.tag)}, { ${at ? `attrs: { ${at} }` : ''} }, [${spread(node.children, kids)}])`;
       },
       renderElement: (node, readAttrs, renderChildren) => {
@@ -1318,19 +1315,13 @@ function emitComponent(
               ? fnName(loneBtn.fn)
               : undefined;
         if (clickFn) {
-          const gs = [
-            localOnly
-              ? 'if (!$viewActive) return;'
-              : 'if (!$viewActive || !$owner.active()) return;',
-          ];
+          const gs = ['if (!$viewActive || !$owner.active()) return;'];
           if (node.disabled) {
             if (analysis.behaviors.get(node.disabled)?.readsInputs)
               gs.push('$inputs = $owner.read();');
             gs.push(`if (${attrs.disabled}) return;`);
           }
-          gs.push(
-            localOnly ? `${clickFn}();` : `${sup('actions', 'observeNativeAction')}(${clickFn}());`
-          );
+          gs.push(`${sup('actions', 'observeNativeAction')}(${clickFn}());`);
           click = `() => { ${gs.join(' ')} }`;
         }
         const tag = nativeTag ?? node.tag;
@@ -1379,6 +1370,18 @@ function emitComponent(
       rSig,
       () => {
         if (hasInputs) w.line('$inputs = $published();');
+        if (hasPres && matCap && !cap('geometry')) {
+          const vals = collectPresViewVals(
+            body,
+            matCap,
+            matRules,
+            () => rootStyleCls(body.view),
+            (id) => `${fnName(id)}()`,
+            '$inputs.preferenceSource',
+            '$inputs.materialProvider'
+          );
+          w.line(`void $geometry.revisionFor(${vals.join(', ')});`);
+        }
         if (rendTick) w.line('void $refreshTick.value;');
         if (cap('window')) w.line('const $req = $windowRequest = $window.request;');
         let v = withEnv(ctx, liveHooks, ctx.fnNames, () => emitView(body.view, viewBindings));
@@ -1403,13 +1406,7 @@ function emitComponent(
       .join(' ');
     const disposeStmts = [
       needsInputView ? '$bindInputs(null);' : '',
-      needsOwner
-        ? '$owner.release();'
-        : localOnly
-          ? hasActivate
-            ? '$viewActive = false;'
-            : ''
-          : '$alive = false;',
+      needsOwner ? '$owner.release();' : simpleAlive ? '$alive = false;' : '',
       ...body.tasks.map((t) => `$tasks.${taskKeys.get(t.fn)!}.dispose();`),
     ]
       .filter(Boolean)
@@ -1635,7 +1632,7 @@ export function emitVueModule(
     names.take(name);
   const imports = new ImportBag(names);
   const dataUsage = allocDataUsage(unit.ir, names);
-  const baseCtx = moduleTsContext(unit, names, imports, dataUsage, {} as HostHooks, options);
+  const baseCtx = moduleTsContext(unit, names, imports, dataUsage, options);
   const claim = moduleExports(unit);
   const externs = bindTaskExterns(unit, baseCtx, names, imports, options.bindings, claim);
   const keys = new Map(

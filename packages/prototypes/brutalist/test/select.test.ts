@@ -454,4 +454,75 @@ describe('prototypes/brutalist: select', () => {
       'm20 6-11 11-5-5'
     );
   });
+
+  it('withdraws enter motion after entering and does not replay it when reducedMotion returns to no-preference while entered', async () => {
+    // T-BRUTALIST-SELECT-0001-CASE-6
+    vi.useFakeTimers();
+    let reduce = false;
+    const listeners = new Map<string, Set<() => void>>();
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      get matches() {
+        return query === '(prefers-reduced-motion: reduce)'
+          ? reduce
+          : query === '(prefers-reduced-motion: no-preference)'
+            ? !reduce
+            : false;
+      },
+      media: query,
+      onchange: null,
+      addEventListener(type: string, cb: EventListenerOrEventListenerObject | null) {
+        if (type !== 'change' || typeof cb !== 'function') return;
+        if (!listeners.has(query)) listeners.set(query, new Set());
+        listeners.get(query)!.add(cb as () => void);
+      },
+      removeEventListener(type: string, cb: EventListenerOrEventListenerObject | null) {
+        if (type !== 'change' || typeof cb !== 'function') return;
+        listeners.get(query)?.delete(cb as () => void);
+      },
+      addListener() {},
+      removeListener() {},
+      dispatchEvent: () => true,
+    }));
+    const setReducedMotion = (next: boolean) => {
+      reduce = next;
+      for (const cbs of listeners.values()) {
+        for (const cb of [...cbs]) cb();
+      }
+    };
+
+    try {
+      const { root, trigger, content } = createSelect();
+      await settle();
+      trigger.click();
+      await settle();
+      expect(content.getExposes().transitionState.get()).toBe('entering');
+      for (const tok of ['animate-in', 'fade-in-0', 'zoom-in-95', 'slide-in-from-left-2']) {
+        expect(styleContains(content, tok)).toBe(true);
+      }
+
+      await vi.advanceTimersByTimeAsync(150);
+      await flush();
+      expect(root.getExposes().open.get()).toBe(true);
+      expect(content.getExposes().transitionState.get()).toBe('entered');
+      for (const tok of ['animate-in', 'fade-in-0', 'zoom-in-95', 'slide-in-from-left-2']) {
+        expect(styleContains(content, tok)).toBe(false);
+      }
+
+      setReducedMotion(true);
+      await flush();
+      expect(styleContains(content, 'animate-none')).toBe(true);
+
+      // Returning to no-preference while entered must not re-arm pui-enter.
+      setReducedMotion(false);
+      await flush();
+      expect(styleContains(content, 'animate-none')).toBe(false);
+      for (const tok of ['animate-in', 'fade-in-0', 'zoom-in-95', 'slide-in-from-left-2']) {
+        expect(styleContains(content, tok)).toBe(false);
+      }
+    } finally {
+      document.body.replaceChildren();
+      await flush();
+      vi.restoreAllMocks();
+    }
+  });
 });

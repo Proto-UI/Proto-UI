@@ -183,11 +183,21 @@ export function createReferenceFactory(root) {
     function drain() {
       if (domain.busy) return;
       domain.busy = true;
+      const errors = [];
       try {
-        while (queue.length) queue.shift()();
+        // Report failed jobs after their siblings settle; do not defer them to another caller.
+        while (queue.length) {
+          try {
+            queue.shift()();
+          } catch (error) {
+            errors.push(error);
+          }
+        }
       } finally {
         domain.busy = false;
       }
+      if (errors.length === 1) throw errors[0];
+      if (errors.length) throw new AggregateError(errors, 'Reference queue drain failed');
     }
     function enqueue(work) {
       queue.push(work);
@@ -207,6 +217,27 @@ export function createReferenceFactory(root) {
       const result = errors.length ? { status: 'effect-failed', errors } : { status: 'committed' };
       return fn.returnsValue ? { ...result, value } : result;
     }
+    function drive(work) {
+      const busy = domain.busy;
+      domain.busy = true;
+      let failure;
+      let result;
+      try {
+        result = work();
+      } catch (error) {
+        failure = { error };
+      } finally {
+        domain.busy = busy;
+      }
+      try {
+        drain();
+      } catch (error) {
+        if (!failure) throw error;
+        throw new AggregateError([failure.error, error], 'Reference turn and drain failed');
+      }
+      if (failure) throw failure.error;
+      return result;
+    }
     function submit(fn, args, source) {
       if (!alive || closing || (source && source !== input)) return withdrawn();
       if (domain.busy) {
@@ -220,13 +251,7 @@ export function createReferenceFactory(root) {
         });
         return { status: 'queued', completion: promise };
       }
-      domain.busy = true;
-      try {
-        return action(fn, args);
-      } finally {
-        domain.busy = false;
-        drain();
-      }
+      return drive(() => action(fn, args));
     }
     function cancel(id) {
       for (const run of taskRuns.get(id) ?? []) {
@@ -276,7 +301,14 @@ export function createReferenceFactory(root) {
         if (!(error instanceof ReferenceFailure)) throw error;
         return;
       }
-      const errors = publish(run.execution);
+      let errors;
+      try {
+        errors = publish(run.execution);
+      } catch (error) {
+        // A failed publication must not leave a dead invocation at the head of a serial group.
+        finish(id, run);
+        throw error;
+      }
       if (!alive || !run.active) return;
       if (result.done || errors.length) {
         finish(id, run);
@@ -346,14 +378,7 @@ export function createReferenceFactory(root) {
     function dispose() {
       const work = [];
       retire(work);
-      const busy = domain.busy;
-      domain.busy = true;
-      try {
-        release(work);
-      } finally {
-        domain.busy = busy;
-        drain();
-      }
+      drive(() => release(work));
     }
     function setAttached(attached) {
       enqueue(() => {
@@ -423,10 +448,13 @@ export function createReferenceFactory(root) {
       retire,
       mount() {
         try {
-          refresh(inputs, inherited);
-          drain();
+          drive(() => refresh(inputs, inherited));
         } catch (error) {
-          dispose();
+          try {
+            dispose();
+          } catch (rollback) {
+            throw new AggregateError([error, rollback], 'Reference mount and rollback failed');
+          }
           throw error;
         }
         return Object.assign(surface, {

@@ -367,3 +367,95 @@ fn native_input_deadlines_use_entry_state_and_pointer_facts_are_honest(cx: &mut 
         "detached views have no native input registrations"
     );
 }
+
+#[gpui::test]
+fn rebind_preserves_single_native_key_and_pointer_dispatch(cx: &mut TestAppContext) {
+    let initial = cx.new(|_| SAMPLE.provider("first".into()));
+    let replacement = cx.new(|_| SAMPLE.provider("second".into()));
+    let owner = cx
+        .update(|app| {
+            NativeInputs::mount(
+                NativeInputsProps::default(),
+                &ContextScope::default().with(SAMPLE, initial),
+                app,
+            )
+        })
+        .unwrap();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let out = log.clone();
+    let _watch = cx.update(|app| {
+        app.subscribe(&owner, move |_, signal, _| {
+            if let NativeInputsSignal::entry(value) = signal {
+                out.borrow_mut().push(value.clone());
+            }
+        })
+    });
+    let window = cx.add_window(|_, _| Surface {
+        view: Some(owner.clone().into()),
+    });
+    cx.run_until_parked();
+
+    owner
+        .update(cx, |owner, cx| {
+            owner.rebind(&ContextScope::default().with(SAMPLE, replacement), cx)
+        })
+        .unwrap();
+    cx.run_until_parked();
+    // Key events reach only the focused path; a pointer press focuses the
+    // root (tab_index 0) exactly as in native_input_deadlines_* above.
+    owner.update(cx, |owner, cx| {
+        owner.set_appearance(
+            |_, style| {
+                style.size.width = Some(px(140.).into());
+                style.size.height = Some(px(40.).into());
+            },
+            cx,
+        )
+    });
+    cx.run_until_parked();
+    let inside = point(px(20.), px(20.));
+    for event in [
+        MouseDownEvent {
+            position: inside,
+            button: MouseButton::Left,
+            ..Default::default()
+        }
+        .to_platform_input(),
+        MouseUpEvent {
+            position: inside,
+            button: MouseButton::Left,
+            ..Default::default()
+        }
+        .to_platform_input(),
+    ] {
+        window
+            .update(cx, |_, window, app| {
+                window.dispatch_event(event, app);
+            })
+            .unwrap();
+    }
+    cx.run_until_parked();
+    // The post-rebind press dispatches each pointer entry and the click commit once.
+    assert_eq!(
+        &*log.borrow(),
+        &["pointer.enter", "pointer.down", "commit", "pointer.up"]
+    );
+    log.borrow_mut().clear();
+
+    let key = Keystroke::parse("a").unwrap();
+    cx.update_window(window.into(), |_, window, app| {
+        window.dispatch_event(
+            KeyDownEvent {
+                keystroke: key.clone(),
+                is_held: false,
+                prefer_character_input: false,
+            }
+            .to_platform_input(),
+            app,
+        );
+        window.dispatch_event(KeyUpEvent { keystroke: key }.to_platform_input(), app);
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert_eq!(&*log.borrow(), &["root-down", "root-up"]);
+}

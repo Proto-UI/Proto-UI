@@ -126,6 +126,13 @@ Host profiles are _adapter-specific decisions_ built on top of this contract.
   - may treat `update()` purely as an intent and schedule commit via framework update cycles
   - still must satisfy ordering constraints (created-before-first-commit, mounted-after-first-commit, etc.)
 
+- Compiled native React output (`@proto.ui/compiler`, React 18.3 through 19.x):
+  - The root ref binds a view epoch from `bindReattachableViewEpoch`; `unmounted` runs when that epoch ends.
+  - StrictMode's development replay detaches and reattaches the root ref synchronously and runs no `unmounted`. Owner state and tasks are untouched.
+  - When an `<Activity>` or Suspense boundary hides the instance, `unmounted` runs one microtask after the commit, while the owner and its tasks stay live. A hide and show in the same task runs none.
+  - If a hide cleanup fails, the failure is thrown from that microtask and surfaces on the global `error` event. Error boundaries and the root's `onUncaughtError` do not see it.
+  - On a real unmount, the instance's insertion-effect cleanup runs `unmounted` synchronously, unless a hide already ran it. A failure there goes through React's error reporting. React runs every effect cleanup in its own try/catch, so the owner release and task retirement that follow still run.
+
 ---
 
 ## Appendix: What to test

@@ -27,6 +27,7 @@ import {
   type ControlledPair,
   type Expr,
   type ProtoTarget,
+  type SourceSpan,
   type Stmt,
 } from './ir.ts';
 import { reject } from './targets/validate.ts';
@@ -122,16 +123,60 @@ export interface BodyAnalysis {
    * read state directly repaints only on this set. */
   renderReads: ReadonlySet<string>;
   needsSyncRecord: boolean;
+  /** Some entry may re-enter while its own publication is delivered, so every entry and input
+   * publication of the body runs behind one publication queue. Entries are actions, lifecycle
+   * hooks, observers, input connections, capability callbacks and view activations. */
+  serialized: boolean;
   /** No escaped handles, host inputs, effects or lifetime resources; native event callbacks own execution. */
   localOnly: boolean;
   publicationCells: readonly (readonly string[])[];
   observers: ObserverPlan;
+}
+/** A context key a mounted body needs from its scope: its own read, or one of a composed
+ * descendant's reads that the body does not provide itself. */
+export interface ContextRequirement {
+  key: string;
+  /** The first read that needs the key. */
+  source: SourceSpan;
 }
 export interface LoweredUnit extends CheckedComponent {
   target: ProtoTarget;
   description: TargetDescription;
   passes: readonly PassTrace[];
   bodies: ReadonlyMap<string, BodyAnalysis>;
+  /** Per body, in first-need order: own reads, then each child site's unprovided needs. */
+  contextRequirements: ReadonlyMap<string, readonly ContextRequirement[]>;
+}
+
+/** Context needs propagated bottom-up across child links until no body gains a key. */
+function contextRequirements(ir: ComponentIR): Map<string, readonly ContextRequirement[]> {
+  const bodies = componentBodies(ir);
+  const byId = new Map(bodies.map((b) => [b.id, b]));
+  const needs = new Map(
+    bodies.map((b) => {
+      const own = new Map<string, SourceSpan>();
+      for (const c of b.consumes) if (!own.has(c.key)) own.set(c.key, c.binding.source);
+      return [b.id, own];
+    })
+  );
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const b of bodies) {
+      const provided = new Set(b.provides.map((p) => p.key));
+      const own = needs.get(b.id)!;
+      for (const child of childIds(b)) {
+        if (!byId.has(child)) continue;
+        for (const [key, source] of needs.get(child)!)
+          if (!provided.has(key) && !own.has(key)) {
+            own.set(key, source);
+            changed = true;
+          }
+      }
+    }
+  }
+  return new Map(
+    [...needs].map(([id, own]) => [id, [...own].map(([key, source]) => ({ key, source }))])
+  );
 }
 
 /** A nullary pure/init wrapper that can be replaced by its existing leaf expression. */
@@ -283,12 +328,31 @@ export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
 function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
   const lastUses = new Set<Expr>();
   const exits = new Map<string, Set<string>>();
+  const borrowedFrom = new Map<string, ReadonlySet<string>>();
+  const borrowedLocals = (expr: Expr, out = new Set<string>()): Set<string> => {
+    if (expr.kind === 'ref') {
+      out.add(expr.id);
+      const roots = borrowedFrom.get(expr.id);
+      if (roots) for (const root of roots) out.add(root);
+    } else if (expr.kind === 'field') borrowedLocals(expr.value, out);
+    else if (expr.kind === 'cond') {
+      borrowedLocals(expr.then, out);
+      borrowedLocals(expr.else, out);
+    }
+    return out;
+  };
   const mergeInto = (target: Set<string>, branches: Set<string>[]) => {
     target.clear();
     for (const set of branches) for (const id of set) target.add(id);
   };
   const scanExpr = (expr: Expr, live: Set<string>): void => {
     if (expr.kind === 'ref') {
+      const borrowed = borrowedFrom.get(expr.id);
+      if (borrowed) {
+        for (const root of borrowed) live.add(root);
+        live.add(expr.id);
+        return;
+      }
       if (!live.has(expr.id)) {
         lastUses.add(expr);
         live.add(expr.id);
@@ -343,10 +407,15 @@ function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
         mergeInto(live, [thenLive, elseLive]);
         scanExpr(stmt.test, live);
       } else if (stmt.kind === 'match') {
+        const borrowed = borrowedLocals(stmt.value);
         const armLives = stmt.cases.map((arm) => {
           const armLive = new Set(live);
+          if (arm.binding) borrowedFrom.set(arm.binding.id, borrowed);
           scanStmts(arm.body, armLive);
-          if (arm.binding) armLive.delete(arm.binding.id);
+          if (arm.binding) {
+            borrowedFrom.delete(arm.binding.id);
+            armLive.delete(arm.binding.id);
+          }
           return armLive;
         });
         mergeInto(live, armLives);
@@ -927,6 +996,17 @@ function selectBody(
         [...facts.writes].filter((id) => observedFields.has(id)).length > 1 ||
         (facts.mayFail && facts.writes.size > 0)
     );
+  const serialized = [
+    ...body.actions.map((a) => a.fn),
+    ...body.created,
+    ...(body.unmounted ?? []),
+    ...obsList.map((o) => o.fn),
+    ...(body.connections?.map((c) => c.fn) ?? []),
+    ...body.capabilities.flatMap((c) => (c.callback ? [c.callback] : [])),
+    ...[...viewNodes(body.view)].flatMap((n) =>
+      n.kind === 'element' && n.activate ? [n.activate] : []
+    ),
+  ].some((id) => behaviors.get(id)?.execution.reenter);
   const localOnly =
     !body.props.length &&
     !body.signals.length &&
@@ -964,6 +1044,7 @@ function selectBody(
     viewReads,
     renderReads,
     needsSyncRecord,
+    serialized,
     localOnly,
     publicationCells:
       description.publication === 'synchronous'
@@ -1113,5 +1194,11 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
       },
     },
   ]);
-  return { ...result, target, description, bodies };
+  return {
+    ...result,
+    target,
+    description,
+    bodies,
+    contextRequirements: contextRequirements(result.ir),
+  };
 }

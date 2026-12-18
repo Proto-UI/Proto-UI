@@ -63,7 +63,7 @@ export default definePrototype({
         run.emit(ended, 'unmounted');
       })
     );
-    return (v) => v.el('section', {}, [v.el('b', {}, ['body'])]);
+    return (v) => v.el('section', {}, [v.el('i', {}, ['body'])]);
   },
 });
 `;
@@ -95,7 +95,7 @@ export default definePrototype({
         run.set(ms, next);
       })
     );
-    return (v) => v.el('section', {}, [v.el('em', {}, [v.get(lastPhase)])]);
+    return (v) => v.el('section', {}, [v.el('i', {}, [v.get(lastPhase)])]);
   },
 });
 `;
@@ -490,7 +490,7 @@ test('native React presence supports state/action commits, Context inputs, immed
   });
 
   // Immediate state-driven presence removes children right on commit without delay.
-  assert.equal(await page.locator('#imm section b').count(), 1);
+  assert.equal(await page.locator('#imm section i').count(), 1);
   await page.evaluate(() => {
     window.harness.flushSync(() => {
       window.immRef.current.close();
@@ -498,7 +498,7 @@ test('native React presence supports state/action commits, Context inputs, immed
   });
   await page.clock.runFor(32);
   assert.equal(await page.evaluate(() => window.immRef.current.open), false);
-  assert.equal(await page.locator('#imm section b').count(), 0);
+  assert.equal(await page.locator('#imm section i').count(), 0);
 
   // Unmount runs onUnmounted while $owner is active, then retires the handle.
   const afterUnmountStatus = await page.evaluate(() => {
@@ -516,7 +516,7 @@ test('native React presence supports state/action commits, Context inputs, immed
     await page.evaluate(() => [window.ctxRef.current.count, window.ctxRef.current.lastPhase]),
     [2, 'present']
   );
-  assert.equal(await page.locator('#ctx section em').textContent(), 'present');
+  assert.equal(await page.locator('#ctx section i').textContent(), 'present');
 
   await page.evaluate(() => {
     window.harness.flushSync(() => {
@@ -525,7 +525,7 @@ test('native React presence supports state/action commits, Context inputs, immed
   });
   await page.clock.runFor(32);
   assert.equal(await page.evaluate(() => window.ctxRef.current.lastPhase), 'unmounting');
-  assert.equal(await page.locator('#ctx section em').count(), 1);
+  assert.equal(await page.locator('#ctx section i').count(), 1);
 
   // Keyed remount mid-exit retires the old instance's exit wait cleanly.
   const oldHandle = await page.evaluate(() => {
@@ -560,7 +560,7 @@ test('native React presence supports state/action commits, Context inputs, immed
     await page.evaluate(() => [window.ctxRef.current.count, window.ctxRef.current.lastPhase]),
     [3, 'absent']
   );
-  assert.equal(await page.locator('#ctx section em').count(), 0);
+  assert.equal(await page.locator('#ctx section i').count(), 0);
 
   await page.evaluate(() => window.unmountCtx());
   assert.deepEqual(errors, []);

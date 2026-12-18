@@ -348,6 +348,12 @@ test('Web Components keep declared event names independent of input properties',
     assert.equal(result.status, 2, result.stderr);
     assert.match(result.stderr, /\[host-name\].*cannot expose "onReady"/);
   }
+  const vue2 = compile('vue2');
+  assert.equal(vue2.status, 2, vue2.stderr);
+  assert.match(
+    vue2.stderr,
+    /\[host-name\].*vue2 cannot expose "ready".*Two signals claim "ready"/
+  );
 });
 
 test('compile emits the selected disk source and preserves published output on unavailable paths', (t) => {

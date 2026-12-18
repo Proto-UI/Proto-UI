@@ -61,6 +61,30 @@ function rejects(ir, code = 'unknown-binding', options) {
   );
 }
 
+test('overlay anchor is optional but must name a role in the selected family', () => {
+  const ir = fixture();
+  const role = (name) => ({ name, states: [], actions: [], focusSelf: false, source });
+  ir.families = [
+    { id: 'menu', debugName: 'Menu', roles: [role('button'), role('target')], source },
+    { id: 'other', debugName: 'Other', roles: [role('elsewhere')], source },
+  ];
+  ir.behaviors.push(behavior('isOpen', 'bool', 'pure', [returns(bool(true))]));
+  const regions = { family: 'menu', trigger: 'button' };
+  ir.capabilities.push({
+    kind: 'overlay',
+    inputs: [{ name: 'open', fn: 'isOpen', source }],
+    meta: { regions },
+    source,
+  });
+  assert.doesNotThrow(() => validateComponent(ir));
+  regions.anchor = 'target';
+  assert.doesNotThrow(() => validateComponent(ir));
+  for (const invalid of ['elsewhere', 'unknown', '', null, false, 0, {}, []]) {
+    regions.anchor = invalid;
+    rejects(ir, 'ir-shape');
+  }
+});
+
 for (const kind of ['ref', 'prop', 'state', 'capture', 'context', 'derived']) {
   test(`unknown ${kind} references fail before code generation`, () => {
     rejects(fixture([stmt('set', { target: 'count', value: { kind, id: 'missing' } })]));
@@ -79,6 +103,94 @@ test('unknown expression calls, statement calls, signals and views are rejected'
   ir.view.children = [];
   ir.view.tag = 'script';
   rejects(ir, 'ir-shape');
+});
+
+test('malformed SVG children are rejected with their own source span', () => {
+  const ir = fixture();
+  const childSource = { ...source, start: 30, end: 38 };
+  ir.view = {
+    kind: 'svg',
+    tag: 'svg',
+    attributes: [],
+    children: [{ kind: 'text', source: childSource }],
+    source,
+  };
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, childSource);
+      assert.match(error.message, /Invalid SVG child text/);
+      return true;
+    }
+  );
+
+  const cycle = { kind: 'svg', tag: 'svg', attributes: [], children: [], source };
+  cycle.children.push(cycle);
+  ir.view = cycle;
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, source);
+      assert.match(error.message, /Cyclic view node/);
+      return true;
+    }
+  );
+});
+
+test('malformed nested view traversal is rejected as invalid IR', () => {
+  const ir = fixture();
+  ir.view = { kind: 'svg', tag: 'svg', attributes: [], children: [null], source };
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, source);
+      assert.match(error.message, /Invalid view node/);
+      return true;
+    }
+  );
+
+  ir.view = {
+    kind: 'svg',
+    tag: 'svg',
+    attributes: [],
+    children: [{ kind: 'svg', tag: 'g', attributes: [], source }],
+    source,
+  };
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, source);
+      assert.match(error.message, /Invalid svg children/);
+      return true;
+    }
+  );
+
+  const hostileKind = Object.create(null);
+  ir.view = {
+    kind: 'svg',
+    tag: 'svg',
+    attributes: [],
+    children: [{ kind: hostileKind, source }],
+    source,
+  };
+  assert.throws(
+    () => validateComponent(ir),
+    (error) => {
+      assert.ok(error instanceof ComponentIRDiagnostic);
+      assert.equal(error.code, 'ir-shape');
+      assert.deepEqual(error.source, source);
+      assert.match(error.message, /Invalid SVG child <object>/);
+      return true;
+    }
+  );
 });
 
 test('pure cycles report the closing use and the exact active binding path', () => {
@@ -719,6 +831,93 @@ test('domain publishers have checked behavior references and host callback signa
   preferencesPublisher.params.pop();
   meta.items[0].key = 'preference.invented';
   rejects(preferences, 'ir-shape');
+});
+
+test('focus and preferences publishers remain private host entries', () => {
+  const focus = fixture();
+  focus.behaviors.push(
+    behavior(
+      'publishFocus',
+      'unit',
+      'action',
+      [],
+      [binding('focused', 'bool'), binding('visible', 'bool')]
+    )
+  );
+  focus.capabilities.push({ kind: 'focus', inputs: [], meta: { publish: 'publishFocus' }, source });
+
+  const preferences = fixture();
+  preferences.behaviors.push(
+    behavior('publishPreferences', 'unit', 'action', [], [binding('motion', 'text')])
+  );
+  preferences.capabilities.push({
+    kind: 'preferences',
+    inputs: [],
+    meta: { publish: 'publishPreferences', items: [{ key: 'preference.reducedMotion' }] },
+    source,
+  });
+
+  const rejectPrivate = (ir, id) => {
+    assert.throws(
+      () => validateComponent(ir),
+      (error) => {
+        assert.ok(error instanceof ComponentIRDiagnostic);
+        assert.equal(error.code, 'illegal-effect', error.message);
+        assert.equal(error.category, 'invalid-ir');
+        assert.deepEqual(error.source, source);
+        assert.deepEqual(error.bindings, [ir.id, id]);
+        return true;
+      }
+    );
+  };
+
+  for (const [base, id, args] of [
+    [focus, 'publishFocus', [bool(true), bool(false)]],
+    [preferences, 'publishPreferences', [text('reduce')]],
+  ]) {
+    assert.doesNotThrow(() => validateComponent(base));
+
+    const asAction = structuredClone(base);
+    asAction.actions.push({ name: 'leak', fn: id });
+    rejectPrivate(asAction, id);
+
+    const asConnection = structuredClone(base);
+    asConnection.connections = [{ event: 'press.commit', fn: id, source }];
+    rejectPrivate(asConnection, id);
+
+    const asBoundary = structuredClone(base);
+    asBoundary.behaviors.push(behavior('open', 'bool', 'pure', [returns(bool(true))]));
+    asBoundary.capabilities.push(
+      { kind: 'overlay', inputs: [{ name: 'open', fn: 'open', source }], source },
+      { kind: 'boundary', inputs: [], callback: id, source }
+    );
+    rejectPrivate(asBoundary, id);
+
+    const asAccessible = structuredClone(base);
+    asAccessible.capabilities.unshift({ kind: 'accessible', inputs: [], callback: id, source });
+    rejectPrivate(asAccessible, id);
+
+    const asDirectCall = structuredClone(base);
+    asDirectCall.behaviors[1].body.push(stmt('call', { fn: id, args, effect: 'invoke' }));
+    rejectPrivate(asDirectCall, id);
+  }
+
+  const asImageView = structuredClone(preferences);
+  asImageView.behaviors.push(
+    behavior('src', 'text', 'pure', [returns(text('a.png'))]),
+    behavior('onStatus', 'unit', 'action', [], [binding('status', 'text')])
+  );
+  const imageView = {
+    kind: 'image-view',
+    inputs: [{ name: 'src', fn: 'src', source }],
+    callback: 'onStatus',
+    source,
+  };
+  asImageView.capabilities.push(imageView);
+  asImageView.view = { kind: 'element', tag: 'native-control', children: [], source };
+  assert.doesNotThrow(() => validateComponent(asImageView));
+  imageView.callback = 'publishPreferences';
+  rejectPrivate(asImageView, 'publishPreferences');
 });
 
 test('diagnostic category is explicit and independent of code substrings', () => {

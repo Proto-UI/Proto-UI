@@ -27,8 +27,22 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
     bindings: options.bindings,
     identifierExports: true,
     keyedChildren: true,
-    capabilities: ['presence'],
+    dynamicChildKeys: true,
+    localOnlyContextKeys: true,
+    elementActivate: true,
+    anatomy: true,
+    sharedControlledLocals: true,
     trustedHostTypes: options.trustedHostTypes,
+    capabilities: [
+      'accessible',
+      'control-label',
+      'file-picker',
+      'text-control',
+      'geometry',
+      'presence',
+      'overlay',
+      'scroll',
+    ],
   });
   return native ? printFile(native) : emitReactModule(unit, options);
 }

@@ -8,6 +8,7 @@ import { lowerLocalModule } from '../emit/typescript-local.ts';
 import { emitWebComponentsModule } from '../emit/web-components.ts';
 import {
   WEB_COMPONENT_GLOBALS,
+  nativeButtonModule,
   supportsWebComponentsLocal,
   validateWebComponentsSurface,
   webComponentsLocalBinding,
@@ -21,6 +22,8 @@ export function emitWebComponents(
   options: WebComponentsEmitOptions = {}
 ): string {
   const unit = analyzeComponent(authored, 'web-components');
+  const localButton = nativeButtonModule(unit, options.componentName);
+  if (localButton) return printFile(localButton);
   if (!supportsWebComponentsLocal(unit)) return emitWebComponentsModule(unit, options);
   const publicName = options.componentName ?? authored.name;
   // The class is named before the host binds, so reserve the shell's globals first.
@@ -31,6 +34,7 @@ export function emitWebComponents(
     localName: names.take(publicName),
     bindings: options.bindings,
     trustedHostTypes: options.trustedHostTypes,
+    keyedChildren: true,
     validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
   });
   if (!native) throw new TypeError('The admitted local Web Components module was not lowered.');

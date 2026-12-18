@@ -176,15 +176,17 @@ export function reactLocalBinding(
       if (select) {
         const cell = names.take(`${hint}Cell`);
         const live = member(id(cell), 'current');
+        const previous = select.previous ? names.take(`${hint}Before`) : undefined;
         return {
           live,
           rendered: id(name),
+          ...(previous && { previous: id(previous) }),
           initialize: (value) => [
             reactInputState(
               id(imports.add('@proto.ui/compiler/support/react', 'useInputState')),
               cell,
               name,
-              undefined,
+              previous,
               select.inputs,
               value,
               select.value
@@ -231,8 +233,84 @@ export function reactLocalBinding(
         const useInputs = id(imports.add(retained, 'useRetainedInputs'));
         return [variable(owner, call(useInputs, [inputs]))];
       },
+      published(inputs, accept, dependencies) {
+        return f.createExpressionStatement(
+          call(id(imports.add('@proto.ui/compiler/support/react', 'useInputPublication')), [
+            inputs,
+            accept,
+            f.createArrayLiteralExpression([...dependencies]),
+          ])
+        );
+      },
     },
     stable,
+    geometryEffects({ beforePaint, afterLayout }) {
+      return [
+        f.createExpressionStatement(
+          call(react('useInsertionEffect'), [arrow(block([...beforePaint]))])
+        ),
+        f.createExpressionStatement(
+          call(react('useLayoutEffect'), [arrow(block([...afterLayout]))])
+        ),
+      ];
+    },
+    portal() {
+      const portalOwner = names.take('$portalOwner'),
+        setPortalOwner = names.take('$setPortalOwner'),
+        owner = id(portalOwner);
+      return {
+        setup: [
+          variable(
+            f.createArrayBindingPattern([
+              f.createBindingElement(undefined, undefined, portalOwner),
+              f.createBindingElement(undefined, undefined, setPortalOwner),
+            ]),
+            f.createCallExpression(
+              react('useState'),
+              [
+                f.createUnionTypeNode([
+                  f.createTypeReferenceNode('HTMLElement'),
+                  f.createLiteralTypeNode(f.createNull()),
+                ]),
+              ],
+              [f.createNull()]
+            )
+          ),
+        ],
+        wrap(view, overlay) {
+          return call(h, [
+            react('Fragment'),
+            f.createNull(),
+            call(h, [
+              f.createStringLiteral('span'),
+              f.createObjectLiteralExpression(
+                [
+                  property('ref', id(setPortalOwner)),
+                  property(
+                    'style',
+                    f.createObjectLiteralExpression(
+                      [property('display', f.createStringLiteral('contents'))],
+                      true
+                    )
+                  ),
+                ],
+                true
+              ),
+            ]),
+            f.createConditionalExpression(
+              owner,
+              undefined,
+              call(id(imports.add('react-dom', 'createPortal', 'createPortal')), [
+                view,
+                call(member(overlay, 'target'), [owner]),
+              ]),
+              undefined,
+              f.createNull()
+            ),
+          ]);
+        },
+      };
+    },
     viewCommit: {
       refresh() {
         const refresh = names.take('$refresh');
@@ -270,12 +348,86 @@ export function reactLocalBinding(
         ];
       },
     },
-    keyedChild(component, key) {
+    sync: (dependencies, effect) => [
+      f.createExpressionStatement(
+        call(react('useLayoutEffect'), [effect, f.createArrayLiteralExpression([...dependencies])])
+      ),
+    ],
+    commitView({ renderRevision, renderPublish, commit }) {
+      const revision = names.take('$revision');
+      return {
+        setup: [
+          variable(revision, renderRevision()),
+          f.createExpressionStatement(
+            call(react('useInsertionEffect'), [arrow(block([renderPublish()]))])
+          ),
+          f.createExpressionStatement(
+            call(react('useLayoutEffect'), [arrow(block([commit(id(revision))]))])
+          ),
+        ],
+      };
+    },
+    keyedChild(component, key, entries = []) {
       return call(h, [
         component,
-        f.createObjectLiteralExpression([property('key', f.createStringLiteral(key))]),
+        f.createObjectLiteralExpression([
+          property('key', typeof key === 'string' ? f.createStringLiteral(key) : key),
+          ...entries.map(([name, value]) => property(name, value)),
+        ]),
       ]);
     },
+    child(component, key, props) {
+      return call(h, [
+        component,
+        f.createObjectLiteralExpression([
+          property('key', key),
+          ...props.map(([name, value]) => property(name, value)),
+        ]),
+      ]);
+    },
+    anatomy: {
+      family(table, channel) {
+        const domain = id(
+          imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)
+        );
+        contextDeclarations.push(
+          variable(
+            channel,
+            f.createCallExpression(
+              react('createContext'),
+              [
+                f.createUnionTypeNode([
+                  f.createTypeReferenceNode(domain, [f.createTypeReferenceNode(table)]),
+                  f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+                ]),
+              ],
+              [id('undefined')]
+            )
+          )
+        );
+        return id(channel);
+      },
+      bind(channel, participant, hint) {
+        const injected = names.take(hint);
+        return [
+          variable(injected, call(react('useContext'), [channel])),
+          f.createExpressionStatement(
+            call(react('useLayoutEffect'), [
+              arrow(call(member(participant, 'bind'), [id(injected)])),
+              f.createArrayLiteralExpression([id(injected)]),
+            ])
+          ),
+        ];
+      },
+      provide(channel, domain, view) {
+        return call(h, [
+          member(channel, 'Provider'),
+          f.createObjectLiteralExpression([property('value', domain)], true),
+          view,
+        ]);
+      },
+    },
+    reattachableRoot: (epoch) => member(epoch, 'view'),
     element(tag, _svg, attributes, children) {
       return call(h, [
         f.createStringLiteral(tag),
@@ -305,23 +457,28 @@ export function reactLocalBinding(
         ),
       ];
     },
-    module(body, view, _rootSlot, handle, lifecycle) {
+    module(body, view, rootSlot, handle, lifecycle) {
       const { bind, created, retire } = lifecycle ?? { created: [], retire: [] };
+      const end = retire.length ? names.take('$retireTasks') : undefined;
       const setup: ts.Statement[] = [];
-      // Retire a still-bound root before releasing its accepted input lease.
-      if (bind)
+      // Retire a still-bound root before releasing its accepted input lease: this
+      // insertion effect precedes the owner's. React isolates each effect cleanup
+      // (18.3 through 19.x call every destroy in its own try/catch), so a failing view
+      // cleanup cannot skip the owner release or useTaskLifetime that follow.
+      if (bind) {
+        const cleanup = arrow(call(id(bind.name), [f.createNull()]));
         setup.push(
           stable(bind.name, bind.initializer),
           f.createExpressionStatement(
             call(react('useInsertionEffect'), [
-              arrow(arrow(call(id(bind.name), [f.createNull()]))),
+              arrow(cleanup),
               f.createArrayLiteralExpression([id(bind.name)]),
             ])
           )
         );
+      }
       setup.push(...body);
-      if (retire.length) {
-        const end = names.take('$retireTasks');
+      if (end) {
         setup.push(
           stable(end, arrow(block(retire))),
           f.createExpressionStatement(call(id(imports.add(retained, 'useTaskLifetime')), [id(end)]))
@@ -336,6 +493,11 @@ export function reactLocalBinding(
             )
           )
         );
+      // A slot root is ReactNode, while retained views require a single ReactElement.
+      const renderedView =
+        rootSlot && (handle || retire.length)
+          ? call(h, [react('Fragment'), f.createNull(), view])
+          : view;
 
       if (handle) {
         inputProperties.push(
@@ -369,7 +531,7 @@ export function reactLocalBinding(
             id(ref),
             createHandle,
             f.createArrayLiteralExpression([handle.owner]),
-            view,
+            renderedView,
             ...(retire.length ? [f.createTrue()] : []),
           ]);
         return [
@@ -404,8 +566,8 @@ export function reactLocalBinding(
             ...setup,
             f.createReturnStatement(
               hasOwner && retire.length
-                ? call(id(imports.add(retained, 'useRetainedView')), [ownerExpr, view])
-                : view
+                ? call(id(imports.add(retained, 'useRetainedView')), [ownerExpr, renderedView])
+                : renderedView
             ),
           ])
         ),

@@ -25,7 +25,7 @@ import {
   type ValueType,
 } from '../ir.ts';
 import { affectedObservers, propPublication, type LoweredUnit } from '../middle.ts';
-import { reject, unsupportedHostName } from '../targets/validate.ts';
+import { reject } from '../targets/validate.ts';
 import { checkWebComponentsName, validateWebComponentsSurface } from '../hosts/web-components.ts';
 import {
   CodeWriter,
@@ -40,6 +40,7 @@ import {
   buildAnatomyFamilies,
   capInputFn,
   capObjLiteral,
+  checkViewChildParents,
   collectAnatomyClaims,
   collectPresViewVals,
   collectTraitPropTypes,
@@ -140,7 +141,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
     })
   );
   const dataUsage = allocDataUsage(ir, names);
-  const shared = moduleTsContext(unit, names, imports, dataUsage, {} as HostHooks, options);
+  const shared = moduleTsContext(unit, names, imports, dataUsage, options);
   const keyNames = new Map(
     ir.keys.map((key) => [key.binding.id, names.take(key.exportName ?? key.binding.name)])
   );
@@ -160,27 +161,17 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
 
   /** Validates custom element surface constraints (unique child parent & DOM member collisions). */
   function validateSurface(body: ComponentBody): void {
-    if (body.view.kind !== 'slot') {
-      const seenParents = new Map<string, ElementView>();
-      const walk = (el: ElementView) => {
-        for (const child of el.children) {
-          if (child.kind === 'child') {
-            if (seenParents.has(child.component) && seenParents.get(child.component) !== el) {
-              reject(
-                'host-lowering',
-                body.source,
-                `Web Components cannot compose ${JSON.stringify(child.component)} under two host elements.`,
-                [body.id]
-              );
-            }
-            seenParents.set(child.component, el);
-          } else if (child.kind === 'element' || child.kind === 'svg') {
-            walk(child);
-          }
-        }
-      };
-      walk(body.view);
-    }
+    checkViewChildParents(
+      body.view,
+      (_, child) =>
+        reject(
+          'host-lowering',
+          body.source,
+          `Web Components cannot compose ${JSON.stringify(child.component)} under two host elements.`,
+          [body.id]
+        ),
+      true
+    );
     const { reservedProps } = unit.bodies.get(body.id)!;
     validateWebComponentsSurface(body, reservedProps);
     const nc = body.capabilities.find((c) => c.kind === 'file-picker');
@@ -291,13 +282,12 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       ...nodes.flatMap((n) => (n.kind === 'element' && n.activate ? [n.activate] : [])),
     ]);
     const needsLease =
-      !analysis.localOnly &&
-      (actionIds.size > 0 ||
-        signals.length > 0 ||
-        hasTasks ||
-        fixedProps.length > 0 ||
-        analysis.observers.observers.length > 0 ||
-        claims.length > 0);
+      actionIds.size > 0 ||
+      signals.length > 0 ||
+      hasTasks ||
+      fixedProps.length > 0 ||
+      analysis.observers.observers.length > 0 ||
+      claims.length > 0;
     const trackRetired = !needsLease && (fields.length > 0 || projections.length > 0);
 
     // Allocate private field & method identifiers inside the Custom Element class.
@@ -348,12 +338,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
           ts.factory.createPrivateIdentifier(`#${idOf(id, 's')}`)
         ),
       anatomyPart: (famId) => `this.#${families.get(famId)!.slot}`,
-      callCapOp: (c, op) =>
-        c === 'focus'
-          ? `this.#_foc.${op === 'focused' ? 'focused' : 'focusVisible'}`
-          : c === 'preferences'
-            ? `this.#_pref.get(${quoteStr(op)})`
-            : 'undefined',
     };
 
     const ctx = Object.assign(bodyTsContext(shared, body), { hooks, fnNames });
@@ -581,9 +565,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
               'if (this.#_root !== _root) return;',
               ...(composes ? [`if (!${useElements('ownsInput')}(this, $ev)) return;`] : []),
               ...(node.disabled ? [`if (${callFn(node.disabled)}) return;`] : []),
-              analysis.localOnly
-                ? `${fnNames.get(activateFn)!}();`
-                : `${useActions('observeNativeAction')}(${fnNames.get(activateFn)!}());`,
+              `${useActions('observeNativeAction')}(${fnNames.get(activateFn)!}());`,
             ].join(' ');
             const bodyCode =
               node.disabled && readsInputs(node.disabled)
@@ -1236,18 +1218,15 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
           type: emitType(p.type),
         }));
         const paramSig = rawParams.map((r) => `${r.name}: ${r.type}`).join(', ');
-        const carriesValue = !analysis.localOnly && fn.binding.type !== 'unit';
-        const retType = analysis.localOnly
-          ? 'void'
-          : `${useActions('ActionDispatch', true)}${carriesValue ? `<${emitType(fn.binding.type)}>` : ''}`;
+        const carriesValue = fn.binding.type !== 'unit';
+        const retType = `${useActions('ActionDispatch', true)}${carriesValue ? `<${emitType(fn.binding.type)}>` : ''}`;
         const written = [...facts.writes];
         const reenter = facts.execution.reenter;
 
         out.block(
           `${isPriv ? methodRef : propKey(pubNames[0]!)}(${paramSig}): ${retType} {`,
           () => {
-            if (!analysis.localOnly)
-              out.line(`if (!this.#_owner.active()) return ${useActions('disposed')};`);
+            out.line(`if (!this.#_owner.active()) return ${useActions('disposed')};`);
             for (const { p, name } of rawParams) {
               const valVar = sc.take(`${p.name}V`);
               ctx.localNames.set(p.id, valVar);
@@ -1290,7 +1269,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
                         : `return { status: "failed", reason: ${quoteStr(statement.reason)}, source: ${spanLit(statement.source)} } as const;`
                     ),
                   delivery,
-                  result: carriesValue ? 'value' : analysis.localOnly ? 'void' : 'unit',
+                  result: carriesValue ? 'value' : 'unit',
                   publish(fields) {
                     const notify = obsDiff(affectedObservers(analysis.observers, fields));
                     fields.forEach((field, index) =>
@@ -1310,26 +1289,24 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
             };
             const via = unmounted.includes(id) && useActions('dispatchViewCleanup'),
               param = reenter ? '$inputs' : hasSnap ? `$inputs: ${inputsType}` : '';
-            if (analysis.localOnly) emitBody();
-            else
-              emitDispatchShell(
-                out,
-                {
-                  reenter,
-                  owner: 'this.#_owner',
-                  sup: useActions,
-                  via,
-                  param,
-                  guarded: true,
-                  ...(carriesValue && {
-                    result: `${useActions('ActionResult', true)}<${emitType(fn.binding.type)}>`,
-                  }),
-                },
-                () =>
-                  hasSnap
-                    ? out.block('return this.#_with($inputs, () => {', emitBody, '});')
-                    : emitBody()
-              );
+            emitDispatchShell(
+              out,
+              {
+                reenter,
+                owner: 'this.#_owner',
+                sup: useActions,
+                via,
+                param,
+                guarded: true,
+                ...(carriesValue && {
+                  result: `${useActions('ActionResult', true)}<${emitType(fn.binding.type)}>`,
+                }),
+              },
+              () =>
+                hasSnap
+                  ? out.block('return this.#_with($inputs, () => {', emitBody, '});')
+                  : emitBody()
+            );
           }
         );
         if (isPriv) {

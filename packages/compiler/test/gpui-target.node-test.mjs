@@ -37,7 +37,13 @@ import {
 } from './fixtures/native-inputs.mjs';
 import { returnedValues } from './fixtures/public-action-values.mjs';
 import { conditionalTaskFlow, structuredTaskFlow } from './fixtures/structured-task-flow.ts';
-import { latchedVersion, localCounter } from './fixtures/backend-programs.ts';
+import {
+  contextReader,
+  dynamicSelection,
+  latchedVersion,
+  lifecycleCounter,
+  localCounter,
+} from './fixtures/backend-programs.ts';
 import { loadProgram } from './golden/harness.mjs';
 import { MANIFEST } from './golden/manifest.mjs';
 
@@ -117,6 +123,52 @@ function utf16OrderCases(pairs) {
     ([a, b]) => `(${JSON.stringify(a)}, ${JSON.stringify(b)}, "${flags(a, b).join('')}")`
   );
   return `vec![\n${rows.map((row) => `    ${row},`).join('\n')}\n]\n`;
+}
+
+// A relay no corpus program has: it reads a key from its scope and provides the same key, from
+// its own state, to the scope it hands its children.
+function contextRelay() {
+  const ir = contextReader();
+  const source = ir.keys[0].binding.source;
+  const bind = (id, type) => ({ id, name: id, type, source });
+  const lit = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
+  const fn = (id, type, phase, dependencies, body) => ({
+    binding: bind(id, type),
+    phase,
+    dependencies,
+    params: [],
+    body,
+  });
+  return {
+    ...ir,
+    id: 'context-relay',
+    name: 'ContextRelay',
+    fields: [{ kind: 'state', binding: bind('own', 'text'), init: 'initialOwn' }],
+    projections: [{ name: 'seen', fn: 'visibleLevel' }],
+    actions: [{ name: 'relay', fn: 'relay' }],
+    provides: [{ key: ir.keys[0].binding.id, fn: 'ownLevel', source }],
+    behaviors: [
+      ...ir.behaviors,
+      fn('initialOwn', 'text', 'init', [], [{ kind: 'return', value: lit('own'), source }]),
+      fn(
+        'ownLevel',
+        'text',
+        'pure',
+        ['own'],
+        [{ kind: 'return', value: { kind: 'state', id: 'own' }, source }]
+      ),
+      fn(
+        'relay',
+        'unit',
+        'action',
+        ['own'],
+        [
+          { kind: 'set', target: 'own', value: lit('relayed'), source },
+          { kind: 'return', source },
+        ]
+      ),
+    ],
+  };
 }
 
 // Press shapes no corpus program has: a failing entry, two presses, tabIndex and focus on the
@@ -507,6 +559,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['native_global_inputs', withSameScopeResponses(nativeGlobalInputs())],
     ['returned_values', values],
     ['scoped_effects', scopedEffects.component],
+    ['context_reader', contextReader()],
+    ['context_relay', contextRelay()],
+    ['lifecycle_counter', lifecycleCounter()],
     [
       'conditional_task_flow',
       conditionalTaskFlow(),
@@ -530,6 +585,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['delivery_badge', readonlyBadge()],
     ['focused_badge', focused],
     ['selection_control', controlledSelection()],
+    ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
     ['authoring_badge', authoredInput.component],
     ['controlled_toggle', toggle.component],
@@ -560,6 +616,31 @@ test('external Rust consumer renders and interacts with generated views in headl
     const rust = emitGpui(program, bindings ? { bindings } : undefined);
     writeFileSync(join(crate, 'src', `${module}.rs`), rust, { flag: 'wx' });
   }
+  // The other scoped corpus programs print natively and compile.
+  const scoped = [];
+  for (const id of [
+    'override/producer-fail-closed/Panel-60e95c14',
+    'override/react-value-readers/Readers-93fecc60',
+    'override/react-value-readers/SharedReaders-0b7ea32c',
+    'override/react-value-readers/SharedReaders-489a47c6',
+    'override/react-value-readers/SharedReaders-ef8159b3',
+    'override/wave5-middle-producer-regressions/default-9f654c05',
+    'override/wave5-middle-producer-regressions/default-e8589f55',
+    'source/authoring-created/created.SynchronousCreated',
+    'source/authoring-flutter-boundaries/boundaries.CleanupOwner',
+    'virtual/authored-action-retirement-web-components/Created-48c36649',
+    'virtual/producer/Panel-0dd2bb6a',
+    'virtual/react-ast/Lifecycle-9709b1af',
+    'virtual/react-ast/Reader-a5737087',
+    'virtual/source-cli/default-66c972db',
+    'virtual/source-cli/HTMLDivElement-f15ee0bf',
+    'virtual/source-cli/Observed-113e3f73',
+  ]) {
+    const rust = emitGpui(await corpus(id));
+    assert.ok(rust.startsWith('#[allow(\n'), `${id} prints natively`);
+    scoped.push(`pub mod m${scoped.length} {\n${rust}}\n`);
+  }
+  writeFileSync(join(crate, 'src', 'scoped_corpus.rs'), scoped.join(''), { flag: 'wx' });
 
   const result = spawnSync(
     'cargo',
@@ -611,6 +692,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test observer_probe::later_native_submissions_cannot_overtake_reserved_change_observers \.\.\. ok\r?$/m,
     /^test lifecycle_probe::view_epochs_cleanup_detach_and_remount_without_recreation_or_move_cleanup \.\.\. ok\r?$/m,
     /^test lifecycle_probe::keyed_retirement_runs_cleanup_after_parent_effects_before_withdrawing_context \.\.\. ok\r?$/m,
+    /^test scoped_mount::context_reader_requires_its_provider_and_repaints_on_publication_and_rebind \.\.\. ok\r?$/m,
+    /^test scoped_mount::context_relay_publishes_its_own_value_to_the_scope_it_hands_children \.\.\. ok\r?$/m,
+    /^test scoped_mount::created_and_unmounted_hooks_bracket_the_view_and_outlive_the_last_handle \.\.\. ok\r?$/m,
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
     /^test native_inputs::native_input_deadlines_use_entry_state_and_pointer_facts_are_honest \.\.\. ok\r?$/m,
     /^test native_inputs::global_pointer_input_observes_its_window_outside_the_root_and_retires_with_the_view \.\.\. ok\r?$/m,
@@ -618,6 +702,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test public_action_values::queued_typed_results_resolve_in_order_and_wake_their_futures \.\.\. ok\r?$/m,
     /^test public_action_values::queued_typed_results_become_disposed_when_their_owner_is_released \.\.\. ok\r?$/m,
     /^test public_action_values::another_owners_signal_queues_a_typed_public_result \.\.\. ok\r?$/m,
+    /^test staged_failure::a_failed_entry_publishes_nothing_and_a_reentrant_request_waits_for_the_publication \.\.\. ok\r?$/m,
     /^test structured_flow::helper_exit_preserves_caller_suffix_and_operand_snapshots \.\.\. ok\r?$/m,
     /^test structured_flow::converging_calls_preserve_each_branch_and_the_caller_suffix \.\.\. ok\r?$/m,
     /^test structured_flow::conditional_await_joins_consume_each_prepared_site_once \.\.\. ok\r?$/m,

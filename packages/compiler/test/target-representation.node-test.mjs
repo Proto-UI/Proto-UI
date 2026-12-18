@@ -11,8 +11,11 @@ import { chromium } from 'playwright-core';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { localModuleBlocker, supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { emitReactModule } from '../src/emit/react.ts';
+import { emitVueModule } from '../src/emit/vue.ts';
 import { createProtoProgram } from '../src/frontend.ts';
+import { vue2LocalBinding, vue3LocalBinding } from '../src/hosts/vue.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitReact } from '../src/targets/react.ts';
@@ -34,7 +37,15 @@ function produce(file, publicName, exportName = publicName) {
   return result.component;
 }
 
-function checkRoute(ir, target, native, watched) {
+// The module route admits an observer of a watched input. The older emitters
+// still serve other programs, so the fallback variants call them directly.
+const fallback = {
+  react: (ir) => emitReactModule(analyzeComponent(ir, 'react'), {}),
+  vue2: (ir) => emitVueModule(analyzeComponent(ir, 'vue2'), vue2LocalBinding, {}),
+  vue3: (ir) => emitVueModule(analyzeComponent(ir, 'vue3'), vue3LocalBinding, {}),
+};
+
+function checkRoute(ir, target, native, watched, admitted = true) {
   if (!native) {
     const { source } = ir;
     ir.signals.push({ id: 'changed', name: 'changed', type: 'text', source });
@@ -55,7 +66,9 @@ function checkRoute(ir, target, native, watched) {
     });
     ir.observers = [{ watched: [watched], fn: 'notify', source }];
   }
-  assert.equal(supportsLocalModule(analyzeComponent(ir, target)), native);
+  const unit = analyzeComponent(ir, target);
+  assert.equal(supportsLocalModule(unit), admitted);
+  assert.equal(localModuleBlocker(unit), native ? undefined : 'input-observer');
 }
 
 function collidingBadge() {
@@ -109,8 +122,8 @@ function assertHostNameFailure(emit, ir, props) {
   );
 }
 
-function compileReact(ir) {
-  const { code } = transformSync(emitReact(ir), { loader: 'ts', format: 'cjs' });
+function compileReact(ir, emit = emitReact) {
+  const { code } = transformSync(emit(ir), { loader: 'ts', format: 'cjs' });
   const module = { exports: {} };
   new Function('require', 'module', 'exports', code)(require, module, module.exports);
   return module.exports[ir.name];
@@ -122,14 +135,14 @@ for (const route of ['native', 'fallback']) {
     test(`${target} ${route} reports both normalized props at the second declaration`, () => {
       const ir = collidingBadge();
       checkRoute(ir, target, native, 'availableValue');
-      assertHostNameFailure(emit, ir, ir.props.slice(-2));
+      assertHostNameFailure(native ? emit : fallback[target], ir, ir.props.slice(-2));
     });
   }
 
   test(`React ${route} keeps foo-bar and fooBar distinct in the public projection`, () => {
     const ir = collidingBadge();
     checkRoute(ir, 'react', native, 'availableValue');
-    const Badge = compileReact(ir);
+    const Badge = compileReact(ir, native ? emitReact : fallback.react);
     for (const [connected, label] of [
       [true, 'Ready ✓'],
       [false, 'Offline'],
@@ -157,8 +170,10 @@ for (const route of ['native', 'fallback']) {
     const [input] = ir.props;
     input.name = 'children';
     input.source = { ...ir.source, start: 36, end: 44 };
+    // #2694 admits owned slot roots without view-bound lifetime, and #2653 admits the observer the
+    // fallback route adds, so both routes are admitted; the fallback calls the old emitter directly.
     checkRoute(ir, 'react', native, 'providedLevel');
-    assertHostNameFailure(emitReact, ir, [input]);
+    assertHostNameFailure(native ? emitReact : fallback.react, ir, [input]);
   });
 
   test(`React ${route} accepts children as a public text input without a slot`, () => {
@@ -171,7 +186,7 @@ for (const route of ['native', 'fallback']) {
       children: [{ kind: 'text', value: 'providedLevel', source: ir.source }],
     };
     checkRoute(ir, 'react', native, 'providedLevel');
-    const Provider = compileReact(ir);
+    const Provider = compileReact(ir, native ? emitReact : fallback.react);
     assert.equal(
       renderToStaticMarkup(createElement(Provider, { children: 'A&B' })),
       '<span>A&amp;B</span>'

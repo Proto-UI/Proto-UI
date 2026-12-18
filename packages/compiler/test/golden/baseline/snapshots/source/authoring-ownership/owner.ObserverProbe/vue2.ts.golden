@@ -1,9 +1,10 @@
-import { type ActionDispatch, LiveInputs, committed, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
-import { missingProvider } from "@proto.ui/compiler/support/context";
+import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
-
+const LEVEL = Symbol("level");
+export { LEVEL as LEVEL };
 type Data0 = {
     readonly kind: "omitted";
 } | {
@@ -19,13 +20,52 @@ type Data1 = {
 function sameData1(a: Data1, b: Data1): boolean {
     return a.zero === b.zero;
 }
+type Data2 = {
+    readonly left: number;
+    readonly right: number;
+};
 type Data3 = {
     readonly quiet: boolean;
 };
 function sameData3(a: Data3, b: Data3): boolean {
     return a.quiet === b.quiet;
 }
-
+function shape(left_2: number): Data1 {
+    return Object.freeze({ zero: left_2 === 0 });
+}
+function obs_0_2(left_2: number): Data1 {
+    return shape(left_2);
+}
+function levelShape(level: number): Data3 {
+    return Object.freeze({ quiet: level === 0 });
+}
+function obs_0_5(level: number): Data3 {
+    return levelShape(level);
+}
+function text(active_3: boolean): string {
+    return active_3 ? "On" : "Off";
+}
+function initialize_active(active_3: Data0, initial_2: boolean): boolean {
+    const matched = active_3;
+    if (matched.kind === "present") {
+        const accepted = matched.value;
+        return accepted;
+    }
+    else {
+        return initial_2;
+    }
+}
+export interface ObserverProbeProjection {
+    readonly active: boolean;
+    readonly pressed: boolean;
+    readonly left: number;
+    readonly right: number;
+}
+export interface ObserverProbeHandle extends ObserverProbeProjection {
+    activate(): ActionDispatch<void>;
+    publish(value: number): ActionDispatch<void>;
+    discard(): ActionDispatch<void>;
+}
 const ObserverProbeKey = Symbol();
 const readObserverProbeOwner = (vm: object) => (vm as {
     [ObserverProbeKey]: {
@@ -38,309 +78,317 @@ const readObserverProbeOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[ObserverProbeKey];
-const LEVEL = Symbol("level");
-export { LEVEL };
-
-interface ObserverProbeProjection {
-  readonly active: boolean;
-  readonly pressed: boolean;
-  readonly left: number;
-  readonly right: number;
-}
-interface ObserverProbeHandle extends ObserverProbeProjection {
-  publish(a0: number): ActionDispatch;
-  discard(): ActionDispatch;
-  activate(): ActionDispatch;
-}
-interface ObserverProbeInputs {
-  readonly active: Data0;
-  readonly initial: boolean;
-  readonly disabled: boolean;
-  readonly fixed: Data0;
-  readonly appearance?: (p: ObserverProbeProjection) => Partial<CSSStyleDeclaration>;
-}
-interface ObserverProbeState {
-  readonly $inputs: ObserverProbeInputs;
-  readonly active: boolean;
-}
-interface ObserverProbeState_2 {
-  readonly left: number;
-  readonly right: number;
-}
-const ObserverProbe = (Vue as VueConstructor<Vue & { readonly ctx_level: () => number }>).extend({
-  name: "ObserverProbe",
-  model: { prop: "active", event: "request" },
-  props: {
-    active: { type: null as unknown as PropType<boolean>, default: undefined },
-    initial: { type: null as unknown as PropType<boolean>, default: false },
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
-    fixed: { type: null as unknown as PropType<boolean>, default: undefined },
-    appearance: { type: Function as PropType<(p: ObserverProbeProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
-  },
-  inject: {
-    ctx_level: { from: LEVEL, default: () => missingProvider("level", "ObserverProbe.level") },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): ObserverProbeInputs => ({ active: ($vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "ObserverProbe.active"))), initial: ($vm.initial as unknown === undefined ? false : readBool($vm.initial, "ObserverProbe.initial")), disabled: ($vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "ObserverProbe.disabled")), fixed: ($vm.fixed as unknown === undefined ? omittedInput : presentInput(readBool($vm.fixed, "ObserverProbe.fixed"))), appearance: readCallback($vm.appearance, "ObserverProbe.appearance") });
-    const $admit = acceptedInputs($read, (($before, $after) => {
-    if ($before.fixed.kind !== $after.fixed.kind)
-        throw new HostValueError("the same input presence for this instance", "ObserverProbe.fixed");
-})); let $inputs = $admit();
-    const $published = (): ObserverProbeInputs => $st.stateCell.$inputs;
-    const $owner = new (LiveInputs)($published);
-    const i_init_active = (): boolean => $inputs.initial;
-    const init_active: boolean = (() => {
-      const matched = $inputs.active;
-      if (matched.kind === "present") {
-          const accepted = matched.value;
-          return accepted;
-      }
-      else {
-          return i_init_active();
-      }
-    })();
-    const init_pressed: boolean = false;
-    const init_left: number = 0;
-    const init_right: number = 0;
-    const $st: { stateCell: ObserverProbeState; stateCell_2: ObserverProbeState_2; st_pressed: boolean } = Vue.observable({ stateCell: Object.freeze({ $inputs: $inputs, active: init_active }), stateCell_2: Object.freeze({ left: init_left, right: init_right }), st_pressed: init_pressed });
-    const fn_shape = (): Data1 => Object.freeze({ zero: $st.stateCell_2.left === 0 });
-    const fn_obs_0 = (): number => $st.stateCell_2.left;
-    const fn_obs_1 = (): number => $st.stateCell_2.right;
-    const fn_obs_0_2 = (): Data1 => fn_shape();
-    const fn_obs_0_3 = (): Data0 => $inputs.active;
-    const fn_obs_1_2 = (): boolean => $st.stateCell.active;
-    const fn_obs_0_4 = (): boolean => $inputs.disabled;
-    const fn_levelShape = (): Data3 => Object.freeze({ quiet: $vm.ctx_level() === 0 });
-    const fn_obs_0_5 = (): Data3 => fn_levelShape();
-    const fn_proj_active = (): boolean => $st.stateCell.active;
-    const fn_proj_pressed = (): boolean => $st.st_pressed;
-    const fn_proj_left = (): number => $st.stateCell_2.left;
-    const fn_proj_right = (): number => $st.stateCell_2.right;
-    const fn_text = (): string => ($st.stateCell.active ? "On" : "Off");
-    const act_activate = (): ActionDispatch => {
-      return dispatchAction($owner, ($in: ObserverProbeInputs) => {
-        $inputs = $in;
-        let s_active = $st.stateCell.active;
-        let pendingEffect: [
-            boolean
-        ] | undefined;
-        const next = !s_active;
-        if ($inputs.active.kind === "omitted") {
-            s_active = next;
+const ObserverProbe = (Vue as VueConstructor<Vue & {
+    readonly context_level_2?: () => number;
+}>).extend({
+    name: "ObserverProbe",
+    model: {
+        prop: "active",
+        event: "request"
+    },
+    props: {
+        active: {
+            type: null as unknown as PropType<boolean>,
+            default: undefined
+        },
+        initial: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        disabled: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        fixed: {
+            type: null as unknown as PropType<boolean>,
+            default: undefined
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: ObserverProbeProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
         }
-        pendingEffect = [next];
-        const prevObs = fn_obs_1_2();
-        if (!($st.stateCell.active === s_active))
-            $st.stateCell = Object.freeze({ ...$st.stateCell, active: s_active });
-        const chgObs = !(prevObs === fn_obs_1_2());
-        if (chgObs)
-            observeCallback(act_observeActive());
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-            $vm.$emit("request", pendingEffect![0]);
-        });
-      });
-    };
-    const act_publish = (value: number): ActionDispatch => {
-      if ($owner.active()) {
-        readNumber(value, "ObserverProbe.publish.value");
-      }
-      return dispatchAction($owner, () => {
-        let s_left = $st.stateCell_2.left;
-        let s_right = $st.stateCell_2.right;
-        s_left = value;
-        s_right = value + 1;
-        const prevObs = fn_obs_0();
-        const prevObs_2 = fn_obs_1();
-        const prevObs_3 = fn_obs_0_2();
-        if (!Object.is($st.stateCell_2.left, s_left) || !Object.is($st.stateCell_2.right, s_right))
-            $st.stateCell_2 = Object.freeze({ left: s_left, right: s_right });
-        const chgObs = !Object.is(prevObs, fn_obs_0());
-        const chgObs_2 = !Object.is(prevObs_2, fn_obs_1());
-        const chgObs_3 = !sameData1(prevObs_3, fn_obs_0_2());
-        if (chgObs || chgObs_2)
-            observeCallback(act_observePair());
-        if (chgObs_3)
-            observeCallback(act_observeShape());
-        return sendSignals($owner, () => {
-            $vm.$emit("entry", "first");
-        }, () => {
-            $vm.$emit("entry", "second");
-        });
-      });
-    };
-    const act_discard = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        let s_left = $st.stateCell_2.left;
-        s_left = 9;
-        const prevObs = fn_obs_0();
-        const prevObs_2 = fn_obs_0_2();
-        if (!Object.is($st.stateCell_2.left, s_left))
-            $st.stateCell_2 = Object.freeze({ ...$st.stateCell_2, left: s_left });
-        const chgObs = !Object.is(prevObs, fn_obs_0());
-        const chgObs_2 = !sameData1(prevObs_2, fn_obs_0_2());
-        if (chgObs)
-            observeCallback(act_observePair());
-        if (chgObs_2)
-            observeCallback(act_observeShape());
-        return committed;
-      });
-    };
-    const act_observePair = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        const operand = Object.freeze({ left: $st.stateCell_2.left, right: $st.stateCell_2.right });
-        return sendSignals($owner, () => {
-            $vm.$emit("sample", operand);
-        });
-      });
-    };
-    const act_observeShape = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        return sendSignals($owner, () => {
-            $vm.$emit("entry", "shape");
-        });
-      });
-    };
-    const act_observeActive = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        const operand = $st.stateCell.active ? "active" : "inactive";
-        return sendSignals($owner, () => {
-            $vm.$emit("entry", operand);
-        });
-      });
-    };
-    const act_disabledChanged = (): ActionDispatch => {
-      return dispatchAction($owner, ($in: ObserverProbeInputs) => {
-        $inputs = $in;
-        let s_pressed = $st.st_pressed;
-        let pendingEffect: [
-        ] | undefined;
-        if ($inputs.disabled) {
-            s_pressed = false;
+    },
+    inject: {
+        context_level_2: {
+            from: LEVEL,
+            default: undefined
         }
-        pendingEffect = [];
-        $st.st_pressed = s_pressed;
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-            $vm.$emit("entry", "disabled");
+    },
+    data() {
+        const $vm = this;
+        const context_level = requireContextReader($vm.context_level_2, "level", "ObserverProbe.level", $contextValue => readNumber($contextValue, "Context \"level\""));
+        const $accepted = acceptedInputs(() => ({
+            active: $vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "ObserverProbe.active")),
+            initial: $vm.initial as unknown === undefined ? false : readBool($vm.initial, "ObserverProbe.initial"),
+            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "ObserverProbe.disabled"),
+            fixed: $vm.fixed as unknown === undefined ? omittedInput : presentInput(readBool($vm.fixed, "ObserverProbe.fixed")),
+            appearance: readCallback($vm.appearance, "ObserverProbe.appearance"),
+            context_level: context_level
+        }), ($before, $after) => {
+            if ($before.fixed.kind !== $after.fixed.kind)
+                throw new HostValueError("the same input presence for this instance", "ObserverProbe.fixed");
         });
-      });
-    };
-    const act_levelChanged = (): ActionDispatch => {
-      return dispatchAction($owner, ($in: ObserverProbeInputs) => {
-        $inputs = $in;
-        const operand = fn_levelShape().quiet ? "quiet" : "busy";
-        return sendSignals($owner, () => {
-            $vm.$emit("entry", operand);
+        const $readInputs = () => ({ ...$accepted(), context_levelValue: context_level() });
+        const $initialInputs = $readInputs();
+        const active: boolean = initialize_active($initialInputs.active, $initialInputs.initial);
+        const pressed = Vue.observable({
+            value: false as boolean
         });
-      });
-    };
-    const act_press = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        let s_pressed = $st.st_pressed;
-        s_pressed = true;
-        $st.st_pressed = s_pressed;
-        return committed;
-      });
-    };
-    const act_clearPress = ($dispatch = dispatchAction): ActionDispatch => {
-      return $dispatch($owner, () => {
-        let s_pressed = $st.st_pressed;
-        s_pressed = false;
-        const operand = s_pressed ? "still pressed" : "clean";
-        $st.st_pressed = s_pressed;
-        return sendSignals($owner, () => {
-            $vm.$emit("entry", operand);
+        const left: number = 0;
+        const right: number = 0;
+        const stateCell = Vue.observable({
+            value: Object.freeze({ $inputs: $initialInputs, "st_active:1": active }) as {
+                readonly $inputs: typeof $initialInputs;
+                readonly "st_active:1": boolean;
+            }
         });
-      });
-    };
-    const act_afterClear = ($dispatch = dispatchAction): ActionDispatch => {
-      return $dispatch($owner, () => {
-        return sendSignals($owner, () => {
-            $vm.$emit("entry", "after clean");
+        const stateCell_2 = Vue.observable({
+            value: Object.freeze({ "st_left:5": left, "st_right:7": right }) as {
+                readonly "st_left:5": number;
+                readonly "st_right:7": number;
+            }
         });
-      });
-    };
-    const $init = () => {
-      let $prevIn = ({ ...$owner.read(), ctx_level: $vm.ctx_level() });
-      $vm.$watch(() => ({ ...$admit(), ctx_level: $vm.ctx_level() }), ($after) => {
-        const $before = $prevIn; $prevIn = $after;
-        observeCallback(dispatchAction($owner, () => {
-          $inputs = $before;
-          const levelShape = (): Data3 => Object.freeze({ quiet: $before.ctx_level === 0 });
-          const obs_0 = (): Data3 => levelShape();
-          const prevObs = fn_obs_0_3();
-          const prevObs_2 = fn_obs_1_2();
-          const prevObs_3 = fn_obs_0_4();
-          const prevObs_4 = obs_0();
-          $st.stateCell = Object.freeze({ ...$st.stateCell, $inputs: $after, active: ($after.active.kind === "present" && ($before.active.kind === "omitted" || !($before.active.value === $after.active.value)) ? $after.active.value : $st.stateCell.active) });
-          $inputs = $after;
-          const levelShape_2 = (): Data3 => Object.freeze({ quiet: $after.ctx_level === 0 });
-          const obs_0_2 = (): Data3 => levelShape_2();
-          const chgObs = !sameData0(prevObs, fn_obs_0_3());
-          const chgObs_2 = !(prevObs_2 === fn_obs_1_2());
-          const chgObs_3 = !(prevObs_3 === fn_obs_0_4());
-          const chgObs_4 = !sameData3(prevObs_4, obs_0_2());
-          if (chgObs || chgObs_2) observeCallback(act_observeActive());
-          if (chgObs_3) observeCallback(act_disabledChanged());
-          if (chgObs_4) observeCallback(act_levelChanged());
-        }));
-      });
-    };
-    const $bindInputs = bindViewEpoch(($root, $signal) => {
-      $root.addEventListener("pointerdown", () => {
-    observeNativeAction(act_press());
-}, { signal: $signal });
-    }, () => { observeNativeActions(act_clearPress(dispatchViewCleanup), act_afterClear(dispatchViewCleanup)); });
-    const $handle: ObserverProbeHandle = {
-      get active() {
-        $owner.read();
-        return fn_proj_active();
-      },
-      get pressed() {
-        $owner.read();
-        return fn_proj_pressed();
-      },
-      get left() {
-        $owner.read();
-        return fn_proj_left();
-      },
-      get right() {
-        $owner.read();
-        return fn_proj_right();
-      },
-      publish(a0: number) { return act_publish(a0); },
-      discard() { return act_discard(); },
-      activate() { return act_activate(); },
-    };
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("button", { style: $inputs.appearance?.(Object.freeze({ active: fn_proj_active(), pressed: fn_proj_pressed(), left: fn_proj_left(), right: fn_proj_right() })), attrs: { type: "button" } }, [fn_text()]);
-    };
-    Object.defineProperty($vm, ObserverProbeKey, { value: { render: $render, handle: $handle, created: $init, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readObserverProbeOwner(this).render(h);
-  },
-  computed: {
-      handle(): ObserverProbeHandle {
-          return readObserverProbeOwner(this).handle;
-      }
-  },
-  created() {
-      readObserverProbeOwner(this).created();
-  },
-  mounted() {
-      readObserverProbeOwner(this).mounted();
-  },
-  activated() {
-      readObserverProbeOwner(this).activated();
-  },
-  deactivated() {
-      readObserverProbeOwner(this).deactivated();
-  },
-  beforeDestroy() {
-      readObserverProbeOwner(this).beforeDestroy();
-  },
+        const $owner = new LiveInputs(() => stateCell.value.$inputs);
+        function activate(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let active_3: boolean = stateCell.value["st_active:1"];
+                let pendingEffect: [
+                    boolean
+                ] | undefined;
+                const next = !active_3;
+                if ($inputs.active.kind === "omitted") {
+                    active_3 = next;
+                }
+                pendingEffect = [next];
+                const previous = stateCell.value["st_active:1"];
+                stateCell.value = Object.freeze({ $inputs: stateCell.value.$inputs, "st_active:1": active_3 });
+                const changed = !(previous === stateCell.value["st_active:1"]);
+                if (changed)
+                    observeCallback(observeActive());
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $vm.$emit("request", pendingEffect![0]);
+                });
+            });
+        }
+        function publish(value: number): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(value, "ObserverProbe.publish.value");
+            return dispatchAction($owner, () => {
+                let left_2: number = stateCell_2.value["st_left:5"];
+                let right_2: number = stateCell_2.value["st_right:7"];
+                left_2 = value;
+                right_2 = value + 1;
+                const previous = stateCell_2.value["st_left:5"];
+                const previous_2 = stateCell_2.value["st_right:7"];
+                const previous_3 = obs_0_2(stateCell_2.value["st_left:5"]);
+                stateCell_2.value = Object.freeze({ "st_left:5": left_2, "st_right:7": right_2 });
+                const changed = !Object.is(previous, stateCell_2.value["st_left:5"]);
+                const changed_2 = !Object.is(previous_2, stateCell_2.value["st_right:7"]);
+                const changed_3 = !sameData1(previous_3, obs_0_2(stateCell_2.value["st_left:5"]));
+                if (changed || changed_2)
+                    observeCallback(observePair());
+                if (changed_3)
+                    observeCallback(observeShape());
+                return sendSignals($owner, () => {
+                    $vm.$emit("entry", "first");
+                }, () => {
+                    $vm.$emit("entry", "second");
+                });
+            });
+        }
+        function discard(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let left_2: number = stateCell_2.value["st_left:5"];
+                left_2 = 9;
+                const previous = stateCell_2.value["st_left:5"];
+                const previous_2 = obs_0_2(stateCell_2.value["st_left:5"]);
+                stateCell_2.value = Object.freeze({ "st_left:5": left_2, "st_right:7": stateCell_2.value["st_right:7"] });
+                const changed = !Object.is(previous, stateCell_2.value["st_left:5"]);
+                const changed_2 = !sameData1(previous_2, obs_0_2(stateCell_2.value["st_left:5"]));
+                if (changed)
+                    observeCallback(observePair());
+                if (changed_2)
+                    observeCallback(observeShape());
+                return;
+            });
+        }
+        function observePair(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                const operand = Object.freeze({ left: stateCell_2.value["st_left:5"], right: stateCell_2.value["st_right:7"] });
+                return sendSignals($owner, () => {
+                    $vm.$emit("sample", operand);
+                });
+            });
+        }
+        function observeShape(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $vm.$emit("entry", "shape");
+                });
+            });
+        }
+        function observeActive(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                const operand = stateCell.value["st_active:1"] ? "active" : "inactive";
+                return sendSignals($owner, () => {
+                    $vm.$emit("entry", operand);
+                });
+            });
+        }
+        function disabledChanged(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let pressed_2: boolean = pressed.value;
+                let pendingEffect: [
+                ] | undefined;
+                if ($inputs.disabled) {
+                    pressed_2 = false;
+                }
+                pendingEffect = [];
+                pressed.value = pressed_2;
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $vm.$emit("entry", "disabled");
+                });
+            });
+        }
+        function levelChanged(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                const operand = levelShape($inputs.context_level()).quiet ? "quiet" : "busy";
+                return sendSignals($owner, () => {
+                    $vm.$emit("entry", operand);
+                });
+            });
+        }
+        function press(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let pressed_2: boolean = pressed.value;
+                pressed_2 = true;
+                pressed.value = pressed_2;
+                return;
+            });
+        }
+        function clearPress($dispatch = dispatchAction): ActionDispatch<void> {
+            return $dispatch($owner, () => {
+                let pressed_2: boolean = pressed.value;
+                pressed_2 = false;
+                const operand = pressed_2 ? "still pressed" : "clean";
+                pressed.value = pressed_2;
+                return sendSignals($owner, () => {
+                    $vm.$emit("entry", operand);
+                });
+            });
+        }
+        function afterClear($dispatch = dispatchAction): ActionDispatch<void> {
+            return $dispatch($owner, () => {
+                return sendSignals($owner, () => {
+                    $vm.$emit("entry", "after clean");
+                });
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            _root.addEventListener("pointerdown", () => {
+                observeNativeAction(press());
+            }, { signal: $signal });
+        }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup)));
+        Object.defineProperty($vm, ObserverProbeKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("button", {
+                        style: $renderInputs.appearance?.(Object.freeze({
+                            active: stateCell.value["st_active:1"],
+                            pressed: pressed.value,
+                            left: stateCell_2.value["st_left:5"],
+                            right: stateCell_2.value["st_right:7"]
+                        })),
+                        attrs: {
+                            type: "button"
+                        }
+                    }, [text(stateCell.value["st_active:1"])]);
+                })(),
+                handle: Object.freeze({
+                    get active(): boolean {
+                        $owner.read();
+                        return stateCell.value["st_active:1"];
+                    },
+                    get pressed(): boolean {
+                        $owner.read();
+                        return pressed.value;
+                    },
+                    get left(): number {
+                        $owner.read();
+                        return stateCell_2.value["st_left:5"];
+                    },
+                    get right(): number {
+                        $owner.read();
+                        return stateCell_2.value["st_right:7"];
+                    },
+                    activate: activate,
+                    publish: publish,
+                    discard: discard
+                }),
+                created() {
+                    $vm.$watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
+                        const previous = stateCell.value.$inputs.active;
+                        const previous_2 = stateCell.value["st_active:1"];
+                        const previous_3 = stateCell.value.$inputs.disabled;
+                        const previous_4 = obs_0_5(stateCell.value.$inputs.context_levelValue);
+                        stateCell.value = Object.freeze({ $inputs: $after, "st_active:1": $after.active.kind === "present" && (stateCell.value.$inputs.active.kind === "omitted" || !(stateCell.value.$inputs.active.value === $after.active.value)) ? $after.active.value : stateCell.value["st_active:1"] });
+                        const changed = !sameData0(previous, $after.active);
+                        const changed_2 = !(previous_2 === stateCell.value["st_active:1"]);
+                        const changed_3 = !(previous_3 === $after.disabled);
+                        const changed_4 = !sameData3(previous_4, obs_0_5($after.context_levelValue));
+                        if (changed || changed_2)
+                            observeCallback(observeActive());
+                        if (changed_3)
+                            observeCallback(disabledChanged());
+                        if (changed_4)
+                            observeCallback(levelChanged());
+                    })));
+                },
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    try {
+                        $viewEpoch(null);
+                    }
+                    finally {
+                        $owner.release();
+                    }
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readObserverProbeOwner(this).render(h);
+    },
+    computed: {
+        handle(): ObserverProbeHandle {
+            return readObserverProbeOwner(this).handle;
+        }
+    },
+    created() {
+        readObserverProbeOwner(this).created();
+    },
+    mounted() {
+        readObserverProbeOwner(this).mounted();
+    },
+    activated() {
+        readObserverProbeOwner(this).activated();
+    },
+    deactivated() {
+        readObserverProbeOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readObserverProbeOwner(this).beforeDestroy();
+    }
 });
-export { ObserverProbe, type ObserverProbeProjection as ObserverProbeProjection, type ObserverProbeHandle as ObserverProbeHandle };
+export { ObserverProbe };
