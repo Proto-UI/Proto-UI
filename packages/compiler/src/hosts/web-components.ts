@@ -876,6 +876,7 @@ export function webComponentsLocalBinding({
     module(body, view, rootSlot, handle, lifecycle) {
       if (rootSlot ? hasOwner || !slotNodes.has(view) : !elements.has(view))
         refuse('this module shell');
+      let scopedBody = body;
       if (hoistedRenderInputs.length) {
         const ownerStatement = body.findIndex(
           (statement) =>
@@ -886,13 +887,14 @@ export function webComponentsLocalBinding({
             )
         );
         if (ownerStatement < 0) refuse('a live input declaration without its owner');
-        body.splice(
-          ownerStatement + 1,
-          0,
-          ...hoistedRenderInputs.map(({ name, init }) =>
-            variable(name, init, undefined, true)
-          )
+        const declarations = hoistedRenderInputs.map(({ name, init }) =>
+          variable(name, init, undefined, true)
         );
+        scopedBody = [
+          ...body.slice(0, ownerStatement + 1),
+          ...declarations,
+          ...body.slice(ownerStatement + 1),
+        ];
       }
       const build: ts.Statement[] = [],
         patch: ts.Statement[] = [],
@@ -1449,7 +1451,7 @@ export function webComponentsLocalBinding({
             viewType,
             block([
               ...(capturesHost ? [variable(self, f.createThis())] : []),
-              ...body,
+              ...scopedBody,
               ...assignSync,
               ...(bind ? [variable(bind.name, bind.initializer)] : []),
               ...(mount.length ? [variable(done, f.createFalse(), undefined, true)] : []),
@@ -1673,7 +1675,7 @@ export function webComponentsLocalBinding({
                 ),
               ]
               : []),
-          ...body,
+          ...scopedBody,
           ...assignSync,
           ...(bind ? [variable(bind.name, bind.initializer), assign(binder, id(bind.name))] : []),
           ...build,
