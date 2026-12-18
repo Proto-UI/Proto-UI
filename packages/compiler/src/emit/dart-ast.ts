@@ -7,7 +7,7 @@
 
 /** A named type, or a record of positional `record`/`fields` elements. */
 export type Type = {
-  name?: string;
+  name: string;
   args?: Type[];
   nullable?: boolean;
   fields?: Type[];
@@ -148,7 +148,7 @@ export function printType(t: Type): string {
   if (t.record) return `${recordText(t.record.map(printType))}${t.nullable ? '?' : ''}`;
   if (t.fields) return `${recordText(t.fields.map(printType))}${t.nullable ? '?' : ''}`;
   const args = t.args ? `<${t.args.map(printType).join(', ')}>` : '';
-  return `${t.name ?? ''}${args}${t.nullable ? '?' : ''}`;
+  return `${t.name}${args}${t.nullable ? '?' : ''}`;
 }
 
 /** `(a,)` for one positional field, `(a, b)` for more. */

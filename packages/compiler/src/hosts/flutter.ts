@@ -556,6 +556,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         expr: { kind: 'binary', op: '=', left: name(f.name), right: f.init },
       });
   }
+  const methods = lowered.methods();
   const contextFields: Member[] = [];
   const contextInits: Stmt[] = [];
   const contextDeps: Stmt[] = [];
@@ -802,7 +803,6 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         };
       })()
     : undefined;
-  const methods = lowered.methods();
   const initState = [...contextInits, ...fieldInits];
   const stateMembers: (Member | undefined)[] = [];
   const queue = lowered.queue;
@@ -936,17 +936,15 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         },
       ];
     });
+    const lifecycleBody: Stmt[] = [...checks];
+    if (fixed.length)
+      lifecycleBody.push({ kind: 'expr', expr: bin('=', name(inputs), name('widget')) });
+    lifecycleBody.push(...updateStmts);
     stateMembers.push(
       undefined,
       lifecycle(
         'didUpdateWidget',
-        [
-          ...checks,
-          ...(fixed.length
-            ? [{ kind: 'expr', expr: bin('=', name(inputs), name('widget')) }]
-            : []),
-          ...updateStmts,
-        ],
+        lifecycleBody,
         [{ name: oldWidgetName, type: { name: widget }, covariant: true }]
       )
     );

@@ -644,7 +644,7 @@ export function lowerDartBody(
           ctx.out.push({
             kind: 'var',
             name: local,
-            type: { name: '', fields: s.operands.map(type), nullable: true },
+            type: { name: '', fields: s.operands.map((t) => type(t)), nullable: true },
           });
         } else if (s.kind === 'prepare') {
           const slot = ctx.slots.get(s.slot);
@@ -926,7 +926,6 @@ export function lowerDartBody(
     actions,
     data,
     queue,
-    memberNames: [...memberName.values()],
     entry: (fn) => {
       // Every entry of a serialized body runs behind the dispatcher.
       if (queue && byId.get(fn)?.phase === 'action') {
