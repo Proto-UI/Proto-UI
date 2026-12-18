@@ -448,10 +448,13 @@ export function createReferenceFactory(root) {
       retire,
       mount() {
         try {
-          refresh(inputs, inherited);
-          drain();
+          drive(() => refresh(inputs, inherited));
         } catch (error) {
-          dispose();
+          try {
+            dispose();
+          } catch (rollback) {
+            throw new AggregateError([error, rollback], 'Reference mount and rollback failed');
+          }
           throw error;
         }
         return Object.assign(surface, {
