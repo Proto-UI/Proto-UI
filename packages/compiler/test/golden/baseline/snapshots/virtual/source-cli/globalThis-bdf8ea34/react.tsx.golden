@@ -34,7 +34,7 @@ export interface globalThisProjection {
 export interface globalThisHandle extends globalThisProjection {
     activate(): ActionDispatch<void>;
 }
-const globalThis_2 = forwardRef<globalThisHandle, globalThisProps>((props, ref) => {
+const globalThis = forwardRef<globalThisHandle, globalThisProps>((props, ref) => {
     const $published = useFixedInputs(props, () => ({
         active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "globalThis.active")) : omittedInput,
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "globalThis.defaultActive") : false,
@@ -93,4 +93,4 @@ const globalThis_2 = forwardRef<globalThisHandle, globalThisProps>((props, ref) 
         }
     }, text($published.active, localActive)));
 });
-export { globalThis_2 as globalThis };
+export { globalThis };

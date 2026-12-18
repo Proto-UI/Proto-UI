@@ -616,27 +616,19 @@ export function lowerLocalModule(
     return undefined;
   const ir = unit.ir;
   const names = new NameAllocator();
-  // Module bindings, the component's public name included, must not shadow a global the
-  // shared lowering or a host may reference (`new Error`, `globalThis.reportError`, ...).
   for (const name of [
     'Object',
     'Symbol',
     'Number',
     'String',
-    'Boolean',
     'Array',
     'BigUint64Array',
     'Float64Array',
-    'Error',
-    'RangeError',
-    'Promise',
     'undefined',
-    'globalThis',
     'ReturnType',
     'AbortSignal',
     'performance',
     'HTMLElement',
-    'SVGElement',
   ])
     names.take(name);
   for (const name of options.reservedGlobals ?? []) names.take(name);
@@ -675,6 +667,7 @@ export function lowerLocalModule(
         ? undefined
         : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
+    if (inputGroups && inputGroups.size !== body.connections?.length) names.take('globalThis');
 
     // Reserve exported bindings before allocating module keys or private locals.
     const hasHandle = body.projections.length || body.actions.length;
