@@ -278,12 +278,16 @@ function hasElementActivate(ir: ComponentBody): boolean {
 }
 
 /** The checked execution plan owns staging and failure. A stateful public
- * module needs one physical element for its view lifetime. Context and slots
+ * module needs one physical element for its view lifetime. Geometry and
+ * material capabilities also require that public owner. Context and slots
  * do not determine whether its actions can execute transactionally. */
 function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
   return Boolean(
-    // Geometry measures the element; other capabilities only decorate the view.
-    ir.capabilities.some((cap) => cap.kind === 'geometry' || isNativeControl(cap)) ||
+    // Geometry measures the element and material owns a published surface;
+    // other capabilities only decorate the view.
+    ir.capabilities.some(
+      (cap) => cap.kind === 'geometry' || cap.kind === 'material' || isNativeControl(cap)
+    ) ||
     ir.connections?.length ||
     ir.observers?.length ||
     ir.controlled?.length ||
@@ -340,7 +344,13 @@ function supportsNativeMaterial(unit: LoweredUnit, body: ComponentBody): boolean
   if (unit.ir.components.length || body.view.kind !== 'element') return false;
   if (body.view.tag === 'native-control') return false;
   const material = capabilityOf(body.capabilities, 'material');
-  if (!material || material.callback || material.inputs.length || material.mode || material.policies)
+  if (
+    !material ||
+    material.callback ||
+    material.inputs.length ||
+    material.mode ||
+    material.policies
+  )
     return false;
   const realization = unit.description.realizations.material;
   if (
@@ -2624,9 +2634,7 @@ function lowerLocalBody({
           ...materialRules.map((rule) =>
             f.createIfStatement(
               read(capInputFn(rule, 'when')!, snapshot),
-              block([
-                exprStmt(call(member(candidates, 'push'), [plainNode(rule.meta!.candidate)])),
-              ])
+              block([exprStmt(call(member(candidates, 'push'), [plainNode(rule.meta!.candidate)]))])
             )
           ),
           f.createReturnStatement(candidates),
