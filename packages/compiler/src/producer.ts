@@ -4155,11 +4155,21 @@ export function produceComponentIR(
     try {
       validateComponent(component);
     } catch (error) {
-      if (!(error instanceof ComponentIRDiagnostic)) throw error;
+      const diagnostic =
+        error instanceof ComponentIRDiagnostic
+          ? error
+          : new ComponentIRDiagnostic(
+              'compiler-missing',
+              undefined,
+              `IR validation failed: ${error instanceof Error ? error.message : String(error)}`,
+              [],
+              'compiler-missing'
+            );
       // Validation describes our lowering. A malformed IR does not establish
       // that the original TypeScript violated the authoring contract.
-      const category = error.category === 'invalid-ir' ? 'compiler-missing' : error.category;
-      const span = error.source;
+      const category =
+        diagnostic.category === 'invalid-ir' ? 'compiler-missing' : diagnostic.category;
+      const span = diagnostic.source;
       const files = span
         ? program.getSourceFiles().filter((file) => prod.sourceName(file.fileName) === span.file)
         : [];
@@ -4179,18 +4189,18 @@ export function produceComponentIR(
         sourceClosure,
         diagnostics: [
           {
-            code: error.code,
+            code: diagnostic.code,
             ruleId: 'proto/checked-ir',
             criterion: [`${FND}IR`, `${FND}DIAGNOSTICS`],
             category,
             severity: category === 'source-invalid' ? 'error' : 'info',
             message:
-              located && error.message.startsWith(prefix)
-                ? error.message.slice(prefix.length)
-                : error.message,
+              located && diagnostic.message.startsWith(prefix)
+                ? diagnostic.message.slice(prefix.length)
+                : diagnostic.message,
             ...(location ? { location } : {}),
-            callChain: [...error.bindings],
-            capabilityKey: `producer/checked-ir/${error.code}`,
+            callChain: [...diagnostic.bindings],
+            capabilityKey: `producer/checked-ir/${diagnostic.code}`,
             trackingRef: TRACKING,
           },
         ],
