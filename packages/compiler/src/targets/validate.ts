@@ -125,6 +125,22 @@ function displayKind(value: unknown): string {
 const isObjectRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
+function requireBindingRecord(
+  binding: unknown,
+  at: SourceSpan | undefined,
+  label: string
+): Record<string, unknown> {
+  if (!isObjectRecord(binding)) reject('ir-shape', at, `${label} requires a binding object.`);
+  const bindingAt = sourceSpanOf(binding.source) ?? at;
+  if (typeof binding.id !== 'string' || !binding.id)
+    reject('ir-shape', bindingAt, `${label} binding requires a nonempty id.`);
+  if (typeof binding.name !== 'string' || !binding.name)
+    reject('ir-shape', bindingAt, `${label} binding requires a nonempty name.`);
+  if (typeof binding.type !== 'string' || !binding.type)
+    reject('ir-shape', bindingAt, `${label} binding requires a type.`);
+  return binding;
+}
+
 function requireArrayField(
   owner: Record<string, unknown>,
   key: string,
@@ -151,6 +167,10 @@ function requireArrayField(
 function validateBodyShape(value: unknown, fallback: SourceSpan | undefined): void {
   if (!isObjectRecord(value)) reject('ir-shape', fallback, 'Component IR body must be an object.');
   const source = sourceSpanOf(value.source) ?? fallback;
+  if (typeof value.id !== 'string' || !value.id)
+    reject('ir-shape', source, 'Component IR body requires a nonempty id.');
+  if (typeof value.name !== 'string' || !value.name)
+    reject('ir-shape', source, 'Component IR body requires a nonempty name.');
   for (const key of ['props', 'provides', 'signals', 'tasks', 'projections', 'actions'])
     requireArrayField(value, key, 'object', source);
   requireArrayField(value, 'created', 'string', source);
@@ -160,8 +180,22 @@ function validateBodyShape(value: unknown, fallback: SourceSpan | undefined): vo
     at: SourceSpan | undefined,
     label: string
   ): void => {
-    if (!isObjectRecord(binding)) reject('ir-shape', at, `${label} requires a binding object.`);
+    requireBindingRecord(binding, at, label);
   };
+  for (const prop of requireArrayField(value, 'props', 'object', source))
+    if (isObjectRecord(prop))
+      requireBinding(prop, sourceSpanOf(prop.source) ?? source, 'Prop');
+  for (const signal of requireArrayField(value, 'signals', 'object', source))
+    if (isObjectRecord(signal))
+      requireBinding(signal, sourceSpanOf(signal.source) ?? source, 'Signal');
+  for (const provide of requireArrayField(value, 'provides', 'object', source))
+    if (isObjectRecord(provide)) {
+      const at = sourceSpanOf(provide.source) ?? source;
+      if (typeof provide.key !== 'string' || !provide.key)
+        reject('ir-shape', at, 'Context provide key must be a nonempty string.');
+      if (typeof provide.fn !== 'string' || !provide.fn)
+        reject('ir-shape', at, 'Context provide requires a behavior id.');
+    }
   const fields = requireArrayField(value, 'fields', 'object', source);
   for (const field of fields)
     if (isObjectRecord(field)) {
@@ -171,57 +205,123 @@ function validateBodyShape(value: unknown, fallback: SourceSpan | undefined): vo
     }
   const consumes = requireArrayField(value, 'consumes', 'object', source);
   for (const read of consumes)
-    if (isObjectRecord(read))
-      requireBinding(read.binding, sourceSpanOf(read.source) ?? source, 'Context read');
+    if (isObjectRecord(read)) {
+      const at = sourceSpanOf(read.source) ?? source;
+      requireBinding(read.binding, at, 'Context read');
+      if (typeof read.key !== 'string' || !read.key)
+        reject('ir-shape', at, 'Context read key must be a nonempty string.');
+    }
   const behaviors = requireArrayField(value, 'behaviors', 'object', source);
   for (const behavior of behaviors)
     if (isObjectRecord(behavior)) {
       const at = sourceSpanOf(behavior.source) ?? source;
       requireBinding(behavior.binding, at, 'Behavior');
-      requireArrayField(behavior, 'params', 'object', at);
+      for (const parameter of requireArrayField(behavior, 'params', 'object', at))
+        if (isObjectRecord(parameter))
+          requireBinding(parameter, sourceSpanOf(parameter.source) ?? at, 'Behavior parameter');
       requireArrayField(behavior, 'body', 'object', at);
       requireArrayField(behavior, 'dependencies', 'string', at);
     }
+  for (const task of requireArrayField(value, 'tasks', 'object', source))
+    if (isObjectRecord(task)) {
+      const at = sourceSpanOf(task.source) ?? source;
+      if (typeof task.fn !== 'string' || !task.fn)
+        reject('ir-shape', at, 'Task requires a behavior id.');
+      if (typeof task.policy !== 'string' || !task.policy)
+        reject('ir-shape', at, 'Task requires a policy.');
+      if (task.lifetime !== undefined && task.lifetime !== 'view')
+        reject('ir-shape', at, `Unknown task lifetime ${String(task.lifetime)}.`);
+    }
+  for (const [key, label] of [
+    ['projections', 'Projection'],
+    ['actions', 'Action'],
+  ] as const)
+    for (const item of requireArrayField(value, key, 'object', source))
+      if (isObjectRecord(item)) {
+        const at = sourceSpanOf(item.source) ?? source;
+        if (typeof item.name !== 'string' || !item.name)
+          reject('ir-shape', at, `${label} requires a nonempty name.`);
+        if (typeof item.fn !== 'string' || !item.fn)
+          reject('ir-shape', at, `${label} requires a behavior id.`);
+      }
   const capabilities = requireArrayField(value, 'capabilities', 'object', source);
   for (const capability of capabilities)
-    if (isObjectRecord(capability))
-      requireArrayField(
-        capability,
-        'inputs',
-        'object',
-        sourceSpanOf(capability.source) ?? source
-      );
+    if (isObjectRecord(capability)) {
+      const at = sourceSpanOf(capability.source) ?? source;
+      if (typeof capability.kind !== 'string' || !capability.kind)
+        reject('ir-shape', at, 'Capability requires a nonempty kind.');
+      if (
+        capability.callback !== undefined &&
+        (typeof capability.callback !== 'string' || !capability.callback)
+      )
+        reject('ir-shape', at, 'Capability callback must be a behavior id.');
+      if (capability.meta !== undefined && !isObjectRecord(capability.meta))
+        reject('ir-shape', at, 'Capability meta must be an object.');
+      if (capability.policies !== undefined && !isObjectRecord(capability.policies))
+        reject('ir-shape', at, 'Capability policies must be an object.');
+      for (const input of requireArrayField(capability, 'inputs', 'object', at))
+        if (isObjectRecord(input)) {
+          const inputAt = sourceSpanOf(input.source) ?? at;
+          if (typeof input.name !== 'string' || !input.name)
+            reject('ir-shape', inputAt, 'Capability input requires a nonempty name.');
+          if (typeof input.fn !== 'string' || !input.fn)
+            reject('ir-shape', inputAt, 'Capability input requires a behavior id.');
+        }
+    }
   const observers = requireArrayField(value, 'observers', 'object', source, true);
   for (const observer of observers)
-    if (isObjectRecord(observer))
-      requireArrayField(
-        observer,
-        'watched',
-        'string',
-        sourceSpanOf(observer.source) ?? source
-      );
+    if (isObjectRecord(observer)) {
+      const at = sourceSpanOf(observer.source) ?? source;
+      requireArrayField(observer, 'watched', 'string', at);
+      if (typeof observer.fn !== 'string' || !observer.fn)
+        reject('ir-shape', at, 'Observer requires a behavior id.');
+    }
   const connections = requireArrayField(value, 'connections', 'object', source, true);
   for (const connection of connections)
-    if (isObjectRecord(connection) && connection.response !== undefined) {
+    if (isObjectRecord(connection)) {
       const at = sourceSpanOf(connection.source) ?? source;
-      if (!isObjectRecord(connection.response))
-        reject('ir-shape', at, 'Input response must be an object.');
-      if (typeof connection.response.when !== 'string')
-        reject('ir-shape', at, 'Input response predicate must be a behavior id.');
+      if (typeof connection.event !== 'string' || !connection.event)
+        reject('ir-shape', at, 'Connection requires an input event.');
+      if (typeof connection.fn !== 'string' || !connection.fn)
+        reject('ir-shape', at, 'Connection requires a behavior id.');
+      if (connection.scope !== undefined && connection.scope !== 'global')
+        reject('ir-shape', at, `Unknown connection scope ${String(connection.scope)}.`);
+      if (connection.payload !== undefined && typeof connection.payload !== 'string')
+        reject('ir-shape', at, 'Connection payload must be a data type reference.');
+      if (connection.response !== undefined) {
+        if (!isObjectRecord(connection.response))
+          reject('ir-shape', at, 'Input response must be an object.');
+        if (typeof connection.response.when !== 'string')
+          reject('ir-shape', at, 'Input response predicate must be a behavior id.');
+      }
     }
-  requireArrayField(value, 'controlled', 'object', source, true);
+  for (const pair of requireArrayField(value, 'controlled', 'object', source, true))
+    if (isObjectRecord(pair)) {
+      const at = sourceSpanOf(pair.source) ?? source;
+      if (typeof pair.prop !== 'string' || !pair.prop)
+        reject('ir-shape', at, 'Controlled pair requires a prop id.');
+      if (typeof pair.signal !== 'string' || !pair.signal)
+        reject('ir-shape', at, 'Controlled pair requires a signal id.');
+      if (pair.local !== undefined && (typeof pair.local !== 'string' || !pair.local))
+        reject('ir-shape', at, 'Controlled pair local must be a state id.');
+    }
   const domains = requireArrayField(value, 'domains', 'object', source, true);
   for (const domain of domains)
     if (isObjectRecord(domain)) {
       const at = sourceSpanOf(domain.source) ?? source;
-      if (domain.kind === 'preferences') {
-        const entries = requireArrayField(domain, 'entries', 'object', at);
-        for (const entry of entries)
-          if (isObjectRecord(entry))
-            requireBinding(entry.binding, sourceSpanOf(entry.source) ?? at, 'Preference entry');
-      } else if (domain.kind === 'focus') {
+      if (domain.kind !== 'focus' && domain.kind !== 'preferences')
+        reject('ir-shape', at, `Unknown domain ${String(domain.kind)}.`);
+      if (domain.kind === 'focus') {
         requireBinding(domain.focused, at, 'Focus domain focused');
         requireBinding(domain.focusVisible, at, 'Focus domain focusVisible');
+      } else {
+        for (const entry of requireArrayField(domain, 'entries', 'object', at))
+          if (isObjectRecord(entry)) {
+            const entryAt = sourceSpanOf(entry.source) ?? at;
+            if (typeof entry.key !== 'string' || !entry.key)
+              reject('ir-shape', entryAt, 'Preference entry requires a key.');
+            requireBinding(entry.binding, entryAt, 'Preference entry');
+          }
       }
     }
   if (!isObjectRecord(value.view))
@@ -244,25 +344,85 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     }
   const rootKeys = requireArrayField(raw, 'keys', 'object', rootSource);
   for (const key of rootKeys)
-    if (isObjectRecord(key) && !isObjectRecord(key.binding))
-      reject('ir-shape', sourceSpanOf(key.source) ?? rootSource, 'Context key requires a binding.');
+    if (isObjectRecord(key)) {
+      const at = sourceSpanOf(key.source) ?? rootSource;
+      requireBindingRecord(key.binding, at, 'Context key');
+      if (typeof key.debugName !== 'string' || !key.debugName)
+        reject('ir-shape', at, 'Context key requires a debugName.');
+      if (
+        key.exportName !== undefined &&
+        (typeof key.exportName !== 'string' || !key.exportName)
+      )
+        reject('ir-shape', at, 'Context key exportName must be a nonempty string.');
+    }
   const rootExterns = requireArrayField(raw, 'externs', 'object', rootSource);
   for (const extern of rootExterns)
     if (isObjectRecord(extern)) {
       const at = sourceSpanOf(extern.source) ?? rootSource;
-      if (!isObjectRecord(extern.binding)) reject('ir-shape', at, 'Extern requires a binding.');
-      requireArrayField(extern, 'params', 'object', at);
+      requireBindingRecord(extern.binding, at, 'Extern');
+      if (typeof extern.name !== 'string' || !extern.name)
+        reject('ir-shape', at, 'Extern requires a name.');
+      for (const parameter of requireArrayField(extern, 'params', 'object', at))
+        if (isObjectRecord(parameter))
+          requireBindingRecord(
+            parameter,
+            sourceSpanOf(parameter.source) ?? at,
+            'Extern parameter'
+          );
       requireArrayField(extern, 'targets', 'string', at);
     }
   const components = requireArrayField(raw, 'components', 'object', rootSource);
-  requireArrayField(raw, 'families', 'object', rootSource, true);
+  const rawFamilies = requireArrayField(raw, 'families', 'object', rootSource, true);
   validateBodyShape(raw, rootSource);
   for (const component of components) validateBodyShape(component, rootSource);
+  const bodyIds = new Set<string>();
+  for (const body of [raw, ...components])
+    if (isObjectRecord(body)) {
+      const id = body.id as string;
+      if (bodyIds.has(id))
+        reject('ir-shape', sourceSpanOf(body.source) ?? rootSource, `Duplicate component id ${id}.`);
+      bodyIds.add(id);
+    }
+  const seenFamilies = new Set<string>();
+  for (const family of rawFamilies)
+    if (isObjectRecord(family)) {
+      const at = sourceSpanOf(family.source) ?? rootSource;
+      if (typeof family.id !== 'string' || !family.id)
+        reject('ir-shape', at, 'Anatomy family requires a nonempty id.');
+      if (seenFamilies.has(family.id))
+        reject('ir-shape', at, `Duplicate anatomy family ${family.id}.`);
+      seenFamilies.add(family.id);
+      if (typeof family.debugName !== 'string' || !family.debugName)
+        reject('ir-shape', at, 'Anatomy family requires a debugName.');
+      for (const role of requireArrayField(family, 'roles', 'object', at))
+        if (isObjectRecord(role)) {
+          const roleAt = sourceSpanOf(role.source) ?? at;
+          if (typeof role.name !== 'string' || !role.name)
+            reject('ir-shape', roleAt, 'Anatomy role requires a nonempty name.');
+          if (typeof role.focusSelf !== 'boolean')
+            reject('ir-shape', roleAt, 'Anatomy role requires focusSelf boolean.');
+          for (const state of requireArrayField(role, 'states', 'object', roleAt))
+            if (isObjectRecord(state)) {
+              const stateAt = sourceSpanOf(state.source) ?? roleAt;
+              if (typeof state.name !== 'string' || !state.name)
+                reject('ir-shape', stateAt, 'Anatomy role state requires a name.');
+              if (typeof state.type !== 'string' || !state.type)
+                reject('ir-shape', stateAt, 'Anatomy role state requires a type.');
+            }
+          for (const action of requireArrayField(role, 'actions', 'object', roleAt))
+            if (isObjectRecord(action)) {
+              const actionAt = sourceSpanOf(action.source) ?? roleAt;
+              if (typeof action.name !== 'string' || !action.name)
+                reject('ir-shape', actionAt, 'Anatomy role action requires a name.');
+              requireArrayField(action, 'params', 'string', actionAt);
+            }
+        }
+    }
   const families = new Map((ir.families ?? []).map((f) => [f.id, f]));
   const dtOf = (t?: ValueType) => (t ? lookupDataType(ir.types, t) : undefined);
   const partTypes = new Set<ValueType>();
   const isText = (t: ValueType): boolean => t === 'text' || dtOf(t)?.kind === 'text-literal';
-  const checkPrior = (t: ValueType, before: number, src: SourceSpan): void => {
+  const checkPrior = (t: ValueType, before: number, src: SourceSpan | undefined): void => {
     if (
       !['bool', 'number', 'text', 'unit', 'tokens'].includes(t) &&
       !lookupDataType(ir.types, t, before)
@@ -271,16 +431,26 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     }
   };
   const checkBinding = (binding: Binding): void => {
+    if (!isObjectRecord(binding)) reject('ir-shape', rootSource, 'Binding must be an object.');
+    const at = sourceSpanOf(binding.source) ?? rootSource;
     if (typeof binding.id !== 'string' || !binding.id)
-      reject('ir-shape', binding.source, 'Binding requires a nonempty id.');
-    checkPrior(binding.type, ir.types.length, binding.source);
+      reject('ir-shape', at, 'Binding requires a nonempty id.');
+    if (typeof binding.name !== 'string' || !binding.name)
+      reject('ir-shape', at, 'Binding requires a nonempty name.');
+    if (typeof binding.type !== 'string' || !binding.type)
+      reject('ir-shape', at, 'Binding requires a type.');
+    checkPrior(binding.type, ir.types.length, at);
   };
   const uniqueBindings = (bindings: readonly Binding[]): ReadonlySet<string> => {
     const ids = new Set<string>();
     for (const binding of bindings) {
       checkBinding(binding);
       if (ids.has(binding.id))
-        reject('ir-shape', binding.source, `Duplicate binding ${binding.id}.`);
+        reject(
+          'ir-shape',
+          sourceSpanOf(binding.source) ?? rootSource,
+          `Duplicate binding ${binding.id}.`
+        );
       ids.add(binding.id);
     }
     return ids;
@@ -398,13 +568,52 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           const children = Reflect.get(object, 'children');
           if (!Array.isArray(children)) fail('ir-shape', source, `Invalid ${kind} children.`);
           for (const child of children) validateViewTraversal(child, source);
+          if (kind === 'svg') {
+            const attributes = Reflect.get(object, 'attributes');
+            if (!Array.isArray(attributes))
+              fail('ir-shape', source, 'Invalid svg attributes.');
+            for (const attribute of attributes) {
+              if (!isObjectRecord(attribute))
+                fail('ir-shape', source, 'Invalid svg attribute.');
+              const attributeSource = sourceSpanOf(attribute.source) ?? source;
+              if (typeof attribute.name !== 'string' || !attribute.name)
+                fail('ir-shape', attributeSource, 'SVG attribute requires a name.');
+              if (typeof attribute.fn !== 'string' || !attribute.fn)
+                fail('ir-shape', attributeSource, 'SVG attribute requires a behavior id.');
+            }
+          }
+        } else if (kind === 'child') {
+          if (
+            typeof Reflect.get(object, 'component') !== 'string' ||
+            !Reflect.get(object, 'component')
+          )
+            fail('ir-shape', source, 'Child view requires a component id.');
+          if (typeof Reflect.get(object, 'key') !== 'string' || !Reflect.get(object, 'key'))
+            fail('ir-shape', source, 'Child view requires a key id.');
+          const props = Reflect.get(object, 'props');
+          if (!Array.isArray(props)) fail('ir-shape', source, 'Invalid child props.');
+          for (const prop of props) {
+            if (!isObjectRecord(prop)) fail('ir-shape', source, 'Invalid child prop.');
+            const propSource = sourceSpanOf(prop.source) ?? source;
+            if (typeof prop.name !== 'string' || !prop.name)
+              fail('ir-shape', propSource, 'Child prop requires a name.');
+            if (typeof prop.fn !== 'string' || !prop.fn)
+              fail('ir-shape', propSource, 'Child prop requires a behavior id.');
+          }
         } else if (kind === 'geometry-choice') {
+          if (
+            typeof Reflect.get(object, 'selector') !== 'string' ||
+            !Reflect.get(object, 'selector')
+          )
+            fail('ir-shape', source, 'Geometry choice requires a selector id.');
           const cases = Reflect.get(object, 'cases');
           if (!Array.isArray(cases)) fail('ir-shape', source, 'Invalid geometry-choice cases.');
           for (const arm of cases) {
-            if (arm === null || typeof arm !== 'object')
+            if (!isObjectRecord(arm))
               fail('ir-shape', source, 'Invalid geometry-choice case.');
             const armSource = sourceSpanOf(Reflect.get(arm, 'source')) ?? source;
+            if (typeof Reflect.get(arm, 'key') !== 'string' || !Reflect.get(arm, 'key'))
+              fail('ir-shape', armSource, 'Geometry choice case requires a key.');
             if (activeViews.has(arm)) fail('ir-shape', armSource, 'Cyclic view node.');
             activeViews.add(arm);
             try {
@@ -693,6 +902,13 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           if (!spec.policies?.[k]?.includes?.(v))
             shapeFail(`Invalid ${cap.kind} policy ${k}=${v}.`);
         }
+      if (
+        cap.kind === 'overlay' &&
+        cap.meta?.regions !== undefined &&
+        !isObjectRecord(cap.meta.regions)
+      ) {
+        shapeFail('Invalid overlay region declaration.');
+      }
       if (cap.kind === 'overlay' && cap.meta?.regions) {
         const reg = cap.meta.regions;
         const fam = typeof reg.family === 'string' ? families.get(reg.family) : undefined;
@@ -824,6 +1040,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
             fn?: unknown;
             source?: SourceSpan;
           }[]) {
+            if (!isObjectRecord(sub)) fail('ir-shape', cap.source, 'Invalid anatomy subscription.');
             const subFn = typeof sub.fn === 'string' ? fns.get(sub.fn) : undefined;
             const p0 = dtOf(subFn?.params[0]?.type);
             if (
@@ -866,6 +1083,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           shapeFail('Preferences publisher requires declared preference keys.');
         const keys = new Set<string>();
         for (const item of items) {
+          if (!isObjectRecord(item)) shapeFail('Invalid preference entry.');
           if (!PREFERENCE_KEYS.includes(item.key as (typeof PREFERENCE_KEYS)[number]))
             shapeFail(`Unknown preference ${item.key}.`);
           if (keys.has(item.key)) shapeFail(`Duplicate preference ${item.key}.`);
@@ -1097,53 +1315,60 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       if (!tf || tf.phase !== 'task')
         fail('unknown-binding', task.source, `Invalid task behavior ${task.fn}.`);
     }
+    const bodySource = sourceSpanOf(Reflect.get(body, 'source'));
     if (!['element', 'svg', 'slot'].includes(body.view.kind))
-      fail('ir-shape', body.view.source, 'Invalid root view kind.');
+      fail('ir-shape', body.view.source ?? bodySource, 'Invalid root view kind.');
     let slots = 0;
     for (const node of nodes) {
+      const nodeSource = node.source ?? bodySource;
       if (!['element', 'text', 'slot', 'child', 'svg', 'geometry-choice'].includes(node.kind))
-        fail('ir-shape', node.source, `Unknown view node ${displayKind(node.kind)}.`);
+        fail('ir-shape', nodeSource, `Unknown view node ${displayKind(node.kind)}.`);
       if (node.kind === 'element') {
         if (!HTML_TAGS.includes(node.tag))
-          fail('ir-shape', node.source, `Invalid element tag ${node.tag}.`);
-        if (node.style) pureRef(node.style, node.source, 'tokens');
-        if (node.disabled) pureRef(node.disabled, node.source, 'bool');
-        if (node.tabIndex) pureRef(node.tabIndex, node.source, 'number');
-        if (node.activate) actionRef(node.activate, node.source, true);
+          fail('ir-shape', nodeSource, `Invalid element tag ${node.tag}.`);
+        if (node.style) pureRef(node.style, nodeSource, 'tokens');
+        if (node.disabled) pureRef(node.disabled, nodeSource, 'bool');
+        if (node.tabIndex) pureRef(node.tabIndex, nodeSource, 'number');
+        if (node.activate) actionRef(node.activate, nodeSource, true);
       }
-      if (node.kind === 'text') pureRef(node.value, node.source, 'text');
+      if (node.kind === 'text') {
+        if (typeof node.value !== 'string')
+          fail('ir-shape', nodeSource, 'Text view requires a string value.');
+        pureRef(node.value, nodeSource, 'text');
+      }
       if (node.kind === 'child') {
         const child =
           bodies.find((component) => component.id === node.component) ??
-          fail('unknown-binding', node.source, `Unknown component ${node.component}.`);
-        pureRef(node.key, node.source, 'text');
+          fail('unknown-binding', nodeSource, `Unknown component ${node.component}.`);
+        pureRef(node.key, nodeSource, 'text');
         const seen = new Set<string>();
         for (const input of node.props) {
+          const inputSource = input.source ?? nodeSource;
           const prop =
             child.props.find((prop) => prop.name === input.name) ??
-            fail('unknown-binding', input.source, `Unknown child prop ${input.name}.`);
+            fail('unknown-binding', inputSource, `Unknown child prop ${input.name}.`);
           if (seen.has(input.name))
-            fail('ir-shape', input.source, `Duplicate child prop ${input.name}.`);
+            fail('ir-shape', inputSource, `Duplicate child prop ${input.name}.`);
           seen.add(input.name);
-          pureRef(input.fn, input.source, prop.type);
+          pureRef(input.fn, inputSource, prop.type);
           const allowed = prop.options;
           if (Array.isArray(allowed)) {
             const values = choiceKeys(input.fn);
             if (!values?.size || [...values].some((value) => !allowed.includes(value)))
               fail(
                 'type-mismatch',
-                input.source,
+                inputSource,
                 `Child prop ${input.name} must stay within its declared enum options.`
               );
           }
         }
       }
       if (node.kind === 'slot' && ++slots > 1)
-        fail('ir-shape', node.source, 'Duplicate slot node.');
+        fail('ir-shape', nodeSource, 'Duplicate slot node.');
       if (node.kind === 'svg') {
-        if (!isSvgTag(node.tag)) fail('ir-shape', node.source, `Invalid SVG tag ${node.tag}.`);
+        if (!isSvgTag(node.tag)) fail('ir-shape', nodeSource, `Invalid SVG tag ${node.tag}.`);
         if (node.tag !== 'svg' && node.tag !== 'g' && node.children.length > 0)
-          fail('ir-shape', node.source, `SVG ${node.tag} cannot have children.`);
+          fail('ir-shape', nodeSource, `SVG ${node.tag} cannot have children.`);
         const children: readonly unknown[] = node.children;
         for (const child of children) {
           const kind =
@@ -1153,28 +1378,29 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
             child !== null && typeof child === 'object'
               ? sourceSpanOf(Reflect.get(child, 'source'))
               : undefined;
-          fail('ir-shape', childSource ?? node.source, `Invalid SVG child ${displayKind(kind)}.`);
+          fail('ir-shape', childSource ?? nodeSource, `Invalid SVG child ${displayKind(kind)}.`);
         }
         if (node.tag !== 'svg')
           for (const req of SVG_REQUIRED[node.tag])
             if (!node.attributes.some((a) => a.name === req))
-              fail('ir-shape', node.source, `SVG ${node.tag} requires ${req}.`);
+              fail('ir-shape', nodeSource, `SVG ${node.tag} requires ${req}.`);
         for (const attr of node.attributes) {
-          const fn = pureRef(attr.fn, attr.source);
+          const attrSource = attr.source ?? nodeSource;
+          const fn = pureRef(attr.fn, attrSource);
           if (
             !isSvgAttribute(node.tag, attr.name, isText(fn.binding.type) ? 'text' : fn.binding.type)
           )
-            fail('type-mismatch', attr.source, `Invalid SVG attr ${attr.name}.`);
+            fail('type-mismatch', attrSource, `Invalid SVG attr ${attr.name}.`);
         }
       }
       if (node.kind === 'geometry-choice') {
         const keys = node.cases.map((c) => c.key);
         if (!keys.length || new Set(keys).size !== keys.length)
-          fail('ir-shape', node.source, 'Duplicate or empty geometry choice case.');
-        pureRef(node.selector, node.source, 'text');
+          fail('ir-shape', nodeSource, 'Duplicate or empty geometry choice case.');
+        pureRef(node.selector, nodeSource, 'text');
         const options = choiceKeys(node.selector);
         if (!options || keys.length !== options.size || keys.some((key) => !options.has(key))) {
-          fail('ir-shape', node.source, 'Geometry choice cases do not match selector values.');
+          fail('ir-shape', nodeSource, 'Geometry choice cases do not match selector values.');
         }
       }
     }

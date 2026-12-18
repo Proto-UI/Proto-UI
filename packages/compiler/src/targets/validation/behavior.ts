@@ -366,12 +366,16 @@ class BehaviorValidator {
       return 'bool';
     }
     if (e.kind === 'record') {
+      if (!Array.isArray(e.fields))
+        this.context.fail('ir-shape', src, 'Record construction requires a field list.');
       const rec = this.dataType(e.type);
       if (rec?.kind !== 'record' || rec.fields.length !== e.fields.length)
         this.context.fail('type-mismatch', src, 'Record field count mismatch.');
       const fmap = new Map(rec.fields.map((f) => [f.name, f.type]));
       const seen = new Set<string>();
       for (const field of e.fields) {
+        if (!field || typeof field !== 'object' || Array.isArray(field))
+          this.context.fail('ir-shape', src, 'Record field must be an object.');
         if (seen.has(field.name) || !fmap.has(field.name))
           this.context.fail('type-mismatch', src, `Invalid record field ${field.name}.`);
         seen.add(field.name);
@@ -388,6 +392,8 @@ class BehaviorValidator {
     }
     if (e.kind === 'capOp') {
       const source = e.source ?? src;
+      if (!Array.isArray(e.args))
+        this.context.fail('ir-shape', source, 'Capability operation requires an argument list.');
       const args = Array.from(e.args, (arg) => this.exprType(arg, scope, source, phase));
       if (e.cap === 'clock' && e.op === 'now') {
         this.checkArity(args.length, 0, source, 'clock.now');
@@ -559,6 +565,8 @@ class BehaviorValidator {
     if (e.kind === 'list') {
       if (!e.type || this.dataType(e.type)?.kind !== 'text-list')
         this.context.fail('type-mismatch', src, 'List requires a text-list result type.');
+      if (!Array.isArray(e.items))
+        this.context.fail('ir-shape', src, 'List construction requires an item list.');
       for (let i = 0; i < e.items.length; i++) {
         if (!Object.hasOwn(e.items, i))
           this.context.fail('ir-shape', src, `Missing list item ${i}.`);
@@ -637,6 +645,8 @@ class BehaviorValidator {
       );
     }
     if (e.kind === 'call') {
+      if (!Array.isArray(e.args))
+        this.context.fail('ir-shape', src, 'Expression call requires an argument list.');
       const callee = this.requireFn(e.fn, src);
       if (callee.phase !== 'pure' && callee.phase !== 'init')
         this.context.fail('invalid-phase', src, `Expression call ${e.fn} must be pure.`);
@@ -674,10 +684,22 @@ class BehaviorValidator {
     behavior: Behavior,
     entry = false
   ): boolean {
+    if (!Array.isArray(statements))
+      this.context.fail(
+        'ir-shape',
+        behavior.binding.source ?? this.body.source,
+        'Behavior body must be an array of statements.'
+      );
     let terminates = false;
     let slotPrefix = entry;
     const caller = this.caller;
     for (const statement of statements) {
+      if (!statement || typeof statement !== 'object' || Array.isArray(statement))
+        this.context.fail(
+          'ir-shape',
+          behavior.binding.source ?? this.body.source,
+          'Statements must be objects.'
+        );
       // Dead tails are still type checked, but cannot introduce a reactive cycle.
       if (terminates) this.caller = undefined;
       slotPrefix &&= statement.kind === 'effect-slot';
@@ -694,6 +716,9 @@ class BehaviorValidator {
     effectScope: EffectScope = 'body',
     slotDeclaration = false
   ): boolean {
+    if (!stmt || typeof stmt !== 'object' || Array.isArray(stmt))
+      this.context.fail('ir-shape', this.body.source, 'Statement must be an object.');
+    const stmtSource = stmt.source ?? this.body.source;
     const phase = behavior.phase;
     const guard = 'guard' in stmt ? stmt.guard : undefined;
     if (guard !== undefined) {
@@ -739,6 +764,8 @@ class BehaviorValidator {
       if (!this.context.realized)
         this.context.fail('ir-shape', stmt.source, 'Preparing an effect requires realized IR.');
       effectful();
+      if (!Array.isArray(stmt.values))
+        this.context.fail('ir-shape', stmtSource, 'Prepared effects require a value list.');
       const operands =
         this.effectSlots.get(stmt.slot) ??
         this.context.fail('unknown-binding', stmt.source, `Unknown effect slot ${stmt.slot}.`);
@@ -781,6 +808,7 @@ class BehaviorValidator {
       target.push(this.childScope(scope));
       return true;
     } else if (stmt.kind === 'let') {
+      this.context.checkBinding(stmt.binding);
       this.requireType(
         stmt.value,
         stmt.binding.type,
@@ -800,6 +828,9 @@ class BehaviorValidator {
         this.context.fail('invalid-phase', stmt.source, 'An inline helper scope cannot suspend.');
       if (phase !== 'task')
         this.context.fail('invalid-phase', stmt.source, 'Await requires task phase.');
+      if (!Array.isArray(stmt.args))
+        this.context.fail('ir-shape', stmtSource, 'Await requires an argument list.');
+      if (stmt.binding) this.context.checkBinding(stmt.binding);
       const ext =
         this.context.externs.get(stmt.extern) ??
         this.context.fail('unknown-binding', stmt.source, `Unknown extern ${stmt.extern}.`);
@@ -849,6 +880,10 @@ class BehaviorValidator {
       if (!this.context.realized)
         this.context.fail('ir-shape', stmt.source, 'Commit nodes require realized IR validation.');
       effectful();
+      if (!Array.isArray(stmt.fields))
+        this.context.fail('ir-shape', stmtSource, 'Commit fields must be an array.');
+      if (!Array.isArray(stmt.effects))
+        this.context.fail('ir-shape', stmtSource, 'Commit effects must be an array.');
       const fields = new Set<string>();
       for (const id of stmt.fields) {
         if (!this.context.states.has(id))
@@ -859,6 +894,8 @@ class BehaviorValidator {
       }
       const guards = new Set<string>();
       for (const effect of stmt.effects) {
+        if (!effect || typeof effect !== 'object' || Array.isArray(effect))
+          this.context.fail('ir-shape', stmtSource, 'Commit effects must be objects.');
         if (
           effect.kind !== 'emit' &&
           !(effect.kind === 'call' && ['start', 'cancel', 'cap'].includes(effect.effect ?? ''))
@@ -913,6 +950,8 @@ class BehaviorValidator {
       return !live.length;
     } else if (stmt.kind === 'match') {
       const type = this.dataType(this.exprType(stmt.value, scope, stmt.source, phase));
+      if (!Array.isArray(stmt.cases))
+        this.context.fail('ir-shape', stmtSource, 'Match requires a case list.');
       if (stmt.mode !== 'presence' && stmt.mode !== 'tagged')
         this.context.fail('ir-shape', stmt.source, `Unknown match mode ${stmt.mode}.`);
       if (type?.kind !== stmt.mode)
@@ -934,12 +973,15 @@ class BehaviorValidator {
       const live: Scope[] = [];
       const reference = this.references.get(stmt.value);
       for (const arm of stmt.cases) {
+        if (!arm || typeof arm !== 'object' || Array.isArray(arm))
+          this.context.fail('ir-shape', stmtSource, 'Match cases must be objects.');
         if (!tags.includes(arm.tag) || seen.has(arm.tag))
           this.context.fail('ir-shape', stmt.source, `Invalid or duplicate match tag ${arm.tag}.`);
         seen.add(arm.tag);
         const armScope = this.childScope(scope);
         if (reference) armScope.tags.set(reference.key, new Set([arm.tag]));
         if (arm.binding) {
+          this.context.checkBinding(arm.binding);
           const payload =
             type.kind === 'presence'
               ? arm.tag === 'present'
@@ -961,6 +1003,8 @@ class BehaviorValidator {
       if (live.length) this.mergeLiveScopes(scope, live);
       return !live.length;
     } else if (stmt.kind === 'call') {
+      if (!Array.isArray(stmt.args))
+        this.context.fail('ir-shape', stmtSource, 'Statement call requires an argument list.');
       if (stmt.effect === 'cap') {
         effectful();
         const args = Array.from(stmt.args, (arg) => this.exprType(arg, scope, stmt.source, phase));
@@ -1047,7 +1091,7 @@ class BehaviorValidator {
     } else
       this.context.fail(
         'ir-shape',
-        (stmt as Stmt).source,
+        stmtSource,
         `Unknown statement kind ${(stmt as { kind?: unknown }).kind}.`
       );
     return false;
