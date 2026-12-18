@@ -1044,7 +1044,9 @@ export function supportsLocalModule(
         if (
           (staticKey === undefined && !dynamicKey) ||
           !child ||
-          (node.props.length ? child.signals.length || hasSlot(child.view) : false) ||
+          (node.props.length
+            ? child.signals.length || hasSlot(child.view)
+            : child.props.length > 0 && child.signals.length > 0) ||
           unit.bodies.get(child.id)!.rendersWindow
         )
           return false;
