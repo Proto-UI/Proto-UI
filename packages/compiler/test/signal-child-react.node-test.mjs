@@ -626,7 +626,7 @@ test('signal-declaring prop-free keyed React leaves lower natively while preserv
   ]) {
     const rejected = await authored(t, source, 'RejectedOwner');
     assert.equal(
-      supportsLocalModule(analyzeComponent(rejected, 'react'), true),
+      supportsLocalModule(analyzeComponent(rejected, 'react'), { keyedChildren: true }),
       false,
       `${label} remains outside the static prop-free signal-leaf slice`
     );

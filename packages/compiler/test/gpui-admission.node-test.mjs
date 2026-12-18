@@ -11,6 +11,7 @@ const nativeShim =
   encodeURIComponent(`
     import * as real from '${native}?real';
     export let calls = 0;
+    export const NATIVE_POINTER_EVENTS = real.NATIVE_POINTER_EVENTS;
     export const supportsRustModule = real.supportsRustModule;
     export function lowerRustModule(...args) {
       calls++;
