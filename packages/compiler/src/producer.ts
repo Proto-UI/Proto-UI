@@ -3587,6 +3587,9 @@ class ModuleProducer {
     let render: unknown;
     try {
       render = this.exec(call, () => this.run.call(setup, def));
+    } catch (error) {
+      this.staticEnv = savedStatic;
+      throw error;
     } finally {
       this.setupDepth--;
       this.cur = prev;
