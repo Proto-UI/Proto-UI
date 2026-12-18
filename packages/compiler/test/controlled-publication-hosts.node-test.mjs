@@ -14,7 +14,9 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
-const probeFile = fileURLToPath(new URL('./controlled-publication-probe.proto.ts', import.meta.url));
+const probeFile = fileURLToPath(
+  new URL('./controlled-publication-probe.proto.ts', import.meta.url)
+);
 const targets = {
   react: emitReact,
   vue3: emitVue3,
@@ -153,6 +155,9 @@ async function mountComponent(Component, callbacks, initial, host) {
     handle: ref.current,
     async update(props) { render(props); flushSync(() => {}); await Promise.resolve(); },
     async flush() { flushSync(() => {}); await Promise.resolve(); },
+    // An action called outside a React event schedules its render on the Scheduler's task
+    // queue, which neither flushSync(() => {}) nor a microtask drains; only text() waits for it.
+    async settle() { await new Promise((resolve) => setTimeout(resolve, 0)); },
     dispose() { flushSync(() => root.unmount()); host.remove(); },
     text() { return host.textContent; },
   };
@@ -166,6 +171,7 @@ async function mountComponent(Component, callbacks, initial, host) {
     handle: ref.value,
     async update(props) { inputs.value = props; await nextTick(); await Promise.resolve(); },
     async flush() { await nextTick(); await Promise.resolve(); },
+    async settle() {},
     dispose() { app.unmount(); host.remove(); },
     text() { return host.textContent; },
   };
@@ -181,6 +187,7 @@ async function mountComponent(Component, callbacks, initial, host) {
     handle: vm.$refs.probe.handle,
     async update(props) { vm.inputs = props; await Vue.nextTick(); await Promise.resolve(); },
     async flush() { await Vue.nextTick(); await Promise.resolve(); },
+    async settle() {},
     dispose() { vm.$destroy(); host.remove(); },
     text() { return host.textContent; },
   };
@@ -209,6 +216,7 @@ async function mountComponent(Component, callbacks, initial, host) {
     handle: element,
     async update(props) { push(props); await Promise.resolve(); await Promise.resolve(); },
     async flush() { await Promise.resolve(); await Promise.resolve(); },
+    async settle() {},
     dispose() { element.remove(); host.remove(); },
     text() { return host.textContent; },
   };
@@ -235,13 +243,17 @@ window.runProbe = async function (variantName) {
   handle = mounted.handle;
   await mounted.flush();
   const trace = {};
-  const record = (name, extra = {}) => {
-    trace[name] = { ...extra, fields: fields(), text: mounted.text(), events: events.splice(0) };
+  // Fields and events are read at the flush, as strictly as before; only the rendered text may
+  // wait for the host to settle.
+  const record = async (name, extra = {}) => {
+    const entry = { ...extra, fields: fields(), events: events.splice(0) };
+    await mounted.settle();
+    trace[name] = { ...entry, text: mounted.text() };
   };
   const update = async (name, props) => {
     await mounted.update(props);
     await mounted.flush();
-    record(name);
+    await record(name);
   };
   const normalize = (result) => {
     if (result.status === 'committed') return { status: 'committed', value: result.value };
@@ -252,10 +264,10 @@ window.runProbe = async function (variantName) {
   const stage = async (name, nextRight, nextMarker, abort) => {
     const result = handle.stage(nextRight, nextMarker, abort);
     await mounted.flush();
-    record(name, { outcome: normalize(result) });
+    await record(name, { outcome: normalize(result) });
   };
   try {
-    record('initial');
+    await record('initial');
     await update('firstA', { gate: 'ready', first: 'A' });
     await update('duplicate', { gate: 'ready', first: 'A' });
     await update('withdrawFirst', { gate: 'ready' });
@@ -433,9 +445,10 @@ test('controlled input rejection, staged reads, atomic commits and rollback hold
       // its watcher sees the new controlled local instead of the retained snapshot.
       const uncheckedRun = await run('unchecked');
       assert.deepEqual(uncheckedRun.rejected, [], target);
-      assert.deepEqual(uncheckedRun.trace.rejected, step('D', '0', 'init', 'init', [
-        watched('D', '0', 'init', 'init'),
-      ]));
+      assert.deepEqual(
+        uncheckedRun.trace.rejected,
+        step('D', '0', 'init', 'init', [watched('D', '0', 'init', 'init')])
+      );
       assert.notDeepEqual(uncheckedRun.trace, expected, target);
 
       // The control action returns successfully after writing only one staged field.

@@ -113,7 +113,10 @@ test('accessible and control-label components lower natively on Web Components w
 
   assert.equal(trap.calls, 0, 'an admitted a11y or control-label program reached legacy');
   assert.match(outputs.button, /setAttribute\("role", "button"\)/);
-  assert.match(outputs.button, /setAttribute\("aria-label", "Mute"\)/);
+  // The name is the authored derive, lowered as its pure helper on every host (React and Vue
+  // print `"aria-label": acc_name()` too); the Chromium trace below checks the DOM reads "Mute".
+  assert.match(outputs.button, /function acc_name\(\): Data0 \{\s*return "Mute";/);
+  assert.match(outputs.button, /setAttribute\("aria-label", acc_name\(\)\)/);
   assert.match(outputs.button, /setAttribute\("aria-pressed",/);
   assert.match(outputs.button, /setAttribute\("aria-disabled",/);
   assert.match(outputs.button, /\bbindPress\(/);
@@ -132,14 +135,8 @@ test('accessible and control-label components lower natively on Web Components w
       callback: button.connections[0].fn,
     })),
   };
-  assert.equal(
-    supportsWebComponentsLocal(analyzeComponent(withCallback, 'web-components')),
-    false
-  );
-  assert.throws(
-    () => emitWebComponents(withCallback),
-    /unexpected legacy Web Components emission/
-  );
+  assert.equal(supportsWebComponentsLocal(analyzeComponent(withCallback, 'web-components')), false);
+  assert.throws(() => emitWebComponents(withCallback), /unexpected legacy Web Components emission/);
   assert.equal(trap.calls, 1);
 
   const withPreferences = {

@@ -9,7 +9,7 @@ use generated_gpui_consumer::{
     },
     tabs_loader::{Delivery, TabsLoader},
 };
-use gpui::{App, Entity, TestAppContext, TestDispatcher};
+use gpui::{App, AppContext as _, Entity, TestAppContext, TestDispatcher};
 use proto_ui_gpui_support::ActionOutcome;
 use serde_json::{json, Value};
 use std::{cell::RefCell, rc::Rc};
