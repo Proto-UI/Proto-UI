@@ -1091,12 +1091,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
         out.block(
           `${fnNames.get(fn.binding.id)!.slice(5)}(${fmtParams(fn, sc)}): ${emitType(fn.binding.type)} {`,
           () => {
-            if (fn.phase === 'action')
-              reject(
-                'host-lowering',
-                fn.binding.source,
-                'An action helper reached the Web Components printer without expansion.'
-              );
             emitStmts(ctx, fn.body, out, sc);
           }
         );
