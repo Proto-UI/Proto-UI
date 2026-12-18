@@ -19,6 +19,11 @@
       "reason": "Fixed PR core test: cross-target no-legacy admission guard for React, Vue 3, Vue 2, and Web Components."
     },
     {
+      "file": "packages/compiler/test/slot-child-react.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR test: native React keyed element-root leaves with nested slots and the bare root-slot negative control."
+    },
+    {
       "file": "packages/compiler/test/wc-controlled-input-publication.node-test.mjs",
       "required": false,
       "reason": "Focused PR guard on draft branch for Web Components controlled-input publication; runs automatically once present."
