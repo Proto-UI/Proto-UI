@@ -131,7 +131,7 @@ mod __pui_generated {
     impl ObservedActions<'_, '_> {
         pub fn toggle(&mut self) -> ActionOutcome {
             p::dispatch_action(
-                true,
+                !self.owner.publication.publishing,
                 self.owner,
                 self.cx,
                 move |__pui_v, __pui_c| __pui_v.__pui_submit(ObservedCommand::Action2, __pui_c),

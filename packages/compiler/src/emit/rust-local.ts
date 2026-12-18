@@ -63,7 +63,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     // it directly.
     const plainEntry = (id: string) => !paramsOf(id) && !(info.serialized && valueEntry(id));
     // A single scoped body mounts as a root into a context scope; its scope carries no style
-    // resolver and its mount takes no focus handle yet.
+    // resolver and its mount takes no focus handle or fixed-instance inputs yet.
     const rooted = Boolean(ir.keys.length || ir.created.length || ir.unmounted?.length);
     if (
       ir.tasks.length ||
@@ -71,11 +71,11 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       ![...ir.created, ...(ir.unmounted ?? [])].every(plainEntry) ||
       (rooted &&
         (ir.capabilities.length ||
+          ir.props.some((p) => p.controlMode === 'fixed-instance') ||
           [...viewNodes(ir.view)].some((n) => n.kind === 'element' && n.style))) ||
       ir.connections?.some(
         (c) => c.event !== 'press.commit' || c.scope || c.payload || c.response || !plainEntry(c.fn)
       ) ||
-      ir.props.some((p) => p.controlMode === 'fixed-instance') ||
       ir.capabilities.some(
         (c) =>
           !CAPABILITIES.has(c.kind) ||

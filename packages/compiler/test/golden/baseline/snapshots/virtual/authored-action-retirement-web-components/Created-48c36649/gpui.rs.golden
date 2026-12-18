@@ -100,7 +100,7 @@ mod __pui_generated {
     impl CreatedActions<'_, '_> {
         pub fn rename(&mut self, arg_0: CreatedData1) -> ActionOutcome {
             p::dispatch_action(
-                true,
+                !self.owner.publication.publishing,
                 self.owner,
                 self.cx,
                 move |__pui_v, __pui_c| {

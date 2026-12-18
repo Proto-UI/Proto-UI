@@ -492,7 +492,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
             return pubFn(a.name, ps, outcome, {
               stmts: [],
               tail: rCall('p::dispatch_action', [
-                scoped ? { kind: 'unary', op: '!', expr: rField(owner, 'retired') } : rBool(true),
+                scoped ? { kind: 'unary', op: '!', expr: rField(owner, 'retired') } : idle(owner),
                 owner,
                 ctx,
                 closure(['__pui_v', '__pui_c'], run, true),

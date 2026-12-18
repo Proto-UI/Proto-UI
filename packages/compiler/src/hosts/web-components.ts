@@ -6,6 +6,7 @@ import { unsupportedHostName } from '../targets/validate.ts';
 import {
   supportsLocalModule,
   lowerLocalModule,
+  ownsPublicInstance,
   type LocalHost,
   type LocalHostBinding,
   type LocalHostContext,
@@ -305,8 +306,7 @@ export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
  * that outlives moves and serves the handle before the first connection. Composition,
  * Context, SVG and inputs published into local state stay on the existing emitter. */
 export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
-  const { ir } = unit,
-    inputs = new Set(ir.props.map((input) => input.name));
+  const { ir } = unit;
   return (
     // Composition, anatomy and capabilities are not realized here, whatever the shared backend lowers.
     !ir.components.length &&
@@ -322,8 +322,9 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
       unit.bodies.get(ir.id)!.observers,
       unit.bodies.get(ir.id)!.inputPublication.bindings
     ).length &&
-    !ir.actions.some((action) => inputs.has(action.name)) &&
     (ir.view.kind === 'element' || ir.view.kind === 'slot') &&
+    // The root-slot shell has no instance for a public owner to hold.
+    (ir.view.kind !== 'slot' || !ownsPublicInstance(unit)) &&
     [...viewNodes(ir.view)].every(
       (node) =>
         node.kind === 'text' ||

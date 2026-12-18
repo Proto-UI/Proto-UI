@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { readBaseline } from './golden/archive.mjs';
+import { resolveRustTools } from './fixtures/rust-tools.mjs';
 
 test('programs with compiled GPUI consumers print without the old emitter or CodeWriter', async (t) => {
   const legacy = new URL('../src/emit/gpui.ts', import.meta.url).href;
@@ -94,8 +95,12 @@ test('programs with compiled GPUI consumers print without the old emitter or Cod
 });
 
 test('every native GPUI golden is rustfmt-stable and a legacy golden is not', (t) => {
-  const rustfmt = spawnSync('rustfmt', ['--version']).status === 0 ? 'rustfmt' : undefined;
-  if (!rustfmt) return t.skip('rustfmt not found');
+  const tools = resolveRustTools(
+    t,
+    ['rustfmt'],
+    'cannot verify rustfmt stability of native GPUI goldens'
+  );
+  if (!tools) return;
   const goldens = [...readBaseline()].filter(([name]) => name.endsWith('/gpui.rs.golden'));
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   const native = goldens.filter(([, text]) => text.startsWith('#[allow(\n'));
@@ -106,7 +111,7 @@ test('every native GPUI golden is rustfmt-stable and a legacy golden is not', (t
   const check = (text, i) => {
     const file = path.join(dir, `m${i}.rs`);
     writeFileSync(file, text);
-    return spawnSync(rustfmt, ['--edition', '2021', '--check', file], { encoding: 'utf8' });
+    return spawnSync(tools.rustfmt, ['--edition', '2021', '--check', file], { encoding: 'utf8' });
   };
   native.forEach(([name, text], i) => {
     const r = check(text, i);
