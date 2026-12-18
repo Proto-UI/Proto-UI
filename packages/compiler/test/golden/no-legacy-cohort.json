@@ -978,7 +978,6 @@
       "virtual/source-cli/default-35caa3a6",
       "virtual/source-cli/default-4349e7e5",
       "virtual/source-cli/default-4cc149d1",
-      "virtual/source-cli/default-66c972db",
       "virtual/source-cli/default-bcd90412",
       "virtual/source-cli/default-dbba4b2e",
       "virtual/source-cli/default-e61ca9ed",
@@ -1093,6 +1092,10 @@
       {
         "id": "virtual/extern-bindings-cli/Label-435f1f7b",
         "code": "extern-unbound"
+      },
+      {
+        "id": "virtual/source-cli/default-66c972db",
+        "code": "host-name"
       },
       {
         "id": "virtual/source-cli/default-86f0b3dd",
