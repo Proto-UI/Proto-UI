@@ -1,0 +1,137 @@
+import { Activity, StrictMode, createRef } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import {
+  ActionFailure,
+  DisposedInstanceError,
+  type ActionSource,
+} from '@proto.ui/compiler/support/react';
+import {
+  AsyncTabPanel,
+  AsyncTabsOwner,
+  TAB_SELECTION,
+  type AsyncTabPanelHandle,
+  type AsyncTabsOwnerHandle,
+} from './AsyncTabsOwner';
+import { loader } from './tabs-loader';
+
+const panel = createRef<AsyncTabPanelHandle>();
+const owner = createRef<AsyncTabsOwnerHandle>();
+let provider = TAB_SELECTION.createProvider({ value: 'alpha' });
+let savedPanel: AsyncTabPanelHandle | null = null;
+let savedOwner: AsyncTabsOwnerHandle | null = null;
+const errors: unknown[] = [];
+
+function recordError(error: unknown) {
+  if (!errors.includes(error)) errors.push(error);
+}
+
+const root = createRoot(document.getElementById('app')!, { onUncaughtError: recordError });
+
+function observe(handle: AsyncTabPanelHandle | null) {
+  return handle ? { panel: handle.panel, label: handle.label } : null;
+}
+loader.observe(() => observe(panel.current));
+
+function summarize(error: unknown): Record<string, unknown> {
+  if (error instanceof ActionFailure) {
+    return { name: error.name, reason: error.reason, source: error.source as ActionSource };
+  }
+  if (error instanceof Error) return { name: error.name, message: error.message };
+  return { name: 'unknown', message: String(error) };
+}
+
+function renderPanel(mode: 'visible' | 'hidden') {
+  flushSync(() =>
+    root.render(
+      <StrictMode>
+        <TAB_SELECTION.Provider value={provider}>
+          <Activity mode={mode}>
+            <AsyncTabPanel key="panel" ref={panel} />
+          </Activity>
+        </TAB_SELECTION.Provider>
+      </StrictMode>
+    )
+  );
+}
+
+const trace = {
+  enqueue: loader.enqueue,
+  calls: loader.calls,
+  unexpectedCalls: loader.unexpectedCalls,
+  errors() {
+    return errors.map(summarize);
+  },
+  mountPanel(selection = 'alpha') {
+    savedPanel = null;
+    provider = TAB_SELECTION.createProvider({ value: selection });
+    renderPanel('visible');
+  },
+  hidePanel() {
+    savedPanel = panel.current ?? savedPanel;
+    renderPanel('hidden');
+  },
+  showPanel() {
+    renderPanel('visible');
+  },
+  cleanupRuns() {
+    return (window as { cleanupRuns?: number }).cleanupRuns ?? 0;
+  },
+  removePanel() {
+    savedPanel = panel.current ?? savedPanel;
+    flushSync(() => root.render(null));
+  },
+  savedPanelRead() {
+    if (!savedPanel) throw new Error('The native consumer did not retain a panel handle.');
+    try {
+      return { read: null, value: savedPanel.panel };
+    } catch (error) {
+      if (!(error instanceof DisposedInstanceError)) throw error;
+      return { read: error.code, value: null };
+    }
+  },
+  savedPanelReload() {
+    if (!savedPanel) throw new Error('The native consumer did not retain a panel handle.');
+    return savedPanel.reload().status;
+  },
+  mountOwner(key: number, defaultValue: string) {
+    flushSync(() =>
+      root.render(
+        <StrictMode>
+          <AsyncTabsOwner key={key} defaultValue={defaultValue} ref={owner} />
+        </StrictMode>
+      )
+    );
+  },
+  removeOwner() {
+    savedOwner = owner.current;
+    flushSync(() => root.render(null));
+  },
+  ownerValue() {
+    return owner.current!.value;
+  },
+  ownerText() {
+    return document.getElementById('app')?.textContent ?? null;
+  },
+  panelText() {
+    return document.querySelector('#app section')?.textContent ?? null;
+  },
+  savedOwnerAfterRemove() {
+    if (!savedOwner) throw new Error('The native consumer did not retain an owner handle.');
+    let read: string | null = null;
+    try {
+      void savedOwner.value;
+    } catch (error) {
+      if (!(error instanceof DisposedInstanceError)) throw error;
+      read = error.code;
+    }
+    return { read, select: savedOwner.select('beta').status };
+  },
+};
+
+declare global {
+  interface Window {
+    tabsTeardown: typeof trace;
+  }
+}
+window.tabsTeardown = trace;

@@ -1,123 +1,74 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class Ledger extends StatefulWidget {
-  const Ledger({super.key, required this.allowed, required this.next, required this.locked, required this.initial, this.onChanged});
+  const Ledger({
+    super.key,
+    required this.allowed,
+    required this.next,
+    required this.locked,
+    required this.initial,
+    this.onChanged,
+  });
+
   final String allowed;
   final String next;
   final bool locked;
   final String initial;
   final ValueChanged<String>? onChanged;
-  @override State<Ledger> createState() => LedgerState();
+
+  @override
+  State<Ledger> createState() => LedgerState();
 }
 
 class LedgerState extends State<Ledger> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
   late final LedgerHandle handle = LedgerHandle._(this);
   late String _value;
-  late double _count;
-  late String _shadow;
-  late List<String> _tone;
+  double _count = 0.0;
+  String _shadow = '';
+  List<String> _tone = const <String>['ledger', 'ledger-idle'];
 
   @override
   void initState() {
     super.initState();
-    _value = _initialValue();
-    _count = _zero();
-    _shadow = _emptyShadow();
-    _tone = _idleTone();
+    _value = widget.initial;
   }
 
   @override
   void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  List<String> _idleTone() {
-    return const <String>['ledger', 'ledger-idle'];
-  }
-
-  List<String> _currentTone() {
-    return _tone;
+    _actions.dispose();
+    super.dispose();
   }
 
   ProtoActionDispatch<void> _rename(String label) {
     return _actions.run<void>(() {
       _value = label;
       _tone = const <String>['ledger', 'ledger-renamed'];
-      if (!_viewRetiring) setState(() {});
+      setState(() {});
       return;
     });
   }
 
-  String _initialValue() {
-    return widget.initial;
-  }
-
-  double _zero() {
-    return 0.0;
-  }
-
-  String _emptyShadow() {
-    return '';
-  }
-
-  String _currentValue() {
-    return _value;
-  }
-
-  double _currentCount() {
-    return _count;
-  }
-
-  bool _isLocked() {
-    return widget.locked;
-  }
-
   ProtoActionDispatch<void> _apply() {
     return _actions.run<void>(() {
-      var pending_value = _value;
-      var pending_count = _count;
-      double read_currentCount() {
-        return pending_count;
-      }
-      String read_currentValue() {
-        return pending_value;
-      }
+      var value = _value;
+      var count = _count;
       (String,)? pendingEffect;
-      pending_value = widget.next;
-      pending_count = (read_currentCount() + 1.0);
-      if ((widget.next == widget.allowed)) {
-        pendingEffect = (read_currentValue(),);
-        _value = pending_value;
-        _count = pending_count;
-        if (!_viewRetiring) setState(() {});
-        final effectSnapshot = pendingEffect;
-        pendingEffect = null;
-        if (effectSnapshot case final (String,) preparedEffect) {
-          _actions.effect(() { widget.onChanged?.call(preparedEffect.$1); });
+      value = widget.next;
+      count = count + 1.0;
+      if (widget.next == widget.allowed) {
+        pendingEffect = (value,);
+        _value = value;
+        _count = count;
+        setState(() {});
+        if (pendingEffect case (final prepared,)) {
+          _actions.effect(() {
+            widget.onChanged?.call(prepared);
+          });
         }
         return;
       } else {
@@ -128,50 +79,48 @@ class LedgerState extends State<Ledger> {
 
   ProtoActionDispatch<void> _bump() {
     return _actions.run<void>(() {
-      var pending_shadow = _shadow;
-      var pending_count = _count;
-      double read_currentCount() {
-        return pending_count;
-      }
-      pending_shadow = widget.next;
-      pending_count = (read_currentCount() + 1.0);
-      final operand = pending_shadow;
-      _shadow = pending_shadow;
-      _count = pending_count;
-      _actions.effect(() { widget.onChanged?.call(operand); });
+      var shadow = _shadow;
+      var count = _count;
+      shadow = widget.next;
+      count = count + 1.0;
+      final operand = shadow;
+      _shadow = shadow;
+      _count = count;
+      _actions.effect(() {
+        widget.onChanged?.call(operand);
+      });
       return;
     });
   }
 
   ProtoActionDispatch<void> _reset() {
     return _actions.run<void>(() {
-      { final _ = 'never'; }
       throw const ProtoActionFailure('never');
     });
   }
 
   ProtoActionDispatch<void> _silent() {
     return _actions.run<void>(() {
-      _count = (_currentCount() + 1.0);
+      _count = _count + 1.0;
       return;
     });
   }
 
   ProtoActionDispatch<void> _guarded() {
     return _actions.run<void>(() {
-      var pending_value = _value;
+      var value = _value;
       (String,)? pendingEffect;
-      if (_isLocked()) {
+      if (widget.locked) {
         return;
       } else {
-        pending_value = widget.next;
+        value = widget.next;
         pendingEffect = (widget.next,);
-        _value = pending_value;
-        if (!_viewRetiring) setState(() {});
-        final effectSnapshot = pendingEffect;
-        pendingEffect = null;
-        if (effectSnapshot case final (String,) preparedEffect) {
-          _actions.effect(() { widget.onChanged?.call(preparedEffect.$1); });
+        _value = value;
+        setState(() {});
+        if (pendingEffect case (final prepared,)) {
+          _actions.effect(() {
+            widget.onChanged?.call(prepared);
+          });
         }
         return;
       }
@@ -180,19 +129,76 @@ class LedgerState extends State<Ledger> {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(button: true, enabled: !(_isLocked()), child: GestureDetector(onTap: _isLocked() ? null : () => _guarded(), behavior: HitTestBehavior.opaque, child: TokenStyle(tokens: _currentTone(), child: Text(_currentValue()))));
+    return Semantics(
+      button: true,
+      enabled: !widget.locked,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.locked ? null : _guarded,
+        child: TokenStyle(tokens: _tone, child: Text(_value)),
+      ),
+    );
   }
 }
 
 class LedgerHandle {
   LedgerHandle._(this._state);
+
   final LedgerState _state;
-  String get value { if (!_state.mounted) throw StateError('Disposed.'); return _state._currentValue(); }
-  double get count { if (!_state.mounted) throw StateError('Disposed.'); return _state._currentCount(); }
-  ProtoActionDispatch<void> apply() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._apply(); }
-  ProtoActionDispatch<void> bump() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._bump(); }
-  ProtoActionDispatch<void> reset() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._reset(); }
-  ProtoActionDispatch<void> silent() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._silent(); }
-  ProtoActionDispatch<void> guarded() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._guarded(); }
-  ProtoActionDispatch<void> rename(String label) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._rename(label); }
+
+  String get value {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._value;
+  }
+
+  double get count {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._count;
+  }
+
+  ProtoActionDispatch<void> apply() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._apply();
+  }
+
+  ProtoActionDispatch<void> bump() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._bump();
+  }
+
+  ProtoActionDispatch<void> reset() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._reset();
+  }
+
+  ProtoActionDispatch<void> silent() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._silent();
+  }
+
+  ProtoActionDispatch<void> guarded() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._guarded();
+  }
+
+  ProtoActionDispatch<void> rename(String label) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._rename(label);
+  }
 }

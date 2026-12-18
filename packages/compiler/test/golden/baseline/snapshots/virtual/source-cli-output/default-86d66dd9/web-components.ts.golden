@@ -114,10 +114,10 @@ class Entry extends HTMLElement {
             })
         };
     }
-    get label() {
+    get label(): EntryHandle["label"] {
         return (this.#view ?? this.#open()).handle.label;
     }
-    get tone() {
+    get tone(): EntryHandle["tone"] {
         return (this.#view ?? this.#open()).handle.tone;
     }
     connectedCallback(): void {
