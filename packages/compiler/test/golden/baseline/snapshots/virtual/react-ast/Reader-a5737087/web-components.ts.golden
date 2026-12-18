@@ -8,6 +8,7 @@ function text(level: number): string {
 }
 class Reader extends HTMLElement {
     #invalidate: (() => void) | undefined;
+    #rerender: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
     #context0: () => number = missingProvider("level", "Reader.level");
@@ -36,8 +37,10 @@ class Reader extends HTMLElement {
         this.#off0 = $off;
         if ($off === undefined)
             this.#context0 = missingProvider("level", "Reader.level");
-        if (this.#root)
+        if (this.#root) {
+            this.#rerender?.();
             return;
+        }
         const context_level = () => {
             return this.#context0();
         };
@@ -58,6 +61,10 @@ class Reader extends HTMLElement {
         const $render = () => {
             text_2.data = text(context_level());
         };
+        this.#rerender = () => {
+            if (!$stale)
+                $render();
+        };
         this.#root = _root;
         this.append(_root);
         $render();
@@ -74,6 +81,7 @@ class Reader extends HTMLElement {
                 return;
             this.#off0?.();
             this.#off0 = undefined;
+            this.#rerender = undefined;
             this.#root = undefined;
             _root.remove();
         });

@@ -1,30 +1,28 @@
 import { authoringLoadTab as loadTab } from "./externs";
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, KeyedChildren, createChild, createElementContext, placeChildren, requestContext } from "@proto.ui/compiler/support/elements";
-import { OwnedTaskGroup, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { ElementProvider, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { ownMember, readCallback, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
-
+const TAB_SELECTION = createElementContext<Data0>("authoring-tab-selection");
+export { TAB_SELECTION };
 type Data0 = {
     readonly value: string;
 };
-type Data1 = {};
-function sameData1(a: Data1, b: Data1): boolean {
-    return true;
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ value: readText(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
 }
+function sameData0(a: Data0, b: Data0): boolean {
+    return a.value === b.value;
+}
+type Data1 = {};
 type Data2 = {
     readonly requested: string;
 };
-function sameData2(a: Data2, b: Data2): boolean {
-    return a.requested === b.requested;
-}
 type Data3 = {
     readonly selected: string;
     readonly text: string;
 };
-function sameData3(a: Data3, b: Data3): boolean {
-    return a.selected === b.selected && a.text === b.text;
-}
 type Data4 = "unavailable";
 type Data5 = {
     readonly kind: Data4;
@@ -33,23 +31,14 @@ type Data5 = {
 function readData5($v: unknown, $o: string): Data5 {
     return (o => Object.freeze({ kind: readEnum(ownMember(o, "kind", $o), ["unavailable"], $o + ".kind"), message: readText(ownMember(o, "message", $o), $o + ".message") }))(readObject($v, $o));
 }
-function sameData5(a: Data5, b: Data5): boolean {
-    return a.kind === b.kind && a.message === b.message;
-}
 type Data6 = {
     readonly failure: Data5;
     readonly selected: string;
 };
-function sameData6(a: Data6, b: Data6): boolean {
-    return sameData5(a.failure, b.failure) && a.selected === b.selected;
-}
 type Data7 = {
     readonly current: string;
     readonly requested: string;
 };
-function sameData7(a: Data7, b: Data7): boolean {
-    return a.current === b.current && a.requested === b.requested;
-}
 type Data8 = {
     readonly kind: "cancelled";
 } | {
@@ -70,18 +59,6 @@ type Data8 = {
     readonly current: string;
     readonly requested: string;
 };
-function sameData8(a: Data8, b: Data8): boolean {
-    if (a.kind !== b.kind)
-        return false;
-    switch (a.kind) {
-        case "cancelled": return true;
-        case "failed": return sameData5(a.failure, (b as typeof a).failure) && a.selected === (b as typeof a).selected;
-        case "idle": return true;
-        case "loading": return a.requested === (b as typeof a).requested;
-        case "ready": return a.selected === (b as typeof a).selected && a.text === (b as typeof a).text;
-        case "stale": return a.current === (b as typeof a).current && a.requested === (b as typeof a).requested;
-    }
-}
 type Data9 = {
     readonly error: Data5;
 };
@@ -100,88 +77,161 @@ function readData10($v: unknown, $o: string): Data10 {
         }
     })(readObject($v, $o));
 }
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
 export type LoadTabResult = Data10;
-export const TAB_SELECTION = createElementContext<Data0>("authoring-tab-selection");
-
-export interface AsyncTabPanelProjection {
-  readonly panel: Data8;
-  readonly label: string;
+function provide_authoring_tab_selection(value_2: string): Data0 {
+    return Object.freeze({ value: value_2 });
 }
-interface AsyncTabPanelInputs {
-  readonly appearance?: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>);
+export interface AsyncTabsOwnerProjection {
+    readonly value: string;
 }
-interface AsyncTabPanelTaskView { s: Data8 }
-export class AsyncTabPanel extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["appearance"]); }
-  #_app: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: Data8;
-  #_in: AsyncTabPanelInputs | undefined;
-  #_with<T>(v: AsyncTabPanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #c: () => Data0 = missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection"); #u_c: (() => void) | undefined;
-  #_stale = false; #_ver = 0; #_created = false; #_act = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<AsyncTabPanelInputs>(() => this.#_read()); }
-  #_tasks = this.#_newTasks();
-  #_newTasks() {
-    const owner = this.#_owner;
-    return {
-      t_2: new OwnedTaskGroup<AsyncTabPanelTaskView, void>("latest", ($enter) => dispatchAction(owner, ($inputs) => $enter(($body) => {
-        return this.#_with($inputs, () => {
-          const $view: AsyncTabPanelTaskView = { s: this.#s };
-          $body($view);
-          const $before0 = this.#s;
-          this.#s = $view.s;
-          const $c0 = !sameData8($before0, this.#s);
-          if ($c0) this.#_inv();
-          return finishAction(owner);
+export interface AsyncTabsOwnerHandle extends AsyncTabsOwnerProjection {
+    select(next: string): ActionDispatch<void>;
+}
+type AsyncTabsOwnerView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly rerender: () => void;
+    readonly retire: () => void;
+    readonly handle: AsyncTabsOwnerHandle;
+};
+class AsyncTabsOwner extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["defaultValue", "appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_defaultValue: string | undefined;
+    get defaultValue(): string | undefined {
+        return this.#in_defaultValue;
+    }
+    set defaultValue(value: string | undefined) {
+        this.#in_defaultValue = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: AsyncTabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: AsyncTabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: AsyncTabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: AsyncTabsOwnerView | undefined;
+    #open(): AsyncTabsOwnerView {
+        const $host = this;
+        const $owner = new LiveInputs(() => ({
+            defaultValue: this.#in_defaultValue as unknown === undefined ? "alpha" : readText(this.#in_defaultValue, "AsyncTabsOwner.defaultValue")
+        }));
+        const $initialInputs = $owner.read();
+        let value: string = $initialInputs.defaultValue;
+        function select(next: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(next, "AsyncTabsOwner.select.next");
+            return dispatchAction($owner, () => {
+                const provided = value;
+                if (!Object.is(value, value = next))
+                    $invalidate();
+                const changed = !(provided === value);
+                if (changed)
+                    $host.#provider0.publish();
+                return;
+            });
+        }
+        this.#provide0 = () => provide_authoring_tab_selection(value);
+        const _root = this.ownerDocument.createElement("div");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let child_2: AsyncTabPanel | undefined;
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.className = "authoring-tabs";
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "AsyncTabsOwner.appearance")?.(Object.freeze({
+                value: value
+            })));
+            text_2.data = value;
+            if (child_2 === undefined) {
+                child_2 = createChild(AsyncTabPanel, "panel");
+                _root.append(child_2);
+            }
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            rerender: () => {
+                if (!$stale)
+                    $render();
+            },
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get value(): string {
+                    $owner.read();
+                    return value;
+                },
+                select: select
+            })
+        };
+    }
+    get value() {
+        return (this.#view ?? this.#open()).handle.value;
+    }
+    select(...args: Parameters<AsyncTabsOwnerHandle["select"]>) {
+        return (this.#view ?? this.#open()).handle.select(...args);
+    }
+    #provide0: (() => Data0) | undefined;
+    readonly #provider0 = new ElementProvider(this, TAB_SELECTION, () => {
+        if (!this.#view)
+            this.#open();
+        return this.#provide0!();
+    });
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.rerender();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
         });
-      }))),
-    };
-  }
-  #_st_t_2(): void {
-    this.#_tasks.t_2.start((cb) => cb(), ($view, $task) => {
-      let $tv = $view;
-      const requested = this.#c().value;
-      $tv.s = Object.freeze({ kind: "loading" as const, requested: requested });
-      const operand = requested;
-      const arg: string = operand;
-      return $task.await($signal => checkTaskResult(loadTab(arg, $signal), $value => readData10($value, "AsyncTabPanel.loadTab")), ($nv, $nt, result) => {
-          $tv = $nv;
-          $task = $nt;
-          const current = this.#c().value;
-          if (!(current === requested)) {
-              $tv.s = Object.freeze({ kind: "stale" as const, requested: requested, current: current });
-              return $task.complete(undefined);
-          }
-          switch (result.kind) {
-              case "err": {
-                  $tv.s = Object.freeze({ kind: "failed" as const, selected: current, failure: result.error });
-                  return $task.complete(undefined);
-              }
-              case "ok": {
-                  break;
-              }
-          }
-          $tv.s = Object.freeze({ kind: "ready" as const, selected: current, text: result.value });
-          return $task.complete(undefined);
-      });
-    }, observeNativeTask);
-  }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): Data8 {
+    }
+}
+export { AsyncTabsOwner };
+function init_panel(): Data8 {
     return Object.freeze({ kind: "idle" as const });
-  }
-  #m_2(state: Data8): string {
+}
+function panelLabel(state: Data8): string {
     switch (state.kind) {
         case "cancelled": {
             return "Cancelled";
@@ -202,251 +252,239 @@ export class AsyncTabPanel extends HTMLElement {
             return "Selection changed; reload requested content";
         }
     }
-  }
-  #m_3(): string {
-    return this.#m_2(this.#s);
-  }
-  #m_4(): Data8 {
-    return this.#s;
-  }
-  #m_5(): string {
-    return this.#m_3();
-  }
-  #m_6(): readonly string[] {
-    return Object.freeze(["authoring-tab-panel"]);
-  }
-  get appearance(): ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get panel(): Data8 {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_4();
-  }
-  get label(): string {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_3();
-  }
-  reload(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        return sendSignals(this.#_owner, () => {
-            this.#_st_t_2();
+}
+function label(panel_2: Data8): string {
+    return panelLabel(panel_2);
+}
+function text_3(panel_2: Data8): string {
+    return label(panel_2);
+}
+type loadView = {
+    "st_panel:2": Data8;
+    "ctx_authoring-tab-selection:1": Data0;
+};
+export interface AsyncTabPanelProjection {
+    readonly panel: Data8;
+    readonly label: string;
+}
+export interface AsyncTabPanelHandle extends AsyncTabPanelProjection {
+    reload(): ActionDispatch<void>;
+    cancel(): ActionDispatch<void>;
+}
+type AsyncTabPanelView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly mount: ($draw_2: boolean) => void;
+    readonly retire: () => void;
+    readonly handle: AsyncTabPanelHandle;
+};
+class AsyncTabPanel extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_appearance: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: AsyncTabPanelProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: AsyncTabPanelView | undefined;
+    #open(): AsyncTabPanelView {
+        const context_authoring_tab_selection = () => {
+            return this.#context0();
+        };
+        const $owner_2 = new LiveInputs(() => ({
+            context_authoring_tab_selection: context_authoring_tab_selection
+        }));
+        let panel: Data8 = init_panel();
+        function load($view: loadView, $task: TaskControl<loadView, void>): TaskExit<loadView, void> {
+            const requested = $view["ctx_authoring-tab-selection:1"].value;
+            $view["st_panel:2"] = Object.freeze({ kind: "loading" as const, requested: requested });
+            const operand = requested;
+            if (!Object.is(panel, panel = $view["st_panel:2"]))
+                $invalidate_2();
+            const arg: string = operand;
+            return $task.await($signal_3 => checkTaskResult(loadTab(arg, $signal_3), $value => readData10($value, "authoring.load-tab")), ($view, $task, result) => {
+                const current = $view["ctx_authoring-tab-selection:1"].value;
+                if (!(current === requested)) {
+                    $view["st_panel:2"] = Object.freeze({ kind: "stale" as const, requested: requested, current: current });
+                    if (!Object.is(panel, panel = $view["st_panel:2"]))
+                        $invalidate_2();
+                    return $task.complete(undefined);
+                }
+                switch (result.kind) {
+                    case "err": {
+                        $view["st_panel:2"] = Object.freeze({ kind: "failed" as const, selected: current, failure: result.error });
+                        if (!Object.is(panel, panel = $view["st_panel:2"]))
+                            $invalidate_2();
+                        return $task.complete(undefined);
+                    }
+                    case "ok": {
+                        break;
+                    }
+                }
+                $view["st_panel:2"] = Object.freeze({ kind: "ready" as const, selected: current, text: result.value });
+                if (!Object.is(panel, panel = $view["st_panel:2"]))
+                    $invalidate_2();
+                return $task.complete(undefined);
+            });
+        }
+        const $loadTasks = new OwnedTaskGroup<loadView, void>("latest", $enter => dispatchAction($owner_2, $inputs_2 => $enter($body => {
+            const $view: loadView = {
+                "st_panel:2": panel,
+                "ctx_authoring-tab-selection:1": $inputs_2.context_authoring_tab_selection()
+            };
+            $body($view);
+            return finishAction($owner_2);
+        })));
+        function reload(): ActionDispatch<void> {
+            return dispatchAction($owner_2, () => {
+                return sendSignals($owner_2, () => {
+                    $loadTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => load($view_2, $task_2), observeNativeTask);
+                });
+            });
+        }
+        function cancel(): ActionDispatch<void> {
+            return dispatchAction($owner_2, () => {
+                let panel_2: Data8 = panel;
+                panel_2 = Object.freeze({ kind: "cancelled" as const });
+                if (!Object.is(panel, panel = panel_2))
+                    $invalidate_2();
+                return sendSignals($owner_2, () => {
+                    $loadTasks.cancel($afterCommit => $afterCommit());
+                });
+            });
+        }
+        let $created_2 = false;
+        const _root_2 = this.ownerDocument.createElement("section");
+        const text_4 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_2 = false;
+        const $invalidate_2 = () => {
+            if ($stale_2 || this.#root !== _root_2)
+                return;
+            $stale_2 = true;
+            queueMicrotask(() => {
+                $stale_2 = false;
+                if (this.#root === _root_2)
+                    $render_2();
+            });
+        };
+        this.#invalidate = $invalidate_2;
+        const $render_2 = () => {
+            _root_2.className = "authoring-tab-panel";
+            _root_2.removeAttribute("style");
+            Object.assign(_root_2.style, readCallback(this.#in_appearance, "AsyncTabPanel.appearance")?.(Object.freeze({
+                panel: panel,
+                label: label(panel)
+            })));
+            text_4.data = text_3(panel);
+        };
+        return this.#view = {
+            root: _root_2,
+            owner: $owner_2,
+            render: $render_2,
+            mount: $draw_2 => {
+                if ($created_2)
+                    return;
+                if ($draw_2)
+                    $render_2();
+                if (!this.isConnected)
+                    return;
+                $created_2 = true;
+                observeNativeAction(reload());
+            },
+            retire: () => {
+                $owner_2.release();
+                $loadTasks.dispose();
+            },
+            handle: Object.freeze({
+                get panel(): Data8 {
+                    $owner_2.read();
+                    return panel;
+                },
+                get label(): string {
+                    $owner_2.read();
+                    return label(panel);
+                },
+                reload: reload,
+                cancel: cancel
+            })
+        };
+    }
+    get panel() {
+        return (this.#view ?? this.#open()).handle.panel;
+    }
+    get label() {
+        return (this.#view ?? this.#open()).handle.label;
+    }
+    reload(...args: Parameters<AsyncTabPanelHandle["reload"]>) {
+        return (this.#view ?? this.#open()).handle.reload(...args);
+    }
+    cancel(...args: Parameters<AsyncTabPanelHandle["cancel"]>) {
+        return (this.#view ?? this.#open()).handle.cancel(...args);
+    }
+    #context0: () => Data0 = missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection");
+    #off0: (() => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        const $epoch_4 = ++this.#epoch;
+        {
+            const $previous = this.#off0;
+            this.#off0 = undefined;
+            $previous?.();
+        }
+        if ($epoch_4 !== this.#epoch)
+            return;
+        const $off = requestContext(this, TAB_SELECTION, read => {
+            if ($epoch_4 !== this.#epoch)
+                return;
+            this.#context0 = read;
+            this.#invalidate?.();
         });
-      });
-    });
-  }
-  cancel(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        pending = Object.freeze({ kind: "cancelled" as const });
-        const $previous0 = before;
-        this.#s = pending;
-        const $c0 = !sameData8($previous0, this.#s);
-        if ($c0)
-            this.#_inv();
-        return sendSignals(this.#_owner, () => {
-            this.#_tasks.t_2.cancel(cb => cb());
+        if ($epoch_4 !== this.#epoch) {
+            $off?.();
+            return;
+        }
+        this.#off0 = $off;
+        if ($off === undefined)
+            this.#context0 = missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection");
+        let view_2 = this.#view;
+        if (this.#root) {
+            view_2!.mount(true);
+            return;
+        }
+        if (!view_2?.owner.active())
+            view_2 = this.#open();
+        this.#root = view_2.root;
+        this.append(view_2.root);
+        view_2.render();
+        view_2.mount(false);
+    }
+    disconnectedCallback(): void {
+        const _root_2 = this.#root;
+        if (!_root_2) {
+            this.#off0?.();
+            return;
+        }
+        const $epoch_3 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_3 !== this.#epoch || this.isConnected)
+                return;
+            const view_2 = this.#view!;
+            this.#off0?.();
+            this.#off0 = undefined;
+            this.#root = undefined;
+            _root_2.remove();
+            view_2.retire();
         });
-      });
-    });
-  }
-  #_read(): AsyncTabPanelInputs {
-    return {
-      appearance: readCallback(this.#_app, "AsyncTabPanel.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-      this.#_tasks = this.#_newTasks();
-      this.#_act = false;
     }
-    const $epoch = ++this.#_ver;
-    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
-    const $off_c = requestContext(this, TAB_SELECTION, (read) => {
-      if ($epoch !== this.#_ver) return;
-      this.#c = read; this.#_inv();
-    });
-    if ($epoch !== this.#_ver) { $off_c?.(); return; }
-    this.#u_c = $off_c;
-    if ($off_c === undefined) this.#c = missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection");
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("section");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale && this.#_act)) {
-      this.#_render();
-    }
-    if (!this.#_act && this.isConnected) {
-      this.#_act = true;
-      observeNativeAction(this.reload());
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) { this.#u_c?.(); return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const $t = this.#_tasks;
-      this.#_owner.release();
-      this.#u_c?.(); this.#u_c = undefined; 
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-      $t.t_2.dispose();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.className = this.#m_6().join(" ");
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ panel: this.#m_4(), label: this.#m_3() })));
-      this.#t!.data = this.#m_5();
-    });
-  }
 }
-
-export interface AsyncTabsOwnerProjection {
-  readonly value: string;
-}
-interface AsyncTabsOwnerInputs {
-  readonly defaultValue: string;
-  readonly appearance?: ((projection: AsyncTabsOwnerProjection) => Partial<CSSStyleDeclaration>);
-}
-export class AsyncTabsOwner extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["defaultValue", "appearance"]); }
-  #p: string | undefined;
-  #_app: ((projection: AsyncTabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: string;
-  #_in: AsyncTabsOwnerInputs | undefined;
-  #_with<T>(v: AsyncTabsOwnerInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  readonly #pv = new ElementProvider(this, TAB_SELECTION, () => {
-    this.#_create();
-    return this.#m_2();
-  });
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<AsyncTabsOwnerInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #k: KeyedChildren<AsyncTabPanel> | undefined;
-  #m(): string {
-    return this.#_in!.defaultValue;
-  }
-  #m_2(): Data0 {
-    return Object.freeze({ value: this.#s });
-  }
-  #m_3(): string {
-    return this.#s;
-  }
-  #m_4(): string {
-    return this.#s;
-  }
-  #m_5(): string {
-    return "panel";
-  }
-  #m_6(): readonly string[] {
-    return Object.freeze(["authoring-tabs"]);
-  }
-  get defaultValue(): string | undefined { return this.#p; }
-  set defaultValue(value: string | undefined) { this.#p = value; this.#_inv(); }
-  get appearance(): ((projection: AsyncTabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: AsyncTabsOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get value(): string {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_3();
-  }
-  select(next: string): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const nextV = readText(next, "AsyncTabsOwner.select.next");
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        this.#s = nextV;
-        const $previous0 = before;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        if ($c0)
-            this.#pv.publish();
-        return committed;
-      });
-    });
-  }
-  #_read(): AsyncTabsOwnerInputs {
-    return {
-      defaultValue: this.#p === undefined ? "alpha" : readText(this.#p, "AsyncTabsOwner.defaultValue"),
-      appearance: readCallback(this.#_app, "AsyncTabsOwner.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#s = this.#m();
-      this.#_created = true;
-    });
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-    }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.#k = new KeyedChildren(() => createChild(AsyncTabPanel, "AsyncTabPanel"));
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#k = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.className = this.#m_6().join(" ");
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ value: this.#m_3() })));
-      this.#t!.data = this.#m_4();
-      const c = this.#k!.claim(this.#m_5());
-      this.#k!.settle();
-      placeChildren(this.#_root!, null, [c]);
-    });
-  }
-}
+export { AsyncTabPanel };
