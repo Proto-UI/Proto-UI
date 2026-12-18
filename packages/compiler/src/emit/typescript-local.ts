@@ -408,6 +408,16 @@ function supportsNativeCapabilities(
   );
 }
 
+function isStandaloneNativeRoot(body: ComponentBody): boolean {
+  return (
+    body.capabilities.length === 1 &&
+    isNativeControl(body.capabilities[0]!) &&
+    body.view.kind === 'element' &&
+    body.view.tag === 'native-control' &&
+    body.view.children.length === 0
+  );
+}
+
 /** A capability without an activation callback, attached to the HTML root of an uncomposed module. */
 const rootTrait = (use: CapabilityUse, body: ComponentBody, unit: LoweredUnit) =>
   !use.callback && body.view.kind === 'element' && !unit.ir.components.length;
@@ -442,6 +452,18 @@ export function supportsLocalModule(
     typeof options === 'boolean' ? false : (options.sharedControlledLocals ?? false);
   const slotRootEnabled =
     typeof options === 'boolean' ? anatomy : (options.slotRoot ?? keyedChildren);
+
+  if (isStandaloneNativeRoot(ir)) {
+    return supportsLocalBody(
+      unit,
+      ir,
+      elementActivate,
+      anatomyEnabled,
+      sharedControlledLocals,
+      slotRootEnabled,
+      capabilities
+    );
+  }
 
   // Only React's native binding has keyed children today. Retire the legacy
   // path for a root composing static, prop-free leaves; anatomy composition
@@ -667,7 +689,8 @@ export function lowerLocalModule(
     names.take(name);
   const imports = new ImportBag(names);
   const claim = moduleExports(unit);
-  const components = [ir, ...ir.components].map((body) => {
+  const componentBodies = isStandaloneNativeRoot(ir) ? [ir] : [ir, ...ir.components];
+  const components = componentBodies.map((body) => {
     const component =
       body === ir
         ? ir
