@@ -459,8 +459,7 @@ test('native React accessible activation and control-label target lowering', asy
         (error) => error.code === 'host-lowering' && error.category === 'backend-missing'
       );
 
-      // Bounded admission keeps callback-free a11y/label roots, sibling capabilities,
-      // composed modules, and non-element roots on the fallback path.
+      // Callback-free a11y/label roots use the already-admitted callback-free path.
       const callbackFreeAccIr = produce(callbackFreeAccessibleSource, 'CallbackFreeAccessible');
       const siblingIr = produce(siblingFocusSource, 'FocusAndTarget');
       const composedIr = produce(composedTargetSource, 'ComposedTarget');
@@ -485,6 +484,20 @@ test('native React accessible activation and control-label target lowering', asy
       for (const [label, ir] of [
         ['callback-free accessible', callbackFreeAccIr],
         ['callback-free control-label', labelIr],
+      ]) {
+        assert.equal(
+          supportsLocalModule(analyzeComponent(ir, 'react'), opts),
+          true,
+          `${label} keeps callback-free native admission`
+        );
+        const before = reactTrap.calls;
+        emitReact(ir);
+        assert.equal(reactTrap.calls, before, `${label} trap count`);
+      }
+
+      // Sibling capabilities, composed modules, non-element roots and malformed callbacks
+      // remain on the fallback path.
+      for (const [label, ir] of [
         ['sibling focus capability', siblingIr],
         ['composed module', composedIr],
         ['svg root', svgIr],

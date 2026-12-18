@@ -9,15 +9,13 @@ export interface NativeControlTargetProps {
 function NativeControlTarget(props: NativeControlTargetProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $labelParticipant.attach(_root, $signal, { naming: false, activation: false }, cur => {
-            if (cur()) {
-                observeNativeAction(activate());
-            }
+            if (!cur() || !$owner.active())
+                return;
+            observeNativeAction(activate());
         });
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs(undefined);
-    const [$labelParticipant] = useState(() => createLabelParticipant());
-    useLayoutEffect(() => $labelParticipant.update(props.instanceAssociations), [props.instanceAssociations, props.instanceAssociations?.controlLabel]);
     function activate(): ActionDispatch<void> {
         if (!$owner.active())
             return disposed;
@@ -28,6 +26,8 @@ function NativeControlTarget(props: NativeControlTargetProps) {
             return deferAction($owner, $run);
         return $run();
     }
+    const [$labelParticipant] = useState(() => createLabelParticipant());
+    useLayoutEffect(() => $labelParticipant.update(props.instanceAssociations), [props.instanceAssociations, props.instanceAssociations?.controlLabel]);
     return createElement("div", {
         ref: $bindView
     }, "Target");
