@@ -54,8 +54,12 @@ const CleanupOwner = defineComponent({
             $viewEpoch(null);
         });
         onBeforeUnmount(() => {
-            $viewEpoch(null);
-            $owner.release();
+            try {
+                $viewEpoch(null);
+            }
+            finally {
+                $owner.release();
+            }
         });
         $expose({
             get value(): number {

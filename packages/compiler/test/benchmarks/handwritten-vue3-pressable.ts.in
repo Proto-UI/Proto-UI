@@ -1,0 +1,148 @@
+import { defineComponent, h, onBeforeUnmount, shallowRef } from 'vue';
+import type { CSSProperties, PropType } from 'vue';
+
+type LeftPayload = { readonly pressed: boolean };
+type Projection = {
+  readonly hovered: boolean;
+  readonly pressed: boolean;
+  readonly moves: number;
+  readonly leaves: number;
+  readonly commits: number;
+};
+type State = { readonly hovered: boolean; readonly pressed: boolean; readonly commits: number };
+
+function label(hovered: boolean, pressed: boolean): string {
+  if (pressed) return 'pressed';
+  if (hovered) return 'hovered';
+  return 'resting';
+}
+
+// Independent Vue 3 implementation of the authored Base Button transient
+// interaction states fixture: pointer enter/move/down/up/leave/cancel, disabled
+// gating, the frozen left payload and frozen appearance projection without
+// compiler support.
+export const Pressable = defineComponent({
+  name: 'Pressable',
+  props: {
+    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    appearance: {
+      type: null as unknown as PropType<(projection: Projection) => CSSProperties>,
+      default: undefined,
+    },
+  },
+  emits: {
+    left: (_payload: LeftPayload) => true,
+  },
+  setup(props, { emit, expose }) {
+    const state = shallowRef<State>(Object.freeze({ hovered: false, pressed: false, commits: 0 }));
+    const moves = shallowRef(0);
+    const leaves = shallowRef(0);
+    let live = true;
+    const blocked = () => props.disabled === true;
+    const read = <T>(value: () => T): T => {
+      if (!live)
+        throw Object.assign(new Error('This component handle has been released.'), {
+          name: 'DisposedInstanceError',
+          code: 'disposed',
+        });
+      return value();
+    };
+    const projection = (): Projection =>
+      Object.freeze({
+        hovered: state.value.hovered,
+        pressed: state.value.pressed,
+        moves: moves.value,
+        leaves: leaves.value,
+        commits: state.value.commits,
+      });
+    function enter(): void {
+      if (blocked()) return;
+      state.value = Object.freeze({ ...state.value, hovered: true });
+    }
+    function leave(): void {
+      const abandoned = state.value.pressed;
+      state.value = Object.freeze({ ...state.value, hovered: false, pressed: false });
+      emit('left', Object.freeze({ pressed: abandoned }));
+    }
+    function countLeave(): void {
+      leaves.value = leaves.value + 1;
+    }
+    function down(): void {
+      if (blocked()) return;
+      state.value = Object.freeze({ ...state.value, pressed: true });
+    }
+    function up(): void {
+      state.value = Object.freeze({ ...state.value, pressed: false });
+    }
+    function move(): void {
+      moves.value = moves.value + 1;
+    }
+    function cancel(): void {
+      state.value = Object.freeze({ ...state.value, hovered: false, pressed: false });
+    }
+    function commit(): void {
+      state.value = Object.freeze({
+        ...state.value,
+        pressed: false,
+        commits: state.value.commits + 1,
+      });
+    }
+    onBeforeUnmount(() => {
+      live = false;
+    });
+    expose({
+      get hovered(): boolean {
+        return read(() => state.value.hovered);
+      },
+      get pressed(): boolean {
+        return read(() => state.value.pressed);
+      },
+      get moves(): number {
+        return read(() => moves.value);
+      },
+      get leaves(): number {
+        return read(() => leaves.value);
+      },
+      get commits(): number {
+        return read(() => state.value.commits);
+      },
+    });
+    return () => {
+      // Reading the declared disabled input mirrors the generated host's
+      // dependency tracking when only that prop changes.
+      void (props.disabled === true);
+      return h(
+        'button',
+        {
+          type: 'button',
+          class: 'pressable',
+          style: props.appearance?.(projection()),
+          onPointerenter: () => {
+            enter();
+          },
+          onPointerleave: () => {
+            leave();
+            countLeave();
+          },
+          onPointerdown: () => {
+            down();
+          },
+          onPointerup: () => {
+            up();
+          },
+          onPointermove: () => {
+            move();
+          },
+          onPointercancel: () => {
+            cancel();
+          },
+          onClick: (event: MouseEvent) => {
+            if (!event.detail) commit();
+          },
+        },
+        [label(state.value.hovered, state.value.pressed)]
+      );
+    };
+  },
+});
+export default Pressable;

@@ -29,6 +29,7 @@ const readAbortControllerOwner = (vm: object) => (vm as {
     [AbortControllerKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: AbortControllerHandle;
+        readonly created: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
@@ -56,12 +57,21 @@ const AbortController = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            active: $vm.active,
+            defaultActive: $vm.defaultActive,
+            disabled: $vm.disabled,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         let $viewActive = true;
         const $owner = new LiveInputs(acceptedInputs(() => ({
-            active: $vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "AbortController.active")),
-            defaultActive: $vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "AbortController.defaultActive"),
-            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "AbortController.disabled"),
-            appearance: readCallback($vm.appearance, "AbortController.appearance")
+            active: publishedProps.value.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value.active, "AbortController.active")),
+            defaultActive: publishedProps.value.defaultActive as unknown === undefined ? false : readBool(publishedProps.value.defaultActive, "AbortController.defaultActive"),
+            disabled: publishedProps.value.disabled as unknown === undefined ? false : readBool(publishedProps.value.disabled, "AbortController.disabled"),
+            appearance: readCallback(publishedProps.value.appearance, "AbortController.appearance")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "AbortController.active");
@@ -125,6 +135,11 @@ const AbortController = Vue.extend({
                     },
                     activate: activate
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 activated() {
                     $viewActive = true;
                 },
@@ -146,6 +161,9 @@ const AbortController = Vue.extend({
         handle(): AbortControllerHandle {
             return readAbortControllerOwner(this).handle;
         }
+    },
+    created() {
+        readAbortControllerOwner(this).created();
     },
     activated() {
         readAbortControllerOwner(this).activated();

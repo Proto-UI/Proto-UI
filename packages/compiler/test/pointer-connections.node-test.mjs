@@ -14,6 +14,7 @@ import {
   nativeInputTargets,
 } from './fixtures/input-consumer.mjs';
 import { DisposedInstanceError, observeNativeActions } from '@proto.ui/compiler/support/actions';
+import { bindPress } from '../src/support/elements.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
@@ -380,4 +381,99 @@ test('Vue 3 and Vue 2 run every pointer registration, and none on a deactivated 
 
   const expected = lifetime.map(([step, , snapshot, reported]) => [step, snapshot, reported ?? []]);
   assert.deepEqual(observed, { vue3: expected, vue2: expected });
+});
+
+const makePressTarget = () => {
+  const listeners = new Map();
+  return {
+    listeners,
+    addEventListener(type, fn, options) {
+      const entry = { fn };
+      const list = listeners.get(type) ?? [];
+      list.push(entry);
+      listeners.set(type, list);
+      const signal = options && typeof options === 'object' ? options.signal : undefined;
+      signal?.addEventListener(
+        'abort',
+        () => {
+          const current = listeners.get(type);
+          const index = current?.indexOf(entry) ?? -1;
+          if (index >= 0) current.splice(index, 1);
+        },
+        { once: true }
+      );
+    },
+  };
+};
+
+const emitPress = (target, type, event) => {
+  for (const { fn } of [...(target.listeners.get(type) ?? [])]) fn(event);
+};
+
+const makeRealm = () => {
+  const view = makePressTarget();
+  return { defaultView: view, view };
+};
+
+const pointerEvent = (pointerId, path) => ({
+  pointerId,
+  button: 0,
+  isPrimary: true,
+  isTrusted: false,
+  composedPath: () => path,
+});
+
+test('bindPress resolves blur and outside release listeners from the current ownerDocument realm', () => {
+  const first = makeRealm();
+  const second = makeRealm();
+  const trace = [];
+  const listeners = (name) => [() => trace.push(name)];
+  const element = makePressTarget();
+  element.ownerDocument = first;
+  const signal = new AbortController();
+  bindPress(element, signal.signal, {
+    start: listeners('start'),
+    end: listeners('end'),
+    cancel: listeners('cancel'),
+    commit: listeners('commit'),
+  });
+
+  // A same-view adoption moves the ownerDocument without re-running bind().
+  element.ownerDocument = second;
+  emitPress(element, 'pointerdown', pointerEvent(7, [element]));
+  emitPress(first.view, 'pointerup', pointerEvent(7, [first.view]));
+  assert.deepEqual(trace, ['start']);
+  emitPress(second.view, 'pointerup', pointerEvent(7, [second.view]));
+  assert.deepEqual(trace, ['start', 'end', 'cancel']);
+  emitPress(second.view, 'pointerup', pointerEvent(7, [second.view]));
+  assert.deepEqual(trace, ['start', 'end', 'cancel'], 'gesture listeners retire with the press');
+
+  trace.length = 0;
+  emitPress(element, 'keydown', { key: 'Enter', repeat: false, isTrusted: false });
+  assert.deepEqual(trace, ['start']);
+  emitPress(first.view, 'blur', {});
+  assert.deepEqual(trace, ['start']);
+  emitPress(second.view, 'blur', {});
+  assert.deepEqual(trace, ['start', 'end', 'cancel']);
+  signal.abort();
+});
+
+test('bindPress attaches element gestures even when the initial ownerDocument has no view', () => {
+  const second = makeRealm();
+  const trace = [];
+  const listeners = (name) => [() => trace.push(name)];
+  const element = makePressTarget();
+  element.ownerDocument = { defaultView: null };
+  const signal = new AbortController();
+  bindPress(element, signal.signal, {
+    start: listeners('start'),
+    end: listeners('end'),
+    cancel: listeners('cancel'),
+  });
+
+  element.ownerDocument = second;
+  emitPress(element, 'pointerdown', pointerEvent(3, [element]));
+  emitPress(second.view, 'pointerup', pointerEvent(3, [second.view]));
+  assert.deepEqual(trace, ['start', 'end', 'cancel']);
+  signal.abort();
 });
