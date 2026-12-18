@@ -258,7 +258,7 @@ function hasElementActivate(ir: ComponentBody): boolean {
 function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
   return Boolean(
     // Geometry measures the element; other capabilities only decorate the view.
-    ir.capabilities.some((cap) => cap.kind === 'geometry') ||
+    ir.capabilities.some((cap) => cap.kind === 'geometry' || isNativeControl(cap)) ||
     ir.connections?.length ||
     ir.observers?.length ||
     ir.controlled?.length ||
