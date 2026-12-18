@@ -34,6 +34,11 @@
       "reason": "Focused PR test: native root preferences lowering and fail-closed capability admission across React and Vue hosts."
     },
     {
+      "file": "packages/compiler/test/native-material-react.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR regression: real-press React material-rule publication must update readCandidates from clear to regular and deliver the regular candidate through the provider."
+    },
+    {
       "file": "packages/compiler/test/slot-child-react.node-test.mjs",
       "required": true,
       "reason": "Focused PR test: native React keyed element-root leaves with nested slots and the bare root-slot negative control."

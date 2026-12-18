@@ -19,7 +19,7 @@ import {
   type ViewNode,
   type ValueType,
 } from '../ir.ts';
-import { isNativeControl } from '../capabilities.ts';
+import { isNativeControl, portableMaterialSlot } from '../capabilities.ts';
 import {
   affectedObservers,
   buttonCommit,
@@ -241,6 +241,16 @@ export interface LocalHost {
   viewCommit?: NativeViewCommit;
   /** Run `effect` before the first view binding and again after a dependency changes. */
   sync(dependencies: readonly ts.Expression[], effect: ts.Expression): readonly ts.Statement[];
+  /** Publish view inputs and commit a host view revision after layout updates. */
+  commitView?(spec: {
+    renderRevision: () => ts.Expression;
+    renderPublish: () => ts.Statement;
+    livePublish: () => ts.Expression;
+    commit: (revision: ts.Expression) => ts.Statement;
+  }): {
+    readonly setup: readonly ts.Statement[];
+    readonly attachCommit?: (revision: ts.Expression) => ts.Statement;
+  };
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
@@ -268,12 +278,16 @@ function hasElementActivate(ir: ComponentBody): boolean {
 }
 
 /** The checked execution plan owns staging and failure. A stateful public
- * module needs one physical element for its view lifetime. Context and slots
+ * module needs one physical element for its view lifetime. Geometry and
+ * material capabilities also require that public owner. Context and slots
  * do not determine whether its actions can execute transactionally. */
 function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
   return Boolean(
-    // Geometry measures the element; other capabilities only decorate the view.
-    ir.capabilities.some((cap) => cap.kind === 'geometry' || isNativeControl(cap)) ||
+    // Geometry measures the element and material owns a published surface;
+    // other capabilities only decorate the view.
+    ir.capabilities.some(
+      (cap) => cap.kind === 'geometry' || cap.kind === 'material' || isNativeControl(cap)
+    ) ||
     ir.connections?.length ||
     ir.observers?.length ||
     ir.controlled?.length ||
@@ -321,6 +335,38 @@ function supportsAnatomyCapabilities(unit: LoweredUnit, body: ComponentBody): bo
       ?.roles.find((entry) => entry.name === cap.meta!.role);
     return Boolean(role && !role.focusSelf);
   });
+}
+
+/** A root material slot with optional material-rule candidates, without an onSample
+ * callback, sibling capabilities or composed children. Admission reads the selected
+ * target description rather than branching on a target name. */
+function supportsNativeMaterial(unit: LoweredUnit, body: ComponentBody): boolean {
+  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+  if (body.view.tag === 'native-control') return false;
+  const material = capabilityOf(body.capabilities, 'material');
+  if (
+    !material ||
+    material.callback ||
+    material.inputs.length ||
+    material.mode ||
+    material.policies
+  )
+    return false;
+  const realization = unit.description.realizations.material;
+  if (
+    realization.role === 'unsupported' ||
+    !realization.reservedProps?.includes('preferenceSource') ||
+    !realization.reservedProps?.includes('materialProvider')
+  )
+    return false;
+  for (const cap of body.capabilities) {
+    if (cap === material) continue;
+    if (cap.kind !== 'material-rule') return false;
+    if (unit.description.realizations['material-rule'].role === 'unsupported') return false;
+    if (cap.callback || cap.mode || cap.policies) return false;
+    if (!cap.meta?.candidate || !capInputFn(cap, 'when')) return false;
+  }
+  return true;
 }
 
 function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | undefined {
@@ -403,7 +449,9 @@ function supportsNativeCapabilities(
   }
   if (
     realization.reservedProps?.length &&
-    realization.reservedProps.some((prop) => !info.reservedProps.some((reserved) => reserved === prop))
+    realization.reservedProps.some(
+      (prop) => !info.reservedProps.some((reserved) => reserved === prop)
+    )
   )
     return false;
   if (cap.callback) {
@@ -592,6 +640,8 @@ function supportsLocalBody(
   const pairs = info.inputPublication.controlled;
   const sharedLocals =
     pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length;
+  const materialAllowed =
+    capabilityOf(ir.capabilities, 'material') !== undefined && supportsNativeMaterial(unit, ir);
   if (
     (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
       (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
@@ -600,11 +650,13 @@ function supportsLocalBody(
     !ir.capabilities
       .filter((cap) => cap.kind !== 'anatomy' && cap.kind !== 'preferences')
       .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
-        use.kind === 'file-picker' || use.kind === 'text-control'
-          ? supportsNativeCapabilities(unit, ir, info, capabilities)
-          : use.kind === 'geometry'
-            ? supportsNativeGeometry(unit, ir, info, capabilities)
-            : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
+        use.kind === 'material' || use.kind === 'material-rule'
+          ? materialAllowed
+          : use.kind === 'file-picker' || use.kind === 'text-control'
+            ? supportsNativeCapabilities(unit, ir, info, capabilities)
+            : use.kind === 'geometry'
+              ? supportsNativeGeometry(unit, ir, info, capabilities)
+              : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
       ) ||
     // Input acceptance can change a watched local even without an action commit.
 
@@ -758,7 +810,8 @@ export function lowerLocalModule(
       body.capabilities.some((cap) => cap.kind === 'anatomy') ||
       capabilityOf(body.capabilities, 'accessible') ||
       capabilityOf(body.capabilities, 'control-label') ||
-      capabilityOf(body.capabilities, 'preferences')
+      capabilityOf(body.capabilities, 'preferences') ||
+      capabilityOf(body.capabilities, 'material')
         ? undefined
         : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
@@ -804,6 +857,12 @@ export function lowerLocalModule(
       hasHandle,
     };
   });
+  if (
+    components.some(
+      ({ ir: body, host }) => capabilityOf(body.capabilities, 'material') && !host.commitView
+    )
+  )
+    return undefined;
   const root = components[0]!;
   const data: DataContext = {
     ir,
@@ -1147,6 +1206,27 @@ function lowerLocalBody({
     );
     reservedProps.set(name, host.input({ name, type, optional: true }));
   }
+  const material = capabilityOf(ir.capabilities, 'material');
+  const materialRules = ir.capabilities.filter(
+    (cap): cap is CapabilityUse<'material-rule'> => cap.kind === 'material-rule'
+  );
+  const preferenceSourceRaw = reservedProps.get('preferenceSource');
+  let materialProviderRaw: ts.Expression | undefined;
+  if (material) {
+    materialProviderRaw = host.input({
+      name: 'materialProvider',
+      type: f.createTypeReferenceNode(
+        imports.add(
+          '@proto.ui/compiler/support/material',
+          'MaterialHostProvider',
+          'MaterialHostProvider',
+          true
+        )
+      ),
+      optional: true,
+    });
+  }
+  const hasReservedInputs = reservedProps.size > 0 || materialProviderRaw !== undefined;
   const liveHostInputs = publicOwner && host.inputAbsence === 'defined-value' && ir.props.length;
   const renderInputs = names.take('$renderInputs');
   const models = new Map(
@@ -1254,13 +1334,14 @@ function lowerLocalBody({
       [
         ...ir.props.map((input) => property(input.name, values.get(input.id)!)),
         ...[...reservedProps].map(([name, value]) => property(name, value)),
+        ...(materialProviderRaw ? [property('materialProvider', materialProviderRaw)] : []),
         ...listeners,
         ...(fixed.length && published ? [] : sources),
       ],
       true
     );
   const ownerInputs = (places: Environment) =>
-    ir.props.length || reservedProps.size || listeners.length || sources.length
+    ir.props.length || hasReservedInputs || listeners.length || sources.length
       ? inputObject(places)
       : id('undefined');
   const anatomySupport = (name: string, typeOnly = false) =>
@@ -1716,10 +1797,7 @@ function lowerLocalBody({
       const source = reservedProps.get('preferenceSource');
       if (source)
         body.push(
-          ...host.sync(
-            [source],
-            arrow(call(member(preferenceObserver, 'update'), [source]))
-          )
+          ...host.sync([source], arrow(call(member(preferenceObserver, 'update'), [source])))
         );
     }
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
@@ -2319,10 +2397,7 @@ function lowerLocalBody({
                     invoke(
                       preferencePublish,
                       preferenceItems.map((_, index) =>
-                        f.createElementAccessExpression(
-                          id(values),
-                          f.createNumericLiteral(index)
-                        )
+                        f.createElementAccessExpression(id(values), f.createNumericLiteral(index))
                       ),
                       snapshot
                     ),
@@ -2485,6 +2560,186 @@ function lowerLocalBody({
       }
       viewGroups.push(exprStmt(call(member(id(claim.partName), 'attach'), attachArgs)));
     }
+    if (material) {
+      const geometry = id(names.take('$geometry'));
+      const materialSurface = id(names.take('$material'));
+      body.push(
+        host.stable(
+          geometry.text,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
+            undefined,
+            []
+          )
+        ),
+        host.stable(
+          materialSurface.text,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/material', 'MaterialSurface')),
+            undefined,
+            []
+          )
+        )
+      );
+      const readSyncPref = () =>
+        published ? member(published, 'preferenceSource') : preferenceSourceRaw!;
+      const readSyncProvider = () =>
+        published ? member(published, 'materialProvider') : materialProviderRaw!;
+      body.push(
+        ...host.sync(
+          [readSyncPref(), readSyncProvider()],
+          arrow(
+            block([
+              exprStmt(
+                call(member(materialSurface, 'update'), [readSyncPref(), readSyncProvider()])
+              ),
+            ])
+          )
+        )
+      );
+      const styleValue = (environment: Environment) => {
+        if (ir.view.kind !== 'element' || !ir.view.style) return undefined;
+        const literal = trivialPureValue(functions.get(ir.view.style));
+        return literal?.kind === 'lit' && literal.value.kind === 'tokens'
+          ? f.createStringLiteral(literal.value.values.join(' '))
+          : call(member(read(ir.view.style, environment), 'join'), [f.createStringLiteral(' ')]);
+      };
+      const materialVals = (
+        environment: Environment,
+        pref: () => ts.Expression,
+        provider: () => ts.Expression
+      ): ts.Expression[] => {
+        const vals: ts.Expression[] = [];
+        for (const rule of materialRules) {
+          const when = capInputFn(rule, 'when');
+          if (when) vals.push(read(when, environment));
+        }
+        const style = styleValue(environment);
+        if (style) vals.push(style);
+        vals.push(pref(), provider());
+        return vals;
+      };
+      const readLivePref = () => member(id(current), 'preferenceSource');
+      const readLiveProvider = () => member(id(current), 'materialProvider');
+      const candidateType = f.createArrayTypeNode(
+        f.createTypeReferenceNode(
+          imports.add(
+            '@proto.ui/compiler/support/material',
+            'MaterialCandidate',
+            'MaterialCandidate',
+            true
+          )
+        )
+      );
+      const candidateScope = names.scope();
+      const candidates = id(candidateScope.take('$candidates'));
+      const ruleReadsInputs = materialRules.some((rule) => {
+        const when = capInputFn(rule, 'when');
+        return Boolean(when && info.behaviors.get(when)!.readsInputs);
+      });
+      const readCandidates = arrow(
+        block([
+          ...(ruleReadsInputs ? [variable(current, readOwner())] : []),
+          variable(candidates.text, f.createArrayLiteralExpression(), candidateType),
+          ...materialRules.map((rule) =>
+            f.createIfStatement(
+              read(capInputFn(rule, 'when')!, snapshot),
+              block([exprStmt(call(member(candidates, 'push'), [plainNode(rule.meta!.candidate)]))])
+            )
+          ),
+          f.createReturnStatement(candidates),
+        ])
+      );
+      let pubViewId: ts.Identifier | undefined;
+      const ensurePubView = () => {
+        if (!pubViewId) {
+          pubViewId = id(names.take('$pubView'));
+          const rev = names.scope().take('$rev');
+          body.push(
+            variable(
+              pubViewId.text,
+              f.createArrowFunction(
+                undefined,
+                undefined,
+                [],
+                f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword),
+                undefined,
+                block([
+                  variable(current, readOwner()),
+                  variable(
+                    rev,
+                    call(
+                      member(geometry, 'revisionFor'),
+                      materialVals(snapshot, readLivePref, readLiveProvider)
+                    )
+                  ),
+                  exprStmt(
+                    call(
+                      member(geometry, 'publishInputs'),
+                      materialVals(snapshot, readLivePref, readLiveProvider)
+                    )
+                  ),
+                  f.createReturnStatement(id(rev)),
+                ])
+              )
+            )
+          );
+        }
+        return pubViewId;
+      };
+      const viewCommit = host.commitView!({
+        renderRevision: () =>
+          call(
+            member(geometry, 'revisionFor'),
+            materialVals(rendered, readSyncPref, readSyncProvider)
+          ),
+        renderPublish: () =>
+          exprStmt(
+            call(
+              member(geometry, 'publishInputs'),
+              materialVals(rendered, readSyncPref, readSyncProvider)
+            )
+          ),
+        livePublish: () => call(ensurePubView()),
+        commit: (revision) => exprStmt(call(member(geometry, 'commit'), [revision])),
+      });
+      body.push(...viewCommit.setup);
+      const attachRev = viewCommit.attachCommit ? names.scope().take('$rev') : undefined;
+      viewGroups.push(
+        exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
+        variable(current, readOwner()),
+        ...(attachRev
+          ? [
+              variable(
+                attachRev,
+                call(
+                  member(geometry, 'revisionFor'),
+                  materialVals(snapshot, readLivePref, readLiveProvider)
+                )
+              ),
+            ]
+          : []),
+        exprStmt(
+          call(
+            member(geometry, 'publishInputs'),
+            materialVals(snapshot, readLivePref, readLiveProvider)
+          )
+        ),
+        exprStmt(
+          call(member(materialSurface, 'attach'), [
+            geometry,
+            id(root),
+            id(signal),
+            plainNode(portableMaterialSlot(material.meta?.material)),
+            readCandidates,
+            id('undefined'),
+            readLivePref(),
+            readLiveProvider(),
+          ])
+        ),
+        ...(attachRev ? [viewCommit.attachCommit!(id(attachRev))] : [])
+      );
+    }
     const projectionFields = ir.projections.map(({ name, fn }) => {
       const type = typeOf(functions.get(fn)!.binding.type);
       properties.push(
@@ -2639,7 +2894,7 @@ function lowerLocalBody({
                           ...(provided?.notify(keys) ?? []),
                         ],
                       }
-                  : {}),
+                    : {}),
             },
           }
         )
