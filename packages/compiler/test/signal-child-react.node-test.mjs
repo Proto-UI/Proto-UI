@@ -623,8 +623,6 @@ test('signal-declaring prop-free keyed React leaves lower natively while preserv
   for (const [label, source] of [
     ['child props', signalChildWithPropSource],
     ['dynamic child key', signalChildDynamicKeySource],
-    ['child slot', signalChildWithSlotSource],
-    ['nested child graph', signalChildNestedSource],
   ]) {
     const rejected = await authored(t, source, 'RejectedOwner');
     assert.equal(
@@ -633,6 +631,20 @@ test('signal-declaring prop-free keyed React leaves lower natively while preserv
       `${label} remains outside the static prop-free signal-leaf slice`
     );
   }
+  const slotChild = await authored(t, signalChildWithSlotSource, 'RejectedOwner');
+  assert.equal(
+    supportsLocalModule(analyzeComponent(slotChild, 'react'), true),
+    true,
+    'element-root slot leaves are admitted natively with signals'
+  );
+  assert.doesNotThrow(() => emitReact(slotChild), 'slot signal leaf emits natively');
+  const nestedChild = await authored(t, signalChildNestedSource, 'RejectedOwner');
+  assert.equal(
+    supportsLocalModule(analyzeComponent(nestedChild, 'react'), true),
+    true,
+    'nested static child graphs are admitted natively with signals'
+  );
+  assert.doesNotThrow(() => emitReact(nestedChild), 'nested signal graph emits natively');
 
   const colliding = await authored(t, collidingSignalChildSource, 'CollidingOwner');
   assert.equal(supportsLocalModule(analyzeComponent(colliding, 'react'), true), true);
