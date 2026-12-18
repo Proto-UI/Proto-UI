@@ -867,6 +867,10 @@
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
+      "file": "packages/compiler/test/wc-unmount-teardown.node-test.mjs",
+      "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
+    },
+    {
       "file": "packages/compiler/test/web-component-action-alias-property.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     }
