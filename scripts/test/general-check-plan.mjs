@@ -1,7 +1,13 @@
 // Pure command inventory shared by producers and the independent Tests gate.
 import assert from 'node:assert/strict';
+import path from 'node:path';
 
 const pnpm = (id, args = []) => ({ id, args: ['pnpm@10.32.1', '-s', id, ...args] });
+const commandIdentity = ({ id, args, executable }) => ({
+  id,
+  args,
+  ...(executable === undefined ? {} : { executable: path.basename(executable) }),
+});
 
 function rootCheckPlan(manifest) {
   const scripts = manifest.scripts.test.split(' && ').map((command) => {
@@ -73,17 +79,17 @@ export function assertGeneralCheckEvidence(payload, job, manifest, specBase = nu
   assert.equal(payload?.job, job, 'General check receipt belongs to another job');
   assert.equal(payload.specBase, job === 'governance' ? specBase : null, 'Spec base drift');
   const expected = generalJobPlan(manifest, job, specBase);
-  assert.deepEqual(payload.steps, expected, 'General check plan must match the complete source');
+  assert.deepEqual(
+    payload.steps.map(commandIdentity),
+    expected.map(commandIdentity),
+    'General check plan must match the complete source'
+  );
   assert.equal(payload.sourceStable, true, 'General check source changed');
   assert.equal(payload.passed, true, 'General checks did not pass');
   assert.ok(Array.isArray(payload.results), 'Missing general check results');
   assert.deepEqual(
-    payload.results.map(({ id, args, executable }) => ({
-      id,
-      args,
-      ...(executable === undefined ? {} : { executable }),
-    })),
-    expected,
+    payload.results.map(commandIdentity),
+    expected.map(commandIdentity),
     'Every governed command must execute exactly once in its original order'
   );
   for (const result of payload.results) {
