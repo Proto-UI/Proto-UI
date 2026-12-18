@@ -155,7 +155,6 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   const endView = hasViewEpoch ? takePriv('endView') : '';
 
   let usesSupport = false;
-  let usedRetiring = Boolean(retiring && ir.actions.length > 0);
   const fixed = ir.props.filter((p) => p.controlMode === 'fixed-instance');
   const inputs = fixed.length ? '_inputs' : 'widget';
   const host: DartHost = {
@@ -169,7 +168,6 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         expr: call(name('setState'), [{ kind: 'closure', body: [] }]),
       };
       if (!retiring) return setState;
-      usedRetiring = true;
       return {
         kind: 'if',
         cond: { kind: 'unary', op: '!', expr: name(retiring) },

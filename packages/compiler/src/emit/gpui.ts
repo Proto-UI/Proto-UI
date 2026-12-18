@@ -161,7 +161,7 @@ function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
   const keyIdx = new Map(ir.keys.map((k, i) => [k.binding.id, i]));
   const extIdx = new Map(ir.externs.map((e, i) => [e.binding.id, i]));
   const dataNames = ir.types.map((_, i) => `${root}Data${i}`);
-  const recMembers = ir.types.map((dt, i) =>
+  const recMembers = ir.types.map((dt) =>
     dt.kind === 'record' ? dt.fields.map((f) => rustName(f.name)) : []
   );
   const tagGetters = ir.types.map((dt) => {

@@ -277,7 +277,6 @@ function component(b: RustBody, mod: RustModule): Item[] {
     bounds: [fnBound([{ kind: 'ref', to: projection }, sty])],
   };
   const caps = resolveGpuiCapabilities(body, b.info);
-  const styled = b.styled;
   const focus = caps.focus;
   const storage = scoped ? undefined : gpuiEntityStorage(b, appearance, caps);
   const self = rPath('self');

@@ -7,7 +7,6 @@ import { path, type Expr, type GenericArg, type Item, type Type } from './rust-a
 import {
   boundaryAliases,
   memberName,
-  publicIdent,
   rawStem,
   RESERVED_TAGGED_METHODS,
   rustName,
@@ -57,7 +56,7 @@ export class RustTypes {
     this.ir = ir;
     const stem = rawStem(root);
     this.names = ir.types.map((_, i) => `${stem}Data${i}`);
-    this.members = ir.types.map((dt, i) =>
+    this.members = ir.types.map((dt) =>
       dt.kind === 'record' ? dt.fields.map((f) => rustName(f.name)) : []
     );
     this.getters = ir.types.map((dt) => {
