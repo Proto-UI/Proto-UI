@@ -244,6 +244,16 @@ export function reactLocalBinding(
       },
     },
     stable,
+    geometryEffects({ beforePaint, afterLayout }) {
+      return [
+        f.createExpressionStatement(
+          call(react('useInsertionEffect'), [arrow(block([...beforePaint]))])
+        ),
+        f.createExpressionStatement(
+          call(react('useLayoutEffect'), [arrow(block([...afterLayout]))])
+        ),
+      ];
+    },
     portal() {
       const portalOwner = names.take('$portalOwner'),
         setPortalOwner = names.take('$setPortalOwner'),

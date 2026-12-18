@@ -27,6 +27,7 @@ import {
   type BodyAnalysis,
   type LoweredUnit,
 } from '../middle.ts';
+import { CAPABILITY_REGISTRY } from '../capabilities.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
@@ -247,6 +248,11 @@ export interface LocalHost {
     ): ts.Statement;
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
+  /** Schedule scroll geometry input publication before paint and its committed revision after layout. */
+  geometryEffects?(spec: {
+    beforePaint: readonly ts.Statement[];
+    afterLayout: readonly ts.Statement[];
+  }): readonly ts.Statement[];
   portal?(): NativePortalView;
   viewCommit?: NativeViewCommit;
   /** Run `effect` before the first view binding and again after a dependency changes. */
@@ -296,7 +302,11 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
     // Geometry measures the element and material owns a published surface;
     // other capabilities only decorate the view.
     ir.capabilities.some(
-      (cap) => cap.kind === 'geometry' || cap.kind === 'material' || isNativeControl(cap)
+      (cap) =>
+        cap.kind === 'geometry' ||
+        cap.kind === 'material' ||
+        cap.kind === 'scroll' ||
+        isNativeControl(cap)
     ) ||
     ir.connections?.length ||
     ir.observers?.length ||
@@ -448,6 +458,69 @@ function supportsNativeGeometry(
   if (!geometry.callback) return true;
   const callback = ir.behaviors.find((fn) => fn.binding.id === geometry.callback);
   return callback !== undefined && callback.params.length <= 1;
+}
+
+const SCROLL_SAMPLE_FIELDS = [
+  ['generation', 'number'],
+  ['revision', 'number'],
+  ['position', 'number'],
+  ['viewportRatio', 'number'],
+  ['atStart', 'bool'],
+  ['atEnd', 'bool'],
+] as const;
+
+/** The callback receives one complete ScrollSample, never a partial record the host cannot supply. */
+function isScrollSampleType(types: LoweredUnit['ir']['types'], type: ValueType): boolean {
+  const data = lookupDataType(types, type);
+  if (data?.kind !== 'record' || data.fields.length !== SCROLL_SAMPLE_FIELDS.length) return false;
+  return SCROLL_SAMPLE_FIELDS.every(([name, kind]) =>
+    data.fields.some((field) => field.name === name && field.type === kind)
+  );
+}
+
+/** Admit the bounded native root scroll realization supplied by the selected target. */
+function supportsNativeScroll(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  info: BodyAnalysis,
+  admitted: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!admitted.has('scroll') || ir.capabilities.length !== 1) return false;
+  if (unit.ir.components.length || ir.view.kind !== 'element' || ir.view.tag === 'native-control')
+    return false;
+  const scroll = capabilityOf(ir.capabilities, 'scroll');
+  if (!scroll) return false;
+  const realization = unit.description.realizations.scroll;
+  if (realization.role === 'unsupported' || info.realizations.get('scroll') !== realization)
+    return false;
+  if (realization.roots && !realization.roots.includes('element')) return false;
+  const spec = CAPABILITY_REGISTRY.scroll;
+  if (scroll.mode !== undefined && !spec.modes?.includes(scroll.mode)) return false;
+  if (realization.modes && scroll.mode !== undefined && !realization.modes.includes(scroll.mode))
+    return false;
+  if (scroll.policies && Object.keys(scroll.policies).length) return false;
+  const meta: unknown = scroll.meta;
+  if (meta !== undefined) return false;
+  const seen = new Set<string>();
+  for (const input of scroll.inputs) {
+    if (!Object.hasOwn(spec.inputs, input.name) || seen.has(input.name)) return false;
+    seen.add(input.name);
+  }
+  if (realization.inputs && scroll.inputs.some((input) => !realization.inputs!.includes(input.name)))
+    return false;
+  if (scroll.callback) {
+    if (realization.callback === 'none' || realization.callback === 'nullary') return false;
+    const callback = ir.behaviors.find((fn) => fn.binding.id === scroll.callback);
+    if (
+      !callback ||
+      callback.phase !== 'action' ||
+      callback.params.length !== 1 ||
+      callback.binding.type !== 'unit' ||
+      !isScrollSampleType(unit.ir.types, callback.params[0]!.type)
+    )
+      return false;
+  }
+  return true;
 }
 
 function supportsNativeOverlay(
@@ -825,6 +898,8 @@ function supportsLocalBody(
                 ? supportsNativeCapabilities(unit, ir, info, capabilities)
                 : use.kind === 'geometry'
                   ? supportsNativeGeometry(unit, ir, info, capabilities)
+                  : use.kind === 'scroll'
+                    ? supportsNativeScroll(unit, ir, info, capabilities)
                   : use.kind === 'overlay'
                     ? supportsNativeOverlay(unit, ir, info, capabilities)
                     : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
@@ -1279,6 +1354,9 @@ function lowerLocalBody({
   const publicOwner = isPublicModule ? host.publicOwner : undefined;
   const focus = capabilityOf(ir.capabilities, 'focus');
   const captureInRender = !publicOwner && host.inputAbsence === 'defined-value';
+  const scroll = capabilityOf(ir.capabilities, 'scroll');
+  const scrollGeometryName = scroll ? names.take('$geometry') : undefined;
+  const scrollRevisionName = scroll ? names.take('$revision') : undefined;
   const typeOf = (type: ValueType) => tsTypeNode(data, type);
   const support = (name: string) =>
     id(imports.add('@proto.ui/compiler/support/values', name, name));
@@ -1987,6 +2065,25 @@ function lowerLocalBody({
       handleMembers: ts.TypeElement[] = [],
       properties: ts.ObjectLiteralElementLike[] = [],
       snapshot = accepted;
+    if (scroll && scrollGeometryName) {
+      if (!host.geometryEffects)
+        reject(
+          'host-lowering',
+          scroll.source,
+          `${unit.description.name} host binding has no geometry view effects for scroll.`,
+          [ir.id]
+        );
+      body.push(
+        host.stable(
+          scrollGeometryName,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
+            undefined,
+            []
+          )
+        )
+      );
+    }
     let focusTarget: ts.Identifier | undefined;
     if (focus) {
       focusTarget = id(names.take('$focusTarget'));
@@ -2419,6 +2516,57 @@ function lowerLocalBody({
           ),
         ];
       };
+    }
+    if (scroll && scrollGeometryName) {
+      const geometry = id(scrollGeometryName);
+      const hasInputValues = ir.props.length > 0 || ir.consumes.length > 0;
+      const reportScope = names.scope();
+      const facts = reportScope.take('$facts');
+      const callback = scroll.callback;
+      const report = callback
+        ? functionArrow(
+            [param(facts)],
+            block([
+              exprStmt(
+                call(actions('observeNativeAction'), [
+                  invoke(callback, [id(facts)], snapshot),
+                ])
+              ),
+            ])
+          )
+        : id('undefined');
+      const readScrollInputs = functionArrow(
+        [],
+        block([
+          ...(hasInputValues ? [variable(id(current), readOwner())] : []),
+          f.createReturnStatement(
+            f.createObjectLiteralExpression(
+              scroll.inputs.map((input) => property(input.name, invoke(input.fn, [], snapshot))),
+              true
+            )
+          ),
+        ])
+      );
+      viewGroups.push(
+        exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
+        ...(hasInputValues ? [variable(id(current), readOwner())] : []),
+        exprStmt(
+          call(
+            member(geometry, 'publishInputs'),
+            scroll.inputs.map((input) => invoke(input.fn, [], snapshot))
+          )
+        ),
+        exprStmt(
+          call(id(imports.add('@proto.ui/compiler/support/viewport', 'bindScroll')), [
+            geometry,
+            id(root),
+            id(signal),
+            f.createStringLiteral(scroll.mode ?? ''),
+            readScrollInputs,
+            report,
+          ])
+        )
+      );
     }
     const viewPublisher = publishView;
     // Capture live values, never the segment draft. Reserve every changed observer
@@ -3433,6 +3581,26 @@ function lowerLocalBody({
           }
         : undefined;
     if (bind || created.length || retire.length) lifecycle = { bind, created, retire };
+  }
+  if (scroll && scrollGeometryName && scrollRevisionName) {
+    const geometry = id(scrollGeometryName),
+      revision = id(scrollRevisionName),
+      effects = host.geometryEffects;
+    if (!effects)
+      reject(
+        'host-lowering',
+        scroll.source,
+        `${unit.description.name} host binding has no geometry view effects for scroll.`,
+        [ir.id]
+      );
+    const renderedValues = () => scroll.inputs.map((input) => invoke(input.fn, [], rendered));
+    body.push(
+      variable(scrollRevisionName, call(member(geometry, 'revisionFor'), renderedValues())),
+      ...effects({
+        beforePaint: [exprStmt(call(member(geometry, 'publishInputs'), renderedValues()))],
+        afterLayout: [exprStmt(call(member(geometry, 'commit'), [revision]))],
+      })
+    );
   }
   const view = (node: ViewNode): ts.Expression => {
     if (node.kind === 'text') return read(node.value);
