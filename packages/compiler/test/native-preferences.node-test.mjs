@@ -73,7 +73,7 @@ test('a single root preference publisher lowers natively on the shared web hosts
   );
   assert.match(
     generated,
-    /\$preferences\.attach\([^,]+,\s*\$signal,\s*\(\$[A-Za-z0-9_]+\)\s*=>\s*\{/
+    /\$preferences\.attach\([^,]+,\s*\$signal,\s*(?:\(\$[A-Za-z0-9_]+\)|\$[A-Za-z0-9_]+)\s*=>\s*\{/
   );
   assert.match(
     generated,
@@ -96,7 +96,7 @@ test('the preference slice uses the shared TypeScript web host bindings', () => 
     assert.match(generated, /preferenceSource/, target);
     assert.match(
       generated,
-      /\$preferences\.attach\([^,]+,\s*\$signal,\s*\(\$[A-Za-z0-9_]+\)\s*=>\s*\{/,
+      /\$preferences\.attach\([^,]+,\s*\$signal,\s*(?:\(\$[A-Za-z0-9_]+\)|\$[A-Za-z0-9_]+)\s*=>\s*\{/,
       target
     );
     assert.match(
