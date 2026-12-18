@@ -24,11 +24,6 @@
       "reason": "Fixed PR core test: cross-target no-legacy admission guard for React, Vue 3, Vue 2, and Web Components."
     },
     {
-      "file": "packages/compiler/test/react-tabs-teardown.node-test.mjs",
-      "required": true,
-      "reason": "Focused PR regression test: React keyed Tabs teardown releases the owner and retires tasks after failing view cleanup."
-    },
-    {
       "file": "packages/compiler/test/wc-controlled-input-publication.node-test.mjs",
       "required": false,
       "reason": "Focused PR guard on draft branch for Web Components controlled-input publication; runs automatically once present."
@@ -551,6 +546,10 @@
     },
     {
       "file": "packages/compiler/test/react-slot-owner.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
+      "file": "packages/compiler/test/react-tabs-teardown.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
