@@ -52,6 +52,8 @@ export interface BehaviorFacts {
   cancels: ReadonlySet<string>;
   awaits: ReadonlySet<string>;
   capOps: ReadonlySet<string>;
+  /** Live capability-operation expressions of this behavior alone, in source order. */
+  capOpSites: readonly Extract<Expr, { kind: 'capOp' }>[];
   hasEffects: boolean;
   mayFail: boolean;
   readsInputs: boolean;
@@ -111,7 +113,19 @@ export interface BodyAnalysis {
   inputPublication: InputPublication;
   emittedSignals: ReadonlySet<string>;
   observedFields: ReadonlySet<string>;
+  /** Inputs and fields that rendered or projected output reads, so a change must repaint:
+   * projections, providers, observed and response predicates, capability inputs, view nodes
+   * and accepted controlled inputs. */
+  viewReads: ReadonlySet<string>;
+  /** Inputs and fields that the host's own render reads: view nodes, providers and capability
+   * inputs. Projections, observers and responses are excluded; a host whose handle and observers
+   * read state directly repaints only on this set. */
+  renderReads: ReadonlySet<string>;
   needsSyncRecord: boolean;
+  /** Some entry may re-enter while its own publication is delivered, so every entry and input
+   * publication of the body runs behind one publication queue. Entries are actions, lifecycle
+   * hooks, observers, input connections, capability callbacks and view activations. */
+  serialized: boolean;
   /** No escaped handles, host inputs, effects or lifetime resources; native event callbacks own execution. */
   localOnly: boolean;
   publicationCells: readonly (readonly string[])[];
@@ -273,12 +287,31 @@ export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
 function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
   const lastUses = new Set<Expr>();
   const exits = new Map<string, Set<string>>();
+  const borrowedFrom = new Map<string, ReadonlySet<string>>();
+  const borrowedLocals = (expr: Expr, out = new Set<string>()): Set<string> => {
+    if (expr.kind === 'ref') {
+      out.add(expr.id);
+      const roots = borrowedFrom.get(expr.id);
+      if (roots) for (const root of roots) out.add(root);
+    } else if (expr.kind === 'field') borrowedLocals(expr.value, out);
+    else if (expr.kind === 'cond') {
+      borrowedLocals(expr.then, out);
+      borrowedLocals(expr.else, out);
+    }
+    return out;
+  };
   const mergeInto = (target: Set<string>, branches: Set<string>[]) => {
     target.clear();
     for (const set of branches) for (const id of set) target.add(id);
   };
   const scanExpr = (expr: Expr, live: Set<string>): void => {
     if (expr.kind === 'ref') {
+      const borrowed = borrowedFrom.get(expr.id);
+      if (borrowed) {
+        for (const root of borrowed) live.add(root);
+        live.add(expr.id);
+        return;
+      }
       if (!live.has(expr.id)) {
         lastUses.add(expr);
         live.add(expr.id);
@@ -333,10 +366,15 @@ function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
         mergeInto(live, [thenLive, elseLive]);
         scanExpr(stmt.test, live);
       } else if (stmt.kind === 'match') {
+        const borrowed = borrowedLocals(stmt.value);
         const armLives = stmt.cases.map((arm) => {
           const armLive = new Set(live);
+          if (arm.binding) borrowedFrom.set(arm.binding.id, borrowed);
           scanStmts(arm.body, armLive);
-          if (arm.binding) armLive.delete(arm.binding.id);
+          if (arm.binding) {
+            borrowedFrom.delete(arm.binding.id);
+            armLive.delete(arm.binding.id);
+          }
           return armLive;
         });
         mergeInto(live, armLives);
@@ -662,6 +700,7 @@ function selectBody(
     mayFail: boolean;
     usedLocals: Set<string>;
     exitedScopes: Set<string>;
+    capOpSites: Extract<Expr, { kind: 'capOp' }>[];
     lastUse: ReadonlySet<Expr>;
   };
   const rawMap = new Map<string, Raw>();
@@ -680,9 +719,16 @@ function selectBody(
       mayFail: false,
       usedLocals: new Set(),
       exitedScopes: new Set(),
+      capOpSites: [],
       lastUse: description.ownership === 'move' ? computeLastUse(fn.body) : new Set(),
     };
-    const scanExpr = (expr: Expr) =>
+    // Arguments before their operation, matching evaluation order.
+    const capOpSites = (expr: Expr): void => {
+      childExprs(expr).forEach(capOpSites);
+      if (expr.kind === 'capOp') raw.capOpSites.push(expr);
+    };
+    const scanExpr = (expr: Expr) => {
+      capOpSites(expr);
       walkExpr(expr, (node) => {
         if (
           node.kind === 'prop' ||
@@ -706,6 +752,7 @@ function selectBody(
             raw.capOps.add(`anatomy:${node.args[0].value.value}`);
         }
       });
+    };
     const walkLive = (stmts: readonly Stmt[]): boolean => {
       for (const stmt of stmts) {
         if (stmt.kind === 'let' || stmt.kind === 'match') scanExpr(stmt.value);
@@ -815,6 +862,27 @@ function selectBody(
     for (const id of rawMap.get(fnId)?.reads ?? []) if (fieldIds.has(id)) observedFields.add(id);
   }
 
+  const renderRoots = [
+    ...body.provides.map((p) => p.fn),
+    ...body.capabilities.flatMap((cap) => cap.inputs.map((input) => input.fn)),
+  ];
+  for (const node of viewNodes(body.view)) {
+    if (node.kind === 'text') renderRoots.push(node.value);
+    else if (node.kind === 'child') renderRoots.push(node.key, ...node.props.map((p) => p.fn));
+    else if (node.kind === 'element')
+      for (const id of [node.style, node.disabled, node.tabIndex]) if (id) renderRoots.push(id);
+  }
+  const readsOf = (roots: readonly string[]) =>
+    new Set(roots.flatMap((id) => [...(rawMap.get(id)?.reads ?? [])]));
+  const renderReads = readsOf(renderRoots);
+  const viewReads = readsOf([
+    ...body.projections.map((p) => p.fn),
+    ...obsList.flatMap((obs) => obs.watched),
+    ...(body.connections?.flatMap((c) => (c.response ? [c.response.when] : [])) ?? []),
+    ...renderRoots,
+  ]);
+  for (const id of dynamicProps) viewReads.add(id);
+
   const reachedBehaviors = new Set<string>();
   const reach = (id: string) => {
     if (id && rawMap.has(id)) reachedBehaviors.add(id);
@@ -887,6 +955,17 @@ function selectBody(
         [...facts.writes].filter((id) => observedFields.has(id)).length > 1 ||
         (facts.mayFail && facts.writes.size > 0)
     );
+  const serialized = [
+    ...body.actions.map((a) => a.fn),
+    ...body.created,
+    ...(body.unmounted ?? []),
+    ...obsList.map((o) => o.fn),
+    ...(body.connections?.map((c) => c.fn) ?? []),
+    ...body.capabilities.flatMap((c) => (c.callback ? [c.callback] : [])),
+    ...[...viewNodes(body.view)].flatMap((n) =>
+      n.kind === 'element' && n.activate ? [n.activate] : []
+    ),
+  ].some((id) => behaviors.get(id)?.execution.reenter);
   const localOnly =
     !body.props.length &&
     !body.signals.length &&
@@ -921,7 +1000,10 @@ function selectBody(
     inputPublication: planInputPublication(observers.inputDependencies, controlled),
     emittedSignals,
     observedFields,
+    viewReads,
+    renderReads,
     needsSyncRecord,
+    serialized,
     localOnly,
     publicationCells:
       description.publication === 'synchronous'

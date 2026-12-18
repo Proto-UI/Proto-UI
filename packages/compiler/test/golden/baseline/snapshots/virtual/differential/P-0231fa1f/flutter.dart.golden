@@ -2,13 +2,14 @@ import 'package:flutter/widgets.dart';
 
 class P extends StatefulWidget {
   const P({super.key});
-  @override State<P> createState() => PState();
+
+  @override
+  State<P> createState() => PState();
 }
 
 class PState extends State<P> {
-
   String _fmt(String x) {
-    return ('a' + x);
+    return 'a' + x;
   }
 
   String _a() {
@@ -16,7 +17,7 @@ class PState extends State<P> {
   }
 
   String _fmt_2(String x) {
-    return ('b' + x);
+    return 'b' + x;
   }
 
   String _b() {
@@ -33,6 +34,9 @@ class PState extends State<P> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(mainAxisSize: MainAxisSize.min, children: [Text(_text()), Text(_text_2())]);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [Text(_text()), Text(_text_2())],
+    );
   }
 }

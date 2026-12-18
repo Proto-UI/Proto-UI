@@ -1,7 +1,25 @@
 import 'package:flutter/widgets.dart';
 
 class Parity extends StatefulWidget {
-  const Parity({super.key, required this.a, required this.b, required this.key_same_true, required this.key_distinct_false, required this.key_nested_same_true, required this.key_nested_distinct_false, required this.family_distinct_false, required this.prop_same_true, required this.prop_distinct_false, required this.host_record_true, required this.host_record_changed_false, required this.state_same_true, required this.state_distinct_false, required this.opaque_same_true, required this.opaque_distinct_false});
+  const Parity({
+    super.key,
+    required this.a,
+    required this.b,
+    required this.key_same_true,
+    required this.key_distinct_false,
+    required this.key_nested_same_true,
+    required this.key_nested_distinct_false,
+    required this.family_distinct_false,
+    required this.prop_same_true,
+    required this.prop_distinct_false,
+    required this.host_record_true,
+    required this.host_record_changed_false,
+    required this.state_same_true,
+    required this.state_distinct_false,
+    required this.opaque_same_true,
+    required this.opaque_distinct_false,
+  });
+
   final double a;
   final double b;
   final bool key_same_true;
@@ -17,28 +35,12 @@ class Parity extends StatefulWidget {
   final bool state_distinct_false;
   final bool opaque_same_true;
   final bool opaque_distinct_false;
-  @override State<Parity> createState() => ParityState();
+
+  @override
+  State<Parity> createState() => ParityState();
 }
 
 class ParityState extends State<Parity> {
-  late final double _s1;
-  late final double _s2;
-
-  @override
-  void initState() {
-    super.initState();
-    _s1 = _init_s1();
-    _s2 = _init_s2();
-  }
-
-  double _init_s1() {
-    return 0.0;
-  }
-
-  double _init_s2() {
-    return 0.0;
-  }
-
   @override
   Widget build(BuildContext context) {
     return const SizedBox.shrink();

@@ -1,6 +1,26 @@
-import { type ActionDispatch, LiveInputs, committed, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { HostValueError, acceptedInputs, omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTokens } from "@proto.ui/compiler/support/values";
-
+interface CompositeProbeEvents {
+    readonly changed: globalThis.CustomEvent<Data12>;
+}
+type CompositeProbeKey = keyof CompositeProbeEvents | keyof globalThis.HTMLElementEventMap;
+interface CompositeProbe {
+    addEventListener<K extends CompositeProbeKey>(type: K, listener: ((this: CompositeProbe, event: (K extends keyof CompositeProbeEvents ? CompositeProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof CompositeProbeEvents ? CompositeProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends CompositeProbeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends CompositeProbeKey>(type: K, listener: ((this: CompositeProbe, event: (K extends keyof CompositeProbeEvents ? CompositeProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof CompositeProbeEvents ? CompositeProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends CompositeProbeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 function sameTokens(a: readonly string[], b: readonly string[]): boolean {
     return a.length === b.length && a.every((v, i) => v === b[i]);
 }
@@ -17,9 +37,6 @@ type Data1 = {};
 function equalData1(a: Data1, b: Data1): boolean {
     return true;
 }
-function sameData1(a: Data1, b: Data1): boolean {
-    return true;
-}
 type Data2 = "v1";
 type Data3 = {
     readonly label: string;
@@ -27,48 +44,31 @@ type Data3 = {
     readonly tokens: readonly string[];
     readonly version: Data2;
 };
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => Object.freeze({ label: readText(ownMember(o, "label", $o), $o + ".label"), score: readNumber(ownMember(o, "score", $o), $o + ".score"), tokens: readTokens(ownMember(o, "tokens", $o), $o + ".tokens"), version: readEnum(ownMember(o, "version", $o), ["v1"], $o + ".version") }))(readObject($v, $o));
+}
 function equalData3(a: Data3, b: Data3): boolean {
     return a.label === b.label && a.score === b.score && sameTokens(a.tokens, b.tokens) && a.version === b.version;
-}
-function sameData3(a: Data3, b: Data3): boolean {
-    return a.label === b.label && Object.is(a.score, b.score) && sameTokens(a.tokens, b.tokens) && a.version === b.version;
 }
 type Data4 = {
     readonly value: Data3;
 };
-function sameData4(a: Data4, b: Data4): boolean {
-    return sameData3(a.value, b.value);
-}
 type Data5 = {
     readonly kind: "none";
 } | {
     readonly kind: "some";
     readonly value: Data3;
 };
-function sameData5(a: Data5, b: Data5): boolean {
-    if (a.kind !== b.kind)
-        return false;
-    switch (a.kind) {
-        case "none": return true;
-        case "some": return sameData3(a.value, (b as typeof a).value);
-    }
-}
 type Data6 = {
     readonly value: number;
 };
 function equalData6(a: Data6, b: Data6): boolean {
     return a.value === b.value;
 }
-function sameData6(a: Data6, b: Data6): boolean {
-    return Object.is(a.value, b.value);
-}
 type Data7 = {
     readonly error: string;
 };
 function equalData7(a: Data7, b: Data7): boolean {
-    return a.error === b.error;
-}
-function sameData7(a: Data7, b: Data7): boolean {
     return a.error === b.error;
 }
 type Data8 = {
@@ -84,14 +84,6 @@ function equalData8(a: Data8, b: Data8): boolean {
     switch (a.kind) {
         case "err": return a.error === (b as typeof a).error;
         case "ok": return a.value === (b as typeof a).value;
-    }
-}
-function sameData8(a: Data8, b: Data8): boolean {
-    if (a.kind !== b.kind)
-        return false;
-    switch (a.kind) {
-        case "err": return a.error === (b as typeof a).error;
-        case "ok": return Object.is(a.value, (b as typeof a).value);
     }
 }
 type Data9 = {
@@ -138,91 +130,48 @@ type Data13 = {
     readonly kind: "ok";
     readonly value: Data3;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
+function readData13($v: unknown, $o: string): Data13 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) {
+            case "err": return Object.freeze({ kind: "err" as const, error: readText(ownMember(o, "error", $o), $o + ".error") });
+            case "ok": return Object.freeze({ kind: "ok" as const, value: readData3(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
 }
-
-export interface CompositeProbeProjection {
-  readonly summary: Data12;
-  readonly banner: string;
-  readonly sameChip: boolean;
-  readonly sameSelf: boolean;
-  readonly samePresence: boolean;
-  readonly sameOutcome: boolean;
-}
-interface CompositeProbeInputs {
-  readonly gate: Data0;
-  readonly leftNum: number;
-  readonly rightNum: number;
-  readonly leftText: string;
-  readonly rightText: string;
-  readonly optA: Data0;
-  readonly optB: Data0;
-  readonly ok: boolean;
-  readonly appearance?: ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>);
-}
-export class CompositeProbe extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["gate", "leftNum", "rightNum", "leftText", "rightText", "optA", "optB", "ok", "appearance"]); }
-  #p: string | undefined;
-  #p_2: number | undefined;
-  #p_3: number | undefined;
-  #p_4: string | undefined;
-  #p_5: string | undefined;
-  #p_6: string | undefined;
-  #p_7: string | undefined;
-  #p_8: boolean | undefined;
-  #_app: ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: Data5;
-  #s_2!: Data8;
-  #_in: CompositeProbeInputs | undefined;
-  #_with<T>(v: CompositeProbeInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<CompositeProbeInputs>(acceptedInputs(() => this.#_read(), ($before, $after) => {
-    if ($before.gate.kind !== $after.gate.kind)
-        throw new HostValueError("the same input presence for this instance", "CompositeProbe.gate");
-})); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): Data5 {
+function init_current(): Data5 {
     return Object.freeze({ kind: "none" as const });
-  }
-  #m_2(): Data8 {
+}
+function init_lastOutcome(): Data8 {
     return Object.freeze({ kind: "ok" as const, value: 0 });
-  }
-  #m_3(): Data12 {
-    const held = this.#s;
-    const outcome = this.#s_2;
+}
+function summary(leftNum_2: number, leftText_2: string, current_2: Data5, lastOutcome_2: Data8): Data12 {
+    const held = current_2;
+    const outcome = lastOutcome_2;
     const phase = outcome.kind === "err" ? Object.freeze({ status: "failed" as const, reason: outcome.error }) : held.kind === "some" ? Object.freeze({ status: "ready" as const, count: 1 }) : Object.freeze({ status: "idle" as const });
-    const chip = held.kind === "some" ? held.value : Object.freeze({ tokens: Object.freeze(["chip", "idle"]), label: this.#_in!.leftText, score: this.#_in!.leftNum, version: "v1" });
+    const chip = held.kind === "some" ? held.value : Object.freeze({ tokens: Object.freeze(["chip", "idle"]), label: leftText_2, score: leftNum_2, version: "v1" });
     return Object.freeze({ phase: phase, chip: chip });
-  }
-  #m_4(): boolean {
-    const a = Object.freeze({ version: "v1", score: this.#_in!.leftNum, label: this.#_in!.leftText, tokens: Object.freeze(["chip", "active"]) });
-    const b = Object.freeze({ version: "v1", score: this.#_in!.rightNum, label: this.#_in!.rightText, tokens: Object.freeze(["chip", "active"]) });
+}
+function sameChip(leftNum_2: number, rightNum_2: number, leftText_2: string, rightText_2: string): boolean {
+    const a = Object.freeze({ version: "v1", score: leftNum_2, label: leftText_2, tokens: Object.freeze(["chip", "active"]) });
+    const b = Object.freeze({ version: "v1", score: rightNum_2, label: rightText_2, tokens: Object.freeze(["chip", "active"]) });
     return equalData3(a, b);
-  }
-  #m_5(): boolean {
-    const held = this.#m_3();
+}
+function sameSelf(leftNum_2: number, leftText_2: string, current_2: Data5, lastOutcome_2: Data8): boolean {
+    const held = summary(leftNum_2, leftText_2, current_2, lastOutcome_2);
     return equalData12(held, held);
-  }
-  #m_6(): boolean {
-    const a = this.#_in!.optA;
-    const b = this.#_in!.optB;
+}
+function samePresence(optA_2: Data0, optB_2: Data0): boolean {
+    const a = optA_2;
+    const b = optB_2;
     return equalData0(a, b);
-  }
-  #m_7(): boolean {
-    const a = this.#_in!.ok ? Object.freeze({ kind: "ok" as const, value: this.#_in!.leftNum }) : Object.freeze({ kind: "err" as const, error: this.#_in!.leftText });
-    const b = Object.freeze({ kind: "ok" as const, value: this.#_in!.rightNum });
+}
+function sameOutcome(leftNum_2: number, rightNum_2: number, leftText_2: string, ok_2: boolean): boolean {
+    const a = ok_2 ? Object.freeze({ kind: "ok" as const, value: leftNum_2 }) : Object.freeze({ kind: "err" as const, error: leftText_2 });
+    const b = Object.freeze({ kind: "ok" as const, value: rightNum_2 });
     return equalData8(a, b);
-  }
-  #m_8(): string {
-    const currentSummary = this.#m_3();
+}
+function banner(leftNum_2: number, leftText_2: string, current_2: Data5, lastOutcome_2: Data8): string {
+    const currentSummary = summary(leftNum_2, leftText_2, current_2, lastOutcome_2);
     const prefix = currentSummary.chip.version;
     const phase = currentSummary.phase;
     switch (phase.status) {
@@ -236,176 +185,273 @@ export class CompositeProbe extends HTMLElement {
             return prefix + ":ready:" + currentSummary.chip.label;
         }
     }
-  }
-  #m_9(): string {
-    return this.#m_8();
-  }
-  get gate(): string | undefined { return this.#p; }
-  set gate(value: string | undefined) { this.#p = value; this.#_inv(); }
-  get leftNum(): number | undefined { return this.#p_2; }
-  set leftNum(value: number | undefined) { this.#p_2 = value; this.#_inv(); }
-  get rightNum(): number | undefined { return this.#p_3; }
-  set rightNum(value: number | undefined) { this.#p_3 = value; this.#_inv(); }
-  get leftText(): string | undefined { return this.#p_4; }
-  set leftText(value: string | undefined) { this.#p_4 = value; this.#_inv(); }
-  get rightText(): string | undefined { return this.#p_5; }
-  set rightText(value: string | undefined) { this.#p_5 = value; this.#_inv(); }
-  get optA(): string | undefined { return this.#p_6; }
-  set optA(value: string | undefined) { this.#p_6 = value; this.#_inv(); }
-  get optB(): string | undefined { return this.#p_7; }
-  set optB(value: string | undefined) { this.#p_7 = value; this.#_inv(); }
-  get ok(): boolean | undefined { return this.#p_8; }
-  set ok(value: boolean | undefined) { this.#p_8 = value; this.#_inv(); }
-  get appearance(): ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get summary(): Data12 {
-    this.#_create();
-    return this.#_with(this.#_owner.read(), () => this.#m_3());
-  }
-  get banner(): string {
-    this.#_create();
-    return this.#_with(this.#_owner.read(), () => this.#m_8());
-  }
-  get sameChip(): boolean {
-    this.#_create();
-    return this.#_with(this.#_owner.read(), () => this.#m_4());
-  }
-  get sameSelf(): boolean {
-    this.#_create();
-    return this.#_with(this.#_owner.read(), () => this.#m_5());
-  }
-  get samePresence(): boolean {
-    this.#_create();
-    return this.#_with(this.#_owner.read(), () => this.#m_6());
-  }
-  get sameOutcome(): boolean {
-    this.#_create();
-    return this.#_with(this.#_owner.read(), () => this.#m_7());
-  }
-  apply(next: Data13): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const nextV = (o => {
-    switch (readEnum(ownMember(o, "kind", "CompositeProbe.apply.next"), ["err", "ok"], "CompositeProbe.apply.next")) {
-        case "err": return Object.freeze({ kind: "err" as const, error: readText(ownMember(o, "error", "CompositeProbe.apply.next"), "CompositeProbe.apply.next" + ".error") });
-        case "ok": return Object.freeze({ kind: "ok" as const, value: (o => Object.freeze({ label: readText(ownMember(o, "label", "CompositeProbe.apply.next" + ".value"), "CompositeProbe.apply.next" + ".value" + ".label"), score: readNumber(ownMember(o, "score", "CompositeProbe.apply.next" + ".value"), "CompositeProbe.apply.next" + ".value" + ".score"), tokens: readTokens(ownMember(o, "tokens", "CompositeProbe.apply.next" + ".value"), "CompositeProbe.apply.next" + ".value" + ".tokens"), version: readEnum(ownMember(o, "version", "CompositeProbe.apply.next" + ".value"), ["v1"], "CompositeProbe.apply.next" + ".value" + ".version") }))(readObject(ownMember(o, "value", "CompositeProbe.apply.next"), "CompositeProbe.apply.next" + ".value")) });
+}
+function text(leftNum_2: number, leftText_2: string, current_2: Data5, lastOutcome_2: Data8): string {
+    return banner(leftNum_2, leftText_2, current_2, lastOutcome_2);
+}
+export interface CompositeProbeProjection {
+    readonly summary: Data12;
+    readonly banner: string;
+    readonly sameChip: boolean;
+    readonly sameSelf: boolean;
+    readonly samePresence: boolean;
+    readonly sameOutcome: boolean;
+}
+export interface CompositeProbeHandle extends CompositeProbeProjection {
+    apply(next: Data13): ActionDispatch<void>;
+}
+type CompositeProbeView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: CompositeProbeHandle;
+};
+class CompositeProbe extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["gate", "leftNum", "rightNum", "leftText", "rightText", "optA", "optB", "ok", "appearance"]);
     }
-})(readObject(next, "CompositeProbe.apply.next"));
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        const before_2 = this.#s_2;
-        let pending_2 = before_2;
-        const summary = (): Data12 => {
-          const held = pending;
-          const outcome = pending_2;
-          const phase = outcome.kind === "err" ? Object.freeze({ status: "failed" as const, reason: outcome.error }) : held.kind === "some" ? Object.freeze({ status: "ready" as const, count: 1 }) : Object.freeze({ status: "idle" as const });
-          const chip = held.kind === "some" ? held.value : Object.freeze({ tokens: Object.freeze(["chip", "idle"]), label: this.#_in!.leftText, score: this.#_in!.leftNum, version: "v1" });
-          return Object.freeze({ phase: phase, chip: chip });
+    #invalidate: (() => void) | undefined;
+    #in_gate: string | undefined;
+    get gate(): string | undefined {
+        return this.#in_gate;
+    }
+    set gate(value: string | undefined) {
+        this.#in_gate = value;
+        this.#invalidate?.();
+    }
+    #in_leftNum: number | undefined;
+    get leftNum(): number | undefined {
+        return this.#in_leftNum;
+    }
+    set leftNum(value: number | undefined) {
+        this.#in_leftNum = value;
+        this.#invalidate?.();
+    }
+    #in_rightNum: number | undefined;
+    get rightNum(): number | undefined {
+        return this.#in_rightNum;
+    }
+    set rightNum(value: number | undefined) {
+        this.#in_rightNum = value;
+        this.#invalidate?.();
+    }
+    #in_leftText: string | undefined;
+    get leftText(): string | undefined {
+        return this.#in_leftText;
+    }
+    set leftText(value: string | undefined) {
+        this.#in_leftText = value;
+        this.#invalidate?.();
+    }
+    #in_rightText: string | undefined;
+    get rightText(): string | undefined {
+        return this.#in_rightText;
+    }
+    set rightText(value: string | undefined) {
+        this.#in_rightText = value;
+        this.#invalidate?.();
+    }
+    #in_optA: string | undefined;
+    get optA(): string | undefined {
+        return this.#in_optA;
+    }
+    set optA(value: string | undefined) {
+        this.#in_optA = value;
+        this.#invalidate?.();
+    }
+    #in_optB: string | undefined;
+    get optB(): string | undefined {
+        return this.#in_optB;
+    }
+    set optB(value: string | undefined) {
+        this.#in_optB = value;
+        this.#invalidate?.();
+    }
+    #in_ok: boolean | undefined;
+    get ok(): boolean | undefined {
+        return this.#in_ok;
+    }
+    set ok(value: boolean | undefined) {
+        this.#in_ok = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: CompositeProbeProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: CompositeProbeView | undefined;
+    #open(): CompositeProbeView {
+        const $host = this;
+        const $owner = new LiveInputs(acceptedInputs(() => ({
+            gate: this.#in_gate as unknown === undefined ? omittedInput : presentInput(readText(this.#in_gate, "CompositeProbe.gate")),
+            leftNum: this.#in_leftNum as unknown === undefined ? 0 : readNumber(this.#in_leftNum, "CompositeProbe.leftNum"),
+            rightNum: this.#in_rightNum as unknown === undefined ? 0 : readNumber(this.#in_rightNum, "CompositeProbe.rightNum"),
+            leftText: this.#in_leftText as unknown === undefined ? "a" : readText(this.#in_leftText, "CompositeProbe.leftText"),
+            rightText: this.#in_rightText as unknown === undefined ? "a" : readText(this.#in_rightText, "CompositeProbe.rightText"),
+            optA: this.#in_optA as unknown === undefined ? omittedInput : presentInput(readText(this.#in_optA, "CompositeProbe.optA")),
+            optB: this.#in_optB as unknown === undefined ? omittedInput : presentInput(readText(this.#in_optB, "CompositeProbe.optB")),
+            ok: this.#in_ok as unknown === undefined ? true : readBool(this.#in_ok, "CompositeProbe.ok"),
+            appearance: readCallback(this.#in_appearance, "CompositeProbe.appearance")
+        }), ($before, $after) => {
+            if ($before.gate.kind !== $after.gate.kind)
+                throw new HostValueError("the same input presence for this instance", "CompositeProbe.gate");
+        }));
+        const $initialInputs = $owner.read();
+        let current: Data5 = init_current();
+        let lastOutcome: Data8 = init_lastOutcome();
+        function apply(next: Data13): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            next = readData13(next, "CompositeProbe.apply.next");
+            return dispatchAction($owner, $inputs => {
+                let current_2: Data5 = current;
+                let lastOutcome_2: Data8 = lastOutcome;
+                let pendingEffect: [
+                    Data12
+                ] | undefined;
+                const gate_2 = $inputs.gate;
+                if (gate_2.kind === "present") {
+                    if (gate_2.value === "locked") {
+                        return;
+                    }
+                }
+                switch (next.kind) {
+                    case "err": {
+                        current_2 = Object.freeze({ kind: "none" as const });
+                        lastOutcome_2 = Object.freeze({ kind: "err" as const, error: next.error });
+                        break;
+                    }
+                    case "ok": {
+                        current_2 = Object.freeze({ kind: "some" as const, value: next.value });
+                        lastOutcome_2 = Object.freeze({ kind: "ok" as const, value: next.value.score });
+                        break;
+                    }
+                }
+                pendingEffect = [summary($inputs.leftNum, $inputs.leftText, current_2, lastOutcome_2)];
+                if (!Object.is(current, current = current_2))
+                    $invalidate();
+                if (!Object.is(lastOutcome, lastOutcome = lastOutcome_2))
+                    $invalidate();
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        const _root = this.ownerDocument.createElement("span");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
         };
-        let pendingEffect: [
-            Data12
-        ] | undefined;
-        const gate = this.#_in!.gate;
-        if (gate.kind === "present") {
-            if (gate.value === "locked") {
-                return committed;
-            }
-        }
-        switch (nextV.kind) {
-            case "err": {
-                pending = Object.freeze({ kind: "none" as const });
-                pending_2 = Object.freeze({ kind: "err" as const, error: nextV.error });
-                break;
-            }
-            case "ok": {
-                pending = Object.freeze({ kind: "some" as const, value: nextV.value });
-                pending_2 = Object.freeze({ kind: "ok" as const, value: nextV.value.score });
-                break;
-            }
-        }
-        pendingEffect = [summary()];
-        const $previous0 = before;
-        const $previous1 = before_2;
-        this.#s = pending;
-        this.#s_2 = pending_2;
-        const $c0 = !sameData5($previous0, this.#s);
-        const $c1 = !sameData8($previous1, this.#s_2);
-        if ($c0 || $c1)
-            this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.removeAttribute("style");
+            Object.assign(_root.style, $renderInputs.appearance?.(Object.freeze({
+                summary: summary($renderInputs.leftNum, $renderInputs.leftText, current, lastOutcome),
+                banner: banner($renderInputs.leftNum, $renderInputs.leftText, current, lastOutcome),
+                sameChip: sameChip($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText),
+                sameSelf: sameSelf($renderInputs.leftNum, $renderInputs.leftText, current, lastOutcome),
+                samePresence: samePresence($renderInputs.optA, $renderInputs.optB),
+                sameOutcome: sameOutcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok)
+            })));
+            text_2.data = text($renderInputs.leftNum, $renderInputs.leftText, current, lastOutcome);
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get summary(): Data12 {
+                    const $inputs = $owner.read();
+                    return summary($inputs.leftNum, $inputs.leftText, current, lastOutcome);
+                },
+                get banner(): string {
+                    const $inputs = $owner.read();
+                    return banner($inputs.leftNum, $inputs.leftText, current, lastOutcome);
+                },
+                get sameChip(): boolean {
+                    const $inputs = $owner.read();
+                    return sameChip($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.rightText);
+                },
+                get sameSelf(): boolean {
+                    const $inputs = $owner.read();
+                    return sameSelf($inputs.leftNum, $inputs.leftText, current, lastOutcome);
+                },
+                get samePresence(): boolean {
+                    const $inputs = $owner.read();
+                    return samePresence($inputs.optA, $inputs.optB);
+                },
+                get sameOutcome(): boolean {
+                    const $inputs = $owner.read();
+                    return sameOutcome($inputs.leftNum, $inputs.rightNum, $inputs.leftText, $inputs.ok);
+                },
+                apply: apply
+            })
+        };
+    }
+    get summary() {
+        return (this.#view ?? this.#open()).handle.summary;
+    }
+    get banner() {
+        return (this.#view ?? this.#open()).handle.banner;
+    }
+    get sameChip() {
+        return (this.#view ?? this.#open()).handle.sameChip;
+    }
+    get sameSelf() {
+        return (this.#view ?? this.#open()).handle.sameSelf;
+    }
+    get samePresence() {
+        return (this.#view ?? this.#open()).handle.samePresence;
+    }
+    get sameOutcome() {
+        return (this.#view ?? this.#open()).handle.sameOutcome;
+    }
+    apply(...args: Parameters<CompositeProbeHandle["apply"]>) {
+        return (this.#view ?? this.#open()).handle.apply(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
         });
-      });
-    });
-  }
-  #_read(): CompositeProbeInputs {
-    return {
-      gate: this.#p === undefined ? omittedInput : presentInput(readText(this.#p, "CompositeProbe.gate")),
-      leftNum: this.#p_2 === undefined ? 0 : readNumber(this.#p_2, "CompositeProbe.leftNum"),
-      rightNum: this.#p_3 === undefined ? 0 : readNumber(this.#p_3, "CompositeProbe.rightNum"),
-      leftText: this.#p_4 === undefined ? "a" : readText(this.#p_4, "CompositeProbe.leftText"),
-      rightText: this.#p_5 === undefined ? "a" : readText(this.#p_5, "CompositeProbe.rightText"),
-      optA: this.#p_6 === undefined ? omittedInput : presentInput(readText(this.#p_6, "CompositeProbe.optA")),
-      optB: this.#p_7 === undefined ? omittedInput : presentInput(readText(this.#p_7, "CompositeProbe.optB")),
-      ok: this.#p_8 === undefined ? true : readBool(this.#p_8, "CompositeProbe.ok"),
-      appearance: readCallback(this.#_app, "CompositeProbe.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#s_2 = this.#m_2();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ summary: this.#m_3(), banner: this.#m_8(), sameChip: this.#m_4(), sameSelf: this.#m_5(), samePresence: this.#m_6(), sameOutcome: this.#m_7() })));
-      this.#t!.data = this.#m_9();
-    });
-  }
 }
-interface CompositeProbeEvents {
-  readonly changed: globalThis.CustomEvent<Data12>;
-}
-type CompositeProbeKey = keyof CompositeProbeEvents | keyof globalThis.HTMLElementEventMap;
-export interface CompositeProbe {
-  addEventListener<K extends CompositeProbeKey>(type: K, listener: ((this: CompositeProbe, event: (K extends keyof CompositeProbeEvents ? CompositeProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof CompositeProbeEvents ? CompositeProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends CompositeProbeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends CompositeProbeKey>(type: K, listener: ((this: CompositeProbe, event: (K extends keyof CompositeProbeEvents ? CompositeProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof CompositeProbeEvents ? CompositeProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends CompositeProbeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
+export { CompositeProbe };

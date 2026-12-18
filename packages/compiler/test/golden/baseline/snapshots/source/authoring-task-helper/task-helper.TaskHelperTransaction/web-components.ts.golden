@@ -1,195 +1,189 @@
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { OwnedTaskGroup, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
+type copyView = {
+    "st_message:1": string;
+    "st_observed:3": string;
+};
 export interface TaskHelperTransactionProjection {
-  readonly message: string;
-  readonly observed: string;
+    readonly message: string;
+    readonly observed: string;
 }
-interface TaskHelperTransactionInputs {
-  readonly appearance?: ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>);
+export interface TaskHelperTransactionHandle extends TaskHelperTransactionProjection {
+    submit(first: string, last: string, early: boolean): ActionDispatch<void>;
 }
-interface TaskHelperTransactionTaskView { s: string; s_2: string }
-export class TaskHelperTransaction extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["appearance"]); }
-  #_app: ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: string;
-  #s_2!: string;
-  #_in: TaskHelperTransactionInputs | undefined;
-  #_with<T>(v: TaskHelperTransactionInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false; #_act = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<TaskHelperTransactionInputs>(() => this.#_read()); }
-  #_tasks = this.#_newTasks();
-  #_newTasks() {
-    const owner = this.#_owner;
-    return {
-      t_4: new OwnedTaskGroup<TaskHelperTransactionTaskView, void>("latest", ($enter) => dispatchAction(owner, ($inputs) => $enter(($body) => {
-        return this.#_with($inputs, () => {
-          const $view: TaskHelperTransactionTaskView = { s: this.#s, s_2: this.#s_2 };
-          $body($view);
-          const $before0 = this.#s;
-          const $before1 = this.#s_2;
-          this.#s = $view.s;
-          this.#s_2 = $view.s_2;
-          const $c0 = !($before0 === this.#s);
-          const $c1 = !($before1 === this.#s_2);
-          if ($c0 || $c1) this.#_inv();
-          return finishAction(owner);
-        });
-      }))),
-    };
-  }
-  #_st_t_4(first: string, last: string, early: boolean): void {
-    this.#_tasks.t_4.start((cb) => cb(), ($view, $task) => {
-      let $tv = $view;
-      helper: {
-          $tv.s = first;
-          if (early) {
-              break helper;
-          }
-          $tv.s = last;
-      }
-      const staged = $tv.s;
-      $tv.s = "published";
-      $tv.s_2 = staged;
-      return $task.complete(undefined);
-    }, observeNativeTask);
-  }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #t_2: Text | undefined;
-  #t_3: Text | undefined;
-  #m(): string {
-    return "waiting";
-  }
-  #m_2(): string {
-    return "unread";
-  }
-  #m_3(): string {
-    return this.#s;
-  }
-  #m_4(): string {
-    return this.#s_2;
-  }
-  #m_5(): string {
-    return this.#s;
-  }
-  #m_6(): string {
-    return " / ";
-  }
-  #m_7(): string {
-    return this.#s_2;
-  }
-  get appearance(): ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get message(): string {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_3();
-  }
-  get observed(): string {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_4();
-  }
-  submit(first: string, last: string, early: boolean): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const firstV = readText(first, "TaskHelperTransaction.submit.first");
-    const lastV = readText(last, "TaskHelperTransaction.submit.last");
-    const earlyV = readBool(early, "TaskHelperTransaction.submit.early");
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const operand = firstV;
-        const operand_2 = lastV;
-        const operand_3 = earlyV;
-        return sendSignals(this.#_owner, () => {
-            this.#_st_t_4(operand, operand_2, operand_3);
-        });
-      });
-    });
-  }
-  #a(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        return sendSignals(this.#_owner, () => {
-            this.#_st_t_4("created", "unreached", true);
-        });
-      });
-    });
-  }
-  #_read(): TaskHelperTransactionInputs {
-    return {
-      appearance: readCallback(this.#_app, "TaskHelperTransaction.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#s_2 = this.#m_2();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-      this.#_tasks = this.#_newTasks();
-      this.#_act = false;
+type TaskHelperTransactionView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly mount: ($draw: boolean) => void;
+    readonly retire: () => void;
+    readonly handle: TaskHelperTransactionHandle;
+};
+class TaskHelperTransaction extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["appearance"]);
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
-      this.#t_3 = this.ownerDocument.createTextNode(""); _root.append(this.#t_3);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale && this.#_act)) {
-      this.#_render();
+    #invalidate: (() => void) | undefined;
+    #in_appearance: ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
     }
-    if (!this.#_act && this.isConnected) {
-      this.#_act = true;
-      observeNativeAction(this.#a());
+    set appearance(value: ((projection: TaskHelperTransactionProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const $t = this.#_tasks;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#t_2 = undefined;
-      this.#t_3 = undefined;
-      this.#_stale = false;
-      root?.remove();
-      $t.t_4.dispose();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ message: this.#m_3(), observed: this.#m_4() })));
-      this.#t!.data = this.#m_5();
-      this.#t_2!.data = this.#m_6();
-      this.#t_3!.data = this.#m_7();
-    });
-  }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: TaskHelperTransactionView | undefined;
+    #open(): TaskHelperTransactionView {
+        const $owner = new LiveInputs(() => undefined);
+        let message: string = "waiting";
+        let observed: string = "unread";
+        function copy($view: copyView, $task: TaskControl<copyView, void>, first: string, last: string, early: boolean): TaskExit<copyView, void> {
+            inline_1_exit: {
+                $view["st_message:1"] = first;
+                if (early) {
+                    break inline_1_exit;
+                }
+                $view["st_message:1"] = last;
+            }
+            const staged = $view["st_message:1"];
+            $view["st_message:1"] = "published";
+            $view["st_observed:3"] = staged;
+            if (!Object.is(message, message = $view["st_message:1"]))
+                $invalidate();
+            if (!Object.is(observed, observed = $view["st_observed:3"]))
+                $invalidate();
+            return $task.complete(undefined);
+        }
+        const $copyTasks = new OwnedTaskGroup<copyView, void>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+            const $view: copyView = {
+                "st_message:1": message,
+                "st_observed:3": observed
+            };
+            $body($view);
+            return finishAction($owner);
+        })));
+        function created(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $copyTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => copy($view_2, $task_2, "created", "unreached", true), observeNativeTask);
+                });
+            });
+        }
+        function submit(first: string, last: string, early: boolean): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(first, "TaskHelperTransaction.submit.first");
+            readText(last, "TaskHelperTransaction.submit.last");
+            readBool(early, "TaskHelperTransaction.submit.early");
+            return dispatchAction($owner, () => {
+                const operand = first;
+                const operand_2 = last;
+                const operand_3 = early;
+                return sendSignals($owner, () => {
+                    $copyTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => copy($view_2, $task_2, operand, operand_2, operand_3), observeNativeTask);
+                });
+            });
+        }
+        let $created = false;
+        const _root = this.ownerDocument.createElement("span");
+        const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_5 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_6 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "TaskHelperTransaction.appearance")?.(Object.freeze({
+                message: message,
+                observed: observed
+            })));
+            text_4.data = message;
+            text_5.data = " / ";
+            text_6.data = observed;
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            mount: $draw => {
+                if ($created)
+                    return;
+                if ($draw)
+                    $render();
+                if (!this.isConnected)
+                    return;
+                $created = true;
+                observeNativeAction(created());
+            },
+            retire: () => {
+                $owner.release();
+                $copyTasks.dispose();
+            },
+            handle: Object.freeze({
+                get message(): string {
+                    $owner.read();
+                    return message;
+                },
+                get observed(): string {
+                    $owner.read();
+                    return observed;
+                },
+                submit: submit
+            })
+        };
+    }
+    get message() {
+        return (this.#view ?? this.#open()).handle.message;
+    }
+    get observed() {
+        return (this.#view ?? this.#open()).handle.observed;
+    }
+    submit(...args: Parameters<TaskHelperTransactionHandle["submit"]>) {
+        return (this.#view ?? this.#open()).handle.submit(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.mount(true);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.mount(false);
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
 }
+export { TaskHelperTransaction };

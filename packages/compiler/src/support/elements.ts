@@ -43,6 +43,16 @@ export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
   };
 }
 export const bindInputView = (fn: Attach) => bindViewEpoch(fn);
+// A property set or installed before upgrade shadows the generated accessor. Replay it.
+export function upgradeProperties(host: object, names: readonly string[]) {
+  for (const name of names) {
+    const desc = Object.getOwnPropertyDescriptor(host, name);
+    if (!desc?.configurable) continue;
+    const value = 'value' in desc ? desc.value : (host as Record<string, unknown>)[name];
+    if (!Reflect.deleteProperty(host, name)) continue;
+    (host as Record<string, unknown>)[name] = value;
+  }
+}
 
 export function pointerFacts(e: PointerEvent) {
   let pt: 'mouse' | 'touch' | 'pen' | 'unknown' = 'unknown', pb: 'none' | 'active' | 'unknown' = 'unknown';
@@ -54,16 +64,26 @@ export const keyFacts = ({ key, code, repeat, altKey, ctrlKey, metaKey, shiftKey
   ({ key, code, repeat, altKey, ctrlKey, metaKey, shiftKey });
 
 export function bindPress(el: HTMLElement, sig: AbortSignal, hs: Handlers, ok = () => true) {
-  const win = el.ownerDocument.defaultView;
-  if (!win) return;
   let id: number | string | undefined, rel: AbortController | undefined, kc: unknown;
   const hit = (e: Event) => e.composedPath().includes(el);
   const key = (k: string) => k === ' ' || k === 'Enter';
   const on = (t: EventTarget, ev: string, fn: (e: any) => void, s = sig, capture = false) => t.addEventListener(ev, fn, { signal: s, capture });
   const emit = (p: keyof Handlers, e: Event) => hs[p]?.forEach((f) => { if (!sig.aborted) try { f(e); } catch (err) { reportError(err); } });
   const end = (e: Event, yes = false) => { if (id !== undefined) { id = undefined; rel?.abort(); emit('end', e); emit(yes && ok() ? 'commit' : 'cancel', e); } };
-  const arm = (k: number | string) => { id = k; on(win, 'blur', end, (rel = new AbortController()).signal); };
-  const sub = (ev: string, fn: (e: any) => void, both = true) => { const s = rel!.signal; on(el, ev, fn, s); both && on(win, ev, (v) => !hit(v) && fn(v), s, true); };
+  // Resolve the window per gesture: an adopted element keeps its view and listeners
+  // while its ownerDocument changes to the current document realm.
+  const arm = (k: number | string) => {
+    id = k;
+    rel = new AbortController();
+    const win = el.ownerDocument.defaultView;
+    if (win) on(win, 'blur', end, rel.signal);
+  };
+  const sub = (ev: string, fn: (e: any) => void, both = true) => {
+    const s = rel!.signal;
+    on(el, ev, fn, s);
+    const win = el.ownerDocument.defaultView;
+    both && win && on(win, ev, (v) => !hit(v) && fn(v), s, true);
+  };
   sig.addEventListener('abort', () => rel?.abort(), { once: true });
   on(el, 'pointerdown', (e) => {
     if (id !== undefined || e.button || !e.isPrimary || !ok()) return;
@@ -123,7 +143,8 @@ export function bindContentSlot(el: HTMLElement, root: Element, s0: Text, s1: Te
       nx = n.nextSibling; n === root ? (before = false) : p.insertBefore(n, before && first?.parentNode === p ? first : s1);
     }
   };
-  const obs = new MutationObserver(move); obs.observe(el, { childList: true }); move();
+  const Observer = el.ownerDocument?.defaultView?.MutationObserver ?? MutationObserver;
+  const obs = new Observer(move); obs.observe(el, { childList: true }); move();
   return () => {
     obs.disconnect();
     if (s0.parentNode === s1.parentNode) while (s0.nextSibling && s0.nextSibling !== s1) el.insertBefore(s0.nextSibling, root.parentNode === el ? root : null);
@@ -134,40 +155,93 @@ declare const provided: unique symbol;
 export interface ElementContext<T> { readonly debugName: string; readonly [provided]?: () => T }
 export const createElementContext = <T>(debugName: string): Ctx<T> => Object.freeze({ debugName });
 const CTX_REQ = 'context-request';
-export class ContextRequestEvent<T> extends Event {
-  readonly context!: Ctx<T>; readonly contextTarget!: Element; readonly callback!: Receive<T>; readonly subscribe = true;
-  constructor(context: Ctx<T>, contextTarget: Element, callback: Receive<T>) {
-    super(CTX_REQ, { bubbles: true, composed: true }); Object.assign(this, { context, contextTarget, callback });
+const BaseEvent = Event;
+export class ContextRequestEvent<T> extends BaseEvent {
+  readonly context!: Ctx<T>;
+  readonly contextTarget!: Element;
+  readonly callback!: Receive<T>;
+  readonly subscribe!: boolean;
+  constructor(context: Ctx<T>, contextTarget: Element, callback: Receive<T>, subscribe = true) {
+    super(CTX_REQ, { bubbles: true, composed: true });
+    Object.assign(this, { context, contextTarget, callback, subscribe });
   }
+}
+export function createContextRequestEvent<T>(
+  dispatcher: Element,
+  context: Ctx<T>,
+  contextTarget: Element,
+  callback: Receive<T>,
+  subscribe = true
+): ContextRequestEvent<T> {
+  const ViewEvent = dispatcher.ownerDocument?.defaultView?.Event;
+  if (typeof ViewEvent === 'function' && ViewEvent !== BaseEvent) {
+    return Object.assign(new ViewEvent(CTX_REQ, { bubbles: true, composed: true }), {
+      context,
+      contextTarget,
+      callback,
+      subscribe,
+    }) as ContextRequestEvent<T>;
+  }
+  return new ContextRequestEvent(context, contextTarget, callback, subscribe);
 }
 export class ElementProvider<T> {
   readonly publish: Fn;
   constructor(el: Element, ctx: Ctx<T>, read: () => T) {
     const subs = new Set<Fn>();
     el.addEventListener(CTX_REQ, (e) => {
-      const r = e as ContextRequestEvent<T>;
-      if (r.context !== ctx || r.contextTarget === el) return;
+      const r = e as Partial<ContextRequestEvent<T>>;
+      if (
+        r.context !== ctx ||
+        (r.contextTarget ?? e.target) === el ||
+        typeof r.callback !== 'function'
+      )
+        return;
       e.stopPropagation();
       const receive = r.callback;
       if (!r.subscribe) return receive(read);
       const notify: Fn = () => receive(read, release);
       const release = () => void subs.delete(notify);
       subs.add(notify);
-      try { notify(); } catch (error) { release(); throw error; }
+      try {
+        notify();
+      } catch (error) {
+        release();
+        throw error;
+      }
     });
     this.publish = () => {
       // A preceding callback may move a reader to another provider during publication.
       let errors: unknown[] | undefined;
       for (const notify of [...subs]) {
         if (!subs.has(notify)) continue;
-        try { notify(); } catch (error) { (errors ??= []).push(error); }
+        try {
+          notify();
+        } catch (error) {
+          (errors ??= []).push(error);
+        }
       }
-      if (errors) throw errors.length === 1 ? errors[0] : new AggregateError(errors, 'Context subscribers failed.');
+      if (errors)
+        throw errors.length === 1
+          ? errors[0]
+          : new AggregateError(errors, 'Context subscribers failed.');
     };
   }
 }
 export function requestContext<T>(el: Element, ctx: Ctx<T>, recv: (r: () => T) => void) {
   let off: Fn | undefined;
-  el.dispatchEvent(new ContextRequestEvent(ctx, el, (r, u) => { off ??= u ?? (() => {}); recv(r); }));
+  let initial = true;
+  el.dispatchEvent(
+    createContextRequestEvent(el, ctx, el, (r, u) => {
+      const first = initial;
+      initial = false;
+      try {
+        recv(r);
+        if (first) off = u ?? (() => {});
+      } catch (error) {
+        if (first) off = undefined;
+        throw error;
+      }
+    })
+  );
   return off;
 }
