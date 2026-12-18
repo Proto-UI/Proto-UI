@@ -172,10 +172,10 @@ class HTMLElement_2 extends HTMLElement {
             })
         };
     }
-    get active() {
+    get active(): HTMLElementHandle["active"] {
         return (this.#view ?? this.#open()).handle.active;
     }
-    get disabled() {
+    get disabled(): HTMLElementHandle["disabled"] {
         return (this.#view ?? this.#open()).handle.disabled;
     }
     activate(...args: Parameters<HTMLElementHandle["activate"]>) {
