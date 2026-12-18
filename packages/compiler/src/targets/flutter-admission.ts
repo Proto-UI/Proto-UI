@@ -1,0 +1,274 @@
+/**
+ * Flutter admission: Dart surface, extern-binding, topology, capability-operation, and
+ * view-node decisions taken over the analyzed unit before the Dart printer runs.
+ */
+import {
+  capabilityOf,
+  componentBodies,
+  lookupDataType,
+  viewNodes,
+  walkStmts,
+  type ComponentBody,
+  type SourceSpan,
+  type ViewNode,
+} from '../ir.ts';
+import type { LoweredUnit } from '../middle.ts';
+import { IDENT_RE } from '../emit/code-writer.ts';
+import { eventPropName } from '../emit/ts-common.ts';
+import {
+  checkDartName,
+  CLASS_RESERVED,
+  DATA_MEMBERS,
+  KEYWORDS,
+  OBJECT_MEMBERS,
+  WIDGET_MEMBERS,
+} from '../emit/dart-names.ts';
+import {
+  requireExternBinding,
+  type FlutterBinding,
+  type FlutterExternBindings,
+} from './extern-bindings.ts';
+import { reject, unsupportedHostName } from './validate.ts';
+
+const GLOBAL_POINTER_EVENTS = new Set([
+  'pointer.down',
+  'pointer.move',
+  'pointer.up',
+  'pointer.cancel',
+]);
+
+export interface FlutterAdmission {
+  readonly claimed: ReadonlySet<string>;
+  readonly externBindings: ReadonlyMap<string, FlutterBinding>;
+}
+
+export function isSupportedFlutterCapOp(cap: string, op: string): boolean {
+  return (
+    (cap === 'clock' && op === 'now') ||
+    (cap === 'text' && op === 'contains') ||
+    cap === 'preferences'
+  );
+}
+
+function checkTopology(body: ComponentBody): void {
+  const seenParents = new Map<string, readonly [parent: number, key: string]>();
+  let nextParent = 0;
+  const walk = (node: ViewNode): void => {
+    if (node.kind !== 'element') return;
+    const parentId = nextParent++;
+    for (const child of node.children) {
+      if (child.kind === 'element') {
+        walk(child);
+      } else if (child.kind === 'child') {
+        const prev = seenParents.get(child.component);
+        if (prev && prev[0] !== parentId) {
+          reject(
+            'child-parent-topology',
+            child.source,
+            `Keyed child "${child.component}" spans distinct parent elements.`,
+            [body.id, child.component, prev[1], child.key]
+          );
+        }
+        seenParents.set(child.component, [parentId, child.key]);
+      }
+    }
+  };
+  walk(body.view);
+}
+
+export function admitFlutter(
+  unit: LoweredUnit,
+  bindings?: FlutterExternBindings
+): FlutterAdmission {
+  const { ir } = unit;
+  const allBodies = componentBodies(ir);
+
+  // 1. Validate all top-level Dart declarations independent of component order.
+  const claimed = new Map<string, string>();
+  const claimTop = (name: string, owner: string, source: SourceSpan, ids: string[]) => {
+    checkDartName(name, CLASS_RESERVED, 'Reserved Dart name.', source, ids);
+    if (claimed.has(name)) {
+      unsupportedHostName(
+        'Flutter',
+        name,
+        source,
+        `${claimed.get(name)!} already uses this top-level Dart name.`,
+        ids
+      );
+    }
+    claimed.set(name, owner);
+  };
+  for (const body of allBodies) {
+    claimTop(body.name, 'Component', body.source, [body.id]);
+    claimTop(`${body.name}State`, `State of ${body.name}`, body.source, [body.id]);
+    claimTop(`${body.name}Handle`, `Handle of ${body.name}`, body.source, [body.id]);
+  }
+  for (const key of ir.keys) {
+    if (key.exportName)
+      claimTop(key.exportName, 'Context key', key.binding.source, [key.binding.id]);
+  }
+
+  // 2. Keep missing/invalid extern bindings distinct from unsupported probe semantics.
+  const externBindings = new Map<string, FlutterBinding>();
+  for (const reached of unit.reachedExterns) {
+    if (reached.extern.intrinsic === 'delay') continue;
+    const binding = requireExternBinding(
+      reached.extern,
+      'flutter',
+      bindings,
+      reached.source,
+      reached.callPath
+    );
+    if (!IDENT_RE.test(binding.name) || KEYWORDS.has(binding.name)) {
+      reject(
+        'extern-unbound',
+        reached.source,
+        `Invalid Dart extern "${binding.name}".`,
+        reached.callPath
+      );
+    }
+    externBindings.set(reached.extern.binding.id, binding);
+  }
+
+  // 3. Validate Dart data-type shapes and member spellings.
+  ir.types.forEach((dt, index) => {
+    const type = `data:${index}`;
+    if (dt.kind === 'presence') {
+      if (lookupDataType(ir.types, dt.value)?.kind === 'presence') {
+        reject('host-lowering', dt.source, 'Nested presence types are not supported on Flutter.', [
+          type,
+        ]);
+      }
+    } else if (dt.kind === 'record') {
+      for (const field of dt.fields) {
+        checkDartName(field.name, DATA_MEMBERS, 'Reserved data member.', field.source, [
+          type,
+          field.name,
+        ]);
+      }
+    } else if (dt.kind === 'tagged') {
+      checkDartName(dt.discriminant, DATA_MEMBERS, 'Reserved sealed member.', dt.source, [
+        type,
+        dt.discriminant,
+      ]);
+    }
+  });
+
+  // 4. Validate each body's connections, topology, widget/handle surface, capOps, and views.
+  for (const body of allBodies) {
+    const analysis = unit.bodies.get(body.id)!;
+    for (const connection of body.connections ?? []) {
+      if (
+        connection.response ||
+        (connection.scope && !GLOBAL_POINTER_EVENTS.has(connection.event))
+      ) {
+        reject(
+          'host-lowering',
+          connection.source,
+          'Flutter supports global pointer down/move/up/cancel; this global event or input response has no native lowering.',
+          [body.id, connection.fn]
+        );
+      }
+      if (connection.payload && connection.event.startsWith('key.')) {
+        reject(
+          'host-lowering',
+          connection.source,
+          'Flutter does not yet translate portable key and code facts from native keyboard input.',
+          [body.id, connection.fn]
+        );
+      }
+    }
+    checkTopology(body);
+
+    const widgetFields = new Set<string>();
+    for (const prop of body.props) {
+      checkDartName(prop.name, WIDGET_MEMBERS, 'Reserved Widget member.', prop.source, [prop.id]);
+      widgetFields.add(prop.name);
+    }
+    for (const sig of body.signals) {
+      const cbName = eventPropName(sig.name);
+      checkDartName(cbName, WIDGET_MEMBERS, 'Reserved Widget member.', sig.source, [sig.id]);
+      if (widgetFields.has(cbName)) {
+        unsupportedHostName(
+          'Flutter',
+          sig.name,
+          sig.source,
+          `Listener ${cbName} conflicts with Widget member.`,
+          [sig.id]
+        );
+      }
+      widgetFields.add(cbName);
+    }
+
+    for (const fn of body.behaviors) {
+      if (!analysis.reachedBehaviors.has(fn.binding.id)) continue;
+      for (const site of analysis.behaviors.get(fn.binding.id)?.capOpSites ?? []) {
+        if (isSupportedFlutterCapOp(site.cap, site.op)) continue;
+        reject(
+          'host-lowering',
+          site.cap === 'text' && site.op === 'fold' ? body.source : (site.source ?? body.source),
+          site.cap === 'text' && site.op === 'fold'
+            ? 'Flutter does not yet bind Unicode NFKD folding and Mark removal.'
+            : `Unsupported Flutter capability operation ${site.cap}.${site.op}.`,
+          [body.id]
+        );
+      }
+      walkStmts(fn.body, (stmt) => {
+        if (stmt.kind !== 'commit') return;
+        for (const effect of stmt.effects) {
+          if (effect.kind === 'call' && effect.effect === 'cap') {
+            reject(
+              'host-lowering',
+              effect.source,
+              `Flutter does not implement ${effect.cap}.${effect.op}.`,
+              [body.id]
+            );
+          }
+        }
+      });
+    }
+
+    const hasTextControl = Boolean(capabilityOf(body.capabilities, 'text-control'));
+    const hasImageView = Boolean(capabilityOf(body.capabilities, 'image-view'));
+    for (const node of viewNodes(body.view)) {
+      if (node.kind === 'svg' || node.kind === 'geometry-choice') {
+        reject('host-lowering', node.source, 'Inline SVG is not supported on Flutter.', [body.id]);
+      }
+      if (node.kind === 'element' && node.tabIndex !== undefined) {
+        reject('host-lowering', node.source, 'Focus tabIndex is not supported on Flutter.', [
+          body.id,
+        ]);
+      }
+      if (
+        node.kind === 'element' &&
+        node.tag === 'native-control' &&
+        !hasTextControl &&
+        !hasImageView
+      ) {
+        reject('host-lowering', node.source, 'Flutter has no widget for this native control.', [
+          body.id,
+        ]);
+      }
+    }
+
+    const focusCap = capabilityOf(body.capabilities, 'focus');
+    const focusCommand =
+      typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
+    if (body.projections.length + body.actions.length > 0 || Boolean(focusCommand)) {
+      const behaviorsById = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
+      const seenHandle = new Set<string>();
+      const checkHandle = (name: string, fnId: string) => {
+        const source = behaviorsById.get(fnId)?.binding.source ?? body.source;
+        checkDartName(name, OBJECT_MEMBERS, 'Reserved Object member.', source, [fnId]);
+        if (seenHandle.has(name))
+          unsupportedHostName('Flutter', name, source, 'Duplicate Handle member.', [fnId]);
+        seenHandle.add(name);
+      };
+      for (const proj of body.projections) checkHandle(proj.name, proj.fn);
+      for (const act of body.actions) checkHandle(act.name, act.fn);
+      if (focusCommand) checkHandle(focusCommand, body.id);
+    }
+  }
+
+  return { claimed: new Set(claimed.keys()), externBindings };
+}
