@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
-import { requireProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, provide, shallowRef } from "vue";
 const OTHER: InjectionKey<() => string> = Symbol("level");
@@ -89,7 +89,7 @@ const LevelReader = defineComponent({
         }
     },
     setup(_props, { expose: $expose_2 }) {
-        const context_level = requireProvider(inject(LEVEL, undefined), "level", "LevelReader.level");
+        const context_level = requireContextReader(inject(LEVEL, undefined), "level", "LevelReader.level", $contextValue => readText($contextValue, "Context \"level\""));
         const $owner_2 = new LiveInputs(() => ({
             context_level: context_level
         }));

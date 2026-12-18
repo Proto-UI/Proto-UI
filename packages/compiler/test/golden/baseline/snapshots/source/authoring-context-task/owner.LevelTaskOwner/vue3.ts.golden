@@ -1,6 +1,6 @@
 import { fixtureContextTurn as waitTurn } from "./externs";
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { requireProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, provide, shallowRef } from "vue";
@@ -57,7 +57,7 @@ const LevelTask = defineComponent({
     },
     setup(_props_2, { expose: $expose_2 }) {
         let $viewActive_2 = true;
-        const context_level = requireProvider(inject(LEVEL, undefined), "level", "LevelTask.level");
+        const context_level = requireContextReader(inject(LEVEL, undefined), "level", "LevelTask.level", $contextValue => readText($contextValue, "Context \"level\""));
         const $owner_2 = new LiveInputs(() => ({
             context_level: context_level
         }));

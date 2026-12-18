@@ -69,7 +69,6 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
           paramsOf(c.fn) ||
           (info.serialized && valueEntry(c.fn))
       ) ||
-      ir.props.some((p) => p.controlMode === 'fixed-instance') ||
       ir.capabilities.some(
         (c) =>
           !CAPABILITIES.has(c.kind) ||
@@ -404,13 +403,7 @@ function lowerBody(
         return Array.isArray(value) ? value : [value];
       };
       if (effects.length)
-        return [
-          ...out,
-          ...open,
-          ...(test ? [repaint(repaintStmts())] : []),
-          ...effects,
-          ...close,
-        ];
+        return [...out, ...open, ...(test ? [repaint(repaintStmts())] : []), ...effects, ...close];
       return test ? [...out, repaint([...open, ...repaintStmts(), ...close])] : out;
     },
     emit: (signal, v) =>
