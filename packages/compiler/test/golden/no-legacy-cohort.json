@@ -306,7 +306,6 @@
       "source/authoring-native-controls/controls.Controls",
       "source/authoring-native-controls/controls.Picture",
       "source/authoring-native-controls/controls.Single",
-      "source/authoring-native-traits/traits.NativeControlTarget",
       "source/authoring-native-traits/traits.NativeTrigger",
       "source/authoring-overlay/overlay.Layers",
       "source/authoring-overlay/overlay.Panel",
