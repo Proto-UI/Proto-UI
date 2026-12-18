@@ -44,9 +44,7 @@ test('rust-local delegates storage layout and committed outcome to RustHost', ()
       prop: (name, at) =>
         rField(at === 'new' ? rPath('incoming') : rField(rPath(at), 'inputs'), name),
       field: (index, at) =>
-        at === 'new'
-          ? rPath(`slot_${index}`)
-          : rField(rField(rPath(at), 'slots'), `s${index}`),
+        at === 'new' ? rPath(`slot_${index}`) : rField(rField(rPath(at), 'slots'), `s${index}`),
       writeField: (index, value) => ({
         kind: 'binary',
         op: '=',
@@ -466,11 +464,19 @@ test('GPUI native capability and activation bindings avoid legacy emitter and Co
       ],
     };
 
-    for (const [label, fallbackIr] of [
+    // #2745 lowers staged writes, effects, re-entry and fixed-instance inputs natively, so
+    // mixedLedger and the fixed-instance counter are native GPUI programs, not fallbacks.
+    for (const [label, nativeIr] of [
       ['mixedLedger', mixedLedger()],
+      ['fixed-instance', fixed],
+    ]) {
+      const before = old.calls;
+      assert.match(emitGpui(nativeIr), /pub struct \w+ \{/, label);
+      assert.equal(old.calls, before, `${label} must lower natively`);
+    }
+    for (const [label, fallbackIr] of [
       ['context-key', keyed],
       ['key.down', keyDown],
-      ['fixed-instance', fixed],
     ]) {
       const before = old.calls;
       assert.throws(() => emitGpui(fallbackIr), /unexpected legacy GPUI emission/, label);
