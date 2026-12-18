@@ -312,6 +312,22 @@ function loadModule(sourceText, dependencies = {}) {
   return module.exports;
 }
 
+function assertExport(target, Component, name, Vue, message) {
+  if (target === 'react') {
+    assert.equal(Component?.$$typeof, Symbol.for('react.forward_ref'), message);
+    assert.deepEqual(Object.keys(Component).sort(), ['$$typeof', 'render'], message);
+    assert.equal(typeof Component.render, 'function', message);
+  } else if (target === 'vue3') {
+    assert.equal(Object.getPrototypeOf(Component), Object.prototype, message);
+    assert.deepEqual(Object.keys(Component).sort(), ['name', 'props', 'setup'], message);
+    assert.equal(Component.name, name, message);
+    assert.equal(typeof Component.setup, 'function', message);
+  } else if (target === 'vue2') {
+    assert.equal(typeof Component, 'function', message);
+    assert.equal(Component.super, Vue, message);
+  } else assert.equal(typeof Component, 'function', message);
+}
+
 let tagSeed = 0;
 function loadComponent(target, generated) {
   const Vue = target === 'vue2' ? require('vue2') : target === 'vue3' ? require('vue') : undefined;
@@ -320,15 +336,13 @@ function loadComponent(target, generated) {
   // The export's shape is per host: React exports a component with a handle through forwardRef
   // (default React floor), Vue 3 a defineComponent options object, Vue 2 and Web Components a
   // constructor.
-  if (target === 'react')
-    assert.equal(Component?.$$typeof, Symbol.for('react.forward_ref'), `${target}: export`);
-  else if (target === 'vue3')
-    assert.equal(
-      typeof Component?.setup,
-      'function',
-      `${target}: emitted MetamorphicLedger export`
-    );
-  else assert.equal(typeof Component, 'function', `${target}: emitted MetamorphicLedger export`);
+  assertExport(
+    target,
+    Component,
+    'MetamorphicLedger',
+    Vue,
+    `${target}: emitted MetamorphicLedger export`
+  );
   let tag;
   if (target === 'web-components') {
     tag = `metamorphic-ledger-probe-${tagSeed++}`;

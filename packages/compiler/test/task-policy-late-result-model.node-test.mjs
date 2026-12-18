@@ -577,6 +577,22 @@ const EMITTERS = {
 
 let tagIndex = 0;
 
+function assertExport(target, Component, name, Vue, message) {
+  if (target === 'react') {
+    assert.equal(Component?.$$typeof, Symbol.for('react.forward_ref'), message);
+    assert.deepEqual(Object.keys(Component).sort(), ['$$typeof', 'render'], message);
+    assert.equal(typeof Component.render, 'function', message);
+  } else if (target === 'vue3') {
+    assert.equal(Object.getPrototypeOf(Component), Object.prototype, message);
+    assert.deepEqual(Object.keys(Component).sort(), ['name', 'props', 'setup'], message);
+    assert.equal(Component.name, name, message);
+    assert.equal(typeof Component.setup, 'function', message);
+  } else if (target === 'vue2') {
+    assert.equal(typeof Component, 'function', message);
+    assert.equal(Component.super, Vue, message);
+  } else assert.equal(typeof Component, 'function', message);
+}
+
 function createTargetRuntime(target, ir, publicName) {
   const generated = EMITTERS[target](ir, {
     bindings: { [EXTERN_NAME]: { module: './loader', export: 'load' } },
@@ -597,10 +613,7 @@ function createTargetRuntime(target, ir, publicName) {
   // (default React floor), Vue 3 a defineComponent options object, Vue 2 and Web Components a
   // constructor.
   const exported = `${target}: emitted ${publicName} export`;
-  if (target === 'react')
-    assert.equal(Component?.$$typeof, Symbol.for('react.forward_ref'), exported);
-  else if (target === 'vue3') assert.equal(typeof Component?.setup, 'function', exported);
-  else assert.equal(typeof Component, 'function', exported);
+  assertExport(target, Component, publicName, Vue, exported);
   let tag;
   if (target === 'web-components') {
     tag = `task-late-model-probe-${tagIndex++}`;
