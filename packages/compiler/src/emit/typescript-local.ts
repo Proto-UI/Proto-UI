@@ -321,6 +321,8 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
       (cap) =>
         cap.kind === 'overlay' ||
         cap.kind === 'geometry' ||
+        cap.kind === 'positioning' ||
+        cap.kind === 'focusScope' ||
         cap.kind === 'axis' ||
         cap.kind === 'presence' ||
         cap.kind === 'material' ||
@@ -551,6 +553,40 @@ function supportsNativeGeometry(
   if (!geometry.callback) return true;
   const callback = ir.behaviors.find((fn) => fn.binding.id === geometry.callback);
   return callback !== undefined && callback.params.length <= 1;
+}
+
+/** Bounded single-root positioning or focusScope capability publishing view inputs. */
+function supportsNativeViewInputs(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  info: BodyAnalysis,
+  capabilities: ReadonlySet<CapabilityKind>,
+  kind: 'positioning' | 'focusScope'
+): boolean {
+  if (!capabilities.has(kind)) return false;
+  if (unit.ir.components.length || !info.realizations.has(kind)) return false;
+  if (unit.description.realizations[kind].role === 'unsupported') return false;
+  if (
+    ir.capabilities.length !== 1 ||
+    ir.view.kind !== 'element' ||
+    ir.view.tag === 'native-control'
+  )
+    return false;
+  const use = capabilityOf(ir.capabilities, kind);
+  if (!use || use.callback || use.meta !== undefined) return false;
+  if (use.policies && Object.keys(use.policies).length) return false;
+  const binding = info.realizations.get(kind);
+  if (!binding) return false;
+  if (binding.roots && !binding.roots.includes('element')) return false;
+  if (binding.inputs && use.inputs.some((input) => !binding.inputs!.includes(input.name)))
+    return false;
+  const spec = CAPABILITY_REGISTRY[kind];
+  const seen = new Set<string>();
+  for (const input of use.inputs) {
+    if (!Object.hasOwn(spec.inputs, input.name) || seen.has(input.name)) return false;
+    seen.add(input.name);
+  }
+  return true;
 }
 
 function supportsNativePresence(
@@ -1105,6 +1141,8 @@ function supportsLocalBody(
                     : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
                 : use.kind === 'geometry'
                   ? supportsNativeGeometry(unit, ir, info, capabilities)
+                  : use.kind === 'positioning' || use.kind === 'focusScope'
+                    ? supportsNativeViewInputs(unit, ir, info, capabilities, use.kind)
                   : use.kind === 'axis'
                     ? supportsNativeAxis(unit, ir, info, capabilities)
                   : use.kind === 'presence'
@@ -2642,12 +2680,17 @@ function lowerLocalBody({
         : [];
     const presenceCap = capabilityOf(ir.capabilities, 'presence');
     const geometryCap = capabilityOf(ir.capabilities, 'geometry');
+    const viewInputsCap =
+      capabilityOf(ir.capabilities, 'positioning') ??
+      capabilityOf(ir.capabilities, 'focusScope');
     const axisCap = capabilityOf(ir.capabilities, 'axis');
     let publishView: ts.Identifier | undefined;
     let attachGeometry: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
     let commitGeometry: (() => readonly ts.Statement[]) | undefined;
     let attachPresence: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
     let commitPresence: (() => readonly ts.Statement[]) | undefined;
+    let attachViewInputs: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
+    let commitViewInputs: (() => readonly ts.Statement[]) | undefined;
     let attachAxis: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
     let commitAxis: (() => readonly ts.Statement[]) | undefined;
     let presenceGeometry: ts.Identifier | undefined;
@@ -2865,6 +2908,62 @@ function lowerLocalBody({
             render: () => geometryValues(rendered)[0]!,
           },
           [exprStmt(call(member(geometry, 'publish'), geometryValues(live)))]
+        );
+      };
+    }
+    if (viewInputsCap) {
+      if (!host.viewCommit)
+        reject(
+          'host-lowering',
+          viewInputsCap.source,
+          `${unit.description.name} host binding has no view-commit realization for ${viewInputsCap.kind}.`,
+          [ir.id]
+        );
+      const viewCommit = host.viewCommit;
+      const geometryName = names.take('$geometry');
+      const geometry = id(geometryName);
+      const geometryClass = id(
+        imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')
+      );
+      body.push(host.stable(geometryName, f.createNewExpression(geometryClass, undefined, [])));
+      const viewInputs = viewInputsCap.inputs;
+      const viewInputsValues = (environment: Environment) =>
+        viewInputs.map((input) => read(input.fn, environment));
+      const viewInputsRead = viewInputs.some(
+        (input) => info.behaviors.get(input.fn)!.readsInputs
+      );
+      if (info.writtenFields.size > 0) {
+        publishView = id(names.take('$publishView'));
+        body.push(
+          f.createFunctionDeclaration(
+            undefined,
+            undefined,
+            publishView,
+            undefined,
+            [],
+            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+            block([
+              ...(viewInputsRead ? [variable(current, readOwner())] : []),
+              exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(snapshot))),
+            ])
+          )
+        );
+      }
+      attachViewInputs = (rootName, signalName) => [
+        exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])),
+        ...(viewInputsRead ? [variable(current, readOwner())] : []),
+        exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(snapshot))),
+      ];
+      commitViewInputs = () => {
+        const revisionName = names.take('$revision');
+        return viewCommit.commit(
+          [exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(rendered)))],
+          [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
+          {
+            name: revisionName,
+            render: () => call(member(geometry, 'revisionFor'), viewInputsValues(rendered)),
+          },
+          [exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(live)))]
         );
       };
     }
@@ -3491,6 +3590,7 @@ function lowerLocalBody({
       );
     }
     if (attachGeometry) viewGroups.push(...attachGeometry(root, signal));
+    if (attachViewInputs) viewGroups.push(...attachViewInputs(root, signal));
     if (attachAxis) viewGroups.push(...attachAxis(root, signal));
     if (attachPresence) viewGroups.push(...attachPresence(root, signal));
     for (const claim of claims) {
@@ -4008,6 +4108,7 @@ function lowerLocalBody({
       publicHandle = { owner, typeName: handleTypeName, properties };
     }
     if (commitGeometry) body.push(...commitGeometry());
+    if (commitViewInputs) body.push(...commitViewInputs());
     if (commitAxis) body.push(...commitAxis());
     if (commitPresence) body.push(...commitPresence());
   }
