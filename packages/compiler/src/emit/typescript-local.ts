@@ -149,6 +149,13 @@ export interface NativeLifecycle {
   created: readonly ts.Statement[];
   retire: readonly ts.Statement[];
 }
+/** Host render-commit phases that publish inputs before layout and commit after it. */
+export interface NativeViewCommit {
+  commit(
+    publish: readonly ts.Statement[],
+    layout: readonly ts.Statement[]
+  ): readonly ts.Statement[];
+}
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
   /** Input callback (React) or instance-bound event delivery (Vue). */
@@ -216,10 +223,9 @@ export interface LocalHost {
     ): ts.Statement;
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
+  viewCommit?: NativeViewCommit;
   /** Run `effect` before the first view binding and again after a dependency changes. */
   sync(dependencies: readonly ts.Expression[], effect: ts.Expression): readonly ts.Statement[];
-  /** Run `steps` after the host commits updated view DOM. */
-  viewCommit?(steps: readonly ts.Statement[]): readonly ts.Statement[];
   appearance(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
@@ -252,7 +258,7 @@ function hasElementActivate(ir: ComponentBody): boolean {
  * do not determine whether its actions can execute transactionally. */
 function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
   return Boolean(
-    capabilityOf(ir.capabilities, 'scroll') ||
+    ir.capabilities.length ||
     ir.connections?.length ||
     ir.observers?.length ||
     ir.controlled?.length ||
@@ -306,6 +312,37 @@ function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | unde
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
 }
 
+export interface LocalAdmissionOptions {
+  keyedChildren?: boolean;
+  capabilities?: readonly CapabilityKind[];
+  elementActivate?: boolean;
+  sharedControlledLocals?: boolean;
+  anatomy?: boolean;
+  slotRoot?: boolean;
+}
+
+function supportsNativeGeometry(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  info: BodyAnalysis,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!capabilities.has('geometry')) return false;
+  if (!info.realizations.has('geometry')) return false;
+  if (unit.description.realizations.geometry.role === 'unsupported') return false;
+  if (
+    ir.capabilities.length !== 1 ||
+    ir.view.kind !== 'element' ||
+    ir.view.tag === 'native-control'
+  )
+    return false;
+  const geometry = capabilityOf(ir.capabilities, 'geometry');
+  if (!geometry) return false;
+  if (!geometry.callback) return true;
+  const callback = ir.behaviors.find((fn) => fn.binding.id === geometry.callback);
+  return callback !== undefined && callback.params.length <= 1;
+}
+
 /** A capability without an activation callback, attached to the HTML root of an uncomposed module. */
 const rootTrait = (use: CapabilityUse, body: ComponentBody, unit: LoweredUnit) =>
   !use.callback && body.view.kind === 'element' && !unit.ir.components.length;
@@ -322,14 +359,6 @@ export const NATIVE_CAPABILITIES: {
   // Host validation leaves a rule only on a root that carries the class binding.
   'style-rule': () => true,
 };
-
-export interface LocalAdmissionOptions {
-  keyedChildren?: boolean;
-  capabilities?: readonly CapabilityKind[];
-  elementActivate?: boolean;
-  sharedControlledLocals?: boolean;
-  anatomy?: boolean;
-}
 
 const SCROLL_SAMPLE_FIELDS = [
   ['generation', 'number'],
@@ -403,6 +432,8 @@ function supportsCapability(
 ): boolean {
   if (use.kind === 'scroll')
     return capabilities.has('scroll') && supportsNativeScroll(use, body, unit);
+  if (use.kind === 'geometry')
+    return supportsNativeGeometry(unit, body, unit.bodies.get(body.id)!, capabilities);
   const check = NATIVE_CAPABILITIES[use.kind] as
     | ((use: CapabilityUse, body: ComponentBody, unit: LoweredUnit) => boolean)
     | undefined;
@@ -426,6 +457,8 @@ export function supportsLocalModule(
     typeof options === 'boolean' ? anatomy : (options.anatomy ?? false);
   const sharedControlledLocals =
     typeof options === 'boolean' ? false : (options.sharedControlledLocals ?? false);
+  const slotRootEnabled =
+    typeof options === 'boolean' ? anatomy : (options.slotRoot ?? keyedChildren);
 
   // Only React's native binding has keyed children today. Retire the legacy
   // path for a root composing static, prop-free leaves; anatomy composition
@@ -489,10 +522,11 @@ export function supportsLocalModule(
       supportsLocalBody(
         unit,
         body,
-        capabilities,
         elementActivate,
         anatomyEnabled,
-        sharedControlledLocals
+        sharedControlledLocals,
+        slotRootEnabled,
+        capabilities
       )
     )
   );
@@ -501,10 +535,11 @@ export function supportsLocalModule(
 function supportsLocalBody(
   unit: LoweredUnit,
   ir: ComponentBody,
-  capabilities: ReadonlySet<CapabilityKind>,
   elementActivate: boolean,
   anatomy: boolean,
-  sharedControlledLocals: boolean
+  sharedControlledLocals: boolean,
+  slotRoot: boolean,
+  capabilities: ReadonlySet<CapabilityKind>
 ): boolean {
   const info = unit.bodies.get(ir.id)!;
   if (
@@ -542,14 +577,16 @@ function supportsLocalBody(
           !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
       )
     );
-  const slotRoot =
+  const admittedSlotRoot =
+    slotRoot && ir.view.kind === 'slot' && !ir.connections?.length;
+  const restrictedSlotRoot =
     ir.view.kind === 'slot' &&
     !ir.connections?.length &&
     !ir.unmounted?.length &&
     !ir.projections.length &&
     !ir.tasks.some(({ lifetime }) => lifetime === 'view');
   return (
-    (ir.view.kind === 'element' || slotRoot) &&
+    (ir.view.kind === 'element' || admittedSlotRoot || restrictedSlotRoot) &&
     ir.tasks.every(({ fn }) => {
       const facts = info.behaviors.get(fn)!;
       return (
@@ -609,6 +646,7 @@ export function lowerLocalModule(
     keyedChildren?: boolean;
     capabilities?: readonly CapabilityKind[];
     elementActivate?: boolean;
+    slotRoot?: boolean;
     anatomy?: boolean;
     sharedControlledLocals?: boolean;
   } = {}
@@ -618,6 +656,7 @@ export function lowerLocalModule(
       keyedChildren: options.keyedChildren,
       capabilities: options.capabilities,
       elementActivate: options.elementActivate,
+      slotRoot: options.slotRoot,
       anatomy: options.anatomy,
       sharedControlledLocals: options.sharedControlledLocals,
     })
@@ -666,7 +705,7 @@ export function lowerLocalModule(
         'A component export requires a native identifier.',
         [body.id]
       );
-    // An accessible, labelling, or presentation root keeps the shared press recognizer and its eligibility.
+    // An accessible, labelling, or scroll root keeps the shared press recognizer and its eligibility.
     const click =
       body.capabilities.some((cap) => cap.kind === 'anatomy') ||
       capabilityOf(body.capabilities, 'accessible') ||
@@ -1562,22 +1601,11 @@ function lowerLocalBody({
   ].filter((fn) => fn !== undefined);
   if (publicOwner) {
     const owner = publicOwner.expression,
+      readOwner = () => call(member(owner, 'read')),
       exported = [f.createModifier(ts.SyntaxKind.ExportKeyword)],
       handleMembers: ts.TypeElement[] = [],
       properties: ts.ObjectLiteralElementLike[] = [],
       snapshot = accepted;
-    if (scroll && !host.viewCommit)
-      reject(
-        'host-lowering',
-        scroll.source,
-        `${unit.description.name} host binding has no view-commit hook for scroll.`,
-        [ir.id]
-      );
-    const geometry = scroll ? id(names.take('$geometry')) : undefined;
-    const publishView = scroll ? id(names.take('$publishView')) : undefined;
-    const scrollInputsReadOwner = Boolean(
-      scroll?.inputs.some((input) => info.behaviors.get(input.fn)!.readsInputs)
-    );
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
     // Capture watched values, publish, then reserve every changed observer
     // before effect delivery can reenter.
@@ -1676,7 +1704,7 @@ function lowerLocalBody({
           )
         );
       }
-      if (publishView) commit = [...commit, exprStmt(call(publishView))];
+      if (scrollPublishView) commit = [...commit, exprStmt(call(scrollPublishView))];
       body.push(
         ...publicOwner.observe!(
           reader,
@@ -1729,10 +1757,26 @@ function lowerLocalBody({
         )
       );
     }
-    if (scroll && geometry && publishView) {
+    const geometryCap = capabilityOf(ir.capabilities, 'geometry');
+    let publishView: ts.Identifier | undefined;
+    let attachGeometry: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
+    let commitGeometry: (() => readonly ts.Statement[]) | undefined;
+    const scrollGeometry = scroll ? id(names.take('$geometry')) : undefined;
+    const scrollPublishView = scroll ? id(names.take('$publishView')) : undefined;
+    const scrollInputsReadOwner = Boolean(
+      scroll?.inputs.some((input) => info.behaviors.get(input.fn)!.readsInputs)
+    );
+    if (scroll && scrollGeometry && scrollPublishView) {
+      if (!host.viewCommit)
+        reject(
+          'host-lowering',
+          scroll.source,
+          `${unit.description.name} host binding has no view-commit realization for scroll.`,
+          [ir.id]
+        );
       body.push(
         host.stable(
-          geometry.text,
+          scrollGeometry.text,
           f.createNewExpression(
             id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
             undefined,
@@ -1750,35 +1794,130 @@ function lowerLocalBody({
       });
       const revision = pubScope.take('$revision');
       pubBody.push(
-        variable(revision, call(member(geometry, 'revisionFor'), pubValues)),
-        exprStmt(call(member(geometry, 'publishInputs'), pubValues)),
+        variable(revision, call(member(scrollGeometry, 'revisionFor'), pubValues)),
+        exprStmt(call(member(scrollGeometry, 'publishInputs'), pubValues)),
         f.createReturnStatement(id(revision))
       );
       body.push(
         f.createFunctionDeclaration(
           undefined,
           undefined,
-          publishView.text,
+          scrollPublishView.text,
           undefined,
           [],
           f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword),
           block(pubBody)
         ),
-        ...host.viewCommit!([exprStmt(call(member(geometry, 'commit'), [call(publishView)]))])
+        ...host.viewCommit!.commit(
+          [],
+          [exprStmt(call(member(scrollGeometry, 'commit'), [call(scrollPublishView)]))]
+        )
       );
     }
-    // Capture live values, never the segment draft.
+    if (geometryCap) {
+      if (!host.viewCommit)
+        reject(
+          'host-lowering',
+          geometryCap.source,
+          `${unit.description.name} host binding has no view-commit realization for geometry.`,
+          [ir.id]
+        );
+      const viewCommit = host.viewCommit;
+      const geometryName = names.take('$geometry');
+      const geometry = id(geometryName);
+      body.push(
+        host.stable(
+          geometryName,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
+            undefined,
+            geometryCap.mode ? [f.createStringLiteral(geometryCap.mode)] : []
+          )
+        )
+      );
+      const geometryInputs = ['revision', 'request'].flatMap((name) => {
+        const input = geometryCap.inputs.find((item) => item.name === name);
+        return input ? [input] : [];
+      });
+      const geometryValues = (environment: Environment) =>
+        geometryInputs.map((input) => read(input.fn, environment));
+      const geometryReadsInputs = geometryInputs.some(
+        (input) => info.behaviors.get(input.fn)!.readsInputs
+      );
+      if (info.writtenFields.size > 0) {
+        publishView = id(names.take('$publishView'));
+        body.push(
+          f.createFunctionDeclaration(
+            undefined,
+            undefined,
+            publishView,
+            undefined,
+            [],
+            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+            block([
+              ...(geometryReadsInputs ? [variable(current, readOwner())] : []),
+              exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot)))
+            ])
+          )
+        );
+      }
+      attachGeometry = (rootName, signalName) => {
+        let reportSample: ts.Expression = id('undefined');
+        if (geometryCap.callback) {
+          const callbackFn = functions.get(geometryCap.callback)!;
+          const callbackId = id(fnNames.get(geometryCap.callback)!);
+          if (callbackFn.params.length === 0) {
+            reportSample = arrow(
+              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
+            );
+          } else {
+            const sampleParam = names.scope().take('$sample');
+            reportSample = functionArrow(
+              [param(sampleParam)],
+              block([
+                exprStmt(
+                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
+                ),
+              ])
+            );
+          }
+        }
+        return [
+          exprStmt(
+            call(member(geometry, 'attach'), [id(rootName), id(signalName), reportSample])
+          ),
+          ...(geometryReadsInputs ? [variable(current, readOwner())] : []),
+          exprStmt(call(member(geometry, 'publish'), geometryValues(snapshot)))
+        ];
+      };
+      commitGeometry = () => {
+        const values = geometryValues(rendered);
+        const revisionName = names.take('$revision');
+        return [
+          variable(revisionName, values[0]!),
+          ...viewCommit.commit(
+            [exprStmt(call(member(geometry, 'publish'), values))],
+            [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))]
+          )
+        ];
+      };
+    }
+    const viewPublisher = publishView ?? scrollPublishView;
+    // Capture live values, never the segment draft. Reserve every changed observer
+    // after the entire field group is visible and before effect delivery can reenter.
     const publishSegment =
       (values: Environment): NonNullable<TsCommit['publish']> =>
       (keys, scope) => {
         const observed = affectedObservers(info.observers, keys);
-        const commit = publish(keys, values);
-        const after = publishView ? [exprStmt(call(publishView))] : [];
-        if (!observed.length) return [...commit, ...after];
+        const commit = [
+          ...publish(keys, values),
+          ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
+        ];
+        if (!observed.length) return commit;
         const reads = observed.some(({ watched }) =>
           watched.some((key) => info.behaviors.get(key)!.readsInputs)
         );
-        if (!reads) return [...observeChanges(observed, live, live, commit, scope), ...after];
+        if (!reads) return observeChanges(observed, live, live, commit, scope);
         // A watched value that mixes a committed field with inputs reads the
         // owner's accepted record, never a render capture.
         const inputs = id(scope.take('$accepted'));
@@ -1788,7 +1927,6 @@ function lowerLocalBody({
         return [
           variable(inputs.text, call(member(owner, 'read'))),
           ...observeChanges(observed, environment, environment, commit, scope),
-          ...after,
         ];
       };
     const taskSupport = (name: string, typeOnly = false) =>
@@ -1942,7 +2080,6 @@ function lowerLocalBody({
       if (viewOwned) viewGroups.push(exprStmt(call(member(group, 'bindView'), [id(signal)])));
       retire.push(exprStmt(call(member(group, 'dispose'))));
     }
-    const readOwner = () => call(member(owner, 'read'));
     if (inputGroups) {
       const elements = (name: string) =>
         id(imports.add('@proto.ui/compiler/support/elements', name));
@@ -2004,7 +2141,7 @@ function lowerLocalBody({
         );
       }
     }
-    if (scroll && geometry && publishView) {
+    if (scroll && scrollGeometry && scrollPublishView) {
       const scrollScope = names.scope();
       const revision = scrollScope.take('$revision');
       const readInputs = arrow(
@@ -2044,11 +2181,11 @@ function lowerLocalBody({
         }
       }
       viewGroups.push(
-        exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
-        variable(revision, call(publishView)),
+        exprStmt(call(member(scrollGeometry, 'attach'), [id(root), id(signal), id('undefined')])),
+        variable(revision, call(scrollPublishView)),
         exprStmt(
           call(id(imports.add('@proto.ui/compiler/support/viewport', 'bindScroll')), [
-            geometry,
+            scrollGeometry,
             id(root),
             id(signal),
             f.createStringLiteral(scroll.mode ?? ''),
@@ -2056,9 +2193,10 @@ function lowerLocalBody({
             report,
           ])
         ),
-        exprStmt(call(member(geometry, 'commit'), [id(revision)]))
+        exprStmt(call(member(scrollGeometry, 'commit'), [id(revision)]))
       );
     }
+    if (attachGeometry) viewGroups.push(...attachGeometry(root, signal));
     for (const claim of claims) {
       const surfaceMembers: ts.ObjectLiteralElementLike[] = [
         ...claim.roleSpec.states.map((state) => {
@@ -2256,8 +2394,8 @@ function lowerLocalBody({
               result: implicitUnit ? 'void' : fn.binding.type === 'unit' ? 'unit' : 'value',
               ...(stageWrites
                 ? { publish: publishSegment(environment) }
-                : publishView
-                  ? { publish: () => [exprStmt(call(publishView))] }
+                : viewPublisher
+                  ? { publish: () => [exprStmt(call(viewPublisher))] }
                   : {}),
             },
           }
@@ -2328,6 +2466,7 @@ function lowerLocalBody({
       );
       publicHandle = { owner, typeName: handleTypeName, properties };
     }
+    if (commitGeometry) body.push(...commitGeometry());
   }
   if (label) {
     const participant = id(names.take('$labelParticipant')),
@@ -2622,6 +2761,9 @@ function lowerLocalBody({
         ? inputs
         : []),
     ...scrollRenderReads,
+    ...(ir.view.kind === 'slot' && publicAppearance && !fixed.length && !trustedHostTypes
+      ? [exprStmt(publicAppearance)]
+      : []),
   ];
   const result = !renderSetup.length
     ? wrappedView

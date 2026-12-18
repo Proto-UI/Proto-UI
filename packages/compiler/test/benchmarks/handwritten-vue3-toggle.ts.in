@@ -1,0 +1,85 @@
+import { defineComponent, h, onBeforeUnmount, shallowRef } from 'vue';
+import type { CSSProperties, PropType } from 'vue';
+
+type Payload = { readonly active: boolean };
+type Outcome =
+  | { readonly status: 'committed' }
+  | { readonly status: 'disposed' }
+  | { readonly status: 'effect-failed'; readonly errors: readonly unknown[] };
+type Projection = { readonly active: boolean; readonly disabled: boolean };
+
+// Independent Vue 3 implementation of the authored fixed-instance Toggle public
+// surface: one-time default initialization, controlled request delivery, a
+// disabled no-op and released-handle behavior without compiler support.
+export const ControlledToggle = defineComponent({
+  name: 'ControlledToggle',
+  props: {
+    active: { type: null as unknown as PropType<boolean>, default: undefined },
+    defaultActive: { type: null as unknown as PropType<boolean>, default: false },
+    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    appearance: {
+      type: null as unknown as PropType<(projection: Projection) => CSSProperties>,
+      default: undefined,
+    },
+  },
+  emits: {
+    activeChange: (_value: Payload) => true,
+  },
+  setup(props, { emit, expose }) {
+    const localActive = shallowRef(props.defaultActive === true);
+    let live = true;
+    const current = (): typeof props => {
+      if (!live)
+        throw Object.assign(new Error('This component handle has been released.'), {
+          name: 'DisposedInstanceError',
+          code: 'disposed',
+        });
+      return props;
+    };
+    const currentActive = (): boolean =>
+      props.active === undefined ? localActive.value : props.active;
+    function activate(): Outcome {
+      if (!live) return { status: 'disposed' };
+      if (props.disabled === true) return { status: 'committed' };
+      const next = !currentActive();
+      if (props.active === undefined) localActive.value = next;
+      try {
+        emit('activeChange', Object.freeze({ active: next }));
+      } catch (error) {
+        return { status: 'effect-failed', errors: [error] };
+      }
+      return { status: 'committed' };
+    }
+    onBeforeUnmount(() => {
+      live = false;
+    });
+    expose({
+      get active(): boolean {
+        const input = current();
+        return input.active === undefined ? localActive.value : input.active;
+      },
+      get disabled(): boolean {
+        return current().disabled === true;
+      },
+      activate,
+    });
+    const project = () =>
+      props.appearance?.(
+        Object.freeze({ active: currentActive(), disabled: props.disabled === true })
+      );
+    return () =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'authoring-toggle',
+          style: project(),
+          onClick: () => {
+            activate();
+          },
+        },
+        currentActive() ? 'On' : 'Off'
+      );
+  },
+});
+export default ControlledToggle;
