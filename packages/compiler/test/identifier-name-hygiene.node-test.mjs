@@ -168,7 +168,7 @@ test('external binding table names are aliased or rejected instead of shadowing 
       'web-components',
       emitWebComponents,
       'waitTurn',
-      /export const LEVEL = createElementContext/,
+      /const LEVEL = createElementContext<string>\("level"\);\nexport \{ LEVEL \}/,
     ],
   ];
   for (const [target, emit, local, level] of esmTargets) {

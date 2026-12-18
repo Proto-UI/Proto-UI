@@ -362,7 +362,7 @@ test('invalid IR version, malformed type declarations and duplicate binding ids 
   const cases = [
     [(ir) => void (ir.version = 5), /Unsupported IR version 5/],
     [(ir) => void (ir.version = 7), /Unsupported IR version 7/],
-    [(ir) => ir.props.push(binding('', 'text')), /Binding requires a nonempty id/],
+    [(ir) => ir.props.push(binding('', 'text')), /Prop binding requires a nonempty id/],
     [(ir) => ir.props.push(binding('count', 'number')), /Duplicate binding count/],
     [(ir) => ir.types.push({ kind: 'tuple', source }), /Unknown data type tuple/],
     [(ir) => ir.types.push({ kind: 'text-literal', value: '\ud800', source }), /Invalid text literal type/],
