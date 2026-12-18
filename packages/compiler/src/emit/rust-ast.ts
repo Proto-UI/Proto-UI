@@ -422,14 +422,15 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
   const last = items.at(-1)!;
   const head = flat.slice(0, -1);
   // rustfmt overflows a trailing closure or block-like argument, and the only argument when
-  // it is itself a call, literal or tuple.
+  // it is itself a call, literal, tuple or control expression (`combine_control_expr`).
   // A borrow, dereference, cast or `?` overflows as its operand would.
   let inner: Expr = last;
   while (inner.kind === 'unary' || inner.kind === 'cast' || inner.kind === 'try')
     inner = inner.expr;
   const overflow =
     ['closure', 'struct', 'block', 'match'].includes(inner.kind) ||
-    (items.length === 1 && ['call', 'method', 'macro', 'tuple', 'array'].includes(inner.kind));
+    (items.length === 1 &&
+      ['call', 'method', 'macro', 'tuple', 'array', 'if', 'for', 'while'].includes(inner.kind));
   if (overflow && head.every((a) => a !== undefined)) {
     const lead = `${open}${head.length ? `${join(head as string[])}, ` : ''}`;
     // A chain that must break is not overflowed: the arguments go one per line.
