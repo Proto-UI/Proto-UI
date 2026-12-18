@@ -283,6 +283,8 @@ function supportsNativeFocus(unit: LoweredUnit, body: ComponentBody): boolean {
   if (focus.callback || focus.mode || focus.policies) return false;
   if (focus.inputs.length || focus.meta?.command || !focus.meta?.publish) return false;
   return ownsInstance(body);
+}
+
 const ANATOMY_OPS = new Set([
   'anatomy.partsOf',
   'anatomy.indexOfSelf',
@@ -1970,8 +1972,6 @@ function lowerLocalBody({
       if (viewOwned) viewGroups.push(exprStmt(call(member(group, 'bindView'), [id(signal)])));
       retire.push(exprStmt(call(member(group, 'dispose'))));
     }
-    const readOwner = () => call(member(owner, 'read'));
-    const root = names.take('_root');
     if (focus && focusTarget) {
       const publish = focus.meta!.publish!,
         scope = names.scope(),
@@ -2530,7 +2530,18 @@ function lowerLocalBody({
       if (node.disabled) attributes.push(['disabled', read(node.disabled)]);
       if (node.tabIndex) attributes.push(['tabIndex', read(node.tabIndex)]);
       else if (node === ir.view && focus && node.tag !== 'button')
-        attributes.push(['tabIndex', f.createNumericLiteral(0)]);
+        attributes.push([
+          'tabIndex',
+          node.disabled
+            ? f.createConditionalExpression(
+                read(node.disabled),
+                undefined,
+                id('undefined'),
+                undefined,
+                f.createNumericLiteral(0)
+              )
+            : f.createNumericLiteral(0),
+        ]);
       if (node === ir.view)
         for (const { name, text, fn, flag } of rootA11yFacts(accessible))
           attributes.push([
