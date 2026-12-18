@@ -35,7 +35,6 @@ const nestedSlot = `
   } });
   export default definePrototype({ name: 'slot-owner', setup() {
     return view => view.el('button', {}, [
-      'frame:',
       view.child(Frame, { key: 'frame', props: {} }),
     ]);
   } });
