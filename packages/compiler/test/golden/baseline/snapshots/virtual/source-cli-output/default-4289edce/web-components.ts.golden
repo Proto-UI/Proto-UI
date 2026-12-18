@@ -117,10 +117,10 @@ class Badge extends HTMLElement {
             })
         };
     }
-    get label() {
+    get label(): BadgeHandle["label"] {
         return (this.#view ?? this.#open()).handle.label;
     }
-    get tone() {
+    get tone(): BadgeHandle["tone"] {
         return (this.#view ?? this.#open()).handle.tone;
     }
     connectedCallback(): void {

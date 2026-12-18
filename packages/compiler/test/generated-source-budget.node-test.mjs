@@ -16,15 +16,18 @@ const targets = {
 };
 
 // Ceilings are the measured byte lengths of the checked-in golden snapshots for
-// these fixtures at main 4af3df0d2f74f02a803fd10fdade2c5d1478e8c8. Generated
+// these fixtures at main 4af3df0d2f74f02a803fd10fdade2c5d1478e8c8, except the multi-prop Vue 2
+// entries, re-measured for #2705's atomic Vue 2 input frame (snapshot, observable, watcher), and
+// the Badge and Toggle Web Components entries, re-measured for #2767's typed handle getters
+// (`get label(): AuthoringBadgeHandle["label"]`; type-only, erased before bundling). Generated
 // source is the artifact consumers receive before bundling; minified retained
 // bundle budgets remain in segment-size.node-test.mjs.
 const budgets = {
   Badge: {
     react: { bytes: 2544, gzipBytes: 743, brotliBytes: 656 },
     vue3: { bytes: 3191, gzipBytes: 882, brotliBytes: 768 },
-    vue2: { bytes: 3880, gzipBytes: 1015, brotliBytes: 877 },
-    'web-components': { bytes: 5324, gzipBytes: 1317, brotliBytes: 1142 },
+    vue2: { bytes: 4504, gzipBytes: 1133, brotliBytes: 984 },
+    'web-components': { bytes: 5385, gzipBytes: 1330, brotliBytes: 1154 },
   },
   LatchedVersion: {
     react: { bytes: 2227, gzipBytes: 828, brotliBytes: 706 },
@@ -41,8 +44,8 @@ const budgets = {
   Toggle: {
     react: { bytes: 4400, gzipBytes: 1285, brotliBytes: 1126 },
     vue3: { bytes: 5271, gzipBytes: 1385, brotliBytes: 1193 },
-    vue2: { bytes: 6368, gzipBytes: 1537, brotliBytes: 1337 },
-    'web-components': { bytes: 9764, gzipBytes: 2127, brotliBytes: 1873 },
+    vue2: { bytes: 7084, gzipBytes: 1646, brotliBytes: 1433 },
+    'web-components': { bytes: 9834, gzipBytes: 2138, brotliBytes: 1873 },
   },
 };
 

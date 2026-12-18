@@ -76,6 +76,10 @@ export class ControlledToggle extends HTMLElement {
     this.#view?.invalidate();
   }
 
+  activate(): Outcome {
+    return (this.#view ?? this.#open()).activate();
+  }
+
   #inputs = (): Inputs => ({
     active: this.#in_active,
     defaultActive: this.#in_defaultActive ?? false,
