@@ -114,10 +114,10 @@ class CSSStyleDeclaration_2 extends HTMLElement {
             })
         };
     }
-    get label() {
+    get label(): CSSStyleDeclarationHandle["label"] {
         return (this.#view ?? this.#open()).handle.label;
     }
-    get tone() {
+    get tone(): CSSStyleDeclarationHandle["tone"] {
         return (this.#view ?? this.#open()).handle.tone;
     }
     connectedCallback(): void {

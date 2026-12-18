@@ -3418,12 +3418,16 @@ class ModuleProducer {
     }
     if (ns === 'view' && Object.hasOwn(CAPABILITY_REGISTRY, method)) {
       const o = a[0],
-        val = (k: string) => this.dataOf(pick(o, k), `The ${k}`, this.at(o, k, site)) as never;
+        val = (k: string) => this.dataOf(pick(o, k), `The ${k}`, this.at(o, k, site));
       if (method === 'overlay') {
+        const role = (key: 'trigger' | 'anchor') => {
+          const value = val(key);
+          return value === undefined ? undefined : this.declName(value, this.at(o, key, site), key);
+        };
         const fv = pick(o, 'family'),
           fam = fv === undefined ? undefined : this.familyOf(fv, this.at(o, 'family', site)),
-          trigger = fam && val('trigger'),
-          anchor = fam && val('anchor');
+          trigger = fam && role('trigger'),
+          anchor = fam && role('anchor');
         this.lowerCap(
           comp,
           'overlay',

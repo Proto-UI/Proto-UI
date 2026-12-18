@@ -172,10 +172,10 @@ class AbortController extends HTMLElement {
             })
         };
     }
-    get active() {
+    get active(): AbortControllerHandle["active"] {
         return (this.#view ?? this.#open()).handle.active;
     }
-    get disabled() {
+    get disabled(): AbortControllerHandle["disabled"] {
         return (this.#view ?? this.#open()).handle.disabled;
     }
     activate(...args: Parameters<AbortControllerHandle["activate"]>) {
