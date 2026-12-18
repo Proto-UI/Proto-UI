@@ -59,6 +59,29 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 const SOURCE = `import { definePrototype } from '@proto.ui/core/authoring';
 
+// The bounded alphabet reaches only integer values from -8 through 8. Proto rejects
+// implicit number-to-text coercion, so keep this finite model conversion explicit.
+function boundedNumberText(value: number): string {
+  if (value === -8) return '-8';
+  if (value === -7) return '-7';
+  if (value === -6) return '-6';
+  if (value === -5) return '-5';
+  if (value === -4) return '-4';
+  if (value === -3) return '-3';
+  if (value === -2) return '-2';
+  if (value === -1) return '-1';
+  if (value === 0) return '0';
+  if (value === 1) return '1';
+  if (value === 2) return '2';
+  if (value === 3) return '3';
+  if (value === 4) return '4';
+  if (value === 5) return '5';
+  if (value === 6) return '6';
+  if (value === 7) return '7';
+  if (value === 8) return '8';
+  return 'unreachable';
+}
+
 export default definePrototype({
   name: 'bounded-ledger',
   setup(def) {
@@ -69,7 +92,13 @@ export default definePrototype({
       (read.get(a) + read.get(b)) % 2 === 0 ? 'even' : 'odd'
     );
     const summary = def.derive('summary', read =>
-      read.get(parity) + ':' + read.get(a) + ':' + read.get(b) + ':' + read.get(log)
+      read.get(parity) +
+      ':' +
+      boundedNumberText(read.get(a)) +
+      ':' +
+      boundedNumberText(read.get(b)) +
+      ':' +
+      read.get(log)
     );
     const reset = def.action('reset', run => {
       run.set(a, 0);
@@ -257,7 +286,16 @@ function createLoader() {
       target === 'vue2' ? require('vue2') : target === 'vue3' ? require('vue') : undefined;
     const module = loadModule(generated, Vue ? { vue: Vue } : {});
     const Component = module.BoundedLedger;
-    assert.equal(typeof Component, 'function', `${target}: emitted BoundedLedger export`);
+    if (target === 'vue3') {
+      assert.equal(typeof Component, 'object', `${target}: emitted BoundedLedger export`);
+    } else if (target === 'react') {
+      assert.ok(
+        Component !== null && (typeof Component === 'function' || typeof Component === 'object'),
+        `${target}: emitted BoundedLedger export`
+      );
+    } else {
+      assert.equal(typeof Component, 'function', `${target}: emitted BoundedLedger export`);
+    }
     let tag;
     if (target === 'web-components') {
       tag = `bounded-ledger-probe-${tagIndex++}`;
