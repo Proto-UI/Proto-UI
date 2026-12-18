@@ -579,6 +579,10 @@
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
+      "file": "packages/compiler/test/react-local-only-context-keys.node-test.mjs",
+      "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
+    },
+    {
       "file": "packages/compiler/test/react-previous-peer-hydration.node-test.mjs",
       "reason": "Requires Chromium/Playwright and historical React peer installation; covered by full test:compiler-analysis and compiler-04-consumers."
     },
