@@ -3,6 +3,7 @@ import ts from 'typescript';
 import { viewNodes, type ComponentBody } from '../ir.ts';
 import { affectedObservers, buttonCommit, type LoweredUnit } from '../middle.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
+import { svgAttributeName } from '../capabilities.ts';
 import {
   supportsLocalModule,
   lowerLocalModule,
@@ -26,6 +27,7 @@ import {
   tsParam as param,
 } from '../emit/typescript-flow.ts';
 
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 let cachedDomMembers: Set<string> | undefined;
 
 function htmlElementMembers(): ReadonlySet<string> {
@@ -304,32 +306,39 @@ export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
 /** Inputs are element properties and handle members are element members. A view
  * without a public owner lives in its connection; a public owner opens one view
  * that outlives moves and serves the handle before the first connection. Root
- * accessible and control-label capabilities lower natively; composition, Context,
- * slots, SVG, other capabilities and inputs published into local state stay on the
- * existing emitter. */
+ * accessible and control-label capabilities lower natively; composition, other
+ * capabilities and Context that an observer watches stay on the existing emitter. */
 export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
-  const { ir } = unit;
+  const { ir } = unit,
+    inputIds = new Set(ir.props.map((input) => input.id));
   return (
     // Composition, anatomy and unrealized capabilities stay off this host, whatever the shared backend lowers.
     !ir.components.length &&
     !ir.families?.length &&
     ir.capabilities.every((use) => use.kind === 'accessible' || use.kind === 'control-label') &&
-    !ir.keys.length &&
-    !ir.consumes.length &&
-    !ir.provides.length &&
-    // Input publication into local state needs a selecting cell this host does not realize.
-    !unit.bodies.get(ir.id)!.inputPublication.controlled.length &&
+    // Without a public owner a provided value reads inputs only.
+    (ownsPublicInstance(unit) ||
+      ir.provides.every(({ fn }) =>
+        [...unit.bodies.get(ir.id)!.behaviors.get(fn)!.reads].every((read) => inputIds.has(read))
+      )) &&
     // Input acceptance that changes a watched local needs observation this host does not realize.
     !affectedObservers(
       unit.bodies.get(ir.id)!.observers,
       unit.bodies.get(ir.id)!.inputPublication.bindings
     ).length &&
-    (ir.view.kind === 'element' || ir.view.kind === 'slot') &&
-    // The root-slot shell has no instance for a public owner to hold.
+    // A Context change reaches renders and providers here, not observers.
+    !affectedObservers(
+      unit.bodies.get(ir.id)!.observers,
+      ir.consumes.map((item) => item.binding.id)
+    ).length &&
+    // The root-slot shell has no instance for a public owner to hold; a nested slot
+    // binds the element's children between markers.
     (ir.view.kind !== 'slot' || !ownsPublicInstance(unit)) &&
     [...viewNodes(ir.view)].every(
       (node) =>
         node.kind === 'text' ||
+        node.kind === 'svg' ||
+        node.kind === 'geometry-choice' ||
         node.kind === 'slot' ||
         (node.kind === 'element' && (!node.disabled || node.tag === 'button'))
     ) &&
@@ -346,6 +355,7 @@ export const WEB_COMPONENT_GLOBALS = [
   'CSSStyleDeclaration',
   'Parameters',
   'Element',
+  'SVGElement',
   'queueMicrotask',
   'String',
   'undefined',
@@ -503,21 +513,50 @@ export function webComponentsLocalBinding({
   const detached = f.createStrictInequality(mounted, id(root));
   const attached = f.createStrictEquality(mounted, id(root));
   // Children are lowered before their parent, so names wait for the known root.
+  const slotNodes = new Set<ts.Expression>();
   const elements = new Map<
     ts.Expression,
-    { tag: string; attributes: Attributes; children: readonly ts.Expression[] }
+    { tag: string; svg: boolean; attributes: Attributes; children: readonly ts.Expression[] }
   >();
-  const slotNodes = new Set<ts.Expression>();
   let invalidates = false,
-    dispatches = false;
+    capturesHost = false;
   // Inputs are element properties. A write schedules a render of the mounted view.
   const inputs: { name: string; type: ts.TypeNode; field: string }[] = [],
     signals: NativeSignal[] = [],
+    keyDeclarations: ts.Statement[] = [],
+    keyTypes = new Map<ts.Expression, ts.TypeNode>(),
+    readers: {
+      key: ts.Expression;
+      type: ts.TypeNode;
+      missing: ts.Expression;
+      providers: number[];
+    }[] = [],
+    providers: {
+      index: number;
+      key: ts.Expression;
+      type: ts.TypeNode;
+      read: ts.Expression | undefined;
+    }[] = [],
+    inputProviders = new Map<string, number[]>(),
+    // Controlled inputs: the view member that publishes each write into local state.
+    publishers = new Map<string, [string, ts.Expression]>(),
     renderSetup: ts.Statement[] = [],
     syncs: ts.Identifier[] = [],
     scheduler = priv('#invalidate'),
     synchronizer = priv('#sync');
   const values = (name: string) => id(imports.add('@proto.ui/compiler/support/values', name));
+  const elements_ = (name: string) => id(imports.add('@proto.ui/compiler/support/elements', name));
+  // Storage is written inside function declarations, where only the captured host is the element.
+  const publish = (index: number, host: ts.Expression = f.createThis()) =>
+    stmt(
+      call(
+        member(
+          f.createPropertyAccessExpression(host, f.createPrivateIdentifier(`#provider${index}`)),
+          'publish'
+        ),
+        []
+      )
+    );
   const input = ({ name, type, optional, defaultValue, domain }: NativeInput) => {
     // A name that is no identifier keys its private field by position.
     const field = `#in_${/^[A-Za-z_$][\w$]*$/.test(name) ? name : inputs.length}`;
@@ -541,6 +580,10 @@ export function webComponentsLocalBinding({
         )
       : raw;
   };
+  const captured = () => {
+    capturesHost = true;
+    return id(self);
+  };
   const notify = () => {
     invalidates = true;
     return stmt(call(id(invalidate)));
@@ -552,7 +595,7 @@ export function webComponentsLocalBinding({
     signal(spec, _component) {
       signals.push(spec);
       if (!hasOwner) return undefined;
-      dispatches = true;
+      capturesHost = true;
       const window = f.createPropertyAccessChain(
         member(member(id(self), 'ownerDocument'), 'defaultView'),
         f.createToken(ts.SyntaxKind.QuestionDotToken),
@@ -577,18 +620,79 @@ export function webComponentsLocalBinding({
       renderSetup.push(...setup);
       return view;
     },
-    declarations: () =>
-      signals.length
+    declarations: () => [
+      ...keyDeclarations,
+      ...(signals.length
         ? eventDeclarations(
             localName,
             names.take(`${localName}Events`),
             names.take(`${localName}Key`),
             signals
           )
-        : [],
-    contextKey: () => refuse('Context keys'),
-    contextRead: () => refuse('Context reads'),
-    contextProvide: () => refuse('Context providers'),
+        : []),
+    ],
+    // Context follows the context-request protocol of the existing emitter: a key is an
+    // element context, a reader subscribes on every connection, and a provider answers
+    // from the element itself and notifies its subscribers when what it reads changes.
+    contextKey(key, type) {
+      const local = names.take(key.exportName ?? key.binding.name);
+      keyDeclarations.push(
+        variable(
+          local,
+          f.createCallExpression(
+            elements_('createElementContext'),
+            [type],
+            [f.createStringLiteral(key.debugName)]
+          )
+        )
+      );
+      if (key.exportName)
+        keyDeclarations.push(
+          f.createExportDeclaration(
+            undefined,
+            false,
+            f.createNamedExports([
+              f.createExportSpecifier(
+                false,
+                local === key.exportName ? undefined : id(local),
+                id(key.exportName)
+              ),
+            ])
+          )
+        );
+      const handle = id(local);
+      keyTypes.set(handle, type);
+      return handle;
+    },
+    contextRead(key, type, debugName, origin) {
+      const index = readers.length,
+        missing = call(id(imports.add('@proto.ui/compiler/support/context', 'missingProvider')), [
+          f.createStringLiteral(debugName),
+          f.createStringLiteral(origin),
+        ]);
+      readers.push({ key, type, missing, providers: [] });
+      // A stable source: logical reads and renders reach the current provider.
+      return {
+        initialize: arrow([f.createReturnStatement(call(priv(`#context${index}`)))]),
+        value: (source) => call(source),
+      };
+    },
+    contextProvide(key, _rendered, read, { index, inputs: reads, contexts }) {
+      providers.push({
+        index,
+        key,
+        type: keyTypes.get(key) ?? refuse('a foreign Context key'),
+        // Without a public owner the value reads inputs only, so the element answers directly.
+        read: hasOwner ? undefined : read,
+      });
+      for (const name of reads)
+        (inputProviders.get(name) ?? inputProviders.set(name, []).get(name)!).push(index);
+      for (const at of contexts) readers[at]!.providers.push(index);
+      return {
+        setup: hasOwner ? [assign(priv(`#provide${index}`), read)] : [],
+        wrap: (view) => view,
+      };
+    },
     appearance(type, origin) {
       const raw = input({
         name: 'appearance',
@@ -653,6 +757,9 @@ export function webComponentsLocalBinding({
     publicOwner: {
       expression: id(owner),
       admit: (read, check) => call(values('acceptedInputs'), [read, check]),
+      publishInput(name, publish) {
+        publishers.set(name, [`publish${publishers.size}`, publish]);
+      },
       initialize: (_inputs, reader) => [
         variable(
           owner,
@@ -664,6 +771,7 @@ export function webComponentsLocalBinding({
         ),
       ],
     },
+    publishProvider: (index) => publish(index, captured()),
     storage(name, type, writable, _hint, select) {
       if (select) refuse('input-selected storage');
       const place = id(name);
@@ -688,9 +796,8 @@ export function webComponentsLocalBinding({
     inactive: detached,
     notify,
     element(tag, svg, attributes, children) {
-      if (svg) refuse('SVG');
       const handle = f.createIdentifier(tag);
-      elements.set(handle, { tag, attributes, children });
+      elements.set(handle, { tag, svg, attributes, children });
       return handle;
     },
     module(body, view, rootSlot, handle, lifecycle) {
@@ -699,14 +806,70 @@ export function webComponentsLocalBinding({
       const build: ts.Statement[] = [],
         patch: ts.Statement[] = [];
       let slotMarkers: readonly [string, string] | undefined;
-      const create = (handle: ts.Expression, name: string) => {
-        const { tag, attributes, children } = elements.get(handle)!,
-          node = id(name);
-        build.push(
-          variable(name, call(member(document, 'createElement'), [f.createStringLiteral(tag)]))
+      const make = (tag: string, svg: boolean) =>
+        svg
+          ? call(member(document, 'createElementNS'), [
+              f.createStringLiteral(SVG_NAMESPACE),
+              f.createStringLiteral(tag),
+            ])
+          : call(member(document, 'createElement'), [f.createStringLiteral(tag)]);
+      const setAttribute = (node: ts.Expression, key: string, value: ts.Expression) =>
+        stmt(
+          call(member(node, 'setAttribute'), [
+            f.createStringLiteral(svgAttributeName(key)),
+            ts.isStringLiteral(value)
+              ? value
+              : ts.isNumericLiteral(value)
+                ? f.createStringLiteral(String(Number(value.text)))
+                : call(id('String'), [value]),
+          ])
         );
+      // A geometry choice is rebuilt between two markers on every render, as before.
+      const construct = (expression: ts.Expression): ts.Expression =>
+        ts.transform(expression, [
+          (context) => {
+            const visit = (node: ts.Node): ts.Node => {
+              const shape = elements.get(node as ts.Expression);
+              if (!shape) return ts.visitEachChild(node, visit, context);
+              if (!shape.svg) refuse('an HTML element inside a geometry choice');
+              const local = names.take('g');
+              return call(
+                arrow([
+                  variable(local, make(shape.tag, true)),
+                  ...shape.attributes.map(([key, value]) =>
+                    key === 'ref'
+                      ? refuse('a reference inside SVG')
+                      : setAttribute(id(local), key, value)
+                  ),
+                  ...(shape.children.length
+                    ? [
+                        stmt(
+                          call(
+                            member(id(local), 'append'),
+                            shape.children.map((child) => {
+                              if (!elements.has(child) && !ts.isSpreadElement(child))
+                                refuse('text inside SVG');
+                              return visit(child) as ts.Expression;
+                            })
+                          )
+                        ),
+                      ]
+                    : []),
+                  f.createReturnStatement(id(local)),
+                ])
+              );
+            };
+            return (node) => visit(node) as ts.Expression;
+          },
+        ]).transformed[0]!;
+      const create = (handle: ts.Expression, name: string) => {
+        const { tag, svg, attributes, children } = elements.get(handle)!,
+          node = id(name);
+        build.push(variable(name, make(tag, svg)));
         for (const [key, value] of attributes)
-          if (key === 'type') build.push(assign(member(node, key), value));
+          if (key === 'ref') continue;
+          else if (svg) patch.push(setAttribute(node, key, value));
+          else if (key === 'type') build.push(assign(member(node, key), value));
           else if (key === 'onClick')
             build.push(
               stmt(call(member(node, 'addEventListener'), [f.createStringLiteral('click'), value]))
@@ -757,6 +920,29 @@ export function webComponentsLocalBinding({
               )
             );
             slotMarkers = [start, end];
+          } else if (ts.isSpreadElement(child)) {
+            const [start, end, shapes, range] = ['start', 'end', '$s', '$r'].map((hint) =>
+              names.take(hint)
+            ) as [string, string, string, string];
+            for (const marker of [start, end])
+              build.push(
+                variable(
+                  marker,
+                  call(member(node, 'appendChild'), [
+                    call(member(document, 'createTextNode'), [f.createStringLiteral('')]),
+                  ])
+                )
+              );
+            patch.push(
+              block([
+                variable(shapes, construct(child.expression)),
+                variable(range, call(member(document, 'createRange'))),
+                stmt(call(member(id(range), 'setStartAfter'), [id(start)])),
+                stmt(call(member(id(range), 'setEndBefore'), [id(end)])),
+                stmt(call(member(id(range), 'deleteContents'))),
+                stmt(call(member(id(end), 'before'), [f.createSpreadElement(id(shapes))])),
+              ])
+            );
           } else {
             const text = names.take('text');
             build.push(
@@ -771,8 +957,10 @@ export function webComponentsLocalBinding({
           }
       };
       if (!rootSlot) create(view, root);
+      const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
+      const schedules = inputs.length > 0 || readers.length > 0;
       patch.unshift(...renderSetup);
-      if (inputs.length) invalidates = true;
+      if (schedules) invalidates = true;
       const draws = invalidates || patch.length > 0;
       const viewDetached = rootSlot ? f.createStrictInequality(mounted, f.createThis()) : detached;
       const viewAttached = rootSlot ? f.createStrictEquality(mounted, f.createThis()) : attached;
@@ -790,7 +978,7 @@ export function webComponentsLocalBinding({
               ]),
             ])
           ),
-          ...(inputs.length ? [assign(scheduler, id(invalidate))] : [])
+          ...(schedules ? [assign(scheduler, id(invalidate))] : [])
         );
       if (draws) build.push(variable(render, arrow(patch)));
       const pending = names.take('$epoch');
@@ -833,6 +1021,95 @@ export function webComponentsLocalBinding({
       // A public owner outlives a move and serves its handle before the first connection.
       // Retirement releases it; the next connection opens a new view and state.
       const shell: ts.ClassElement[] = [];
+      // Readers subscribe per connection under the element's epoch, which a nested
+      // connection or disconnection during delivery advances.
+      const version = names.take('$epoch');
+      const superseded = () => f.createStrictInequality(id(version), epoch);
+      const unsubscribe = (clear: boolean) =>
+        readers.flatMap((_, index) => [
+          stmt(
+            f.createCallChain(
+              priv(`#off${index}`),
+              f.createToken(ts.SyntaxKind.QuestionDotToken),
+              undefined,
+              []
+            )
+          ),
+          ...(clear ? [assign(priv(`#off${index}`), id('undefined'))] : []),
+        ]);
+      const subscribe: ts.Statement[] = readers.length
+        ? [variable(version, f.createPrefixIncrement(epoch))]
+        : [];
+      readers.forEach(({ key, missing, providers: dependents }, index) => {
+        const off = priv(`#off${index}`),
+          previous = names.take('$previous'),
+          release = names.take('$off');
+        subscribe.push(
+          block([
+            variable(previous, off),
+            assign(off, id('undefined')),
+            stmt(
+              f.createCallChain(
+                id(previous),
+                f.createToken(ts.SyntaxKind.QuestionDotToken),
+                undefined,
+                []
+              )
+            ),
+          ]),
+          leave(superseded()),
+          variable(
+            release,
+            call(elements_('requestContext'), [
+              f.createThis(),
+              key,
+              f.createArrowFunction(
+                undefined,
+                undefined,
+                [param('read')],
+                undefined,
+                undefined,
+                block([
+                  leave(superseded()),
+                  assign(priv(`#context${index}`), id('read')),
+                  ...(schedules
+                    ? [
+                        stmt(
+                          f.createCallChain(
+                            scheduler,
+                            f.createToken(ts.SyntaxKind.QuestionDotToken),
+                            undefined,
+                            []
+                          )
+                        ),
+                      ]
+                    : []),
+                  ...dependents.flatMap((at) => [publish(at), leave(superseded())]),
+                ])
+              ),
+            ])
+          ),
+          f.createIfStatement(
+            superseded(),
+            block([
+              stmt(
+                f.createCallChain(
+                  id(release),
+                  f.createToken(ts.SyntaxKind.QuestionDotToken),
+                  undefined,
+                  []
+                )
+              ),
+              f.createReturnStatement(),
+            ])
+          ),
+          assign(off, id(release)),
+          f.createIfStatement(
+            f.createStrictEquality(id(release), id('undefined')),
+            assign(priv(`#context${index}`), missing)
+          )
+        );
+      });
       let connect: ts.Statement[], retired: ts.Statement[];
       const detach: ts.Statement[] = [],
         types: ts.Statement[] = [];
@@ -868,7 +1145,7 @@ export function webComponentsLocalBinding({
               ]
             : [];
         const members: (readonly [string, ts.TypeNode, ts.Expression])[] = [
-          ['root', typeRef('HTMLElement'), id(root)],
+          ['root', rootType, id(root)],
           [
             'owner',
             typeRef(
@@ -940,6 +1217,7 @@ export function webComponentsLocalBinding({
               ] as const)
             : []),
           ['retire', thunk(), arrow(release)],
+          ...[...publishers.values()].map(([key, publish]) => [key, thunk(), publish] as const),
         ];
         const viewName = names.take(`${localName}View`),
           viewType = typeRef(viewName);
@@ -984,7 +1262,7 @@ export function webComponentsLocalBinding({
             [],
             viewType,
             block([
-              ...(dispatches ? [variable(self, f.createThis())] : []),
+              ...(capturesHost ? [variable(self, f.createThis())] : []),
               ...body,
               ...assignSync,
               ...(bind ? [variable(bind.name, bind.initializer)] : []),
@@ -1023,7 +1301,13 @@ export function webComponentsLocalBinding({
                 undefined,
                 propertyName(name),
                 [],
-                undefined,
+                // Beside an input's setter the read type is the projection's, not the input's.
+                inputs.some((input) => input.name === name)
+                  ? f.createIndexedAccessTypeNode(
+                      typeRef(handle!.typeName),
+                      f.createLiteralTypeNode(f.createStringLiteral(name))
+                    )
+                  : undefined,
                 block([f.createReturnStatement(handled(name))])
               );
             const args = f.createParameterDeclaration(
@@ -1128,6 +1412,7 @@ export function webComponentsLocalBinding({
           ...(bind?.cleanup
             ? [rebind(f.createNull()), leave(member(f.createThis(), 'isConnected'))]
             : []),
+          ...unsubscribe(true),
           ...(slotMarkers ? [stmt(call(member(id(current), 'unslot')))] : []),
           ...clearSync,
           assign(mounted, id('undefined')),
@@ -1144,12 +1429,9 @@ export function webComponentsLocalBinding({
           shell.push(field('#bind', optional(f.createParenthesizedType(bindType()))));
           detach.push(
             stmt(
-              f.createCallChain(
-                binder,
-                f.createToken(ts.SyntaxKind.QuestionDotToken),
-                undefined,
-                [f.createNull()]
-              )
+              f.createCallChain(binder, f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [
+                f.createNull(),
+              ])
             )
           );
         }
@@ -1183,6 +1465,7 @@ export function webComponentsLocalBinding({
           ...(bind ? [stmt(call(id(bind.name), [id(root)]))] : []),
         ];
         retired = [
+          ...unsubscribe(true),
           ...clearSync,
           ...(bind ? [assign(binder, id('undefined'))] : []),
           ...(unslot ? clearSlot(unslot) : []),
@@ -1190,6 +1473,47 @@ export function webComponentsLocalBinding({
           ...(rootSlot ? [] : [stmt(call(member(id(root), 'remove')))]),
         ];
       }
+      const contextFields: ts.ClassElement[] = [
+        ...readers.flatMap(({ type, missing }, index) => [
+          f.createPropertyDeclaration(
+            undefined,
+            f.createPrivateIdentifier(`#context${index}`),
+            undefined,
+            f.createFunctionTypeNode(undefined, [], type),
+            missing
+          ),
+          field(`#off${index}`, optional(f.createParenthesizedType(thunk()))),
+        ]),
+        ...providers.flatMap(({ index, key, type, read }) => [
+          ...(read
+            ? []
+            : [
+                field(
+                  `#provide${index}`,
+                  optional(f.createParenthesizedType(f.createFunctionTypeNode(undefined, [], type)))
+                ),
+              ]),
+          // The element answers its descendants for its whole life. With a public owner the
+          // read follows the current view, which a request before the first connection opens.
+          f.createPropertyDeclaration(
+            readonly,
+            f.createPrivateIdentifier(`#provider${index}`),
+            undefined,
+            undefined,
+            f.createNewExpression(elements_('ElementProvider'), undefined, [
+              f.createThis(),
+              key,
+              read ??
+                arrow([
+                  f.createIfStatement(f.createLogicalNot(opened), stmt(call(priv('#open')))),
+                  f.createReturnStatement(
+                    call(f.createNonNullExpression(priv(`#provide${index}`)))
+                  ),
+                ]),
+            ])
+          ),
+        ]),
+      ];
       return [
         ...types,
         f.createClassDeclaration(
@@ -1224,12 +1548,12 @@ export function webComponentsLocalBinding({
                       ),
                     ])
                   ),
-                  field('#invalidate', optional(f.createParenthesizedType(thunk()))),
                 ]
               : []),
-            ...(syncs.length
-              ? [field('#sync', optional(f.createParenthesizedType(thunk())))]
+            ...(schedules
+              ? [field('#invalidate', optional(f.createParenthesizedType(thunk())))]
               : []),
+            ...(syncs.length ? [field('#sync', optional(f.createParenthesizedType(thunk())))] : []),
             // A projection that shares an input's name reads the projection; writes set the input.
             ...inputs.flatMap(({ name, type, field: key }) => [
               field(key, optional(type)),
@@ -1262,33 +1586,71 @@ export function webComponentsLocalBinding({
                         ),
                       ]
                     : []),
-                  stmt(
-                    f.createCallChain(
-                      scheduler,
-                      f.createToken(ts.SyntaxKind.QuestionDotToken),
-                      undefined,
-                      []
-                    )
-                  ),
+                  ...(schedules
+                    ? [
+                        stmt(
+                          f.createCallChain(
+                            scheduler,
+                            f.createToken(ts.SyntaxKind.QuestionDotToken),
+                            undefined,
+                            []
+                          )
+                        ),
+                      ]
+                    : []),
+                  ...(inputProviders.get(name) ?? []).map((at) => publish(at)),
+                  // An open view publishes the write, like the existing emitter's setter.
+                  ...(publishers.has(name)
+                    ? [
+                        stmt(
+                          f.createCallChain(
+                            f.createPropertyAccessChain(
+                              opened,
+                              f.createToken(ts.SyntaxKind.QuestionDotToken),
+                              publishers.get(name)![0]
+                            ),
+                            undefined,
+                            undefined,
+                            []
+                          )
+                        ),
+                      ]
+                    : []),
                 ])
               ),
             ]),
-            field('#root', optional(typeRef('HTMLElement'))),
+            field('#root', optional(rootType)),
             field('#epoch', typeRef('number'), f.createNumericLiteral(0)),
             ...shell,
             // One view owns its state. A move keeps both; retirement drops both.
+            ...contextFields,
             method('connectedCallback', [
-              leave(
-                bind || (hasOwner && created.length)
-                  ? f.createLogicalNot(member(f.createThis(), 'isConnected'))
-                  : either(f.createLogicalNot(member(f.createThis(), 'isConnected')), mounted)
-              ),
+              // Every connection, a move included, asks its current providers again. A
+              // view that binds a root, or an owner that runs creation, settles its own reentry.
+              ...(bind || (hasOwner && created.length)
+                ? [leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))), ...subscribe]
+                : subscribe.length
+                  ? [
+                      leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))),
+                      ...subscribe,
+                      leave(mounted),
+                    ]
+                  : [
+                      leave(
+                        either(f.createLogicalNot(member(f.createThis(), 'isConnected')), mounted)
+                      ),
+                    ]),
               ...connect,
             ]),
             method('disconnectedCallback', [
               ...detach,
               variable(root, mounted),
-              leave(f.createLogicalNot(id(root))),
+              readers.length
+                ? f.createIfStatement(
+                    f.createLogicalNot(id(root)),
+                    block([...unsubscribe(false), f.createReturnStatement()])
+                  )
+                : leave(f.createLogicalNot(id(root))),
               variable(pending, f.createPrefixIncrement(epoch)),
               microtask([
                 leave(
