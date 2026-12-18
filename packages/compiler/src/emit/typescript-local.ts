@@ -549,9 +549,12 @@ export function supportsLocalModule(
   }
 
   // Only React's native binding has keyed children today. Retire the legacy
-  // path for a root composing static, prop-free leaves; anatomy composition
-  // additionally admits the family-owned child props while retaining keyed
-  // lifetime and rejecting nested anatomy composition.
+  // path for a root composing static, prop-free leaves, including leaves that
+  // declare public signals (omitted when composed by a parent and callable when
+  // mounted directly); anatomy composition additionally admits the family-owned
+  // child props while retaining keyed lifetime and rejecting nested anatomy
+  // composition. Prop/slot routing and window inheritance remain outside this
+  // admission.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
   const richChild = anatomyEnabled && Boolean(ir.families?.length);
@@ -590,7 +593,6 @@ export function supportsLocalModule(
           node.props.length ||
           !child ||
           child.props.length ||
-          child.signals.length ||
           child.view.kind === 'slot' ||
           unit.bodies.get(child.id)!.rendersWindow ||
           !admitChildren(child)
