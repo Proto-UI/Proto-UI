@@ -6,11 +6,20 @@ import type {
   NativeControlKind,
 } from './capabilities.ts';
 import type { ProtoTarget } from './ir.ts';
+import type * as NativeControls from './support/native-controls.ts';
 
 type Missing = { readonly role: 'unsupported'; readonly reason: string };
 type Implementation =
   | { readonly role: 'native' }
   | { readonly role: 'translated' | 'emulated'; readonly reason: string };
+
+export interface DomControlRealization {
+  readonly tag: 'input' | 'img';
+  readonly factory: keyof typeof NativeControls;
+  readonly containEvents: boolean;
+  readonly multiline?: 'textarea';
+  readonly inputType?: 'file';
+}
 
 /** Each backend must decide every portable kind, including capabilities it cannot implement. */
 export type TargetCapabilities = {
@@ -18,7 +27,8 @@ export type TargetCapabilities = {
     | Missing
     | (Implementation &
         CapabilitySlice<K> &
-        Pick<CapabilityTargetBinding, 'reservedProps' | 'needsSyncRecord' | 'roots'>);
+        Pick<CapabilityTargetBinding, 'reservedProps' | 'needsSyncRecord' | 'roots'> &
+        (K extends NativeControlKind ? Partial<DomControlRealization> : unknown));
 };
 
 const native = { role: 'native' } as const;
@@ -45,16 +55,9 @@ export const DOM_CONTROLS = {
     tag: 'input',
     factory: 'createFilePicker',
     containEvents: true,
+    inputType: 'file',
   },
-} as const satisfies Record<
-  NativeControlKind,
-  Implementation & {
-    tag: 'input' | 'img';
-    factory: keyof typeof import('./support/native-controls.ts');
-    containEvents: boolean;
-    multiline?: 'textarea';
-  }
->;
+} as const satisfies Record<NativeControlKind, Implementation & DomControlRealization>;
 
 const web = {
   ...DOM_CONTROLS,
@@ -176,7 +179,8 @@ export type ReservedHostProp = Extract<
   { readonly reservedProps: readonly string[] }
 >['reservedProps'][number];
 export type CapabilityImplementation = Implementation &
-  CapabilityTargetBinding & {
+  CapabilityTargetBinding &
+  Partial<DomControlRealization> & {
     readonly reservedProps?: readonly ReservedHostProp[];
   };
 type Realizations = Readonly<Record<CapabilityKind, CapabilityImplementation | Missing>>;
