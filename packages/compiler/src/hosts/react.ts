@@ -338,11 +338,12 @@ export function reactLocalBinding(
         ],
       };
     },
-    keyedChild(component, key) {
+    keyedChild(component, key, entries = []) {
       return call(h, [
         component,
         f.createObjectLiteralExpression([
           property('key', typeof key === 'string' ? f.createStringLiteral(key) : key),
+          ...entries.map(([name, value]) => property(name, value)),
         ]),
       ]);
     },

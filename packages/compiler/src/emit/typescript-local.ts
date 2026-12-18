@@ -211,7 +211,11 @@ export interface LocalHost {
    * changed what it reads. A host without it notifies on its own. */
   publishProvider?(index: number): ts.Statement;
   slot(): ts.Expression;
-  keyedChild?(component: ts.Expression, key: string | ts.Expression): ts.Expression;
+  keyedChild?(
+    component: ts.Expression,
+    key: string | ts.Expression,
+    props?: readonly [string, ts.Expression][]
+  ): ts.Expression;
   child?(
     component: ts.Expression,
     key: ts.Expression,
@@ -831,9 +835,11 @@ export function supportsLocalModule(
   // Only React's native binding has keyed children today. Retire the legacy
   // path for a root composing static, prop-free leaves (including leaves that
   // declare public signals) and pure keys that read live parent bindings on
-  // React; anatomy composition additionally admits family-owned child props
-  // while retaining keyed lifetime and rejecting nested anatomy composition.
-  // Prop/slot routing and window inheritance remain outside this admission.
+  // React; direct static keyed children may forward declared props, and anatomy
+  // composition admits family-owned child props while retaining keyed lifetime
+  // and rejecting nested anatomy composition. Prop-bearing child signals,
+  // slots, nested child graphs and window inheritance remain outside this
+  // admission.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
   const richChild = anatomyEnabled && Boolean(ir.families?.length);
@@ -845,6 +851,9 @@ export function supportsLocalModule(
       if (!child || unit.bodies.get(child.id)!.rendersWindow) return false;
       if ([...viewNodes(child.view)].some((nested) => nested.kind === 'child')) return false;
       const supplied = new Set(node.props.map((item) => item.name));
+      for (const prop of node.props) {
+        if (!child.props.some((item) => item.name === prop.name)) return false;
+      }
       for (const prop of child.props) {
         const { presence } = inputShape(ir, prop);
         if (supplied.has(prop.name)) {
@@ -875,14 +884,32 @@ export function supportsLocalModule(
           unit.bodies.get(body.id)!.reachedBehaviors.has(node.key);
         if (
           (staticKey === undefined && !dynamicKey) ||
-          node.props.length ||
+          (dynamicKey && node.props.length) ||
           !child ||
-          child.props.length ||
-          child.view.kind === 'slot' ||
-          unit.bodies.get(child.id)!.rendersWindow ||
-          !admitChildren(child)
+          (node.props.length
+            ? child.signals.length || hasSlot(child.view)
+            : child.view.kind === 'slot') ||
+          unit.bodies.get(child.id)!.rendersWindow
         )
           return false;
+        if (node.props.length) {
+          if (body !== ir || [...viewNodes(child.view)].some((nested) => nested.kind === 'child'))
+            return false;
+          const supplied = new Set(node.props.map((item) => item.name));
+          for (const prop of node.props) {
+            if (!child.props.some((item) => item.name === prop.name)) return false;
+          }
+          for (const prop of child.props) {
+            const { presence } = inputShape(ir, prop);
+            if (supplied.has(prop.name)) {
+              if (presence) return false;
+            } else if (!presence && prop.default === undefined) {
+              return false;
+            }
+          }
+        } else {
+          if (child.props.length || !admitChildren(child)) return false;
+        }
         referenced.add(child.id);
       }
       active.delete(body.id);
@@ -3741,27 +3768,28 @@ function lowerLocalBody({
       const name = componentNames.get(node.component);
       const key = staticChildKey(trivialPureValue(functions.get(node.key)));
       if (!name) throw new TypeError('Expected an admitted native keyed child.');
+      const childBody = childBodies.get(node.component);
+      if (!childBody) throw new TypeError('Expected an admitted native keyed child.');
+      const props = node.props.map((prop): [string, ts.Expression] => {
+        const input = childBody.props.find((candidate) => candidate.name === prop.name);
+        if (!input) throw new TypeError(`Expected an admitted child prop ${prop.name}.`);
+        const value = read(prop.fn);
+        return [
+          prop.name,
+          input.options?.length
+            ? f.createAsExpression(
+                f.createParenthesizedExpression(value),
+                f.createUnionTypeNode(input.options.map(textType))
+              )
+            : value,
+        ];
+      });
+      if (key !== undefined && host.keyedChild)
+        return host.keyedChild(id(name), key, props);
       if (!node.props.length && host.keyedChild)
         return host.keyedChild(id(name), key ?? read(node.key));
       if (!host.child) throw new TypeError('Expected an admitted native keyed child.');
-      const childBody = childBodies.get(node.component)!;
-      return host.child(
-        id(name),
-        read(node.key),
-        node.props.map((prop): [string, ts.Expression] => {
-          const options = childBody.props.find((item) => item.name === prop.name)?.options;
-          const value = read(prop.fn);
-          return [
-            prop.name,
-            options
-              ? f.createAsExpression(
-                  f.createParenthesizedExpression(value),
-                  f.createUnionTypeNode(options.map(textType))
-                )
-              : value,
-          ];
-        })
-      );
+      return host.child(id(name), read(node.key), props);
     }
     if (node.kind === 'geometry-choice') {
       const selector = names.take('geometry');
