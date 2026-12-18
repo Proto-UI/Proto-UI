@@ -13,50 +13,16 @@ class ListenerErrors extends StatefulWidget {
 }
 
 class ListenerErrorsState extends State<ListenerErrors> {
-  late final _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
   late final ListenerErrorsHandle handle = ListenerErrorsHandle._(this);
   double _count = 0.0;
 
   @override
   void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      _actions.dispose();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      super.dispose();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
+    _actions.dispose();
+    super.dispose();
   }
 
   ProtoActionDispatch<double> _increment(double amount) {
@@ -69,13 +35,13 @@ class ListenerErrorsState extends State<ListenerErrors> {
 
   ProtoActionDispatch<double> _announce(double amount) {
     return _actions.run<double>(() {
-      var pending_count = _count;
-      final before = pending_count;
-      pending_count = before + amount;
+      var count = _count;
+      final before = count;
+      count = before + amount;
       final operand = before;
-      final operand_2 = pending_count;
-      final operand_3 = pending_count;
-      _count = pending_count;
+      final operand_2 = count;
+      final operand_3 = count;
+      _count = count;
       _actions.effect(() {
         widget.onFirst?.call(operand);
       });
@@ -105,14 +71,14 @@ class ListenerErrorsHandle {
   }
 
   ProtoActionDispatch<double> increment(double amount) {
-    if (!_state.mounted || _state._viewRetiring) {
+    if (!_state.mounted) {
       throw StateError('Disposed.');
     }
     return _state._increment(amount);
   }
 
   ProtoActionDispatch<double> announce(double amount) {
-    if (!_state.mounted || _state._viewRetiring) {
+    if (!_state.mounted) {
       throw StateError('Disposed.');
     }
     return _state._announce(amount);

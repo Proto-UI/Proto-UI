@@ -1,4 +1,4 @@
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { KeyedChildren, bindInputView, bindPress, createChild, placeChildren } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
@@ -413,6 +413,152 @@ export interface GlassButton {
   removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
 
+interface PressMaterialButtonInputs {
+  readonly preferenceSource?: WebPreferenceSource;
+  readonly materialProvider?: MaterialHostProvider;
+}
+export class PressMaterialButton extends HTMLElement {
+  constructor() { super(); upgradeProperties(this, ["preferenceSource", "materialProvider"]); }
+  #_t_preferenceSource: WebPreferenceSource | undefined;
+  #_t_materialProvider: MaterialHostProvider | undefined;
+  #s!: boolean;
+  #_in: PressMaterialButtonInputs | undefined;
+  #_with<T>(v: PressMaterialButtonInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
+  #_stale = false; #_ver = 0; #_created = false;
+  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PressMaterialButtonInputs>(() => this.#_read()); }
+  #_mat = new MaterialSurface();
+  #_geo = new ViewGeometry();
+  #_root: HTMLElement | undefined;
+  #t: Text | undefined;
+  #_bind = bindInputView((root, signal) => {
+    bindPress(root, signal, { start: [() => {
+    observeNativeAction(this.#a());
+}], end: [() => {
+    observeNativeAction(this.#a_2());
+}], cancel: [() => {
+    observeNativeAction(this.#a_2());
+}] });
+    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
+    this.#_mat.attach($g, root, signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => this.#_with(this.#_owner.read(), () => { const $c: MaterialCandidate[] = []; if (this.#m_2()) $c.push({ intent: "liquid-glass", variant: "clear" }); if (this.#m_3()) $c.push({ intent: "liquid-glass", variant: "regular" }); return $c; }), undefined, this.#_t_preferenceSource, this.#_t_materialProvider);
+  });
+  #m(): boolean {
+    return false;
+  }
+  #m_2(): boolean {
+    return !this.#s;
+  }
+  #m_3(): boolean {
+    return this.#s;
+  }
+  #m_4(): string {
+    return "Press";
+  }
+  #m_5(): readonly string[] {
+    return Object.freeze(["press-root"]);
+  }
+  get preferenceSource(): WebPreferenceSource | undefined { return this.#_t_preferenceSource; }
+  set preferenceSource(value: WebPreferenceSource | undefined) { this.#_t_preferenceSource = value; this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
+  get materialProvider(): MaterialHostProvider | undefined { return this.#_t_materialProvider; }
+  set materialProvider(value: MaterialHostProvider | undefined) { this.#_t_materialProvider = value; this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
+  #a(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: PressMaterialButtonInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = true;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0)
+            this.#_inv();
+        if ($c0)
+            this.#_pubView();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #a_2(): ActionDispatch {
+    if (!this.#_owner.active()) return disposed;
+    const $run = ($inputs: PressMaterialButtonInputs) => {
+      return this.#_with($inputs, () => {
+        this.#_create();
+        const before = this.#s;
+        this.#s = false;
+        const $previous0 = before;
+        const $c0 = !($previous0 === this.#s);
+        if ($c0)
+            this.#_inv();
+        if ($c0)
+            this.#_pubView();
+        return committed;
+      });
+    };
+    if (deferAction) return deferAction(this.#_owner, $run);
+    return $run(this.#_owner.read()) ?? committed;
+  }
+  #_read(): PressMaterialButtonInputs {
+    return {
+      preferenceSource: this.#_t_preferenceSource,
+      materialProvider: this.#_t_materialProvider,
+    };
+  }
+  #_create(): void {
+    if (this.#_created) return;
+    this.#s = this.#m();
+    this.#_created = true;
+  }
+  connectedCallback(): void {
+    if (!this.isConnected) return;
+    if (!this.#_owner.active()) {
+      this.#_owner = this.#_newOwner();
+      this.#_created = false;
+    }
+    this.#_create();
+    if (!this.#_root) {
+      const _root = this.ownerDocument.createElement("button");
+      _root.type = "button";
+      this.#_root = _root;
+      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
+      this.append(_root);
+      this.#_inv();
+    } else if (!(this.#_stale)) {
+      this.#_inv();
+    }
+    this.#_bind(this.#_root!);
+  }
+  disconnectedCallback(): void {
+    if (!this.#_root) {  return; }
+    const v = ++this.#_ver;
+    queueMicrotask(() => {
+      if (v !== this.#_ver || this.isConnected) return;
+      this.#_bind(null); if (this.isConnected) return;
+      this.#_owner.release();
+      const root = this.#_root;
+      this.#_root = undefined;
+      this.#t = undefined;
+      this.#_stale = false;
+      root?.remove();
+    });
+  }
+  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
+  #_pubView(): void {
+    if (!this.#_root) return;
+    this.#_with(this.#_owner.read(), () => {
+      this.#_geo.publishInputs(this.#m_2(), this.#m_3(), this.#m_5().join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
+    });
+  }
+  #_render(): void {
+    this.#_with(this.#_owner.read(), () => {
+      const $rev = this.#_geo.revisionFor(this.#m_2(), this.#m_3(), this.#m_5().join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
+      this.#_root!.className = this.#m_5().join(" ");
+      this.#t!.data = this.#m_4();
+      this.#_geo.commit($rev);
+    });
+  }
+}
+
 interface BlurPanelInputs {
   readonly mode: string;
   readonly preferenceSource?: WebPreferenceSource;
@@ -682,15 +828,19 @@ export class MaterialHarness extends HTMLElement {
   #_stale = false; #_ver = 0;
   #_root: HTMLElement | undefined;
   #k: KeyedChildren<GlassButton> | undefined;
-  #k_2: KeyedChildren<BlurPanel> | undefined;
-  #k_3: KeyedChildren<SceneSurface> | undefined;
+  #k_2: KeyedChildren<PressMaterialButton> | undefined;
+  #k_3: KeyedChildren<BlurPanel> | undefined;
+  #k_4: KeyedChildren<SceneSurface> | undefined;
   #m(): string {
     return "glass";
   }
   #m_2(): string {
-    return "blur";
+    return "press";
   }
   #m_3(): string {
+    return "blur";
+  }
+  #m_4(): string {
     return "scene";
   }
   connectedCallback(): void {
@@ -699,8 +849,9 @@ export class MaterialHarness extends HTMLElement {
       const _root = this.ownerDocument.createElement("div");
       this.#_root = _root;
       this.#k = new KeyedChildren(() => createChild(GlassButton, "GlassButton"));
-      this.#k_2 = new KeyedChildren(() => createChild(BlurPanel, "BlurPanel"));
-      this.#k_3 = new KeyedChildren(() => createChild(SceneSurface, "SceneSurface"));
+      this.#k_2 = new KeyedChildren(() => createChild(PressMaterialButton, "PressMaterialButton"));
+      this.#k_3 = new KeyedChildren(() => createChild(BlurPanel, "BlurPanel"));
+      this.#k_4 = new KeyedChildren(() => createChild(SceneSurface, "SceneSurface"));
       this.append(_root);
       this.#_render();
     } else if (!(this.#_stale)) {
@@ -717,6 +868,7 @@ export class MaterialHarness extends HTMLElement {
       this.#k = undefined;
       this.#k_2 = undefined;
       this.#k_3 = undefined;
+      this.#k_4 = undefined;
       this.#_stale = false;
       root?.remove();
     });
@@ -726,9 +878,11 @@ export class MaterialHarness extends HTMLElement {
     const c = this.#k!.claim(this.#m());
     const c_2 = this.#k_2!.claim(this.#m_2());
     const c_3 = this.#k_3!.claim(this.#m_3());
+    const c_4 = this.#k_4!.claim(this.#m_4());
     this.#k!.settle();
     this.#k_2!.settle();
     this.#k_3!.settle();
-    placeChildren(this.#_root!, null, [c, c_2, c_3]);
+    this.#k_4!.settle();
+    placeChildren(this.#_root!, null, [c, c_2, c_3, c_4]);
   }
 }

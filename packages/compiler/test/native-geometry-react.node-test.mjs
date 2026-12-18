@@ -34,14 +34,8 @@ test('Exact geometry lowers natively with attached measurement and commit hooks'
     /\$geometry\.attach\(_root, \$signal, \$sample => \{\s+observeNativeAction\(measure\(\$sample\)\);/
   );
   assert.match(source, /\$geometry\.publish\(revisionRef\.current\);/);
-  assert.match(
-    source,
-    /useInsertionEffect\(\(\) => \{\s+\$geometry\.publish\(revision\);\s+\}\);/
-  );
-  assert.match(
-    source,
-    /useLayoutEffect\(\(\) => \{\s+\$geometry\.commit\(\$revision\);\s+\}\);/
-  );
+  assert.match(source, /useInsertionEffect\(\(\) => \{\s+\$geometry\.publish\(revision\);\s+\}\);/);
+  assert.match(source, /useLayoutEffect\(\(\) => \{\s+\$geometry\.commit\(\$revision\);\s+\}\);/);
   assert.match(
     source,
     /set_measured\(measuredRef\.current = measured_2\);\s+\$publishView\(\);\s+return sendSignals\(/
@@ -50,7 +44,8 @@ test('Exact geometry lowers natively with attached measurement and commit hooks'
     source,
     /set_revision\(revisionRef\.current = revisionRef\.current \+ 1\);\s+\$publishView\(\);\s+return committed;/
   );
-  assert.doesNotMatch(source, /\$bindInputView\b|readExactInputs/);
+  // Legacy React output imports `bindInputView`; it never emits a `$bindInputView` binding.
+  assert.doesNotMatch(source, /\bbindInputView\b|readExactInputs/);
   typecheckNativeModule([source], 'react');
 });
 
@@ -60,24 +55,23 @@ test('at-least geometry mode also preserves its declared contract natively', () 
   assert.equal(supportsLocalModule(unit, { capabilities: ['geometry'] }), true);
   const source = emitReact(ir);
   assert.match(source, /new ViewGeometry\("at-least"\)/);
-  assert.doesNotMatch(source, /\$bindInputView\b/);
+  assert.doesNotMatch(source, /\bbindInputView\b/);
 });
 
 test('native geometry admission keeps unsupported capability shapes on legacy lowering', () => {
   const fade = authored('Fade');
   assert.equal(supportsLocalModule(reactUnit(fade), { capabilities: ['geometry'] }), false);
-  assert.match(emitReact(fade), /\$bindInputView\b/);
+  // Legacy React lowering binds inputs through the imported `bindInputView` helper.
+  assert.match(emitReact(fade), /\bbindInputView\b/);
 
   const axis = authored('Axis');
   assert.equal(supportsLocalModule(reactUnit(axis), { capabilities: ['geometry'] }), false);
-  assert.match(emitReact(axis), /\$bindInputView\b/);
+  assert.match(emitReact(axis), /\bbindInputView\b/);
 
   const slotRoot = authored('Exact');
   slotRoot.view = { kind: 'slot', source: slotRoot.view.source };
-  assert.equal(
-    supportsLocalModule(reactUnit(slotRoot), { capabilities: ['geometry'] }),
-    false
-  );
+  // HIR validation rejects a presentation capability on a slot root before admission runs.
+  assert.throws(() => reactUnit(slotRoot), /Presentation capability requires element root\./);
 
   const wideCallback = authored('Exact');
   const callback = wideCallback.behaviors.find(
@@ -89,8 +83,5 @@ test('native geometry admission keeps unsupported capability shapes on legacy lo
     id: 'extra_measure_sample',
     name: 'extra',
   });
-  assert.equal(
-    supportsLocalModule(reactUnit(wideCallback), { capabilities: ['geometry'] }),
-    false
-  );
+  assert.equal(supportsLocalModule(reactUnit(wideCallback), { capabilities: ['geometry'] }), false);
 });

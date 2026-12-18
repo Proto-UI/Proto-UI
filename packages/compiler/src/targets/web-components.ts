@@ -34,6 +34,7 @@ export function emitWebComponents(
     localName: names.take(publicName),
     bindings: options.bindings,
     trustedHostTypes: options.trustedHostTypes,
+    keyedChildren: true,
     validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
   });
   if (!native) throw new TypeError('The admitted local Web Components module was not lowered.');

@@ -1,7 +1,8 @@
 /**
  * Flutter host for the native Dart lowering: a StatefulWidget whose constructor carries the
  * inputs and listeners, a State that owns the fields and behaviors, and a Handle exposing
- * projections and actions while the State is mounted.
+ * projections and actions while the State is mounted. A body with fixed-instance inputs reads
+ * every input from the last widget whose update it accepted.
  */
 import { viewNodes, type SourceSpan, type ValueType, type ViewNode } from '../ir.ts';
 import { affectedObservers, type LoweredUnit } from '../middle.ts';
@@ -118,28 +119,29 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   };
 
   const inputObservers = affectedObservers(info.observers, info.inputPublication.bindings);
-  const watchedInputs = [...new Set(inputObservers.flatMap((o) => o.watched))];
+  const watchedInputs = [...new Set(inputObservers.flatMap((observer) => observer.watched))];
   const dynamicControlled = info.inputPublication.controlled;
+  const hasCreated = ir.created.length > 0;
+  const hasViewEpoch = (ir.unmounted?.length ?? 0) > 0;
+  const featureDispatcher =
+    watchedInputs.length > 0 || info.observers.observers.length > 0 || hasViewEpoch;
   const hasDispatcher =
-    watchedInputs.length > 0 ||
-    ir.behaviors.some((fn) => {
-      if (fn.phase !== 'action') return false;
-      const facts = info.behaviors.get(fn.binding.id);
-      return Boolean(facts && (facts.execution.reenter || facts.execution.effects));
-    });
+    info.serialized &&
+    (ir.actions.length > 0 || info.emittedSignals.size > 0 || featureDispatcher || hasViewEpoch);
+  const featureFormatting = featureDispatcher || (dynamicControlled.length > 0 && hasDispatcher);
   const hasRenderedCommit = [...info.behaviors.values()].some((facts) =>
     [...facts.publishedFields].some((id) => info.renderReads.has(id))
   );
-  const needsRetiring = hasDispatcher && (ir.actions.length > 0 || hasRenderedCommit);
-  const hasCreated = ir.created.length > 0;
-  const hasViewEpoch = (ir.unmounted?.length ?? 0) > 0;
+  const needsRetiring =
+    (featureDispatcher || dynamicControlled.length > 0 || hasCreated || hasViewEpoch) &&
+    (ir.actions.length > 0 || hasRenderedCommit);
 
   const priv = new NameAllocator([]);
   const hostPriv: string[] = [];
   const takePriv = (hint: string) => {
-    const n = `_${priv.take(hint)}`;
-    hostPriv.push(n);
-    return n;
+    const value = `_${priv.take(hint)}`;
+    hostPriv.push(value);
+    return value;
   };
   const dispatcher = hasDispatcher ? takePriv('actions') : '';
   const retiring = needsRetiring ? takePriv('viewRetiring') : '';
@@ -154,8 +156,13 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
 
   let usesSupport = false;
   let usedRetiring = Boolean(retiring && ir.actions.length > 0);
+  const fixed = ir.props.filter((p) => p.controlMode === 'fixed-instance');
+  const inputs = fixed.length ? '_inputs' : 'widget';
   const host: DartHost = {
-    prop: (n, self) => member(self ? member(self, 'widget') : name('widget'), n),
+    ...(dispatcher ? { dispatcher } : {}),
+    serialize: hasDispatcher,
+    ...(featureFormatting ? { transactional: true } : {}),
+    prop: (n, self) => member(self ? member(self, inputs) : name(inputs), n),
     repaint: () => {
       const setState: Stmt = {
         kind: 'expr',
@@ -163,7 +170,11 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       };
       if (!retiring) return setState;
       usedRetiring = true;
-      return { kind: 'if', cond: { kind: 'unary', op: '!', expr: name(retiring) }, then: [setState] };
+      return {
+        kind: 'if',
+        cond: { kind: 'unary', op: '!', expr: name(retiring) },
+        then: [setState],
+      };
     },
     failure: (reason) => ({
       kind: 'call',
@@ -171,7 +182,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       fn: name(host.support('ProtoActionFailure')),
       args: [{ kind: 'string', value: reason }],
     }),
-    completedType: (t) => ({ name: host.support('ProtoActionDispatch'), args: [t] }),
+    completedType: (t) => ({ name: 'ProtoActionDispatch', args: [t] }),
     completed: (t, value) =>
       call(
         member(
@@ -205,6 +216,19 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       return cache ? { kind: 'expr', expr: bin('=', name(cache), value) } : undefined;
     },
     support: (n) => ((usesSupport = true), n),
+    alive: () => name('mounted'),
+    signal: (id, value) => {
+      const s = ir.signals.find((x) => x.id === id)!;
+      return call(
+        {
+          kind: 'member',
+          on: member(name('widget'), eventPropName(s.name)),
+          name: 'call',
+          nullAware: true,
+        },
+        value ? [value] : []
+      );
+    },
   };
   // `_state` is the Handle's own field, so no action parameter may take it.
   const topReserved = [
@@ -215,8 +239,14 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   const lowered = lowerDartBody(
     unit,
     host,
-    [...topReserved, widget, stateCls, handleCls, '_state', ...(prefix ? [prefix] : []), ...hostPriv],
-    priv
+    [
+      ...topReserved,
+      '_state',
+      ...hostPriv,
+    ],
+    fixed.length
+      ? [inputs.slice(1), ...hostPriv.map((memberName) => memberName.slice(1))]
+      : hostPriv.map((memberName) => memberName.slice(1))
   );
   const { body, type } = lowered;
   const isTokens = (t: string) => t === 'tokens';
@@ -338,17 +368,18 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     seen.add(n);
   };
   const state = name('_state');
-  const throwDisposed: Stmt = {
-    kind: 'expr',
-    expr: {
-      kind: 'throw',
-      expr: call(name('StateError'), [{ kind: 'string', value: 'Disposed.' }]),
-    },
-  };
   const guard: Stmt = {
     kind: 'if',
     cond: { kind: 'unary', op: '!', expr: member(state, 'mounted') },
-    then: [throwDisposed],
+    then: [
+      {
+        kind: 'expr',
+        expr: {
+          kind: 'throw',
+          expr: call(name('StateError'), [{ kind: 'string', value: 'Disposed.' }]),
+        },
+      },
+    ],
   };
   const actionGuard: Stmt = retiring
     ? {
@@ -358,7 +389,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
           { kind: 'unary', op: '!', expr: member(state, 'mounted') },
           member(state, retiring)
         ),
-        then: [throwDisposed],
+        then: [guard.then[0]!],
       }
     : guard;
   const handleMembers: Member[] = [];
@@ -394,7 +425,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   }
   const hasHandle = handleMembers.length > 0;
 
-  // State: storage, lifecycle hooks, behaviors and the widget tree.
+  // State: storage, behaviors and the widget tree.
   const render = (node: ViewNode, root = false): Expr => {
     if (node.kind === 'text') return call(name(fw('Text')), [lowered.value(node.value)]);
     if (node.kind === 'slot')
@@ -420,10 +451,23 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         fn: name(host.support('TokenStyle')),
         args: [named('tokens', lowered.value(node.style)), named('child', w)],
       };
-    // The root's press gate announces the root's own availability.
-    if (node.disabled && !root) w = semantics(node.tag === 'button', node.disabled, w);
+    // An activated element takes its own taps; the root's press gate announces the root's own
+    // availability.
+    if (node.activate) {
+      const tap = lowered.entry(node.activate);
+      w = call(name(fw('GestureDetector')), [
+        named('behavior', member(name(fw('HitTestBehavior')), 'opaque')),
+        named('onTap', gate(node.disabled, tap)),
+        named('child', w),
+      ]);
+      w = semantics(node.tag === 'button', node.disabled, w);
+    } else if (node.disabled && !root) w = semantics(node.tag === 'button', node.disabled, w);
     return w;
   };
+  const gate = (disabled: string | undefined, tap: Expr): Expr =>
+    disabled
+      ? { kind: 'cond', test: lowered.value(disabled), then: { kind: 'null' }, else: tap }
+      : tap;
   const semantics = (button: boolean, disabled: string | undefined, child: Expr): Expr =>
     call(name(fw('Semantics')), [
       named('button', { kind: 'bool', value: button }),
@@ -444,15 +488,11 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         : { kind: 'closure', body: entries.map((e) => ({ kind: 'expr', expr: call(e) })) };
     tree = call(name(fw('GestureDetector')), [
       named('behavior', member(name(fw('HitTestBehavior')), 'opaque')),
-      named(
-        'onTap',
-        root?.disabled
-          ? { kind: 'cond', test: lowered.value(root.disabled), then: { kind: 'null' }, else: tap }
-          : tap
-      ),
+      named('onTap', gate(root?.disabled, tap)),
       named('child', tree),
     ]);
-    if (root?.tag === 'button') tree = semantics(true, root.disabled, tree);
+    // An activated root already announces itself.
+    if (root?.tag === 'button' && !root.activate) tree = semantics(true, root.disabled, tree);
   }
   const buildTree: Expr = hasViewEpoch
     ? call(name(host.support('ProtoViewEpoch')), [
@@ -462,6 +502,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         named('child', tree),
       ])
     : tree;
+  // Each provider publishes a build snapshot and reads live while mounted.
   const buildStmts: Stmt[] = [];
   const buildNames = new NameAllocator([
     ...LOCAL_RESERVED,
@@ -515,300 +556,6 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         expr: { kind: 'binary', op: '=', left: name(f.name), right: f.init },
       });
   }
-
-  const hostLocals = () =>
-    new NameAllocator([
-      ...LOCAL_RESERVED,
-      ...CLASS_RESERVED,
-      widget,
-      stateCls,
-      handleCls,
-      ...(prefix ? [prefix] : []),
-      ...hostPriv,
-      ...lowered.memberNames(),
-    ]);
-  const cleanupStmts = (
-    ops: readonly Stmt[],
-    errorsName: string,
-    errName: string,
-    stackName: string
-  ): Stmt[] =>
-    ops.map((op) => ({
-      kind: 'try',
-      body: [op],
-      error: errName,
-      stack: stackName,
-      catchBody: [
-        {
-          kind: 'expr',
-          expr: call(member(name(errorsName), 'add'), [
-            call(name(fw('FlutterErrorDetails')), [
-              named('exception', name(errName)),
-              named('stack', name(stackName)),
-              named('library', { kind: 'string', value: 'proto_ui' }),
-            ]),
-          ]),
-        },
-      ],
-    }));
-  const reportCleanup = (errorsName: string, errName: string): Stmt => ({
-    kind: 'forIn',
-    name: errName,
-    iterable: name(errorsName),
-    body: [
-      { kind: 'expr', expr: call(member(name(fw('FlutterError')), 'reportError'), [name(errName)]) },
-    ],
-  });
-
-  const depStmts: Stmt[] = [];
-  if (observeInputs) depStmts.push({ kind: 'expr', expr: call(name(observeInputs)) });
-  if (hasCreated)
-    depStmts.push({
-      kind: 'if',
-      cond: { kind: 'unary', op: '!', expr: name(createdFlag) },
-      then: [
-        { kind: 'expr', expr: bin('=', name(createdFlag), { kind: 'bool', value: true }) },
-        {
-          kind: 'expr',
-          expr: call(
-            member(member(name(fw('WidgetsBinding')), 'instance'), 'addPostFrameCallback'),
-            [
-              {
-                kind: 'closure',
-                params: [{ name: '_' }],
-                body: [
-                  {
-                    kind: 'if',
-                    cond: name('mounted'),
-                    then: body.created.map((fnId) => ({
-                      kind: 'expr',
-                      expr: lowered.actionCall(fnId),
-                    })),
-                  },
-                ],
-              },
-            ]
-          ),
-        },
-      ],
-    });
-
-  const oldWidgetName = widget === 'oldWidget' ? 'previousWidget' : 'oldWidget';
-  const updateStmts: Stmt[] = [];
-  for (const pair of dynamicControlled) {
-    const prop = body.props.find((entry) => entry.id === pair.prop)!;
-    const nextProp = member(name('widget'), prop.name);
-    const prevProp = member(name(oldWidgetName), prop.name);
-    updateStmts.push({
-      kind: 'if',
-      cond: bin('&&', bin('!=', nextProp, { kind: 'null' }), {
-        kind: 'unary',
-        op: '!',
-        expr: call(name(lowered.sameHelper(prop.type)), [nextProp, prevProp]),
-      }),
-      then: [
-        {
-          kind: 'expr',
-          expr: bin('=', name(lowered.fieldName(pair.local)), {
-            kind: 'postfix',
-            op: '!',
-            expr: nextProp,
-          }),
-        },
-      ],
-    });
-  }
-  if (observeInputs) updateStmts.push({ kind: 'expr', expr: call(name(observeInputs)) });
-
-  const endViewMethod: Member | undefined = hasViewEpoch
-    ? (() => {
-        const endNames = hostLocals();
-        const parentErrors = endNames.take('parentErrors');
-        const errors = endNames.take('errors');
-        const err = endNames.take('error');
-        const stack = endNames.take('stack');
-        return {
-          kind: 'method',
-          ret: { name: 'void' },
-          name: endView,
-          optionalParams: [
-            {
-              name: parentErrors,
-              type: { name: 'List', args: [{ name: fw('FlutterErrorDetails') }], nullable: true },
-            },
-          ],
-          body: [
-            {
-              kind: 'if',
-              cond: { kind: 'unary', op: '!', expr: name(viewMounted) },
-              then: [{ kind: 'return' }],
-            },
-            { kind: 'expr', expr: bin('=', name(viewMounted), { kind: 'bool', value: false }) },
-            {
-              kind: 'final',
-              name: errors,
-              init: bin('??', name(parentErrors), {
-                kind: 'list',
-                type: { name: fw('FlutterErrorDetails') },
-                items: [],
-              }),
-            },
-            ...cleanupStmts(
-              (body.unmounted ?? []).map((fnId) => ({
-                kind: 'expr',
-                expr: lowered.actionCall(fnId),
-              })),
-              errors,
-              err,
-              stack
-            ),
-            {
-              kind: 'if',
-              cond: bin('==', name(parentErrors), { kind: 'null' }),
-              then: [reportCleanup(errors, err)],
-            },
-          ],
-        };
-      })()
-    : undefined;
-
-  const observerMethod: Member | undefined = observeInputs
-    ? (() => {
-        const obsNames = hostLocals();
-        const nextLocals = new Map<string, string>();
-        const runBody: Stmt[] = [];
-        for (const id of observerCache.keys()) {
-          const local = obsNames.take('next');
-          nextLocals.set(id, local);
-          runBody.push({ kind: 'final', name: local, init: lowered.value(id) });
-        }
-        const checks = inputObservers.map((obs) => {
-          const changed = obsNames.take('changed');
-          const exprs = obs.watched.map((id): Expr => {
-            const wType = body.behaviors.find((b) => b.binding.id === id)!.binding.type;
-            return {
-              kind: 'unary',
-              op: '!',
-              expr: call(name(lowered.sameHelper(wType)), [
-                name(observerCache.get(id)!),
-                name(nextLocals.get(id)!),
-              ]),
-            };
-          });
-          runBody.push({
-            kind: 'final',
-            name: changed,
-            init: exprs.reduce((acc, cur) => bin('||', acc, cur)),
-          });
-          return { changed, fn: obs.fn };
-        });
-        for (const [id, cache] of observerCache)
-          runBody.push({ kind: 'expr', expr: bin('=', name(cache), name(nextLocals.get(id)!)) });
-        for (const { changed, fn } of checks)
-          runBody.push({
-            kind: 'if',
-            cond: name(changed),
-            then: [{ kind: 'expr', expr: lowered.actionCall(fn) }],
-          });
-        return {
-          kind: 'method',
-          ret: { name: 'void' },
-          name: observeInputs,
-          body: [
-            {
-              kind: 'if',
-              cond: { kind: 'unary', op: '!', expr: name(observersReady) },
-              then: [
-                ...[...observerCache].map(
-                  ([id, cache]): Stmt => ({
-                    kind: 'expr',
-                    expr: bin('=', name(cache), lowered.value(id)),
-                  })
-                ),
-                {
-                  kind: 'expr',
-                  expr: bin('=', name(observersReady), { kind: 'bool', value: true }),
-                },
-                { kind: 'return' },
-              ],
-            },
-            {
-              kind: 'expr',
-              expr: call(
-                member(name(dispatcher), 'run'),
-                [{ kind: 'closure', body: runBody }],
-                [{ name: 'void' }]
-              ),
-            },
-          ],
-        };
-      })()
-    : undefined;
-
-  const methods = lowered.methods();
-  const emitRetiring = Boolean(retiring && usedRetiring);
-
-  const disposeOps: Stmt[] = [];
-  const disposeNames = hostLocals();
-  const disposeErrors = disposeNames.take('errors');
-  const disposeErr = disposeNames.take('error');
-  const disposeStack = disposeNames.take('stack');
-  if (emitRetiring)
-    disposeOps.push({
-      kind: 'expr',
-      expr: bin('=', name(retiring), { kind: 'bool', value: true }),
-    });
-  if (hasViewEpoch)
-    disposeOps.push({ kind: 'expr', expr: call(name(endView), [name(disposeErrors)]) });
-  if (dispatcher)
-    disposeOps.push({ kind: 'expr', expr: call(member(name(dispatcher), 'dispose')) });
-  const disposeMethod: Member | undefined = disposeOps.length
-    ? {
-        kind: 'method',
-        override: true,
-        ret: { name: 'void' },
-        name: 'dispose',
-        body: [
-          {
-            kind: 'final',
-            name: disposeErrors,
-            init: { kind: 'list', type: { name: fw('FlutterErrorDetails') }, items: [] },
-          },
-          ...cleanupStmts(
-            [...disposeOps, { kind: 'expr', expr: call(member(name('super'), 'dispose')) }],
-            disposeErrors,
-            disposeErr,
-            disposeStack
-          ),
-          reportCleanup(disposeErrors, disposeErr),
-        ],
-      }
-    : undefined;
-
-  const hostMethods: Member[] = [];
-  if (hasViewEpoch) {
-    hostMethods.push(
-      {
-        kind: 'method',
-        ret: { name: 'void' },
-        name: beginView,
-        body: [
-          {
-            kind: 'if',
-            cond: emitRetiring
-              ? bin('||', { kind: 'unary', op: '!', expr: name('mounted') }, name(retiring))
-              : { kind: 'unary', op: '!', expr: name('mounted') },
-            then: [{ kind: 'return' }],
-          },
-          { kind: 'if', cond: name(viewMounted), then: [{ kind: 'return' }] },
-          { kind: 'expr', expr: bin('=', name(viewMounted), { kind: 'bool', value: true }) },
-        ],
-      },
-      endViewMethod!
-    );
-  }
-  if (observerMethod) hostMethods.push(observerMethod);
-
   const contextFields: Member[] = [];
   const contextInits: Stmt[] = [];
   const contextDeps: Stmt[] = [];
@@ -837,18 +584,239 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       contextDeps.push({ kind: 'expr', expr: depend });
     }
   }
+  const hostLocals = () =>
+    new NameAllocator([
+      ...LOCAL_RESERVED,
+      ...CLASS_RESERVED,
+      widget,
+      stateCls,
+      handleCls,
+      ...(prefix ? [prefix] : []),
+      ...topReserved,
+      ...hostPriv,
+      ...lowered.memberNames(),
+    ]);
+  const cleanupStmts = (
+    operations: readonly Stmt[],
+    errorsName: string,
+    errorName: string,
+    stackName: string
+  ): Stmt[] =>
+    operations.map((operation) => ({
+      kind: 'try',
+      body: [operation],
+      error: errorName,
+      stack: stackName,
+      catchBody: [
+        {
+          kind: 'expr',
+          expr: call(member(name(errorsName), 'add'), [
+            call(name(fw('FlutterErrorDetails')), [
+              named('exception', name(errorName)),
+              named('stack', name(stackName)),
+              named('library', { kind: 'string', value: 'proto_ui' }),
+            ]),
+          ]),
+        },
+      ],
+    }));
+  const reportCleanup = (errorsName: string, errorName: string): Stmt => ({
+    kind: 'forIn',
+    name: errorName,
+    iterable: name(errorsName),
+    body: [
+      { kind: 'expr', expr: call(member(name(fw('FlutterError')), 'reportError'), [name(errorName)]) },
+    ],
+  });
+  const depStmts: Stmt[] = [];
+  if (observeInputs) depStmts.push({ kind: 'expr', expr: call(name(observeInputs)) });
+  if (hasCreated)
+    depStmts.push({
+      kind: 'if',
+      cond: { kind: 'unary', op: '!', expr: name(createdFlag) },
+      then: [
+        { kind: 'expr', expr: bin('=', name(createdFlag), { kind: 'bool', value: true }) },
+        {
+          kind: 'expr',
+          expr: call(
+            member(member(name(fw('WidgetsBinding')), 'instance'), 'addPostFrameCallback'),
+            [
+              {
+                kind: 'closure',
+                params: [{ name: '_' }],
+                body: [
+                  {
+                    kind: 'if',
+                    cond: name('mounted'),
+                    then: (ir.created ?? []).map((fnId) => ({
+                      kind: 'expr',
+                      expr: lowered.actionCall(fnId),
+                    })),
+                  },
+                ],
+              },
+            ]
+          ),
+        },
+      ],
+    });
+  const oldWidgetName = widget === 'oldWidget' ? 'previousWidget' : 'oldWidget';
+  const updateStmts: Stmt[] = [];
+  for (const pair of dynamicControlled) {
+    const prop = body.props.find((entry) => entry.id === pair.prop)!;
+    const nextProp = member(name('widget'), prop.name);
+    const previousProp = member(name(oldWidgetName), prop.name);
+    updateStmts.push({
+      kind: 'if',
+      cond: bin('&&', bin('!=', nextProp, { kind: 'null' }), {
+        kind: 'unary',
+        op: '!',
+        expr: call(name(lowered.sameHelper(prop.type)), [nextProp, previousProp]),
+      }),
+      then: [
+        {
+          kind: 'expr',
+          expr: bin('=', name(lowered.fieldName(pair.local)), {
+            kind: 'postfix',
+            op: '!',
+            expr: nextProp,
+          }),
+        },
+      ],
+    });
+  }
+  if (observeInputs) updateStmts.push({ kind: 'expr', expr: call(name(observeInputs)) });
+  const endViewMethod: Member | undefined = hasViewEpoch
+    ? (() => {
+        const endNames = hostLocals();
+        const parentErrors = endNames.take('parentErrors');
+        const errors = endNames.take('errors');
+        const error = endNames.take('error');
+        const stack = endNames.take('stack');
+        return {
+          kind: 'method',
+          ret: { name: 'void' },
+          name: endView,
+          optionalParams: [
+            {
+              name: parentErrors,
+              type: { name: 'List', args: [{ name: fw('FlutterErrorDetails') }], nullable: true },
+            },
+          ],
+          body: [
+            { kind: 'if', cond: { kind: 'unary', op: '!', expr: name(viewMounted) }, then: [{ kind: 'return' }] },
+            { kind: 'expr', expr: bin('=', name(viewMounted), { kind: 'bool', value: false }) },
+            {
+              kind: 'final',
+              name: errors,
+              init: bin('??', name(parentErrors), {
+                kind: 'list',
+                type: { name: fw('FlutterErrorDetails') },
+                items: [],
+              }),
+            },
+            ...cleanupStmts(
+              (ir.unmounted ?? []).map((fnId) => ({
+                kind: 'expr',
+                expr: lowered.actionCall(fnId),
+              })),
+              errors,
+              error,
+              stack
+            ),
+            {
+              kind: 'if',
+              cond: bin('==', name(parentErrors), { kind: 'null' }),
+              then: [reportCleanup(errors, error)],
+            },
+          ],
+        };
+      })()
+    : undefined;
+  const observerMethod: Member | undefined = observeInputs
+    ? (() => {
+        const observerNames = hostLocals();
+        const nextLocals = new Map<string, string>();
+        const runBody: Stmt[] = [];
+        for (const id of observerCache.keys()) {
+          const local = observerNames.take('next');
+          nextLocals.set(id, local);
+          runBody.push({ kind: 'final', name: local, init: lowered.value(id) });
+        }
+        const checks = inputObservers.map((observer) => {
+          const changed = observerNames.take('changed');
+          const expressions = observer.watched.map((id): Expr => {
+            const watchedType = body.behaviors.find((behavior) => behavior.binding.id === id)!.binding.type;
+            return {
+              kind: 'unary',
+              op: '!',
+              expr: call(name(lowered.sameHelper(watchedType)), [
+                name(observerCache.get(id)!),
+                name(nextLocals.get(id)!),
+              ]),
+            };
+          });
+          runBody.push({
+            kind: 'final',
+            name: changed,
+            init: expressions.slice(1).reduce((acc, expression) => bin('||', acc, expression), expressions[0]!),
+          });
+          return { changed, fn: observer.fn };
+        });
+        for (const [id, cache] of observerCache)
+          runBody.push({ kind: 'expr', expr: bin('=', name(cache), name(nextLocals.get(id)!)) });
+        for (const { changed, fn } of checks)
+          runBody.push({
+            kind: 'if',
+            cond: name(changed),
+            then: [{ kind: 'expr', expr: lowered.actionCall(fn) }],
+          });
+        return {
+          kind: 'method',
+          ret: { name: 'void' },
+          name: observeInputs,
+          body: [
+            {
+              kind: 'if',
+              cond: { kind: 'unary', op: '!', expr: name(observersReady) },
+              then: [
+                ...[...observerCache].map(
+                  ([id, cache]): Stmt => ({
+                    kind: 'expr',
+                    expr: bin('=', name(cache), lowered.value(id)),
+                  })
+                ),
+                { kind: 'expr', expr: bin('=', name(observersReady), { kind: 'bool', value: true }) },
+                { kind: 'return' },
+              ],
+            },
+            {
+              kind: 'expr',
+              expr: call(
+                member(name(dispatcher), 'run'),
+                [{ kind: 'closure', body: runBody }],
+                [{ name: 'void' }]
+              ),
+            },
+          ],
+        };
+      })()
+    : undefined;
+  const methods = lowered.methods();
   const initState = [...contextInits, ...fieldInits];
   const stateMembers: (Member | undefined)[] = [];
+  const queue = lowered.queue;
   if (dispatcher)
     stateMembers.push({
       kind: 'field',
       mods: 'late final',
+      ...(featureFormatting ? {} : { type: { name: host.support('ProtoActionDispatcher') } }),
       name: dispatcher,
       init: call(name(host.support('ProtoActionDispatcher')), [
-        { kind: 'closure', body: name('mounted') },
+        { kind: 'arrow', value: name('mounted') },
       ]),
     });
-  if (emitRetiring)
+  if (retiring)
     stateMembers.push({
       kind: 'field',
       mods: '',
@@ -865,10 +833,12 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       init: { kind: 'bool', value: false },
     });
     for (const [id, cache] of observerCache) {
-      const wType = body.behaviors.find((b) => b.binding.id === id)!.binding.type;
-      stateMembers.push({ kind: 'field', mods: 'late', type: type(wType), name: cache });
+      const watchedType = body.behaviors.find((behavior) => behavior.binding.id === id)!.binding.type;
+      stateMembers.push({ kind: 'field', mods: 'late', type: type(watchedType), name: cache });
     }
   }
+  if (fixed.length)
+    stateMembers.push({ kind: 'field', mods: 'late', type: { name: widget }, name: inputs });
   if (hasHandle)
     stateMembers.push({
       kind: 'field',
@@ -904,17 +874,32 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       }
     );
   }
-  const lifecycles: Member[] = [];
-  if (initState.length)
-    lifecycles.push({
+  if (fixed.length)
+    initState.unshift({ kind: 'expr', expr: bin('=', name(inputs), name('widget')) });
+  const lifecycle = (n: string, body: Stmt[], params: Param[] = [], first = true): Member => {
+    const sup: Stmt = {
+      kind: 'expr',
+      expr: call(
+        member(name('super'), n),
+        params.map((p) => name(p.name))
+      ),
+    };
+    return {
       kind: 'method',
       override: true,
       ret: { name: 'void' },
-      name: 'initState',
-      body: [{ kind: 'expr', expr: call(member(name('super'), 'initState')) }, ...initState],
-    });
-  if (depStmts.length || contextDeps.length)
-    lifecycles.push({
+      name: n,
+      params,
+      body: first ? [sup, ...body] : [...body, sup],
+    };
+  };
+  if (initState.length) {
+    if (stateMembers.length) stateMembers.push(undefined);
+    stateMembers.push(lifecycle('initState', initState));
+  }
+  if (contextDeps.length || depStmts.length) {
+    if (stateMembers.length) stateMembers.push(undefined);
+    stateMembers.push({
       kind: 'method',
       override: true,
       ret: { name: 'void' },
@@ -925,23 +910,117 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         ...depStmts,
       ],
     });
-  if (updateStmts.length)
-    lifecycles.push({
+  }
+  // A fixed input keeps the presence it was constructed with; a rejected update keeps the
+  // inputs the State last accepted.
+  if (fixed.length || updateStmts.length) {
+    const old = name(oldWidgetName);
+    const checks: Stmt[] = fixed.flatMap((p) => {
+      if (!type(p.type).nullable) return [];
+      const absent = (on: Expr) => bin('==', member(on, p.name), { kind: 'null' });
+      return [
+        {
+          kind: 'if',
+          cond: bin('!=', absent(old), absent(name('widget'))),
+          then: [
+            {
+              kind: 'expr',
+              expr: {
+                kind: 'throw',
+                expr: call(name('ArgumentError'), [
+                  { kind: 'string', value: `Fixed input "${p.name}" cannot switch presence.` },
+                ]),
+              },
+            },
+          ],
+        },
+      ];
+    });
+    stateMembers.push(
+      undefined,
+      lifecycle(
+        'didUpdateWidget',
+        [
+          ...checks,
+          ...(fixed.length
+            ? [{ kind: 'expr', expr: bin('=', name(inputs), name('widget')) }]
+            : []),
+          ...updateStmts,
+        ],
+        [{ name: oldWidgetName, type: { name: widget }, covariant: true }]
+      )
+    );
+  }
+  const hostMethods: Member[] = [];
+  if (hasViewEpoch) {
+    hostMethods.push({
+      kind: 'method',
+      ret: { name: 'void' },
+      name: beginView,
+      body: [
+        {
+          kind: 'if',
+          cond: retiring
+            ? bin('||', { kind: 'unary', op: '!', expr: name('mounted') }, name(retiring))
+            : { kind: 'unary', op: '!', expr: name('mounted') },
+          then: [{ kind: 'return' }],
+        },
+        { kind: 'if', cond: name(viewMounted), then: [{ kind: 'return' }] },
+        { kind: 'expr', expr: bin('=', name(viewMounted), { kind: 'bool', value: true }) },
+      ],
+    });
+    hostMethods.push(endViewMethod!);
+  }
+  if (observerMethod) hostMethods.push(observerMethod);
+  const disposeNames = hostLocals();
+  const disposeErrors = disposeNames.take('errors');
+  const disposeError = disposeNames.take('error');
+  const disposeStack = disposeNames.take('stack');
+  if (retiring || hasViewEpoch) {
+    const disposeOps: Stmt[] = [
+      ...(retiring
+        ? [
+            {
+              kind: 'expr' as const,
+              expr: bin('=', name(retiring), { kind: 'bool', value: true }),
+            },
+          ]
+        : []),
+      ...(hasViewEpoch
+        ? [{ kind: 'expr' as const, expr: call(name(endView), [name(disposeErrors)]) }]
+        : []),
+      ...(queue
+        ? [{ kind: 'expr' as const, expr: call(member(name(queue.name), 'dispose')) }]
+        : []),
+      { kind: 'expr', expr: call(member(name('super'), 'dispose')) },
+    ];
+    stateMembers.push(undefined, {
       kind: 'method',
       override: true,
       ret: { name: 'void' },
-      name: 'didUpdateWidget',
-      params: [{ name: oldWidgetName, type: { name: widget }, covariant: true }],
+      name: 'dispose',
       body: [
         {
-          kind: 'expr',
-          expr: call(member(name('super'), 'didUpdateWidget'), [name(oldWidgetName)]),
+          kind: 'final',
+          name: disposeErrors,
+          init: { kind: 'list', type: { name: fw('FlutterErrorDetails') }, items: [] },
         },
-        ...updateStmts,
+        ...cleanupStmts(disposeOps, disposeErrors, disposeError, disposeStack),
+        reportCleanup(disposeErrors, disposeError),
       ],
     });
-  if (disposeMethod) lifecycles.push(disposeMethod);
-  for (const m of [...lifecycles, ...hostMethods, ...methods, build]) {
+  } else if (queue) {
+    stateMembers.push(
+      undefined,
+      lifecycle(
+        'dispose',
+        [{ kind: 'expr', expr: call(member(name(queue.name), 'dispose')) }],
+        [],
+        false
+      )
+    );
+  }
+  for (const m of [...hostMethods, ...methods, build]) {
     if (stateMembers.length) stateMembers.push(undefined);
     stateMembers.push(m);
   }

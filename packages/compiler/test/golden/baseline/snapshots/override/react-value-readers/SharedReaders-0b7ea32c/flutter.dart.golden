@@ -1,96 +1,132 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 final class SharedReadersData0 {
   const SharedReadersData0({required this.value});
+
   final double value;
-  @override bool operator ==(Object other) => other is SharedReadersData0 && value == other.value;
-  @override int get hashCode => Object.hashAll([SharedReadersData0, (value == 0.0 ? 0.0 : value)]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is SharedReadersData0 && value == other.value;
+
+  @override
+  int get hashCode =>
+      Object.hash(SharedReadersData0, value == 0.0 ? 0.0 : value);
 }
 
 final class SharedReadersData1 {
   const SharedReadersData1({required this.a, required this.b});
+
   final SharedReadersData0 a;
   final SharedReadersData0 b;
-  @override bool operator ==(Object other) => other is SharedReadersData1 && a == other.a && b == other.b;
-  @override int get hashCode => Object.hashAll([SharedReadersData1, a, b]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is SharedReadersData1 && a == other.a && b == other.b;
+
+  @override
+  int get hashCode => Object.hash(SharedReadersData1, a, b);
 }
 
 final class SharedReadersData2 {
   const SharedReadersData2({required this.a, required this.b});
+
   final SharedReadersData1 a;
   final SharedReadersData1 b;
-  @override bool operator ==(Object other) => other is SharedReadersData2 && a == other.a && b == other.b;
-  @override int get hashCode => Object.hashAll([SharedReadersData2, a, b]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is SharedReadersData2 && a == other.a && b == other.b;
+
+  @override
+  int get hashCode => Object.hash(SharedReadersData2, a, b);
 }
 
 final class SharedReadersData3 {
   const SharedReadersData3({required this.a, required this.b});
+
   final SharedReadersData2 a;
   final SharedReadersData2 b;
-  @override bool operator ==(Object other) => other is SharedReadersData3 && a == other.a && b == other.b;
-  @override int get hashCode => Object.hashAll([SharedReadersData3, a, b]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is SharedReadersData3 && a == other.a && b == other.b;
+
+  @override
+  int get hashCode => Object.hash(SharedReadersData3, a, b);
 }
 
 final class SharedReadersData4 {
   const SharedReadersData4({required this.a, required this.b});
+
   final SharedReadersData3 a;
   final SharedReadersData3 b;
-  @override bool operator ==(Object other) => other is SharedReadersData4 && a == other.a && b == other.b;
-  @override int get hashCode => Object.hashAll([SharedReadersData4, a, b]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is SharedReadersData4 && a == other.a && b == other.b;
+
+  @override
+  int get hashCode => Object.hash(SharedReadersData4, a, b);
 }
 
 final class SharedReadersData5 {
   const SharedReadersData5({required this.a, required this.b});
+
   final SharedReadersData4 a;
   final SharedReadersData4 b;
-  @override bool operator ==(Object other) => other is SharedReadersData5 && a == other.a && b == other.b;
-  @override int get hashCode => Object.hashAll([SharedReadersData5, a, b]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is SharedReadersData5 && a == other.a && b == other.b;
+
+  @override
+  int get hashCode => Object.hash(SharedReadersData5, a, b);
 }
 
 final class SharedReadersData6 {
   const SharedReadersData6({required this.a, required this.b});
+
   final SharedReadersData5 a;
   final SharedReadersData5 b;
-  @override bool operator ==(Object other) => other is SharedReadersData6 && a == other.a && b == other.b;
-  @override int get hashCode => Object.hashAll([SharedReadersData6, a, b]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is SharedReadersData6 && a == other.a && b == other.b;
+
+  @override
+  int get hashCode => Object.hash(SharedReadersData6, a, b);
 }
 
-bool sameSharedReadersData0(SharedReadersData0 left, SharedReadersData0 right) => sameNumber(left.value, right.value);
+final class SharedReadersContext0 {
+  const SharedReadersContext0._();
+}
 
-bool sameSharedReadersData1(SharedReadersData1 left, SharedReadersData1 right) => sameSharedReadersData0(left.a, right.a) && sameSharedReadersData0(left.b, right.b);
-
-bool sameSharedReadersData2(SharedReadersData2 left, SharedReadersData2 right) => sameSharedReadersData1(left.a, right.a) && sameSharedReadersData1(left.b, right.b);
-
-bool sameSharedReadersData3(SharedReadersData3 left, SharedReadersData3 right) => sameSharedReadersData2(left.a, right.a) && sameSharedReadersData2(left.b, right.b);
-
-bool sameSharedReadersData4(SharedReadersData4 left, SharedReadersData4 right) => sameSharedReadersData3(left.a, right.a) && sameSharedReadersData3(left.b, right.b);
-
-bool sameSharedReadersData5(SharedReadersData5 left, SharedReadersData5 right) => sameSharedReadersData4(left.a, right.a) && sameSharedReadersData4(left.b, right.b);
-
-bool sameSharedReadersData6(SharedReadersData6 left, SharedReadersData6 right) => sameSharedReadersData5(left.a, right.a) && sameSharedReadersData5(left.b, right.b);
-
-final class SharedReadersContext0 { const SharedReadersContext0._(); }
-const SHARED = ProtoContextKey<SharedReadersContext0, SharedReadersData6>('shared', sameSharedReadersData6);
+const SHARED = ProtoContextKey<SharedReadersContext0, SharedReadersData6>(
+  'shared',
+  sameValue,
+);
 
 class SharedReaders extends StatefulWidget {
   const SharedReaders({super.key});
-  @override State<SharedReaders> createState() => SharedReadersState();
+
+  @override
+  State<SharedReaders> createState() => SharedReadersState();
 }
 
 class SharedReadersState extends State<SharedReaders> {
-  late ProtoContextSource<SharedReadersData6> _ctx_shared;
-
   @override
   void initState() {
     super.initState();
-    _ctx_shared = SHARED.readOnce(context, 'SharedReaders.shared');
+    SHARED.readOnce(context, 'SharedReaders.shared');
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _ctx_shared = SHARED.depend(context, 'SharedReaders.shared');
+    SHARED.depend(context, 'SharedReaders.shared');
   }
 
   @override
