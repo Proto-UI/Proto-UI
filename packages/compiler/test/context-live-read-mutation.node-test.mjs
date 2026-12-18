@@ -217,18 +217,14 @@ test('Context Note consumers read committed provider values when actions run', a
     ),
     'web-components': replaceOnce(
       generated['web-components'],
-      `readonly #pv = new ElementProvider(this, SPAN, () => {
-    this.#_create();
-    return this.#m_3();
-  });`,
-      `readonly #pv = new ElementProvider(this, SPAN, (() => {
-    const $cache: { value?: string } = {};
-    return () => {
-      this.#_create();
-      if ($cache.value === undefined) $cache.value = this.#m_3();
-      return $cache.value!;
-    };
-  })());`
+      `this.#provide0 = () => provide_span(from, to);`,
+      `this.#provide0 = (() => {
+            const $cache: { value?: string } = {};
+            return () => {
+                if ($cache.value === undefined) $cache.value = provide_span(from, to);
+                return $cache.value!;
+            };
+        })();`
     ),
   };
   const expected = { initial: 'a..a', move: 'committed', rendered: 'a..a', noted: 'b..b' };
