@@ -560,12 +560,14 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
             shapeFail(`Invalid ${cap.kind} policy ${k}=${v}.`);
         }
       if (cap.kind === 'overlay' && cap.meta?.regions) {
-        const reg = cap.meta.regions as { family?: unknown; trigger?: unknown };
+        const reg = cap.meta.regions;
         const fam = typeof reg.family === 'string' ? families.get(reg.family) : undefined;
         if (
           !fam ||
           typeof reg.trigger !== 'string' ||
-          !fam.roles.some((r) => r.name === reg.trigger)
+          !fam.roles.some((r) => r.name === reg.trigger) ||
+          (reg.anchor !== undefined &&
+            (typeof reg.anchor !== 'string' || !fam.roles.some((r) => r.name === reg.anchor)))
         ) {
           shapeFail('Invalid overlay region declaration.');
         }

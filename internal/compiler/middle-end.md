@@ -73,9 +73,9 @@ Setup declares typed focus and preference handles. `lowerDomains` preserves thei
 
 ### Native React keyed leaves
 
-React also composes native modules across static keyed, prop-free leaves. The checked bodies share one context declaration/identity and one typed task extern binding; the React host prints the authored key without rebuilding child lifetime logic.
+React also composes native modules across static keyed, prop-free element-root leaves; a nested content slot in such a leaf renders empty when the leaf is composed without children. The checked bodies share one context declaration/identity and one typed task extern binding; the React host prints the authored key without rebuilding child lifetime logic.
 
-General child props, slots, signal forwarding, nested child graphs, and caps such as window inheritance still need native admission. GPUI remains the independent implementation for the same source-level Tabs trace.
+General child props, bare root-slot leaves, signal forwarding, nested child graphs, and caps such as window inheritance still need native admission. GPUI remains the independent implementation for the same source-level Tabs trace.
 
 ## Synchronous action realization
 

@@ -1,0 +1,140 @@
+import Vue from 'vue';
+import type { CreateElement, PropType, VNode } from 'vue';
+
+type Payload = { readonly active: boolean };
+type Outcome =
+  | { readonly status: 'committed' }
+  | { readonly status: 'disposed' }
+  | { readonly status: 'effect-failed'; readonly errors: readonly unknown[] };
+type Projection = { readonly active: boolean; readonly disabled: boolean };
+type Handle = {
+  readonly active: boolean;
+  readonly disabled: boolean;
+  activate(): Outcome;
+};
+type Vm = {
+  readonly active: boolean | undefined;
+  readonly defaultActive: boolean;
+  readonly disabled: boolean;
+  readonly appearance:
+    | ((projection: Projection) => Partial<CSSStyleDeclaration>)
+    | undefined;
+  $emit(event: string, payload: Payload): void;
+};
+type Owner = {
+  readonly render: (h: CreateElement) => VNode;
+  readonly handle: Handle;
+  readonly beforeDestroy: () => void;
+};
+
+const OWNER = Symbol('handwritten-vue2-toggle');
+const owner = (vm: object): Owner => (vm as unknown as Record<symbol, Owner>)[OWNER];
+
+function released(): Error {
+  return Object.assign(new Error('This component handle has been released.'), {
+    name: 'DisposedInstanceError',
+    code: 'disposed',
+  });
+}
+
+// Independent Vue 2 Options API implementation of the authored controlled
+// Toggle public surface: one-time default initialization, controlled requests
+// that never optimistically commit, a disabled no-op, frozen appearance
+// projection and frozen event payloads, released handles and beforeDestroy
+// teardown without compiler support.
+export const ControlledToggle = Vue.extend({
+  name: 'ControlledToggle',
+  props: {
+    active: { type: null as unknown as PropType<boolean>, default: undefined },
+    defaultActive: { type: null as unknown as PropType<boolean>, default: false },
+    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    appearance: {
+      type: null as unknown as PropType<
+        (projection: Projection) => Partial<CSSStyleDeclaration>
+      >,
+      default: undefined,
+    },
+  },
+  data() {
+    const vm = this as unknown as Vm;
+    let live = true;
+    const localActive = Vue.observable({ value: vm.defaultActive === true });
+    const read = <T>(value: () => T): T => {
+      if (!live) throw released();
+      return value();
+    };
+    const currentActive = (activeInput = vm.active): boolean =>
+      activeInput === undefined ? localActive.value : activeInput;
+    function activate(): Outcome {
+      if (!live) return { status: 'disposed' };
+      const disabled = vm.disabled === true;
+      if (disabled) return { status: 'committed' };
+      const next = !currentActive();
+      if (vm.active === undefined) localActive.value = next;
+      try {
+        vm.$emit('active-change', Object.freeze({ active: next }));
+      } catch (error) {
+        return { status: 'effect-failed', errors: [error] };
+      }
+      return { status: 'committed' };
+    }
+    const handle = Object.freeze({
+      get active(): boolean {
+        return read(() => currentActive());
+      },
+      get disabled(): boolean {
+        return read(() => vm.disabled === true);
+      },
+      activate,
+    });
+    Object.defineProperty(vm, OWNER, {
+      value: {
+        render(h: CreateElement): VNode {
+          if (!live) throw released();
+          // Reading every declared input each render mirrors Vue 2 observation
+          // when only the active, defaultActive, disabled or appearance prop
+          // changes.
+          const activeInput = vm.active;
+          const defaultActive = vm.defaultActive;
+          const disabledInput = vm.disabled;
+          const appearance = vm.appearance;
+          void defaultActive;
+          const active = currentActive(activeInput);
+          const disabled = disabledInput === true;
+          return h(
+            'button',
+            {
+              class: 'authoring-toggle',
+              style: appearance?.(Object.freeze({ active, disabled })),
+              attrs: { type: 'button' },
+              on: {
+                click: () => {
+                  if (!live) return;
+                  activate();
+                },
+              },
+            },
+            [active ? 'On' : 'Off']
+          );
+        },
+        handle,
+        beforeDestroy() {
+          live = false;
+        },
+      },
+    });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+    return owner(this).render(h);
+  },
+  computed: {
+    handle(): Handle {
+      return owner(this).handle;
+    },
+  },
+  beforeDestroy() {
+    owner(this).beforeDestroy();
+  },
+});
+export default ControlledToggle;

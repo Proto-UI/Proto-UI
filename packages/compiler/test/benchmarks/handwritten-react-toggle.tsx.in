@@ -1,0 +1,107 @@
+import {
+  createElement,
+  forwardRef,
+  useImperativeHandle,
+  useInsertionEffect,
+  useRef,
+  useState,
+} from 'react';
+import type { CSSProperties } from 'react';
+
+type Payload = { readonly active: boolean };
+type Projection = { readonly active: boolean; readonly disabled: boolean };
+type Outcome =
+  | { readonly status: 'committed' }
+  | { readonly status: 'disposed' }
+  | { readonly status: 'effect-failed'; readonly errors: readonly unknown[] };
+type Handle = {
+  readonly active: boolean;
+  readonly disabled: boolean;
+  activate(): Outcome;
+};
+type Props = {
+  readonly active?: boolean;
+  readonly defaultActive?: boolean;
+  readonly disabled?: boolean;
+  readonly onActiveChange?: (payload: Payload) => void;
+  readonly appearance?: (projection: Projection) => CSSProperties;
+};
+
+function released(): Error {
+  return Object.assign(new Error('This component handle has been released.'), {
+    name: 'DisposedInstanceError',
+    code: 'disposed',
+  });
+}
+
+// Independent React implementation of the authored controlled Toggle fixture:
+// one-time default initialization, controlled requests that never optimistically
+// commit, disabled gating, frozen appearance projections and event payloads,
+// and released owner handles without compiler support.
+export const ControlledToggle = forwardRef<Handle, Props>(function ControlledToggle(props, ref) {
+  const [localActive, setLocalActive] = useState<boolean>(() => props.defaultActive ?? false);
+  const localRef = useRef(localActive);
+  const propsRef = useRef(props);
+  const live = useRef(false);
+
+  useInsertionEffect(() => {
+    propsRef.current = props;
+  });
+  useInsertionEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+
+  const [handle] = useState<Handle>(() =>
+    Object.freeze({
+      get active(): boolean {
+        if (!live.current) throw released();
+        const input = propsRef.current;
+        return Object.hasOwn(input, 'active') ? input.active! : localRef.current;
+      },
+      get disabled(): boolean {
+        if (!live.current) throw released();
+        return propsRef.current.disabled === true;
+      },
+      activate(): Outcome {
+        if (!live.current) return { status: 'disposed' };
+        const input = propsRef.current;
+        if (input.disabled === true) return { status: 'committed' };
+        const controlled = Object.hasOwn(input, 'active');
+        const next = !(controlled ? input.active! : localRef.current);
+        if (!controlled) {
+          localRef.current = next;
+          setLocalActive(next);
+        }
+        try {
+          input.onActiveChange?.(Object.freeze({ active: next }));
+        } catch (error) {
+          return { status: 'effect-failed', errors: [error] };
+        }
+        return { status: 'committed' };
+      },
+    })
+  );
+  useImperativeHandle(ref, () => handle, [handle]);
+
+  const controlled = Object.hasOwn(props, 'active');
+  const active = controlled ? props.active! : localActive;
+  const disabled = props.disabled === true;
+  const projection = () => Object.freeze({ active, disabled });
+  return createElement(
+    'button',
+    {
+      type: 'button',
+      className: 'authoring-toggle',
+      style: props.appearance?.(projection()),
+      onClick: () => {
+        if (!live.current) return;
+        handle.activate();
+      },
+    },
+    active ? 'On' : 'Off'
+  );
+});
+export default ControlledToggle;
