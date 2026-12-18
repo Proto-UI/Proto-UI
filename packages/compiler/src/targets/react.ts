@@ -42,6 +42,7 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
       'geometry',
       'positioning',
       'focusScope',
+      'axis',
       'presence',
       'overlay',
       'scroll',

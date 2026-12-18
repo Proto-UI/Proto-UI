@@ -323,6 +323,7 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
         cap.kind === 'geometry' ||
         cap.kind === 'positioning' ||
         cap.kind === 'focusScope' ||
+        cap.kind === 'axis' ||
         cap.kind === 'presence' ||
         cap.kind === 'material' ||
         cap.kind === 'trigger' ||
@@ -622,6 +623,48 @@ function supportsNativePresence(
     if (realization.callback === 'none') return false;
     const callback = ir.behaviors.find((fn) => fn.binding.id === presence.callback);
     if (!callback || callback.params.length > 1) return false;
+  }
+  return true;
+}
+
+/** A root axis gesture surface sharing the target view geometry for measurement. */
+function supportsNativeAxis(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  info: BodyAnalysis,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!capabilities.has('axis')) return false;
+  if (unit.ir.components.length) return false;
+  if (!info.realizations.has('axis')) return false;
+  const realization = unit.description.realizations.axis;
+  if (realization.role === 'unsupported') return false;
+  if (
+    ir.capabilities.length !== 1 ||
+    ir.view.kind !== 'element' ||
+    ir.view.tag === 'native-control'
+  )
+    return false;
+  const axis = capabilityOf(ir.capabilities, 'axis');
+  if (!axis || axis.meta !== undefined) return false;
+  const binding = info.realizations.get('axis');
+  if (!binding) return false;
+  if (binding.roots && !binding.roots.includes('element')) return false;
+  if (binding.inputs && axis.inputs.some((input) => !binding.inputs!.includes(input.name)))
+    return false;
+  const spec = CAPABILITY_REGISTRY.axis;
+  if (axis.mode !== undefined && !spec.modes?.includes(axis.mode)) return false;
+  if (binding.modes && axis.mode !== undefined && !binding.modes.includes(axis.mode)) return false;
+  if (axis.policies && Object.keys(axis.policies).length) return false;
+  const seen = new Set<string>();
+  for (const input of axis.inputs) {
+    if (!Object.hasOwn(spec.inputs, input.name) || seen.has(input.name)) return false;
+    seen.add(input.name);
+  }
+  if (axis.callback) {
+    if (realization.callback === 'none') return false;
+    const callback = ir.behaviors.find((fn) => fn.binding.id === axis.callback);
+    if (!callback || callback.phase !== 'action' || callback.params.length > 1) return false;
   }
   return true;
 }
@@ -1100,6 +1143,8 @@ function supportsLocalBody(
                   ? supportsNativeGeometry(unit, ir, info, capabilities)
                   : use.kind === 'positioning' || use.kind === 'focusScope'
                     ? supportsNativeViewInputs(unit, ir, info, capabilities, use.kind)
+                  : use.kind === 'axis'
+                    ? supportsNativeAxis(unit, ir, info, capabilities)
                   : use.kind === 'presence'
                     ? supportsNativePresence(ir, info, capabilities)
                   : use.kind === 'scroll'
@@ -2638,6 +2683,7 @@ function lowerLocalBody({
     const viewInputsCap =
       capabilityOf(ir.capabilities, 'positioning') ??
       capabilityOf(ir.capabilities, 'focusScope');
+    const axisCap = capabilityOf(ir.capabilities, 'axis');
     let publishView: ts.Identifier | undefined;
     let attachGeometry: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
     let commitGeometry: (() => readonly ts.Statement[]) | undefined;
@@ -2645,6 +2691,8 @@ function lowerLocalBody({
     let commitPresence: (() => readonly ts.Statement[]) | undefined;
     let attachViewInputs: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
     let commitViewInputs: (() => readonly ts.Statement[]) | undefined;
+    let attachAxis: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
+    let commitAxis: (() => readonly ts.Statement[]) | undefined;
     let presenceGeometry: ts.Identifier | undefined;
     if (presenceCap) {
       const viewCommit = host.viewCommit;
@@ -2916,6 +2964,103 @@ function lowerLocalBody({
             render: () => call(member(geometry, 'revisionFor'), viewInputsValues(rendered)),
           },
           [exprStmt(call(member(geometry, 'publishInputs'), viewInputsValues(live)))]
+        );
+      };
+    }
+    if (axisCap) {
+      if (!host.viewCommit)
+        reject(
+          'host-lowering',
+          axisCap.source,
+          `${unit.description.name} host binding has no view-commit realization for axis.`,
+          [ir.id]
+        );
+      const viewCommit = host.viewCommit;
+      const geometryName = names.take('$geometry');
+      const geometry = id(geometryName);
+      const geometryClass = id(
+        imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')
+      );
+      body.push(host.stable(geometryName, f.createNewExpression(geometryClass, undefined, [])));
+      const axisValues = (environment: Environment) =>
+        axisCap.inputs.map((input) => read(input.fn, environment));
+      const axisReadsInputs = axisCap.inputs.some(
+        (input) => info.behaviors.get(input.fn)!.readsInputs
+      );
+      if (info.writtenFields.size > 0) {
+        publishView = id(names.take('$publishView'));
+        body.push(
+          f.createFunctionDeclaration(
+            undefined,
+            undefined,
+            publishView,
+            undefined,
+            [],
+            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+            block([
+              ...(axisReadsInputs ? [variable(current, readOwner())] : []),
+              exprStmt(call(member(geometry, 'publishInputs'), axisValues(snapshot))),
+            ])
+          )
+        );
+      }
+      attachAxis = (rootName, signalName) => {
+        let reportSample: ts.Expression = id('undefined');
+        if (axisCap.callback) {
+          const callbackFn = functions.get(axisCap.callback)!;
+          const callbackId = id(fnNames.get(axisCap.callback)!);
+          if (callbackFn.params.length === 0) {
+            reportSample = arrow(
+              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
+            );
+          } else {
+            const sampleParam = names.scope().take('$sample');
+            reportSample = functionArrow(
+              [param(sampleParam)],
+              block([
+                exprStmt(
+                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
+                ),
+              ])
+            );
+          }
+        }
+        const readAxisOptions = arrow(
+          block([
+            ...(axisReadsInputs ? [variable(current, readOwner())] : []),
+            f.createReturnStatement(
+              f.createObjectLiteralExpression(
+                axisCap.inputs.map((input) => property(input.name, read(input.fn, snapshot)))
+              )
+            ),
+          ])
+        );
+        return [
+          exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])),
+          ...(axisReadsInputs ? [variable(current, readOwner())] : []),
+          exprStmt(call(member(geometry, 'publishInputs'), axisValues(snapshot))),
+          exprStmt(
+            call(id(imports.add('@proto.ui/compiler/support/axis-gesture', 'bindAxis')), [
+              geometry,
+              id(rootName),
+              id(signalName),
+              f.createStringLiteral(axisCap.mode ?? ''),
+              readAxisOptions,
+              reportSample,
+            ])
+          ),
+        ];
+      };
+      commitAxis = () => {
+        const revisionName = names.take('$revision');
+        return viewCommit.commit(
+          [exprStmt(call(member(geometry, 'publishInputs'), axisValues(rendered)))],
+          [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
+          {
+            name: revisionName,
+            render: () => call(member(geometry, 'revisionFor'), axisValues(rendered)),
+          },
+          [exprStmt(call(member(geometry, 'publishInputs'), axisValues(live)))]
         );
       };
     }
@@ -3446,6 +3591,7 @@ function lowerLocalBody({
     }
     if (attachGeometry) viewGroups.push(...attachGeometry(root, signal));
     if (attachViewInputs) viewGroups.push(...attachViewInputs(root, signal));
+    if (attachAxis) viewGroups.push(...attachAxis(root, signal));
     if (attachPresence) viewGroups.push(...attachPresence(root, signal));
     for (const claim of claims) {
       const surfaceMembers: ts.ObjectLiteralElementLike[] = [
@@ -3963,6 +4109,7 @@ function lowerLocalBody({
     }
     if (commitGeometry) body.push(...commitGeometry());
     if (commitViewInputs) body.push(...commitViewInputs());
+    if (commitAxis) body.push(...commitAxis());
     if (commitPresence) body.push(...commitPresence());
   }
   if (label) {
