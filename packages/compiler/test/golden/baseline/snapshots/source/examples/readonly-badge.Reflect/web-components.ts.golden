@@ -114,10 +114,10 @@ class Reflect extends HTMLElement {
             })
         };
     }
-    get label() {
+    get label(): ReflectHandle["label"] {
         return (this.#view ?? this.#open()).handle.label;
     }
-    get tone() {
+    get tone(): ReflectHandle["tone"] {
         return (this.#view ?? this.#open()).handle.tone;
     }
     connectedCallback(): void {

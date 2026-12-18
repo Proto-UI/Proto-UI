@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
-import { missingProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 const OTHER = Symbol("level");
@@ -124,7 +124,7 @@ const readLevelReaderOwner = (vm: object) => (vm as {
     };
 })[LevelReaderKey];
 const LevelReader = (Vue as VueConstructor<Vue & {
-    readonly context_level_2: () => string;
+    readonly context_level_2?: () => string;
 }>).extend({
     name: "LevelReader",
     props: {
@@ -136,12 +136,12 @@ const LevelReader = (Vue as VueConstructor<Vue & {
     inject: {
         context_level_2: {
             from: LEVEL,
-            default: () => missingProvider("level", "LevelReader.level")
+            default: undefined
         }
     },
     data() {
         const $vm_2 = this;
-        const context_level = $vm_2.context_level_2;
+        const context_level = requireContextReader($vm_2.context_level_2, "level", "LevelReader.level", $contextValue => readText($contextValue, "Context \"level\""));
         const $owner_2 = new LiveInputs(() => ({
             context_level: context_level
         }));
