@@ -75,6 +75,21 @@ test('promise cleanup preserves a primary throw and restores the enclosing setup
   assert.equal(run.call(invoke, 'read'), 'ready');
 });
 
+test('a caught unresolved global still refuses setup', () => {
+  const program = programFor(`
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'missing-global', setup(def) {
+      try { missingHostValue; } catch {}
+      def.expose.event<string>('ready');
+      return view => view.el('div');
+    } });
+  `);
+  const result = produceComponentIR(program, { fileName, publicName: 'Panel' });
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.diagnostics[0].capabilityKey, 'producer/setup');
+  assert.match(result.diagnostics[0].message, /missingHostValue has no value/);
+});
+
 test('each compilation gets fresh module state while imports within one run share it', () => {
   const dep = fileURLToPath(new URL('./fixtures/setup-counter.ts', import.meta.url));
   const entrySource = `
