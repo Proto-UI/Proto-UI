@@ -1,0 +1,191 @@
+{
+  "target": "react",
+  "entries": [
+    {
+      "id": "override/domain-lowering/DomainPanel-6890aa76",
+      "kinds": ["focus", "preferences"],
+      "category": "capability-intersection",
+      "reason": "focus and preferences are admitted separately but not as a sibling pair"
+    },
+    {
+      "id": "override/producer-evaluation-provenance/Probe-05447789",
+      "kinds": ["anatomy", "focus"],
+      "category": "part-type-anatomy",
+      "reason": "anatomy part types raised from producer provenance probes stay on the fallback path"
+    },
+    {
+      "id": "override/producer-evaluation-provenance/Probe-223f6c63",
+      "kinds": ["anatomy", "focus"],
+      "category": "part-type-anatomy",
+      "reason": "anatomy part types raised from producer provenance probes stay on the fallback path"
+    },
+    {
+      "id": "override/producer-evaluation-provenance/Probe-2d52d80d",
+      "kinds": ["anatomy", "focus"],
+      "category": "part-type-anatomy",
+      "reason": "anatomy part types raised from producer provenance probes stay on the fallback path"
+    },
+    {
+      "id": "override/producer-evaluation-provenance/Probe-6591c0f8",
+      "kinds": ["anatomy", "focus"],
+      "category": "part-type-anatomy",
+      "reason": "anatomy part types raised from producer provenance probes stay on the fallback path"
+    },
+    {
+      "id": "override/producer-evaluation-provenance/Probe-8002a1ac",
+      "kinds": ["anatomy", "focus"],
+      "category": "part-type-anatomy",
+      "reason": "anatomy part types raised from producer provenance probes stay on the fallback path"
+    },
+    {
+      "id": "override/producer-evaluation-provenance/Probe-86100ccd",
+      "kinds": ["anatomy", "focus"],
+      "category": "part-type-anatomy",
+      "reason": "anatomy part types raised from producer provenance probes stay on the fallback path"
+    },
+    {
+      "id": "override/producer-fail-closed/Panel-088eaf4c",
+      "kinds": ["accessible", "control-label", "focus"],
+      "category": "capability-intersection",
+      "reason": "accessible, control-label and focus are not admitted as a sibling set"
+    },
+    {
+      "id": "override/producer-fail-closed/Panel-2c57f583",
+      "kinds": ["positioning"],
+      "category": "native-kind-missing",
+      "reason": "positioning has a web target realization but no native TypeScript lowering admission"
+    },
+    {
+      "id": "override/producer-fail-closed/Panel-3306007b",
+      "kinds": ["focusScope"],
+      "category": "native-kind-missing",
+      "reason": "focusScope has a web target realization but no native TypeScript lowering admission"
+    },
+    {
+      "id": "override/producer-fail-closed/Panel-4e10bd07",
+      "kinds": ["focusScope"],
+      "category": "native-kind-missing",
+      "reason": "focusScope has a web target realization but no native TypeScript lowering admission"
+    },
+    {
+      "id": "source/authoring-anatomy/selector.Selector",
+      "kinds": ["anatomy", "focus"],
+      "category": "composition",
+      "reason": "composed anatomy family includes focusSelf parts and slot children outside the admitted graph"
+    },
+    {
+      "id": "source/authoring-feedback/feedback.Feedback",
+      "kinds": ["style-rule"],
+      "category": "composition",
+      "reason": "style-rule itself is admitted, but the composed children include a bare root-slot leaf and defaulted props"
+    },
+    {
+      "id": "source/authoring-material/material.BlurPanel",
+      "kinds": ["material", "material-rule"],
+      "category": "capability-shape",
+      "reason": "material carries an onSample callback outside the bounded material admission"
+    },
+    {
+      "id": "source/authoring-material/material.GlassButton",
+      "kinds": ["material", "material-rule", "preferences", "style-rule"],
+      "category": "capability-shape",
+      "reason": "material and sibling preference/style rules with an onSample callback stay on the fallback path"
+    },
+    {
+      "id": "source/authoring-material/material.MaterialHarness",
+      "kinds": ["material", "material-rule", "preferences", "style-rule"],
+      "category": "composition",
+      "reason": "material harness composes child graphs and sibling capabilities"
+    },
+    {
+      "id": "source/authoring-material/material.SceneSurface",
+      "kinds": ["material", "material-rule"],
+      "category": "capability-shape",
+      "reason": "material carries an onSample callback outside the bounded material admission"
+    },
+    {
+      "id": "source/authoring-native-controls/controls.Controls",
+      "kinds": ["file-picker", "focus", "image-view", "text-control"],
+      "category": "composition",
+      "reason": "composed native-controls fixture mixes focus with image-view and other control children"
+    },
+    {
+      "id": "source/authoring-native-controls/controls.Single",
+      "kinds": ["focus", "text-control"],
+      "category": "capability-intersection",
+      "reason": "focus and text-control are admitted separately but not as a sibling pair"
+    },
+    {
+      "id": "source/authoring-overlay/overlay.Layers",
+      "kinds": ["anatomy", "boundary", "focusScope", "overlay", "positioning", "presence", "style-rule", "trigger"],
+      "category": "composition",
+      "reason": "composed overlay tree combines multiple capabilities including kinds without native lowering"
+    },
+    {
+      "id": "source/authoring-overlay/overlay.Panel",
+      "kinds": ["anatomy", "boundary", "focusScope", "overlay", "positioning", "presence"],
+      "category": "composition",
+      "reason": "composed overlay panel combines overlay, presence and positioning/focusScope capabilities"
+    },
+    {
+      "id": "source/authoring-presentation/presentation.Axis",
+      "kinds": ["axis"],
+      "category": "native-kind-missing",
+      "reason": "axis has a web target realization but no native TypeScript lowering admission"
+    },
+    {
+      "id": "source/authoring-presentation/presentation.Fade",
+      "kinds": ["geometry", "presence"],
+      "category": "capability-intersection",
+      "reason": "geometry and presence are admitted separately but not as a sibling pair"
+    },
+    {
+      "id": "source/authoring-presentation/presentation.Presentation",
+      "kinds": ["axis", "geometry", "presence", "scroll", "window"],
+      "category": "composition",
+      "reason": "composed presentation fixture combines scroll/window/axis/presence/geometry capabilities"
+    },
+    {
+      "id": "source/authoring-presentation/presentation.Rows",
+      "kinds": ["scroll", "window"],
+      "category": "native-kind-missing",
+      "reason": "window has a web target realization but no native TypeScript lowering admission"
+    },
+    {
+      "id": "source/authoring-traits/controls.Toggle",
+      "kinds": ["accessible", "control-label", "focus", "style-rule", "trigger"],
+      "category": "capability-intersection",
+      "reason": "trigger, focus, style-rule and accessibility are not admitted as one sibling set"
+    },
+    {
+      "id": "source/authoring-traits/controls.TraitControls",
+      "kinds": ["accessible", "control-label", "focus", "style-rule", "trigger"],
+      "category": "composition",
+      "reason": "composed trait controls combine multiple capability-bearing children"
+    },
+    {
+      "id": "virtual/producer/Panel-20117d5e",
+      "kinds": ["preferences"],
+      "category": "capability-shape",
+      "reason": "bare preference capability has no publisher domain/meta and stays on the fallback path"
+    },
+    {
+      "id": "virtual/producer/Panel-48d71ace",
+      "kinds": ["focus"],
+      "category": "capability-shape",
+      "reason": "focus carries an exposed command and stays outside the publication-only focus admission"
+    },
+    {
+      "id": "virtual/producer/Panel-aa0e9690",
+      "kinds": ["scroll"],
+      "category": "composition",
+      "reason": "scroll fixture composes a child component outside the standalone scroll admission"
+    },
+    {
+      "id": "virtual/producer/Panel-adb83d42",
+      "kinds": ["accessible", "control-label", "focus"],
+      "category": "capability-intersection",
+      "reason": "accessible, control-label and focus are not admitted as a sibling set"
+    }
+  ]
+}
