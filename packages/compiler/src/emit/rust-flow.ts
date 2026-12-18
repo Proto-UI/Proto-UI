@@ -27,10 +27,10 @@ export interface RustFlowHost {
   commit(fields: readonly string[], effects: Stmt[]): Stmt[];
   /** Delivery of a signal with its owned value. */
   emit(signal: string, value: Expr): Stmt;
-  /** Outcome of a directly committed unit action, bound by the Rust host. */
+  /** Terminal outcome for a directly committed action that completes successfully. */
   committed(): Expr;
-  /** Outcome of a unit action that failed with this failure value, bound by the Rust host. */
-  failed(failure: Expr): Expr;
+  /** Terminal outcome for a directly committed action that reports a failure. */
+  failed(reason: Expr): Expr;
   failure(reason: string, source: IrStmt['source']): Expr;
 }
 

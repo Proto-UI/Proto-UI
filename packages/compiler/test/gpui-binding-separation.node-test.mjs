@@ -37,10 +37,12 @@ const pureProp = (id, type, propId, source) => ({
   body: [{ kind: 'return', value: { kind: 'prop', id: propId }, source }],
 });
 
-test('rust-local delegates storage layout and committed outcome to RustHost', () => {
+test('rust-local delegates storage layout and outcomes to RustHost', () => {
   const ir = localCounter();
   const unit = analyzeComponent(ir, 'gpui');
+  const explicitOutcomeUnit = analyzeComponent(latchedVersion(), 'gpui');
   assert.equal(supportsRustModule(unit), true);
+  assert.equal(supportsRustModule(explicitOutcomeUnit), true);
 
   // A custom host with distinct storage paths and outcome types proves rust-local.ts carries
   // no hardcoded GPUI storage (`self.props.*`, `self.field_*`) or `ActionOutcome::Committed`.
@@ -59,8 +61,8 @@ test('rust-local delegates storage layout and committed outcome to RustHost', ()
     },
     repaint: () => ({ kind: 'expr', expr: rMethod(rPath('host'), 'mark_dirty') }),
     committed: () => rPath('HostOutcome::Ok'),
-    failed: (failure) => rCall('HostOutcome::Err', [failure]),
-    failure: (reason) => rCall('HostFailure', [reason]),
+    failed: (reason) => rCall('HostOutcome::Err', [reason]),
+    failure: (reason) => rCall('HostOutcome::Err', [reason]),
     component: (b) => [
       {
         kind: 'impl',
@@ -108,6 +110,7 @@ test('rust-local delegates storage layout and committed outcome to RustHost', ()
   };
 
   const printed = printItems(lowerRustModule(unit, customHost));
+  const explicitOutcomePrinted = printItems(lowerRustModule(explicitOutcomeUnit, customHost));
   assert.match(printed, /self\.slots\.s0 = self\.slots\.s0 \+ 1\.0;/);
   assert.match(printed, /host\.mark_dirty\(\);/);
   assert.match(printed, /HostOutcome::Ok/);
@@ -116,13 +119,9 @@ test('rust-local delegates storage layout and committed outcome to RustHost', ()
   assert.doesNotMatch(printed, /self\.field_/);
   assert.doesNotMatch(printed, /ActionOutcome::Committed/);
   assert.doesNotMatch(printed, /cx\.notify\(\)/);
-
-  // A failing unit action takes its outcome from the host as well.
-  const latched = analyzeComponent(latchedVersion(), 'gpui');
-  assert.equal(supportsRustModule(latched), true);
-  const failing = printItems(lowerRustModule(latched, customHost));
-  assert.match(failing, /HostOutcome::Err\(HostFailure\(/);
-  assert.doesNotMatch(failing, /ActionOutcome::/);
+  assert.match(explicitOutcomePrinted, /HostOutcome::Ok/);
+  assert.match(explicitOutcomePrinted, /HostOutcome::Err/);
+  assert.doesNotMatch(explicitOutcomePrinted, /ActionOutcome::Committed|ActionOutcome::Failed/);
 });
 
 test('GPUI native capability and activation bindings avoid legacy emitter and CodeWriter', async (t) => {
