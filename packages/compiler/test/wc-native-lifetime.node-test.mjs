@@ -149,6 +149,187 @@ test('a native custom element keeps state across a move, resets it after retirem
   );
 });
 
+test('generated native Web Components button reconnection rejects stale closures, duplicate move listeners and superseded disconnects', async (t) => {
+  const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
+  const ir = (await loadProgram(entry)).component;
+  assert.equal(supportsWebComponentsLocal(analyzeComponent(ir, 'web-components')), true);
+  const base = both(ir);
+  assert.notEqual(base.native, base.legacy);
+  assert.doesNotMatch(base.native, /@proto\.ui\/compiler\/support/);
+
+  const clickGuard =
+    '_root.addEventListener("click", () => {\n            if (this.#root !== _root)\n                return;';
+  assert.ok(
+    base.native.includes(clickGuard),
+    'generated native output guards click on current root'
+  );
+  const staleClosure = base.native.replace(clickGuard, '_root.addEventListener("click", () => {');
+
+  const connectHeader =
+    '    #root: HTMLElement | undefined;\n    #epoch = 0;\n    connectedCallback(): void {\n        if (!this.isConnected || this.#root)\n            return;';
+  const clickListener =
+    '        _root.addEventListener("click", () => {\n            if (this.#root !== _root)\n                return;\n            if (disabled_2(count))\n                return;\n            advance();\n        });';
+  assert.ok(
+    base.native.includes(connectHeader),
+    'generated native output guards connectedCallback'
+  );
+  assert.ok(
+    base.native.includes(clickListener),
+    'generated native output binds click listener once'
+  );
+  const duplicateListener = base.native
+    .replace(
+      connectHeader,
+      '    #root: HTMLElement | undefined;\n    #epoch = 0;\n    #bindClick?: () => void;\n    connectedCallback(): void {\n        if (!this.isConnected)\n            return;\n        if (this.#root) {\n            this.#bindClick?.();\n            return;\n        }'
+    )
+    .replace(
+      clickListener,
+      '        this.#bindClick = () => {\n' +
+        clickListener
+          .split('\n')
+          .map((line) => '    ' + line)
+          .join('\n') +
+        '\n        };\n        this.#bindClick();'
+    );
+
+  const epochGuard =
+    '        const $epoch = ++this.#epoch;\n        queueMicrotask(() => {\n            if ($epoch !== this.#epoch || this.isConnected)';
+  assert.ok(base.native.includes(epochGuard), 'generated native output tracks disconnect epoch');
+  const droppedEpoch = base.native.replace(
+    epochGuard,
+    '        queueMicrotask(() => {\n            if (this.isConnected)'
+  );
+
+  const generated = { ...base, staleClosure, duplicateListener, droppedEpoch };
+  const client = `
+    import { NativeLocal as native } from 'generated:native';
+    import { NativeLocal as legacy } from 'generated:legacy';
+    import { NativeLocal as staleClosure } from 'generated:staleClosure';
+    import { NativeLocal as duplicateListener } from 'generated:duplicateListener';
+    import { NativeLocal as droppedEpoch } from 'generated:droppedEpoch';
+    const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+    function observeStep(run) {
+      const is = Object.is;
+      const steps = [];
+      try {
+        Object.is = (old, next) => {
+          if (typeof old === 'number' && typeof next === 'number' && old >= 0 && old <= 3 && next === old + 1) {
+            if (!steps.includes(next)) steps.push(next);
+          }
+          return is(old, next);
+        };
+        run();
+      } finally {
+        Object.is = is;
+      }
+      return steps;
+    }
+    async function reconnection(name, Element) {
+      customElements.define('reconnect-' + name, Element);
+      const host = document.body.appendChild(document.createElement('main'));
+      const aside = document.body.appendChild(document.createElement('aside'));
+      const element = new Element();
+      host.append(element); await tick();
+      const first = element.querySelector('button');
+      first.click(); await tick();
+      // Same-task move twice while enabled (count === 1): must keep button and fire once on click.
+      aside.append(element); host.append(element); await tick();
+      const afterMoveSame =
+        element.querySelector('button') === first && element.querySelectorAll('button').length === 1;
+      const movedClickSteps = observeStep(() => first.click());
+      await tick();
+      const afterMoveClick = [afterMoveSame, movedClickSteps, first.textContent];
+      // Superseded disconnect must not retire before the latest disconnect microtask checkpoint.
+      element.remove();
+      host.append(element);
+      queueMicrotask(() => { host.append(element); });
+      element.remove();
+      await tick();
+      const superseded = [element.querySelector('button') === first, element.textContent];
+      // Real retirement while enabled (count === 2 < 4).
+      const retiredWasEnabled = !first.disabled;
+      element.remove(); await tick();
+      const retiredChildren = element.childNodes.length;
+      const retiredBeforeReconnect = observeStep(() => {
+        first.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+      await tick();
+      // Reconnect builds a fresh button; clicking the enabled retired old button must not enter advance().
+      host.append(element); await tick();
+      const second = element.querySelector('button');
+      const reconnected = [second !== first && element.isConnected, second.textContent];
+      const retiredAfterReconnect = observeStep(() => {
+        first.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+      await tick();
+      const freshClick = observeStep(() => second.click());
+      await tick();
+      const afterFresh = [second.textContent, first.textContent];
+      host.remove(); aside.remove();
+      return {
+        afterMoveClick,
+        superseded,
+        retiredWasEnabled,
+        retiredChildren,
+        retiredBeforeReconnect,
+        reconnected,
+        retiredAfterReconnect,
+        freshClick,
+        afterFresh,
+      };
+    }
+    window.reconnections = async () => ({
+      native: await reconnection('native', native),
+      legacy: await reconnection('legacy', legacy),
+      staleClosure: await reconnection('stale-closure', staleClosure),
+      duplicateListener: await reconnection('duplicate-listener', duplicateListener),
+      droppedEpoch: await reconnection('dropped-epoch', droppedEpoch),
+    });
+  `;
+  const traces = await evaluate(t, await bundle(client, generated), () => window.reconnections());
+  const zero = 'zero:+0:copied:idle',
+    one = 'one:-0:copied:active',
+    two = 'two:NaN:copied:active';
+  const expected = {
+    afterMoveClick: [true, [2], two],
+    superseded: [true, two],
+    retiredWasEnabled: true,
+    retiredChildren: 0,
+    retiredBeforeReconnect: [],
+    reconnected: [true, zero],
+    retiredAfterReconnect: [],
+    freshClick: [1],
+    afterFresh: [one, two],
+  };
+  assert.deepEqual(traces.native, expected);
+  assert.deepEqual(traces.legacy, traces.native, 'legacy defines the button reconnection contract');
+  // Negative controls: each generated-output mutation must be caught by its dedicated observation.
+  assert.deepEqual(
+    traces.staleClosure.retiredBeforeReconnect,
+    [3],
+    'removing the root guard enters the stale closure while retired'
+  );
+  assert.deepEqual(
+    traces.staleClosure.retiredAfterReconnect,
+    [4],
+    'removing the root guard enters the stale closure after reconnect'
+  );
+  assert.deepEqual(
+    traces.staleClosure.afterFresh,
+    [one, two],
+    'DOM text alone hides stale-closure entry without action observation'
+  );
+  assert.deepEqual(
+    traces.duplicateListener.afterMoveClick,
+    [true, [2, 3, 4], 'four:+0:copied:idle'],
+    're-binding click on move causes duplicate action entries on one click'
+  );
+  assert.deepEqual(
+    traces.droppedEpoch.superseded,
+    [false, zero],
+    'dropping the disconnect epoch retires the button prematurely before the current checkpoint'
+  );
+});
 /** Two distinct values of a public input, derived from its declared type only. */
 function samples(types, type) {
   if (type === 'bool') return [true, false];
@@ -214,7 +395,10 @@ test('every admitted corpus program behaves as its old Web Components module doe
     const clock = JSON.stringify(ir).includes('"cap":"clock"');
     const surface = {
       inputs: ir.props.map((input) => {
-        const values = samples(ir.types, input.type);
+        // A text input restricted to options takes its first and last option.
+        const values = input.options
+          ? [input.options[0], input.options.at(-1)]
+          : samples(ir.types, input.type);
         return [input.name, [...values, absent(input) ? undefined : values[0]]];
       }),
       members: [
@@ -230,6 +414,16 @@ test('every admitted corpus program behaves as its old Web Components module doe
       // A projection is styled through the element's appearance callback.
       appearance: ir.projections.length > 0 && !clock,
       connections: (ir.connections ?? []).length > 0,
+      // Consumed Context is answered by the surrounding providers, a value per variant.
+      contexts: ir.consumes.map(({ key }) => {
+        const declared = ir.keys.find((item) => item.binding.id === key);
+        return [declared.debugName, samples(ir.types, declared.binding.type)];
+      }),
+      // Provided Context is requested by a child through the module's exported key.
+      provided: ir.provides.flatMap(({ key }) => {
+        const declared = ir.keys.find((item) => item.binding.id === key);
+        return declared.exportName ? [[declared.exportName, declared.debugName]] : [];
+      }),
     };
     // Trusted host types skip the checked reads, so inputs are compared in both modes.
     const modes = [[sources, false]];
@@ -248,13 +442,26 @@ test('every admitted corpus program behaves as its old Web Components module doe
   );
   // Negative controls: the same elements with one fault each. Input setters that do
   // not schedule a render, and a retirement that leaves the public owner live.
+  // A geometry choice that keeps its previous shapes, and a controlled input write
+  // that does not reach local state. A fault applies where its
+  // pattern occurs in the native module.
   const faults = {
     unscheduled: [(surface) => surface.inputs.length, /this\.#invalidate\?\.\(\);/g],
     unreleased: [(surface) => surface.members.length, /\$owner\w*\.release\(\);/g],
+    accumulated: [() => true, /\$r\w*\.deleteContents\(\);/g],
+    unpublished: [() => true, /this\.#view\?\.publish\d+\(\);/g],
+    // A reader that keeps its old subscriptions, and a provider that never notifies.
+    unsubscribed: [() => true, /this\.#off\d+\?\.\(\);/g],
+    silent: [() => true, /(this|\$host\w*)\.#provider\d+\.publish\(\);/g],
   };
   const controls = Object.entries(faults).flatMap(([fault, [applies, pattern]]) =>
     names.flatMap((_, index) => {
-      if (surfaces[index].trusted || !applies(surfaces[index])) return [];
+      if (
+        surfaces[index].trusted ||
+        !applies(surfaces[index]) ||
+        !generated[`native${index}`].match(pattern)
+      )
+        return [];
       const name = `${fault}${index}`;
       generated[name] = generated[`native${index}`].replace(pattern, '');
       assert.notEqual(generated[name], generated[`native${index}`], name);
@@ -272,14 +479,50 @@ test('every admitted corpus program behaves as its old Web Components module doe
     // Each connected event is driven on every node: pointer, keyboard and a global key.
     const pointer = type => new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1, button: 0 });
     const key = (type, key) => new KeyboardEvent(type, { bubbles: true, key });
+    // SVG nodes have no click(); they receive the same event a pointer would send.
+    const press = node => node.click ? node.click() : node.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     const drive = node => {
       for (const type of ['pointerenter', 'pointerdown', 'pointermove', 'pointerup', 'pointerdown', 'pointercancel', 'pointerleave']) node.dispatchEvent(pointer(type));
       for (const type of ['keydown', 'keyup']) node.dispatchEvent(key(type, 'Enter'));
       document.body.dispatchEvent(key('keydown', 'a'));
     };
-    async function exercise(tag, Element, { inputs, members, events, clock, appearance, connections }) {
+    // A context-request provider for every consumed key, answering by debug name.
+    const provider = (contexts, variant) => {
+      const node = document.body.appendChild(document.createElement('main')), subscribers = new Set();
+      node.addEventListener('context-request', event => {
+        const entry = contexts.find(([name]) => name === event.context.debugName);
+        if (!entry) return;
+        event.stopPropagation();
+        const notify = () => event.callback(() => entry[1][node.variant], release);
+        const release = () => void subscribers.delete(notify);
+        subscribers.add(notify);
+        notify();
+      });
+      node.variant = variant;
+      node.publish = next => { node.variant = next; for (const notify of [...subscribers]) notify(); };
+      node.subscribers = subscribers;
+      return node;
+    };
+    let trace;
+    // An error a callback reports is part of the trace, not a page failure.
+    window.addEventListener('error', event => { trace?.push('error:' + event.error?.name); event.preventDefault(); });
+    async function exercise(tag, module, { inputs, members, events, clock, appearance, connections, contexts, provided }) {
+      const Element = elementOf(module);
       // Properties set before the upgrade are replayed through the element's accessors.
-      const element = document.createElement(tag), trace = [];
+      const element = document.createElement(tag);
+      trace = [];
+      const log = trace;
+      // A child that requests each provided key, before connection and on every delivery.
+      const child = provided.length ? element.appendChild(document.createElement('span')) : undefined;
+      const request = () => {
+        for (const [name, debugName] of provided) {
+          const event = new Event('context-request', { bubbles: true, composed: true });
+          Object.assign(event, { context: module[name], contextTarget: child, subscribe: true, callback: read => {
+            try { log.push(debugName + '=' + show(read())); } catch (error) { log.push(debugName + '!' + error.name); }
+          } });
+          child.dispatchEvent(event);
+        }
+      };
       const assign = variant => {
         for (const [name, values] of inputs) element[name] = values[variant];
         if (appearance) element.appearance = styles[variant];
@@ -294,34 +537,42 @@ test('every admitted corpus program behaves as its old Web Components module doe
           return clock ? JSON.stringify(value, (_, item) => typeof item === 'number' ? 'number' : item) : show(value);
         } catch (error) { return '!' + error.name; }
       }).join());
-      const host = document.body.appendChild(document.createElement('main'));
-      const record = () => trace.push(element.innerHTML + '|' + [...element.querySelectorAll('*')].map(node => String(node.disabled) + node.tabIndex).join() + '|' + inputs.map(([name]) => { try { return show(element[name]); } catch (error) { return '!' + error.name; } }).join());
-      customElements.upgrade(element); probe();
+      const host = provider(contexts, 0), aside = provider(contexts, 1);
+      const record = () => trace.push(host.subscribers.size + ':' + aside.subscribers.size + '|' + element.innerHTML + '|' + [...element.querySelectorAll('*')].map(node => String(node.disabled) + node.tabIndex).join() + '|' + inputs.map(([name]) => { try { return show(element[name]); } catch (error) { return '!' + error.name; } }).join());
+      customElements.upgrade(element); probe(); request();
       host.append(element); record(); await tick(); record();
       for (let round = 0; round < 7; round++) {
-        for (const node of element.querySelectorAll('*')) node.click();
+        for (const node of element.querySelectorAll('*')) press(node);
         if (connections) [element, ...element.querySelectorAll('*')].forEach(drive);
-        if (round === 2 || round === 4 || round === 6) assign(round === 2 ? 1 : round === 4 ? 0 : 2);
+        // Round 5 writes the same values again after clicks: a controlled input republishes.
+        if (round >= 2 && round !== 3) assign(round === 2 ? 1 : round === 6 ? 2 : 0);
         if (round === 1 || round === 3 || round === 6) probe();
+        // Context: a provider publishes, a same-task move between providers, a move to none.
+        if (round === 1) host.publish(1);
+        if (round === 3) { aside.append(element); host.append(element); aside.append(element); }
+        if (round === 4) { aside.publish(0); document.body.append(element); }
+        if (round === 5) host.append(element);
         record(); await tick(); record();
       }
       const retired = [...element.querySelectorAll('*')];
       host.append(element); record(); await tick(); record();
       element.remove(); record(); await tick(); record(); probe();
       assign(1);
-      for (const node of retired) node.click();
+      for (const node of retired) press(node);
       await tick(); trace.push(retired.map(node => node.outerHTML).join());
       host.append(element); record(); await tick(); record(); probe();
-      for (const node of element.querySelectorAll('*')) node.click();
+      for (const node of element.querySelectorAll('*')) press(node);
       await tick(); record();
-      host.remove();
-      return trace;
+      host.publish(0); aside.publish(1); await tick(); record();
+      host.remove(); aside.remove();
+      trace = undefined;
+      return log;
     }
     window.corpus = async () => {
       const out = [];
-      ${names.map((_, index) => `out.push([await exercise('corpus-native-${index}', elementOf(native${index}), surfaces[${index}]), await exercise('corpus-legacy-${index}', elementOf(legacy${index}), surfaces[${index}])]);`).join('\n')}
+      ${names.map((_, index) => `out.push([await exercise('corpus-native-${index}', native${index}, surfaces[${index}]), await exercise('corpus-legacy-${index}', legacy${index}, surfaces[${index}])]);`).join('\n')}
       const controls = [];
-      ${controls.map(({ index, name }) => `controls.push(await exercise('corpus-${name}', elementOf(${name}), surfaces[${index}]));`).join('\n')}
+      ${controls.map(({ index, name }) => `controls.push(await exercise('corpus-${name}', ${name}, surfaces[${index}]));`).join('\n')}
       return { out, controls };
     };
   `;
@@ -329,11 +580,19 @@ test('every admitted corpus program behaves as its old Web Components module doe
     window.corpus()
   );
   let interactive = 0;
+  const reported = new Set(),
+    delivered = new Set();
   traces.forEach(([native, legacy], index) => {
     assert.ok(native[1].length > 1, `${names[index]} rendered nothing`);
     assert.deepEqual(native, legacy, names[index]);
     if (new Set(native).size > 4) interactive++;
+    for (const entry of native)
+      if (entry.startsWith('error:')) reported.add(entry.slice('error:'.length));
+      else if (/^\w+[=!]/.test(entry) && surfaces[index].provided.length) delivered.add(index);
   });
+  // Readers outside any provider report it; provider children receive values.
+  assert.ok(reported.has('MissingProviderError'), [...reported].join());
+  assert.ok(delivered.size > 0, 'a provided Context reached its child');
   assert.ok(interactive > 0, 'at least one compared program changes under input');
   // Each fault is separated from the old module's trace by some program it applies to.
   const detected = Object.fromEntries(
@@ -348,6 +607,6 @@ test('every admitted corpus program behaves as its old Web Components module doe
   );
   for (const fault of Object.keys(faults)) assert.ok(detected[fault] > 0, `${fault} is detected`);
   t.diagnostic(
-    `${names.length} admitted programs compared, ${interactive} with changing views; faults detected ${JSON.stringify(detected)} of ${controls.length} controls`
+    `${names.length} admitted programs compared, ${interactive} with changing views, ${delivered.size} providing; reported ${[...reported].join()}; faults detected ${JSON.stringify(detected)} of ${controls.length} controls`
   );
 });

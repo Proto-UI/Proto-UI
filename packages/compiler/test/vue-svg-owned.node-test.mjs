@@ -258,7 +258,9 @@ test('Vue owned components lower SVG views and geometry choices natively', async
               on: { 'selection-change': (value) => signals.push(value) },
             });
           },
-        }).$mount(host);
+        }).$mount();
+        // Vue 2 replaces a mount target with the root element, so mount detached and append.
+        host.append(vm.$el);
         dispose = () => vm.$destroy();
         setSelection = (value) => {
           vm.selection = value;

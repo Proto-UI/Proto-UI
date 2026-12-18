@@ -8,11 +8,12 @@ import test from 'node:test';
 
 const NATIVE_LOCAL_ID = 'override/local-only-web/NativeLocal-d16d9049';
 const COHORT_URL = new URL('./golden/no-legacy-cohort.json', import.meta.url);
-// #2670 native coverage was 201. Admitting native slot lowering promotes
-// source/authoring-feedback/feedback.OnlyContent and virtual/react-ast/Content-3d3b8296
-// to native. This manifest produces 325: native 203, legacy 110, and 12
-// ComponentIRDiagnostic results. Any other throw fails the test.
-const WC_NATIVE = 203;
+// #2670 native coverage was 201. Native slots promote two root-slot programs (203),
+// root accessible and control-label lowering four more (207). Slice 3 adds Context,
+// SVG and controlled inputs: of the 325 produced programs, native 234, legacy 67
+// (shared-backend rejects), and 24 ComponentIRDiagnostic results. Any other throw
+// fails the test.
+const WC_NATIVE = 234;
 
 test('admitted web targets never fall back to the legacy string emitters', async (t) => {
   const legacyUrls = {
@@ -195,7 +196,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
   assert.equal(
     wc.native.length,
     WC_NATIVE,
-    `web-components native ${wc.native.length} is not the admitted ${WC_NATIVE}`
+    `web-components native ${wc.native.length} is not ${WC_NATIVE}`
   );
   assert.deepEqual(cohort, JSON.parse(readFileSync(COHORT_URL, 'utf8')));
 

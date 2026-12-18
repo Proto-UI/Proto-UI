@@ -102,6 +102,7 @@ const SceneSurface = defineComponent({
     });
     const $render = () => {
       $inputs = $published();
+      void $geometry.revisionFor(fn_when(), fn_style().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
       return h("section", { class: fn_style(), ref: $inputRoot }, [fn_text()]);
     };
     onMounted(() => { $bindInputs($inputRoot.value); });

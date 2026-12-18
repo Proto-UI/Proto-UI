@@ -2,15 +2,16 @@
  * Portable expressions as Rust expressions. A value is either owned (a temporary or a `Copy`
  * scalar) or borrowed (`&str` or `&T`); BehaviorFacts.lastUse decides when a local moves.
  */
-import type { BinOp, Expr, LiteralValue, SourceSpan, ValueType } from '../ir.ts';
+import type { BinOp, DataType, Expr, LiteralValue, SourceSpan, ValueType } from '../ir.ts';
 import { reject } from '../targets/validate.ts';
-import { path, type Expr as R } from './rust-ast.ts';
+import { path, type Arm, type Expr as R } from './rust-ast.ts';
 import {
   rBin,
   rBorrow,
   rCall,
   rDeref,
   rField,
+  rIdent,
   rMethod,
   rPath,
   rStr,
@@ -23,10 +24,23 @@ export interface Val {
   t: ValueType;
   owned: boolean;
 }
+export interface RustPath {
+  readonly key: string;
+  readonly root: string;
+  readonly type: ValueType;
+}
+export interface NarrowedTags {
+  readonly path: RustPath;
+  readonly tags: ReadonlySet<string>;
+}
 export interface RustEnv {
   locals: ReadonlyMap<string, Val>;
   /** Tag known on a path, and the arm binding that holds its payload while in scope. */
   narrowed: ReadonlyMap<string, readonly [tag: string, payload?: R]>;
+  /** Surviving tags per checked local/field path (`"id"` or `"id"."field"`). */
+  tags?: ReadonlyMap<string, NarrowedTags>;
+  /** Local id bound to `tag(path)` (or an alias of it) -> the discriminated path. */
+  discriminants?: ReadonlyMap<string, RustPath>;
   read(id: string): Val;
   lastUse: ReadonlySet<Expr>;
   /** Operands of a taken effect slot while its guarded effect is delivered. */
@@ -35,6 +49,8 @@ export interface RustEnv {
 export interface RustExprs {
   expr(e: Expr, env: RustEnv, wantOwned?: boolean): Val;
   narrow(test: Expr, truthy: boolean, env: RustEnv): RustEnv;
+  pathOf(e: Expr, env: RustEnv): RustPath | undefined;
+  discriminant(e: Expr, env: RustEnv): RustPath | undefined;
   own(v: Val): R;
   bor(v: Val): R;
   str(v: Val): R;
@@ -134,20 +150,117 @@ export function rustExprs(
     };
   };
 
+  const declaredTags = (type: ValueType): readonly string[] => {
+    const dt = types.data(type);
+    return dt?.kind === 'presence'
+      ? ['omitted', 'present']
+      : dt?.kind === 'tagged'
+        ? dt.cases.map((c) => c.tag)
+        : [];
+  };
+
+  const survivingTags = (
+    key: string,
+    dt: Extract<DataType, { kind: 'tagged' }>,
+    env: RustEnv,
+    rawId?: string
+  ): ReadonlySet<string> => {
+    const entry = env.tags?.get(key);
+    if (entry) return entry.tags;
+    const legacy = env.narrowed.get(key) ?? (rawId ? env.narrowed.get(rawId) : undefined);
+    if (legacy) return new Set([legacy[0]]);
+    return new Set(dt.cases.map((c) => c.tag));
+  };
+
+  const pathOf = (e: Expr, env: RustEnv): RustPath | undefined => {
+    if (e.kind === 'ref') {
+      const local = env.locals.get(e.id);
+      return local ? { key: JSON.stringify(e.id), root: e.id, type: local.t } : undefined;
+    }
+    if (e.kind !== 'field') return undefined;
+    const parent = pathOf(e.value, env);
+    if (!parent) return undefined;
+    const dt = types.data(parent.type);
+    let type: ValueType | undefined;
+    if (dt?.kind === 'record') {
+      type = dt.fields.find((f) => f.name === e.field)?.type;
+    } else if (dt?.kind === 'presence' && e.field === 'value') {
+      type = dt.value;
+    } else if (dt?.kind === 'tagged') {
+      if (e.field === dt.discriminant) {
+        type = 'text';
+      } else {
+        const surviving = survivingTags(
+          parent.key,
+          dt,
+          env,
+          e.value.kind === 'ref' ? e.value.id : undefined
+        );
+        const first = dt.cases.find((c) => {
+          if (!surviving.has(c.tag)) return false;
+          const r = types.data(c.payload);
+          return r?.kind === 'record' && r.fields.some((f) => f.name === e.field);
+        });
+        const rec = first ? types.data(first.payload) : undefined;
+        if (rec?.kind === 'record') type = rec.fields.find((f) => f.name === e.field)?.type;
+      }
+    }
+    return type
+      ? { key: `${parent.key}.${JSON.stringify(e.field)}`, root: parent.root, type }
+      : undefined;
+  };
+
+  const discriminant = (e: Expr, env: RustEnv): RustPath | undefined => {
+    if (e.kind === 'tag') return pathOf(e.value, env);
+    if (e.kind === 'ref') return env.discriminants?.get(e.id);
+    if (e.kind === 'field') {
+      const parent = pathOf(e.value, env);
+      const dt = parent ? types.data(parent.type) : undefined;
+      if (parent && dt?.kind === 'tagged' && e.field === dt.discriminant) return parent;
+    }
+    return undefined;
+  };
+
+  const refine = (env: RustEnv, target: RustPath, tag: string, equals: boolean): RustEnv => {
+    const declared = declaredTags(target.type);
+    if (!declared.length) return env;
+    const rawKey = target.key === JSON.stringify(target.root) ? target.root : undefined;
+    const existing = env.tags?.get(target.key)?.tags;
+    const legacy = env.narrowed.get(target.key) ?? (rawKey ? env.narrowed.get(rawKey) : undefined);
+    const current = existing ?? (legacy ? new Set([legacy[0]]) : new Set(declared));
+    const next = new Set([...current].filter((item) => (item === tag) === equals));
+    const tags = new Map<string, NarrowedTags>(env.tags).set(target.key, {
+      path: target,
+      tags: next,
+    });
+    const narrowed = new Map(env.narrowed);
+    if (next.size === 1) {
+      const [only] = next;
+      const prev = narrowed.get(target.key) ?? (rawKey ? narrowed.get(rawKey) : undefined);
+      narrowed.set(target.key, prev?.[0] === only && prev[1] ? [only!, prev[1]] : [only!]);
+    } else {
+      narrowed.delete(target.key);
+      if (rawKey) narrowed.delete(rawKey);
+    }
+    return { ...env, tags, narrowed };
+  };
+
   const narrow = (test: Expr, truthy: boolean, env: RustEnv): RustEnv => {
-    if (
-      test.kind === 'bin' &&
-      (test.op === 'eq' || test.op === 'neq') &&
-      (test.op === 'eq') === truthy &&
-      test.left.kind === 'tag' &&
-      test.left.value.kind === 'ref' &&
-      test.right.kind === 'lit' &&
-      test.right.value.kind === 'text'
-    )
-      return {
-        ...env,
-        narrowed: new Map(env.narrowed).set(test.left.value.id, [test.right.value.value]),
-      };
+    if (test.kind === 'unary' && test.op === 'not') return narrow(test.value, !truthy, env);
+    if (test.kind === 'bin' && ((test.op === 'and' && truthy) || (test.op === 'or' && !truthy)))
+      return narrow(test.right, truthy, narrow(test.left, truthy, env));
+    if (test.kind === 'hasValue') {
+      const target = pathOf(test.value, env);
+      return target ? refine(env, target, 'present', truthy) : env;
+    }
+    if (test.kind === 'bin' && (test.op === 'eq' || test.op === 'neq')) {
+      const left = discriminant(test.left, env);
+      const right = discriminant(test.right, env);
+      const target = left ?? right;
+      const literal = left ? test.right : test.left;
+      if (target && literal.kind === 'lit' && literal.value.kind === 'text')
+        return refine(env, target, literal.value.value, (test.op === 'eq') === truthy);
+    }
     return env;
   };
 
@@ -201,6 +314,7 @@ export function rustExprs(
         const v = expr(e.value, env);
         const dt = types.data(v.t)!;
         if (dt.kind === 'presence') {
+          if (v.owned) return { e: rMethod(v.e, 'unwrap'), t: dt.value, owned: true };
           const some = rMethod(rMethod(v.e, 'as_ref'), 'unwrap');
           if (copy(dt.value)) return { e: rDeref(some), t: dt.value, owned: true };
           return {
@@ -218,18 +332,65 @@ export function rustExprs(
           if (e.field === dt.discriminant)
             return { e: rMethod(v.e, 'kind'), t: 'text', owned: false };
           const i = types.index(v.t);
-          const known = e.value.kind === 'ref' ? env.narrowed.get(e.value.id) : undefined;
-          let j = known ? dt.cases.findIndex((c) => c.tag === known[0]) : -1;
-          if (j < 0)
-            j = dt.cases.findIndex((c) => {
+          const info = pathOf(e.value, env);
+          const rawId = e.value.kind === 'ref' ? e.value.id : undefined;
+          const surviving = info
+            ? survivingTags(info.key, dt, env, rawId)
+            : new Set(dt.cases.map((c) => c.tag));
+          let possible = dt.cases
+            .map((c, j): readonly [typeof c, number] => [c, j])
+            .filter(([c]) => {
+              if (!surviving.has(c.tag)) return false;
               const r = types.data(c.payload);
               return r?.kind === 'record' && r.fields.some((f) => f.name === e.field);
             });
-          const pi = types.index(dt.cases[j]!.payload);
-          const rec = types.record(dt.cases[j]!.payload);
-          const k = rec.fields.findIndex((f) => f.name === e.field);
-          const holder = known?.[1] ?? rMethod(rMethod(v.e, types.getters[i]![j]!), 'unwrap');
-          return member(rField(holder, types.members[pi]![k]!), rec.fields[k]!.type);
+          if (!possible.length) {
+            const j = dt.cases.findIndex((c) => {
+              const r = types.data(c.payload);
+              return r?.kind === 'record' && r.fields.some((f) => f.name === e.field);
+            });
+            if (j >= 0) possible = [[dt.cases[j]!, j]];
+          }
+          const fieldAt = (j: number) => {
+            const pi = types.index(dt.cases[j]!.payload);
+            const rec = types.record(dt.cases[j]!.payload);
+            const k = rec.fields.findIndex((f) => f.name === e.field);
+            return [types.members[pi]![k]!, rec.fields[k]!.type] as const;
+          };
+          const [firstMember, fieldType] = fieldAt(possible[0]![1]);
+          if (possible.length === 1 && (!v.owned || copy(fieldType))) {
+            const [c, j] = possible[0]!;
+            const bound =
+              (info ? env.narrowed.get(info.key) : undefined) ??
+              (rawId ? env.narrowed.get(rawId) : undefined);
+            const holder =
+              bound?.[0] === c.tag && bound[1]
+                ? bound[1]
+                : rMethod(rMethod(v.e, types.getters[i]![j]!), 'unwrap');
+            return member(rField(holder, firstMember), fieldType);
+          }
+          const arms: Arm[] = possible.map(([, j]) => {
+            const [memberName, ft] = fieldAt(j);
+            return {
+              pat: {
+                kind: 'tupleStruct',
+                path: path(`${types.names[i]}::Case${j}`),
+                items: [rIdent('p')],
+              },
+              body: member(rField(rPath('p'), memberName), ft, v.owned).e,
+            };
+          });
+          if (possible.length < dt.cases.length) {
+            arms.push({
+              pat: { kind: 'wild' },
+              body: { kind: 'macro', path: path('unreachable'), args: [] },
+            });
+          }
+          return {
+            e: { kind: 'match', on: v.e, arms },
+            t: fieldType,
+            owned: copy(fieldType) || v.owned,
+          };
         }
         return v;
       }
@@ -314,7 +475,14 @@ export function rustExprs(
           };
         }
         const l = expr(e.left, env);
-        const r = expr(e.right, env);
+        const r = expr(
+          e.right,
+          e.op === 'and'
+            ? narrow(e.left, true, env)
+            : e.op === 'or'
+              ? narrow(e.left, false, env)
+              : env
+        );
         if (e.op === 'eq' || e.op === 'neq') {
           const op = e.op === 'eq' ? '==' : '!=';
           const t = e.operandType ?? l.t;
@@ -357,5 +525,5 @@ export function rustExprs(
       }
     }
   };
-  return { expr, narrow, own, bor, str, text };
+  return { expr, narrow, pathOf, discriminant, own, bor, str, text };
 }

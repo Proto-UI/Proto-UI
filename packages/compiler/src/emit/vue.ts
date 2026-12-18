@@ -1370,6 +1370,18 @@ function emitComponent(
       rSig,
       () => {
         if (hasInputs) w.line('$inputs = $published();');
+        if (hasPres && matCap && !cap('geometry')) {
+          const vals = collectPresViewVals(
+            body,
+            matCap,
+            matRules,
+            () => rootStyleCls(body.view),
+            (id) => `${fnName(id)}()`,
+            '$inputs.preferenceSource',
+            '$inputs.materialProvider'
+          );
+          w.line(`void $geometry.revisionFor(${vals.join(', ')});`);
+        }
         if (rendTick) w.line('void $refreshTick.value;');
         if (cap('window')) w.line('const $req = $windowRequest = $window.request;');
         let v = withEnv(ctx, liveHooks, ctx.fnNames, () => emitView(body.view, viewBindings));
