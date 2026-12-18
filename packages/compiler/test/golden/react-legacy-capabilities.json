@@ -110,12 +110,6 @@
       "reason": "composed overlay panel combines overlay, presence and positioning/focusScope capabilities"
     },
     {
-      "id": "source/authoring-presentation/presentation.Axis",
-      "kinds": ["axis"],
-      "category": "native-kind-missing",
-      "reason": "axis has a web target realization but no native TypeScript lowering admission"
-    },
-    {
       "id": "source/authoring-presentation/presentation.Presentation",
       "kinds": ["axis", "geometry", "presence", "scroll", "window"],
       "category": "composition",
