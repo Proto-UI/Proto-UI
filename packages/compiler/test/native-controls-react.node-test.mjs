@@ -676,10 +676,7 @@ test('native React file-picker and text-control lowering', async (t) => {
       );
       assert.notEqual(pickerUpdateMutant, pickerReact, 'picker mutant must change generated output');
 
-      const lifecycleMutant = lifecyclePickerReact.replace(
-        'useInsertionEffect(() => () => $bindView(null), [$bindView]);',
-        ''
-      );
+      const lifecycleMutant = lifecyclePickerReact.replace('$bindView(null);', '');
       assert.notEqual(
         lifecycleMutant,
         lifecyclePickerReact,
@@ -995,7 +992,7 @@ test('native React file-picker and text-control lowering', async (t) => {
 
       // View epoch cleanup runs before owner lease release on unmount.
       assert.deepEqual(trace.lifecycleOriginal, { closed: ['view-ended'], selectedCount: 0 });
-      // Mutant dropping useInsertionEffect early view retirement misses onUnmounted cleanup.
+      // Mutant dropping $bindView(null) early view retirement misses onUnmounted cleanup.
       assert.deepEqual(trace.lifecycleMutant, { closed: [], selectedCount: 0 });
 
       // StateEditor updates DOM defaultValue synchronously on action commit and rejects post-unmount writes.
