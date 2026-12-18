@@ -232,6 +232,7 @@ const GlassButton = Vue.extend({
     };
     const $render = (h: CreateElement): VNode => {
       $inputs = $published();
+      void $geometry.revisionFor(fn_when_6(), fn_when_7(), fn_when_8(), fn_when_9(), fn_when_10(), fn_when_11(), mergeTwTokensV0([...fn_style(), ...(fn_when() ? fn_rule_style() : []), ...(fn_when_2() ? fn_rule_style_2() : []), ...(fn_when_3() ? fn_rule_style_3() : []), ...(fn_when_4() ? fn_rule_style_4() : []), ...(fn_when_5() ? fn_rule_style_5() : [])]).tokens.join(" "), $inputs.preferenceSource, $inputs.materialProvider);
       return h("button", { class: mergeTwTokensV0([...fn_style(), ...(fn_when() ? fn_rule_style() : []), ...(fn_when_2() ? fn_rule_style_2() : []), ...(fn_when_3() ? fn_rule_style_3() : []), ...(fn_when_4() ? fn_rule_style_4() : []), ...(fn_when_5() ? fn_rule_style_5() : [])]).tokens, style: $inputs.appearance?.(Object.freeze({ reducedMotion: fn_proj_reducedMotion(), pressed: fn_proj_pressed(), decision: fn_proj_decision() })), attrs: { type: "button" } }, [fn_text()]);
     };
     const $syncPres = () => {

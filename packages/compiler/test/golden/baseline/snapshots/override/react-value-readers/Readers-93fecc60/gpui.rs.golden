@@ -1,154 +1,502 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-#[derive(Clone, Debug, PartialEq)] pub struct ReadersData0 { pub label: String, pub score: f64 }
-fn __pui_changed_0(l: &ReadersData0, r: &ReadersData0) -> bool { (l.label != r.label) || p::diff_f64(l.score, r.score) }
-#[derive(Clone, Debug, PartialEq)] pub struct ReadersData1 { pub details: ReadersData0 }
-fn __pui_changed_1(l: &ReadersData1, r: &ReadersData1) -> bool { __pui_changed_0(&(l.details), &(r.details)) }
-pub type ReadersData2 = Option<ReadersData1>;
-fn __pui_changed_2(l: &ReadersData2, r: &ReadersData2) -> bool { match (l, r) { (Some(a), Some(b)) => __pui_changed_1(&(*a), &(*b)), (None, None) => false, _ => true } }
-#[derive(Clone, Debug, PartialEq)] pub struct ReadersData3 { pub value: ReadersData1 }
-fn __pui_changed_3(l: &ReadersData3, r: &ReadersData3) -> bool { __pui_changed_1(&(l.value), &(r.value)) }
-#[derive(Clone, Debug, PartialEq)] pub struct ReadersData4 { pub error: String }
-fn __pui_changed_4(l: &ReadersData4, r: &ReadersData4) -> bool { (l.error != r.error) }
-#[derive(Clone, Debug, PartialEq)] pub enum ReadersData5 { Case0(ReadersData4), Case1(ReadersData3) }
-impl ReadersData5 {
-  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "err", Self::Case1(_) => "ok" } }
-  pub fn err(a0: String) -> Self { Self::Case0(ReadersData4 { error: a0 }) }
-  pub fn as_err(&self) -> Option<&ReadersData4> { match self { Self::Case0(p) => Some(p), _ => None } }
-  pub fn ok(a0: ReadersData1) -> Self { Self::Case1(ReadersData3 { value: a0 }) }
-  pub fn as_ok(&self) -> Option<&ReadersData3> { match self { Self::Case1(p) => Some(p), _ => None } }
-}
-fn __pui_changed_5(l: &ReadersData5, r: &ReadersData5) -> bool { match (l, r) { (ReadersData5::Case0(a), ReadersData5::Case0(b)) => __pui_changed_4(a, b), (ReadersData5::Case1(a), ReadersData5::Case1(b)) => __pui_changed_3(a, b), _ => true } }
-pub type RecordValue = ReadersData1;
-pub type PresenceValue = ReadersData2;
-pub type ResultValue = ReadersData5;
-#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
-#[derive(Clone, Copy)] pub struct __PuiContextKey0(());
-impl pc::NominalKey for __PuiContextKey0 { type Value = ReadersData1; fn changed(a: &ReadersData1, b: &ReadersData1) -> bool { __pui_changed_1(a, b) } }
-impl __PuiContextKey0 {
-  pub(super) const KEY: Self = Self(());
-  pub const fn binding_id(self) -> &'static str { "ctxk:0" }
-  pub fn provider(self, v: ReadersData1) -> pc::Provider<Self> { pc::Provider::new(v) }
-}
-impl ScopeKey for __PuiContextKey0 { fn bind(self, s: &mut ContextScope, v: Prov<Self>) { s.provider_0 = Some(v); } }
-#[derive(Clone, Copy)] pub struct __PuiContextKey1(());
-impl pc::NominalKey for __PuiContextKey1 { type Value = ReadersData2; fn changed(a: &ReadersData2, b: &ReadersData2) -> bool { __pui_changed_2(a, b) } }
-impl __PuiContextKey1 {
-  pub(super) const KEY: Self = Self(());
-  pub const fn binding_id(self) -> &'static str { "ctxk:1" }
-  pub fn provider(self, v: ReadersData2) -> pc::Provider<Self> { pc::Provider::new(v) }
-}
-impl ScopeKey for __PuiContextKey1 { fn bind(self, s: &mut ContextScope, v: Prov<Self>) { s.provider_1 = Some(v); } }
-#[derive(Clone, Copy)] pub struct __PuiContextKey2(());
-impl pc::NominalKey for __PuiContextKey2 { type Value = ReadersData5; fn changed(a: &ReadersData5, b: &ReadersData5) -> bool { __pui_changed_5(a, b) } }
-impl __PuiContextKey2 {
-  pub(super) const KEY: Self = Self(());
-  pub const fn binding_id(self) -> &'static str { "ctxk:2" }
-  pub fn provider(self, v: ReadersData5) -> pc::Provider<Self> { pc::Provider::new(v) }
-}
-impl ScopeKey for __PuiContextKey2 { fn bind(self, s: &mut ContextScope, v: Prov<Self>) { s.provider_2 = Some(v); } }
-#[derive(Clone)] pub struct ContextScope { provider_0: Option<Prov<__PuiContextKey0>>, provider_1: Option<Prov<__PuiContextKey1>>, provider_2: Option<Prov<__PuiContextKey2>> }
-impl Default for ContextScope { fn default() -> Self { Self { provider_0: None, provider_1: None, provider_2: None } } }
-pub trait ScopeKey: pc::NominalKey { fn bind(self, s: &mut ContextScope, v: Prov<Self>); }
-impl ContextScope { pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self { let mut s = self.clone(); k.bind(&mut s, e); s } }
-impl ContextScope {
-  fn same(&self, o: &Self) -> bool { self.provider_0 == o.provider_0 && self.provider_1 == o.provider_1 && self.provider_2 == o.provider_2 }
-  fn withdraw(&mut self, cx: &mut g::App) { self.provider_0.take(); self.provider_1.take(); self.provider_2.take(); }
-}
-#[derive(Clone, Debug)] pub struct ReadersProps {  }
-impl ReadersProps { pub fn new() -> Self { Self {  } } }
-impl Default for ReadersProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct ReadersProjection {  }
-impl ReadersProjection {  }
-pub struct Readers { props: ReadersProps, appearance: Option<Box<dyn Fn(&ReadersProjection, &mut Sty)>>, scope: ContextScope, retired: bool, context_0: pc::BoundContext<__PuiContextKey0>, context_1: pc::BoundContext<__PuiContextKey1>, context_2: pc::BoundContext<__PuiContextKey2> }
-impl Readers {
-fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
-fn __pui_release(&mut self, app: &mut g::App) {
-  if ::core::mem::replace(&mut self.retired, true) { return; }
-  self.context_0.retire();
-  self.context_1.retire();
-  self.context_2.retire();
-  self.scope.withdraw(app);
-  p::replace_opt(app, &mut self.appearance, None);
-}
-fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
-pub fn mount(props: ReadersProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
-  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt", start: 505, end: 532 }); }
-  if scope.provider_1.is_none() { return Err(MissingContext { key: "ctxk:1", file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt", start: 557, end: 586 }); }
-  if scope.provider_2.is_none() { return Err(MissingContext { key: "ctxk:2", file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt", start: 609, end: 636 }); }
-  Ok(Self::__pui_mount(props, scope, app))
-}
-fn __pui_mount(props: ReadersProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
-  use g::AppContext as _;
-  app.new(|cx| {
-    let context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_sync(None, None, c); });
-    let context_1 = pc::BoundContext::bind(scope.provider_1.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_1.provider() == Some(&pv) { o.__pui_sync(None, None, c); });
-    let context_2 = pc::BoundContext::bind(scope.provider_2.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_2.provider() == Some(&pv) { o.__pui_sync(None, None, c); });
-    let mut owner = Self { props, appearance: None, scope: scope.clone(), retired: false, context_0, context_1, context_2 };
-    owner
-  })
-}
-pub fn set_appearance(&mut self, style: impl Fn(&ReadersProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
-  if self.retired { p::release_after_update(cx, style); return; }
-  if self.appearance.is_none() { Self::__pui_observe_release(cx); }
-  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
-  cx.notify();
-}
-pub fn child_scope(&self) -> ContextScope { ContextScope { provider_0: self.scope.provider_0.clone(), provider_1: self.scope.provider_1.clone(), provider_2: self.scope.provider_2.clone() } }
-pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
-  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt", start: 505, end: 532 }); }
-  if scope.provider_1.is_none() { return Err(MissingContext { key: "ctxk:1", file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt", start: 557, end: 586 }); }
-  if scope.provider_2.is_none() { return Err(MissingContext { key: "ctxk:2", file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt", start: 609, end: 636 }); }
-  if !(self.retired) { self.__pui_sync(Some(scope), None, cx); }
-  Ok(())
-}
-fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<ReadersProps>, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else { if self.context_0.provider() != scope.provider_0.as_ref() { self.context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_sync(None, None, c); }); } if self.context_1.provider() != scope.provider_1.as_ref() { self.context_1 = pc::BoundContext::bind(scope.provider_1.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_1.provider() == Some(&pv) { o.__pui_sync(None, None, c); }); } if self.context_2.provider() != scope.provider_2.as_ref() { self.context_2 = pc::BoundContext::bind(scope.provider_2.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_2.provider() == Some(&pv) { o.__pui_sync(None, None, c); }); } self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
-  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
-  if changed {
-    self.__pui_refresh(moved, cx); cx.notify();
-  }
-}
-fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-}
-fn __pui_link(&mut self, props: ReadersProps, scope: &ContextScope, cx: &mut Cx<Self>) {
-  self.__pui_sync(Some(scope), Some(props), cx);
-}
-pub fn projection(&self) -> ReadersProjection { ReadersProjection {  } }
-pub fn set_props(&mut self, props: ReadersProps, cx: &mut Cx<Self>) {
-  if self.retired { return ; }
-  self.__pui_sync(None, Some(props), cx);
-}
-fn __pui_fn_0(c0: &ReadersData1, c1: &ReadersData2, c2: &ReadersData5) -> String {
-  let local_1: ReadersData1 = (c0).clone();
-  let local_2: ReadersData2 = (c1).clone();
-  let local_3: ReadersData5 = (c2).clone();
-  return (((((([(&(&local_1).details).label.as_str(), "|"].concat()) + (if ((if (&local_2).is_some() { "present" } else { "omitted" }) == "present") { (&(&(&local_2).as_ref().unwrap()).details).label.as_str() } else { "omitted" }))) + "|")) + (if ((&local_3).kind() == "ok") { (&(&((&local_3).as_ok().unwrap()).value).details).label.as_str() } else { ((&local_3).as_err().unwrap()).error.as_str() }));
-}
-fn __pui_fn_1(c0: &ReadersData1, c1: &ReadersData2, c2: &ReadersData5) -> String {
-  return Self::__pui_fn_0(c0, c1, c2);
-}
-}
-impl g::Render for Readers {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    let text_1 = Str::from(Self::__pui_fn_1(&*self.context_0.read(), &*self.context_1.read(), &*self.context_2.read()));
-    {
-      let mut node = g::div().flex().flex_row();
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node = node.child(g::Text::new(("Readers/1", cx.entity_id()).into(), text_1));
-      node
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, context as pc, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Prov<K> = g::Entity<pc::Provider<K>>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ReadersData0 {
+        pub label: String,
+        pub score: f64,
     }
-  }
+
+    fn __pui_changed_0(l: &ReadersData0, r: &ReadersData0) -> bool {
+        l.label != r.label || p::diff_f64(l.score, r.score)
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ReadersData1 {
+        pub details: ReadersData0,
+    }
+
+    fn __pui_changed_1(l: &ReadersData1, r: &ReadersData1) -> bool {
+        __pui_changed_0(&l.details, &r.details)
+    }
+
+    pub type ReadersData2 = Option<ReadersData1>;
+
+    fn __pui_changed_2(l: &ReadersData2, r: &ReadersData2) -> bool {
+        match (l, r) {
+            (Some(a), Some(b)) => __pui_changed_1(a, b),
+            (None, None) => false,
+            _ => true,
+        }
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ReadersData3 {
+        pub value: ReadersData1,
+    }
+
+    fn __pui_changed_3(l: &ReadersData3, r: &ReadersData3) -> bool {
+        __pui_changed_1(&l.value, &r.value)
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ReadersData4 {
+        pub error: String,
+    }
+
+    fn __pui_changed_4(l: &ReadersData4, r: &ReadersData4) -> bool {
+        l.error != r.error
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum ReadersData5 {
+        Case0(ReadersData4),
+        Case1(ReadersData3),
+    }
+
+    impl ReadersData5 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "err",
+                Self::Case1(_) => "ok",
+            }
+        }
+
+        pub fn err(a0: String) -> Self {
+            Self::Case0(ReadersData4 { error: a0 })
+        }
+
+        pub fn as_err(&self) -> Option<&ReadersData4> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn ok(a0: ReadersData1) -> Self {
+            Self::Case1(ReadersData3 { value: a0 })
+        }
+
+        pub fn as_ok(&self) -> Option<&ReadersData3> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
+    }
+
+    fn __pui_changed_5(l: &ReadersData5, r: &ReadersData5) -> bool {
+        match (l, r) {
+            (ReadersData5::Case0(a), ReadersData5::Case0(b)) => __pui_changed_4(a, b),
+            (ReadersData5::Case1(a), ReadersData5::Case1(b)) => __pui_changed_3(a, b),
+            _ => true,
+        }
+    }
+
+    pub type RecordValue = ReadersData1;
+    pub type PresenceValue = ReadersData2;
+    pub type ResultValue = ReadersData5;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct __PuiContextKey0(());
+
+    impl pc::NominalKey for __PuiContextKey0 {
+        type Value = ReadersData1;
+
+        fn changed(a: &ReadersData1, b: &ReadersData1) -> bool {
+            __pui_changed_1(&*a, &*b)
+        }
+    }
+
+    impl __PuiContextKey0 {
+        pub(super) const KEY: Self = Self(());
+
+        pub const fn binding_id(self) -> &'static str {
+            "ctxk:0"
+        }
+
+        pub fn provider(self, v: ReadersData1) -> pc::Provider<Self> {
+            pc::Provider::new(v)
+        }
+    }
+
+    impl ScopeKey for __PuiContextKey0 {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
+            s.provider_0 = Some(v);
+        }
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct __PuiContextKey1(());
+
+    impl pc::NominalKey for __PuiContextKey1 {
+        type Value = ReadersData2;
+
+        fn changed(a: &ReadersData2, b: &ReadersData2) -> bool {
+            __pui_changed_2(&*a, &*b)
+        }
+    }
+
+    impl __PuiContextKey1 {
+        pub(super) const KEY: Self = Self(());
+
+        pub const fn binding_id(self) -> &'static str {
+            "ctxk:1"
+        }
+
+        pub fn provider(self, v: ReadersData2) -> pc::Provider<Self> {
+            pc::Provider::new(v)
+        }
+    }
+
+    impl ScopeKey for __PuiContextKey1 {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
+            s.provider_1 = Some(v);
+        }
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct __PuiContextKey2(());
+
+    impl pc::NominalKey for __PuiContextKey2 {
+        type Value = ReadersData5;
+
+        fn changed(a: &ReadersData5, b: &ReadersData5) -> bool {
+            __pui_changed_5(&*a, &*b)
+        }
+    }
+
+    impl __PuiContextKey2 {
+        pub(super) const KEY: Self = Self(());
+
+        pub const fn binding_id(self) -> &'static str {
+            "ctxk:2"
+        }
+
+        pub fn provider(self, v: ReadersData5) -> pc::Provider<Self> {
+            pc::Provider::new(v)
+        }
+    }
+
+    impl ScopeKey for __PuiContextKey2 {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
+            s.provider_2 = Some(v);
+        }
+    }
+
+    #[derive(Clone, Default)]
+    pub struct ContextScope {
+        provider_0: Option<Prov<__PuiContextKey0>>,
+        provider_1: Option<Prov<__PuiContextKey1>>,
+        provider_2: Option<Prov<__PuiContextKey2>>,
+    }
+
+    pub trait ScopeKey: pc::NominalKey {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
+    }
+
+    impl ContextScope {
+        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
+            let mut s = self.clone();
+            k.bind(&mut s, e);
+            s
+        }
+
+        fn same(&self, o: &Self) -> bool {
+            self.provider_0 == o.provider_0
+                && self.provider_1 == o.provider_1
+                && self.provider_2 == o.provider_2
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ReadersProps {}
+
+    impl ReadersProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for ReadersProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ReadersProjection {}
+
+    impl ReadersProjection {}
+
+    pub struct Readers {
+        props: ReadersProps,
+        appearance: Option<Box<dyn Fn(&ReadersProjection, &mut Sty)>>,
+        scope: ContextScope,
+        context_0: pc::BoundContext<__PuiContextKey0>,
+        context_1: pc::BoundContext<__PuiContextKey1>,
+        context_2: pc::BoundContext<__PuiContextKey2>,
+    }
+
+    impl Readers {
+        pub fn mount(
+            props: ReadersProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            use g::AppContext as _;
+            let Some(upstream_0) = &scope.provider_0 else {
+                return Err(MissingContext {
+                    key: "ctxk:0",
+                    file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+                    start: 505,
+                    end: 532,
+                });
+            };
+            let Some(upstream_1) = &scope.provider_1 else {
+                return Err(MissingContext {
+                    key: "ctxk:1",
+                    file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+                    start: 557,
+                    end: 586,
+                });
+            };
+            let Some(upstream_2) = &scope.provider_2 else {
+                return Err(MissingContext {
+                    key: "ctxk:2",
+                    file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+                    start: 609,
+                    end: 636,
+                });
+            };
+            Ok(app.new(|cx| {
+                let context_0 = Self::__pui_bind_0(upstream_0, cx);
+                let context_1 = Self::__pui_bind_1(upstream_1, cx);
+                let context_2 = Self::__pui_bind_2(upstream_2, cx);
+                Self {
+                    props,
+                    appearance: None,
+                    scope: scope.clone(),
+                    context_0,
+                    context_1,
+                    context_2,
+                }
+            }))
+        }
+
+        pub fn set_appearance(
+            &mut self,
+            style: impl Fn(&ReadersProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.appearance.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                provider_0: self.scope.provider_0.clone(),
+                provider_1: self.scope.provider_1.clone(),
+                provider_2: self.scope.provider_2.clone(),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if scope.provider_0.is_none() {
+                return Err(MissingContext {
+                    key: "ctxk:0",
+                    file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+                    start: 505,
+                    end: 532,
+                });
+            }
+            if scope.provider_1.is_none() {
+                return Err(MissingContext {
+                    key: "ctxk:1",
+                    file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+                    start: 557,
+                    end: 586,
+                });
+            }
+            if scope.provider_2.is_none() {
+                return Err(MissingContext {
+                    key: "ctxk:2",
+                    file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+                    start: 609,
+                    end: 636,
+                });
+            }
+            self.__pui_rebind(scope.clone(), cx);
+            Ok(())
+        }
+
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            cx.on_release(|owner: &mut Self, app| owner.__pui_release(app))
+                .detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            p::replace_opt(app, &mut self.appearance, None);
+        }
+
+        fn __pui_rebind(&mut self, scope: ContextScope, cx: &mut Cx<Self>) {
+            if self.scope.same(&scope) {
+                return;
+            }
+            if let Some(provider) = &scope.provider_0 {
+                if self.context_0.provider() != Some(provider) {
+                    self.context_0 = Self::__pui_bind_0(provider, cx);
+                }
+            }
+            if let Some(provider) = &scope.provider_1 {
+                if self.context_1.provider() != Some(provider) {
+                    self.context_1 = Self::__pui_bind_1(provider, cx);
+                }
+            }
+            if let Some(provider) = &scope.provider_2 {
+                if self.context_2.provider() != Some(provider) {
+                    self.context_2 = Self::__pui_bind_2(provider, cx);
+                }
+            }
+            self.scope = scope;
+            self.__pui_publish(cx);
+        }
+
+        fn __pui_publish(&mut self, cx: &mut Cx<Self>) {
+            cx.notify();
+        }
+
+        fn __pui_bind_0(
+            provider: &Prov<__PuiContextKey0>,
+            cx: &mut Cx<Self>,
+        ) -> pc::BoundContext<__PuiContextKey0> {
+            pc::BoundContext::bind(provider, cx, |owner: &mut Self, provider, cx| {
+                if owner.context_0.provider() == Some(&provider) {
+                    owner.__pui_publish(cx);
+                }
+            })
+        }
+
+        fn __pui_bind_1(
+            provider: &Prov<__PuiContextKey1>,
+            cx: &mut Cx<Self>,
+        ) -> pc::BoundContext<__PuiContextKey1> {
+            pc::BoundContext::bind(provider, cx, |owner: &mut Self, provider, cx| {
+                if owner.context_1.provider() == Some(&provider) {
+                    owner.__pui_publish(cx);
+                }
+            })
+        }
+
+        fn __pui_bind_2(
+            provider: &Prov<__PuiContextKey2>,
+            cx: &mut Cx<Self>,
+        ) -> pc::BoundContext<__PuiContextKey2> {
+            pc::BoundContext::bind(provider, cx, |owner: &mut Self, provider, cx| {
+                if owner.context_2.provider() == Some(&provider) {
+                    owner.__pui_publish(cx);
+                }
+            })
+        }
+
+        pub fn projection(&self) -> ReadersProjection {
+            ReadersProjection {}
+        }
+
+        pub fn set_props(&mut self, props: ReadersProps, cx: &mut Cx<Self>) {
+            self.props = props;
+        }
+
+        fn __pui_fn_0(c0: &ReadersData1, c1: &ReadersData2, c2: &ReadersData5) -> String {
+            let local_1: ReadersData1 = c0.clone();
+            let local_2: ReadersData2 = c1.clone();
+            let local_3: ReadersData5 = c2.clone();
+            [local_1.details.label.as_str(), "|"].concat()
+                + if if (&local_2).is_some() {
+                    "present"
+                } else {
+                    "omitted"
+                } == "present"
+                {
+                    (&local_2).as_ref().unwrap().details.label.as_str()
+                } else {
+                    "omitted"
+                }
+                + "|"
+                + if (&local_3).kind() == "ok" {
+                    (&local_3).as_ok().unwrap().value.details.label.as_str()
+                } else {
+                    (&local_3).as_err().unwrap().error.as_str()
+                }
+        }
+
+        fn __pui_fn_1(c0: &ReadersData1, c1: &ReadersData2, c2: &ReadersData5) -> String {
+            Self::__pui_fn_0(c0, c1, c2)
+        }
+    }
+
+    impl g::Render for Readers {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(Self::__pui_fn_1(
+                &*self.context_0.read(),
+                &*self.context_1.read(),
+                &*self.context_2.read(),
+            ));
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(("Readers/1", cx.entity_id()).into(), text_1));
+            node
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;
-#[allow(non_upper_case_globals)] pub const RECORD: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;
-#[allow(non_upper_case_globals)] pub const PRESENCE: __pui_generated::__PuiContextKey1 = __pui_generated::__PuiContextKey1::KEY;
-#[allow(non_upper_case_globals)] pub const RESULT: __pui_generated::__PuiContextKey2 = __pui_generated::__PuiContextKey2::KEY;
+
+#[allow(non_upper_case_globals)]
+pub const RECORD: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;
+
+#[allow(non_upper_case_globals)]
+pub const PRESENCE: __pui_generated::__PuiContextKey1 = __pui_generated::__PuiContextKey1::KEY;
+
+#[allow(non_upper_case_globals)]
+pub const RESULT: __pui_generated::__PuiContextKey2 = __pui_generated::__PuiContextKey2::KEY;

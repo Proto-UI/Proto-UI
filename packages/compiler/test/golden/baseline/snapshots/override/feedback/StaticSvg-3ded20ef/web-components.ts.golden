@@ -1,54 +1,34 @@
-export class StaticSvg extends HTMLElement {
-  #_stale = false; #_ver = 0;
-  #_root: SVGElement | undefined;
-  #n: SVGElement | undefined;
-  #m(): string {
-    return "0 0 16 16";
-  }
-  #m_2(): number {
-    return 12;
-  }
-  #m_3(): number {
-    return 16;
-  }
-  #m_4(): string {
-    return "round";
-  }
-  #m_5(): string {
-    return "M0 0L12 12";
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
-      this.#_root = _root;
-      const n = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
-      this.#n = n;
-      _root.append(n);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+class StaticSvg extends HTMLElement {
+    #root: SVGElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const node = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
+        _root.append(node);
+        const $render = () => {
+            _root.setAttribute("viewBox", "0 0 16 16");
+            _root.setAttribute("width", "12");
+            _root.setAttribute("height", "16");
+            _root.setAttribute("stroke-linecap", "round");
+            node.setAttribute("d", "M0 0L12 12");
+        };
+        this.#root = _root;
+        this.append(_root);
+        $render();
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#n = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_root!.setAttribute("viewBox", String(this.#m()));
-    this.#_root!.setAttribute("width", String(this.#m_2()));
-    this.#_root!.setAttribute("height", String(this.#m_3()));
-    this.#_root!.setAttribute("stroke-linecap", String(this.#m_4()));
-    this.#n!.setAttribute("d", String(this.#m_5()));
-  }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
 }
+export { StaticSvg };

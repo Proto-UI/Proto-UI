@@ -1,117 +1,101 @@
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readEnum } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
+function geo_sel(name_2: string): string {
+    return name_2 === "curve" ? "ring" : "curve";
+}
+class Dynamic extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["name"]);
     }
-  }
-}
-
-interface DynamicInputs {
-  readonly name: string;
-}
-export class Dynamic extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["name"]); }
-  #p: "curve" | "ring" | undefined;
-  #_in: DynamicInputs | undefined;
-  #_with<T>(v: DynamicInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_root: SVGElement | undefined;
-  #t: Text | undefined;
-  #t_2: Text | undefined;
-  #m(): string {
-    return "0 0 24 24";
-  }
-  #m_2(): number {
-    return 18;
-  }
-  #m_3(): number {
-    return 18;
-  }
-  #m_4(): number {
-    return 1;
-  }
-  #m_5(): string {
-    return "black";
-  }
-  #m_6(): string {
-    return "none";
-  }
-  #m_7(): string {
-    return "round";
-  }
-  #m_8(): string {
-    return "round";
-  }
-  #m_9(): string {
-    return this.#_in!.name === "curve" ? "ring" : "curve";
-  }
-  #m_10(): string {
-    return "M1 2L9 10";
-  }
-  #m_11(): string {
-    return "translate(1 1)";
-  }
-  #m_12(): number {
-    return 4;
-  }
-  #m_13(): number {
-    return 5;
-  }
-  #m_14(): number {
-    return 3;
-  }
-  #m_15(): string {
-    return "M8 8L7 7";
-  }
-  get name(): "curve" | "ring" | undefined { return this.#p; }
-  set name(value: "curve" | "ring" | undefined) { this.#p = value; this.#_inv(); }
-  #_read(): DynamicInputs {
-    return {
-      name: this.#p === undefined ? "curve" : readEnum(this.#p, ["curve", "ring"], "Dynamic.name"),
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    #invalidate: (() => void) | undefined;
+    #in_name: ("curve" | "ring") | undefined;
+    get name(): ("curve" | "ring") | undefined {
+        return this.#in_name;
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#t_2 = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_read(), () => {
-      this.#_root!.setAttribute("viewBox", String(this.#m()));
-      this.#_root!.setAttribute("width", String(this.#m_2()));
-      this.#_root!.setAttribute("height", String(this.#m_3()));
-      this.#_root!.setAttribute("stroke-width", String(this.#m_4()));
-      this.#_root!.setAttribute("stroke", String(this.#m_5()));
-      this.#_root!.setAttribute("fill", String(this.#m_6()));
-      this.#_root!.setAttribute("stroke-linecap", String(this.#m_7()));
-      this.#_root!.setAttribute("stroke-linejoin", String(this.#m_8()));
-      { const $s = (() => { switch (this.#m_9()) { case "curve": return [(() => { const g = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path"); g.setAttribute("d", String(this.#m_10()));  return g; })()]; case "ring": return [(() => { const g_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "g"); g_2.setAttribute("transform", String(this.#m_11())); g_2.append((() => { const g_3 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "circle"); g_3.setAttribute("cx", String(this.#m_12())); g_3.setAttribute("cy", String(this.#m_13())); g_3.setAttribute("r", String(this.#m_14()));  return g_3; })(), (() => { const g_4 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path"); g_4.setAttribute("d", String(this.#m_15()));  return g_4; })()); return g_2; })()]; default: return []; } })(), $r = this.ownerDocument.createRange(); $r.setStartAfter(this.#t!); $r.setEndBefore(this.#t_2!); $r.deleteContents(); this.#t_2!.before(...$s); }
-    });
-  }
+    set name(value: ("curve" | "ring") | undefined) {
+        this.#in_name = value;
+        this.#invalidate?.();
+    }
+    #root: SVGElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const start = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const end = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const name = this.#in_name as unknown === undefined ? "curve" : readEnum(this.#in_name, ["curve", "ring"], "Dynamic.name");
+            _root.setAttribute("viewBox", "0 0 24 24");
+            _root.setAttribute("width", "18");
+            _root.setAttribute("height", "18");
+            _root.setAttribute("stroke-width", "1");
+            _root.setAttribute("stroke", "black");
+            _root.setAttribute("fill", "none");
+            _root.setAttribute("stroke-linecap", "round");
+            _root.setAttribute("stroke-linejoin", "round");
+            {
+                const $s = ((geometry: string) => {
+                    switch (geometry) {
+                        case "curve": return [(() => {
+                                const g = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
+                                g.setAttribute("d", "M1 2L9 10");
+                                return g;
+                            })()];
+                        case "ring": return [(() => {
+                                const g_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "g");
+                                g_2.setAttribute("transform", "translate(1 1)");
+                                g_2.append((() => {
+                                    const g_3 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "circle");
+                                    g_3.setAttribute("cx", "4");
+                                    g_3.setAttribute("cy", "5");
+                                    g_3.setAttribute("r", "3");
+                                    return g_3;
+                                })(), (() => {
+                                    const g_4 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
+                                    g_4.setAttribute("d", "M8 8L7 7");
+                                    return g_4;
+                                })());
+                                return g_2;
+                            })()];
+                        default: return [];
+                    }
+                })(geo_sel(name));
+                const $r = this.ownerDocument.createRange();
+                $r.setStartAfter(start);
+                $r.setEndBefore(end);
+                $r.deleteContents();
+                end.before(...$s);
+            }
+        };
+        this.#root = _root;
+        this.append(_root);
+        $render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
 }
+export { Dynamic };

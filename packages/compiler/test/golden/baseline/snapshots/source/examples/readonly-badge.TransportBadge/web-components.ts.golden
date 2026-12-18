@@ -114,10 +114,10 @@ class TransportBadge extends HTMLElement {
             })
         };
     }
-    get label() {
+    get label(): TransportBadgeHandle["label"] {
         return (this.#view ?? this.#open()).handle.label;
     }
-    get tone() {
+    get tone(): TransportBadgeHandle["tone"] {
         return (this.#view ?? this.#open()).handle.tone;
     }
     connectedCallback(): void {
