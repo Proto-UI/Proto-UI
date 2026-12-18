@@ -313,10 +313,12 @@ test('dynamic keyed prop-free children lower through the native React AST path',
   assert.match(output, /createElement\(TabPanel, \{\s*key:\s*selected\s*\}\)/);
 
   const withProps = await authored(t, tabsWithPropsSource, 'DynamicTabPropsOwner');
-  assert.equal(
-    supportsLocalModule(analyzeComponent(withProps, 'react'), true),
-    false,
-    'authored child props remain outside this dynamic-key slice'
+  assert.equal(supportsLocalModule(analyzeComponent(withProps, 'react'), true), true);
+  const propOutput = emitReact(withProps);
+  assert.doesNotMatch(propOutput, /^  [^ ]/m, 'native output must not use legacy indentation');
+  assert.match(
+    propOutput,
+    /createElement\(TabPanel, \{\s*key:\s*selected,\s*label:\s*selected\s*\}\)/
   );
 });
 
