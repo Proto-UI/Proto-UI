@@ -1082,10 +1082,6 @@
         "code": "host-lowering"
       },
       {
-        "id": "virtual/source-cli/default-66c972db",
-        "code": "host-name"
-      },
-      {
         "id": "source/authoring-target-symbols/owner.TaskNames",
         "code": "extern-unbound"
       },
@@ -1096,6 +1092,10 @@
       {
         "id": "virtual/extern-bindings-cli/Label-435f1f7b",
         "code": "extern-unbound"
+      },
+      {
+        "id": "virtual/source-cli/default-66c972db",
+        "code": "host-name"
       },
       {
         "id": "virtual/source-cli/default-86f0b3dd",
