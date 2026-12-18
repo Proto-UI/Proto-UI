@@ -39,6 +39,7 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
       'file-picker',
       'text-control',
       'geometry',
+      'presence',
       'overlay',
       'scroll',
     ],
