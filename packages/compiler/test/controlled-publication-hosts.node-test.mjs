@@ -14,7 +14,9 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
-const probeFile = fileURLToPath(new URL('./controlled-publication-probe.proto.ts', import.meta.url));
+const probeFile = fileURLToPath(
+  new URL('./controlled-publication-probe.proto.ts', import.meta.url)
+);
 const targets = {
   react: emitReact,
   vue3: emitVue3,
@@ -152,7 +154,9 @@ async function mountComponent(Component, callbacks, initial, host) {
   return {
     handle: ref.current,
     async update(props) { render(props); flushSync(() => {}); await Promise.resolve(); },
-    async flush() { flushSync(() => {}); await Promise.resolve(); },
+    // An action called outside a React event schedules its render on the Scheduler's task
+    // queue, which neither flushSync(() => {}) nor a microtask drains; yield one task.
+    async flush() { flushSync(() => {}); await new Promise((resolve) => setTimeout(resolve, 0)); },
     dispose() { flushSync(() => root.unmount()); host.remove(); },
     text() { return host.textContent; },
   };
@@ -433,9 +437,10 @@ test('controlled input rejection, staged reads, atomic commits and rollback hold
       // its watcher sees the new controlled local instead of the retained snapshot.
       const uncheckedRun = await run('unchecked');
       assert.deepEqual(uncheckedRun.rejected, [], target);
-      assert.deepEqual(uncheckedRun.trace.rejected, step('D', '0', 'init', 'init', [
-        watched('D', '0', 'init', 'init'),
-      ]));
+      assert.deepEqual(
+        uncheckedRun.trace.rejected,
+        step('D', '0', 'init', 'init', [watched('D', '0', 'init', 'init')])
+      );
       assert.notDeepEqual(uncheckedRun.trace, expected, target);
 
       // The control action returns successfully after writing only one staged field.
