@@ -24,6 +24,11 @@
       "reason": "Fixed PR core test: cross-target no-legacy admission guard for React, Vue 3, Vue 2, and Web Components."
     },
     {
+      "file": "packages/compiler/test/native-preferences.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR test: native root preferences lowering and fail-closed capability admission across React and Vue hosts."
+    },
+    {
       "file": "packages/compiler/test/slot-child-react.node-test.mjs",
       "required": true,
       "reason": "Focused PR test: native React keyed element-root leaves with nested slots and the bare root-slot negative control."
