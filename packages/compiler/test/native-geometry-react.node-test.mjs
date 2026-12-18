@@ -68,7 +68,10 @@ test('native geometry admission keeps unsupported capability shapes on legacy lo
 
   const axis = authored('Axis');
   assert.equal(supportsLocalModule(reactUnit(axis), { capabilities: ['geometry'] }), false);
-  assert.match(emitReact(axis), /\bbindInputView\b/);
+  assert.equal(supportsLocalModule(reactUnit(axis), { capabilities: ['axis'] }), true);
+  const axisSource = emitReact(axis);
+  assert.match(axisSource, /\bbindAxis\(/);
+  assert.doesNotMatch(axisSource, /\bbindInputView\b/);
 
   const slotRoot = authored('Exact');
   slotRoot.view = { kind: 'slot', source: slotRoot.view.source };

@@ -40,6 +40,7 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
       'image-view',
       'text-control',
       'geometry',
+      'axis',
       'presence',
       'overlay',
       'scroll',
