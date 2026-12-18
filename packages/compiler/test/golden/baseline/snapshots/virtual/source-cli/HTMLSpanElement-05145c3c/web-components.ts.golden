@@ -114,10 +114,10 @@ class HTMLSpanElement extends HTMLElement {
             })
         };
     }
-    get label() {
+    get label(): HTMLSpanElementHandle["label"] {
         return (this.#view ?? this.#open()).handle.label;
     }
-    get tone() {
+    get tone(): HTMLSpanElementHandle["tone"] {
         return (this.#view ?? this.#open()).handle.tone;
     }
     connectedCallback(): void {

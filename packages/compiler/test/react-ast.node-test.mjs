@@ -331,12 +331,19 @@ test('native React modules retain readonly input, Context and lifecycle behavior
       return view => view.el('span', {}, [view.get(closed) ? 'closed' : 'open']);
     } });`,
   };
+  for (const method of ['line', 'raw', 'capture', 'toString']) {
+    t.mock.method(CodeWriter.prototype, method, () => {
+      throw new Error('CodeWriter was reached by native Context/owner emission');
+    });
+  }
+  const generated = {};
   for (const [name, source] of Object.entries(sources)) {
     const ir = await authored(t, source, name);
     const unit = analyzeComponent(ir, 'react');
     assert.equal(unit.bodies.get(ir.id).localOnly, false);
     assert.ok(lowerLocalReact(unit), `${name} uses the native module backend`);
-    await writeFile(path.join(directory, `${name}.ts`), emitReact(ir, { minimumReact: '19.2' }));
+    generated[name] = emitReact(ir, { minimumReact: '19.2' });
+    await writeFile(path.join(directory, `${name}.ts`), generated[name]);
   }
   const entry = path.join(directory, 'client.tsx');
   await writeFile(
@@ -367,54 +374,119 @@ test('native React modules retain readonly input, Context and lifecycle behavior
     window.astBoundary = api; render();
   `
   );
-  const diagnostics = ts.getPreEmitDiagnostics(
-    ts.createProgram([entry], {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.ESNext,
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      jsx: ts.JsxEmit.ReactJSX,
-      strict: true,
-      noEmit: true,
-      types: [],
-      allowImportingTsExtensions: true,
-    })
-  );
-  assert.equal(
-    diagnostics.length,
-    0,
-    ts.formatDiagnostics(diagnostics, {
-      getCanonicalFileName: (value) => value,
-      getCurrentDirectory: () => directory,
-      getNewLine: () => '\n',
-    })
-  );
-  const bundle = await build({
-    entryPoints: [entry],
-    bundle: true,
-    write: false,
-    jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"development"' },
-  });
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  const page = await browser.newPage();
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.setContent('<main id="app"></main>');
-  await page.addScriptTag({ content: bundle.outputFiles[0].text });
-  assert.equal(await page.locator('#input').textContent(), 'input');
-  assert.equal(await page.locator('#context').textContent(), 'one');
-  assert.equal(await page.locator('#lifecycle').textContent(), 'open');
-  await page.evaluate(() => window.astBoundary.update());
-  assert.equal(await page.locator('#input').textContent(), 'updated');
-  assert.equal(await page.locator('#context').textContent(), 'many');
-  await page.evaluate(() => window.astBoundary.rebind());
-  assert.equal(await page.locator('#context').textContent(), 'one');
-  await page.evaluate(() => window.astBoundary.hide());
-  await page.locator('#lifecycle span').waitFor({ state: 'hidden' });
-  await page.evaluate(() => window.astBoundary.show());
-  assert.equal(await page.locator('#lifecycle').textContent(), 'closed');
-  await page.evaluate(() => window.astBoundary.unmount());
-  assert.equal(await page.locator('#app').innerHTML(), '');
-  assert.deepEqual(errors, []);
+  async function runBoundaryTrace() {
+    const diagnostics = ts.getPreEmitDiagnostics(
+      ts.createProgram([entry], {
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.ESNext,
+        moduleResolution: ts.ModuleResolutionKind.Bundler,
+        jsx: ts.JsxEmit.ReactJSX,
+        strict: true,
+        noEmit: true,
+        types: [],
+        allowImportingTsExtensions: true,
+      })
+    );
+    assert.equal(
+      diagnostics.length,
+      0,
+      ts.formatDiagnostics(diagnostics, {
+        getCanonicalFileName: (value) => value,
+        getCurrentDirectory: () => directory,
+        getNewLine: () => '\n',
+      })
+    );
+    const bundle = await build({
+      entryPoints: [entry],
+      bundle: true,
+      write: false,
+      jsx: 'automatic',
+      define: { 'process.env.NODE_ENV': '"development"' },
+    });
+    const page = await browser.newPage();
+    try {
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.setContent('<main id="app"></main>');
+      await page.addScriptTag({ content: bundle.outputFiles[0].text });
+      const initial = [
+        await page.locator('#input').textContent(),
+        await page.locator('#context').textContent(),
+        await page.locator('#lifecycle').textContent(),
+      ];
+      await page.evaluate(() => window.astBoundary.update());
+      const afterUpdate = [
+        await page.locator('#input').textContent(),
+        await page.locator('#context').textContent(),
+      ];
+      await page.evaluate(() => window.astBoundary.rebind());
+      const afterRebind = await page.locator('#context').textContent();
+      await page.evaluate(() => window.astBoundary.hide());
+      await page.locator('#lifecycle span').waitFor({ state: 'hidden' });
+      await page.evaluate(() => window.astBoundary.show());
+      const afterShow = await page.locator('#lifecycle').textContent();
+      await page.evaluate(() => window.astBoundary.unmount());
+      const empty = await page.locator('#app').innerHTML();
+      return { initial, afterUpdate, afterRebind, afterShow, empty, errors };
+    } finally {
+      await page.close();
+    }
+  }
+
+  assert.deepEqual(await runBoundaryTrace(), {
+    initial: ['input', 'one', 'open'],
+    afterUpdate: ['updated', 'many'],
+    afterRebind: 'one',
+    afterShow: 'closed',
+    empty: '',
+    errors: [],
+  });
+
+  // Negative control 1: bypassing useContextSnapshot leaves Context subscription dead on publish.
+  const snapshotCall = 'useContextSnapshot(context_level)';
+  assert.equal(generated.Reader.split(snapshotCall).length, 2);
+  await writeFile(
+    path.join(directory, 'Reader.ts'),
+    generated.Reader.replace(snapshotCall, 'context_level.getSnapshot()')
+  );
+  let unsubscribedTrace;
+  try {
+    unsubscribedTrace = await runBoundaryTrace();
+  } finally {
+    await writeFile(path.join(directory, 'Reader.ts'), generated.Reader);
+  }
+  assert.equal(unsubscribedTrace.initial[1], 'one');
+  assert.equal(unsubscribedTrace.afterUpdate[1], 'one');
+  assert.deepEqual(unsubscribedTrace.errors, []);
+
+  // Order pin (#2662): the insertion effect that unbinds the view is declared before the
+  // $owner lease, so unmount runs view cleanup while the owner is live and then releases it.
+  // React runs each effect cleanup in its own try/catch, so a throwing view cleanup cannot
+  // skip the owner's own release; #2736's try/finally was dead and is gone. Static pin.
+  const bindCleanup = '    useInsertionEffect(() => () => $bindView(null), [$bindView]);\n';
+  const ownerLease = '    const $owner = useRetainedInputs(undefined);\n';
+  assert.equal(generated.Lifecycle.split(bindCleanup + ownerLease).length, 2);
+
+  // Negative control 2: without the view cleanup bound to the root ref, Activity hide no longer
+  // closes the owner. (#2662 swapped the $owner lease and $bindView insertion effects instead,
+  // but Activity hide detaches the ref without destroying insertion effects, so that order is
+  // unobservable here and the mutant traced exactly like the real module.)
+  const viewCleanup =
+    'bindReattachableViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup)))';
+  assert.equal(generated.Lifecycle.split(viewCleanup).length, 2);
+  await writeFile(
+    path.join(directory, 'Lifecycle.ts'),
+    generated.Lifecycle.replace(viewCleanup, 'bindReattachableViewEpoch(undefined, () => {})')
+  );
+  let lostCleanupTrace;
+  try {
+    lostCleanupTrace = await runBoundaryTrace();
+  } finally {
+    await writeFile(path.join(directory, 'Lifecycle.ts'), generated.Lifecycle);
+  }
+  assert.equal(lostCleanupTrace.initial[2], 'open');
+  assert.equal(lostCleanupTrace.afterShow, 'open');
+  assert.deepEqual(lostCleanupTrace.errors, []);
 });

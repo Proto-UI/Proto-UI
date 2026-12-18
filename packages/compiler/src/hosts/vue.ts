@@ -193,6 +193,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     const emits: ts.PropertyAssignment[] = [];
     let model: ts.PropertyAssignment | undefined;
     const watchers: ts.Statement[] = [];
+    const updated: ts.Statement[] = [];
     const inputNames = new Set<string>();
     const contextDeclarations: ts.Statement[] = [];
     const contextInjections: {
@@ -424,6 +425,18 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       },
       slot,
       flattenSlots: true,
+      // Vue 2 indexes keyed VNodes on a plain object; prefix keys to avoid prototype collisions.
+      keyedChild(component, key) {
+        if (typeof key !== 'string') {
+          throw new TypeError('Vue keyed child keys must be static strings.');
+        }
+        return call(h, [
+          component,
+          f.createObjectLiteralExpression([
+            property('key', f.createStringLiteral(legacy ? `:${key}` : key)),
+          ]),
+        ]);
+      },
       publicOwner: {
         expression: ownerExpr,
         admit(read, check) {
@@ -459,6 +472,14 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         if (!legacy) return [registration];
         watchers.push(registration);
         return [];
+      },
+      commitView({ commit, renderPublish, livePublish }) {
+        const revision = names.take('$rev');
+        updated.push(variable(revision, livePublish()), commit(id(revision)));
+        return {
+          setup: [renderPublish()],
+          attachCommit: commit,
+        };
       },
       ...(hasEvents
         ? { inactive: f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, active) }
@@ -504,15 +525,16 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         }
         const { bind, created, retire } = lifetime ?? { created: [], retire: [] };
         const epoch = bind && id(names.take('$viewEpoch'));
+        // A slot root owns no element; bind its view epoch to a stable token so
+        // Vue 3 does not pass an unbound null ref and Vue 2 does not follow borrowed slot DOM.
+        const rootToken = bind && rootSlot ? id(bind.name) : undefined;
         const bindRoot = (on: boolean) =>
           epoch && bind
             ? [
                 stmt(
                   call(epoch, [
                     on
-                      ? legacy
-                        ? member(vm, '$el')
-                        : member(id(bind.name), 'value')
+                      ? (rootToken ?? (legacy ? member(vm, '$el') : member(id(bind.name), 'value')))
                       : f.createNull(),
                   ])
                 ),
@@ -525,7 +547,26 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           bind?.cleanup && teardown.length
             ? [f.createTryStatement(block(bindRoot(false)), undefined, block(teardown))]
             : [...bindRoot(false), ...teardown];
-        const hooks = bind && epoch ? [variable(epoch.text, bind.initializer)] : [];
+        const hooks =
+          bind && epoch
+            ? [
+                ...(rootToken
+                  ? [
+                      variable(
+                        rootToken,
+                        f.createAsExpression(
+                          f.createAsExpression(
+                            f.createObjectLiteralExpression(),
+                            f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)
+                          ),
+                          f.createTypeReferenceNode('HTMLElement')
+                        )
+                      ),
+                    ]
+                  : []),
+                variable(epoch.text, bind.initializer),
+              ]
+            : [];
         const entries: ts.ObjectLiteralElementLike[] = [
           property('name', f.createStringLiteral(authoredName)),
         ];
@@ -556,7 +597,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           if (emit) bindings.push(f.createBindingElement(undefined, 'emit', emit));
           const params = [param(props)];
           const setupBody = [...(frame?.setup ?? []), ...activity, ...body, ...hooks];
-          if (bind)
+          if (bind && !rootToken)
             setupBody.push(
               variable(
                 bind.name,
@@ -576,6 +617,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             if (steps.length) setupBody.push(stmt(call(vue(name), [arrow([], block(steps))])));
           };
           hook('onMounted', mount);
+          hook('onUpdated', updated);
           hook('onActivated', [...activityStep(true), ...bindRoot(true)]);
           hook('onDeactivated', [...activityStep(false), ...bindRoot(false)]);
           hook('onBeforeUnmount', [...activityStep(false), ...dispose]);
@@ -639,14 +681,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           );
         const Vue = id(imports.addDefault('vue', 'Vue'));
         const legacyFrame = frameName
-          ? vue2InputFrame(
-              vm,
-              Vue,
-              frameName,
-              names.take('$readProps'),
-              names.take('$next'),
-              [...inputNames]
-            )
+          ? vue2InputFrame(vm, Vue, frameName, names.take('$readProps'), names.take('$next'), [
+              ...inputNames,
+            ])
           : undefined;
         if (legacyFrame) watchers.unshift(legacyFrame.watch);
         const hookNames: string[] = [];
@@ -657,6 +694,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         };
         hook('created', watchers);
         hook('mounted', mount);
+        hook('updated', updated);
         hook('activated', [...activityStep(true), ...bindRoot(true)]);
         hook('deactivated', [...activityStep(false), ...bindRoot(false)]);
         hook('beforeDestroy', [...activityStep(false), ...dispose]);

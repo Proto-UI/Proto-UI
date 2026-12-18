@@ -1,5 +1,5 @@
 import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { bindReattachableViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
@@ -15,7 +15,7 @@ export interface CleanupOwnerHandle extends CleanupOwnerProjection {
     increment(): ActionDispatch<void>;
 }
 const CleanupOwner = forwardRef<CleanupOwnerHandle, CleanupOwnerProps>((_props, ref) => {
-    const [$bindView] = useState(() => bindViewEpoch(undefined, () => observeNativeActions(cleanupFirst(dispatchViewCleanup), cleanupSecond(dispatchViewCleanup))));
+    const [$bindView] = useState(() => bindReattachableViewEpoch(undefined, () => observeNativeActions(cleanupFirst(dispatchViewCleanup), cleanupSecond(dispatchViewCleanup))));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
         $signal_notice: readCallback(_props.onNotice, "CleanupOwner.onNotice")
@@ -50,7 +50,7 @@ const CleanupOwner = forwardRef<CleanupOwnerHandle, CleanupOwnerProps>((_props, 
         },
         increment: increment
     }), [$owner], createElement("span", {
-        ref: $bindView,
+        ref: $bindView.view,
         style: readCallback(_props.appearance, "CleanupOwner.appearance")?.(Object.freeze({
             value: value
         }))

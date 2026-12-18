@@ -48,7 +48,7 @@ const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
 const { loadProgram } = await import('./golden/harness.mjs');
 const { MANIFEST } = await import('./golden/manifest.mjs');
 const { observerProbe, observedTask } = await import('./fixtures/native-observers.mjs');
-const { lifecycleCounter } = await import('./fixtures/backend-programs.ts');
+const { nativeTaskCounter } = await import('./fixtures/backend-programs.ts');
 
 const source = {
   file: 'packages/compiler/test/gpui-native-observers.node-test.mjs',
@@ -397,14 +397,12 @@ test('multi-observer baselines, selective commits, failing observers and prop-on
   assert.doesNotMatch(propOnly, /PropOnlyObserverActions/);
   assert.match(propOnly, /pub fn set_props\([\s\S]*?\) -> ActionOutcome/);
   assert.match(propOnly, /let observer_value_0 = props\.count;/);
-  const propOnlyProps = sliceBetween(
-    propOnly,
-    'PropOnlyObserverCommand::Props(props) => {',
-    'PropOnlyObserverCommand::Action1'
-  );
+  const propsStart = propOnly.indexOf('PropOnlyObserverCommand::Props(props) => {');
+  const action = propOnly.indexOf('PropOnlyObserverCommand::Action1', propsStart);
+  const notify = propOnly.indexOf('cx.notify();', propsStart);
   assert.ok(
-    propOnlyProps.indexOf('PropOnlyObserverCommand::Action1') <
-      propOnlyProps.indexOf('cx.notify();')
+    propsStart >= 0 && action >= 0 && notify >= 0 && action < notify,
+    'prop-only observers reserve before repaint'
   );
 });
 
@@ -438,7 +436,7 @@ test('out-of-cohort observer shapes remain on the legacy GPUI fallback', () => {
       observedTask(),
       { bindings: { 'fixture.capture-step': { path: 'crate::keyed_loader::load_next_item' } } },
     ],
-    ['lifecycleCounter control', lifecycleCounter(), undefined],
+    ['task control', nativeTaskCounter(), undefined],
   ]) {
     const before = old.calls;
     assert.throws(

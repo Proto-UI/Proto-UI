@@ -68,7 +68,8 @@ mod __pui_generated {
     impl ScopedEffectsActions<'_, '_> {
         pub fn run(&mut self, arg_0: f64, arg_1: bool, arg_2: bool) -> p::ValueOutcome<f64> {
             if !self.owner.publication.publishing && !p::is_delivering(self.cx) {
-                return self.owner
+                return self
+                    .owner
                     .__pui_value_5(self.cx, arg_0, arg_1, arg_2)
                     .into();
             }

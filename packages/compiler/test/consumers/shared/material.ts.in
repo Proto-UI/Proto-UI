@@ -163,6 +163,18 @@ export const glassProvider = createTestProvider({
   tones: [],
   maxSurfacePixels: 1_000_000,
 });
+export const pressProvider = createTestProvider({
+  backend: 'self-optical',
+  profile: 'liquid-glass-v1',
+  ready: true,
+  sourceKind: 'in-app-backdrop',
+  staticSupported: true,
+  pressDeformationSupported: true,
+  variants: ['clear', 'regular'],
+  styleTintVariants: [],
+  tones: [],
+  maxSurfacePixels: 1_000_000,
+});
 export const compositorProvider = createTestProvider(
   {
     backend: 'browser-compositor',
@@ -200,6 +212,7 @@ export const initial = {
   blurMode: 'auto' as 'auto' | 'opaque',
   preferenceSource: prefSource as WebPreferenceSource,
   glassProvider: glassProvider as MaterialHostProvider,
+  pressProvider: pressProvider as MaterialHostProvider,
   blurProvider: compositorProvider as MaterialHostProvider,
   sceneProvider: sceneProvider as MaterialHostProvider,
 };
@@ -219,6 +232,7 @@ declare global {
       motionEvents: string[];
       prefSource: TestPreferenceController;
       glassProvider: TestProviderController;
+      pressProvider: TestProviderController;
       compositorProvider: TestProviderController;
       sceneProvider: TestProviderController;
       update(patch: Partial<Inputs>): unknown;
@@ -241,6 +255,7 @@ export function install(render: (inputs: Inputs) => unknown, dispose: () => void
     motionEvents,
     prefSource,
     glassProvider,
+  pressProvider,
     compositorProvider,
     sceneProvider,
     update,
