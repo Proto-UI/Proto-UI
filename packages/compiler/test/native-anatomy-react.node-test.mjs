@@ -499,8 +499,7 @@ test('anatomy admission has no predicate weakening across targets and excluded c
   ];
 
   // #2653 lowers input observers natively on every TypeScript host, so an anatomy part that
-  // observes an input is admitted. It is not a predicate weakening: a one-off Chromium trace
-  // matched legacy React (one root call per accepted change, none on mount).
+  // observes an input is admitted.
   const observed = await authored(
     t,
     `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
