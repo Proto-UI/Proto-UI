@@ -1,5 +1,5 @@
 import { type ActionDispatch, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { bindReattachableViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createNativeContext, useContextSnapshot, useFixedInputs, useInputPublication, useInputState, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { HostValueError, omittedInput, presentInput, readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
@@ -80,7 +80,7 @@ export interface LifecycleProbeHandle extends LifecycleProbeProjection {
     discard(): ActionDispatch<void>;
 }
 const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>((props, ref) => {
-    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+    const [$bindView] = useState(() => bindReattachableViewEpoch((_root, $signal) => {
         _root.addEventListener("pointerdown", () => {
             observeNativeAction(press());
         }, { signal: $signal });
@@ -288,7 +288,7 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>((pr
         publish: publish,
         discard: discard
     }), [$owner], createElement("button", {
-        ref: $bindView,
+        ref: $bindView.view,
         type: "button",
         style: $published.appearance?.(Object.freeze({
             active: active,

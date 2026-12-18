@@ -185,6 +185,24 @@ export default definePrototype({
 });
 `;
 
+const composedScrollSource = `import { definePrototype } from '@proto.ui/core/authoring';
+
+const Leaf = definePrototype({
+  name: 'scroll-leaf',
+  setup() {
+    return (view) => view.el('span', {}, ['Leaf']);
+  },
+});
+
+export default definePrototype({
+  name: 'composed-scroll',
+  setup(def) {
+    def.view.scroll({ mode: 'vertical', preserveAnchor: true });
+    return (view) => view.el('section', {}, [view.child(Leaf, { key: 'leaf', props: {} })]);
+  },
+});
+`;
+
 function withNullaryCallback(base) {
   const ir = structuredClone(base);
   const src = ir.source;
@@ -389,7 +407,6 @@ test('standalone root scroll lowers natively on Vue 3 and Vue 2 without legacy f
     contextProbe,
     bareProbe,
     controlledProbe,
-    nullaryProbe,
   ];
 
   for (const [target, emit] of [
@@ -420,7 +437,7 @@ test('standalone root scroll lowers natively on Vue 3 and Vue 2 without legacy f
       );
       assert.match(code, /\bbindViewEpoch\(/, `${target} ${ir.name}`);
       assert.match(code, /\$geometry\.attach\(_root, \$signal, undefined\);/, `${target} ${ir.name}`);
-      assert.match(code, /\$geometry\.commit\(\$publishView\(\)\);/, `${target} ${ir.name}`);
+      assert.match(code, /\$geometry\.commit\(\$revision\);/, `${target} ${ir.name}`);
       if (target === 'vue3') {
         assert.match(code, /\bonMounted\(/, ir.name);
         assert.match(code, /\bonUpdated\(/, ir.name);
@@ -444,8 +461,9 @@ test('scroll admission follows TargetDescription realizations and fails closed',
   const options = { capabilities: ['scroll'] };
   const verticalProbe = produce(verticalProbeSource, 'ScrollProbe');
   const multiCap = produce(multiCapScrollSource, 'MultiCapScroll');
+  const nullaryProbe = withNullaryCallback(produce(bareScrollSource, 'NullaryScroll'));
   const rows = authoredPresentation('Rows');
-  const presentation = authoredPresentation('Presentation');
+  const presentation = produce(composedScrollSource, 'ComposedScroll');
 
   for (const target of ['vue3', 'vue2']) {
     const unit = analyzeComponent(verticalProbe, target);
@@ -483,13 +501,15 @@ test('scroll admission follows TargetDescription realizations and fails closed',
       false,
       `${target} keeps composed presentation on legacy`
     );
+    assert.equal(
+      supportsLocalModule(analyzeComponent(nullaryProbe, target), options),
+      false,
+      `${target} rejects a callback without a ScrollSample payload`
+    );
   }
 
-  // Non-Vue targets keep existing default admission and fail closed when lacking viewCommit.
-  for (const [target, binding] of [
-    ['react', reactLocalBinding],
-    ['web-components', webComponentsLocalBinding],
-  ]) {
+  // A host without the current geometry-effects hook fails closed at lowering time.
+  for (const [target, binding] of [['web-components', webComponentsLocalBinding]]) {
     const unit = analyzeComponent(verticalProbe, target);
     assert.equal(supportsLocalModule(unit), false, `${target} default admission unchanged`);
     assert.throws(
@@ -498,6 +518,10 @@ test('scroll admission follows TargetDescription realizations and fails closed',
       `${target} fails closed without viewCommit hook`
     );
   }
+  assert.ok(
+    lowerLocalModule(analyzeComponent(verticalProbe, 'react'), reactLocalBinding, options),
+    'React provides the current geometry-effects hook'
+  );
 
   // Direct IR with a mismatched callback payload stays out of native admission.
   const badPayload = withNullaryCallback(produce(bareScrollSource, 'BadPayloadScroll'));
@@ -933,15 +957,19 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
         assert.equal(root.scrollTop, 90);
       });
 
-      // Case F: negative control proves the generated onUpdated/updated viewCommit hook is load-bearing.
-      await t.test('negative control: dropping viewCommit stalls prop updates', async (t) => {
+      // Case F: the generated updated hook is load-bearing for prop commits.
+      await t.test('negative control: dropping the updated geometry commit stalls prop updates', async (t) => {
         const generated = emit(verticalIr);
         let replaced = 0;
-        const mutated = generated.replace(/\$geometry\.commit\(\$publishView\(\)\);/g, () => {
-          replaced += 1;
-          return '/* dropped viewCommit */';
-        });
-        assert.equal(replaced, 1, `${target} should emit one viewCommit hook call`);
+        const updatedHook = target === 'vue3' ? 'onUpdated\\(\\(\\) => \\{' : 'updated\\(\\) \\{';
+        const mutated = generated.replace(
+          new RegExp(`(${updatedHook}[\\s\\S]*?)\\$geometry\\.commit\\(\\$revision\\);`),
+          (_match, prefix) => {
+            replaced += 1;
+            return `${prefix}/* dropped updated geometry commit */`;
+          }
+        );
+        assert.equal(replaced, 1, `${target} should emit one updated geometry commit`);
 
         const { ScrollProbe } = loadModule(mutated, Vue);
         const host = win.document.createElement('main');

@@ -172,10 +172,10 @@ class globalThis_2 extends HTMLElement {
             })
         };
     }
-    get active() {
+    get active(): globalThisHandle["active"] {
         return (this.#view ?? this.#open()).handle.active;
     }
-    get disabled() {
+    get disabled(): globalThisHandle["disabled"] {
         return (this.#view ?? this.#open()).handle.disabled;
     }
     activate(...args: Parameters<globalThisHandle["activate"]>) {

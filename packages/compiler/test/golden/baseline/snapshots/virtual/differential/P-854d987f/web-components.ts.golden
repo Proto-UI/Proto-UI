@@ -1,68 +1,43 @@
-export class P extends HTMLElement {
-  #_stale = false; #_ver = 0;
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #n: SVGElement | undefined;
-  #n_2: SVGElement | undefined;
-  #m(): string {
-    return "ok";
-  }
-  #m_2(s: string, times: number): string {
+function shout(s: string, times: number): string {
     return times > 1 ? s + "!" + s : s;
-  }
-  #m_3(): string {
-    return this.#m_2(this.#m(), 2);
-  }
-  #m_4(): string {
-    return "0 0 4 4";
-  }
-  #m_5(): number {
-    return 4;
-  }
-  #m_6(): string {
-    return "M0 0h4";
-  }
-  #m_7(): number {
-    return 2;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("section");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      const n = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
-      this.#n = n;
-      const n_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
-      this.#n_2 = n_2;
-      n.append(n_2);
-      _root.append(n);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#n = undefined;
-      this.#n_2 = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#t!.data = this.#m_3();
-    this.#n!.setAttribute("viewBox", String(this.#m_4()));
-    this.#n!.setAttribute("width", String(this.#m_5()));
-    this.#n_2!.setAttribute("d", String(this.#m_6()));
-    this.#n_2!.setAttribute("stroke-width", String(this.#m_7()));
-  }
 }
+function text(): string {
+    return shout("ok", 2);
+}
+class P extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root = this.ownerDocument.createElement("section");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const node = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const node_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
+        node.append(node_2);
+        _root.append(node);
+        const $render = () => {
+            text_2.data = text();
+            node.setAttribute("viewBox", "0 0 4 4");
+            node.setAttribute("width", "4");
+            node_2.setAttribute("d", "M0 0h4");
+            node_2.setAttribute("stroke-width", "2");
+        };
+        this.#root = _root;
+        this.append(_root);
+        $render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
+}
+export { P };

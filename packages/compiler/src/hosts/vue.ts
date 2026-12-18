@@ -193,7 +193,10 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     const emits: ts.PropertyAssignment[] = [];
     let model: ts.PropertyAssignment | undefined;
     const watchers: ts.Statement[] = [];
-    const updatedHooks: ts.Statement[] = [];
+    const mountedGeometry: ts.Statement[] = [];
+    const activatedGeometry: ts.Statement[] = [];
+    const beforeUpdateGeometry: ts.Statement[] = [];
+    const updated: ts.Statement[] = [];
     const inputNames = new Set<string>();
     const contextDeclarations: ts.Statement[] = [];
     const contextInjections: {
@@ -256,6 +259,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     }
     return {
       inputAbsence: 'defined-value',
+      dynamicGeometryRevision: true,
       input,
       signal(spec: NativeSignal) {
         const events = vueEvents(spec.name, spec.model, !legacy);
@@ -427,6 +431,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       flattenSlots: true,
       // Vue 2 indexes keyed VNodes on a plain object; prefix keys to avoid prototype collisions.
       keyedChild(component, key) {
+        if (typeof key !== 'string') {
+          throw new TypeError('Vue keyed child keys must be static strings.');
+        }
         return call(h, [
           component,
           f.createObjectLiteralExpression([
@@ -458,6 +465,15 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         },
       },
       stable: (name, initializer) => variable(name, initializer),
+      geometryEffects({ beforePaint, afterLayout }) {
+        // Vue has no insertion/layout effect pair. Keep the same ordering around
+        // the framework's render hooks, including the first mounted view.
+        mountedGeometry.push(...beforePaint, ...afterLayout);
+        if (!legacy) activatedGeometry.push(...beforePaint, ...afterLayout);
+        beforeUpdateGeometry.push(...beforePaint);
+        updated.push(...afterLayout);
+        return [];
+      },
       sync(dependencies, effect) {
         const registration = stmt(
           call(legacy ? member(vm, '$watch') : vue('watch'), [
@@ -470,11 +486,13 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         watchers.push(registration);
         return [];
       },
-      viewCommit: {
-        commit(publish, layout) {
-          updatedHooks.push(...publish, ...layout);
-          return [];
-        },
+      commitView({ commit, renderPublish, livePublish }) {
+        const revision = names.take('$rev');
+        updated.push(variable(revision, livePublish()), commit(id(revision)));
+        return {
+          setup: [renderPublish()],
+          attachCommit: commit,
+        };
       },
       ...(hasEvents
         ? { inactive: f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, active) }
@@ -529,14 +547,13 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                 stmt(
                   call(epoch, [
                     on
-                      ? (rootToken ??
-                        (legacy ? member(vm, '$el') : member(id(bind.name), 'value')))
+                      ? (rootToken ?? (legacy ? member(vm, '$el') : member(id(bind.name), 'value')))
                       : f.createNull(),
                   ])
                 ),
               ]
             : [];
-        const mount = [...bindRoot(true), ...created];
+        const mount = [...bindRoot(true), ...created, ...mountedGeometry];
         const teardown = [...(hasOwner ? releaseOwner() : []), ...retire];
         // Failing view cleanup must still release the owner lease and retire owned tasks.
         const dispose =
@@ -613,8 +630,13 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             if (steps.length) setupBody.push(stmt(call(vue(name), [arrow([], block(steps))])));
           };
           hook('onMounted', mount);
-          hook('onUpdated', updatedHooks);
-          hook('onActivated', [...activityStep(true), ...bindRoot(true)]);
+          hook('onBeforeUpdate', beforeUpdateGeometry);
+          hook('onUpdated', updated);
+          hook('onActivated', [
+            ...activityStep(true),
+            ...bindRoot(true),
+            ...activatedGeometry,
+          ]);
           hook('onDeactivated', [...activityStep(false), ...bindRoot(false)]);
           hook('onBeforeUnmount', [...activityStep(false), ...dispose]);
           if (handle) {
@@ -677,14 +699,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           );
         const Vue = id(imports.addDefault('vue', 'Vue'));
         const legacyFrame = frameName
-          ? vue2InputFrame(
-              vm,
-              Vue,
-              frameName,
-              names.take('$readProps'),
-              names.take('$next'),
-              [...inputNames]
-            )
+          ? vue2InputFrame(vm, Vue, frameName, names.take('$readProps'), names.take('$next'), [
+              ...inputNames,
+            ])
           : undefined;
         if (legacyFrame) watchers.unshift(legacyFrame.watch);
         const hookNames: string[] = [];
@@ -695,7 +712,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         };
         hook('created', watchers);
         hook('mounted', mount);
-        hook('updated', updatedHooks);
+        hook('beforeUpdate', beforeUpdateGeometry);
+        hook('updated', updated);
         hook('activated', [...activityStep(true), ...bindRoot(true)]);
         hook('deactivated', [...activityStep(false), ...bindRoot(false)]);
         hook('beforeDestroy', [...activityStep(false), ...dispose]);

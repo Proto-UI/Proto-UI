@@ -172,10 +172,10 @@ class ControlledToggle extends HTMLElement {
             })
         };
     }
-    get active() {
+    get active(): ControlledToggleHandle["active"] {
         return (this.#view ?? this.#open()).handle.active;
     }
-    get disabled() {
+    get disabled(): ControlledToggleHandle["disabled"] {
         return (this.#view ?? this.#open()).handle.disabled;
     }
     activate(...args: Parameters<ControlledToggleHandle["activate"]>) {

@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { requireProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type InjectionKey, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, provide, shallowRef } from "vue";
 const SPAN: InjectionKey<() => string> = Symbol("span");
@@ -50,7 +50,7 @@ const NoteReader = defineComponent({
     name: "NoteReader",
     setup(_props_2) {
         let $viewActive_2 = true;
-        const context_span = requireProvider(inject(SPAN, undefined), "span", "NoteReader.span");
+        const context_span = requireContextReader(inject(SPAN, undefined), "span", "NoteReader.span", $contextValue => readText($contextValue, "Context \"span\""));
         const $owner_2 = new LiveInputs(() => ({
             context_span: context_span
         }));
