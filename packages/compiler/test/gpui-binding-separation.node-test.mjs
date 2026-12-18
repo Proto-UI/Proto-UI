@@ -14,7 +14,12 @@ import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { printItems } from '../src/emit/rust-ast.ts';
 import { rCall, rField, rMethod, rPath, rType } from '../src/emit/rust-data.ts';
 import { lowerRustModule, supportsRustModule } from '../src/emit/rust-local.ts';
-import { latchedVersion, localCounter, readonlyBadge } from './fixtures/gpui-v6-programs.ts';
+import {
+  latchedVersion,
+  localCounter,
+  mixedLedger,
+  readonlyBadge,
+} from './fixtures/gpui-v6-programs.ts';
 
 const pureLit = (id, type, lit, source) => ({
   binding: { id, name: id, type, source },
@@ -471,10 +476,19 @@ test('GPUI native capability and activation bindings avoid legacy emitter and Co
       ],
     };
 
+    // #2745 lowers staged writes, effects, re-entry and fixed-instance inputs natively, so
+    // mixedLedger and the fixed-instance counter are native GPUI programs, not fallbacks.
+    for (const [label, nativeIr] of [
+      ['mixedLedger', mixedLedger()],
+      ['fixed-instance', fixed],
+    ]) {
+      const before = old.calls;
+      assert.match(emitGpui(nativeIr), /pub struct \w+ \{/, label);
+      assert.equal(old.calls, before, `${label} must lower natively`);
+    }
     for (const [label, fallbackIr] of [
       ['context-key', keyed],
       ['key.down', keyDown],
-      ['fixed-instance', fixed],
     ]) {
       const before = old.calls;
       assert.throws(() => emitGpui(fallbackIr), /unexpected legacy GPUI emission/, label);

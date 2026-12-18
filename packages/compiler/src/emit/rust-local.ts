@@ -69,7 +69,6 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
           paramsOf(c.fn) ||
           (info.serialized && valueEntry(c.fn))
       ) ||
-      ir.props.some((p) => p.controlMode === 'fixed-instance') ||
       ir.capabilities.some(
         (c) =>
           !CAPABILITIES.has(c.kind) ||
