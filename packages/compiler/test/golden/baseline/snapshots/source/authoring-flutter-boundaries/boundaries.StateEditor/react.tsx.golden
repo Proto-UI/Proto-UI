@@ -25,7 +25,7 @@ const StateEditor = forwardRef<StateEditorHandle, StateEditorProps>((_props, ref
     const [$nativeControl] = useState(() => createTextControl());
     useLayoutEffect(() => {
         $nativeControl.update({ defaultValue: initial });
-    });
+    }, []);
     function $updateNativeControl(): void {
         $nativeControl.update({ defaultValue: initialRef.current });
     }
