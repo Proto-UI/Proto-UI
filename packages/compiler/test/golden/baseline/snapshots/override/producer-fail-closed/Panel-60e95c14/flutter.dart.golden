@@ -103,18 +103,6 @@ class PanelState extends State<Panel> {
     }
   }
 
-  ProtoActionDispatch<void> _created_2() {
-    return _actions.run<void>(() {
-      return;
-    });
-  }
-
-  ProtoActionDispatch<void> _disposed() {
-    return _actions.run<void>(() {
-      return;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return ProtoViewEpoch(

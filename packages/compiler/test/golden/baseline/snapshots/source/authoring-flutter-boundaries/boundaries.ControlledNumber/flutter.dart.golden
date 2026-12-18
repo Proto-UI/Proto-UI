@@ -133,11 +133,9 @@ class ControlledNumberState extends State<ControlledNumber> {
       if (observerChanged) {
         _changed();
       }
-      final effectSnapshot = pendingEffect;
-      pendingEffect = null;
-      if (effectSnapshot case final (double,) preparedEffect) {
+      if (pendingEffect case (final prepared,)) {
         _actions.effect(() {
-          widget.onRequest?.call(preparedEffect.$1);
+          widget.onRequest?.call(prepared);
         });
       }
       return;

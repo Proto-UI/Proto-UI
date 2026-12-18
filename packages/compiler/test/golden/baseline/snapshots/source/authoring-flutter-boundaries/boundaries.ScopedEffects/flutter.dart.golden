@@ -101,39 +101,29 @@ class ScopedEffectsState extends State<ScopedEffects> {
       if (observerChanged) {
         _observed();
       }
-      final effectSnapshot = pendingEffect;
-      pendingEffect = null;
-      if (effectSnapshot case ()) {
+      if (pendingEffect case ()) {
         _actions.effect(() {
           widget.onNotice?.call(-1.0);
         });
       }
-      final effectSnapshot_2 = pendingEffect_2;
-      pendingEffect_2 = null;
-      if (effectSnapshot_2 case final (double,) preparedEffect) {
+      if (pendingEffect_2 case (final prepared,)) {
         _actions.effect(() {
-          widget.onNotice?.call(preparedEffect.$1);
+          widget.onNotice?.call(prepared);
         });
       }
-      final effectSnapshot_3 = pendingEffect_3;
-      pendingEffect_3 = null;
-      if (effectSnapshot_3 case final (double,) preparedEffect_2) {
+      if (pendingEffect_3 case (final prepared_2,)) {
         _actions.effect(() {
-          widget.onNotice?.call(preparedEffect_2.$1);
+          widget.onNotice?.call(prepared_2);
         });
       }
-      final effectSnapshot_4 = pendingEffect_4;
-      pendingEffect_4 = null;
-      if (effectSnapshot_4 case final (double,) preparedEffect_3) {
+      if (pendingEffect_4 case (final prepared_3,)) {
         _actions.effect(() {
-          widget.onNotice?.call(preparedEffect_3.$1);
+          widget.onNotice?.call(prepared_3);
         });
       }
-      final effectSnapshot_5 = pendingEffect_5;
-      pendingEffect_5 = null;
-      if (effectSnapshot_5 case final (double,) preparedEffect_4) {
+      if (pendingEffect_5 case (final prepared_4,)) {
         _actions.effect(() {
-          widget.onNotice?.call(preparedEffect_4.$1);
+          widget.onNotice?.call(prepared_4);
         });
       }
       return operand;

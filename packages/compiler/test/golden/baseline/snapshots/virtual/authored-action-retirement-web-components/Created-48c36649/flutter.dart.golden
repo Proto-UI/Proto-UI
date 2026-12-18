@@ -1,30 +1,48 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 final class CreatedData0 {
   const CreatedData0({required this.after, required this.before});
+
   final String after;
   final String before;
-  @override bool operator ==(Object other) => other is CreatedData0 && after == other.after && before == other.before;
-  @override int get hashCode => Object.hashAll([CreatedData0, after, before]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is CreatedData0 && after == other.after && before == other.before;
+
+  @override
+  int get hashCode => Object.hash(CreatedData0, after, before);
 }
 
 final class CreatedData1 {
   const CreatedData1({required this.label});
+
   final String label;
-  @override bool operator ==(Object other) => other is CreatedData1 && label == other.label;
-  @override int get hashCode => Object.hashAll([CreatedData1, label]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is CreatedData1 && label == other.label;
+
+  @override
+  int get hashCode => Object.hash(CreatedData1, label);
 }
 
 class Created extends StatefulWidget {
   const Created({super.key, this.seed = 'unconfigured', this.onReady});
+
   final String seed;
   final ValueChanged<CreatedData0>? onReady;
-  @override State<Created> createState() => CreatedState();
+
+  @override
+  State<Created> createState() => CreatedState();
 }
 
 class CreatedState extends State<Created> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
   bool _viewRetiring = false;
   late final CreatedHandle handle = CreatedHandle._(this);
   bool _created = false;
@@ -33,13 +51,21 @@ class CreatedState extends State<Created> {
   @override
   void initState() {
     super.initState();
-    _phase = _init_phase();
+    _phase = widget.seed;
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_created) { _created = true; WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) { _boot(); _settle(); } }); }
+    if (!_created) {
+      _created = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _boot();
+          _settle();
+        }
+      });
+    }
   }
 
   @override
@@ -47,82 +73,74 @@ class CreatedState extends State<Created> {
     final errors = <FlutterErrorDetails>[];
     try {
       _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     for (final error in errors) {
       FlutterError.reportError(error);
     }
   }
 
-  String _init_phase() {
-    return widget.seed;
-  }
-
-  ProtoActionDispatch<void> _boot() {
-    return _actions.run<void>(() {
-      var pending_phase = _phase;
-      final before = pending_phase;
-      pending_phase = 'ready';
-      final operand = CreatedData0(before: before, after: pending_phase);
-      _phase = pending_phase;
-      if (!_viewRetiring) setState(() {});
-      _actions.effect(() { widget.onReady?.call(operand); });
-      return;
-    });
-  }
-
-  ProtoActionDispatch<void> _settle() {
-    return _actions.run<void>(() {
-      var pending_phase = _phase;
-      final before = pending_phase;
-      pending_phase = 'settled';
-      final operand = CreatedData0(before: before, after: pending_phase);
-      _phase = pending_phase;
-      if (!_viewRetiring) setState(() {});
-      _actions.effect(() { widget.onReady?.call(operand); });
-      return;
-    });
-  }
-
   ProtoActionDispatch<void> _rename(CreatedData1 input) {
     return _actions.run<void>(() {
       _phase = input.label;
-      if (!_viewRetiring) setState(() {});
+      if (!_viewRetiring) {
+        setState(() {});
+      }
       return;
     });
-  }
-
-  String _proj_phase() {
-    return _phase;
-  }
-
-  String _text() {
-    return _phase;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_phase);
   }
 }
 
 class CreatedHandle {
   CreatedHandle._(this._state);
+
   final CreatedState _state;
-  String get phase { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_phase(); }
-  ProtoActionDispatch<void> rename(CreatedData1 input) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._rename(input); }
+
+  String get phase {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._phase;
+  }
+
+  ProtoActionDispatch<void> rename(CreatedData1 input) {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._rename(input);
+  }
 }
