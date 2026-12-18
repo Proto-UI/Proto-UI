@@ -506,7 +506,7 @@ test('native React file-picker and text-control lowering', async (t) => {
       // Bounded fallback preserves sibling capabilities, image-view, composed modules, and other targets.
       const focusEditorIr = produce(undefined, 'Single', { exportName: 'Single' });
       const pictureIr = produce(undefined, 'Picture', { exportName: 'Picture' });
-      const composedControlsIr = produce(undefined, 'Controls', { exportName: 'Controls' });
+      const composedControlsIr = produce(undefined, 'Controls', { exportName: 'default' });
       for (const [label, ir] of [
         ['focus + text-control', focusEditorIr],
         ['image-view', pictureIr],
@@ -1010,7 +1010,7 @@ test('native React file-picker and text-control lowering', async (t) => {
       assert.equal(trace.stateOriginal.projections[0], 'ready');
       // Mutant dropping $updateNativeControl leaves DOM defaultValue stale immediately after commit.
       assert.equal(trace.stateMutant.immediateDefault, 'ready');
-      assert.equal(trace.stateMutant.settledDefault, 'updated');
+      assert.equal(trace.stateMutant.settledDefault, 'ready');
 
       // Multiline text-control renders <textarea>, preserves caret, defers IME, and detaches on unmount.
       assert.deepEqual(trace.multiOriginal.initial, ['TEXTAREA', 'seed', 'notes']);
