@@ -811,14 +811,16 @@ export function webComponentsLocalBinding({
       return handle;
     },
     keyedChild(component, key) {
-      if (typeof key !== 'string')
-        refuse('dynamic keyed children; only static prop-free composition lowers here');
+      const childKey =
+        typeof key === 'string'
+          ? key
+          : refuse('dynamic keyed children; only static prop-free composition lowers here');
       const handle = id(names.take('child'));
       childNodes.set(
         handle,
         call(
           id(imports.add('@proto.ui/compiler/support/elements', 'createChild')),
-          [component, f.createStringLiteral(key)]
+          [component, f.createStringLiteral(childKey)]
         )
       );
       return handle;
