@@ -56,6 +56,7 @@ function competingKeys(mode) {
   ir.connections[1].fn = 'double';
   if (mode === 'overlap') first.response = zero;
   if (mode === 'first') [first.response, ir.connections[1].response] = [zero, first.response];
+  if (mode === 'isOne') ir.connections = [first];
   ir.behaviors.find((b) => b.binding.id === 'isZero').binding.name = 'signal';
   if (mode === 'global') {
     ir.connections.push({ ...first, scope: 'global', response: at('isTwo', '4000000000000000') });
@@ -257,5 +258,35 @@ test('same-scope Web responses precede independent actions in both emitting path
         noCancel: muted,
         legacyNoCancel: muted,
       });
+    });
+});
+
+test('R3 input count=1 isOne positive case uses the native entry on every web target', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const expected = [
+    [true, false, [seen(1)]],
+    1,
+    [false, true, [['prevent', 1], seen(2)]],
+    2,
+    quiet,
+  ];
+  for (const [target, emit] of Object.entries(emitters))
+    await t.test(target, async () => {
+      const ir = competingKeys('isOne');
+      assert.ok(
+        supportsLocalModule(analyzeComponent(ir, target)),
+        'isOne must use the native entry'
+      );
+      const module = emit(ir);
+      typecheckNativeModule([module], target);
+      const traces = await inputTraces(
+        browser,
+        target,
+        'LocalCounter',
+        { isOne: module },
+        dispatchKeys
+      );
+      assert.deepEqual(traces, { isOne: expected });
     });
 });
