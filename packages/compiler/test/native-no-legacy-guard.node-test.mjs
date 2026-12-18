@@ -8,10 +8,12 @@ import test from 'node:test';
 
 const NATIVE_LOCAL_ID = 'override/local-only-web/NativeLocal-d16d9049';
 const COHORT_URL = new URL('./golden/no-legacy-cohort.json', import.meta.url);
-// Native Web Components coverage advances from main's 203 to 207 with root
-// accessible and control-label lowering. This manifest produces 325: native
-// 207, legacy 100, and 18 ComponentIRDiagnostic results. Any other throw fails the test.
-const WC_NATIVE = 207;
+// #2670 native coverage was 201. Native slots promote two root-slot programs (203),
+// root accessible and control-label lowering four more (207). Slice 3 adds Context,
+// SVG and controlled inputs: of the 325 produced programs, native 234, legacy 67
+// (shared-backend rejects), and 24 ComponentIRDiagnostic results. Any other throw
+// fails the test.
+const WC_NATIVE = 234;
 
 test('admitted web targets never fall back to the legacy string emitters', async (t) => {
   const legacyUrls = {

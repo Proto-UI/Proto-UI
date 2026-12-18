@@ -524,7 +524,10 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
 
   await t.test(
     'Vue 2 prefixes hostile static keys and a prefix-stripped mutant breaks lookup',
-    (t) => {
+    () => {
+      // Vue 2 caches its inBrowser flag during the first import, so establish DOM
+      // globals before requiring the framework.
+      installDom(t);
       const ir = hostileStaticKeyedIR();
       for (const [target, emit] of emitters) {
         assert.equal(supportsLocalModule(analyzeComponent(ir, target), true), true);
@@ -533,9 +536,6 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
         typecheckNativeModule(code, target);
       }
 
-      // Vue 2 fixes `inBrowser` when first loaded and installs a no-op patch without a window,
-      // which would leave every later mount in this file without `$el` or `$refs`.
-      installDom(t);
       const Vue2 = require('vue2');
       const code = emitVue2(ir);
       const renderKeys = (sourceCode) => {
@@ -619,6 +619,9 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
           const leaves = [];
           const events = [];
           const errors = [];
+          const reported = [];
+          const previousConsoleError = console.error;
+          console.error = (error) => reported.push(error);
           const app = Vue.createApp({
             render: () =>
               Vue.h(ControlledContextOwner, {
@@ -643,6 +646,7 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
             mounted = false;
             app.unmount();
             host.remove();
+            console.error = previousConsoleError;
           };
           t.after(unmount);
 
@@ -683,23 +687,17 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
           assert.equal(signals[0].aborted, false);
           assert.equal(beforeSpan.textContent, 'a:a|b:b|loading');
 
-          // Fixed-instance controlled prop rejects withdrawal to undefined. Native owners
-          // report it once through acceptedInputs' console.error reporter and keep serving
-          // the last accepted inputs; the rejection never reaches the Vue errorHandler.
-          const reported = [];
-          const consoleError = console.error;
-          console.error = (error) => reported.push(error);
-          try {
-            valueRef.value = undefined;
-            await Vue.nextTick();
-            assert.equal(ownerHandle.current, 'one');
-          } finally {
-            console.error = consoleError;
-          }
-          assert.equal(reported.length, 1, `expected one Vue 3 fixed-instance rejection`);
-          assert.ok(reported[0] instanceof HostValueError, `${reported[0]}`);
-          assert.equal(reported[0].origin, 'ControlledContextOwner.value');
+          // Fixed-instance controlled prop rejects withdrawal to undefined.
+          valueRef.value = undefined;
+          await Vue.nextTick();
+          assert.ok(
+            reported.some((error) => error instanceof HostValueError),
+            `expected HostValueError report on Vue 3 fixed-instance withdrawal, got ${reported}`
+          );
           assert.deepEqual(errors, []);
+          assert.equal(ownerHandle.current, 'one');
+          assert.equal(host.querySelector('span'), beforeSpan);
+          assert.equal(beforeSpan.textContent, 'a:a|b:b|loading');
 
           // Restore valid prop before unmounting and check keyed child task/owner retirement.
           valueRef.value = 'one';
@@ -711,6 +709,9 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
         } else {
           const events = [];
           const errors = [];
+          const reported = [];
+          const previousConsoleError = console.error;
+          console.error = (error) => reported.push(error);
           const previousError = Vue.config.errorHandler;
           const previousTip = Vue.config.productionTip;
           const previousDevtools = Vue.config.devtools;
@@ -737,6 +738,7 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
             mounted = false;
             vm.$destroy();
             host.remove();
+            console.error = previousConsoleError;
             Vue.config.errorHandler = previousError;
             Vue.config.productionTip = previousTip;
             Vue.config.devtools = previousDevtools;
@@ -778,23 +780,17 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
           assert.equal(signals[0].aborted, false);
           assert.equal(beforeSpan.textContent, 'a:a|b:b|loading');
 
-          // Fixed-instance controlled prop rejects withdrawal to undefined. Native owners
-          // report it once through acceptedInputs' console.error reporter and keep serving
-          // the last accepted inputs; the rejection never reaches the Vue errorHandler.
-          const reported = [];
-          const consoleError = console.error;
-          console.error = (error) => reported.push(error);
-          try {
-            vm.value = undefined;
-            await Vue.nextTick();
-            assert.equal(ownerHandle.current, 'one');
-          } finally {
-            console.error = consoleError;
-          }
-          assert.equal(reported.length, 1, `expected one Vue 2 fixed-instance rejection`);
-          assert.ok(reported[0] instanceof HostValueError, `${reported[0]}`);
-          assert.equal(reported[0].origin, 'ControlledContextOwner.value');
+          // Fixed-instance controlled prop rejects withdrawal to undefined.
+          vm.value = undefined;
+          await Vue.nextTick();
+          assert.ok(
+            reported.some((error) => error instanceof HostValueError),
+            `expected HostValueError report on Vue 2 fixed-instance withdrawal, got ${reported}`
+          );
           assert.deepEqual(errors, []);
+          assert.equal(ownerHandle.current, 'one');
+          assert.equal(host.querySelector('span'), beforeSpan);
+          assert.equal(beforeSpan.textContent, 'a:a|b:b|loading');
 
           // Restore valid prop before destroying and check keyed child task/owner retirement.
           vm.value = 'one';

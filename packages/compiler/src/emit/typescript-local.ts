@@ -137,6 +137,15 @@ export interface NativeContextProvider {
   setup: readonly ts.Statement[];
   wrap(view: ts.Expression): ts.Expression;
 }
+/** What a provided value reads, for a host that notifies its subscribers itself. */
+export interface ContextPublication {
+  /** Declaration order among the component's providers. */
+  index: number;
+  /** Input names the provided value reads. */
+  inputs: readonly string[];
+  /** Consumed contexts, by declaration order, the provided value reads. */
+  contexts: readonly number[];
+}
 export interface NativeAnatomyHost {
   family(table: string, channel: string): ts.Expression;
   bind(channel: ts.Expression, participant: ts.Expression, hint: string): readonly ts.Statement[];
@@ -177,7 +186,8 @@ export interface LocalHost {
   contextProvide(
     key: ts.Expression,
     rendered: ts.Expression,
-    read: ts.Expression
+    read: ts.Expression,
+    publication: ContextPublication
   ): NativeContextProvider;
   /** Read accepted inputs for a provided Context getter, even during descendant teardown. */
   contextInputs?(): ts.Expression;
@@ -190,6 +200,9 @@ export interface LocalHost {
     hint: string,
     select?: { inputs: ts.Expression; value: ts.Expression; previous: boolean }
   ): LocalStorage;
+  /** Notify the subscribers of a provider, by `ContextPublication.index`, after a commit
+   * changed what it reads. A host without it notifies on its own. */
+  publishProvider?(index: number): ts.Statement;
   slot(): ts.Expression;
   keyedChild?(component: ts.Expression, key: string): ts.Expression;
   child?(
@@ -214,6 +227,8 @@ export interface LocalHost {
     admit(read: ts.Expression, check: ts.Expression): ts.Expression;
     initialize(inputs: ts.Expression, reader: ts.Expression): readonly ts.Statement[];
     observe?(read: ts.Expression, accept: ts.Expression): readonly ts.Statement[];
+    /** A host without a selecting cell runs `publish` after each write of the named input. */
+    publishInput?(name: string, publish: ts.Expression): void;
     /** Compare each committed input record with its predecessor. */
     published?(
       inputs: ts.Expression,
@@ -436,7 +451,7 @@ export function supportsLocalModule(
           !child ||
           child.props.length ||
           child.signals.length ||
-          hasSlot(child.view) ||
+          child.view.kind === 'slot' ||
           unit.bodies.get(child.id)!.rendersWindow ||
           !admitChildren(child)
         )
@@ -585,6 +600,7 @@ export function lowerLocalModule(
     slotRoot?: boolean;
     anatomy?: boolean;
     sharedControlledLocals?: boolean;
+    reservedGlobals?: readonly string[];
   } = {}
 ): ts.SourceFile | undefined {
   if (
@@ -623,6 +639,7 @@ export function lowerLocalModule(
     'SVGElement',
   ])
     names.take(name);
+  for (const name of options.reservedGlobals ?? []) names.take(name);
   const imports = new ImportBag(names);
   const claim = moduleExports(unit);
   const components = [ir, ...ir.components].map((body) => {
@@ -968,6 +985,7 @@ function lowerLocalBody({
         }
       : undefined;
   };
+  const providerReads = ir.provides.map(({ fn }) => info.behaviors.get(fn)!.reads);
   const fields = new Map(
     ir.fields.map((field) => {
       const key = field.binding.id;
@@ -1589,13 +1607,50 @@ function lowerLocalBody({
       const source = reservedProps.get('preferenceSource');
       if (source)
         body.push(
-          ...host.sync(
-            [source],
-            arrow(call(member(preferenceObserver, 'update'), [source]))
-          )
+          ...host.sync([source], arrow(call(member(preferenceObserver, 'update'), [source])))
         );
     }
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
+    // A provider whose value reads committed state notifies once per commit, after every
+    // field of it is visible and before observers run.
+    const announce = (keys: readonly string[], scope: NameAllocator) => {
+      const hook = host.publishProvider;
+      const watched = hook
+        ? keys.flatMap((key) =>
+            providerReads.some((reads) => reads.has(key)) ? [[key, scope.take('provided')]] : []
+          )
+        : [];
+      return {
+        capture: watched.map(([key, name]) => variable(name!, live.get(key!)!)),
+        notify: (committed: readonly string[]): ts.Statement[] => {
+          const changed = new Map<string, ts.Expression>(),
+            nodes: ts.Statement[] = [];
+          for (const [key, name] of watched) {
+            if (!committed.includes(key!)) continue;
+            const flag = scope.take('changed');
+            const type = fields.get(key!)!.field.binding.type;
+            nodes.push(
+              variable(
+                flag,
+                f.createLogicalNot(lowerEquality(data, type, id(name!), live.get(key!)!, true))
+              )
+            );
+            changed.set(key!, id(flag));
+          }
+          providerReads.forEach((reads, index) => {
+            const hit = [...changed].flatMap(([key, flag]) => (reads.has(key) ? [flag] : []));
+            if (hit.length)
+              nodes.push(
+                f.createIfStatement(
+                  hit.reduce((left, right) => f.createLogicalOr(left, right)),
+                  hook!(index)
+                )
+              );
+          });
+          return nodes;
+        },
+      };
+    };
     // Capture watched values, publish, then reserve every changed observer
     // before effect delivery can reenter.
     const observeChanges = (
@@ -1744,6 +1799,47 @@ function lowerLocalBody({
           })
         )
       );
+    } else if (dynamic.size && !published) {
+      // Without a selecting cell, each write of a controlled input publishes its present
+      // value into the local, whether or not it changed.
+      if (!publicOwner.publishInput)
+        reject('host-lowering', ir.source, 'This host does not publish controlled inputs.');
+      for (const [key, inputs] of dynamic)
+        for (const name of inputs) {
+          const scope = names.scope(),
+            after = id(scope.take('$after')),
+            value = member(after, name);
+          const provided = announce([key], scope);
+          const commit = arrow(
+            block([
+              f.createIfStatement(
+                f.createStrictEquality(member(value, 'kind'), f.createStringLiteral('present')),
+                block([
+                  ...provided.capture,
+                  ...fields.get(key)!.storage.write(member(value, 'value')),
+                  ...provided.notify([key]),
+                ])
+              ),
+            ])
+          );
+          publicOwner.publishInput(
+            name,
+            arrow(
+              block([
+                f.createIfStatement(
+                  f.createLogicalNot(call(member(owner, 'active'))),
+                  f.createReturnStatement()
+                ),
+                variable(after.text, call(member(owner, 'read'))),
+                exprStmt(
+                  call(actions('observeCallback'), [
+                    call(actions('dispatchAction'), [owner, commit]),
+                  ])
+                ),
+              ])
+            )
+          );
+        }
     }
     const geometryCap = capabilityOf(ir.capabilities, 'geometry');
     let publishView: ts.Identifier | undefined;
@@ -1841,16 +1937,19 @@ function lowerLocalBody({
     const publishSegment =
       (values: Environment): NonNullable<TsCommit['publish']> =>
       (keys, scope) => {
+        const provided = announce(keys, scope);
         const observed = affectedObservers(info.observers, keys);
         const commit = [
           ...publish(keys, values),
           ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
+          ...provided.notify(keys),
         ];
-        if (!observed.length) return commit;
+        if (!observed.length) return [...provided.capture, ...commit];
         const reads = observed.some(({ watched }) =>
           watched.some((key) => info.behaviors.get(key)!.readsInputs)
         );
-        if (!reads) return observeChanges(observed, live, live, commit, scope);
+        if (!reads)
+          return [...provided.capture, ...observeChanges(observed, live, live, commit, scope)];
         // A watched value that mixes a committed field with inputs reads the
         // owner's accepted record, never a render capture.
         const inputs = id(scope.take('$accepted'));
@@ -1858,6 +1957,7 @@ function lowerLocalBody({
         for (const input of ir.props) environment.set(input.id, member(inputs, input.name));
         for (const [key, value] of acceptedContexts) environment.set(key, value(inputs));
         return [
+          ...provided.capture,
           variable(inputs.text, call(member(owner, 'read'))),
           ...observeChanges(observed, environment, environment, commit, scope),
         ];
@@ -2029,10 +2129,7 @@ function lowerLocalBody({
                     invoke(
                       preferencePublish,
                       preferenceItems.map((_, index) =>
-                        f.createElementAccessExpression(
-                          id(values),
-                          f.createNumericLiteral(index)
-                        )
+                        f.createElementAccessExpression(id(values), f.createNumericLiteral(index))
                       ),
                       snapshot
                     ),
@@ -2281,6 +2378,9 @@ function lowerLocalBody({
           actionBody.push(variable(name, live.get(field)!, typeOf(binding.type), true));
           environment.set(field, id(name));
         }
+      // Direct writes are live at once; their providers notify at the commit.
+      const provided = stageWrites ? undefined : announce([...facts.writes], scope);
+      if (provided) actionBody.push(...provided.capture);
       actionBody.push(
         ...statements(
           fn.body,
@@ -2306,8 +2406,13 @@ function lowerLocalBody({
               result: implicitUnit ? 'void' : fn.binding.type === 'unit' ? 'unit' : 'value',
               ...(stageWrites
                 ? { publish: publishSegment(environment) }
-                : viewPublisher
-                  ? { publish: () => [exprStmt(call(viewPublisher))] }
+                : viewPublisher || provided?.capture.length
+                  ? {
+                      publish: (keys: readonly string[]) => [
+                        ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
+                        ...(provided?.notify(keys) ?? []),
+                      ],
+                    }
                   : {}),
             },
           }
@@ -2626,8 +2731,9 @@ function lowerLocalBody({
     );
   };
   let wrappedView = view(ir.view);
-  for (const provide of ir.provides.toReversed()) {
+  for (const [index, provide] of [...ir.provides.entries()].toReversed()) {
     const key = contextKeys.get(provide.key)!,
+      reads = providerReads[index]!,
       currentValue = read(provide.fn, accepted),
       reader =
         publicOwner && info.behaviors.get(provide.fn)!.readsInputs
@@ -2641,7 +2747,11 @@ function lowerLocalBody({
               ])
             )
           : arrow(currentValue);
-    const provider = host.contextProvide(key, read(provide.fn), reader);
+    const provider = host.contextProvide(key, read(provide.fn), reader, {
+      index,
+      inputs: ir.props.flatMap((input) => (reads.has(input.id) ? [input.name] : [])),
+      contexts: ir.consumes.flatMap((item, at) => (reads.has(item.binding.id) ? [at] : [])),
+    });
     body.push(...provider.setup);
     wrappedView = provider.wrap(wrappedView);
   }

@@ -1,75 +1,73 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 final class ProbeData0 {
   const ProbeData0();
-  @override bool operator ==(Object other) => other is ProbeData0;
-  @override int get hashCode => Object.hashAll([ProbeData0]);
+
+  @override
+  bool operator ==(Object other) => other is ProbeData0;
+
+  @override
+  int get hashCode => Object.hashAll([ProbeData0]);
 }
 
-sealed class ProbeData1 { const ProbeData1(); String get kind; }
+sealed class ProbeData1 {
+  const ProbeData1();
+
+  String get kind;
+}
 
 final class ProbeData1_a extends ProbeData1 {
   const ProbeData1_a(this.payload);
+
   final ProbeData0 payload;
-  @override String get kind => 'a';
-  @override bool operator ==(Object other) => other is ProbeData1_a && payload == other.payload;
-  @override int get hashCode => Object.hash(ProbeData1_a, payload);
+
+  @override
+  String get kind => 'a';
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProbeData1_a && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(ProbeData1_a, payload);
 }
 
 final class ProbeData1_b extends ProbeData1 {
   const ProbeData1_b(this.payload);
+
   final ProbeData0 payload;
-  @override String get kind => 'b';
-  @override bool operator ==(Object other) => other is ProbeData1_b && payload == other.payload;
-  @override int get hashCode => Object.hash(ProbeData1_b, payload);
+
+  @override
+  String get kind => 'b';
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProbeData1_b && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(ProbeData1_b, payload);
 }
 
 class Probe extends StatefulWidget {
   const Probe({super.key});
-  @override State<Probe> createState() => ProbeState();
+
+  @override
+  State<Probe> createState() => ProbeState();
 }
 
 class ProbeState extends State<Probe> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
   late final ProbeHandle handle = ProbeHandle._(this);
-  late final double _count;
-
-  @override
-  void initState() {
-    super.initState();
-    _count = _init_count();
-  }
+  final double _count = 0.0;
 
   @override
   void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  double _init_count() {
-    return 0.0;
+    _actions.dispose();
+    super.dispose();
   }
 
   String _tag(double value) {
@@ -78,20 +76,16 @@ class ProbeState extends State<Probe> {
 
   ProtoActionDispatch<double> _exercise(ProbeData1 input) {
     return _actions.run<double>(() {
-      { final _ = _tag(protoNow()); }
+      _tag(protoNow());
       switch (input) {
         case ProbeData1_a():
           final operand = protoNow();
           return operand;
         case ProbeData1_b():
-          final operand = protoNow();
-          return operand;
+          final operand_2 = protoNow();
+          return operand_2;
       }
     });
-  }
-
-  double _proj_count() {
-    return _count;
   }
 
   @override
@@ -102,7 +96,20 @@ class ProbeState extends State<Probe> {
 
 class ProbeHandle {
   ProbeHandle._(this._state);
+
   final ProbeState _state;
-  double get count { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_count(); }
-  ProtoActionDispatch<double> exercise(ProbeData1 input) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._exercise(input); }
+
+  double get count {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._count;
+  }
+
+  ProtoActionDispatch<double> exercise(ProbeData1 input) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._exercise(input);
+  }
 }

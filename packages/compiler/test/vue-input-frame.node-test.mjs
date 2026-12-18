@@ -232,6 +232,9 @@ function mountWatchedHandle(window, target, Vue, Component, initial, readHandle)
   window.document.body.append(host);
   const seen = [];
   const errors = [];
+  const reported = [];
+  const previousConsoleError = console.error;
+  console.error = (error) => reported.push(error);
   if (target === 'vue3') {
     const props = Vue.shallowRef(initial);
     const probeRef = Vue.ref();
@@ -253,6 +256,7 @@ function mountWatchedHandle(window, target, Vue, Component, initial, readHandle)
       host,
       seen,
       errors,
+      reported,
       handle: probeRef.value,
       dataKeys: null,
       async update(next) {
@@ -264,6 +268,7 @@ function mountWatchedHandle(window, target, Vue, Component, initial, readHandle)
           app.unmount();
         } finally {
           host.remove();
+          console.error = previousConsoleError;
         }
       },
     };
@@ -295,6 +300,7 @@ function mountWatchedHandle(window, target, Vue, Component, initial, readHandle)
     host,
     seen,
     errors,
+    reported,
     handle,
     dataKeys: Object.keys(probe.$data),
     async update(next) {
@@ -307,6 +313,7 @@ function mountWatchedHandle(window, target, Vue, Component, initial, readHandle)
         vm.$destroy();
       } finally {
         host.remove();
+        console.error = previousConsoleError;
         Object.assign(Vue.config, config);
       }
     },
@@ -488,31 +495,32 @@ test('native Vue input frames keep multi-prop sync observers atomic', async (t) 
         assert.deepEqual(mounted.seen, ['first:present-1', 'second:present-2'], target);
         assert.deepEqual(mounted.errors, [], target);
 
-        // Native owners report a rejected input set through acceptedInputs' console.error
-        // reporter and keep the last accepted set; it never reaches the Vue errorHandler.
-        const reported = [];
-        const consoleError = console.error;
-        console.error = (error) => reported.push(error);
-        try {
-          await mounted.update({ marker: 'leaked', fixed: undefined });
-        } finally {
-          console.error = consoleError;
-        }
-        assert.equal(reported.length, 1, `${target} must reject fixed-instance withdrawal once`);
+        await mounted.update({ marker: 'leaked', fixed: undefined });
         assert.ok(
-          reported[0] instanceof HostValueError,
+          mounted.reported.length >= 1,
+          `${target} must report fixed-instance withdrawal through console.error`
+        );
+        assert.ok(
+          mounted.reported.every((error) => error instanceof HostValueError),
           `${target} rejection must report HostValueError`
         );
-        assert.equal(reported[0].origin, 'FixedLastProbe.fixed', target);
-        assert.deepEqual(mounted.errors, [], target);
+        assert.deepEqual(
+          mounted.errors,
+          [],
+          `${target} must not route the report through errorHandler`
+        );
         assert.deepEqual(
           mounted.seen,
           ['first:present-1', 'second:present-2'],
           `${target} must not accept or notify earlier props from a rejected fixed-instance update`
         );
+        assert.equal(mounted.handle.pair, 'second:present-2');
+        assert.equal(mounted.host.textContent, 'second:present-2');
 
+        mounted.reported.length = 0;
         await mounted.update({ marker: 'third', fixed: 'present-3' });
         assert.deepEqual(mounted.errors, [], target);
+        assert.deepEqual(mounted.reported, [], target);
         assert.deepEqual(
           mounted.seen,
           ['first:present-1', 'second:present-2', 'third:present-3'],

@@ -114,10 +114,10 @@ class Text extends HTMLElement {
             })
         };
     }
-    get label() {
+    get label(): TextHandle["label"] {
         return (this.#view ?? this.#open()).handle.label;
     }
-    get tone() {
+    get tone(): TextHandle["tone"] {
         return (this.#view ?? this.#open()).handle.tone;
     }
     connectedCallback(): void {
