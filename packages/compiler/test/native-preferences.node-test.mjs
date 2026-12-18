@@ -42,6 +42,18 @@ function produceProgram(source, publicName = 'PreferenceProbe') {
   return result.component;
 }
 
+function focusPreferenceSource() {
+  return `import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'focus-preference-probe', setup(def) {
+      const focus = asFocusable();
+      const contrast = def.meta.preference('preference.contrast');
+      def.expose.state('focused', focus.focused);
+      def.expose.state('focusVisible', focus.focusVisible);
+      def.expose.state('contrast', contrast);
+      return (view) => view.el('div', {}, [view.get(contrast)]);
+    } });`;
+}
+
 test('a single root preference publisher lowers natively on the shared web hosts', () => {
   const ir = produceProgram(preferenceSource());
   const unit = analyzeComponent(ir, 'react');
@@ -107,6 +119,46 @@ test('the preference slice uses the shared TypeScript web host bindings', () => 
     assert.match(generated, /\$preferences\.update\(/, target);
     assert.doesNotMatch(generated, /\bbindInputView\b/, target);
   }
+});
+
+test('a root focus and preference domain pair composes through one native module', () => {
+  const ir = produceProgram(focusPreferenceSource(), 'FocusPreferenceProbe');
+  const unit = analyzeComponent(ir, 'react');
+  assert.deepEqual(
+    unit.ir.capabilities.map((cap) => cap.kind),
+    ['focus', 'preferences']
+  );
+  assert.equal(supportsLocalModule(unit), true);
+
+  const react = emitReact(ir);
+  assert.match(react, /createFocusTarget/);
+  assert.match(react, /PreferenceObserver/);
+  assert.match(react, /\.attach\(_root, \$signal, \(([A-Za-z0-9_$]+), ([A-Za-z0-9_$]+)\) => observeNativeAction\(publishFocus/);
+  assert.match(react, /observeNativeAction\((?:act_)?publishPreferences/);
+  assert.match(react, /\bref: \$bindView\b/);
+  assert.doesNotMatch(react, /\bbindInputView\b/);
+
+  for (const [target, emit] of [
+    ['vue2', emitVue2],
+    ['vue3', emitVue3],
+  ]) {
+    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
+    const generated = emit(ir);
+    assert.match(generated, /createFocusTarget/, target);
+    assert.match(generated, /PreferenceObserver/, target);
+    assert.match(generated, /publishFocus/, target);
+    assert.match(generated, /publishPreferences/, target);
+    assert.doesNotMatch(generated, /\bbindInputView\b/, target);
+  }
+
+  const siblingUnit = analyzeComponent(ir, 'react');
+  const siblingIR = structuredClone(unit.ir);
+  siblingIR.capabilities.push({ kind: 'accessible', inputs: [], source: ir.source });
+  assert.equal(
+    supportsLocalModule({ ...siblingUnit, ir: siblingIR }),
+    false,
+    'focus+preferences composition must not admit another sibling capability'
+  );
 });
 
 test('preference shapes outside the bounded native slice stay on the earlier emitters', () => {
