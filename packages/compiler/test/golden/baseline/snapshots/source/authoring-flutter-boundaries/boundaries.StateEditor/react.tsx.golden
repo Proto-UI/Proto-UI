@@ -1,50 +1,59 @@
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
-import { type ActionDispatch, committed, deferAction, disposed, readCallback, readText } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { type CSSProperties, type Ref, createElement, forwardRef, useLayoutEffect, useRef, useState } from "react";
-
-export interface StateEditorProjection {
-  readonly initial: string;
-}
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface StateEditorProps {
-  readonly appearance?: (projection: StateEditorProjection) => CSSProperties;
-  readonly ref?: Ref<StateEditorHandle>;
+    readonly appearance?: (projection: StateEditorProjection) => CSSProperties;
+    readonly ref?: Ref<StateEditorHandle>;
+}
+export interface StateEditorProjection {
+    readonly initial: string;
 }
 export interface StateEditorHandle extends StateEditorProjection {
-  readonly changeInitial: (next: string) => ActionDispatch;
+    changeInitial(next: string): ActionDispatch<void>;
 }
-const StateEditor = forwardRef<StateEditorHandle, StateEditorProps>(function StateEditor($props, $ref) {
-  const [$nativeControl] = useState(() => createTextControl());
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $nativeControl.attach($root, $signal);
-  }));
-  const $owner = useRetainedInputs(undefined);
-  const [initial, setInitial] = useState<string>(() => "ready");
-  const initialRef = useRef(initial);
-  function $updateNativeControl(): void {
-    $nativeControl.update({ defaultValue: initialRef.current });
-  }
-  function changeInitial(next: string): ActionDispatch {
-    if ($owner.active()) {
-      readText(next, "StateEditor.changeInitial.next");
+const StateEditor = forwardRef<StateEditorHandle, StateEditorProps>((_props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $nativeControl.attach(_root, $signal);
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const $owner = useRetainedInputs(undefined);
+    const [initial, set_initial] = useState<string>(() => "ready");
+    const initialRef = useRef(initial);
+    const [$nativeControl] = useState(() => createTextControl());
+    useLayoutEffect(() => {
+        $nativeControl.update({ defaultValue: initial });
+    }, []);
+    function $updateNativeControl(): void {
+        $nativeControl.update({ defaultValue: initialRef.current });
     }
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      initialRef.current = next;
-      setInitial(next);
-      $updateNativeControl();
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  useLayoutEffect(() => { $nativeControl.update({ defaultValue: initial }); });
-  const $view = createElement("input", { ref: $bindInputs, style: readCallback($props.appearance, "StateEditor.appearance")?.(Object.freeze({ initial: initial })) });
-  const $handle = useRef<StateEditorHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get initial() { $owner.read(); return initialRef.current; },
-    changeInitial(next: string) { return changeInitial(next); },
-  })), [$owner], $view);
+    function changeInitial(next: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(next, "StateEditor.changeInitial.next");
+        const $run = (): ActionResult<void> => {
+            set_initial(initialRef.current = next);
+            $updateNativeControl();
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<StateEditorHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get initial(): string {
+            $owner.read();
+            return initialRef.current;
+        },
+        changeInitial: changeInitial
+    }), [$owner], createElement("input", {
+        ref: $bindView,
+        style: readCallback(_props.appearance, "StateEditor.appearance")?.(Object.freeze({
+            initial: initial
+        }))
+    }));
 });
 export { StateEditor };

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   assertExactSource,
   commandArgs,
+  commandEnv,
   copyConsumerSources,
   validateExecution,
   validateFlutterSources,
@@ -349,4 +350,16 @@ test('generated-source collection excludes dependency trees and refuses source s
   assert.equal(readFileSync(path.join(output, 'app.tsx'), 'utf8'), 'export const value = 1;\n');
   symlinkSync(path.join(outside, 'private.ts'), path.join(input, 'escape.ts'));
   assert.throws(() => copyConsumerSources(input, path.join(directory, 'rejected')), /symlink/);
+});
+
+test('hosted compiler execution requires Rust tools without mutating other stages', () => {
+  const base = { PATH: '/usr/bin' };
+  assert.deepEqual(commandEnv('compiler', base), {
+    PATH: '/usr/bin',
+    PROTO_UI_REQUIRE_RUST_TOOLS: '1',
+  });
+  assert.equal(base.PROTO_UI_REQUIRE_RUST_TOOLS, undefined);
+  for (const kind of ['build', 'docs', 'website']) {
+    assert.equal(commandEnv(kind, base).PROTO_UI_REQUIRE_RUST_TOOLS, undefined);
+  }
 });

@@ -9,7 +9,14 @@ function text(closed_2: boolean): string {
 }
 function Lifecycle(_props: LifecycleProps) {
     const [$bindView] = useState(() => bindViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup))));
-    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    useInsertionEffect(() => () => {
+        try {
+            $bindView(null);
+        }
+        finally {
+            $owner.release();
+        }
+    }, [$bindView]);
     const $owner = useRetainedInputs(undefined);
     const [closed, set_closed] = useState<boolean>(() => false);
     const closedRef = useRef(closed);

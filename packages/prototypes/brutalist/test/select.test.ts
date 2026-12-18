@@ -461,12 +461,13 @@ describe('prototypes/brutalist: select', () => {
     let reduce = false;
     const listeners = new Map<string, Set<() => void>>();
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
-      matches:
-        query === '(prefers-reduced-motion: reduce)'
+      get matches() {
+        return query === '(prefers-reduced-motion: reduce)'
           ? reduce
           : query === '(prefers-reduced-motion: no-preference)'
             ? !reduce
-            : false,
+            : false;
+      },
       media: query,
       onchange: null,
       addEventListener(type: string, cb: EventListenerOrEventListenerObject | null) {

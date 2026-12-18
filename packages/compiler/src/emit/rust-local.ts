@@ -13,7 +13,12 @@ import {
   type SourceSpan,
   type ValueType,
 } from '../ir.ts';
-import { trivialPureValue, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
+import {
+  trivialPureValue,
+  type BodyAnalysis,
+  type ContextRequirement,
+  type LoweredUnit,
+} from '../middle.ts';
 import {
   path,
   type Block,
@@ -93,10 +98,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
   const ir = unit.ir;
   const bodies = componentBodies(ir);
   if (
-    ir.keys.length ||
     ir.families?.length ||
-    ir.domains?.length ||
-    unit.reachedExterns.length ||
     ir.types.some((t) => t.kind === 'part' || t.kind === 'parts')
   )
     return false;
@@ -106,16 +108,24 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       ir.behaviors.some((fn) => fn.binding.id === id && fn.binding.type !== 'unit');
     const paramsOf = (id: string) =>
       ir.behaviors.some((fn) => fn.binding.id === id && fn.params.length);
+    // A committed entry the host dispatches: no arguments, and a value only when it can return
+    // it directly.
+    const plainEntry = (id: string) => !paramsOf(id) && !(info.serialized && valueEntry(id));
+    // A single scoped body mounts as a root into a context scope; its scope carries no style
+    // resolver and its mount takes no focus handle or fixed-instance inputs yet.
+    const rooted = Boolean(ir.keys.length || ir.created.length || ir.unmounted?.length);
     if (
       ir.tasks.length ||
-      ir.created.length ||
-      ir.unmounted?.length ||
       ir.observers?.length ||
+      ![...ir.created, ...(ir.unmounted ?? [])].every(plainEntry) ||
+      (rooted &&
+        (ir.capabilities.length ||
+          ir.props.some((p) => p.controlMode === 'fixed-instance') ||
+          [...viewNodes(ir.view)].some((n) => n.kind === 'element' && n.style))) ||
       ir.connections?.some(
         (c) =>
           !supportsRustConnection(ir, c) || (info.serialized && valueEntry(c.fn))
       ) ||
-      ir.props.some((p) => p.controlMode === 'fixed-instance') ||
       ir.capabilities.some(
         (c) =>
           !CAPABILITIES.has(c.kind) ||
@@ -127,12 +137,8 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       return false;
     for (const node of viewNodes(ir.view)) {
       if (node.kind === 'text') continue;
-      if (node.kind !== 'element' || node.tag === 'native-control') return false;
-      if (
-        node.activate &&
-        (paramsOf(node.activate) || (info.serialized && valueEntry(node.activate)))
-      )
-        return false;
+      if (node.kind !== 'element') return false;
+      if (node.activate && !plainEntry(node.activate)) return false;
     }
     return ir.behaviors.every((fn) => {
       const facts = info.behaviors.get(fn.binding.id);
@@ -142,13 +148,13 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
       return (
         fn.phase === 'action' &&
-        facts.execution.resolved &&
         !facts.starts.size &&
         !facts.cancels.size &&
         [...facts.capOps].every((op) => sites.has(op))
       );
     });
   }
+  if (ir.keys.length) return false;
   const byId = new Map(bodies.map((b) => [b.id, b]));
   return bodies.every((body) => {
     const info = unit.bodies.get(body.id);
@@ -188,7 +194,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
         }
         continue;
       }
-      if (node.kind !== 'element' || node.tag === 'native-control' || node.activate) return false;
+      if (node.kind !== 'element' || node.activate) return false;
     }
     return body.behaviors.every((fn) => {
       const facts = info.behaviors.get(fn.binding.id);
@@ -197,10 +203,8 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       if (fn.phase === 'pure' || fn.phase === 'init') return true;
       return (
         fn.phase === 'action' &&
-        facts.execution.resolved &&
         !facts.execution.reenter &&
-        !facts.execution.stageWrites &&
-        !facts.execution.effects
+        !facts.execution.stageWrites
       );
     });
   });
@@ -238,8 +242,20 @@ export interface RustBody {
   readonly projectionIds: readonly string[];
   readonly signalIds: readonly string[];
   readonly actions: readonly RustAction[];
-  /** Every private entry, once per behavior: public actions first, then input connections. */
+  /** Every private entry, once per behavior: public actions first, then input connections,
+   * activations and lifecycle hooks. */
   readonly entries: readonly RustEntry[];
+  /** Hooks run once after mount, in declaration order; a repeated hook runs again. */
+  readonly created: readonly RustEntry[];
+  /** Hooks run when the rendered view leaves its window, in declaration order. */
+  readonly unmounted: readonly RustEntry[];
+  /** Consumed context keys (indices into the unit's keys), each once, in read order. Storage
+   * reads them from a host cell `context_<key>` whose `read()` dereferences to the value. */
+  readonly contexts: readonly number[];
+  /** Provided context keys and the value each publishes; `fixed` values read no storage. */
+  readonly provides: readonly { key: number; fn: string; fixed: boolean }[];
+  /** Keys the mount must find in its scope, in first-need order (middle-end fact). */
+  readonly requirements: readonly (ContextRequirement & { index: number })[];
   readonly childSites: readonly ChildView[];
   readonly reactiveChildren: boolean;
   readonly styled: boolean;
@@ -266,6 +282,8 @@ export interface RustStorageBinding {
   prop(name: string, at: Receiver): Expr;
   /** Place expression reading an instance state field on `at`. */
   field(index: number, at: Receiver): Expr;
+  /** Place expression reading the current value of the consumed context key `index` on `at`. */
+  context(index: number, at: Receiver): Expr;
   /** Assignment expression writing an owned value into an instance state field on `self`. */
   writeField(index: number, value: Expr): Expr;
 }
@@ -276,7 +294,11 @@ export interface RustModule {
   readonly name: string;
   readonly mod: string;
   readonly types: RustTypes;
+  /** Several bodies compose keyed children through the host's scoped child lifecycle. */
   readonly scoped: boolean;
+  /** One body mounts as a root into a context scope: it reads or provides context keys or runs
+   * lifecycle hooks. Disjoint from `scoped`. */
+  readonly rooted: boolean;
   readonly unitStyled: boolean;
   readonly hasMultiChild: boolean;
   readonly bodies: readonly RustBody[];
@@ -285,21 +307,24 @@ export interface RustModule {
 
 export interface RustHost {
   readonly storage: RustStorageBinding;
-  /** Statements that publish a repaint after a commit. */
-  repaint(scoped: boolean): Stmt | Stmt[];
+  /** Statements that publish a repaint after a commit; `publishes`: some provided context
+   * value reads storage and is published with it. */
+  repaint(scoped: boolean, publishes: boolean): Stmt | Stmt[];
   /** Statements opening and closing one delivered publication of a serialized body. */
   delivery(): [open: Stmt[], close: Stmt[]];
   /** Delivery of a committed signal value. */
   emit(signal: Expr): Stmt;
   /** Terminal outcome expression of a directly committed unit action. */
   committed(): Expr;
+  /** Terminal outcome expression of a directly committed action failure. */
+  failed(reason: Expr): Expr;
   failure(reason: Expr, file: Expr, start: number, end: number): Expr;
   scope?(mod: RustModule): Item[];
   component(body: RustBody, mod: RustModule): Item[];
   module(name: string, items: Item[], mod: RustModule): Item[];
 }
 
-type Place = { kind: 'p' | 'f'; index: number; type: ValueType };
+type Place = { kind: 'p' | 'f' | 'c'; index: number; type: ValueType };
 const orChanged = (changed: Expr, test: Expr): Stmt => ({
   kind: 'expr',
   expr: { kind: 'binary', op: '|=', left: changed, right: test },
@@ -330,6 +355,13 @@ function lowerBody(
   body.fields.forEach((f, index) =>
     places.set(f.binding.id, { kind: 'f', index, type: f.binding.type })
   );
+  const keyIdx = new Map(unit.ir.keys.map((k, i) => [k.binding.id, i]));
+  const contexts: number[] = [];
+  for (const c of body.consumes) {
+    const index = keyIdx.get(c.key)!;
+    if (!contexts.includes(index)) contexts.push(index);
+    places.set(c.binding.id, { kind: 'c', index, type: c.binding.type });
+  }
   const reads = (id: string) => [...facts(id).reads].filter((r) => places.has(r));
   const ty = (t: ValueType) => types.type(t);
   const copy = (t: ValueType) => types.copy(t);
@@ -365,9 +397,9 @@ function lowerBody(
 
   const storage = (id: string, at: Receiver): Expr => {
     const p = places.get(id)!;
-    return p.kind === 'p'
-      ? host.storage.prop(propIds[p.index]!, at)
-      : host.storage.field(p.index, at);
+    if (p.kind === 'p') return host.storage.prop(propIds[p.index]!, at);
+    if (p.kind === 'c') return host.storage.context(p.index, at);
+    return host.storage.field(p.index, at);
   };
   const pending = (id: string) => rPath(`pending_${places.get(id)!.index}`);
   /** Storage reads; a staged field reads its pending value. */
@@ -451,23 +483,22 @@ function lowerBody(
         expr: { kind: 'if', cond: test!, then: { stmts } },
       });
       const repaintStmts = (): Stmt[] => {
-        const value = host.repaint(scoped);
+        const value = host.repaint(
+          scoped,
+          body.provides.some((p) => reads(p.fn).length > 0)
+        );
         return Array.isArray(value) ? value : [value];
       };
       if (effects.length)
-        return [
-          ...out,
-          ...open,
-          ...(test ? [repaint(repaintStmts())] : []),
-          ...effects,
-          ...close,
-        ];
+        return [...out, ...open, ...(test ? [repaint(repaintStmts())] : []), ...effects, ...close];
       return test ? [...out, repaint([...open, ...repaintStmts(), ...close])] : out;
     },
     emit: (signal, v) =>
       host.emit(
         rCall(`${name}Signal::${signalIds[body.signals.findIndex((s) => s.id === signal)]!}`, [v])
       ),
+    committed: () => host.committed(),
+    failed: (reason) => host.failed(reason),
     failure: (reason, source) =>
       host.failure(x.text(reason), x.text(source.file), source.start, source.end),
   });
@@ -535,6 +566,8 @@ function lowerBody(
   for (const cap of body.capabilities) if (cap.callback) entry(cap.callback);
   for (const node of viewNodes(body.view))
     if (node.kind === 'element' && node.activate) entry(node.activate);
+  const created = body.created.map(entry);
+  const unmounted = (body.unmounted ?? []).map(entry);
   const entries = [...lowered.values()];
 
   const helper = (i: number): Item => {
@@ -595,6 +628,18 @@ function lowerBody(
     signalIds,
     actions,
     entries,
+    created,
+    unmounted,
+    contexts,
+    provides: body.provides.map((p) => ({
+      key: keyIdx.get(p.key)!,
+      fn: p.fn,
+      fixed: reads(p.fn).length === 0,
+    })),
+    requirements: (unit.contextRequirements.get(body.id) ?? []).map((r) => ({
+      ...r,
+      index: keyIdx.get(r.key)!,
+    })),
     childSites,
     reactiveChildren,
     styled,
@@ -717,6 +762,9 @@ export function lowerRustModule(unit: LoweredUnit, host: RustHost): Item[] {
     mod,
     types,
     scoped,
+    rooted:
+      !scoped &&
+      Boolean(unit.ir.keys.length || unit.ir.created.length || unit.ir.unmounted?.length),
     unitStyled: styleSpans.some(Boolean),
     hasMultiChild: sitesByBody.some((sites) => sites.length > 1),
     bodies: loweredBodies,
