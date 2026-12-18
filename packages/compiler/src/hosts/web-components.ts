@@ -824,10 +824,12 @@ export function webComponentsLocalBinding({
         typeof key === 'string'
           ? key
           : refuse('dynamic keyed children; only static prop-free composition lowers here');
-      if (!ts.isIdentifier(component)) refuse('non-identifier keyed child');
+      const componentName = ts.isIdentifier(component)
+        ? component
+        : refuse('non-identifier keyed child');
       const handle = id(names.take('child'));
       childNodes.set(handle, {
-        type: typeRef(component),
+        type: typeRef(componentName),
         create: call(
           id(imports.add('@proto.ui/compiler/support/elements', 'createChild')),
           [component, f.createStringLiteral(childKey)]
