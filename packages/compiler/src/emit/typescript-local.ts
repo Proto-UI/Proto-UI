@@ -587,16 +587,22 @@ export function lowerLocalModule(
   const ir = unit.ir;
   const names = new NameAllocator();
   for (const name of [
+    'Error',
+    'RangeError',
     'Object',
     'Symbol',
+    'Boolean',
     'Number',
     'String',
     'Array',
+    'Promise',
     'BigUint64Array',
     'Float64Array',
     'undefined',
     'ReturnType',
     'AbortSignal',
+    'SVGElement',
+    'globalThis',
     'performance',
     'HTMLElement',
   ])
