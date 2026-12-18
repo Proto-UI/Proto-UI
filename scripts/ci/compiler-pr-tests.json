@@ -34,6 +34,11 @@
       "reason": "Focused PR test: native root preferences lowering and fail-closed capability admission across React and Vue hosts."
     },
     {
+      "file": "packages/compiler/test/slot-child-react.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR test: native React keyed element-root leaves with nested slots and the bare root-slot negative control."
+    },
+    {
       "file": "packages/compiler/test/wc-controlled-input-publication.node-test.mjs",
       "required": false,
       "reason": "Focused PR guard on draft branch for Web Components controlled-input publication; runs automatically once present."

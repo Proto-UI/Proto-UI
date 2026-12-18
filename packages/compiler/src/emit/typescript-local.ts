@@ -437,7 +437,7 @@ export function supportsLocalModule(
           !child ||
           child.props.length ||
           child.signals.length ||
-          hasSlot(child.view) ||
+          child.view.kind === 'slot' ||
           unit.bodies.get(child.id)!.rendersWindow ||
           !admitChildren(child)
         )
