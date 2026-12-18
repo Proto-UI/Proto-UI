@@ -14,6 +14,11 @@
       "reason": "Fixed PR core test: reference execution semantics and lowering contract."
     },
     {
+      "file": "packages/compiler/test/reference-mount.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core test: mount refresh ordering and rollback error preservation."
+    },
+    {
       "file": "packages/compiler/test/native-no-legacy-guard.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core test: cross-target no-legacy admission guard for React, Vue 3, Vue 2, and Web Components."
@@ -67,6 +72,10 @@
     {
       "file": "packages/compiler/test/artifact-cache-key-completeness.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
+    },
+    {
+      "file": "packages/compiler/test/bounded-transaction-model.node-test.mjs",
+      "reason": "Exhaustive 85-trace transaction and owner model differential across reference lowering and four generated targets deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
       "file": "packages/compiler/test/authored-action-retirement-web-components.node-test.mjs",
