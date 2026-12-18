@@ -14,9 +14,10 @@ import {
   type LoweredUnit,
   type TaskPlan,
 } from '../middle.ts';
-import { requireExternBinding, type FlutterExternBindings } from '../targets/extern-bindings.ts';
-import { reject, unsupportedHostName } from '../targets/validate.ts';
-import { CodeWriter, IDENT_RE, NameAllocator } from './code-writer.ts';
+import type { FlutterExternBindings } from '../targets/extern-bindings.ts';
+import type { FlutterAdmission } from '../targets/flutter-admission.ts';
+import { reject } from '../targets/validate.ts';
+import { CodeWriter, NameAllocator } from './code-writer.ts';
 import { emitFlow } from './flow.ts';
 import { eventPropName } from './ts-common.ts';
 import { dartDouble, dartString } from './dart-ast.ts';
@@ -37,6 +38,11 @@ export interface EmitFlutterOptions {
   readonly support?: string;
   readonly bindings?: FlutterExternBindings;
 }
+
+const EMPTY_ADMISSION: FlutterAdmission = {
+  claimed: new Set(),
+  externBindings: new Map(),
+};
 
 const BIN_OPS: Record<string, string> = {
   add: '+',
@@ -102,64 +108,26 @@ interface TaskEmission {
   readonly plan: TaskPlan;
 }
 
-/** Emit one self-contained Dart library of Flutter widgets from Structured HIR v6. */
-export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions = {}): string {
+/** Emit one admitted self-contained Dart library of Flutter widgets from Structured HIR v6. */
+export function emitFlutterModule(
+  unit: LoweredUnit,
+  admitted: FlutterAdmission = EMPTY_ADMISSION,
+  options: EmitFlutterOptions = {}
+): string {
   const ir = unit.ir;
   const allBodies = componentBodies(ir);
   let emitsUnionCasts = false;
 
-  // Validate all top-level Dart declarations independent of component order.
-  const claimed = new Map<string, string>();
-  const claimTop = (name: string, owner: string, source: IR.SourceSpan, ids: string[]) => {
-    checkDartName(name, CLASS_RESERVED, 'Reserved Dart name.', source, ids);
-    if (claimed.has(name)) {
-      unsupportedHostName(
-        'Flutter',
-        name,
-        source,
-        `${claimed.get(name)!} already uses this top-level Dart name.`,
-        ids
-      );
-    }
-    claimed.set(name, owner);
-  };
-  for (const body of allBodies) {
-    claimTop(body.name, 'Component', body.source, [body.id]);
-    claimTop(`${body.name}State`, `State of ${body.name}`, body.source, [body.id]);
-    claimTop(`${body.name}Handle`, `Handle of ${body.name}`, body.source, [body.id]);
-  }
-  for (const key of ir.keys) {
-    if (key.exportName)
-      claimTop(key.exportName, 'Context key', key.binding.source, [key.binding.id]);
-  }
-
-  // Keep missing/invalid extern bindings distinct from unsupported probe semantics.
-  const topNames = new NameAllocator([...CLASS_RESERVED, ...claimed.keys()]);
+  const topNames = new NameAllocator([...CLASS_RESERVED, ...admitted.claimed]);
   const externNames = new Map<string, string>();
   const externImports = new Map<string, string>();
-  for (const reached of unit.reachedExterns) {
-    if (reached.extern.intrinsic === 'delay') continue;
-    const binding = requireExternBinding(
-      reached.extern,
-      'flutter',
-      options.bindings,
-      reached.source,
-      reached.callPath
-    );
-    if (!IDENT_RE.test(binding.name) || KEYWORDS.has(binding.name)) {
-      reject(
-        'extern-unbound',
-        reached.source,
-        `Invalid Dart extern "${binding.name}".`,
-        reached.callPath
-      );
-    }
+  for (const [id, binding] of admitted.externBindings) {
     let prefix = externImports.get(binding.import);
     if (!prefix) {
       prefix = topNames.take(`extern${externImports.size}`);
       externImports.set(binding.import, prefix);
     }
-    externNames.set(reached.extern.binding.id, `${prefix}.${binding.name}`);
+    externNames.set(id, `${prefix}.${binding.name}`);
   }
 
   // Track Dart imports on demand so minimal components stay self-contained.
@@ -225,9 +193,7 @@ export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions
     if (PRIM_TYPES[dt.kind]) return PRIM_TYPES[dt.kind]!;
     if (dt.kind === 'presence') {
       if (dataTypeOf(dt.value)?.kind === 'presence') {
-        reject('host-lowering', source, 'Nested presence types are not supported on Flutter.', [
-          type,
-        ]);
+        throw new Error(`Flutter admission did not decline nested presence type ${type}.`);
       }
       return `${dartType(dt.value, source, true)}?`;
     }
@@ -242,10 +208,6 @@ export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions
       const eqs = [`other is ${cls}`];
       const hashes = [cls];
       const fields = dt.fields.map((field) => {
-        checkDartName(field.name, DATA_MEMBERS, 'Reserved data member.', field.source, [
-          type,
-          field.name,
-        ]);
         const fType = dartType(field.type, field.source);
         const lk = listKindOf(field.type);
         const req = dataTypeOf(field.type)?.kind === 'presence' ? '' : 'required ';
@@ -261,10 +223,6 @@ export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions
           : `${inits.length ? '' : 'const '}${cls}({${params.join(', ')}})${inits.length ? ` : ${inits.join(', ')}` : ''};`;
       dataWriter.w`final class ${cls} {\n  ${ctor}${fields.length ? `\n${fields.join('\n')}` : ''}\n  @override bool operator ==(Object other) => ${eqs.join(' && ')};\n  @override int get hashCode => Object.hashAll([${hashes.join(', ')}]);\n}`.blank();
     } else if (dt.kind === 'tagged') {
-      checkDartName(dt.discriminant, DATA_MEMBERS, 'Reserved sealed member.', dt.source, [
-        type,
-        dt.discriminant,
-      ]);
       const payloadField = dt.discriminant === 'payload' ? 'data' : 'payload';
       const payloadTypes = dt.cases.map((arm) => dartType(arm.payload, arm.source));
       dataWriter
@@ -344,58 +302,9 @@ export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions
   });
 
   // Lower each component body (root plus nested ChildView components).
-  const fnReserved = [...LOCAL_RESERVED, ...claimed.keys()];
+  const fnReserved = [...LOCAL_RESERVED, ...admitted.claimed];
   for (const body of allBodies) {
     const analysis = unit.bodies.get(body.id)!;
-    for (const connection of body.connections ?? []) {
-      if (
-        connection.response ||
-        (connection.scope &&
-          !['pointer.down', 'pointer.move', 'pointer.up', 'pointer.cancel'].includes(
-            connection.event
-          ))
-      ) {
-        reject(
-          'host-lowering',
-          connection.source,
-          'Flutter supports global pointer down/move/up/cancel; this global event or input response has no native lowering.',
-          [body.id, connection.fn]
-        );
-      }
-      if (connection.payload && connection.event.startsWith('key.')) {
-        reject(
-          'host-lowering',
-          connection.source,
-          'Flutter does not yet translate portable key and code facts from native keyboard input.',
-          [body.id, connection.fn]
-        );
-      }
-    }
-    // Reject keyed ChildView instances split across distinct Flutter parent widgets.
-    const seenParents = new Map<string, readonly [parent: number, key: string]>();
-    let nextParent = 0;
-    const checkTopology = (node: IR.ViewNode) => {
-      if (node.kind !== 'element') return;
-      const parentId = nextParent++;
-      for (const child of node.children) {
-        if (child.kind === 'element') {
-          checkTopology(child);
-        } else if (child.kind === 'child') {
-          const prev = seenParents.get(child.component);
-          if (prev && prev[0] !== parentId) {
-            reject(
-              'child-parent-topology',
-              child.source,
-              `Keyed child "${child.component}" spans distinct parent elements.`,
-              [body.id, child.component, prev[1], child.key]
-            );
-          }
-          seenParents.set(child.component, [parentId, child.key]);
-        }
-      }
-    };
-    checkTopology(body.view);
-
     const stateCls = `${body.name}State`;
     const handleCls = `${body.name}Handle`;
     const behaviorsById = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
@@ -693,24 +602,13 @@ export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions
         }
         case 'capOp': {
           const args = expr.args.map(sub);
-          if (expr.cap === 'clock') return `${useSupport('protoNow')}()`;
-          if (expr.cap === 'text') {
-            if (expr.op === 'fold')
-              reject(
-                'host-lowering',
-                source,
-                'Flutter does not yet bind Unicode NFKD folding and Mark removal.',
-                [body.id]
-              );
+          if (expr.cap === 'clock' && expr.op === 'now') return `${useSupport('protoNow')}()`;
+          if (expr.cap === 'text' && expr.op === 'contains')
             return `(${args[0]!}).contains(${args[1]!})`;
-          }
           if (expr.cap === 'preferences')
             return `${useSupport('protoPreference')}(context, ${dartString(expr.op)})`;
-          return reject(
-            'host-lowering',
-            expr.source ?? body.source,
-            `Unsupported Flutter capability operation ${expr.cap}.${expr.op}.`,
-            [body.id]
+          throw new Error(
+            `Flutter admission did not decline capability operation ${expr.cap}.${expr.op}.`
           );
         }
       }
@@ -871,11 +769,8 @@ export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions
           } else if (effect.effect === 'cancel') {
             call = `${taskGroups.get(effect.fn)!}.cancel()`;
           } else {
-            reject(
-              'host-lowering',
-              effect.source,
-              `Flutter does not implement ${effect.cap}.${effect.op}.`,
-              [body.id]
+            throw new Error(
+              `Flutter admission did not decline capability effect ${effect.cap}.${effect.op}.`
             );
           }
           writer.line(`${dispatcher}.effect(() { ${call}; });`);
@@ -1200,12 +1095,10 @@ export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions
         return `${targetName}(${args.join(', ')})`;
       }
       if (node.kind === 'svg' || node.kind === 'geometry-choice') {
-        reject('host-lowering', node.source, 'Inline SVG is not supported on Flutter.', [body.id]);
+        throw new Error(`Flutter admission did not decline ${node.kind} view node.`);
       }
       if (node.tabIndex !== undefined) {
-        reject('host-lowering', node.source, 'Focus tabIndex is not supported on Flutter.', [
-          body.id,
-        ]);
+        throw new Error('Flutter admission did not decline focus tabIndex.');
       }
       if (node.tag === 'native-control') {
         if (textCap && textCtrl) {
@@ -1233,9 +1126,7 @@ export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions
           });
           return `Image.network(${capInput(imageCap, 'src') ?? "''"}${rest ? `, ${rest}` : ''})`;
         }
-        reject('host-lowering', node.source, 'Flutter has no widget for this native control.', [
-          body.id,
-        ]);
+        throw new Error('Flutter admission did not decline unsupported native-control.');
       }
 
       const children = node.children.map((child) => renderView(child, false));
@@ -1448,7 +1339,6 @@ export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions
     const ctorInitializers: string[] = [];
     const fieldDecls: string[] = [];
     for (const prop of body.props) {
-      checkDartName(prop.name, WIDGET_MEMBERS, 'Reserved Widget member.', prop.source, [prop.id]);
       widgetFields.add(prop.name);
       const parameter = listKindOf(prop.type)
         ? `${dartType(prop.type, prop.source)} ${prop.name}`
@@ -1466,16 +1356,6 @@ export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions
     }
     for (const sig of body.signals) {
       const cbName = eventPropName(sig.name);
-      checkDartName(cbName, WIDGET_MEMBERS, 'Reserved Widget member.', sig.source, [sig.id]);
-      if (widgetFields.has(cbName)) {
-        unsupportedHostName(
-          'Flutter',
-          sig.name,
-          sig.source,
-          `Listener ${cbName} conflicts with Widget member.`,
-          [sig.id]
-        );
-      }
       widgetFields.add(cbName);
       ctorParams.push(`this.${cbName}`);
       const cbType =
@@ -1889,24 +1769,15 @@ export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions
 
     // Emit Handle exposing projections and actions with disposal guard.
     if (hasHandle) {
-      const seenHandle = new Set<string>();
       const guard = "if (!_state.mounted) throw StateError('Disposed.');";
       const actionGuard = retiring
         ? `if (!_state.mounted || _state.${retiring}) throw StateError('Disposed.');`
         : guard;
-      const checkHandle = (name: string, fnId: string) => {
-        const source = behaviorsById.get(fnId)?.binding.source ?? body.source;
-        checkDartName(name, OBJECT_MEMBERS, 'Reserved Object member.', source, [fnId]);
-        if (seenHandle.has(name))
-          unsupportedHostName('Flutter', name, source, 'Duplicate Handle member.', [fnId]);
-        seenHandle.add(name);
-      };
       componentWriter
         .block(`class ${handleCls} {`, () => {
           componentWriter.line(`${handleCls}._(this._state);`);
           componentWriter.line(`final ${stateCls} _state;`);
           for (const proj of body.projections) {
-            checkHandle(proj.name, proj.fn);
             const fn = behaviorsById.get(proj.fn)!;
             const retType = dartType(fn.binding.type, fn.binding.source);
             componentWriter.line(
@@ -1914,7 +1785,6 @@ export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions
             );
           }
           for (const act of body.actions) {
-            checkHandle(act.name, act.fn);
             const fn = behaviorsById.get(act.fn)!;
             const params = fn.params.map((param, idx) => {
               const name =
@@ -1928,7 +1798,6 @@ export function emitFlutterModule(unit: LoweredUnit, options: EmitFlutterOptions
             );
           }
           if (focusCommand) {
-            checkHandle(focusCommand, body.id);
             const disabled = capInput(focusCap, 'disabled');
             componentWriter.block(`void ${focusCommand}({bool preventScroll = false}) {`, () => {
               componentWriter.line(actionGuard);
