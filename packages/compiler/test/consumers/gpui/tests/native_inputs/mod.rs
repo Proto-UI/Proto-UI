@@ -435,6 +435,11 @@ fn rebind_preserves_single_native_key_and_pointer_dispatch(cx: &mut TestAppConte
             .unwrap();
     }
     cx.run_until_parked();
+    // The post-rebind press dispatches each pointer entry and the click commit once.
+    assert_eq!(
+        &*log.borrow(),
+        &["pointer.enter", "pointer.down", "commit", "pointer.up"]
+    );
     log.borrow_mut().clear();
 
     let key = Keystroke::parse("a").unwrap();
