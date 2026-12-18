@@ -1,84 +1,112 @@
-import { type ActionDispatch, committed, deferAction, disposed, readEnum, readNumber, readText } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { Fragment, type ReactNode, type Ref, createElement, forwardRef, useRef, useState } from "react";
-
+import { readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
+import { type ReactNode, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface FeedbackProps {
 }
-function Feedback($props: FeedbackProps) {
-  return createElement("div", null, createElement(Wrapper, { key: "w" }), createElement(Fixed, { key: "f" }), createElement(Dynamic, { key: "d" }), createElement(OnlyContent, { key: "c" }));
+export interface WrapperProps {
+    readonly label?: string;
+    readonly ref?: Ref<WrapperHandle>;
+    readonly children?: ReactNode;
+}
+export interface FixedProps {
+    readonly size?: number;
+    readonly strokeWidth?: number;
+    readonly stroke?: string;
+    readonly fill?: string;
+}
+export interface DynamicProps {
+    readonly name?: "curve" | "ring";
+}
+export interface OnlyContentProps {
+    readonly children?: ReactNode;
+}
+function Feedback(_props: FeedbackProps) {
+    return createElement("div", null, createElement(Wrapper, { key: "w" }), createElement(Fixed, { key: "f" }), createElement(Dynamic, { key: "d" }), createElement(OnlyContent, { key: "c" }));
 }
 export { Feedback };
-
-export interface WrapperProps {
-  readonly label?: string;
-  readonly children?: ReactNode;
-  readonly ref?: Ref<WrapperHandle>;
+export interface WrapperProjection {
 }
-export interface WrapperHandle {
-  readonly toggle: () => ActionDispatch;
+export interface WrapperHandle extends WrapperProjection {
+    toggle(): ActionDispatch<void>;
 }
-function readWrapperInputs($props: WrapperProps) {
-  return { label: (Object.hasOwn($props, "label") ? readText($props.label, "Wrapper.label") : "before") };
-}
-type WrapperInputs = ReturnType<typeof readWrapperInputs>;
-const Wrapper = forwardRef<WrapperHandle, WrapperProps>(function Wrapper($props, $ref) {
-  const $inputs = readWrapperInputs($props);
-  const $owner = useRetainedInputs($inputs);
-  const [active, setActive] = useState<boolean>(() => false);
-  const activeRef = useRef(active);
-  function toggle(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      const next = !activeRef.current;
-      activeRef.current = next;
-      setActive(next);
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  const $view = createElement("section", { className: mergeTwTokensV0([...(active ? Object.freeze(["active"]) : [])]).tokens.join(" ") }, $inputs.label, createElement("div", null, $props.children), "after");
-  const $handle = useRef<WrapperHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    toggle() { return toggle(); },
-  })), [$owner], $view);
+const Wrapper = forwardRef<WrapperHandle, WrapperProps>((props, ref) => {
+    const label = Object.hasOwn(props, "label") ? readText(props.label, "Wrapper.label") : "before";
+    const $owner_2 = useRetainedInputs({
+        label: label
+    });
+    const [active, set_active] = useState<boolean>(() => false);
+    const activeRef = useRef(active);
+    function toggle(): ActionDispatch<void> {
+        if (!$owner_2.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_active(activeRef.current = !activeRef.current);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner_2, $run);
+        return $run();
+    }
+    const $handle = useRef<WrapperHandle | null>(null);
+    return useRetainedHandle($owner_2, ref, () => $handle.current ??= Object.freeze({
+        toggle: toggle
+    }), [$owner_2], createElement("section", {
+        className: mergeTwTokensV0([...(active ? Object.freeze(["active"]) : [])]).tokens.join(" ")
+    }, label, createElement("div", null, props.children), "after"));
 });
 export { Wrapper };
-
-export interface FixedProps {
-  readonly size?: number;
-  readonly strokeWidth?: number;
-  readonly stroke?: string;
-  readonly fill?: string;
-}
-function readFixedInputs($props: FixedProps) {
-  return { size: (Object.hasOwn($props, "size") ? readNumber($props.size, "Fixed.size") : 24), strokeWidth: (Object.hasOwn($props, "strokeWidth") ? readNumber($props.strokeWidth, "Fixed.strokeWidth") : 2), stroke: (Object.hasOwn($props, "stroke") ? readText($props.stroke, "Fixed.stroke") : "currentColor"), fill: (Object.hasOwn($props, "fill") ? readText($props.fill, "Fixed.fill") : "none") };
-}
-type FixedInputs = ReturnType<typeof readFixedInputs>;
-function Fixed($props: FixedProps) {
-  const $inputs = readFixedInputs($props);
-  return createElement("svg", { viewBox: "0 0 24 24", width: $inputs.size, height: $inputs.size, strokeWidth: $inputs.strokeWidth, stroke: $inputs.stroke, fill: $inputs.fill, strokeLinecap: "round", strokeLinejoin: "round" }, createElement("path", { d: "M1 2L9 10" }));
+function Fixed(props_2: FixedProps) {
+    const size = Object.hasOwn(props_2, "size") ? readNumber(props_2.size, "Fixed.size") : 24;
+    const strokeWidth = Object.hasOwn(props_2, "strokeWidth") ? readNumber(props_2.strokeWidth, "Fixed.strokeWidth") : 2;
+    const stroke = Object.hasOwn(props_2, "stroke") ? readText(props_2.stroke, "Fixed.stroke") : "currentColor";
+    const fill = Object.hasOwn(props_2, "fill") ? readText(props_2.fill, "Fixed.fill") : "none";
+    return createElement("svg", {
+        viewBox: "0 0 24 24",
+        width: size,
+        height: size,
+        strokeWidth: strokeWidth,
+        stroke: stroke,
+        fill: fill,
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+    }, createElement("path", {
+        d: "M1 2L9 10"
+    }));
 }
 export { Fixed };
-
-export interface DynamicProps {
-  readonly name?: "curve" | "ring";
-}
-function readDynamicInputs($props: DynamicProps) {
-  return { name: (Object.hasOwn($props, "name") ? readEnum($props.name, ["curve", "ring"], "Dynamic.name") : "curve") };
-}
-type DynamicInputs = ReturnType<typeof readDynamicInputs>;
-function Dynamic($props: DynamicProps) {
-  const $inputs = readDynamicInputs($props);
-  return createElement("svg", { viewBox: "0 0 24 24", width: 18, height: 18, strokeWidth: 1, stroke: "black", fill: "none", strokeLinecap: "round", strokeLinejoin: "round" }, ...(() => { switch ($inputs.name) { case "curve": return [createElement("path", { d: "M1 2L9 10" })]; case "ring": return [createElement("g", { transform: "translate(1 1)" }, createElement("circle", { cx: 4, cy: 5, r: 3 }), createElement("path", { d: "M8 8L7 7" }))]; } throw new RangeError("Unknown geometry key"); })());
+function Dynamic(props_3: DynamicProps) {
+    const name = Object.hasOwn(props_3, "name") ? readEnum(props_3.name, ["curve", "ring"], "Dynamic.name") : "curve";
+    return createElement("svg", {
+        viewBox: "0 0 24 24",
+        width: 18,
+        height: 18,
+        strokeWidth: 1,
+        stroke: "black",
+        fill: "none",
+        strokeLinecap: "round",
+        strokeLinejoin: "round"
+    }, ...((geometry: string) => {
+        switch (geometry) {
+            case "curve": return [createElement("path", {
+                    d: "M1 2L9 10"
+                })];
+            case "ring": return [createElement("g", {
+                    transform: "translate(1 1)"
+                }, createElement("circle", {
+                    cx: 4,
+                    cy: 5,
+                    r: 3
+                }), createElement("path", {
+                    d: "M8 8L7 7"
+                }))];
+            default: return [];
+        }
+    })(name));
 }
 export { Dynamic };
-
-export interface OnlyContentProps {
-  readonly children?: ReactNode;
-}
-function OnlyContent($props: OnlyContentProps) {
-  return createElement(Fragment, null, $props.children);
+function OnlyContent(props_4: OnlyContentProps) {
+    return props_4.children;
 }
 export { OnlyContent };

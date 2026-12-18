@@ -68,12 +68,6 @@
       "reason": "composed anatomy family includes focusSelf parts and slot children outside the admitted graph"
     },
     {
-      "id": "source/authoring-feedback/feedback.Feedback",
-      "kinds": ["style-rule"],
-      "category": "composition",
-      "reason": "style-rule itself is admitted, but the composed children include a bare root-slot leaf and defaulted props"
-    },
-    {
       "id": "source/authoring-material/material.GlassButton",
       "kinds": ["material", "material-rule", "preferences", "style-rule"],
       "category": "capability-shape",
