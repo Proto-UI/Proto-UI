@@ -886,11 +886,11 @@ export function supportsLocalModule(
   // Only React's native binding has keyed children today. Retire the legacy
   // path for a root composing static, prop-free leaves (including leaves that
   // declare public signals) and pure keys that read live parent bindings on
-  // React; direct static keyed children may forward declared props, and anatomy
-  // composition admits family-owned child props while retaining keyed lifetime
-  // and rejecting nested anatomy composition. Prop-bearing child signals,
-  // slots, nested child graphs and window inheritance remain outside this
-  // admission.
+  // React; direct keyed children may forward declared props (including pure
+  // dynamic keys through the host child binding), and anatomy composition
+  // admits family-owned child props while retaining keyed lifetime and
+  // rejecting nested anatomy composition. Prop-bearing child signals, slots,
+  // nested child graphs and window inheritance remain outside this admission.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
   const richChild = anatomyEnabled && Boolean(ir.families?.length);
@@ -935,7 +935,6 @@ export function supportsLocalModule(
           unit.bodies.get(body.id)!.reachedBehaviors.has(node.key);
         if (
           (staticKey === undefined && !dynamicKey) ||
-          (dynamicKey && node.props.length) ||
           !child ||
           (node.props.length
             ? child.signals.length || hasSlot(child.view)
