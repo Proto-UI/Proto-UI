@@ -258,9 +258,21 @@ test('native React presence lowers via synthetic TS AST without legacy emit or C
   typecheckNativeModule(generatedModules, 'react');
 
   // Negative controls on admission & target descriptions:
-  // 1. Fade pairs geometry + presence; geometry is not in this bounded slice and must hit legacy.
-  assert.throws(() => emitReact(fade), /unexpected legacy React emission/);
-  assert.equal(trap.calls, beforeTrap + 1);
+  // 1. Fade pairs geometry + presence; both capability opt-ins are required.
+  const fadeUnit = analyzeComponent(fade, 'react');
+  assert.equal(
+    supportsLocalModule(fadeUnit, { keyedChildren: true, capabilities: ['presence'] }),
+    false
+  );
+  assert.equal(
+    supportsLocalModule(fadeUnit, {
+      keyedChildren: true,
+      capabilities: ['geometry', 'presence'],
+    }),
+    true
+  );
+  assert.doesNotMatch(emitReact(fade), /\bbindInputView\b/);
+  assert.equal(trap.calls, beforeTrap);
 
   // 2. Vue 2 and Vue 3 do not opt into native presence yet.
   for (const target of ['vue2', 'vue3']) {
@@ -287,10 +299,12 @@ test('native React presence lowers via synthetic TS AST without legacy emit or C
 test('native React presence preserves exit retention, reversal, invalid duration, and unmount teardown in Chromium', async (t) => {
   const { emitReact, trap } = await loadTrappedReactTarget();
   const quiet = producePresentation('Quiet');
+  const fade = producePresentation('Fade');
   const transition = await authored(t, transitionSource, 'TransitionBox');
   const beforeTrap = trap.calls;
   const content = await bundleGenerated({
     Quiet: emitReact(quiet),
+    Fade: emitReact(fade),
     TransitionBox: emitReact(transition),
   });
   assert.equal(trap.calls, beforeTrap);
@@ -304,30 +318,42 @@ test('native React presence preserves exit retention, reversal, invalid duration
 
   await page.clock.install();
   await page.setContent(
-    '<style>section{display:block;width:120px;height:40px}</style><div id="quiet"></div><div id="transition"></div>'
+    '<style>section{display:block;width:120px;height:40px}</style><div id="quiet"></div><div id="fade"></div><div id="transition"></div>'
   );
   await page.addScriptTag({ content });
 
   await page.evaluate(() => {
-    const { createElement: h, createRoot, flushSync, Quiet, TransitionBox } = window.harness;
+    const { createElement: h, createRoot, flushSync, Quiet, Fade, TransitionBox } = window.harness;
     const quietRoot = createRoot(document.getElementById('quiet'));
+    const fadeRoot = createRoot(document.getElementById('fade'));
     const transRoot = createRoot(document.getElementById('transition'));
     window.samples = [];
     const onSampled = (sample) => window.samples.push(sample);
+    window.fadeSamples = [];
+    const onChanged = (sample) => window.fadeSamples.push(sample);
     window.renderQuiet = (props) =>
       flushSync(() => quietRoot.render(h(Quiet.Quiet, props)));
+    window.renderFade = (props) =>
+      flushSync(() => fadeRoot.render(h(Fade.Fade, { ...props, onChanged }, h('i'))));
     window.renderTrans = (props) =>
       flushSync(() =>
         transRoot.render(h(TransitionBox.TransitionBox, { ...props, onSampled }, h('input')))
       );
     window.unmountTrans = () => flushSync(() => transRoot.unmount());
     window.unmountQuiet = () => flushSync(() => quietRoot.unmount());
+    window.unmountFade = () => flushSync(() => fadeRoot.unmount());
     window.renderQuiet({ shown: true, ms: 200 });
+    window.renderFade({ shown: true, ms: 200, noise: 7 });
     window.renderTrans({ shown: true, ms: 200 });
   });
 
   assert.equal(await page.locator('#quiet section i').count(), 1);
+  assert.equal(await page.locator('#fade section span i').count(), 1);
   assert.equal(await page.locator('#transition section span input').count(), 1);
+  assert.deepEqual(
+    await page.evaluate(() => window.fadeSamples.map((s) => [s.generation, s.revision, s.phase])),
+    [[1, 7, 'mounting']]
+  );
   assert.deepEqual(
     await page.evaluate(() => window.samples.map((s) => [s.generation, s.revision, s.phase])),
     [[1, 0, 'mounting']]
@@ -335,6 +361,13 @@ test('native React presence preserves exit retention, reversal, invalid duration
 
   await page.clock.runFor(250);
   await page.clock.runFor(32);
+  assert.deepEqual(
+    await page.evaluate(() => window.fadeSamples.map((s) => [s.generation, s.revision, s.phase])),
+    [
+      [1, 7, 'mounting'],
+      [1, 7, 'present'],
+    ]
+  );
   assert.deepEqual(
     await page.evaluate(() => window.samples.map((s) => [s.generation, s.revision, s.phase])),
     [
@@ -346,12 +379,21 @@ test('native React presence preserves exit retention, reversal, invalid duration
   // Exit retains children until the transition delay finishes.
   await page.evaluate(() => {
     window.savedQuiet = document.querySelector('#quiet section i');
+    window.savedFade = document.querySelector('#fade section span i');
     window.savedInput = document.querySelector('#transition section span input');
     window.renderQuiet({ shown: false, ms: 200 });
+    window.renderFade({ shown: false, ms: 200, noise: 7 });
     window.renderTrans({ shown: false, ms: 200 });
   });
   assert.equal(await page.evaluate(() => window.samples.at(-1).phase), 'unmounting');
+  assert.equal(await page.evaluate(() => window.fadeSamples.at(-1).phase), 'unmounting');
   assert.equal(await page.evaluate(() => document.querySelector('#quiet section i') === window.savedQuiet), true);
+  assert.equal(
+    await page.evaluate(
+      () => document.querySelector('#fade section span i') === window.savedFade
+    ),
+    true
+  );
   assert.equal(
     await page.evaluate(
       () => document.querySelector('#transition section span input') === window.savedInput
@@ -366,7 +408,9 @@ test('native React presence preserves exit retention, reversal, invalid duration
   await page.clock.runFor(150);
   await page.clock.runFor(32);
   assert.equal(await page.evaluate(() => window.samples.at(-1).phase), 'absent');
+  assert.equal(await page.evaluate(() => window.fadeSamples.at(-1).phase), 'absent');
   assert.equal(await page.locator('#quiet section i').count(), 0);
+  assert.equal(await page.locator('#fade section span i').count(), 0);
   assert.equal(await page.locator('#transition section span input').count(), 0);
 
   // Re-enter and reverse mid-exit: superseded exit wait must not unmount the child.

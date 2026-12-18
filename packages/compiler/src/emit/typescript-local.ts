@@ -532,7 +532,12 @@ function supportsNativeGeometry(
   if (!info.realizations.has('geometry')) return false;
   if (unit.description.realizations.geometry.role === 'unsupported') return false;
   if (
-    ir.capabilities.length !== 1 ||
+    (ir.capabilities.length !== 1 &&
+      !(
+        ir.capabilities.length === 2 &&
+        ir.capabilities.some((cap) => cap.kind === 'geometry') &&
+        ir.capabilities.some((cap) => cap.kind === 'presence')
+      )) ||
     ir.view.kind !== 'element' ||
     ir.view.tag === 'native-control'
   )
@@ -552,7 +557,12 @@ function supportsNativePresence(
   if (!capabilities.has('presence')) return false;
   if (!info.realizations.has('presence')) return false;
   if (
-    ir.capabilities.length !== 1 ||
+    (ir.capabilities.length !== 1 &&
+      !(
+        ir.capabilities.length === 2 &&
+        ir.capabilities.some((cap) => cap.kind === 'geometry') &&
+        ir.capabilities.some((cap) => cap.kind === 'presence')
+      )) ||
     ir.view.kind !== 'element' ||
     ir.view.tag === 'native-control'
   )
@@ -2589,6 +2599,7 @@ function lowerLocalBody({
     let commitGeometry: (() => readonly ts.Statement[]) | undefined;
     let attachPresence: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
     let commitPresence: (() => readonly ts.Statement[]) | undefined;
+    let presenceGeometry: ts.Identifier | undefined;
     if (presenceCap) {
       const viewCommit = host.viewCommit;
       if (!viewCommit?.refresh)
@@ -2599,8 +2610,10 @@ function lowerLocalBody({
           [ir.id]
         );
       const refresh = viewCommit.refresh();
+      const combinedGeometry = geometryCap !== undefined;
       const geometryName = names.take('$geometry');
       const geometry = id(geometryName);
+      presenceGeometry = geometry;
       const presenceName = names.take('$presence');
       const presence = id(presenceName);
       const viewGeometry = id(
@@ -2610,7 +2623,16 @@ function lowerLocalBody({
         imports.add('@proto.ui/compiler/support/structural-presence', 'StructuralPresence')
       );
       body.push(
-        host.stable(geometryName, f.createNewExpression(viewGeometry, undefined, [])),
+        host.stable(
+          geometryName,
+          f.createNewExpression(
+            viewGeometry,
+            undefined,
+            combinedGeometry && geometryCap.mode
+              ? [f.createStringLiteral(geometryCap.mode)]
+              : []
+          )
+        ),
         host.stable(presenceName, f.createNewExpression(structuralPresence, undefined, [])),
         ...refresh.setup
       );
@@ -2621,7 +2643,7 @@ function lowerLocalBody({
         presenceCap.inputs.map((input) => read(input.fn, environment));
       const publishInputsStmt = (environment: Environment) =>
         exprStmt(call(member(geometry, 'publishInputs'), presenceValues(environment)));
-      if (info.writtenFields.size > 0) {
+      if (info.writtenFields.size > 0 && !combinedGeometry) {
         publishView = id(names.take('$publishView'));
         body.push(
           f.createFunctionDeclaration(
@@ -2667,36 +2689,40 @@ function lowerLocalBody({
             );
           }
         }
+        const attach = exprStmt(
+          call(member(presence, 'attach'), [
+            geometry,
+            id(signalName),
+            f.createStringLiteral(presenceCap.mode ?? ''),
+            arrow(readOptions),
+            refresh.trigger,
+            reportSample,
+          ])
+        );
+        if (combinedGeometry) return [attach];
         return [
           exprStmt(
             call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])
           ),
           ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
           publishInputsStmt(snapshot),
-          exprStmt(
-            call(member(presence, 'attach'), [
-              geometry,
-              id(signalName),
-              f.createStringLiteral(presenceCap.mode ?? ''),
-              arrow(readOptions),
-              refresh.trigger,
-              reportSample,
-            ])
-          ),
+          attach,
         ];
       };
-      commitPresence = () => {
-        const revisionName = names.take('$revision');
-        return viewCommit.commit(
-          [publishInputsStmt(rendered)],
-          [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
-          {
-            name: revisionName,
-            render: () => call(member(geometry, 'revisionFor'), presenceValues(rendered)),
-          },
-          [publishInputsStmt(live)]
-        );
-      };
+      if (!combinedGeometry) {
+        commitPresence = () => {
+          const revisionName = names.take('$revision');
+          return viewCommit.commit(
+            [publishInputsStmt(rendered)],
+            [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))],
+            {
+              name: revisionName,
+              render: () => call(member(geometry, 'revisionFor'), presenceValues(rendered)),
+            },
+            [publishInputsStmt(live)]
+          );
+        };
+      }
       const presentInput = presenceCap.inputs.find((input) => input.name === 'present')!;
       presenceGate = call(member(presence, 'keepsContent'), [read(presentInput.fn, rendered)]);
     }
@@ -2709,18 +2735,22 @@ function lowerLocalBody({
           [ir.id]
         );
       const viewCommit = host.viewCommit;
-      const geometryName = names.take('$geometry');
-      const geometry = id(geometryName);
-      body.push(
-        host.stable(
-          geometryName,
-          f.createNewExpression(
-            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
-            undefined,
-            geometryCap.mode ? [f.createStringLiteral(geometryCap.mode)] : []
+      let geometry: ts.Identifier;
+      if (presenceGeometry) geometry = presenceGeometry;
+      else {
+        const geometryName = names.take('$geometry');
+        geometry = id(geometryName);
+        body.push(
+          host.stable(
+            geometryName,
+            f.createNewExpression(
+              id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
+              undefined,
+              geometryCap.mode ? [f.createStringLiteral(geometryCap.mode)] : []
+            )
           )
-        )
-      );
+        );
+      }
       const geometryInputs = ['revision', 'request'].flatMap((name) => {
         const input = geometryCap.inputs.find((item) => item.name === name);
         return input ? [input] : [];
