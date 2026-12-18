@@ -2,149 +2,315 @@
 // ignore_for_file: unnecessary_cast
 
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
+final class CompositeProbeData1 {
+  const CompositeProbeData1();
+
+  @override
+  bool operator ==(Object other) => other is CompositeProbeData1;
+
+  @override
+  int get hashCode => Object.hashAll([CompositeProbeData1]);
+}
+
 final class CompositeProbeData3 {
-  CompositeProbeData3({required this.label, required this.score, required List<String> tokens, required this.version}) : tokens = List<String>.unmodifiable(tokens);
+  CompositeProbeData3({
+    required this.label,
+    required this.score,
+    required List<String> tokens,
+    required this.version,
+  }) : tokens = List<String>.unmodifiable(tokens);
+
   final String label;
   final double score;
   final List<String> tokens;
   final String version;
-  @override bool operator ==(Object other) => other is CompositeProbeData3 && label == other.label && score == other.score && sameTokens(tokens, other.tokens) && version == other.version;
-  @override int get hashCode => Object.hashAll([CompositeProbeData3, label, (score == 0.0 ? 0.0 : score), Object.hashAll(tokens), version]);
-}
 
-final class CompositeProbeData10 {
-  const CompositeProbeData10({required this.reason});
-  final String reason;
-  @override bool operator ==(Object other) => other is CompositeProbeData10 && reason == other.reason;
-  @override int get hashCode => Object.hashAll([CompositeProbeData10, reason]);
-}
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData3 &&
+      label == other.label &&
+      score == other.score &&
+      sameTokens(tokens, other.tokens) &&
+      version == other.version;
 
-final class CompositeProbeData1 {
-  const CompositeProbeData1();
-  @override bool operator ==(Object other) => other is CompositeProbeData1;
-  @override int get hashCode => Object.hashAll([CompositeProbeData1]);
-}
-
-final class CompositeProbeData9 {
-  const CompositeProbeData9({required this.count});
-  final double count;
-  @override bool operator ==(Object other) => other is CompositeProbeData9 && count == other.count;
-  @override int get hashCode => Object.hashAll([CompositeProbeData9, (count == 0.0 ? 0.0 : count)]);
-}
-
-sealed class CompositeProbeData11 { const CompositeProbeData11(); String get status; }
-
-final class CompositeProbeData11_failed extends CompositeProbeData11 {
-  const CompositeProbeData11_failed(this.payload);
-  final CompositeProbeData10 payload;
-  @override String get status => 'failed';
-  @override bool operator ==(Object other) => other is CompositeProbeData11_failed && payload == other.payload;
-  @override int get hashCode => Object.hash(CompositeProbeData11_failed, payload);
-}
-
-final class CompositeProbeData11_idle extends CompositeProbeData11 {
-  const CompositeProbeData11_idle(this.payload);
-  final CompositeProbeData1 payload;
-  @override String get status => 'idle';
-  @override bool operator ==(Object other) => other is CompositeProbeData11_idle && payload == other.payload;
-  @override int get hashCode => Object.hash(CompositeProbeData11_idle, payload);
-}
-
-final class CompositeProbeData11_ready extends CompositeProbeData11 {
-  const CompositeProbeData11_ready(this.payload);
-  final CompositeProbeData9 payload;
-  @override String get status => 'ready';
-  @override bool operator ==(Object other) => other is CompositeProbeData11_ready && payload == other.payload;
-  @override int get hashCode => Object.hash(CompositeProbeData11_ready, payload);
-}
-
-final class CompositeProbeData12 {
-  const CompositeProbeData12({required this.chip, required this.phase});
-  final CompositeProbeData3 chip;
-  final CompositeProbeData11 phase;
-  @override bool operator ==(Object other) => other is CompositeProbeData12 && chip == other.chip && phase == other.phase;
-  @override int get hashCode => Object.hashAll([CompositeProbeData12, chip, phase]);
+  @override
+  int get hashCode => Object.hash(
+    CompositeProbeData3,
+    label,
+    score == 0.0 ? 0.0 : score,
+    Object.hashAll(tokens),
+    version,
+  );
 }
 
 final class CompositeProbeData4 {
   const CompositeProbeData4({required this.value});
+
   final CompositeProbeData3 value;
-  @override bool operator ==(Object other) => other is CompositeProbeData4 && value == other.value;
-  @override int get hashCode => Object.hashAll([CompositeProbeData4, value]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData4 && value == other.value;
+
+  @override
+  int get hashCode => Object.hash(CompositeProbeData4, value);
 }
 
-sealed class CompositeProbeData5 { const CompositeProbeData5(); String get kind; }
+sealed class CompositeProbeData5 {
+  const CompositeProbeData5();
+
+  String get kind;
+}
 
 final class CompositeProbeData5_none extends CompositeProbeData5 {
   const CompositeProbeData5_none(this.payload);
+
   final CompositeProbeData1 payload;
-  @override String get kind => 'none';
-  @override bool operator ==(Object other) => other is CompositeProbeData5_none && payload == other.payload;
-  @override int get hashCode => Object.hash(CompositeProbeData5_none, payload);
+
+  @override
+  String get kind => 'none';
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData5_none && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(CompositeProbeData5_none, payload);
 }
 
 final class CompositeProbeData5_some extends CompositeProbeData5 {
   const CompositeProbeData5_some(this.payload);
-  final CompositeProbeData4 payload;
-  @override String get kind => 'some';
-  @override bool operator ==(Object other) => other is CompositeProbeData5_some && payload == other.payload;
-  @override int get hashCode => Object.hash(CompositeProbeData5_some, payload);
-}
 
-final class CompositeProbeData7 {
-  const CompositeProbeData7({required this.error});
-  final String error;
-  @override bool operator ==(Object other) => other is CompositeProbeData7 && error == other.error;
-  @override int get hashCode => Object.hashAll([CompositeProbeData7, error]);
+  final CompositeProbeData4 payload;
+
+  @override
+  String get kind => 'some';
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData5_some && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(CompositeProbeData5_some, payload);
 }
 
 final class CompositeProbeData6 {
   const CompositeProbeData6({required this.value});
+
   final double value;
-  @override bool operator ==(Object other) => other is CompositeProbeData6 && value == other.value;
-  @override int get hashCode => Object.hashAll([CompositeProbeData6, (value == 0.0 ? 0.0 : value)]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData6 && value == other.value;
+
+  @override
+  int get hashCode =>
+      Object.hash(CompositeProbeData6, value == 0.0 ? 0.0 : value);
 }
 
-sealed class CompositeProbeData8 { const CompositeProbeData8(); String get kind; }
+final class CompositeProbeData7 {
+  const CompositeProbeData7({required this.error});
+
+  final String error;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData7 && error == other.error;
+
+  @override
+  int get hashCode => Object.hash(CompositeProbeData7, error);
+}
+
+sealed class CompositeProbeData8 {
+  const CompositeProbeData8();
+
+  String get kind;
+}
 
 final class CompositeProbeData8_err extends CompositeProbeData8 {
   const CompositeProbeData8_err(this.payload);
+
   final CompositeProbeData7 payload;
-  @override String get kind => 'err';
-  @override bool operator ==(Object other) => other is CompositeProbeData8_err && payload == other.payload;
-  @override int get hashCode => Object.hash(CompositeProbeData8_err, payload);
+
+  @override
+  String get kind => 'err';
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData8_err && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(CompositeProbeData8_err, payload);
 }
 
 final class CompositeProbeData8_ok extends CompositeProbeData8 {
   const CompositeProbeData8_ok(this.payload);
+
   final CompositeProbeData6 payload;
-  @override String get kind => 'ok';
-  @override bool operator ==(Object other) => other is CompositeProbeData8_ok && payload == other.payload;
-  @override int get hashCode => Object.hash(CompositeProbeData8_ok, payload);
+
+  @override
+  String get kind => 'ok';
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData8_ok && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(CompositeProbeData8_ok, payload);
 }
 
-sealed class CompositeProbeData13 { const CompositeProbeData13(); String get kind; }
+final class CompositeProbeData9 {
+  const CompositeProbeData9({required this.count});
+
+  final double count;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData9 && count == other.count;
+
+  @override
+  int get hashCode =>
+      Object.hash(CompositeProbeData9, count == 0.0 ? 0.0 : count);
+}
+
+final class CompositeProbeData10 {
+  const CompositeProbeData10({required this.reason});
+
+  final String reason;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData10 && reason == other.reason;
+
+  @override
+  int get hashCode => Object.hash(CompositeProbeData10, reason);
+}
+
+sealed class CompositeProbeData11 {
+  const CompositeProbeData11();
+
+  String get status;
+}
+
+final class CompositeProbeData11_failed extends CompositeProbeData11 {
+  const CompositeProbeData11_failed(this.payload);
+
+  final CompositeProbeData10 payload;
+
+  @override
+  String get status => 'failed';
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData11_failed && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(CompositeProbeData11_failed, payload);
+}
+
+final class CompositeProbeData11_idle extends CompositeProbeData11 {
+  const CompositeProbeData11_idle(this.payload);
+
+  final CompositeProbeData1 payload;
+
+  @override
+  String get status => 'idle';
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData11_idle && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(CompositeProbeData11_idle, payload);
+}
+
+final class CompositeProbeData11_ready extends CompositeProbeData11 {
+  const CompositeProbeData11_ready(this.payload);
+
+  final CompositeProbeData9 payload;
+
+  @override
+  String get status => 'ready';
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData11_ready && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(CompositeProbeData11_ready, payload);
+}
+
+final class CompositeProbeData12 {
+  const CompositeProbeData12({required this.chip, required this.phase});
+
+  final CompositeProbeData3 chip;
+  final CompositeProbeData11 phase;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData12 &&
+      chip == other.chip &&
+      phase == other.phase;
+
+  @override
+  int get hashCode => Object.hash(CompositeProbeData12, chip, phase);
+}
+
+sealed class CompositeProbeData13 {
+  const CompositeProbeData13();
+
+  String get kind;
+}
 
 final class CompositeProbeData13_err extends CompositeProbeData13 {
   const CompositeProbeData13_err(this.payload);
+
   final CompositeProbeData7 payload;
-  @override String get kind => 'err';
-  @override bool operator ==(Object other) => other is CompositeProbeData13_err && payload == other.payload;
-  @override int get hashCode => Object.hash(CompositeProbeData13_err, payload);
+
+  @override
+  String get kind => 'err';
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData13_err && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(CompositeProbeData13_err, payload);
 }
 
 final class CompositeProbeData13_ok extends CompositeProbeData13 {
   const CompositeProbeData13_ok(this.payload);
+
   final CompositeProbeData4 payload;
-  @override String get kind => 'ok';
-  @override bool operator ==(Object other) => other is CompositeProbeData13_ok && payload == other.payload;
-  @override int get hashCode => Object.hash(CompositeProbeData13_ok, payload);
+
+  @override
+  String get kind => 'ok';
+
+  @override
+  bool operator ==(Object other) =>
+      other is CompositeProbeData13_ok && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(CompositeProbeData13_ok, payload);
 }
 
 class CompositeProbe extends StatefulWidget {
-  const CompositeProbe({super.key, this.gate, this.leftNum = 0.0, this.rightNum = 0.0, this.leftText = 'a', this.rightText = 'a', this.optA, this.optB, this.ok = true, this.onChanged});
+  const CompositeProbe({
+    super.key,
+    this.gate,
+    this.leftNum = 0.0,
+    this.rightNum = 0.0,
+    this.leftText = 'a',
+    this.rightText = 'a',
+    this.optA,
+    this.optB,
+    this.ok = true,
+    this.onChanged,
+  });
+
   final String? gate;
   final double leftNum;
   final double rightNum;
@@ -154,12 +320,15 @@ class CompositeProbe extends StatefulWidget {
   final String? optB;
   final bool ok;
   final ValueChanged<CompositeProbeData12>? onChanged;
-  @override State<CompositeProbe> createState() => CompositeProbeState();
+
+  @override
+  State<CompositeProbe> createState() => CompositeProbeState();
 }
 
 class CompositeProbeState extends State<CompositeProbe> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
   late CompositeProbe _inputs;
   late final CompositeProbeHandle handle = CompositeProbeHandle._(this);
   late CompositeProbeData5 _current;
@@ -176,34 +345,16 @@ class CompositeProbeState extends State<CompositeProbe> {
   @override
   void didUpdateWidget(covariant CompositeProbe oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if ((oldWidget.gate == null) != (widget.gate == null)) throw ArgumentError('Fixed input "gate" cannot switch presence.');
+    if ((oldWidget.gate == null) != (widget.gate == null)) {
+      throw ArgumentError('Fixed input "gate" cannot switch presence.');
+    }
     _inputs = widget;
   }
 
   @override
   void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
+    _actions.dispose();
+    super.dispose();
   }
 
   CompositeProbeData5 _init_current() {
@@ -217,32 +368,61 @@ class CompositeProbeState extends State<CompositeProbe> {
   CompositeProbeData12 _summary() {
     final held = _current;
     final outcome = _lastOutcome;
-    final phase = ((outcome.kind == 'err') ? CompositeProbeData11_failed(CompositeProbeData10(reason: (outcome as CompositeProbeData8_err).payload.error)) : ((held.kind == 'some') ? CompositeProbeData11_ready(CompositeProbeData9(count: 1.0)) : CompositeProbeData11_idle(CompositeProbeData1())));
-    final chip = ((held.kind == 'some') ? (held as CompositeProbeData5_some).payload.value : CompositeProbeData3(tokens: const <String>['chip', 'idle'], label: _inputs.leftText, score: _inputs.leftNum, version: 'v1'));
+    final phase = outcome.kind == 'err'
+        ? CompositeProbeData11_failed(
+            CompositeProbeData10(
+              reason: (outcome as CompositeProbeData8_err).payload.error,
+            ),
+          )
+        : held.kind == 'some'
+        ? CompositeProbeData11_ready(CompositeProbeData9(count: 1.0))
+        : CompositeProbeData11_idle(CompositeProbeData1());
+    final chip = held.kind == 'some'
+        ? (held as CompositeProbeData5_some).payload.value
+        : CompositeProbeData3(
+            tokens: const <String>['chip', 'idle'],
+            label: _inputs.leftText,
+            score: _inputs.leftNum,
+            version: 'v1',
+          );
     return CompositeProbeData12(phase: phase, chip: chip);
   }
 
   bool _sameChip() {
-    final a = CompositeProbeData3(version: 'v1', score: _inputs.leftNum, label: _inputs.leftText, tokens: const <String>['chip', 'active']);
-    final b = CompositeProbeData3(version: 'v1', score: _inputs.rightNum, label: _inputs.rightText, tokens: const <String>['chip', 'active']);
-    return (a == b);
+    final a = CompositeProbeData3(
+      version: 'v1',
+      score: _inputs.leftNum,
+      label: _inputs.leftText,
+      tokens: const <String>['chip', 'active'],
+    );
+    final b = CompositeProbeData3(
+      version: 'v1',
+      score: _inputs.rightNum,
+      label: _inputs.rightText,
+      tokens: const <String>['chip', 'active'],
+    );
+    return a == b;
   }
 
   bool _sameSelf() {
     final held = _summary();
-    return (held == held);
+    return held == held;
   }
 
   bool _samePresence() {
     final a = _inputs.optA;
     final b = _inputs.optB;
-    return (a == b);
+    return a == b;
   }
 
   bool _sameOutcome() {
-    final a = (_inputs.ok ? CompositeProbeData8_ok(CompositeProbeData6(value: _inputs.leftNum)) : CompositeProbeData8_err(CompositeProbeData7(error: _inputs.leftText)));
-    final b = CompositeProbeData8_ok(CompositeProbeData6(value: _inputs.rightNum));
-    return (a == b);
+    final a = _inputs.ok
+        ? CompositeProbeData8_ok(CompositeProbeData6(value: _inputs.leftNum))
+        : CompositeProbeData8_err(CompositeProbeData7(error: _inputs.leftText));
+    final b = CompositeProbeData8_ok(
+      CompositeProbeData6(value: _inputs.rightNum),
+    );
+    return a == b;
   }
 
   String _banner() {
@@ -251,51 +431,70 @@ class CompositeProbeState extends State<CompositeProbe> {
     final phase = currentSummary.phase;
     switch (phase) {
       case CompositeProbeData11_failed():
-        return ((prefix + ':failed:') + phase.payload.reason);
+        return prefix + ':failed:' + phase.payload.reason;
       case CompositeProbeData11_idle():
-        return ((prefix + ':idle:') + currentSummary.chip.label);
+        return prefix + ':idle:' + currentSummary.chip.label;
       case CompositeProbeData11_ready():
-        return ((prefix + ':ready:') + currentSummary.chip.label);
+        return prefix + ':ready:' + currentSummary.chip.label;
     }
   }
 
   ProtoActionDispatch<void> _apply(CompositeProbeData13 next) {
     return _actions.run<void>(() {
-      var pending_current = _current;
-      var pending_lastOutcome = _lastOutcome;
-      CompositeProbeData12 read_summary() {
-        final held = pending_current;
-        final outcome = pending_lastOutcome;
-        final phase = ((outcome.kind == 'err') ? CompositeProbeData11_failed(CompositeProbeData10(reason: (outcome as CompositeProbeData8_err).payload.error)) : ((held.kind == 'some') ? CompositeProbeData11_ready(CompositeProbeData9(count: 1.0)) : CompositeProbeData11_idle(CompositeProbeData1())));
-        final chip = ((held.kind == 'some') ? (held as CompositeProbeData5_some).payload.value : CompositeProbeData3(tokens: const <String>['chip', 'idle'], label: _inputs.leftText, score: _inputs.leftNum, version: 'v1'));
+      var current = _current;
+      var lastOutcome = _lastOutcome;
+      CompositeProbeData12 summary() {
+        final held = current;
+        final outcome = lastOutcome;
+        final phase = outcome.kind == 'err'
+            ? CompositeProbeData11_failed(
+                CompositeProbeData10(
+                  reason: (outcome as CompositeProbeData8_err).payload.error,
+                ),
+              )
+            : held.kind == 'some'
+            ? CompositeProbeData11_ready(CompositeProbeData9(count: 1.0))
+            : CompositeProbeData11_idle(CompositeProbeData1());
+        final chip = held.kind == 'some'
+            ? (held as CompositeProbeData5_some).payload.value
+            : CompositeProbeData3(
+                tokens: const <String>['chip', 'idle'],
+                label: _inputs.leftText,
+                score: _inputs.leftNum,
+                version: 'v1',
+              );
         return CompositeProbeData12(phase: phase, chip: chip);
       }
+
       (CompositeProbeData12,)? pendingEffect;
       final gate = _inputs.gate;
       if (gate != null) {
-        if ((gate == 'locked')) {
+        if (gate == 'locked') {
           return;
         }
-      } else {
       }
       switch (next) {
         case CompositeProbeData13_err():
-          pending_current = CompositeProbeData5_none(CompositeProbeData1());
-          pending_lastOutcome = CompositeProbeData8_err(CompositeProbeData7(error: next.payload.error));
-          break;
+          current = CompositeProbeData5_none(CompositeProbeData1());
+          lastOutcome = CompositeProbeData8_err(
+            CompositeProbeData7(error: next.payload.error),
+          );
         case CompositeProbeData13_ok():
-          pending_current = CompositeProbeData5_some(CompositeProbeData4(value: next.payload.value));
-          pending_lastOutcome = CompositeProbeData8_ok(CompositeProbeData6(value: next.payload.value.score));
-          break;
+          current = CompositeProbeData5_some(
+            CompositeProbeData4(value: next.payload.value),
+          );
+          lastOutcome = CompositeProbeData8_ok(
+            CompositeProbeData6(value: next.payload.value.score),
+          );
       }
-      pendingEffect = (read_summary(),);
-      _current = pending_current;
-      _lastOutcome = pending_lastOutcome;
-      if (!_viewRetiring) setState(() {});
-      final effectSnapshot = pendingEffect;
-      pendingEffect = null;
-      if (effectSnapshot case final (CompositeProbeData12,) preparedEffect) {
-        _actions.effect(() { widget.onChanged?.call(preparedEffect.$1); });
+      pendingEffect = (summary(),);
+      _current = current;
+      _lastOutcome = lastOutcome;
+      setState(() {});
+      if (pendingEffect case (final prepared,)) {
+        _actions.effect(() {
+          widget.onChanged?.call(prepared);
+        });
       }
       return;
     });
@@ -313,12 +512,55 @@ class CompositeProbeState extends State<CompositeProbe> {
 
 class CompositeProbeHandle {
   CompositeProbeHandle._(this._state);
+
   final CompositeProbeState _state;
-  CompositeProbeData12 get summary { if (!_state.mounted) throw StateError('Disposed.'); return _state._summary(); }
-  String get banner { if (!_state.mounted) throw StateError('Disposed.'); return _state._banner(); }
-  bool get sameChip { if (!_state.mounted) throw StateError('Disposed.'); return _state._sameChip(); }
-  bool get sameSelf { if (!_state.mounted) throw StateError('Disposed.'); return _state._sameSelf(); }
-  bool get samePresence { if (!_state.mounted) throw StateError('Disposed.'); return _state._samePresence(); }
-  bool get sameOutcome { if (!_state.mounted) throw StateError('Disposed.'); return _state._sameOutcome(); }
-  ProtoActionDispatch<void> apply(CompositeProbeData13 next) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._apply(next); }
+
+  CompositeProbeData12 get summary {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._summary();
+  }
+
+  String get banner {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._banner();
+  }
+
+  bool get sameChip {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._sameChip();
+  }
+
+  bool get sameSelf {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._sameSelf();
+  }
+
+  bool get samePresence {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._samePresence();
+  }
+
+  bool get sameOutcome {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._sameOutcome();
+  }
+
+  ProtoActionDispatch<void> apply(CompositeProbeData13 next) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._apply(next);
+  }
 }

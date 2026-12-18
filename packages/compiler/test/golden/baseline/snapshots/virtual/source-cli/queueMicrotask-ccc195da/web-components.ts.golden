@@ -172,10 +172,10 @@ class queueMicrotask_2 extends HTMLElement {
             })
         };
     }
-    get active() {
+    get active(): queueMicrotaskHandle["active"] {
         return (this.#view ?? this.#open()).handle.active;
     }
-    get disabled() {
+    get disabled(): queueMicrotaskHandle["disabled"] {
         return (this.#view ?? this.#open()).handle.disabled;
     }
     activate(...args: Parameters<queueMicrotaskHandle["activate"]>) {

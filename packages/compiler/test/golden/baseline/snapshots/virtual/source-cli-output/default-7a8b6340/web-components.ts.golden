@@ -117,10 +117,10 @@ class Linked extends HTMLElement {
             })
         };
     }
-    get label() {
+    get label(): LinkedHandle["label"] {
         return (this.#view ?? this.#open()).handle.label;
     }
-    get tone() {
+    get tone(): LinkedHandle["tone"] {
         return (this.#view ?? this.#open()).handle.tone;
     }
     connectedCallback(): void {
