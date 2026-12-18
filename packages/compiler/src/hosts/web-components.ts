@@ -5,9 +5,9 @@ import { affectedObservers, buttonCommit, type LoweredUnit } from '../middle.ts'
 import { unsupportedHostName } from '../targets/validate.ts';
 import { svgAttributeName } from '../capabilities.ts';
 import {
-  ownsPublicInstance,
   supportsLocalModule,
   lowerLocalModule,
+  ownsPublicInstance,
   type LocalHost,
   type LocalHostBinding,
   type LocalHostContext,
@@ -330,8 +330,8 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
       unit.bodies.get(ir.id)!.observers,
       ir.consumes.map((item) => item.binding.id)
     ).length &&
-    // A root slot keeps the element's own children and has no view for a public owner
-    // to retain; a nested one binds them between markers.
+    // The root-slot shell has no instance for a public owner to hold; a nested slot
+    // binds the element's children between markers.
     (ir.view.kind !== 'slot' || !ownsPublicInstance(unit)) &&
     [...viewNodes(ir.view)].every(
       (node) =>

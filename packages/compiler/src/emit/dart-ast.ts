@@ -378,7 +378,14 @@ function exprLine(prefix: string, e: Expr, suffix: string, indent: number): stri
  * fit moves to its own lines; a call with arguments or a conditional stays after the `=`. */
 function assigned(e: Expr, indent: number, col: number, tail: number): string {
   const text = flat(e);
-  if ((fits(col, text, tail) && !hasBlock(e)) || /^(call|cond|list|closure)$/.test(e.kind))
+  if (fits(col, text, tail) && !hasBlock(e)) return ` ${text}`;
+  // A call stays on the `=` line only while its head fits there.
+  if (
+    (e.kind === 'call' &&
+      e.args.length > 0 &&
+      col + (e.const ? 6 : 0) + callHead(e).length + 1 <= WIDTH) ||
+    /^(cond|list|closure)$/.test(e.kind)
+  )
     return ` ${layout(e, indent, col, tail)}`;
   const next = e.kind === 'call' ? indent + 4 : indent;
   return `\n${pad(indent + 4)}${layout(e, next, indent + 4, tail)}`;

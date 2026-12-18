@@ -38,9 +38,9 @@ test('the local counter compiles for Web Components without the old emitter or C
   const { MANIFEST } = await import('./golden/manifest.mjs');
   const { loadProgram, readBaseline, externBindings } = await import('./golden/harness.mjs');
   const { analyzeComponent } = await import('../src/middle.ts');
-  const { nativeButtonModule } = await import('../src/hosts/web-components.ts');
   const { printFile } = await import('../src/emit/typescript-ast.ts');
-  const { supportsWebComponentsLocal } = await import('../src/hosts/web-components.ts');
+  const { nativeButtonModule, supportsWebComponentsLocal } =
+    await import('../src/hosts/web-components.ts');
   // The single-button counter that local-only-web.node-test.mjs runs on every host.
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
   const produced = await loadProgram(entry);
@@ -52,13 +52,14 @@ test('the local counter compiles for Web Components without the old emitter or C
   assert.match(output, /class \$Element extends HTMLElement \{/);
   assert.match(output, /export \{ \$Element as NativeLocal \};/);
   assert.doesNotMatch(output, /customElements|@proto\.ui\/compiler\/support/);
-  // A native button keeps its private shell class while changing the public export alias.
+  // The class keeps its local name, so a public name equal to a shell global stays the export only.
   assert.match(
     emitWebComponents(ir, { componentName: 'queueMicrotask' }),
     /class \$Element extends HTMLElement \{[^]*export \{ \$Element as queueMicrotask \};/
   );
   const unit = analyzeComponent(ir, 'web-components');
   assert.equal(supportsWebComponentsLocal(unit), true);
+  // The single-button shape lowers through the shared native module with its element binding.
   const file = nativeButtonModule(unit);
   const visit = (node) => {
     assert.equal(node.pos, -1, `${ts.SyntaxKind[node.kind]} retains a parsed position`);
