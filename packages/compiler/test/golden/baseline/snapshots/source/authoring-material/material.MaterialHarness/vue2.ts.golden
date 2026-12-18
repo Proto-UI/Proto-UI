@@ -1,4 +1,4 @@
-import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, committed, deferAction, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
@@ -42,6 +42,18 @@ const readGlassButtonOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[GlassButtonKey];
+const PressMaterialButtonKey = Symbol();
+const readPressMaterialButtonOwner = (vm: object) => (vm as {
+    [PressMaterialButtonKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PressMaterialButtonKey];
 const BlurPanelKey = Symbol();
 const readBlurPanelOwner = (vm: object) => (vm as {
     [BlurPanelKey]: {
@@ -262,6 +274,7 @@ const GlassButton = Vue.extend({
     };
     const $render = (h: CreateElement): VNode => {
       $inputs = $published();
+      void $geometry.revisionFor(fn_when_6(), fn_when_7(), fn_when_8(), fn_when_9(), fn_when_10(), fn_when_11(), mergeTwTokensV0([...fn_style(), ...(fn_when() ? fn_rule_style() : []), ...(fn_when_2() ? fn_rule_style_2() : []), ...(fn_when_3() ? fn_rule_style_3() : []), ...(fn_when_4() ? fn_rule_style_4() : []), ...(fn_when_5() ? fn_rule_style_5() : [])]).tokens.join(" "), $inputs.preferenceSource, $inputs.materialProvider);
       return h("button", { class: mergeTwTokensV0([...fn_style(), ...(fn_when() ? fn_rule_style() : []), ...(fn_when_2() ? fn_rule_style_2() : []), ...(fn_when_3() ? fn_rule_style_3() : []), ...(fn_when_4() ? fn_rule_style_4() : []), ...(fn_when_5() ? fn_rule_style_5() : [])]).tokens, style: $inputs.appearance?.(Object.freeze({ reducedMotion: fn_proj_reducedMotion(), pressed: fn_proj_pressed(), decision: fn_proj_decision() })), attrs: { type: "button" } }, [fn_text()]);
     };
     const $syncPres = () => {
@@ -300,6 +313,109 @@ const GlassButton = Vue.extend({
 });
 export { GlassButton, type GlassButtonProjection as GlassButtonProjection, type GlassButtonHandle as GlassButtonHandle };
 
+interface PressMaterialButtonInputs {
+  readonly preferenceSource?: WebPreferenceSource;
+  readonly materialProvider?: MaterialHostProvider;
+}
+const PressMaterialButton = Vue.extend({
+  name: "PressMaterialButton",
+  props: {
+    preferenceSource: { type: Object as PropType<WebPreferenceSource>, default: undefined },
+    materialProvider: { type: Object as PropType<MaterialHostProvider>, default: undefined },
+  },
+  data() {
+    const $vm = this;
+    const $read = (): PressMaterialButtonInputs => ({ preferenceSource: $vm.preferenceSource, materialProvider: $vm.materialProvider });
+    const $published = $read; let $inputs!: PressMaterialButtonInputs;
+    const $owner = new (LiveInputs)($published);
+    const $geometry = new (ViewGeometry)();
+    const $material = new (MaterialSurface)();
+    const init_pressed_2: boolean = false;
+    const $st: { st_pressed_2: boolean } = Vue.observable({ st_pressed_2: init_pressed_2 });
+    const fn_when_12 = (): boolean => (!$st.st_pressed_2);
+    const fn_when_13 = (): boolean => $st.st_pressed_2;
+    const fn_text_2 = (): string => "Press";
+    const fn_style_2 = (): readonly string[] => Object.freeze(["press-root"]);
+    const $pubView = (): number => {
+      $inputs = $owner.read();
+      const $rev = $geometry.revisionFor(fn_when_12(), fn_when_13(), fn_style_2().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      $geometry.publishInputs(fn_when_12(), fn_when_13(), fn_style_2().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      return $rev;
+    };
+    const act_pressStart_2 = (): ActionDispatch => {
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        $st.st_pressed_2 = true;
+        $pubView();
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      $owner.read();
+      return $run() ?? committed;
+    };
+    const act_pressEnd_2 = (): ActionDispatch => {
+      if (!$owner.active()) return disposed;
+      const $run = () => {
+        $st.st_pressed_2 = false;
+        $pubView();
+        return committed;
+      };
+      if (deferAction) return deferAction($owner, $run);
+      $owner.read();
+      return $run() ?? committed;
+    };
+    const $init = () => {
+      $vm.$watch(() => [$vm.preferenceSource, $vm.materialProvider], ([ps, mp]: any) => $material.update(ps, mp));
+    };
+    const $bindInputs = bindInputView(($root, $signal) => {
+      bindPress($root, $signal, { start: [() => {
+    observeNativeAction(act_pressStart_2());
+}], end: [() => {
+    observeNativeAction(act_pressEnd_2());
+}], cancel: [() => {
+    observeNativeAction(act_pressEnd_2());
+}] });
+      $geometry.attach($root, $signal, undefined);
+      const $rev = $pubView();
+      $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => { $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (fn_when_12()) $c.push({ intent: "liquid-glass", variant: "clear" }); if (fn_when_13()) $c.push({ intent: "liquid-glass", variant: "regular" }); return $c; }, undefined, $inputs.preferenceSource, $inputs.materialProvider);
+      $geometry.commit($rev);
+    });
+    const $render = (h: CreateElement): VNode => {
+      $inputs = $published();
+      void $geometry.revisionFor(fn_when_12(), fn_when_13(), fn_style_2().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      return h("button", { class: fn_style_2(), attrs: { type: "button" } }, [fn_text_2()]);
+    };
+    const $syncPres = () => {
+      const $rev = $pubView();
+      $geometry.commit($rev);
+    };
+    Object.defineProperty($vm, PressMaterialButtonKey, { value: { render: $render, created: $init, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+      return readPressMaterialButtonOwner(this).render(h);
+  },
+  created() {
+      readPressMaterialButtonOwner(this).created();
+  },
+  mounted() {
+      readPressMaterialButtonOwner(this).mounted();
+  },
+  updated() {
+      readPressMaterialButtonOwner(this).updated();
+  },
+  activated() {
+      readPressMaterialButtonOwner(this).activated();
+  },
+  deactivated() {
+      readPressMaterialButtonOwner(this).deactivated();
+  },
+  beforeDestroy() {
+      readPressMaterialButtonOwner(this).beforeDestroy();
+  },
+});
+export { PressMaterialButton };
+
 interface BlurPanelInputs {
   readonly mode: string;
   readonly preferenceSource?: WebPreferenceSource;
@@ -319,13 +435,13 @@ const BlurPanel = Vue.extend({
     const $owner = new (LiveInputs)($published);
     const $geometry = new (ViewGeometry)();
     const $material = new (MaterialSurface)();
-    const fn_when_12 = (): boolean => ($inputs.mode === "auto");
-    const fn_text_2 = (): string => "Blur";
-    const fn_style_2 = (): readonly string[] => Object.freeze(["blur-panel"]);
+    const fn_when_14 = (): boolean => ($inputs.mode === "auto");
+    const fn_text_3 = (): string => "Blur";
+    const fn_style_3 = (): readonly string[] => Object.freeze(["blur-panel"]);
     const $pubView = (): number => {
       $inputs = $owner.read();
-      const $rev = $geometry.revisionFor(fn_when_12(), fn_style_2().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-      $geometry.publishInputs(fn_when_12(), fn_style_2().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      const $rev = $geometry.revisionFor(fn_when_14(), fn_style_3().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      $geometry.publishInputs(fn_when_14(), fn_style_3().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
       return $rev;
     };
     const act_recordBlur = (value: Data4): ActionDispatch => {
@@ -365,12 +481,13 @@ const BlurPanel = Vue.extend({
     const $bindInputs = bindInputView(($root, $signal) => {
       $geometry.attach($root, $signal, undefined);
       const $rev = $pubView();
-      $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => { $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (fn_when_12()) $c.push({ intent: "adaptive-blur", tone: "light" }); return $c; }, ($f) => { observeNativeAction(act_recordBlur($f)); }, $inputs.preferenceSource, $inputs.materialProvider);
+      $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => { $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (fn_when_14()) $c.push({ intent: "adaptive-blur", tone: "light" }); return $c; }, ($f) => { observeNativeAction(act_recordBlur($f)); }, $inputs.preferenceSource, $inputs.materialProvider);
       $geometry.commit($rev);
     });
     const $render = (h: CreateElement): VNode => {
       $inputs = $published();
-      return h("div", { class: fn_style_2() }, [fn_text_2()]);
+      void $geometry.revisionFor(fn_when_14(), fn_style_3().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      return h("div", { class: fn_style_3() }, [fn_text_3()]);
     };
     const $syncPres = () => {
       const $rev = $pubView();
@@ -420,13 +537,13 @@ const SceneSurface = Vue.extend({
     const $owner = new (LiveInputs)($published);
     const $geometry = new (ViewGeometry)();
     const $material = new (MaterialSurface)();
-    const fn_when_13 = (): boolean => true;
-    const fn_text_3 = (): string => "Scene";
-    const fn_style_3 = (): readonly string[] => Object.freeze(["surface-regular"]);
+    const fn_when_15 = (): boolean => true;
+    const fn_text_4 = (): string => "Scene";
+    const fn_style_4 = (): readonly string[] => Object.freeze(["surface-regular"]);
     const $pubView = (): number => {
       $inputs = $owner.read();
-      const $rev = $geometry.revisionFor(fn_when_13(), fn_style_3().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-      $geometry.publishInputs(fn_when_13(), fn_style_3().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      const $rev = $geometry.revisionFor(fn_when_15(), fn_style_4().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      $geometry.publishInputs(fn_when_15(), fn_style_4().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
       return $rev;
     };
     const act_recordScene = (value: Data4): ActionDispatch => {
@@ -466,12 +583,13 @@ const SceneSurface = Vue.extend({
     const $bindInputs = bindInputView(($root, $signal) => {
       $geometry.attach($root, $signal, undefined);
       const $rev = $pubView();
-      $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => { $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (fn_when_13()) $c.push({ intent: "liquid-glass", variant: "regular" }); return $c; }, ($f) => { observeNativeAction(act_recordScene($f)); }, $inputs.preferenceSource, $inputs.materialProvider);
+      $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => { $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (fn_when_15()) $c.push({ intent: "liquid-glass", variant: "regular" }); return $c; }, ($f) => { observeNativeAction(act_recordScene($f)); }, $inputs.preferenceSource, $inputs.materialProvider);
       $geometry.commit($rev);
     });
     const $render = (h: CreateElement): VNode => {
       $inputs = $published();
-      return h("section", { class: fn_style_3() }, [fn_text_3()]);
+      void $geometry.revisionFor(fn_when_15(), fn_style_4().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
+      return h("section", { class: fn_style_4() }, [fn_text_4()]);
     };
     const $syncPres = () => {
       const $rev = $pubView();
@@ -509,10 +627,11 @@ const MaterialHarness = Vue.extend({
   data() {
     const $vm = this;
     const fn_child_key = (): string => "glass";
-    const fn_child_key_2 = (): string => "blur";
-    const fn_child_key_3 = (): string => "scene";
+    const fn_child_key_2 = (): string => "press";
+    const fn_child_key_3 = (): string => "blur";
+    const fn_child_key_4 = (): string => "scene";
     const $render = (h: CreateElement): VNode => {
-      return h("div", {  }, [h(GlassButton, { key: ":" + fn_child_key(), props: {  } }), h(BlurPanel, { key: ":" + fn_child_key_2(), props: {  } }), h(SceneSurface, { key: ":" + fn_child_key_3(), props: {  } })]);
+      return h("div", {  }, [h(GlassButton, { key: ":" + fn_child_key(), props: {  } }), h(PressMaterialButton, { key: ":" + fn_child_key_2(), props: {  } }), h(BlurPanel, { key: ":" + fn_child_key_3(), props: {  } }), h(SceneSurface, { key: ":" + fn_child_key_4(), props: {  } })]);
     };
     Object.defineProperty($vm, MaterialHarnessKey, { value: { render: $render } });
     return {};

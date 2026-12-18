@@ -1,5 +1,5 @@
 import { createApp, h, nextTick, shallowRef } from 'vue';
-import { GlassButton, BlurPanel, SceneSurface } from './MaterialHarness';
+import { GlassButton, PressMaterialButton, BlurPanel, SceneSurface } from './MaterialHarness';
 import {
   app,
   blurSamples,
@@ -23,6 +23,10 @@ const root = createApp({
         materialProvider: p.value.glassProvider,
         onSample: (s) => glassSamples.push(s),
         onMotion: (m) => motionEvents.push(m),
+      }),
+      h(PressMaterialButton, {
+        preferenceSource: p.value.preferenceSource,
+        materialProvider: p.value.pressProvider,
       }),
       h(BlurPanel, {
         mode: p.value.blurMode,

@@ -1403,33 +1403,41 @@ export function emitDomEventConnections(
   }
 }
 
+export function checkViewChildParents(
+  view: ViewNode,
+  rejectConflict: (first: ChildView, second: ChildView) => never,
+  webComponents = false
+): void {
+  const seen = new Map<string, readonly [ViewNode | number, ChildView]>();
+  let nextParent = 0;
+  const visit = (node: ViewNode): void => {
+    if (node.kind !== 'element' && !(webComponents && node.kind === 'svg')) return;
+    // WC uses node identity; React treats each visit as a separate host.
+    const parent = webComponents ? node : nextParent++;
+    for (const child of node.children) {
+      if (child.kind === 'child') {
+        const prev = seen.get(child.component);
+        if (prev && prev[0] !== parent) rejectConflict(prev[1], child);
+        seen.set(child.component, [parent, child]);
+      } else if (child.kind === 'element' || (webComponents && child.kind === 'svg')) visit(child);
+    }
+  };
+  visit(view);
+}
+
 export function checkChildParentTopology(
   ir: ComponentIR,
   message: (component: string) => string
 ): void {
   for (const body of componentBodies(ir)) {
-    const seen = new Map<string, readonly [parent: number, key: string]>();
-    let nextParent = 0;
-    const visit = (node: ViewNode): void => {
-      if (node.kind !== 'element') return;
-      const parent = nextParent++;
-      for (const ch of node.children) {
-        if (ch.kind === 'element') visit(ch);
-        else if (ch.kind === 'child') {
-          const prev = seen.get(ch.component);
-          if (prev && prev[0] !== parent) {
-            reject('child-parent-topology', ch.source, message(ch.component), [
-              body.id,
-              ch.component,
-              prev[1],
-              ch.key,
-            ]);
-          }
-          seen.set(ch.component, [parent, ch.key]);
-        }
-      }
-    };
-    visit(body.view);
+    checkViewChildParents(body.view, (first, second) =>
+      reject('child-parent-topology', second.source, message(second.component), [
+        body.id,
+        second.component,
+        first.key,
+        second.key,
+      ])
+    );
   }
 }
 

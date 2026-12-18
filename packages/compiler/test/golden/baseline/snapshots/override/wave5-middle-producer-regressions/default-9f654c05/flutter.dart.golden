@@ -1,31 +1,37 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
-final class _ContextMarker0 { const _ContextMarker0._(); }
+final class _ContextMarker0 {
+  const _ContextMarker0._();
+}
+
 const _contextKey0 = ProtoContextKey<_ContextMarker0, double>('a', sameNumber);
 
-final class _ContextMarker1 { const _ContextMarker1._(); }
+final class _ContextMarker1 {
+  const _ContextMarker1._();
+}
+
 const _contextKey1 = ProtoContextKey<_ContextMarker1, double>('b', sameNumber);
 
 class Input extends StatefulWidget {
   const Input({super.key});
-  @override State<Input> createState() => InputState();
+
+  @override
+  State<Input> createState() => InputState();
 }
 
 class InputState extends State<Input> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
   late final InputHandle handle = InputHandle._(this);
   late ProtoContextSource<double> _ctx_a;
   late ProtoContextSource<double> _ctx_b;
-  late double _out;
+  double _out = 0.0;
 
   @override
   void initState() {
     super.initState();
     _ctx_a = _contextKey0.readOnce(context, 'Input.a');
     _ctx_b = _contextKey1.readOnce(context, 'Input.b');
-    _out = _init_out();
   }
 
   @override
@@ -35,47 +41,15 @@ class InputState extends State<Input> {
     _ctx_b = _contextKey1.depend(context, 'Input.b');
   }
 
-  @override
-  void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  double _init_out() {
-    return 0.0;
-  }
-
   double _dbl(double x) {
-    return (x + x);
+    return x + x;
   }
 
   ProtoActionDispatch<void> _runDbl() {
-    return _actions.run<void>(() {
-      var pending_out = _out;
-      pending_out = _dbl(_ctx_a.read());
-      _out = pending_out;
-      return;
-    });
+    var out = _out;
+    out = _dbl(_ctx_a.read());
+    _out = out;
+    return ProtoActionDispatch<void>.completed(null);
   }
 
   double _drop(double _a, double b) {
@@ -83,29 +57,21 @@ class InputState extends State<Input> {
   }
 
   ProtoActionDispatch<void> _runDrop() {
-    return _actions.run<void>(() {
-      var pending_out = _out;
-      pending_out = _drop(_ctx_a.read(), 1.0);
-      _out = pending_out;
-      return;
-    });
+    var out = _out;
+    out = _drop(_ctx_a.read(), 1.0);
+    _out = out;
+    return ProtoActionDispatch<void>.completed(null);
   }
 
   double _diff(double a, double b) {
-    return (b - a);
+    return b - a;
   }
 
   ProtoActionDispatch<void> _runDiff() {
-    return _actions.run<void>(() {
-      var pending_out = _out;
-      pending_out = _diff(_ctx_a.read(), _ctx_b.read());
-      _out = pending_out;
-      return;
-    });
-  }
-
-  double _proj_out() {
-    return _out;
+    var out = _out;
+    out = _diff(_ctx_a.read(), _ctx_b.read());
+    _out = out;
+    return ProtoActionDispatch<void>.completed(null);
   }
 
   @override
@@ -116,9 +82,34 @@ class InputState extends State<Input> {
 
 class InputHandle {
   InputHandle._(this._state);
+
   final InputState _state;
-  double get out { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_out(); }
-  ProtoActionDispatch<void> runDbl() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._runDbl(); }
-  ProtoActionDispatch<void> runDrop() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._runDrop(); }
-  ProtoActionDispatch<void> runDiff() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._runDiff(); }
+
+  double get out {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._out;
+  }
+
+  ProtoActionDispatch<void> runDbl() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._runDbl();
+  }
+
+  ProtoActionDispatch<void> runDrop() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._runDrop();
+  }
+
+  ProtoActionDispatch<void> runDiff() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._runDiff();
+  }
 }
