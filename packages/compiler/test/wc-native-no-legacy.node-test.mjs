@@ -38,8 +38,9 @@ test('the local counter compiles for Web Components without the old emitter or C
   const { MANIFEST } = await import('./golden/manifest.mjs');
   const { loadProgram, readBaseline, externBindings } = await import('./golden/harness.mjs');
   const { analyzeComponent } = await import('../src/middle.ts');
+  const { lowerLocalModule } = await import('../src/emit/typescript-local.ts');
   const { printFile } = await import('../src/emit/typescript-ast.ts');
-  const { nativeButtonModule, supportsWebComponentsLocal } =
+  const { nativeButtonModule, supportsWebComponentsLocal, webComponentsLocalBinding } =
     await import('../src/hosts/web-components.ts');
   // The single-button counter that local-only-web.node-test.mjs runs on every host.
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
@@ -198,6 +199,23 @@ test('the local counter compiles for Web Components without the old emitter or C
   for (const [kind, count] of Object.entries(admitted))
     if (kind !== 'rejected') assert.ok(count > 0, `${kind}: ${JSON.stringify(admitted)}`);
   t.diagnostic(JSON.stringify(admitted));
+
+  // Non-button disabled elements stay on the native route with strict typing and zero casts.
+  const { connections: _omitConnections, ...irWithoutConnections } = ir;
+  const nonButtonDisabled = {
+    ...irWithoutConnections,
+    view: { ...ir.view, tag: 'div', activate: ir.connections[0].fn },
+  };
+  const divUnit = analyzeComponent(nonButtonDisabled, 'web-components');
+  assert.equal(supportsWebComponentsLocal(divUnit), true);
+  const divOutput = emitWebComponents(nonButtonDisabled);
+  assert.equal(trap.calls, 0, 'non-button disabled local element reached the old emitter');
+  assert.match(
+    divOutput,
+    /const _root: HTMLElement & \{\s*disabled\?: boolean;\s*\} = this\.ownerDocument\.createElement\("div"\);/
+  );
+  assert.match(divOutput, /_root\.disabled = disabled_2\(count\);/);
+  visit(lowerLocalModule(divUnit, webComponentsLocalBinding));
 
   // Control: the trap is live, and a capability still selects the old emitter.
   const withCapability = {

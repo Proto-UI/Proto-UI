@@ -316,8 +316,14 @@ function component(b: RustBody, mod: RustModule): Item[] {
   // One accepted publication of new inputs, a new scope or a changed context value.
   const publish = (deliver: boolean): Stmt[] =>
     deliver
-      ? [stmt(rCall('p::begin_delivery', [cx])), ...b.acceptInputs(), ...repaint, mark(self, true)]
-      : [...b.acceptInputs(), ...repaint];
+      ? [
+          stmt(rCall('p::begin_delivery', [cx])),
+          ...b.acceptInputs(),
+          ...b.observeInputs(),
+          ...repaint,
+          mark(self, true),
+        ]
+      : [...b.acceptInputs(), ...b.observeInputs(), ...repaint];
 
   // Props and their constructor.
   const required: Param[] = [];
@@ -1637,7 +1643,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         ? rootConstruction()
         : [
             pubFn('new', storage!.ctorParams, rType('Self'), {
-              stmts: b.fieldInits(),
+              stmts: [...b.fieldInits(), ...b.observerInits()],
               tail: { kind: 'struct', path: path('Self'), fields: storage!.ctorFields },
             }),
             pubFn(
@@ -2723,6 +2729,12 @@ export const gpuiHost: RustHost = {
     ],
   ],
   emit: (signal) => stmt(rMethod(cx, 'emit', [signal])),
+  reserve: (component, entry) =>
+    stmt(
+      rMethod(rField(rField(rPath('self'), 'publication'), 'q'), 'push_back', [
+        rPath(`${component}Command::Action${entry}`),
+      ])
+    ),
   failure: (reason, file, start, end) => ({
     kind: 'struct',
     path: path('p::SegmentFailure'),
