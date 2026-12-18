@@ -448,7 +448,9 @@ function supportsNativeCapabilities(
   }
   if (
     realization.reservedProps?.length &&
-    realization.reservedProps.some((prop) => !info.reservedProps.some((reserved) => reserved === prop))
+    realization.reservedProps.some(
+      (prop) => !info.reservedProps.some((reserved) => reserved === prop)
+    )
   )
     return false;
   if (cap.callback) {
@@ -645,10 +647,10 @@ function supportsLocalBody(
         use.kind === 'material' || use.kind === 'material-rule'
           ? materialAllowed
           : use.kind === 'file-picker' || use.kind === 'text-control'
-          ? supportsNativeCapabilities(unit, ir, info, capabilities)
-          : use.kind === 'geometry'
-            ? supportsNativeGeometry(unit, ir, info, capabilities)
-            : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
+            ? supportsNativeCapabilities(unit, ir, info, capabilities)
+            : use.kind === 'geometry'
+              ? supportsNativeGeometry(unit, ir, info, capabilities)
+              : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
       ) ||
     // Input acceptance can change a watched local even without an action commit.
 
@@ -1780,10 +1782,7 @@ function lowerLocalBody({
       const source = reservedProps.get('preferenceSource');
       if (source)
         body.push(
-          ...host.sync(
-            [source],
-            arrow(call(member(preferenceObserver, 'update'), [source]))
-          )
+          ...host.sync([source], arrow(call(member(preferenceObserver, 'update'), [source])))
         );
     }
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
@@ -2383,10 +2382,7 @@ function lowerLocalBody({
                     invoke(
                       preferencePublish,
                       preferenceItems.map((_, index) =>
-                        f.createElementAccessExpression(
-                          id(values),
-                          f.createNumericLiteral(index)
-                        )
+                        f.createElementAccessExpression(id(values), f.createNumericLiteral(index))
                       ),
                       snapshot
                     ),
@@ -2883,7 +2879,7 @@ function lowerLocalBody({
                           ...(provided?.notify(keys) ?? []),
                         ],
                       }
-                  : {}),
+                    : {}),
             },
           }
         )
