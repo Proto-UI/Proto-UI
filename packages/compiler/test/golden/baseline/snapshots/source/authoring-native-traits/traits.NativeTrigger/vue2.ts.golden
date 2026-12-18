@@ -1,8 +1,7 @@
-import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { TriggerRoute } from "@proto.ui/compiler/support/traits";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-
 const NativeTriggerKey = Symbol();
 const readNativeTriggerOwner = (vm: object) => (vm as {
     [NativeTriggerKey]: {
@@ -13,46 +12,58 @@ const readNativeTriggerOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[NativeTriggerKey];
-
-interface NativeTriggerInputs {
-  readonly puiTriggerParent?: TriggerRoute;
-}
 const NativeTrigger = Vue.extend({
-  name: "NativeTrigger",
-  props: {
-    puiTriggerParent: { type: Object as PropType<TriggerRoute>, default: undefined },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): NativeTriggerInputs => ({ puiTriggerParent: $vm.puiTriggerParent });
-    const $published = $read; let $inputs!: NativeTriggerInputs;
-    const $owner = new (LiveInputs)($published);
-    const $triggerRoute = new (TriggerRoute)();
-    const fn_text = (): string => "Trigger";
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, true, {  });
-    });
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("div", {  }, [fn_text()]);
-    };
-    Object.defineProperty($vm, NativeTriggerKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readNativeTriggerOwner(this).render(h);
-  },
-  mounted() {
-      readNativeTriggerOwner(this).mounted();
-  },
-  activated() {
-      readNativeTriggerOwner(this).activated();
-  },
-  deactivated() {
-      readNativeTriggerOwner(this).deactivated();
-  },
-  beforeDestroy() {
-      readNativeTriggerOwner(this).beforeDestroy();
-  },
+    name: "NativeTrigger",
+    props: {
+        puiTriggerParent: {
+            type: null as unknown as PropType<TriggerRoute>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const puiTriggerParent = $vm.puiTriggerParent;
+        const $owner = new LiveInputs(() => ({
+            puiTriggerParent: $vm.puiTriggerParent
+        }));
+        const $triggerRoute = new TriggerRoute();
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $triggerRoute.attach(_root, $signal, $owner.read().puiTriggerParent, true, {});
+        });
+        Object.defineProperty($vm, NativeTriggerKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, ["Trigger"]),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readNativeTriggerOwner(this).render(h);
+    },
+    mounted() {
+        readNativeTriggerOwner(this).mounted();
+    },
+    activated() {
+        readNativeTriggerOwner(this).activated();
+    },
+    deactivated() {
+        readNativeTriggerOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readNativeTriggerOwner(this).beforeDestroy();
+    }
 });
 export { NativeTrigger };
