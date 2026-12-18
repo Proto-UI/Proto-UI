@@ -461,21 +461,40 @@ test('native React modules retain readonly input, Context and lifecycle behavior
   assert.equal(unsubscribedTrace.afterUpdate[1], 'one');
   assert.deepEqual(unsubscribedTrace.errors, []);
 
-  // Negative control 2: releasing $owner before $bindView(null) drops Activity unmounted cleanup.
-  const bindCleanup = '    useInsertionEffect(() => () => $bindView(null), [$bindView]);\n';
+  // Order pin (#2662, re-anchored to #2736): one insertion effect, declared before the $owner
+  // lease, unbinds the view and then releases the owner in a finally, so unmount releases the
+  // view before the owner even when view cleanup throws. Static pin; see the control below.
+  const bindCleanup = [
+    '    useInsertionEffect(() => () => {',
+    '        try {',
+    '            $bindView(null);',
+    '        }',
+    '        finally {',
+    '            $owner.release();',
+    '        }',
+    '    }, [$bindView]);',
+    '',
+  ].join('\n');
   const ownerLease = '    const $owner = useRetainedInputs(undefined);\n';
   assert.equal(generated.Lifecycle.split(bindCleanup + ownerLease).length, 2);
+
+  // Negative control 2: without the view cleanup bound to the root ref, Activity hide no longer
+  // closes the owner. (#2662 swapped the $owner lease and $bindView insertion effects instead,
+  // but Activity hide detaches the ref without destroying insertion effects, so that order is
+  // unobservable here and the mutant traced exactly like the real module.)
+  const viewCleanup = 'bindViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup)))';
+  assert.equal(generated.Lifecycle.split(viewCleanup).length, 2);
   await writeFile(
     path.join(directory, 'Lifecycle.ts'),
-    generated.Lifecycle.replace(bindCleanup + ownerLease, ownerLease + bindCleanup)
+    generated.Lifecycle.replace(viewCleanup, 'bindViewEpoch(undefined, () => {})')
   );
-  let lateBindTrace;
+  let lostCleanupTrace;
   try {
-    lateBindTrace = await runBoundaryTrace();
+    lostCleanupTrace = await runBoundaryTrace();
   } finally {
     await writeFile(path.join(directory, 'Lifecycle.ts'), generated.Lifecycle);
   }
-  assert.equal(lateBindTrace.initial[2], 'open');
-  assert.equal(lateBindTrace.afterShow, 'open');
-  assert.deepEqual(lateBindTrace.errors, []);
+  assert.equal(lostCleanupTrace.initial[2], 'open');
+  assert.equal(lostCleanupTrace.afterShow, 'open');
+  assert.deepEqual(lostCleanupTrace.errors, []);
 });
