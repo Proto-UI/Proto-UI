@@ -22,13 +22,9 @@ import { emitFlow } from './flow.ts';
 import { eventPropName } from './ts-common.ts';
 import { dartDouble, dartString } from './dart-ast.ts';
 import {
-  checkDartName,
   CLASS_RESERVED,
-  DATA_MEMBERS,
   KEYWORDS,
   LOCAL_RESERVED,
-  OBJECT_MEMBERS,
-  WIDGET_MEMBERS,
 } from './dart-names.ts';
 
 const dartNumber = (bits: string) => dartDouble(bitsToNumber(bits));

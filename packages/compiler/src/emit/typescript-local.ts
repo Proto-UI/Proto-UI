@@ -1447,7 +1447,6 @@ function lowerLocalBody({
   ir,
   info,
   publicName,
-  propsName,
   handleTypeName,
   projectionName,
   localName,
@@ -1471,7 +1470,6 @@ function lowerLocalBody({
   unit: LoweredUnit;
   info: BodyAnalysis;
   publicName: string;
-  propsName: string;
   handleTypeName: string;
   projectionName: string;
   localName: string;
@@ -2432,7 +2430,7 @@ function lowerLocalBody({
               (key) => (dynamic.has(key) ? fields.get(key)!.storage.rendered : undefined)
             )
           ),
-          watched.map(([key, name]) => {
+          watched.map(([key]) => {
             const value = live.get(key)!;
             const input = ir.props.find((item) => item.id === key);
             const type = input && lookupDataType(ir.types, input.type);
