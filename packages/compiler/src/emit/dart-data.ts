@@ -103,8 +103,9 @@ export class DartData {
     if (dt.kind === 'presence') {
       if (dt.value === 'number') return this.#support('sameOptNumber');
       if (dt.value === 'tokens') return this.#support('sameTokens');
-      const inner = this.same(dt.value);
-      if (inner === this.#support('sameValue')) return inner;
+      const innerDt = this.data(dt.value);
+      if (dt.value === 'bool' || dt.value === 'text' || innerDt?.kind === 'text-literal')
+        return this.#support('sameValue');
       return this.#sameHelper(t, dt);
     }
     if (dt.kind === 'record' || dt.kind === 'tagged') return this.#sameHelper(t, dt);
