@@ -228,7 +228,8 @@ export class SetupRun {
     };
     if (!p) return false;
     const shorthand = ts.isShorthandPropertyAssignment(p) && p.name === n;
-    if ((!shorthand && (p.name === n || p.propertyName === n)) || p.label === n) return false;
+    const label = (p as { label?: ts.Node }).label;
+    if ((!shorthand && (p.name === n || p.propertyName === n)) || label === n) return false;
     if (ts.findAncestor(n, ts.isTypeNode)) return false;
     const s = shorthand
       ? this.checker.getShorthandAssignmentValueSymbol(p as ts.ShorthandPropertyAssignment)
