@@ -48,21 +48,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
   const bodies = componentBodies(ir);
   if (
     ir.families?.length ||
-    ir.tasks.length ||
-    ir.created.length ||
-    ir.unmounted?.length ||
-    ir.observers?.length ||
-    ir.connections?.some(
-      (c) =>
-        c.event !== 'press.commit' ||
-        c.scope ||
-        c.payload ||
-        c.response ||
-        ir.behaviors.some((fn) => fn.binding.id === c.fn && fn.params.length)
-    ) ||
-    ir.types.some((t) => t.kind === 'part' || t.kind === 'parts') ||
-    ir.props.some((p) => p.controlMode === 'fixed-instance') ||
-    ir.capabilities.some((c) => !CAPABILITIES.has(c.kind) || (bodies.length !== 1 && c.callback))
+    ir.types.some((t) => t.kind === 'part' || t.kind === 'parts')
   )
     return false;
   if (bodies.length === 1) {
@@ -99,7 +85,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       return false;
     for (const node of viewNodes(ir.view)) {
       if (node.kind === 'text') continue;
-      if (node.kind !== 'element' || node.tag === 'native-control') return false;
+      if (node.kind !== 'element') return false;
       if (node.activate && !plainEntry(node.activate)) return false;
     }
     return ir.behaviors.every((fn) => {
@@ -156,7 +142,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
         }
         continue;
       }
-      if (node.kind !== 'element' || node.tag === 'native-control' || node.activate) return false;
+      if (node.kind !== 'element' || node.activate) return false;
     }
     return body.behaviors.every((fn) => {
       const facts = info.behaviors.get(fn.binding.id);
@@ -166,8 +152,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       return (
         fn.phase === 'action' &&
         !facts.execution.reenter &&
-        !facts.execution.stageWrites &&
-        !facts.execution.effects
+        !facts.execution.stageWrites
       );
     });
   });
