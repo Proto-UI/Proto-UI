@@ -44,6 +44,11 @@
       "reason": "Focused PR test: Flutter admission rejects unsupported lowering and canonical Dart name collisions before the printer runs."
     },
     {
+      "file": "packages/compiler/test/slot-root-regression.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core test: slotRoot requires explicit opt-in and must not be inferred from keyedChildren."
+    },
+    {
       "file": "packages/compiler/test/wc-controlled-input-publication.node-test.mjs",
       "required": false,
       "reason": "Focused PR guard on draft branch for Web Components controlled-input publication; runs automatically once present."
