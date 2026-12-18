@@ -48,8 +48,6 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
   if (
     componentBodies(ir).length !== 1 ||
     ir.families?.length ||
-    ir.domains?.length ||
-    unit.reachedExterns.length ||
     ir.tasks.length ||
     ir.created.length ||
     ir.unmounted?.length ||
