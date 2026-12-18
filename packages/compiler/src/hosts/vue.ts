@@ -427,6 +427,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       flattenSlots: true,
       // Vue 2 indexes keyed VNodes on a plain object; prefix keys to avoid prototype collisions.
       keyedChild(component, key) {
+        if (typeof key !== 'string') {
+          throw new TypeError('Vue keyed child keys must be static strings.');
+        }
         return call(h, [
           component,
           f.createObjectLiteralExpression([

@@ -27,6 +27,7 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
     bindings: options.bindings,
     identifierExports: true,
     keyedChildren: true,
+    dynamicChildKeys: true,
     localOnlyContextKeys: true,
     elementActivate: true,
     anatomy: true,

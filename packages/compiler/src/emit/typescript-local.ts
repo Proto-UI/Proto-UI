@@ -210,7 +210,7 @@ export interface LocalHost {
    * changed what it reads. A host without it notifies on its own. */
   publishProvider?(index: number): ts.Statement;
   slot(): ts.Expression;
-  keyedChild?(component: ts.Expression, key: string): ts.Expression;
+  keyedChild?(component: ts.Expression, key: string | ts.Expression): ts.Expression;
   child?(
     component: ts.Expression,
     key: ts.Expression,
@@ -419,6 +419,7 @@ export const ownsPublicInstance = ({ ir, bodies }: LoweredUnit): boolean =>
 
 export interface LocalAdmissionOptions {
   keyedChildren?: boolean;
+  dynamicChildKeys?: boolean;
   localOnlyContextKeys?: boolean;
   capabilities?: readonly CapabilityKind[];
   elementActivate?: boolean;
@@ -673,6 +674,7 @@ export function supportsLocalModule(
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
   const keyedChildren = typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
+  const dynamicChildKeys = typeof options === 'boolean' ? options : (options.dynamicChildKeys ?? false);
   const localOnlyContextKeys =
     typeof options === 'boolean' ? false : (options.localOnlyContextKeys ?? false);
   const capabilities = new Set<CapabilityKind>(
@@ -698,12 +700,11 @@ export function supportsLocalModule(
   }
 
   // Only React's native binding has keyed children today. Retire the legacy
-  // path for a root composing static, prop-free leaves, including leaves that
-  // declare public signals (omitted when composed by a parent and callable when
-  // mounted directly); anatomy composition additionally admits the family-owned
-  // child props while retaining keyed lifetime and rejecting nested anatomy
-  // composition. Prop/slot routing and window inheritance remain outside this
-  // admission.
+  // path for a root composing static, prop-free leaves (including leaves that
+  // declare public signals) and pure keys that read live parent bindings on
+  // React; anatomy composition additionally admits family-owned child props
+  // while retaining keyed lifetime and rejecting nested anatomy composition.
+  // Prop/slot routing and window inheritance remain outside this admission.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
   const richChild = anatomyEnabled && Boolean(ir.families?.length);
@@ -735,10 +736,16 @@ export function supportsLocalModule(
       for (const node of viewNodes(body.view)) {
         if (node.kind !== 'child') continue;
         const child = children.get(node.component);
+        const key = body.behaviors.find((fn) => fn.binding.id === node.key);
+        const staticKey = staticChildKey(trivialPureValue(key));
+        const dynamicKey =
+          dynamicChildKeys &&
+          staticKey === undefined &&
+          key?.phase === 'pure' &&
+          key.params.length === 0 &&
+          unit.bodies.get(body.id)!.reachedBehaviors.has(node.key);
         if (
-          staticChildKey(
-            trivialPureValue(body.behaviors.find((fn) => fn.binding.id === node.key))
-          ) === undefined ||
+          (staticKey === undefined && !dynamicKey) ||
           node.props.length ||
           !child ||
           child.props.length ||
@@ -903,6 +910,7 @@ export function lowerLocalModule(
     localName?: string;
     trustedHostTypes?: boolean;
     keyedChildren?: boolean;
+    dynamicChildKeys?: boolean;
     localOnlyContextKeys?: boolean;
     capabilities?: readonly CapabilityKind[];
     elementActivate?: boolean;
@@ -915,6 +923,7 @@ export function lowerLocalModule(
   if (
     !supportsLocalModule(unit, {
       keyedChildren: options.keyedChildren,
+      dynamicChildKeys: options.dynamicChildKeys,
       localOnlyContextKeys: options.localOnlyContextKeys,
       capabilities: options.capabilities,
       elementActivate: options.elementActivate,
@@ -3432,8 +3441,8 @@ function lowerLocalBody({
       const name = componentNames.get(node.component);
       const key = staticChildKey(trivialPureValue(functions.get(node.key)));
       if (!name) throw new TypeError('Expected an admitted native keyed child.');
-      if (key !== undefined && !node.props.length && host.keyedChild)
-        return host.keyedChild(id(name), key);
+      if (!node.props.length && host.keyedChild)
+        return host.keyedChild(id(name), key ?? read(node.key));
       if (!host.child) throw new TypeError('Expected an admitted native keyed child.');
       const childBody = childBodies.get(node.component)!;
       return host.child(
