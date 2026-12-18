@@ -33,7 +33,15 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
     anatomy: true,
     sharedControlledLocals: true,
     trustedHostTypes: options.trustedHostTypes,
-    capabilities: ['file-picker', 'text-control', 'geometry', 'overlay', 'scroll'],
+    capabilities: [
+      'accessible',
+      'control-label',
+      'file-picker',
+      'text-control',
+      'geometry',
+      'overlay',
+      'scroll',
+    ],
   });
   return native ? printFile(native) : emitReactModule(unit, options);
 }

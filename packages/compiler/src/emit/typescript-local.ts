@@ -310,6 +310,7 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
         cap.kind === 'geometry' ||
         cap.kind === 'material' ||
         cap.kind === 'scroll' ||
+        ((cap.kind === 'accessible' || cap.kind === 'control-label') && Boolean(cap.callback)) ||
         isNativeControl(cap)
     ) ||
     ir.connections?.length ||
@@ -440,6 +441,61 @@ export interface LocalAdmissionOptions {
   sharedControlledLocals?: boolean;
   anatomy?: boolean;
   slotRoot?: boolean;
+}
+
+/**
+ * Bounded native capability admission driven by the selected target description and middle-end
+ * analysis: admits activation-bearing `accessible` roots and callback-bearing `control-label`
+ * targets (individually or paired) on an uncomposed HTML element root, leaving callback-free
+ * roots, sibling capabilities, and composed modules on their existing paths.
+ */
+function supportsNativeAccessibility(
+  unit: LoweredUnit,
+  ir: ComponentBody,
+  info: BodyAnalysis,
+  admitted: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!ir.capabilities.length) return true;
+  if (unit.ir.components.length || ir.view.kind !== 'element' || ir.view.tag === 'native-control')
+    return false;
+  if (!ir.capabilities.some((cap) => Boolean(cap.callback))) return false;
+  for (const cap of ir.capabilities) {
+    if (cap.kind !== 'accessible' && cap.kind !== 'control-label') return false;
+    if (!admitted.has(cap.kind)) return false;
+    const realization = unit.description.realizations[cap.kind];
+    if (realization.role === 'unsupported' || !info.realizations.has(cap.kind)) return false;
+    if (realization.roots && !realization.roots.includes(ir.view.kind)) return false;
+    if (realization.inputs && cap.inputs.some((input) => !realization.inputs!.includes(input.name)))
+      return false;
+    if (cap.meta) {
+      for (const [key, value] of Object.entries(cap.meta)) {
+        if (value === undefined) continue;
+        if (realization.metadata && !realization.metadata.includes(key)) return false;
+        const allowed = realization.metadataValues?.[key];
+        if (allowed && !allowed.some((candidate) => candidate === value)) return false;
+      }
+    }
+    if (cap.callback) {
+      if (realization.callback === 'none') return false;
+      const callback = ir.behaviors.find((fn) => fn.binding.id === cap.callback);
+      if (
+        !callback ||
+        callback.phase !== 'action' ||
+        callback.params.length !== 0 ||
+        callback.binding.type !== 'unit'
+      )
+        return false;
+    }
+    if (cap.kind === 'control-label') {
+      if (!cap.callback || cap.meta?.kind === 'label') return false;
+      if (
+        !realization.reservedProps?.includes('instanceAssociations') ||
+        !info.reservedProps.includes('instanceAssociations')
+      )
+        return false;
+    }
+  }
+  return true;
 }
 
 function supportsNativeGeometry(
@@ -923,6 +979,10 @@ function supportsLocalBody(
               ? materialAllowed
               : use.kind === 'file-picker' || use.kind === 'text-control'
                 ? supportsNativeCapabilities(unit, ir, info, capabilities)
+                : use.kind === 'accessible' || use.kind === 'control-label'
+                  ? ir.capabilities.some((cap) => Boolean(cap.callback))
+                    ? supportsNativeAccessibility(unit, ir, info, capabilities)
+                    : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
                 : use.kind === 'geometry'
                   ? supportsNativeGeometry(unit, ir, info, capabilities)
                   : use.kind === 'scroll'
@@ -2779,6 +2839,9 @@ function lowerLocalBody({
       if (viewOwned) viewGroups.push(exprStmt(call(member(group, 'bindView'), [id(signal)])));
       retire.push(exprStmt(call(member(group, 'dispose'))));
     }
+    const elements = (name: string) =>
+      id(imports.add('@proto.ui/compiler/support/elements', name));
+    const presses: ts.PropertyAssignment[] = [];
     if (overlay) {
       const portalHost = host.portal,
         viewCommit = host.viewCommit;
@@ -2935,9 +2998,6 @@ function lowerLocalBody({
       );
     }
     if (inputGroups) {
-      const elements = (name: string) =>
-        id(imports.add('@proto.ui/compiler/support/elements', name));
-      const presses: ts.PropertyAssignment[] = [];
       for (const group of inputGroups.values()) {
         const scope = names.scope();
         const binding = lowerDomConnection(
@@ -2964,45 +3024,67 @@ function lowerLocalBody({
         else
           presses.push(property(binding.phase, f.createArrayLiteralExpression([binding.handler])));
       }
-      if (presses.length) {
-        const enabled = rootDisabled.length
-          ? [
-              arrow(
-                block([
-                  ...(rootDisabled.some((fn) => info.behaviors.get(fn)!.readsInputs)
-                    ? [variable(current, readOwner())]
-                    : []),
-                  f.createReturnStatement(
-                    f.createLogicalNot(
-                      rootDisabled
-                        .map((fn) => read(fn, snapshot))
-                        .reduce((left, right) => f.createLogicalOr(left, right))
-                    )
-                  ),
-                ])
-              ),
-            ]
-          : [];
-        viewGroups.push(
-          exprStmt(
-            triggerRoute
-              ? call(member(triggerRoute, 'attach'), [
-                  id(root),
-                  id(signal),
-                  member(readOwner(), 'puiTriggerParent'),
-                  f.createTrue(),
-                  f.createObjectLiteralExpression(presses),
-                  ...enabled,
-                ])
-              : call(elements('bindPress'), [
-                  id(root),
-                  id(signal),
-                  f.createObjectLiteralExpression(presses),
-                  ...enabled,
-                ])
-          )
-        );
-      }
+    }
+    if (
+      accessible?.callback &&
+      !ir.connections?.some((connection) =>
+        connection.event === 'press.commit' && connection.fn === accessible.callback
+      )
+    )
+      presses.push(
+        property(
+          'commit',
+          f.createArrayLiteralExpression([
+            arrow(
+              block([
+                exprStmt(
+                  call(actions('observeNativeAction'), [
+                    invoke(accessible.callback, [], snapshot),
+                  ])
+                ),
+              ])
+            ),
+          ])
+        )
+      );
+    if (presses.length) {
+      const enabled = rootDisabled.length
+        ? [
+            arrow(
+              block([
+                ...(rootDisabled.some((fn) => info.behaviors.get(fn)!.readsInputs)
+                  ? [variable(current, readOwner())]
+                  : []),
+                f.createReturnStatement(
+                  f.createLogicalNot(
+                    rootDisabled
+                      .map((fn) => read(fn, snapshot))
+                      .reduce((left, right) => f.createLogicalOr(left, right))
+                  )
+                ),
+              ])
+            ),
+          ]
+        : [];
+      viewGroups.push(
+        exprStmt(
+          triggerRoute
+            ? call(member(triggerRoute, 'attach'), [
+                id(root),
+                id(signal),
+                member(readOwner(), 'puiTriggerParent'),
+                f.createTrue(),
+                f.createObjectLiteralExpression(presses),
+                ...enabled,
+              ])
+            : call(elements('bindPress'), [
+                id(root),
+                id(signal),
+                f.createObjectLiteralExpression(presses),
+                ...enabled,
+              ])
+        )
+      );
     }
     if (nativeCap && nativeControlVar) {
       const callback = nativeCap.callback;
@@ -3527,6 +3609,13 @@ function lowerLocalBody({
     if (commitGeometry) body.push(...commitGeometry());
   }
   if (label) {
+    if (!host.sync)
+      reject(
+        'host-lowering',
+        label.source,
+        `${unit.description.name} host binding has no sync realization for control-label.`,
+        [ir.id]
+      );
     const participant = id(names.take('$labelParticipant')),
       module = '@proto.ui/compiler/support/control-label',
       associations = host.input({
@@ -3552,17 +3641,60 @@ function lowerLocalBody({
       )
     );
     const flag = (on: boolean | undefined) => (naming && on ? f.createTrue() : f.createFalse());
+    const activation = label.callback
+      ? (() => {
+          const curScope = names.scope();
+          const curName = curScope.take('cur');
+          const guards: ts.Statement[] = [
+            f.createIfStatement(
+              publicOwner
+                ? f.createLogicalOr(
+                    f.createPrefixUnaryExpression(
+                      ts.SyntaxKind.ExclamationToken,
+                      call(id(curName))
+                    ),
+                    f.createPrefixUnaryExpression(
+                      ts.SyntaxKind.ExclamationToken,
+                      call(member(publicOwner.expression, 'active'))
+                    )
+                  )
+                : f.createPrefixUnaryExpression(
+                    ts.SyntaxKind.ExclamationToken,
+                    call(id(curName))
+                  ),
+              f.createReturnStatement()
+            ),
+          ];
+          if (publicOwner && rootDisabled.some((fn) => info.behaviors.get(fn)!.readsInputs))
+            guards.push(variable(current, call(member(publicOwner.expression, 'read'))));
+          if (rootDisabled.length)
+            guards.push(
+              f.createIfStatement(
+                rootDisabled
+                  .map((fn) => read(fn, accepted))
+                  .reduce((left, right) => f.createLogicalOr(left, right)),
+                f.createReturnStatement()
+              )
+            );
+          guards.push(
+            exprStmt(
+              call(actions('observeNativeAction'), [invoke(label.callback!, [], accepted)])
+            )
+          );
+          return functionArrow([param(curName)], block(guards));
+        })()
+      : undefined;
+    const attachArgs: ts.Expression[] = [
+      id(root),
+      id(signal),
+      f.createObjectLiteralExpression([
+        property('naming', flag(label.meta?.naming)),
+        property('activation', flag(label.meta?.activation)),
+      ]),
+    ];
+    if (activation) attachArgs.push(activation);
     viewGroups.push(
-      exprStmt(
-        call(member(participant, 'attach'), [
-          id(root),
-          id(signal),
-          f.createObjectLiteralExpression([
-            property('naming', flag(label.meta?.naming)),
-            property('activation', flag(label.meta?.activation)),
-          ]),
-        ])
-      )
+      exprStmt(call(member(participant, 'attach'), attachArgs))
     );
   }
   {
