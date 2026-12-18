@@ -240,7 +240,7 @@ export interface LocalHost {
   stable(name: string, initializer: ts.Expression): ts.Statement;
   viewCommit?: NativeViewCommit;
   /** Run `effect` before the first view binding and again after a dependency changes. */
-  sync?(dependencies: readonly ts.Expression[], effect: ts.Expression): readonly ts.Statement[];
+  sync(dependencies: readonly ts.Expression[], effect: ts.Expression): readonly ts.Statement[];
   /** Publish view inputs and commit a host view revision after layout updates. */
   commitView?(spec: {
     renderRevision: () => ts.Expression;
@@ -849,8 +849,7 @@ export function lowerLocalModule(
   });
   if (
     components.some(
-      ({ ir: body, host }) =>
-        capabilityOf(body.capabilities, 'material') && (!host.sync || !host.commitView)
+      ({ ir: body, host }) => capabilityOf(body.capabilities, 'material') && !host.commitView
     )
   )
     return undefined;
@@ -2576,7 +2575,7 @@ function lowerLocalBody({
       const readSyncProvider = () =>
         published ? member(published, 'materialProvider') : materialProviderRaw!;
       body.push(
-        ...host.sync!(
+        ...host.sync(
           [readSyncPref(), readSyncProvider()],
           arrow(
             block([
