@@ -391,6 +391,38 @@ test('governance evidence rejects omissions, forged aggregate success, changed c
   }
 });
 
+test('general runtime evidence accepts runner-local Node paths but rejects another executable', () => {
+  const manifest = JSON.parse(readFileSync(path.join(runtimeRoot, 'package.json'), 'utf8'));
+  const steps = generalJobPlan(manifest, 'general');
+  const valid = {
+    job: 'general',
+    specBase: null,
+    steps,
+    sourceStable: true,
+    passed: true,
+    results: steps.map((step) => ({
+      ...step,
+      passed: true,
+      exitCode: 0,
+      signal: null,
+      startedAt: '2026-11-23T00:00:00.000Z',
+      finishedAt: '2026-11-23T00:00:01.000Z',
+      logFile: `${step.id.replaceAll(':', '-')}.log`,
+    })),
+  };
+  const drifted = structuredClone(valid);
+  for (const record of [...drifted.steps, ...drifted.results]) {
+    if (record.executable)
+      record.executable = path.join('/opt/other-node', path.basename(record.executable));
+  }
+  assert.doesNotThrow(() => assertGeneralCheckEvidence(drifted, 'general', manifest));
+
+  const wrong = structuredClone(valid);
+  const runtime = wrong.results.find((result) => result.executable);
+  runtime.executable = path.join(path.dirname(runtime.executable), 'deno');
+  assert.throws(() => assertGeneralCheckEvidence(wrong, 'general', manifest), /original order/);
+});
+
 test('governance and general runtime have separate execution budgets and both block Tests and the cycle', () => {
   const { jobs } = YAML.parse(
     readFileSync(path.join(runtimeRoot, '.github/workflows/ci.yml'), 'utf8')
