@@ -243,3 +243,68 @@ fn task_segments_publish_one_observation_at_each_await(cx: &mut TestAppContext) 
     assert_eq!(&*log.borrow(), &["left:", "left:right"]);
     assert_eq!(handle.outcome(), Some(&TaskOutcome::Completed(())));
 }
+
+#[gpui::test]
+fn observed_task_unmount_cancels_queued_publication(cx: &mut TestAppContext) {
+    let files = KeyedFiles::default();
+    cx.set_global(files.clone());
+    let owner = cx
+        .update(|app| CapturedPair::mount(CapturedPairProps::default(), &TaskScope::default(), app))
+        .unwrap();
+    let log = Log::default();
+    let out = log.clone();
+    let _lease = cx.update(|app| {
+        app.subscribe(&owner, move |_, event: &CapturedPairSignal, _| {
+            let CapturedPairSignal::snapshot(value) = event;
+            out.borrow_mut().push(value.clone());
+        })
+    });
+    owner.update(cx, |owner, cx| {
+        owner.actions(cx).begin("left".into(), "right".into())
+    });
+    cx.run_until_parked();
+    assert_eq!(&*log.borrow(), &["left:"]);
+    let handle = owner
+        .read_with(cx, |owner, _| owner.tasks().capture())
+        .unwrap();
+    let weak = owner.downgrade();
+    drop(owner);
+    cx.update(|_| {});
+    cx.run_until_parked();
+    assert!(weak.upgrade().is_none(), "the owner is released after its task retires");
+    assert_eq!(handle.outcome(), Some(&TaskOutcome::OwnerEnded));
+    files.requests_for("A").pop().unwrap().deliver("old");
+    cx.run_until_parked();
+    assert_eq!(&*log.borrow(), &["left:"], "an unmounted observation task cannot publish a late snapshot");
+}
+
+#[gpui::test]
+fn observed_task_cancel_suppresses_the_next_segment(cx: &mut TestAppContext) {
+    let files = KeyedFiles::default();
+    cx.set_global(files.clone());
+    let owner = cx
+        .update(|app| CapturedPair::mount(CapturedPairProps::default(), &TaskScope::default(), app))
+        .unwrap();
+    let log = Log::default();
+    let out = log.clone();
+    let _lease = cx.update(|app| {
+        app.subscribe(&owner, move |_, event: &CapturedPairSignal, _| {
+            let CapturedPairSignal::snapshot(value) = event;
+            out.borrow_mut().push(value.clone());
+        })
+    });
+    owner.update(cx, |owner, cx| {
+        owner.actions(cx).begin("left".into(), "right".into())
+    });
+    cx.run_until_parked();
+    assert_eq!(&*log.borrow(), &["left:"]);
+    let handle = owner
+        .read_with(cx, |owner, _| owner.tasks().capture())
+        .unwrap();
+    assert!(handle.cancel(), "the active observation task can be cancelled");
+    cx.run_until_parked();
+    assert_eq!(handle.outcome(), Some(&TaskOutcome::Cancelled));
+    files.requests_for("A").pop().unwrap().deliver("old");
+    cx.run_until_parked();
+    assert_eq!(&*log.borrow(), &["left:"], "a cancelled observation task cannot publish its next segment");
+}
