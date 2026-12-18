@@ -346,11 +346,20 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
 function supportsNativeFocus(unit: LoweredUnit, body: ComponentBody): boolean {
   if (unit.description.realizations.focus.role === 'unsupported') return false;
   if (unit.ir.components.length || body.view.kind !== 'element') return false;
-  if (body.capabilities.length !== 1) return false;
+  if (body.capabilities.filter((cap) => cap.kind === 'focus').length !== 1) return false;
+  if (
+    body.capabilities.some((cap) => cap.kind !== 'focus' && cap.kind !== 'preferences')
+  )
+    return false;
   const focus = capabilityOf(body.capabilities, 'focus');
   if (!focus) return false;
   if (focus.callback || focus.mode || focus.policies) return false;
   if (focus.inputs.length || focus.meta?.command || !focus.meta?.publish) return false;
+  if (
+    capabilityOf(body.capabilities, 'preferences') !== undefined &&
+    !supportsNativePreferences(unit, body)
+  )
+    return false;
   return ownsInstance(body);
 }
 
@@ -841,7 +850,9 @@ export function localModuleBlocker(unit: LoweredUnit): string | undefined {
 function supportsNativePreferences(unit: LoweredUnit, body: ComponentBody): boolean {
   if (unit.description.realizations.preferences.role === 'unsupported') return false;
   if (unit.ir.components.length || body.view.kind !== 'element') return false;
-  if (body.capabilities.length !== 1) return false;
+  if (body.capabilities.filter((cap) => cap.kind === 'preferences').length !== 1) return false;
+  if (body.capabilities.some((cap) => cap.kind !== 'preferences' && cap.kind !== 'focus'))
+    return false;
   const preferences = capabilityOf(body.capabilities, 'preferences');
   if (!preferences) return false;
   if (preferences.callback || preferences.mode || preferences.policies) return false;
