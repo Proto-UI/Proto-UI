@@ -109,6 +109,7 @@ const SceneSurface = Vue.extend({
     });
     const $render = (h: CreateElement): VNode => {
       $inputs = $published();
+      void $geometry.revisionFor(fn_when(), fn_style().join(" "), $inputs.preferenceSource, $inputs.materialProvider);
       return h("section", { class: fn_style() }, [fn_text()]);
     };
     const $syncPres = () => {

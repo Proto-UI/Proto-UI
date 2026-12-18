@@ -193,6 +193,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     const emits: ts.PropertyAssignment[] = [];
     let model: ts.PropertyAssignment | undefined;
     const watchers: ts.Statement[] = [];
+    const updated: ts.Statement[] = [];
     const inputNames = new Set<string>();
     const contextDeclarations: ts.Statement[] = [];
     const contextInjections: {
@@ -469,6 +470,14 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         watchers.push(registration);
         return [];
       },
+      commitView({ commit, livePublish }) {
+        const revision = names.take('$rev');
+        updated.push(variable(revision, livePublish()), commit(id(revision)));
+        return {
+          setup: [],
+          attachCommit: commit,
+        };
+      },
       ...(hasEvents
         ? { inactive: f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, active) }
         : {}),
@@ -606,6 +615,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             if (steps.length) setupBody.push(stmt(call(vue(name), [arrow([], block(steps))])));
           };
           hook('onMounted', mount);
+          hook('onUpdated', updated);
           hook('onActivated', [...activityStep(true), ...bindRoot(true)]);
           hook('onDeactivated', [...activityStep(false), ...bindRoot(false)]);
           hook('onBeforeUnmount', [...activityStep(false), ...dispose]);
@@ -687,6 +697,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         };
         hook('created', watchers);
         hook('mounted', mount);
+        hook('updated', updated);
         hook('activated', [...activityStep(true), ...bindRoot(true)]);
         hook('deactivated', [...activityStep(false), ...bindRoot(false)]);
         hook('beforeDestroy', [...activityStep(false), ...dispose]);
