@@ -375,7 +375,13 @@ export function localModuleBlocker(unit: LoweredUnit): string | undefined {
     return 'capability-op';
   if (info.localOnly) return ir.keys.length ? 'local-keys' : undefined;
   const pairs = info.inputPublication.controlled;
-  if (ir.capabilities.length) return 'capabilities';
+  if (
+    !ir.capabilities.every(
+      <K extends CapabilityKind>(use: CapabilityUse<K>) =>
+        NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false
+    )
+  )
+    return 'capabilities';
   // Input acceptance can change a watched local even without an action commit.
   if (
     info.inputPublication.bindings.length &&
