@@ -44,24 +44,6 @@
       "reason": "accessible, control-label and focus are not admitted as a sibling set"
     },
     {
-      "id": "override/producer-fail-closed/Panel-2c57f583",
-      "kinds": ["positioning"],
-      "category": "native-kind-missing",
-      "reason": "positioning has a web target realization but no native TypeScript lowering admission"
-    },
-    {
-      "id": "override/producer-fail-closed/Panel-3306007b",
-      "kinds": ["focusScope"],
-      "category": "native-kind-missing",
-      "reason": "focusScope has a web target realization but no native TypeScript lowering admission"
-    },
-    {
-      "id": "override/producer-fail-closed/Panel-4e10bd07",
-      "kinds": ["focusScope"],
-      "category": "native-kind-missing",
-      "reason": "focusScope has a web target realization but no native TypeScript lowering admission"
-    },
-    {
       "id": "source/authoring-anatomy/selector.Selector",
       "kinds": ["anatomy", "focus"],
       "category": "composition",

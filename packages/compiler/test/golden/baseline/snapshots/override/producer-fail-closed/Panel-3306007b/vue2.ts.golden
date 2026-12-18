@@ -1,8 +1,7 @@
-import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import Vue, { type CreateElement, type VNode } from "vue";
-
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -14,50 +13,64 @@ const readPanelOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[PanelKey];
-
 const Panel = Vue.extend({
-  name: "Panel",
-  data() {
-    const $vm = this;
-    const $owner = new (LiveInputs)(() => undefined);
-    const $geometry = new (ViewGeometry)();
-    const $pubView = (): number => {
-      const $rev = $geometry.revisionFor();
-      $geometry.publishInputs();
-      return $rev;
-    };
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $geometry.attach($root, $signal, undefined);
-      const $rev = $pubView();
-      $geometry.commit($rev);
-    });
-    const $render = (h: CreateElement): VNode => {
-      return h("div", {  }, []);
-    };
-    const $syncPres = () => {
-      const $rev = $pubView();
-      $geometry.commit($rev);
-    };
-    Object.defineProperty($vm, PanelKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readPanelOwner(this).render(h);
-  },
-  mounted() {
-      readPanelOwner(this).mounted();
-  },
-  updated() {
-      readPanelOwner(this).updated();
-  },
-  activated() {
-      readPanelOwner(this).activated();
-  },
-  deactivated() {
-      readPanelOwner(this).deactivated();
-  },
-  beforeDestroy() {
-      readPanelOwner(this).beforeDestroy();
-  },
+    name: "Panel",
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const $geometry = new ViewGeometry();
+        const $commitView = () => {
+            const $revision = $geometry.revisionFor();
+            $geometry.publishInputs();
+            $geometry.commit($revision);
+        };
+        $geometry.publishInputs();
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $geometry.attach(_root, $signal, undefined);
+            $geometry.publishInputs();
+        });
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, []),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                    $commitView();
+                },
+                updated() {
+                    $commitView();
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                    $commitView();
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    mounted() {
+        readPanelOwner(this).mounted();
+    },
+    updated() {
+        readPanelOwner(this).updated();
+    },
+    activated() {
+        readPanelOwner(this).activated();
+    },
+    deactivated() {
+        readPanelOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
 });
 export { Panel };
