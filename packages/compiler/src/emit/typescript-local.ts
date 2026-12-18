@@ -419,6 +419,7 @@ export const ownsPublicInstance = ({ ir, bodies }: LoweredUnit): boolean =>
 
 export interface LocalAdmissionOptions {
   keyedChildren?: boolean;
+  dynamicChildKeys?: boolean;
   localOnlyContextKeys?: boolean;
   capabilities?: readonly CapabilityKind[];
   elementActivate?: boolean;
@@ -673,6 +674,7 @@ export function supportsLocalModule(
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
   const keyedChildren = typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
+  const dynamicChildKeys = typeof options === 'boolean' ? options : (options.dynamicChildKeys ?? false);
   const localOnlyContextKeys =
     typeof options === 'boolean' ? false : (options.localOnlyContextKeys ?? false);
   const capabilities = new Set<CapabilityKind>(
@@ -737,7 +739,7 @@ export function supportsLocalModule(
         const key = body.behaviors.find((fn) => fn.binding.id === node.key);
         const staticKey = staticChildKey(trivialPureValue(key));
         const dynamicKey =
-          unit.target === 'react' &&
+          dynamicChildKeys &&
           staticKey === undefined &&
           key?.phase === 'pure' &&
           key.params.length === 0 &&
@@ -908,6 +910,7 @@ export function lowerLocalModule(
     localName?: string;
     trustedHostTypes?: boolean;
     keyedChildren?: boolean;
+    dynamicChildKeys?: boolean;
     localOnlyContextKeys?: boolean;
     capabilities?: readonly CapabilityKind[];
     elementActivate?: boolean;
@@ -920,6 +923,7 @@ export function lowerLocalModule(
   if (
     !supportsLocalModule(unit, {
       keyedChildren: options.keyedChildren,
+      dynamicChildKeys: options.dynamicChildKeys,
       localOnlyContextKeys: options.localOnlyContextKeys,
       capabilities: options.capabilities,
       elementActivate: options.elementActivate,
