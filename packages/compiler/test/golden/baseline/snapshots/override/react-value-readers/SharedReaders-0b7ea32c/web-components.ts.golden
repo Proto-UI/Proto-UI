@@ -1,73 +1,146 @@
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
-
+import { ownMember, readNumber, readObject } from "@proto.ui/compiler/support/values";
+const SHARED = createElementContext<Data6>("shared");
+export { SHARED };
 type Data0 = {
     readonly value: number;
 };
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ value: readNumber(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
+}
+function sameData0(a: Data0, b: Data0): boolean {
+    return Object.is(a.value, b.value);
+}
 type Data1 = {
     readonly a: Data0;
     readonly b: Data0;
 };
+function readData1($v: unknown, $o: string): Data1 {
+    return (o => Object.freeze({ a: readData0(ownMember(o, "a", $o), $o + ".a"), b: readData0(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+function sameData1(a: Data1, b: Data1): boolean {
+    return sameData0(a.a, b.a) && sameData0(a.b, b.b);
+}
 type Data2 = {
     readonly a: Data1;
     readonly b: Data1;
 };
+function readData2($v: unknown, $o: string): Data2 {
+    return (o => Object.freeze({ a: readData1(ownMember(o, "a", $o), $o + ".a"), b: readData1(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+function sameData2(a: Data2, b: Data2): boolean {
+    return sameData1(a.a, b.a) && sameData1(a.b, b.b);
+}
 type Data3 = {
     readonly a: Data2;
     readonly b: Data2;
 };
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => Object.freeze({ a: readData2(ownMember(o, "a", $o), $o + ".a"), b: readData2(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+function sameData3(a: Data3, b: Data3): boolean {
+    return sameData2(a.a, b.a) && sameData2(a.b, b.b);
+}
 type Data4 = {
     readonly a: Data3;
     readonly b: Data3;
 };
+function readData4($v: unknown, $o: string): Data4 {
+    return (o => Object.freeze({ a: readData3(ownMember(o, "a", $o), $o + ".a"), b: readData3(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+function sameData4(a: Data4, b: Data4): boolean {
+    return sameData3(a.a, b.a) && sameData3(a.b, b.b);
+}
 type Data5 = {
     readonly a: Data4;
     readonly b: Data4;
 };
+function readData5($v: unknown, $o: string): Data5 {
+    return (o => Object.freeze({ a: readData4(ownMember(o, "a", $o), $o + ".a"), b: readData4(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
+}
+function sameData5(a: Data5, b: Data5): boolean {
+    return sameData4(a.a, b.a) && sameData4(a.b, b.b);
+}
 type Data6 = {
     readonly a: Data5;
     readonly b: Data5;
 };
-
-export const SHARED = createElementContext<Data6>("shared");
-
-export class SharedReaders extends HTMLElement {
-  #c: () => Data6 = missingProvider("shared", "SharedReaders.shared"); #u_c: (() => void) | undefined;
-  #_stale = false; #_ver = 0;
-  #_root: HTMLElement | undefined;
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    const $epoch = ++this.#_ver;
-    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
-    const $off_c = requestContext(this, SHARED, (read) => {
-      if ($epoch !== this.#_ver) return;
-      this.#c = read; this.#_inv();
-    });
-    if ($epoch !== this.#_ver) { $off_c?.(); return; }
-    this.#u_c = $off_c;
-    if ($off_c === undefined) this.#c = missingProvider("shared", "SharedReaders.shared");
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) { this.#u_c?.(); return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#u_c?.(); this.#u_c = undefined; 
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-  }
+function readData6($v: unknown, $o: string): Data6 {
+    return (o => Object.freeze({ a: readData5(ownMember(o, "a", $o), $o + ".a"), b: readData5(ownMember(o, "b", $o), $o + ".b") }))(readObject($v, $o));
 }
+function sameData6(a: Data6, b: Data6): boolean {
+    return sameData5(a.a, b.a) && sameData5(a.b, b.b);
+}
+class SharedReaders extends HTMLElement {
+    #invalidate: (() => void) | undefined;
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #context0: () => Data6 = missingProvider("shared", "SharedReaders.shared");
+    #off0: (() => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        const $epoch_2 = ++this.#epoch;
+        {
+            const $previous = this.#off0;
+            this.#off0 = undefined;
+            $previous?.();
+        }
+        if ($epoch_2 !== this.#epoch)
+            return;
+        const $off = requestContext(this, SHARED, read => {
+            if ($epoch_2 !== this.#epoch)
+                return;
+            this.#context0 = read;
+            this.#invalidate?.();
+        });
+        if ($epoch_2 !== this.#epoch) {
+            $off?.();
+            return;
+        }
+        this.#off0 = $off;
+        if ($off === undefined)
+            this.#context0 = missingProvider("shared", "SharedReaders.shared");
+        if (this.#root)
+            return;
+        const context_shared = () => {
+            return this.#context0();
+        };
+        const _root = this.ownerDocument.createElement("div");
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+        };
+        this.#root = _root;
+        this.append(_root);
+        $render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root) {
+            this.#off0?.();
+            return;
+        }
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#off0?.();
+            this.#off0 = undefined;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
+}
+export { SharedReaders };

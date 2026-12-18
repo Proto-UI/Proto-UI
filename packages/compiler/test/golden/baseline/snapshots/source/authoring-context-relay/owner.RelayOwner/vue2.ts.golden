@@ -1,21 +1,16 @@
-import { type ActionDispatch, LiveInputs, committed, dispatchAction } from "@proto.ui/compiler/support/actions";
-import { missingProvider } from "@proto.ui/compiler/support/context";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
-
-const LabelReaderKey = Symbol();
-const readLabelReaderOwner = (vm: object) => (vm as {
-    [LabelReaderKey]: {
-        readonly render: (h: CreateElement) => VNode;
-    };
-})[LabelReaderKey];
-const LevelRelayKey = Symbol();
-const readLevelRelayOwner = (vm: object) => (vm as {
-    [LevelRelayKey]: {
-        readonly render: (h: CreateElement) => VNode;
-        readonly provide: () => Record<PropertyKey, unknown>;
-    };
-})[LevelRelayKey];
+const LEVEL = Symbol("level");
+export { LEVEL as LEVEL };
+const LABEL = Symbol("label");
+export { LABEL as LABEL };
+export interface RelayOwnerProjection {
+}
+export interface RelayOwnerHandle extends RelayOwnerProjection {
+    select(next: string): ActionDispatch<void>;
+}
 const RelayOwnerKey = Symbol();
 const readRelayOwnerOwner = (vm: object) => (vm as {
     [RelayOwnerKey]: {
@@ -25,97 +20,128 @@ const readRelayOwnerOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[RelayOwnerKey];
-const LEVEL = Symbol("level");
-const LABEL = Symbol("label");
-export { LEVEL, LABEL };
-
-const LabelReader = (Vue as VueConstructor<Vue & { readonly ctx_label: () => string }>).extend({
-  name: "LabelReader",
-  inject: {
-    ctx_label: { from: LABEL, default: () => missingProvider("label", "LabelReader.label") },
-  },
-  data() {
-    const $vm = this;
-    const fn_text = (): string => $vm.ctx_label();
-    const $render = (h: CreateElement): VNode => {
-      return h("span", {  }, [fn_text()]);
+const RelayOwner = Vue.extend({
+    name: "RelayOwner",
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => undefined);
+        const value = Vue.observable({
+            value: "first" as string
+        });
+        function select(next: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(next, "RelayOwner.select.next");
+            return dispatchAction($owner, () => {
+                value.value = next;
+                return;
+            });
+        }
+        Object.defineProperty($vm, RelayOwnerKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, [h(LevelRelay, { key: ":stable" })]),
+                provide() {
+                    return {
+                        [LEVEL]: () => value.value
+                    };
+                },
+                handle: Object.freeze({
+                    select: select
+                }),
+                beforeDestroy() {
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readRelayOwnerOwner(this).render(h);
+    },
+    computed: {
+        handle(): RelayOwnerHandle {
+            return readRelayOwnerOwner(this).handle;
+        }
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readRelayOwnerOwner(this).provide();
+    },
+    beforeDestroy() {
+        readRelayOwnerOwner(this).beforeDestroy();
+    }
+});
+export { RelayOwner };
+const LabelReaderKey = Symbol();
+const readLabelReaderOwner = (vm: object) => (vm as {
+    [LabelReaderKey]: {
+        readonly render: (h: CreateElement) => VNode;
     };
-    Object.defineProperty($vm, LabelReaderKey, { value: { render: $render } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readLabelReaderOwner(this).render(h);
-  },
+})[LabelReaderKey];
+const LabelReader = (Vue as VueConstructor<Vue & {
+    readonly context_label_2?: () => string;
+}>).extend({
+    name: "LabelReader",
+    inject: {
+        context_label_2: {
+            from: LABEL,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm_2 = this;
+        const context_label = requireContextReader($vm_2.context_label_2, "label", "LabelReader.label", $contextValue => readText($contextValue, "Context \"label\""));
+        Object.defineProperty($vm_2, LabelReaderKey, {
+            value: {
+                render: (h_2: CreateElement): VNode => h_2("span", {}, [context_label()])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readLabelReaderOwner(this).render(h);
+    }
 });
 export { LabelReader };
-
-const LevelRelay = (Vue as VueConstructor<Vue & { readonly ctx_level: () => string }>).extend({
-  name: "LevelRelay",
-  inject: {
-    ctx_level: { from: LEVEL, default: () => missingProvider("level", "LevelRelay.level") },
-  },
-  data() {
-    const $vm = this;
-    const fn_provide_label = (): string => ("[" + $vm.ctx_level() + "]");
-    const fn_child_key = (): string => "stable";
-    const $render = (h: CreateElement): VNode => {
-      return h("div", {  }, [h(LabelReader, { key: ":" + fn_child_key(), props: {  } })]);
+function provide_label(level: string): string {
+    return "[" + level + "]";
+}
+const LevelRelayKey = Symbol();
+const readLevelRelayOwner = (vm: object) => (vm as {
+    [LevelRelayKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
     };
-    Object.defineProperty($vm, LevelRelayKey, { value: { render: $render, provide: () => ({ [LABEL]: () => fn_provide_label() }) } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readLevelRelayOwner(this).render(h);
-  },
-  provide(): Record<PropertyKey, unknown> {
-      return readLevelRelayOwner(this).provide();
-  },
+})[LevelRelayKey];
+const LevelRelay = (Vue as VueConstructor<Vue & {
+    readonly context_level_2?: () => string;
+}>).extend({
+    name: "LevelRelay",
+    inject: {
+        context_level_2: {
+            from: LEVEL,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm_3 = this;
+        const context_level = requireContextReader($vm_3.context_level_2, "level", "LevelRelay.level", $contextValue => readText($contextValue, "Context \"level\""));
+        Object.defineProperty($vm_3, LevelRelayKey, {
+            value: {
+                render: (h_3: CreateElement): VNode => h_3("div", {}, [h_3(LabelReader, { key: ":stable" })]),
+                provide() {
+                    return {
+                        [LABEL]: () => provide_label(context_level())
+                    };
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readLevelRelayOwner(this).render(h);
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readLevelRelayOwner(this).provide();
+    }
 });
 export { LevelRelay };
-
-interface RelayOwnerHandle {
-  select(a0: string): ActionDispatch;
-}
-const RelayOwner = Vue.extend({
-  name: "RelayOwner",
-  data() {
-    const $vm = this;
-    const $owner = new (LiveInputs)(() => undefined);
-    const init_value: string = "first";
-    const $st: { st_value: string } = Vue.observable({ st_value: init_value });
-    const fn_provide_level = (): string => $st.st_value;
-    const fn_child_key_2 = (): string => "stable";
-    const act_select = (next: string): ActionDispatch => {
-      if ($owner.active()) {
-        readText(next, "RelayOwner.select.next");
-      }
-      return dispatchAction($owner, () => {
-        $st.st_value = next;
-        return committed;
-      });
-    };
-    const $handle: RelayOwnerHandle = {
-      select(a0: string) { return act_select(a0); },
-    };
-    const $render = (h: CreateElement): VNode => {
-      return h("div", {  }, [h(LevelRelay, { key: ":" + fn_child_key_2(), props: {  } })]);
-    };
-    Object.defineProperty($vm, RelayOwnerKey, { value: { render: $render, handle: $handle, provide: () => ({ [LEVEL]: () => fn_provide_level() }), beforeDestroy() { $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readRelayOwnerOwner(this).render(h);
-  },
-  computed: {
-      handle(): RelayOwnerHandle {
-          return readRelayOwnerOwner(this).handle;
-      }
-  },
-  provide(): Record<PropertyKey, unknown> {
-      return readRelayOwnerOwner(this).provide();
-  },
-  beforeDestroy() {
-      readRelayOwnerOwner(this).beforeDestroy();
-  },
-});
-export { RelayOwner, type RelayOwnerHandle as RelayOwnerHandle };

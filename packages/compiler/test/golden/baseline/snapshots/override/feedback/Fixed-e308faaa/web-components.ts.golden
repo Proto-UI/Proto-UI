@@ -1,124 +1,98 @@
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
+class Fixed extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["size", "strokeWidth", "stroke", "fill"]);
     }
-  }
-}
-
-interface FixedInputs {
-  readonly size: number;
-  readonly strokeWidth: number;
-  readonly stroke: string;
-  readonly fill: string;
-}
-export class Fixed extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["size", "strokeWidth", "stroke", "fill"]); }
-  #p: number | undefined;
-  #p_2: number | undefined;
-  #p_3: string | undefined;
-  #p_4: string | undefined;
-  #_in: FixedInputs | undefined;
-  #_with<T>(v: FixedInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_root: SVGElement | undefined;
-  #n_2: SVGElement | undefined;
-  #n_3: SVGElement | undefined;
-  #m(): string {
-    return "0 0 24 24";
-  }
-  #m_2(): number {
-    return this.#_in!.size;
-  }
-  #m_3(): number {
-    return this.#_in!.size;
-  }
-  #m_4(): number {
-    return this.#_in!.strokeWidth;
-  }
-  #m_5(): string {
-    return this.#_in!.stroke;
-  }
-  #m_6(): string {
-    return this.#_in!.fill;
-  }
-  #m_7(): string {
-    return "round";
-  }
-  #m_8(): string {
-    return "round";
-  }
-  #m_9(): string {
-    return "M1 2L9 10";
-  }
-  #m_10(): string {
-    return "M8 8L7 7";
-  }
-  get size(): number | undefined { return this.#p; }
-  set size(value: number | undefined) { this.#p = value; this.#_inv(); }
-  get strokeWidth(): number | undefined { return this.#p_2; }
-  set strokeWidth(value: number | undefined) { this.#p_2 = value; this.#_inv(); }
-  get stroke(): string | undefined { return this.#p_3; }
-  set stroke(value: string | undefined) { this.#p_3 = value; this.#_inv(); }
-  get fill(): string | undefined { return this.#p_4; }
-  set fill(value: string | undefined) { this.#p_4 = value; this.#_inv(); }
-  #_read(): FixedInputs {
-    return {
-      size: this.#p === undefined ? 24 : readNumber(this.#p, "Fixed.size"),
-      strokeWidth: this.#p_2 === undefined ? 2 : readNumber(this.#p_2, "Fixed.strokeWidth"),
-      stroke: this.#p_3 === undefined ? "currentColor" : readText(this.#p_3, "Fixed.stroke"),
-      fill: this.#p_4 === undefined ? "none" : readText(this.#p_4, "Fixed.fill"),
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
-      this.#_root = _root;
-      const n = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "g");
-      const n_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
-      this.#n_2 = n_2;
-      n.append(n_2);
-      const n_3 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
-      this.#n_3 = n_3;
-      n.append(n_3);
-      _root.append(n);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    #invalidate: (() => void) | undefined;
+    #in_size: number | undefined;
+    get size(): number | undefined {
+        return this.#in_size;
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#n_2 = undefined;
-      this.#n_3 = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_read(), () => {
-      this.#_root!.setAttribute("viewBox", String(this.#m()));
-      this.#_root!.setAttribute("width", String(this.#m_2()));
-      this.#_root!.setAttribute("height", String(this.#m_3()));
-      this.#_root!.setAttribute("stroke-width", String(this.#m_4()));
-      this.#_root!.setAttribute("stroke", String(this.#m_5()));
-      this.#_root!.setAttribute("fill", String(this.#m_6()));
-      this.#_root!.setAttribute("stroke-linecap", String(this.#m_7()));
-      this.#_root!.setAttribute("stroke-linejoin", String(this.#m_8()));
-      this.#n_2!.setAttribute("d", String(this.#m_9()));
-      this.#n_3!.setAttribute("d", String(this.#m_10()));
-    });
-  }
+    set size(value: number | undefined) {
+        this.#in_size = value;
+        this.#invalidate?.();
+    }
+    #in_strokeWidth: number | undefined;
+    get strokeWidth(): number | undefined {
+        return this.#in_strokeWidth;
+    }
+    set strokeWidth(value: number | undefined) {
+        this.#in_strokeWidth = value;
+        this.#invalidate?.();
+    }
+    #in_stroke: string | undefined;
+    get stroke(): string | undefined {
+        return this.#in_stroke;
+    }
+    set stroke(value: string | undefined) {
+        this.#in_stroke = value;
+        this.#invalidate?.();
+    }
+    #in_fill: string | undefined;
+    get fill(): string | undefined {
+        return this.#in_fill;
+    }
+    set fill(value: string | undefined) {
+        this.#in_fill = value;
+        this.#invalidate?.();
+    }
+    #root: SVGElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const node = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "g");
+        const node_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
+        node.append(node_2);
+        const node_3 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
+        node.append(node_3);
+        _root.append(node);
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const size = this.#in_size as unknown === undefined ? 24 : readNumber(this.#in_size, "Fixed.size");
+            const strokeWidth = this.#in_strokeWidth as unknown === undefined ? 2 : readNumber(this.#in_strokeWidth, "Fixed.strokeWidth");
+            const stroke = this.#in_stroke as unknown === undefined ? "currentColor" : readText(this.#in_stroke, "Fixed.stroke");
+            const fill = this.#in_fill as unknown === undefined ? "none" : readText(this.#in_fill, "Fixed.fill");
+            _root.setAttribute("viewBox", "0 0 24 24");
+            _root.setAttribute("width", String(size));
+            _root.setAttribute("height", String(size));
+            _root.setAttribute("stroke-width", String(strokeWidth));
+            _root.setAttribute("stroke", String(stroke));
+            _root.setAttribute("fill", String(fill));
+            _root.setAttribute("stroke-linecap", "round");
+            _root.setAttribute("stroke-linejoin", "round");
+            node_2.setAttribute("d", "M1 2L9 10");
+            node_3.setAttribute("d", "M8 8L7 7");
+        };
+        this.#root = _root;
+        this.append(_root);
+        $render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
 }
+export { Fixed };

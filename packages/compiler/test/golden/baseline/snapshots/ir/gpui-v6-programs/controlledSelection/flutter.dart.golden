@@ -1,8 +1,19 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class SelectionControl extends StatefulWidget {
-  const SelectionControl({super.key, required this.controlled, required this.accepted, required this.candidate, required this.initial, required this.disabled, required this.prefix, this.onRequested});
+  const SelectionControl({
+    super.key,
+    required this.controlled,
+    required this.accepted,
+    required this.candidate,
+    required this.initial,
+    required this.disabled,
+    required this.prefix,
+    this.onRequested,
+  });
+
   final bool controlled;
   final String accepted;
   final String candidate;
@@ -10,69 +21,31 @@ class SelectionControl extends StatefulWidget {
   final bool disabled;
   final String prefix;
   final ValueChanged<String>? onRequested;
-  @override State<SelectionControl> createState() => SelectionControlState();
+
+  @override
+  State<SelectionControl> createState() => SelectionControlState();
 }
 
 class SelectionControlState extends State<SelectionControl> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
   late final SelectionControlHandle handle = SelectionControlHandle._(this);
   late String _chosen;
-  late double _editCount;
+  double _editCount = 0.0;
   late final String _capturedPrefix;
 
   @override
   void initState() {
     super.initState();
-    _chosen = _initialChoice();
-    _editCount = _zero();
-    _capturedPrefix = _initialPrefix();
+    _chosen = widget.initial;
+    _capturedPrefix = widget.prefix;
   }
 
   @override
   void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  String _initialChoice() {
-    return widget.initial;
-  }
-
-  double _zero() {
-    return 0.0;
-  }
-
-  String _initialPrefix() {
-    return widget.prefix;
-  }
-
-  bool _locked() {
-    return widget.disabled;
-  }
-
-  double _count() {
-    return _editCount;
+    _actions.dispose();
+    super.dispose();
   }
 
   String _actual() {
@@ -84,7 +57,7 @@ class SelectionControlState extends State<SelectionControl> {
   }
 
   String _decorate(String selectionArg) {
-    return (_capturedPrefix + selectionArg);
+    return _capturedPrefix + selectionArg;
   }
 
   String _label() {
@@ -93,29 +66,26 @@ class SelectionControlState extends State<SelectionControl> {
 
   ProtoActionDispatch<void> _activate() {
     return _actions.run<void>(() {
-      var pending_editCount = _editCount;
-      var pending_chosen = _chosen;
-      double read_count() {
-        return pending_editCount;
-      }
+      var editCount = _editCount;
+      var chosen = _chosen;
       (String,)? pendingEffect;
-      if (_locked()) {
+      if (widget.disabled) {
         return;
       } else {
-        pending_editCount = (read_count() + 1.0);
+        editCount = editCount + 1.0;
         if (widget.controlled) {
         } else {
-          pending_chosen = widget.candidate;
+          chosen = widget.candidate;
         }
         pendingEffect = (widget.candidate,);
       }
-      _editCount = pending_editCount;
-      _chosen = pending_chosen;
-      if (!_viewRetiring) setState(() {});
-      final effectSnapshot = pendingEffect;
-      pendingEffect = null;
-      if (effectSnapshot case final (String,) preparedEffect) {
-        _actions.effect(() { widget.onRequested?.call(preparedEffect.$1); });
+      _editCount = editCount;
+      _chosen = chosen;
+      setState(() {});
+      if (pendingEffect case (final prepared,)) {
+        _actions.effect(() {
+          widget.onRequested?.call(prepared);
+        });
       }
       return;
     });
@@ -123,23 +93,54 @@ class SelectionControlState extends State<SelectionControl> {
 
   ProtoActionDispatch<void> _rejectSegment() {
     return _actions.run<void>(() {
-      { final _ = 'unpublished'; }
-      { final _ = 9.0; }
       throw const ProtoActionFailure('selection-refused');
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(button: true, enabled: !(_locked()), child: GestureDetector(onTap: _locked() ? null : () => _activate(), behavior: HitTestBehavior.opaque, child: Text(_label())));
+    return Semantics(
+      button: true,
+      enabled: !widget.disabled,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.disabled ? null : _activate,
+        child: Text(_label()),
+      ),
+    );
   }
 }
 
 class SelectionControlHandle {
   SelectionControlHandle._(this._state);
+
   final SelectionControlState _state;
-  String get selection { if (!_state.mounted) throw StateError('Disposed.'); return _state._actual(); }
-  double get attempts { if (!_state.mounted) throw StateError('Disposed.'); return _state._count(); }
-  ProtoActionDispatch<void> choose() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._activate(); }
-  ProtoActionDispatch<void> discard() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._rejectSegment(); }
+
+  String get selection {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._actual();
+  }
+
+  double get attempts {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._editCount;
+  }
+
+  ProtoActionDispatch<void> choose() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._activate();
+  }
+
+  ProtoActionDispatch<void> discard() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._rejectSegment();
+  }
 }

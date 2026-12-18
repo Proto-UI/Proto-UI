@@ -1,5 +1,5 @@
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { bindReattachableViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, omittedInput, presentInput, readBool, readCallback, sendSignals, useInputPublication, useInputState } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
@@ -55,7 +55,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $re
   const [$labelParticipant] = useState(() => createLabelParticipant());
   useLayoutEffect(() => $labelParticipant.update($props.instanceAssociations), [$props.instanceAssociations, $props.instanceAssociations?.controlLabel]);
   const $inputs = readToggleInputs($props);
-  const [$bindInputs] = useState(() => bindViewEpoch(($root: HTMLElement, $signal: AbortSignal) => {
+  const [$bindInputs] = useState(() => bindReattachableViewEpoch(($root: HTMLElement, $signal: AbortSignal) => {
     $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, true, { start: [() => {
     observeNativeAction(press());
 }], end: [() => {
@@ -151,7 +151,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $re
     const chg_obs_0 = !(prev_obs_0 === $after.disabled);
     if (chg_obs_0) observeCallback(clear());
   })), [$inputs.disabled, ($inputs.active.kind === "present" ? $inputs.active.value : undefined)]);
-  const $view = createElement("button", { type: "button", tabIndex: $inputs.focusDisabled ? -1 : 0, role: "button", "aria-pressed": active ? "true" : "false", "aria-disabled": $inputs.disabled ? "true" : "false", "data-pui-a11y-actions": "activate", className: mergeTwTokensV0([...Object.freeze(["bg-gray-500", "base"]), ...(focused ? Object.freeze(["bg-blue-500", "focused"]) : []), ...(focusVisible ? Object.freeze(["bg-green-500", "visible"]) : []), ...(active ? Object.freeze(["bg-red-500", "active"]) : [])]).tokens.join(" "), disabled: $inputs.disabled, ref: $bindInputs, style: readCallback($props.appearance, "Toggle.appearance")?.(Object.freeze({ focused: focused, focusVisible: focusVisible, ended: ended, active: active, pressed: pressed })) }, text(active));
+  const $view = createElement("button", { type: "button", tabIndex: $inputs.focusDisabled ? -1 : 0, role: "button", "aria-pressed": active ? "true" : "false", "aria-disabled": $inputs.disabled ? "true" : "false", "data-pui-a11y-actions": "activate", className: mergeTwTokensV0([...Object.freeze(["bg-gray-500", "base"]), ...(focused ? Object.freeze(["bg-blue-500", "focused"]) : []), ...(focusVisible ? Object.freeze(["bg-green-500", "visible"]) : []), ...(active ? Object.freeze(["bg-red-500", "active"]) : [])]).tokens.join(" "), disabled: $inputs.disabled, ref: $bindInputs.view, style: readCallback($props.appearance, "Toggle.appearance")?.(Object.freeze({ focused: focused, focusVisible: focusVisible, ended: ended, active: active, pressed: pressed })) }, text(active));
   const $handle = useRef<ToggleHandle | null>(null);
   return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
     get focused() { $owner.read(); return $self.focused; },

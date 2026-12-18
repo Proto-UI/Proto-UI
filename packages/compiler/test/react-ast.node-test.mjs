@@ -461,21 +461,32 @@ test('native React modules retain readonly input, Context and lifecycle behavior
   assert.equal(unsubscribedTrace.afterUpdate[1], 'one');
   assert.deepEqual(unsubscribedTrace.errors, []);
 
-  // Negative control 2: releasing $owner before $bindView(null) drops Activity unmounted cleanup.
+  // Order pin (#2662): the insertion effect that unbinds the view is declared before the
+  // $owner lease, so unmount runs view cleanup while the owner is live and then releases it.
+  // React runs each effect cleanup in its own try/catch, so a throwing view cleanup cannot
+  // skip the owner's own release; #2736's try/finally was dead and is gone. Static pin.
   const bindCleanup = '    useInsertionEffect(() => () => $bindView(null), [$bindView]);\n';
   const ownerLease = '    const $owner = useRetainedInputs(undefined);\n';
   assert.equal(generated.Lifecycle.split(bindCleanup + ownerLease).length, 2);
+
+  // Negative control 2: without the view cleanup bound to the root ref, Activity hide no longer
+  // closes the owner. (#2662 swapped the $owner lease and $bindView insertion effects instead,
+  // but Activity hide detaches the ref without destroying insertion effects, so that order is
+  // unobservable here and the mutant traced exactly like the real module.)
+  const viewCleanup =
+    'bindReattachableViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup)))';
+  assert.equal(generated.Lifecycle.split(viewCleanup).length, 2);
   await writeFile(
     path.join(directory, 'Lifecycle.ts'),
-    generated.Lifecycle.replace(bindCleanup + ownerLease, ownerLease + bindCleanup)
+    generated.Lifecycle.replace(viewCleanup, 'bindReattachableViewEpoch(undefined, () => {})')
   );
-  let lateBindTrace;
+  let lostCleanupTrace;
   try {
-    lateBindTrace = await runBoundaryTrace();
+    lostCleanupTrace = await runBoundaryTrace();
   } finally {
     await writeFile(path.join(directory, 'Lifecycle.ts'), generated.Lifecycle);
   }
-  assert.equal(lateBindTrace.initial[2], 'open');
-  assert.equal(lateBindTrace.afterShow, 'open');
-  assert.deepEqual(lateBindTrace.errors, []);
+  assert.equal(lostCleanupTrace.initial[2], 'open');
+  assert.equal(lostCleanupTrace.afterShow, 'open');
+  assert.deepEqual(lostCleanupTrace.errors, []);
 });
