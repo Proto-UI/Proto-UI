@@ -220,10 +220,29 @@ export class SetupRun {
   private id(n: ts.Node, free: ts.Symbol[] = []) { this.free.push(free); return this.nodes.push(n) - 1; }
 
   private unsetRead(n: ts.Node): boolean {
-    const p = n.parent as ts.Node & { name?: ts.Node; propertyName?: ts.Node };
-    const s = ts.isIdentifier(n) ? this.checker.getSymbolAtLocation(n) : undefined, d = s?.valueDeclaration, lib = d ? d.getSourceFile().hasNoDefaultLib : s?.escapedName === 'globalThis';
-    // A name only `declare` gives a value, a global the sandbox lacks, or the global object itself, whose missing members read as absent.
-    return !!s && (lib ? !d || !this.globals.has(n.getText()) : !!d && !d.getSourceFile().isDeclarationFile && !!(ts.getCombinedModifierFlags(d as ts.Declaration) & ts.ModifierFlags.Ambient)) && p.name !== n && p.propertyName !== n && !ts.findAncestor(n, ts.isTypeNode);
+    if (!ts.isIdentifier(n)) return false;
+    const p = n.parent as ts.Node & {
+      name?: ts.Node;
+      propertyName?: ts.Node;
+      label?: ts.Node;
+    };
+    if (!p) return false;
+    const shorthand = ts.isShorthandPropertyAssignment(p) && p.name === n;
+    const label = (p as { label?: ts.Node }).label;
+    if ((!shorthand && (p.name === n || p.propertyName === n)) || label === n) return false;
+    if (ts.findAncestor(n, ts.isTypeNode)) return false;
+    const s = shorthand
+      ? this.checker.getShorthandAssignmentValueSymbol(p as ts.ShorthandPropertyAssignment)
+      : this.checker.getSymbolAtLocation(n);
+    if (!s) return !this.globals.has(n.getText());
+    const d = s.valueDeclaration;
+    // A name only `declare` gives a value, a declaration the sandbox lacks, or the global object
+    // itself, whose missing members read as absent. An unresolved name would throw in setup; keep
+    // that refusal even when author code catches the sandbox ReferenceError.
+    if (!d) return s.escapedName === 'globalThis' ? !this.globals.has(n.getText()) : false;
+    const file = d.getSourceFile();
+    if (file.hasNoDefaultLib || file.isDeclarationFile) return !this.globals.has(n.getText());
+    return !!(ts.getCombinedModifierFlags(d as ts.Declaration) & ts.ModifierFlags.Ambient);
   }
 
 
