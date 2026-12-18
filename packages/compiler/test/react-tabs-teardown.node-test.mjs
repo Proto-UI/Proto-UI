@@ -131,6 +131,7 @@ test('native React Tabs teardown releases owner and tasks when unmount cleanup f
   const panelGenerated = generated.slice(panelStart, panelEnd);
   const replacePanelGuard = (replacement) =>
     generated.slice(0, panelStart) + panelGenerated.replace(guard, replacement) + generated.slice(panelEnd);
+  // Count full matches rather than capture groups so one guard reports length 1.
   const guardMatches = panelGenerated.match(new RegExp(guard.source, 'g')) ?? [];
   assert.equal(
     guardMatches.length,
