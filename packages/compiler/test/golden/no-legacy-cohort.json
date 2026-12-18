@@ -147,6 +147,8 @@
       "source/authoring-presentation/presentation.Exact",
       "source/authoring-presentation/presentation.Fade",
       "source/authoring-presentation/presentation.Quiet",
+      "source/authoring-sync-retirement/owner.SyncTree",
+      "source/authoring-sync-retirement/owner.default~packages/compiler",
       "source/authoring-target-symbols/owner.StateNames",
       "source/authoring-target-symbols/owner.TaskNames",
       "source/authoring-target-symbols/rust-strings.RustStrings",
