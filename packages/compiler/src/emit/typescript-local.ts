@@ -489,6 +489,7 @@ export function supportsLocalModule(
       ir,
       elementActivate,
       anatomyEnabled,
+      localOnlyContextKeys,
       sharedControlledLocals,
       slotRootEnabled,
       capabilities
