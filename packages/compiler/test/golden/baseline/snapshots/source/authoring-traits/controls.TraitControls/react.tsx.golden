@@ -81,14 +81,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>(function Toggle($props, $re
     $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(publishFocus(f, v)); }, () => { const $inputs = $owner.read(); return !($inputs.disabled || $inputs.disabled || $inputs.focusDisabled); }, $triggerRoute);
     $labelParticipant.attach($root, $signal, { naming: false, activation: false }, (cur, src) => { if ((cur() && (() => { const $inputs = $owner.read(); return !($inputs.disabled || $inputs.disabled); })())) $focusTarget.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" }); if ((cur() && (() => { const $inputs = $owner.read(); return !($inputs.disabled || $inputs.disabled); })())) observeNativeAction(activate()); }, $triggerRoute);
   }, () => observeCallback(clear(dispatchViewCleanup))));
-  useInsertionEffect(() => () => {
-    try {
-      $bindInputs(null);
-    }
-    finally {
-      $owner.release();
-    }
-  }, [$bindInputs]);
+  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
   const $owner = useRetainedInputs($inputs);
   const [focused, setFocused] = useState<boolean>(() => false);
   const [focusVisible, setFocusVisible] = useState<boolean>(() => false);
