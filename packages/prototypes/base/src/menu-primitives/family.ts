@@ -87,13 +87,17 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     parentHandlesSubmenuArrowRight: !navigation,
     parentHandlesSubmenuArrowLeft: !navigation,
   });
+  const readTrigger = (part: AnatomyPartView) => {
+    const raw = part.getExpose('__collectionItem');
+    const data = typeof raw === 'function' ? raw() : raw;
+    return data && typeof data === 'object' && typeof (data as any).id === 'string'
+      ? { part, data: data as { id: string; value: string; disabled: boolean } }
+      : null;
+  };
   const triggers = (run: RunHandle<any>) =>
     run.anatomy.order.partsOf(family, 'trigger').flatMap((part) => {
-      const raw = part.getExpose('__collectionItem');
-      const data = typeof raw === 'function' ? raw() : raw;
-      return data && typeof data === 'object' && typeof (data as any).id === 'string'
-        ? [{ part, data: data as { id: string; value: string; disabled: boolean } }]
-        : [];
+      const entry = readTrigger(part);
+      return entry ? [entry] : [];
     });
   const contentId = (id: string, value: string) => id + '-content-' + encodeURIComponent(value);
   function rootSetup(def: DefHandle<T.MenuRootProps, T.MenuRootExposes>) {
@@ -167,7 +171,14 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       }
     });
     def.expose.method('__refresh', () => {
-      if (runNow) publish(runNow);
+      const run = runNow;
+      if (!run) return;
+      publish(run);
+      if (runNow !== run) return;
+      for (const part of run.anatomy.partsOf(family, 'content')) {
+        const syncAnchor = part.getExpose('__syncAnchor');
+        if (typeof syncAnchor === 'function') syncAnchor();
+      }
     });
     def.expose.method('__navigate', (direction) => {
       const run = runNow;
@@ -535,11 +546,22 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       if (next) overlay.openOverlay('owner');
       else overlay.close('owner');
     };
+    const syncTriggerAnchor = (
+      run: RunHandle<T.MenuContentProps>,
+      parts: readonly AnatomyPartView[]
+    ) => {
+      const value = run.props.get().value;
+      const trigger = parts.find((part) => readTrigger(part)?.data.value === value) ?? null;
+      if (trigger) overlay.registerAnchorPart(trigger);
+      else overlay.registerAnchor(null);
+    };
     const anchor = (run: RunHandle<T.MenuContentProps>) => {
-      const t = triggers(run).find((t) => t.data.value === run.props.get().value)?.part;
-      if (t) overlay.registerAnchorPart(t);
+      syncTriggerAnchor(run, run.anatomy.order.partsOf(family, 'trigger'));
       overlay.updatePosition({ sideOffset: run.props.get().sideOffset });
     };
+    def.expose.method('__syncAnchor' as any, () => {
+      if (runNow) syncTriggerAnchor(runNow, runNow.anatomy.order.partsOf(family, 'trigger'));
+    });
     def.context.subscribe(context, sync);
     def.lifecycle.onCreated((run) => sync(run, run.context.read(context)));
     // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
@@ -549,6 +571,9 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       enter: transition.controls.enter,
       leave: transition.controls.leave,
       present: transition.isPresent,
+    });
+    def.anatomy.subscribeParts(family, 'trigger', (run, parts) => {
+      syncTriggerAnchor(run, parts);
     });
     def.lifecycle.onMounted((run) => {
       runNow = run;
