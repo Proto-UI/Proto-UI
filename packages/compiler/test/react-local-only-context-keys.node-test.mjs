@@ -286,11 +286,11 @@ test('localOnly Context-key admission is opt-in, synthetic, fail-closed, and tra
     }),
     false
   );
-  const withSlotChild = structuredClone(ir);
-  const divider = withSlotChild.components.find((body) => body.id === 'StaticDivider');
-  divider.view = { kind: 'slot', source: divider.source };
+  const withRequiredChildProp = structuredClone(ir);
+  const divider = withRequiredChildProp.components.find((body) => body.id === 'StaticDivider');
+  divider.props = [...divider.props, bind('requiredChildLabel', 'text')];
   assert.equal(
-    supportsLocalModule(analyzeComponent(withSlotChild, 'react'), {
+    supportsLocalModule(analyzeComponent(withRequiredChildProp, 'react'), {
       keyedChildren: true,
       localOnlyContextKeys: true,
     }),
