@@ -317,7 +317,18 @@ function loadComponent(target, generated) {
   const Vue = target === 'vue2' ? require('vue2') : target === 'vue3' ? require('vue') : undefined;
   const module = loadModule(generated, Vue ? { vue: Vue } : {});
   const Component = module.MetamorphicLedger;
-  assert.equal(typeof Component, 'function', `${target}: emitted MetamorphicLedger export`);
+  // The export's shape is per host: React exports a component with a handle through forwardRef
+  // (default React floor), Vue 3 a defineComponent options object, Vue 2 and Web Components a
+  // constructor.
+  if (target === 'react')
+    assert.equal(Component?.$$typeof, Symbol.for('react.forward_ref'), `${target}: export`);
+  else if (target === 'vue3')
+    assert.equal(
+      typeof Component?.setup,
+      'function',
+      `${target}: emitted MetamorphicLedger export`
+    );
+  else assert.equal(typeof Component, 'function', `${target}: emitted MetamorphicLedger export`);
   let tag;
   if (target === 'web-components') {
     tag = `metamorphic-ledger-probe-${tagSeed++}`;
