@@ -381,6 +381,7 @@ test('GPUI executes the C01 rows natively with the values ordinary JavaScript co
 });
 
 test('GPUI negative controls: edited generated Rust still compiles and fails its own row only', (t) => {
+  const scalarOrder = { lt: '<', le: '<=', gt: '>', ge: '>=' };
   const edits = {
     // The early return of the tagged switch yields a different value.
     switch_tagged_with_default: (text) =>
@@ -391,6 +392,12 @@ test('GPUI negative controls: edited generated Rust still compiles and fails its
     factory_closures_keep_their_own_captures: (text) =>
       text.replace(/0x4036000000000000_u64|(?<=\{ value: )22\.0(?= \})/, (m) =>
         m.startsWith('0x') ? '0x4026000000000000_u64' : '11.0'
+      ),
+    // Revert UTF-16 code-unit ordering back to Rust's native `str` scalar-value operators.
+    targets_text_order_of_astral_characters: (text) =>
+      text.replace(
+        /("[^"]+")\s*\.encode_utf16\(\)\s*\.cmp\(\s*("[^"]+")\s*\.encode_utf16\(\)\s*,?\s*\)\.is_(lt|le|gt|ge)\(\)/g,
+        (_, left, right, op) => `(${left} ${scalarOrder[op]} ${right})`
       ),
   };
   const mutated = { ...modules };

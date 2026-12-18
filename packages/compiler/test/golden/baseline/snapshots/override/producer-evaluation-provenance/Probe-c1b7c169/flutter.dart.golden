@@ -1,82 +1,93 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
-final class ProbeData2 {
-  const ProbeData2();
-  @override bool operator ==(Object other) => other is ProbeData2;
-  @override int get hashCode => Object.hashAll([ProbeData2]);
-}
-
-final class ProbeData3 {
-  const ProbeData3({required this.n});
-  final double n;
-  @override bool operator ==(Object other) => other is ProbeData3 && n == other.n;
-  @override int get hashCode => Object.hashAll([ProbeData3, (n == 0.0 ? 0.0 : n)]);
-}
-
 final class ProbeData0 {
-  const ProbeData0({required this.a, required this.after, required this.n, required this.z});
+  const ProbeData0({
+    required this.a,
+    required this.after,
+    required this.n,
+    required this.z,
+  });
+
   final double a;
   final double after;
   final double n;
   final double z;
-  @override bool operator ==(Object other) => other is ProbeData0 && a == other.a && after == other.after && n == other.n && z == other.z;
-  @override int get hashCode => Object.hashAll([ProbeData0, (a == 0.0 ? 0.0 : a), (after == 0.0 ? 0.0 : after), (n == 0.0 ? 0.0 : n), (z == 0.0 ? 0.0 : z)]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProbeData0 &&
+      a == other.a &&
+      after == other.after &&
+      n == other.n &&
+      z == other.z;
+
+  @override
+  int get hashCode => Object.hash(
+    ProbeData0,
+    a == 0.0 ? 0.0 : a,
+    after == 0.0 ? 0.0 : after,
+    n == 0.0 ? 0.0 : n,
+    z == 0.0 ? 0.0 : z,
+  );
 }
 
 final class ProbeData1 {
   const ProbeData1({required this.a, required this.z});
+
   final double a;
   final double z;
-  @override bool operator ==(Object other) => other is ProbeData1 && a == other.a && z == other.z;
-  @override int get hashCode => Object.hashAll([ProbeData1, (a == 0.0 ? 0.0 : a), (z == 0.0 ? 0.0 : z)]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProbeData1 && a == other.a && z == other.z;
+
+  @override
+  int get hashCode =>
+      Object.hash(ProbeData1, a == 0.0 ? 0.0 : a, z == 0.0 ? 0.0 : z);
+}
+
+final class ProbeData2 {
+  const ProbeData2();
+
+  @override
+  bool operator ==(Object other) => other is ProbeData2;
+
+  @override
+  int get hashCode => Object.hashAll([ProbeData2]);
+}
+
+final class ProbeData3 {
+  const ProbeData3({required this.n});
+
+  final double n;
+
+  @override
+  bool operator ==(Object other) => other is ProbeData3 && n == other.n;
+
+  @override
+  int get hashCode => Object.hash(ProbeData3, n == 0.0 ? 0.0 : n);
 }
 
 class Probe extends StatefulWidget {
   const Probe({super.key});
-  @override State<Probe> createState() => ProbeState();
+
+  @override
+  State<Probe> createState() => ProbeState();
 }
 
 class ProbeState extends State<Probe> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
   late final ProbeHandle handle = ProbeHandle._(this);
-  late final double _count;
-
-  @override
-  void initState() {
-    super.initState();
-    _count = _init_count();
-  }
+  final double _count = 0.0;
 
   @override
   void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  double _init_count() {
-    return 0.0;
+    _actions.dispose();
+    super.dispose();
   }
 
   ProbeData2 _objectValue(double value_0) {
@@ -90,15 +101,16 @@ class ProbeState extends State<Probe> {
   ProtoActionDispatch<ProbeData0> _exercise() {
     return _actions.run<ProbeData0>(() {
       final first = ProbeData1(z: protoNow(), a: protoNow());
-      { final _ = _objectValue(protoNow()); }
+      _objectValue(protoNow());
       final last = _objectValue_2(protoNow(), 'n', protoNow());
-      final operand = ProbeData0(z: first.z, a: first.a, n: last.n, after: protoNow());
+      final operand = ProbeData0(
+        z: first.z,
+        a: first.a,
+        n: last.n,
+        after: protoNow(),
+      );
       return operand;
     });
-  }
-
-  double _proj_count() {
-    return _count;
   }
 
   @override
@@ -109,7 +121,20 @@ class ProbeState extends State<Probe> {
 
 class ProbeHandle {
   ProbeHandle._(this._state);
+
   final ProbeState _state;
-  double get count { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_count(); }
-  ProtoActionDispatch<ProbeData0> exercise() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._exercise(); }
+
+  double get count {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._count;
+  }
+
+  ProtoActionDispatch<ProbeData0> exercise() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._exercise();
+  }
 }

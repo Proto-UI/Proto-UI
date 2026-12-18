@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
-import { missingProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 const SPAN = Symbol("span");
@@ -95,7 +95,7 @@ const readSpanReaderOwner = (vm: object) => (vm as {
     };
 })[SpanReaderKey];
 const SpanReader = (Vue as VueConstructor<Vue & {
-    readonly context_span_2: () => string;
+    readonly context_span_2?: () => string;
 }>).extend({
     name: "SpanReader",
     props: {
@@ -107,12 +107,12 @@ const SpanReader = (Vue as VueConstructor<Vue & {
     inject: {
         context_span_2: {
             from: SPAN,
-            default: () => missingProvider("span", "SpanReader.span")
+            default: undefined
         }
     },
     data() {
         const $vm_2 = this;
-        const context_span = $vm_2.context_span_2;
+        const context_span = requireContextReader($vm_2.context_span_2, "span", "SpanReader.span", $contextValue => readText($contextValue, "Context \"span\""));
         const $owner_2 = new LiveInputs(() => ({
             context_span: context_span
         }));

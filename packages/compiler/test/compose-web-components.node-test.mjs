@@ -12,6 +12,27 @@ import { authoredShelfSource } from './fixtures/authoring-source.mjs';
 
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 
+test('Web Components reports the owner when a keyed child spans host parents', () => {
+  const ir = structuredClone(authoredShelfSource().component);
+  const [first, separator, second] = ir.view.children;
+  ir.view.children = [first, { ...separator, children: [second] }];
+  assert.throws(
+    () => emitWebComponents(ir),
+    (error) => {
+      assert.equal(error.name, 'ComponentIRDiagnostic');
+      assert.equal(error.code, 'host-lowering');
+      assert.deepEqual(error.source, ir.source);
+      assert.deepEqual(error.bindings, [ir.id]);
+      assert.ok(
+        error.message.includes(
+          `Web Components cannot compose ${JSON.stringify(second.component)} under two host elements.`
+        )
+      );
+      return true;
+    }
+  );
+});
+
 test('a custom element composes keyed children, moves them with their state and retires a removed key', async (t) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'proto-compose-web-components-'));
   t.after(() => rm(directory, { force: true, recursive: true }));

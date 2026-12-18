@@ -11,8 +11,8 @@ import { chromium } from 'playwright-core';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
+import { localModuleBlocker, supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { emitReactModule } from '../src/emit/react.ts';
-import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { emitVueModule } from '../src/emit/vue.ts';
 import { createProtoProgram } from '../src/frontend.ts';
 import { vue2LocalBinding, vue3LocalBinding } from '../src/hosts/vue.ts';
@@ -66,7 +66,9 @@ function checkRoute(ir, target, native, watched, admitted = true) {
     });
     ir.observers = [{ watched: [watched], fn: 'notify', source }];
   }
-  assert.equal(supportsLocalModule(analyzeComponent(ir, target)), admitted);
+  const unit = analyzeComponent(ir, target);
+  assert.equal(supportsLocalModule(unit), admitted);
+  assert.equal(localModuleBlocker(unit), native ? undefined : 'input-observer');
 }
 
 function collidingBadge() {
@@ -168,8 +170,9 @@ for (const route of ['native', 'fallback']) {
     const [input] = ir.props;
     input.name = 'children';
     input.source = { ...ir.source, start: 36, end: 44 };
-    // An owner with a slot root is not admitted.
-    checkRoute(ir, 'react', native, 'providedLevel', native);
+    // #2694 admits owned slot roots without view-bound lifetime, and #2653 admits the observer the
+    // fallback route adds, so both routes are admitted; the fallback calls the old emitter directly.
+    checkRoute(ir, 'react', native, 'providedLevel');
     assertHostNameFailure(native ? emitReact : fallback.react, ir, [input]);
   });
 

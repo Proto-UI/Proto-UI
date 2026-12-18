@@ -148,12 +148,16 @@ class LifecycleCounter extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            view.bind(null);
-            if (this.isConnected)
-                return;
-            this.#root = undefined;
-            _root.remove();
-            view.retire();
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#root = undefined;
+                    _root.remove();
+                    view.retire();
+                }
+            }
         });
     }
 }
