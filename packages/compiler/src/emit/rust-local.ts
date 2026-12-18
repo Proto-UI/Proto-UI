@@ -246,6 +246,8 @@ export interface RustHost {
   emit(signal: Expr): Stmt;
   /** Terminal outcome expression of a directly committed unit action. */
   committed(): Expr;
+  /** Terminal outcome expression of a unit action that failed with this failure value. */
+  failed(failure: Expr): Expr;
   failure(reason: Expr, file: Expr, start: number, end: number): Expr;
   scope?(mod: RustModule): Item[];
   component(body: RustBody, mod: RustModule): Item[];
@@ -411,6 +413,7 @@ function lowerBody(
         rCall(`${name}Signal::${signalIds[body.signals.findIndex((s) => s.id === signal)]!}`, [v])
       ),
     committed: () => host.committed(),
+    failed: (failure) => host.failed(failure),
     failure: (reason, source) =>
       host.failure(x.text(reason), x.text(source.file), source.start, source.end),
   });

@@ -1782,6 +1782,7 @@ export const gpuiHost: RustHost = {
   repaint: (scoped) =>
     scoped ? [stmt(rMethod(rPath('self'), '__pui_refresh', [rBool(false), cx])), notify] : [notify],
   committed: () => rPath('ActionOutcome::Committed'),
+  failed: (failure) => rCall('ActionOutcome::Failed', [failure]),
   delivery: () => [
     [stmt(rCall('p::begin_delivery', [cx]))],
     [

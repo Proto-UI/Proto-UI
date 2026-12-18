@@ -14,7 +14,12 @@ import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { printItems } from '../src/emit/rust-ast.ts';
 import { rCall, rField, rMethod, rPath, rType } from '../src/emit/rust-data.ts';
 import { lowerRustModule, supportsRustModule } from '../src/emit/rust-local.ts';
-import { localCounter, mixedLedger, readonlyBadge } from './fixtures/gpui-v6-programs.ts';
+import {
+  latchedVersion,
+  localCounter,
+  mixedLedger,
+  readonlyBadge,
+} from './fixtures/gpui-v6-programs.ts';
 
 const pureLit = (id, type, lit, source) => ({
   binding: { id, name: id, type, source },
@@ -54,7 +59,8 @@ test('rust-local delegates storage layout and committed outcome to RustHost', ()
     },
     repaint: () => ({ kind: 'expr', expr: rMethod(rPath('host'), 'mark_dirty') }),
     committed: () => rPath('HostOutcome::Ok'),
-    failure: (reason) => rCall('HostOutcome::Err', [reason]),
+    failed: (failure) => rCall('HostOutcome::Err', [failure]),
+    failure: (reason) => rCall('HostFailure', [reason]),
     component: (b) => [
       {
         kind: 'impl',
@@ -110,6 +116,13 @@ test('rust-local delegates storage layout and committed outcome to RustHost', ()
   assert.doesNotMatch(printed, /self\.field_/);
   assert.doesNotMatch(printed, /ActionOutcome::Committed/);
   assert.doesNotMatch(printed, /cx\.notify\(\)/);
+
+  // A failing unit action takes its outcome from the host as well.
+  const latched = analyzeComponent(latchedVersion(), 'gpui');
+  assert.equal(supportsRustModule(latched), true);
+  const failing = printItems(lowerRustModule(latched, customHost));
+  assert.match(failing, /HostOutcome::Err\(HostFailure\(/);
+  assert.doesNotMatch(failing, /ActionOutcome::/);
 });
 
 test('GPUI native capability and activation bindings avoid legacy emitter and CodeWriter', async (t) => {
