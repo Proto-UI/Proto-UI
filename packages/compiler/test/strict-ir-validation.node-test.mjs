@@ -126,6 +126,104 @@ test('malformed top-level containers fail closed with located IR diagnostics', (
   rejects(malformedChild, 'ir-shape');
 });
 
+test('malformed nested IR containers fail closed instead of throwing TypeError', () => {
+  const cases = [
+    ['record fields', (ir) => ir.types.push({ kind: 'record', source }), /fields must be an array/],
+    [
+      'tagged cases',
+      (ir) => ir.types.push({ kind: 'tagged', discriminant: 'kind', source }),
+      /cases must be an array/,
+    ],
+    [
+      'extern params',
+      (ir) =>
+        ir.externs.push({
+          binding: binding('ext', 'unit'),
+          name: 'ext',
+          effect: 'after-state-commit',
+          lifetime: 'task',
+          async: true,
+          targets: ['react'],
+          source,
+        }),
+      /params must be an array/,
+    ],
+    [
+      'extern targets',
+      (ir) =>
+        ir.externs.push({
+          binding: binding('ext', 'unit'),
+          name: 'ext',
+          effect: 'after-state-commit',
+          lifetime: 'task',
+          async: true,
+          params: [],
+          source,
+        }),
+      /targets must be an array/,
+    ],
+    [
+      'extern binding',
+      (ir) => ir.externs.push({ name: 'ext', params: [], targets: [], source }),
+      /Extern requires a binding/,
+    ],
+    [
+      'context key binding',
+      (ir) => ir.keys.push({ debugName: 'level', source }),
+      /Context key requires a binding/,
+    ],
+    [
+      'field binding',
+      (ir) => ir.fields.push({ kind: 'state', init: 'initial', source }),
+      /Field requires a binding object/,
+    ],
+    [
+      'context read binding',
+      (ir) => ir.consumes.push({ key: 'level', source }),
+      /Context read requires a binding object/,
+    ],
+    [
+      'behavior params',
+      (ir) => (ir.behaviors[1].params = undefined),
+      /params must be an array/,
+    ],
+    [
+      'behavior body',
+      (ir) => (ir.behaviors[1].body = undefined),
+      /body must be an array/,
+    ],
+    [
+      'capability inputs',
+      (ir) => ir.capabilities.push({ kind: 'focus', source }),
+      /inputs must be an array/,
+    ],
+    [
+      'observer watched',
+      (ir) => (ir.observers = [{ fn: 'initial', source }]),
+      /watched must be an array/,
+    ],
+    [
+      'preference entries',
+      (ir) => (ir.domains = [{ kind: 'preferences', source }]),
+      /entries must be an array/,
+    ],
+  ];
+  for (const [label, mutate, pattern] of cases) {
+    const ir = fixture();
+    mutate(ir);
+    assert.throws(
+      () => validateComponent(ir),
+      (error) =>
+        error instanceof ComponentIRDiagnostic &&
+        error.code === 'ir-shape' &&
+        error.category === 'invalid-ir' &&
+        pattern.test(error.message) &&
+        error.source?.file === source.file,
+      label
+    );
+  }
+});
+
 test('all direct compile entries reject malformed IR with a located diagnostic', () => {
   const invalid = { version: 6, source };
   const emitters = [
