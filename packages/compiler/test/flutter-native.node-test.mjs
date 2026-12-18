@@ -104,17 +104,26 @@ test('programs in the native Flutter cohort print without the old emitter or Cod
   assert.ok(targetWired, 'the guard intercepts the Flutter target import');
   const native = await cohort();
   assert.ok(native.length > 100, `${native.length} native programs`);
-  for (const id of [
+  const nativeIds = new Set(native.map(([name]) => name));
+  for (const expected of [
+    'ir/backend-programs/passiveSelection',
+    'virtual/middle-end/Panel-16ec5bf1',
+    'ir/backend-programs/dynamicSelection',
+    'override/listener-errors-web/ListenerErrors-3e43d386',
+    'source/authoring-flutter-boundaries/boundaries.ScopedEffects',
+    'source/authoring-flutter-boundaries/boundaries.ControlledNumber',
+    'virtual/producer/Panel-0dd2bb6a',
+    'virtual/react-ast/Lifecycle-9709b1af',
+    'override/producer-fail-closed/Panel-60e95c14',
+    'source/authoring-flutter-boundaries/boundaries.CleanupOwner',
+    'ir/backend-programs/lifecycleCounter',
     'ir/backend-programs/contextProvider',
     'ir/backend-programs/contextReader',
     'source/authoring-feedback/feedback.OnlyContent',
     'virtual/react-ast/Content-3d3b8296',
     'virtual/react-ast/Reader-a5737087',
   ]) {
-    assert.ok(
-      native.some(([name]) => name === id),
-      `${id} should take the native Flutter path`
-    );
+    assert.ok(nativeIds.has(expected), `${expected} should take the native Flutter path`);
   }
   for (const [name, ir] of native) {
     try {
@@ -816,4 +825,404 @@ int _compareScalars(String a, String b) {
   ])
     assert.ok(failed.stdout.includes(`native: ${name} [E]`), `${name} catches its mutant`);
   assert.doesNotMatch(failed.stdout, /legacy: [^\n]*\[E\]/);
+});
+
+test('native Flutter lowers transactional effects, pending helpers, observers, dynamic inputs and lifecycle', async () => {
+  const { supportsDartModule } = await import('../src/emit/dart-local.ts');
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  const {
+    flutterLifecycleProbe,
+    flutterLocalCounter,
+    flutterTaskProbe,
+    flutterTransactionProbe,
+  } = await import('./fixtures/flutter-segment-programs.ts');
+
+  const tx = flutterTransactionProbe();
+  assert.equal(supportsDartModule(analyzeComponent(tx, 'flutter')), true);
+  const txDart = emitFlutter(tx);
+  assert.match(txDart, /late final _actions = ProtoActionDispatcher\(\(\) => mounted\);/);
+  assert.match(txDart, /var pending_left = _left;/);
+  assert.match(txDart, /var pending_right = _right;/);
+  assert.match(txDart, /double read_sum\(\) \{/);
+  assert.match(txDart, /final beforeCommit = _sum\(\);/);
+  assert.match(txDart, /final afterCommit = _sum\(\);/);
+  assert.match(txDart, /final observerChanged = !sameNumber\(beforeCommit, afterCommit\);/);
+  assert.ok(
+    txDart.indexOf('if (observerChanged)') < txDart.indexOf('_actions.effect(() {'),
+    'commit observers must reserve before signal effects run'
+  );
+  assert.match(txDart, /void _observeInputs\(\) \{/);
+  assert.match(txDart, /void didChangeDependencies\(\) \{\s*super\.didChangeDependencies\(\);\s*_observeInputs\(\);/);
+  assert.match(txDart, /void didUpdateWidget\(covariant FlutterTransactionProbe oldWidget\) \{\s*super\.didUpdateWidget\(oldWidget\);\s*_observeInputs\(\);/);
+  assert.match(
+    txDart,
+    /ProtoActionDispatch<void> _queuedFailure\(\) \{\s*return _actions\.run<void>\(\(\) \{\s*throw const ProtoActionFailure\('rejected-segment'\);\s*\}\);\s*\}/
+  );
+
+  const life = flutterLifecycleProbe();
+  assert.equal(supportsDartModule(analyzeComponent(life, 'flutter')), true);
+  const lifeDart = emitFlutter(life);
+  assert.match(lifeDart, /WidgetsBinding\.instance\.addPostFrameCallback\(\(_\) \{/);
+  assert.match(lifeDart, /ProtoViewEpoch\(/);
+  assert.match(lifeDart, /void _beginView\(\) \{/);
+  assert.match(lifeDart, /void _endView\(\[List<FlutterErrorDetails>\? parentErrors\]\) \{/);
+  assert.match(lifeDart, /if \(!_viewRetiring\) \{\s*setState\(\(\) \{\}\);\s*\}/);
+  assert.match(lifeDart, /double get value \{\s*if \(!_state\.mounted\) \{/);
+  assert.match(
+    lifeDart,
+    /ProtoActionDispatch<void> change\(\) \{\s*if \(!_state\.mounted \|\| _state\._viewRetiring\) \{/
+  );
+
+  const prefixed = { ...flutterLifecycleProbe(), name: 'WidgetsBinding' };
+  assert.equal(supportsDartModule(analyzeComponent(prefixed, 'flutter')), true);
+  const prefixedDart = emitFlutter(prefixed);
+  assert.match(prefixedDart, /import 'package:flutter\/widgets\.dart' as widgets;/);
+  assert.match(prefixedDart, /widgets\.WidgetsBinding\.instance\.addPostFrameCallback/);
+  assert.match(prefixedDart, /final widgets\.GlobalKey _viewKey = widgets\.GlobalKey\(\);/);
+  assert.match(prefixedDart, /widgets\.FlutterErrorDetails\(/);
+  assert.match(prefixedDart, /widgets\.FlutterError\.reportError\(error\);/);
+
+  const span = { file: 'observer-multi.proto.ts', start: 0, end: 1 };
+  const bind = (id, type, name = id) => ({ id, name, type, source: span });
+  const multiObs = {
+    version: 6,
+    id: 'multi-observer',
+    name: 'MultiObserver',
+    source: span,
+    types: [],
+    keys: [],
+    externs: [],
+    components: [],
+    props: [],
+    consumes: [],
+    provides: [],
+    fields: [
+      { kind: 'state', binding: bind('count', 'number'), init: 'initCount' },
+      { kind: 'state', binding: bind('tags', 'tokens'), init: 'initTags' },
+      { kind: 'state', binding: bind('seen', 'number'), init: 'initCount' },
+    ],
+    signals: [],
+    capabilities: [],
+    tasks: [],
+    created: [],
+    observers: [{ watched: ['readCount', 'readTags'], fn: 'onChanged', source: span }],
+    projections: [{ name: 'seen', fn: 'readSeen' }],
+    actions: [{ name: 'bump', fn: 'bump' }],
+    behaviors: [
+      {
+        binding: bind('initCount', 'number'),
+        phase: 'init',
+        params: [],
+        dependencies: [],
+        body: [{ kind: 'return', value: { kind: 'lit', value: { kind: 'number', bits: '0000000000000000' } }, source: span }],
+      },
+      {
+        binding: bind('initTags', 'tokens'),
+        phase: 'init',
+        params: [],
+        dependencies: [],
+        body: [{ kind: 'return', value: { kind: 'lit', value: { kind: 'tokens', values: ['a'] } }, source: span }],
+      },
+      {
+        binding: bind('readCount', 'number'),
+        phase: 'pure',
+        params: [],
+        dependencies: ['count'],
+        body: [{ kind: 'return', value: { kind: 'state', id: 'count' }, source: span }],
+      },
+      {
+        binding: bind('readTags', 'tokens'),
+        phase: 'pure',
+        params: [],
+        dependencies: ['tags'],
+        body: [{ kind: 'return', value: { kind: 'state', id: 'tags' }, source: span }],
+      },
+      {
+        binding: bind('readSeen', 'number'),
+        phase: 'pure',
+        params: [],
+        dependencies: ['seen'],
+        body: [{ kind: 'return', value: { kind: 'state', id: 'seen' }, source: span }],
+      },
+      {
+        binding: bind('onChanged', 'unit'),
+        phase: 'action',
+        params: [],
+        dependencies: ['seen'],
+        body: [
+          {
+            kind: 'set',
+            target: 'seen',
+            value: {
+              kind: 'bin',
+              op: 'add',
+              left: { kind: 'state', id: 'seen' },
+              right: { kind: 'lit', value: { kind: 'number', bits: '3ff0000000000000' } },
+            },
+            source: span,
+          },
+          { kind: 'return', source: span },
+        ],
+      },
+      {
+        binding: bind('bump', 'unit'),
+        phase: 'action',
+        params: [],
+        dependencies: ['count', 'tags'],
+        body: [
+          {
+            kind: 'set',
+            target: 'count',
+            value: {
+              kind: 'bin',
+              op: 'add',
+              left: { kind: 'state', id: 'count' },
+              right: { kind: 'lit', value: { kind: 'number', bits: '3ff0000000000000' } },
+            },
+            source: span,
+          },
+          {
+            kind: 'set',
+            target: 'tags',
+            value: { kind: 'lit', value: { kind: 'tokens', values: ['b'] } },
+            source: span,
+          },
+          { kind: 'return', source: span },
+        ],
+      },
+    ],
+    view: { kind: 'element', tag: 'span', children: [], source: span },
+  };
+  assert.equal(supportsDartModule(analyzeComponent(multiObs, 'flutter')), true);
+  const multiDart = emitFlutter(multiObs);
+  assert.match(
+    multiDart,
+    /!sameNumber\(beforeCommit, afterCommit\) \|\|\s*!sameTokens\(beforeCommit_2, afterCommit_2\)/
+  );
+
+  // Negative admission controls: out-of-slice features stay off the native path.
+  assert.equal(supportsDartModule(analyzeComponent(flutterLocalCounter(), 'flutter')), true);
+  assert.equal(supportsDartModule(analyzeComponent(flutterTaskProbe('latest'), 'flutter')), false);
+  const fixedCtrl = structuredClone(program('ir/backend-programs/passiveSelection'));
+  delete fixedCtrl.controlled[0].local;
+  fixedCtrl.props[0].controlMode = 'fixed-instance';
+  assert.equal(supportsDartModule(analyzeComponent(fixedCtrl, 'flutter')), false);
+  const withCap = structuredClone(program('ir/backend-programs/passiveSelection'));
+  withCap.capabilities = [{ kind: 'focusScope', inputs: [], source: withCap.source }];
+  assert.equal(supportsDartModule(analyzeComponent(withCap, 'flutter')), false);
+});
+
+test('native Flutter defines lifecycle calls and context reads used only by input observers', async () => {
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  const { flutterLifecycleProbe, flutterRecordObserverProbe } =
+    await import('./fixtures/flutter-segment-programs.ts');
+
+  const lifeDart = emitFlutter(flutterLifecycleProbe());
+  assert.match(lifeDart, /ProtoActionDispatch<void> _created_2\(\) \{/);
+  assert.match(lifeDart, /ProtoActionDispatch<void> _ended\(\) \{/);
+
+  const ctxObs = structuredClone(program('ir/backend-programs/contextReader'));
+  const span = ctxObs.source;
+  ctxObs.view = { kind: 'element', tag: 'span', children: [], source: span };
+  ctxObs.observers = [{ watched: ['visibleLevel'], fn: 'onCtx', source: span }];
+  ctxObs.actions = [{ name: 'notify', fn: 'onCtx' }];
+  ctxObs.behaviors.push({
+    binding: { id: 'onCtx', name: 'onCtx', type: 'unit', source: span },
+    phase: 'action',
+    params: [],
+    dependencies: [],
+    body: [{ kind: 'return', source: span }],
+  });
+  const ctxDart = emitFlutter(ctxObs);
+  assert.match(ctxDart, /late ProtoContextSource<String> _ctx_level;/);
+  assert.match(ctxDart, /_ctx_level = LEVEL\.readOnce\(context, 'ContextReader\.level'\);/);
+  assert.match(ctxDart, /_ctx_level = LEVEL\.depend\(context, 'ContextReader\.level'\);/);
+  assert.match(ctxDart, /_observed = _ctx_level\.read\(\);/);
+
+  const obsDart = emitFlutter(flutterRecordObserverProbe());
+  assert.match(
+    obsDart,
+    /bool sameFlutterRecordObserverProbeData0\([\s\S]*?\) => sameNumber\(left\.value, right\.value\);/
+  );
+  assert.match(
+    obsDart,
+    /final observerChanged =\s*!sameFlutterRecordObserverProbeData0\(beforeCommit, afterCommit\);/
+  );
+});
+
+test('native transactional, observer, controlled and lifecycle widgets match legacy in the SDK', async (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  const { emitFlutterModule } = await import('../src/emit/flutter.ts');
+  const ids = {
+    scoped: 'source/authoring-flutter-boundaries/boundaries.ScopedEffects',
+    controlled: 'source/authoring-flutter-boundaries/boundaries.ControlledNumber',
+    cleanup: 'source/authoring-flutter-boundaries/boundaries.CleanupOwner',
+    lifecycle: 'ir/backend-programs/lifecycleCounter',
+  };
+  const write = (mutate = (text) => text) => {
+    for (const [key, id] of Object.entries(ids)) {
+      const ir = program(id);
+      const text = emitFlutter(ir);
+      assert.match(text, /late final _actions = ProtoActionDispatcher\(\(\) => mounted\);/, id);
+      writeFileSync(path.join(env.dir, `lib/native_${key}.dart`), mutate(text, key));
+      const old = emitFlutterModule(analyzeComponent(ir, 'flutter'));
+      writeFileSync(path.join(env.dir, `lib/legacy_${key}.dart`), old);
+    }
+  };
+  const suite = (p) => `
+  testWidgets('${p}: scoped effects preserve capture order before observers', (tester) async {
+    final key = GlobalKey<${p}s.ScopedEffectsState>();
+    final notices = <double>[];
+    final observed = <double>[];
+    final order = <String>[];
+    await tester.pumpWidget(
+      wrap(
+        ${p}s.ScopedEffects(
+          key: key,
+          onNotice: (v) {
+            notices.add(v);
+            order.add('n');
+          },
+          onObserved: (v) {
+            observed.add(v);
+            order.add('o');
+          },
+        ),
+      ),
+    );
+    final handle = key.currentState!.handle;
+    expect(handle.run(2, true, false).outcome!.value, 3.0);
+    expect(notices, [-1.0, 2.0, 3.0]);
+    expect(observed, [3.0]);
+    expect(order, ['n', 'n', 'n', 'o']);
+    notices.clear();
+    observed.clear();
+    order.clear();
+    expect(handle.run(4, false, true).outcome!.value, 15.0);
+    expect(notices, [-1.0, 4.0, 14.0, 114.0, 15.0]);
+    expect(observed, [15.0]);
+    expect(order, ['n', 'n', 'n', 'n', 'n', 'o']);
+  });
+  testWidgets('${p}: dynamic controlled inputs sync, retain on withdrawal and observe signed zero', (tester) async {
+    final key = GlobalKey<${p}c.ControlledNumberState>();
+    final observed = <double>[];
+    final requests = <double>[];
+    Widget input(double? v) => wrap(
+      ${p}c.ControlledNumber(
+        key: key,
+        value: v,
+        onObserved: observed.add,
+        onRequest: requests.add,
+      ),
+    );
+    await tester.pumpWidget(input(1.0));
+    final handle = key.currentState!.handle;
+    expect(handle.local, 1.0);
+    expect(observed, isEmpty);
+    handle.change(9.0);
+    expect(requests, [9.0]);
+    expect(handle.local, 1.0);
+    await tester.pumpWidget(input(2.0));
+    expect(handle.local, 2.0);
+    expect(observed, [2.0]);
+    await tester.pumpWidget(input(null));
+    expect(handle.local, 2.0);
+    handle.change(3.0);
+    expect(handle.local, 3.0);
+    expect(observed, [2.0, 3.0]);
+    await tester.pumpWidget(input(null));
+    expect(observed, [2.0, 3.0]);
+    await tester.pumpWidget(input(0.0));
+    await tester.pumpWidget(input(-0.0));
+    expect(handle.local.isNegative, isTrue);
+    expect(observed.last.isNegative, isTrue);
+  });
+  testWidgets('${p}: lifecycle hooks commit on mount and clean up on unmount', (tester) async {
+    final key = GlobalKey<${p}l.LifecycleCounterState>();
+    final ended = <String>[];
+    await tester.pumpWidget(wrap(${p}l.LifecycleCounter(key: key, onEnded: ended.add)));
+    final handle = key.currentState!.handle;
+    await tester.pump();
+    expect(find.text('mounted'), findsOneWidget);
+    expect(handle.count, 'mounted');
+    await tester.pumpWidget(const SizedBox());
+    expect(ended, ['ended']);
+    expect(() => handle.count, throwsStateError);
+  });
+  testWidgets('${p}: cleanup runs every unmounted hook while rejecting action reentry', (tester) async {
+    final key = GlobalKey<${p}k.CleanupOwnerState>();
+    final notices = <String>[];
+    late ${p}k.CleanupOwnerHandle handle;
+    await tester.pumpWidget(
+      wrap(
+        ${p}k.CleanupOwner(
+          key: key,
+          onNotice: (event) {
+            notices.add(event);
+            expect(handle.value, 0.0);
+            expect(() => handle.increment(), throwsStateError);
+          },
+        ),
+      ),
+    );
+    handle = key.currentState!.handle;
+    await tester.pumpWidget(const SizedBox());
+    expect(notices, ['first', 'second']);
+    expect(() => handle.value, throwsStateError);
+  });`;
+  const aliases = [
+    ['scoped', 's'],
+    ['controlled', 'c'],
+    ['cleanup', 'k'],
+    ['lifecycle', 'l'],
+  ];
+  const imports = ['native', 'legacy']
+    .flatMap((p) =>
+      aliases.map(([k, a]) => `import 'package:ledger_probe/${p}_${k}.dart' as ${p}${a};`)
+    )
+    .join('\n');
+  writeFileSync(
+    path.join(env.dir, 'test/tx_native_test.dart'),
+    `import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+${imports}
+Widget wrap(Widget child) => Directionality(textDirection: TextDirection.ltr, child: child);
+void main() {${suite('native')}${suite('legacy')}
+}
+`
+  );
+  const flutterTest = () =>
+    env.run(flutter, [
+      '--suppress-analytics',
+      'test',
+      '--reporter',
+      'expanded',
+      'test/tx_native_test.dart',
+    ]);
+  write();
+  const passed = flutterTest();
+  assert.equal(passed.status, 0, passed.stdout + passed.stderr);
+  t.diagnostic(passed.stdout.trim().split('\n').at(-1));
+  // Control 1: dropping commit-time observer baseline sync causes a duplicate input notification.
+  write((text, key) => (key === 'controlled' ? text.replace('_observed = afterCommit;', '') : text));
+  const baselineFailed = flutterTest();
+  assert.notEqual(baselineFailed.status, 0, 'the suite passed without observer baseline sync');
+  assert.match(
+    baselineFailed.stdout,
+    /native: dynamic controlled inputs sync, retain on withdrawal and observe signed zero \[E\]/
+  );
+  // Control 2: dropping the _viewRetiring guard allows action reentry during unmount cleanup.
+  write((text, key) =>
+    key === 'cleanup'
+      ? text.replace('if (!_state.mounted || _state._viewRetiring)', 'if (!_state.mounted)')
+      : text
+  );
+  const retiringFailed = flutterTest();
+  assert.notEqual(retiringFailed.status, 0, 'the suite passed without the retiring action guard');
+  assert.match(
+    retiringFailed.stdout,
+    /native: cleanup runs every unmounted hook while rejecting action reentry \[E\]/
+  );
 });

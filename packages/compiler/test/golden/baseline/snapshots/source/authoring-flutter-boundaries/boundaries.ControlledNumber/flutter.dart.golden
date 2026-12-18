@@ -1,16 +1,25 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class ControlledNumber extends StatefulWidget {
-  const ControlledNumber({super.key, this.value, this.onRequest, this.onObserved});
+  const ControlledNumber({
+    super.key,
+    this.value,
+    this.onRequest,
+    this.onObserved,
+  });
+
   final double? value;
   final ValueChanged<double>? onRequest;
   final ValueChanged<double>? onObserved;
-  @override State<ControlledNumber> createState() => ControlledNumberState();
+
+  @override
+  State<ControlledNumber> createState() => ControlledNumberState();
 }
 
 class ControlledNumberState extends State<ControlledNumber> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  late final _actions = ProtoActionDispatcher(() => mounted);
   bool _viewRetiring = false;
   bool _observersReady = false;
   late double _observed;
@@ -32,7 +41,9 @@ class ControlledNumberState extends State<ControlledNumber> {
   @override
   void didUpdateWidget(covariant ControlledNumber oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.value != null && !sameOptNumber(widget.value, oldWidget.value)) _local = widget.value!;
+    if (widget.value != null && !sameOptNumber(widget.value, oldWidget.value)) {
+      _local = widget.value!;
+    }
     _observeInputs();
   }
 
@@ -41,21 +52,36 @@ class ControlledNumberState extends State<ControlledNumber> {
     final errors = <FlutterErrorDetails>[];
     try {
       _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     for (final error in errors) {
       FlutterError.reportError(error);
@@ -64,73 +90,67 @@ class ControlledNumberState extends State<ControlledNumber> {
 
   void _observeInputs() {
     if (!_observersReady) {
-      _observed = _obs_0();
+      _observed = _local;
       _observersReady = true;
       return;
     }
     _actions.run<void>(() {
-      final next0 = _obs_0();
-      final changed0 = !sameNumber(_observed, next0);
-      _observed = next0;
-      if (changed0) _changed();
+      final next = _local;
+      final changed = !sameNumber(_observed, next);
+      _observed = next;
+      if (changed) {
+        _changed();
+      }
     });
-  }
-
-  double _init_local() {
-    return 0.0;
   }
 
   ProtoActionDispatch<void> _changed() {
     return _actions.run<void>(() {
       final operand = _local;
-      _actions.effect(() { widget.onObserved?.call(operand); });
+      _actions.effect(() {
+        widget.onObserved?.call(operand);
+      });
       return;
     });
-  }
-
-  double _obs_0() {
-    return _local;
-  }
-
-  double _proj_local() {
-    return _local;
   }
 
   ProtoActionDispatch<void> _change(double next) {
     return _actions.run<void>(() {
       var pending_local = _local;
       (double,)? pendingEffect;
-      if ((widget.value == null)) {
+      if (widget.value == null) {
         pending_local = next;
       }
       pendingEffect = (next,);
-      final beforeCommit = _obs_0();
+      final beforeCommit = _local;
       _local = pending_local;
-      if (!_viewRetiring) setState(() {});
-      final afterCommit = _obs_0();
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      final afterCommit = _local;
       _observed = afterCommit;
       final observerChanged = !sameNumber(beforeCommit, afterCommit);
-      if (observerChanged) _changed();
-      final effectSnapshot = pendingEffect;
-      pendingEffect = null;
-      if (effectSnapshot case final (double,) preparedEffect) {
-        _actions.effect(() { widget.onRequest?.call(preparedEffect.$1); });
+      if (observerChanged) {
+        _changed();
+      }
+      if (pendingEffect case (final prepared,)) {
+        _actions.effect(() {
+          widget.onRequest?.call(prepared);
+        });
       }
       return;
     });
   }
 
   String _text() {
-    return ((_local == 0.0) ? 'zero' : 'nonzero');
+    return _local == 0.0 ? 'zero' : 'nonzero';
   }
 
   double _initialize_local() {
-    final matched = widget.value;
-    if (matched != null) {
-      final accepted = matched;
+    if (widget.value case final accepted?) {
       return accepted;
     } else {
-      return _init_local();
+      return 0.0;
     }
   }
 
@@ -142,7 +162,20 @@ class ControlledNumberState extends State<ControlledNumber> {
 
 class ControlledNumberHandle {
   ControlledNumberHandle._(this._state);
+
   final ControlledNumberState _state;
-  double get local { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_local(); }
-  ProtoActionDispatch<void> change(double next) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._change(next); }
+
+  double get local {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._local;
+  }
+
+  ProtoActionDispatch<void> change(double next) {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._change(next);
+  }
 }

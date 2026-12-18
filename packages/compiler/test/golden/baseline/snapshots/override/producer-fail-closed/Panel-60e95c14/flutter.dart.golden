@@ -1,13 +1,16 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class Panel extends StatefulWidget {
   const Panel({super.key});
-  @override State<Panel> createState() => PanelState();
+
+  @override
+  State<Panel> createState() => PanelState();
 }
 
 class PanelState extends State<Panel> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  late final _actions = ProtoActionDispatcher(() => mounted);
   bool _created = false;
   final GlobalKey _viewKey = GlobalKey();
   bool _viewMounted = false;
@@ -15,7 +18,14 @@ class PanelState extends State<Panel> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_created) { _created = true; WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) { _created_2(); } }); }
+    if (!_created) {
+      _created = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _created_2();
+        }
+      });
+    }
   }
 
   @override
@@ -23,21 +33,36 @@ class PanelState extends State<Panel> {
     final errors = <FlutterErrorDetails>[];
     try {
       _endView(errors);
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     for (final error in errors) {
       FlutterError.reportError(error);
@@ -45,20 +70,31 @@ class PanelState extends State<Panel> {
   }
 
   void _beginView() {
-    if (!mounted) return;
-    if (_viewMounted) return;
+    if (!mounted) {
+      return;
+    }
+    if (_viewMounted) {
+      return;
+    }
     _viewMounted = true;
   }
 
   void _endView([List<FlutterErrorDetails>? parentErrors]) {
-    if (!_viewMounted) return;
+    if (!_viewMounted) {
+      return;
+    }
     _viewMounted = false;
     final errors = parentErrors ?? <FlutterErrorDetails>[];
     try {
       _disposed();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     if (parentErrors == null) {
       for (final error in errors) {
@@ -81,6 +117,11 @@ class PanelState extends State<Panel> {
 
   @override
   Widget build(BuildContext context) {
-    return ProtoViewEpoch(key: _viewKey, onMounted: _beginView, onUnmounted: _endView, child: const SizedBox.shrink());
+    return ProtoViewEpoch(
+      key: _viewKey,
+      onMounted: _beginView,
+      onUnmounted: _endView,
+      child: const SizedBox.shrink(),
+    );
   }
 }

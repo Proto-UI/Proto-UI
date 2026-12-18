@@ -100,13 +100,60 @@ final class SharedReadersData6 {
   int get hashCode => Object.hash(SharedReadersData6, a, b);
 }
 
+bool sameSharedReadersData0(
+  SharedReadersData0 left,
+  SharedReadersData0 right,
+) => sameNumber(left.value, right.value);
+
+bool sameSharedReadersData1(
+  SharedReadersData1 left,
+  SharedReadersData1 right,
+) =>
+    sameSharedReadersData0(left.a, right.a) &&
+    sameSharedReadersData0(left.b, right.b);
+
+bool sameSharedReadersData2(
+  SharedReadersData2 left,
+  SharedReadersData2 right,
+) =>
+    sameSharedReadersData1(left.a, right.a) &&
+    sameSharedReadersData1(left.b, right.b);
+
+bool sameSharedReadersData3(
+  SharedReadersData3 left,
+  SharedReadersData3 right,
+) =>
+    sameSharedReadersData2(left.a, right.a) &&
+    sameSharedReadersData2(left.b, right.b);
+
+bool sameSharedReadersData4(
+  SharedReadersData4 left,
+  SharedReadersData4 right,
+) =>
+    sameSharedReadersData3(left.a, right.a) &&
+    sameSharedReadersData3(left.b, right.b);
+
+bool sameSharedReadersData5(
+  SharedReadersData5 left,
+  SharedReadersData5 right,
+) =>
+    sameSharedReadersData4(left.a, right.a) &&
+    sameSharedReadersData4(left.b, right.b);
+
+bool sameSharedReadersData6(
+  SharedReadersData6 left,
+  SharedReadersData6 right,
+) =>
+    sameSharedReadersData5(left.a, right.a) &&
+    sameSharedReadersData5(left.b, right.b);
+
 final class SharedReadersContext0 {
   const SharedReadersContext0._();
 }
 
 const SHARED = ProtoContextKey<SharedReadersContext0, SharedReadersData6>(
   'shared',
-  sameValue,
+  sameSharedReadersData6,
 );
 
 class SharedReaders extends StatefulWidget {

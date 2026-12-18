@@ -258,10 +258,11 @@ test('canonical Dart reserved names reject fallback programs before duplicate su
   }
 });
 
-test('an admitted program reaches the Flutter printer', () => {
-  const { entered, error } = rejected(flutterTransactionProbe());
-  assert.equal(entered, true);
-  assert.match(error.message, /Flutter printer entered/);
+test('an admitted program takes the native Flutter path without entering the legacy printer', () => {
+  const before = trap.calls;
+  const output = emitFlutter(flutterTransactionProbe());
+  assert.equal(trap.calls, before, 'native Flutter path must not enter the legacy printer');
+  assert.match(output, /class FlutterTransactionProbe extends StatefulWidget/);
 });
 
 test('negative control: bypassing admission causes emitFlutterModule to fail closed with zero silent fallback', () => {

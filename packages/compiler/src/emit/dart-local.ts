@@ -22,6 +22,7 @@ import {
   type ValueType,
 } from '../ir.ts';
 import {
+  affectedObservers,
   trivialPureValue,
   type BehaviorFacts,
   type BodyAnalysis,
@@ -49,16 +50,12 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     componentBodies(ir).length !== 1 ||
     ir.families?.length ||
     ir.tasks.length ||
-    ir.created.length ||
-    ir.unmounted?.length ||
-    ir.observers?.length ||
     // A press commit calls its entry from the gesture callback, with nothing to pass or answer.
     ir.connections?.some(
       (c) => c.event !== 'press.commit' || c.scope || c.payload || c.response || paramsOf(c.fn)
     ) ||
     ir.capabilities.length ||
-    ir.controlled?.length ||
-    info.inputPublication.controlled.length ||
+    ir.controlled?.some((pair) => pair.local === undefined) ||
     // A unit context key has no Dart value type for provideValue / ProtoContextSource.
     ir.keys.some((k) => k.binding.type === 'unit') ||
     !ir.types.every((t) => dataAdmitted(ir.types, t))
@@ -117,6 +114,12 @@ function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
 }
 
 export interface DartHost {
+  /** Private dispatcher member chosen by the host for serialized entries. */
+  dispatcher?: string;
+  /** Whether this body needs a native publication dispatcher at all. */
+  serialize?: boolean;
+  /** Whether staged locals use the transactional names reserved by the Flutter feature slice. */
+  transactional?: boolean;
   /** The current value of an input, read from the state object or from `self`. */
   prop(name: string, self?: Expr): Expr;
   /** Statement that publishes a repaint after a commit the view reads. */
@@ -126,6 +129,12 @@ export interface DartHost {
   /** Result type and value of a completed action. */
   completedType(type: Type): Type;
   completed(type: Type, value: Expr): Expr;
+  /** Wrap an action body in the host's dispatcher when transactional serialization is active. */
+  dispatch?(ret: Type, body: Stmt[]): Expr;
+  /** Deliver one committed signal effect inside an active transaction. */
+  emit(signal: string, value?: Expr): Stmt;
+  /** Update a cached input-observer baseline after a state commit, if tracked by the host. */
+  observerBaseline?(watched: string, value: Expr): Stmt | undefined;
   /** A support library symbol; the host imports the library once one is used. */
   support(name: string): string;
   /** Whether the state object is still alive, read by the dispatcher of a serialized body. */
@@ -156,18 +165,23 @@ export interface DartBody {
   readonly info: BodyAnalysis;
   readonly actions: readonly DartAction[];
   readonly data: DartData;
-  readonly memberNames: readonly string[];
   /** Whether a payload read casts a union the IR did not narrow. */
   readonly casts: boolean;
   /** The dispatcher a serialized body's entries run behind: its member, type and value. */
   readonly queue?: { name: string; type: Type; init: Expr };
-  type(t: ValueType): Type;
+  type(t: ValueType, generic?: boolean): Type;
   /** Support comparator for nominal context equality on `t`. */
   sameHelper(t: ValueType): string;
   literal(lit: LiteralValue): Expr;
   /** A nullary behavior's current value: its leaf inlined, else a call of its method; read
    * through `self` when given, from inside the state object otherwise. */
   value(fn: string, self?: Expr): Expr;
+  /** Call an internal nullary action (lifecycle hook or observer), marking it for emission. */
+  actionCall(fn: string): Expr;
+  /** Private State field name for a declared field ID. */
+  fieldName(id: string): string;
+  /** All private State member names allocated for fields and behaviors. */
+  memberNames(): readonly string[];
   /** Each field something reads: its private name, type and whether an action writes it. */
   fields(): { id: string; name: string; type: Type; written: boolean; init: Expr }[];
   /** Each consumed context binding and whether any emitted expression read it. */
@@ -252,17 +266,12 @@ export function lowerDartBody(
     },
     host.support
   );
-  const type = (t: ValueType): Type => data.type(t);
+  const type = (t: ValueType, generic = false): Type =>
+    t === 'unit' && generic ? { name: 'Null' } : data.type(t);
   let casts = false;
   const isTokens = (t: ValueType | undefined) => t === 'tokens';
   const isPresence = (t: ValueType | undefined) => !!t && dataOf(t)?.kind === 'presence';
-  const sameHelper = (t: ValueType): string => {
-    if (t === 'number') return host.support('sameNumber');
-    if (t === 'tokens') return host.support('sameTokens');
-    const dt = dataOf(t);
-    if (dt?.kind === 'presence' && dt.value === 'number') return host.support('sameOptNumber');
-    return host.support('sameValue');
-  };
+  const sameHelper = (t: ValueType): string => data.same(t);
 
   const strings = (values: readonly string[]): Expr => ({
     kind: 'list',
@@ -286,7 +295,9 @@ export function lowerDartBody(
   const members = new NameAllocator([]);
   for (const hint of privates)
     if (members.take(hint) !== hint) throw new Error(`host member ${hint} was already named`);
-  const queueName = info.serialized ? `_${members.take('actions')}` : undefined;
+  const queueName = (host.serialize ?? info.serialized)
+    ? host.dispatcher ?? `_${members.take('actions')}`
+    : undefined;
   const memberName = new Map<string, string>();
   // Named up front so no local can shadow a member; an inlined leaf needs no method.
   for (const c of body.consumes)
@@ -307,6 +318,7 @@ export function lowerDartBody(
   };
 
   const requested = new Set<string>();
+  const actionIds = new Set<string>();
   const invoke = (id: string, args: Expr[], env: Env | undefined): Expr => {
     const leaf = args.length ? undefined : trivialPureValue(byId.get(id));
     if (leaf) return expr(leaf, env);
@@ -314,6 +326,11 @@ export function lowerDartBody(
     if (local) return call(name(local), args);
     requested.add(id);
     return call(on(methodName(id)), args);
+  };
+  const actionCall = (id: string): Expr => {
+    actionIds.add(id);
+    requested.add(id);
+    return call(name(methodName(id)));
   };
 
   /** Static type of an expression where lowering depends on it. */
@@ -397,6 +414,61 @@ export function lowerDartBody(
     const check = presenceTest(test, env);
     if (!check || check.present !== truthy || check.value.kind !== 'ref') return env;
     return { ...env, promoted: new Set(env.promoted).add(check.value.id) };
+  };
+
+  const emitCommit = (s: Extract<IrStmt, { kind: 'commit' }>, ctx: Env): void => {
+    const affected = affectedObservers(info.observers, s.fields);
+    const before = new Map<string, string>();
+    for (const observer of affected) {
+      for (const watched of observer.watched) {
+        if (before.has(watched)) continue;
+        const snapshot = ctx.names.take('beforeCommit');
+        before.set(watched, snapshot);
+        ctx.out.push({ kind: 'final', name: snapshot, init: invoke(watched, [], undefined) });
+      }
+    }
+    for (const id of s.fields) {
+      const pending = ctx.staged.get(id);
+      if (pending)
+        ctx.out.push({
+          kind: 'expr',
+          expr: bin('=', name(memberName.get(id)!), name(pending)),
+        });
+    }
+    if (s.fields.some((id) => info.renderReads.has(id))) ctx.out.push(host.repaint());
+    const after = new Map<string, string>();
+    for (const watched of before.keys()) {
+      const snapshot = ctx.names.take('afterCommit');
+      after.set(watched, snapshot);
+      ctx.out.push({ kind: 'final', name: snapshot, init: invoke(watched, [], undefined) });
+      const sync = host.observerBaseline?.(watched, name(snapshot));
+      if (sync) ctx.out.push(sync);
+    }
+    for (const observer of affected) {
+      const changed = ctx.names.take('observerChanged');
+      const checks = observer.watched.map((watched): Expr => {
+        const watchedType = byId.get(watched)!.binding.type;
+        return {
+          kind: 'unary',
+          op: '!',
+          expr: call(name(sameHelper(watchedType)), [
+            name(before.get(watched)!),
+            name(after.get(watched)!),
+          ]),
+        };
+      });
+      ctx.out.push({
+        kind: 'final',
+        name: changed,
+        init: checks.slice(1).reduce((acc, check) => bin('||', acc, check), checks[0]!),
+      });
+      ctx.out.push({
+        kind: 'if',
+        cond: name(changed),
+        then: [{ kind: 'expr', expr: actionCall(observer.fn) }],
+      });
+    }
+    for (const effect of s.effects) ctx.out.push(deliver(effect, ctx));
   };
 
   const expr = (e: IrExpr, env: Env | undefined): Expr => {
@@ -566,7 +638,7 @@ export function lowerDartBody(
           ctx.out.push({
             kind: 'var',
             name: local,
-            type: { name: '', fields: s.operands.map(type), nullable: true },
+            type: { name: '', fields: s.operands.map((t) => type(t)), nullable: true },
           });
         } else if (s.kind === 'prepare') {
           const slot = ctx.slots.get(s.slot);
@@ -594,17 +666,7 @@ export function lowerDartBody(
             ),
           });
         } else if (s.kind === 'commit') {
-          // Staged values become visible, the view repaints, then signals go out in order.
-          for (const id of s.fields) {
-            const pending = ctx.staged.get(id);
-            if (pending)
-              ctx.out.push({
-                kind: 'expr',
-                expr: bin('=', name(memberName.get(id)!), name(pending)),
-              });
-          }
-          if (s.fields.some((id) => info.renderReads.has(id))) ctx.out.push(host.repaint());
-          for (const effect of s.effects) ctx.out.push(deliver(effect, ctx));
+          emitCommit(s, ctx);
         } else if (s.kind === 'fail') {
           ctx.out.push({ kind: 'expr', expr: { kind: 'throw', expr: host.failure(s.reason) } });
         } else if (s.kind === 'return') {
@@ -727,26 +789,11 @@ export function lowerDartBody(
     : undefined;
   /** One committed signal through the dispatcher; a guarded one only when its slot was filled. */
   const deliver = (effect: CommitEffect, ctx: Env): Stmt => {
-    if (effect.kind !== 'emit' || !queue)
-      throw new Error('only signals of a serialized body are delivered by Dart lowering');
+    if (effect.kind !== 'emit')
+      throw new Error(`${effect.effect} committed effects are not admitted to Dart lowering`);
     const signal = body.signals.find((x) => x.id === effect.target)!;
-    const send = (env: Env): Stmt => ({
-      kind: 'expr',
-      expr: call(member(name(queue.name), 'effect'), [
-        {
-          kind: 'closure',
-          body: [
-            {
-              kind: 'expr',
-              expr: host.signal(
-                signal.id,
-                signal.type === 'unit' ? undefined : expr(effect.value, env)
-              ),
-            },
-          ],
-        },
-      ]),
-    });
+    const send = (env: Env): Stmt =>
+      host.emit(signal.name, signal.type === 'unit' ? undefined : expr(effect.value, env));
     if (!effect.guard) return send(ctx);
     const slot = ctx.slots.get(effect.guard);
     if (!slot?.name) throw new Error('a guarded effect reached Dart lowering without its slot');
@@ -788,7 +835,9 @@ export function lowerDartBody(
         continue;
       }
       const field = body.fields.find((f) => f.binding.id === id)!;
-      const local = env.names.take(field.binding.name);
+      const local = env.names.take(
+        host.transactional ? `pending_${field.binding.name}` : field.binding.name
+      );
       staged.set(id, local);
       env.out.push({ kind: 'var', name: local, init: name(memberName.get(id)!) });
     }
@@ -814,7 +863,7 @@ export function lowerDartBody(
       delete inner.queued;
       const params = bindParams(fn, inner);
       flow(fn.body, inner, fn);
-      const local = env.names.take(fn.binding.name);
+      const local = env.names.take(host.transactional ? `read_${fn.binding.name}` : fn.binding.name);
       env.out.push({
         kind: 'function',
         ret: type(fn.binding.type),
@@ -871,7 +920,6 @@ export function lowerDartBody(
     actions,
     data,
     queue,
-    memberNames: [...memberName.values()],
     entry: (fn) => {
       // Every entry of a serialized body runs behind the dispatcher.
       if (queue && byId.get(fn)?.phase === 'action') {
@@ -893,6 +941,9 @@ export function lowerDartBody(
         self = undefined;
       }
     },
+    actionCall,
+    fieldName: (id) => memberName.get(id)!,
+    memberNames: () => [...memberName.values()],
     fields: () =>
       body.fields
         .filter((f) => read.has(f.binding.id))
@@ -919,7 +970,8 @@ export function lowerDartBody(
         pending.length;
         pending = [...requested].filter((id) => !out.has(id))
       )
-        for (const id of pending) out.set(id, method(byId.get(id)!, 'pure'));
+        for (const id of pending)
+          out.set(id, method(byId.get(id)!, actionIds.has(id) ? 'action' : 'pure'));
       const order = (id: string) => body.behaviors.indexOf(byId.get(id)!);
       return [...out.keys(), ...actionMethods.keys()]
         .sort((a, b) => order(a) - order(b))

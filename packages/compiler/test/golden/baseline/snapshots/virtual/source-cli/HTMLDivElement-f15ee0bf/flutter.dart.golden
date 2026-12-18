@@ -1,23 +1,37 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 final class HTMLDivElementData0 {
   const HTMLDivElementData0({required this.after, required this.before});
+
   final String after;
   final String before;
-  @override bool operator ==(Object other) => other is HTMLDivElementData0 && after == other.after && before == other.before;
-  @override int get hashCode => Object.hashAll([HTMLDivElementData0, after, before]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is HTMLDivElementData0 &&
+      after == other.after &&
+      before == other.before;
+
+  @override
+  int get hashCode => Object.hash(HTMLDivElementData0, after, before);
 }
 
 class HTMLDivElement extends StatefulWidget {
   const HTMLDivElement({super.key, this.seed = 'unconfigured', this.onReady});
+
   final String seed;
   final ValueChanged<HTMLDivElementData0>? onReady;
-  @override State<HTMLDivElement> createState() => HTMLDivElementState();
+
+  @override
+  State<HTMLDivElement> createState() => HTMLDivElementState();
 }
 
 class HTMLDivElementState extends State<HTMLDivElement> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
   bool _viewRetiring = false;
   late final HTMLDivElementHandle handle = HTMLDivElementHandle._(this);
   bool _created = false;
@@ -26,13 +40,21 @@ class HTMLDivElementState extends State<HTMLDivElement> {
   @override
   void initState() {
     super.initState();
-    _phase = _init_phase();
+    _phase = widget.seed;
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_created) { _created = true; WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) { _boot(); _settle(); } }); }
+    if (!_created) {
+      _created = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _boot();
+          _settle();
+        }
+      });
+    }
   }
 
   @override
@@ -40,73 +62,91 @@ class HTMLDivElementState extends State<HTMLDivElement> {
     final errors = <FlutterErrorDetails>[];
     try {
       _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     for (final error in errors) {
       FlutterError.reportError(error);
     }
   }
 
-  String _init_phase() {
-    return widget.seed;
-  }
-
   ProtoActionDispatch<void> _boot() {
     return _actions.run<void>(() {
-      var pending_phase = _phase;
-      final before = pending_phase;
-      pending_phase = 'ready';
-      final operand = HTMLDivElementData0(before: before, after: pending_phase);
-      _phase = pending_phase;
-      if (!_viewRetiring) setState(() {});
-      _actions.effect(() { widget.onReady?.call(operand); });
+      var phase = _phase;
+      final before = phase;
+      phase = 'ready';
+      final operand = HTMLDivElementData0(before: before, after: phase);
+      _phase = phase;
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      _actions.effect(() {
+        widget.onReady?.call(operand);
+      });
       return;
     });
   }
 
   ProtoActionDispatch<void> _settle() {
     return _actions.run<void>(() {
-      var pending_phase = _phase;
-      final before = pending_phase;
-      pending_phase = 'settled';
-      final operand = HTMLDivElementData0(before: before, after: pending_phase);
-      _phase = pending_phase;
-      if (!_viewRetiring) setState(() {});
-      _actions.effect(() { widget.onReady?.call(operand); });
+      var phase = _phase;
+      final before = phase;
+      phase = 'settled';
+      final operand = HTMLDivElementData0(before: before, after: phase);
+      _phase = phase;
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      _actions.effect(() {
+        widget.onReady?.call(operand);
+      });
       return;
     });
   }
 
-  String _proj_phase() {
-    return _phase;
-  }
-
-  String _text() {
-    return _phase;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_phase);
   }
 }
 
 class HTMLDivElementHandle {
   HTMLDivElementHandle._(this._state);
+
   final HTMLDivElementState _state;
-  String get phase { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_phase(); }
+
+  String get phase {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._phase;
+  }
 }
