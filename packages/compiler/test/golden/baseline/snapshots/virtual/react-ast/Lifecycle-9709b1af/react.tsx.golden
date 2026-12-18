@@ -1,5 +1,5 @@
 import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeCallback } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { bindReattachableViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createElement, useInsertionEffect, useRef, useState } from "react";
 export interface LifecycleProps {
@@ -8,15 +8,8 @@ function text(closed_2: boolean): string {
     return closed_2 ? "closed" : "open";
 }
 function Lifecycle(_props: LifecycleProps) {
-    const [$bindView] = useState(() => bindViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup))));
-    useInsertionEffect(() => () => {
-        try {
-            $bindView(null);
-        }
-        finally {
-            $owner.release();
-        }
-    }, [$bindView]);
+    const [$bindView] = useState(() => bindReattachableViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup))));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs(undefined);
     const [closed, set_closed] = useState<boolean>(() => false);
     const closedRef = useRef(closed);
@@ -27,7 +20,7 @@ function Lifecycle(_props: LifecycleProps) {
         });
     }
     return createElement("span", {
-        ref: $bindView
+        ref: $bindView.view
     }, text(closed));
 }
 export { Lifecycle };

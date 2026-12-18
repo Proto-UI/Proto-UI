@@ -4,7 +4,7 @@
 // target name or a component-library name. One lint, one place; there is no
 // second check for this boundary.
 //
-// Scope
+// Name dispatch scope (unsafe assertions are checked throughout compiler/src)
 //   packages/compiler/src/emit/*.ts
 //     The public emission surface. The emit module has no `index` entry at
 //     this base; its public surface is the exported declarations plus every
@@ -12,7 +12,7 @@
 //     internal and is not scanned.
 //   packages/compiler/src/targets/*.ts
 //     Exported API only: these are the named target entry points.
-// Excluded: component-library internals (packages/prototypes/**), validation
+// Excluded from name dispatch: component-library internals (packages/prototypes/**), validation
 // internals (targets/validation/**) and unreachable local helpers.
 //
 // Findings print as `path:line`. exit 1 when any finding is not covered by a
@@ -30,14 +30,16 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
-const EMIT_DIR = 'packages/compiler/src/emit';
-const TARGETS_DIR = 'packages/compiler/src/targets';
+const SOURCE_DIR = 'packages/compiler/src';
+const EMIT_DIR = `${SOURCE_DIR}/emit`;
+const TARGETS_DIR = `${SOURCE_DIR}/targets`;
 const FAMILY_DIR = 'packages/prototypes';
 const ALLOWLIST = 'internal/compiler/boundary-allowlist.json';
 
 const ENTRY_FIELDS = ['path', 'pattern', 'reason', 'owner', 'removal', 'expires'];
 const MAX_DAYS = 60;
 const CODE_RULES = new Set([
+  'unsafe-assertion',
   'target-name-equality',
   'component-library-equality',
   'target-name-switch',
@@ -199,6 +201,65 @@ function scan(files, root, familyIds, findings) {
   }
 }
 
+// Inspect transparent type wrappers, not semantic boundaries such as Promise<unknown>.
+function unsafeType(type) {
+  switch (type.kind) {
+    case ts.SyntaxKind.AnyKeyword:
+    case ts.SyntaxKind.NeverKeyword:
+    case ts.SyntaxKind.UnknownKeyword:
+      return true;
+  }
+  if (ts.isArrayTypeNode(type)) return unsafeType(type.elementType);
+  if (ts.isUnionTypeNode(type) || ts.isIntersectionTypeNode(type))
+    return type.types.some(unsafeType);
+  if (ts.isTupleTypeNode(type)) return type.elements.some(unsafeType);
+  if (
+    ts.isParenthesizedTypeNode(type) ||
+    ts.isTypeOperatorNode(type) ||
+    ts.isNamedTupleMember(type) ||
+    ts.isOptionalTypeNode(type) ||
+    ts.isRestTypeNode(type)
+  )
+    return unsafeType(type.type);
+  return false;
+}
+
+function detectAssertions(path, text, findings) {
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  const lineOf = (pos) => file.getLineAndCharacterOfPosition(pos).line + 1;
+  for (const diagnostic of file.parseDiagnostics) {
+    findings.push({
+      rule: 'source-malformed',
+      path,
+      line: lineOf(diagnostic.start ?? 0),
+      text: ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
+      pattern: '',
+    });
+  }
+  function visit(node) {
+    if ((ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) && unsafeType(node.type)) {
+      const owner = ts.findAncestor(
+        node,
+        (parent) =>
+          ts.isVariableDeclaration(parent) ||
+          ts.isPropertyAssignment(parent) ||
+          ts.isBinaryExpression(parent)
+      );
+      // Retain exact source so an exception cannot silently cover a different expression.
+      const pattern = text.slice((owner ?? node).getStart(file), node.end);
+      findings.push({
+        rule: 'unsafe-assertion',
+        path,
+        line: lineOf(node.getStart(file)),
+        text: trimSnippet(pattern),
+        pattern,
+      });
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
+}
+
 function allowExceptions(root, paths, findings, today) {
   const path = ALLOWLIST;
   const absolute = join(root, path);
@@ -260,6 +321,8 @@ function allowExceptions(root, paths, findings, today) {
       return push('allowlist-unused', line, `no finding for ${entry.path} "${entry.pattern}"`);
     if (matches[0].allowlistedBy)
       return invalid(`duplicate exception for ${entry.path} "${entry.pattern}"`);
+    if (matches.length > 1 && matches.some((finding) => finding.rule === 'unsafe-assertion'))
+      return invalid(`ambiguous assertion context in ${entry.path} "${entry.pattern}"`);
     for (const finding of matches) finding.allowlistedBy = entry;
   });
 }
@@ -268,11 +331,23 @@ export function checkBoundary(root, today = new Date().toISOString().slice(0, 10
   const findings = [];
   const familyIds = readFamilyIds(root, findings);
   const paths = new Set();
-  for (const dir of [EMIT_DIR, TARGETS_DIR]) {
-    for (const file of readdirSync(join(root, dir)))
-      if (file.endsWith('.ts') && !file.endsWith('.d.ts')) paths.add(`${dir}/${file}`);
+  const namePaths = new Set();
+  function scanAssertions(dir) {
+    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+      if (entry.name === 'node_modules') continue;
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) {
+        scanAssertions(path);
+        continue;
+      }
+      if (!/\.(?:tsx?|[cm]ts)$/.test(path) || /\.d\.[cm]?ts$/.test(path)) continue;
+      paths.add(path);
+      detectAssertions(path, read(join(root, path)), findings);
+      if ((dir === EMIT_DIR || dir === TARGETS_DIR) && path.endsWith('.ts')) namePaths.add(path);
+    }
   }
-  scan(paths, root, familyIds, findings);
+  scanAssertions(SOURCE_DIR);
+  scan(namePaths, root, familyIds, findings);
   allowExceptions(root, paths, findings, today);
   return findings.sort(
     (a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.rule.localeCompare(b.rule)
