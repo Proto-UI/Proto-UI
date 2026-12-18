@@ -85,14 +85,7 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>((pr
             observeNativeAction(press());
         }, { signal: $signal });
     }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup))));
-    useInsertionEffect(() => () => {
-        try {
-            $bindView(null);
-        }
-        finally {
-            $owner.release();
-        }
-    }, [$bindView]);
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const context_level = useRequiredContext(LEVEL, "LifecycleProbe.level");
     const context_levelValue = useContextSnapshot(context_level);
     const $published = useFixedInputs(props, () => ({

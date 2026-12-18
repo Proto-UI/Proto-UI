@@ -16,14 +16,7 @@ export interface CleanupOwnerHandle extends CleanupOwnerProjection {
 }
 const CleanupOwner = forwardRef<CleanupOwnerHandle, CleanupOwnerProps>((_props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch(undefined, () => observeNativeActions(cleanupFirst(dispatchViewCleanup), cleanupSecond(dispatchViewCleanup))));
-    useInsertionEffect(() => () => {
-        try {
-            $bindView(null);
-        }
-        finally {
-            $owner.release();
-        }
-    }, [$bindView]);
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
         $signal_notice: readCallback(_props.onNotice, "CleanupOwner.onNotice")
     });

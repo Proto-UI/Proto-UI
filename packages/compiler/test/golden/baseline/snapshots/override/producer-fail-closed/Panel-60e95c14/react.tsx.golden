@@ -7,14 +7,7 @@ export interface PanelProps {
 }
 function Panel(_props: PanelProps) {
     const [$bindView] = useState(() => bindViewEpoch(undefined, () => observeCallback(disposed(dispatchViewCleanup))));
-    useInsertionEffect(() => () => {
-        try {
-            $bindView(null);
-        }
-        finally {
-            $owner.release();
-        }
-    }, [$bindView]);
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs(undefined);
     function created(): ActionDispatch<void> {
         return dispatchAction($owner, () => {

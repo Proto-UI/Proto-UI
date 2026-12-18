@@ -362,29 +362,12 @@ export function reactLocalBinding(
       const { bind, created, retire } = lifecycle ?? { created: [], retire: [] };
       const end = retire.length ? names.take('$retireTasks') : undefined;
       const setup: ts.Statement[] = [];
-      // Retire a still-bound root before releasing its accepted input lease.
+      // Retire a still-bound root before releasing its accepted input lease: this
+      // insertion effect precedes the owner's. React isolates each effect cleanup
+      // (18.3 and 19.2 call every destroy in its own try/catch), so a failing view
+      // cleanup cannot skip the owner release or useTaskLifetime that follow.
       if (bind) {
-        const close = call(id(bind.name), [f.createNull()]);
-        const teardown = bind.cleanup
-          ? [
-              ...(hasOwner
-                ? [f.createExpressionStatement(call(member(ownerExpr, 'release'), []))]
-                : []),
-              ...(end ? [f.createExpressionStatement(call(id(end), []))] : []),
-            ]
-          : [];
-        // Failing view cleanup must still release the owner lease and retire owned tasks.
-        const cleanup = teardown.length
-          ? arrow(
-              block([
-                f.createTryStatement(
-                  block([f.createExpressionStatement(close)]),
-                  undefined,
-                  block(teardown)
-                ),
-              ])
-            )
-          : arrow(close);
+        const cleanup = arrow(call(id(bind.name), [f.createNull()]));
         setup.push(
           stable(bind.name, bind.initializer),
           f.createExpressionStatement(

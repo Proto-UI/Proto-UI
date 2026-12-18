@@ -16,14 +16,7 @@ export interface LifecycleCounterHandle extends LifecycleCounterProjection {
 }
 const LifecycleCounter = forwardRef<LifecycleCounterHandle, LifecycleCounterProps>((_props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch(undefined, () => observeCallback(unmounted(dispatchViewCleanup))));
-    useInsertionEffect(() => () => {
-        try {
-            $bindView(null);
-        }
-        finally {
-            $owner.release();
-        }
-    }, [$bindView]);
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs({
         $signal_ended: readCallback(_props.onEnded, "LifecycleCounter.onEnded")
     });
