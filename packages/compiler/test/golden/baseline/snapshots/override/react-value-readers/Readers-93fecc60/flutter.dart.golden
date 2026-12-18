@@ -115,8 +115,8 @@ bool sameReadersData3(ReadersData3 left, ReadersData3 right) =>
 
 bool sameReadersData5(ReadersData5 left, ReadersData5 right) =>
     left is ReadersData5_err &&
-    right is ReadersData5_err &&
-    sameReadersData4(left.payload, right.payload) ||
+        right is ReadersData5_err &&
+        sameReadersData4(left.payload, right.payload) ||
     left is ReadersData5_ok &&
         right is ReadersData5_ok &&
         sameReadersData3(left.payload, right.payload);

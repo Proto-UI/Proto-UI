@@ -377,7 +377,7 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
         const last = i + 1 >= ops.length;
         const op = last ? '' : ` ${(ops[i + 1] as { name: string }).name}`;
         const start = i === 0 ? col : inner;
-        const body = layout(ops[i]!, i === 0 ? indent : inner, start, last ? tail : op.length);
+        const body = layout(ops[i]!, inner, start, last ? tail : op.length);
         lines.push(`${i === 0 ? '' : pad(inner)}${body}${op}`);
       }
       return lines.join('\n');
