@@ -1,25 +1,42 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 final class documentData1 {
   const documentData1({required this.active});
+
   final bool active;
-  @override bool operator ==(Object other) => other is documentData1 && active == other.active;
-  @override int get hashCode => Object.hashAll([documentData1, active]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is documentData1 && active == other.active;
+
+  @override
+  int get hashCode => Object.hash(documentData1, active);
 }
 
 class document extends StatefulWidget {
-  const document({super.key, this.active, this.defaultActive = false, this.disabled = false, this.onActiveChange});
+  const document({
+    super.key,
+    this.active,
+    this.defaultActive = false,
+    this.disabled = false,
+    this.onActiveChange,
+  });
+
   final bool? active;
   final bool defaultActive;
   final bool disabled;
   final ValueChanged<documentData1>? onActiveChange;
-  @override State<document> createState() => documentState();
+
+  @override
+  State<document> createState() => documentState();
 }
 
 class documentState extends State<document> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
   late document _inputs;
   late final documentHandle handle = documentHandle._(this);
   late bool _localActive;
@@ -28,100 +45,100 @@ class documentState extends State<document> {
   void initState() {
     super.initState();
     _inputs = widget;
-    _localActive = _init_localActive();
+    _localActive = _inputs.defaultActive;
   }
 
   @override
   void didUpdateWidget(covariant document oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if ((oldWidget.active == null) != (widget.active == null)) throw ArgumentError('Fixed input "active" cannot switch presence.');
+    if ((oldWidget.active == null) != (widget.active == null)) {
+      throw ArgumentError('Fixed input "active" cannot switch presence.');
+    }
     _inputs = widget;
   }
 
   @override
   void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  bool _init_localActive() {
-    return _inputs.defaultActive;
+    _actions.dispose();
+    super.dispose();
   }
 
   bool _active() {
     final input = _inputs.active;
-    return ((input != null) ? input : _localActive);
+    return input != null ? input : _localActive;
   }
 
   ProtoActionDispatch<void> _activate() {
     return _actions.run<void>(() {
-      var pending_localActive = _localActive;
-      bool read_active() {
+      var localActive = _localActive;
+      bool active() {
         final input = _inputs.active;
-        return ((input != null) ? input : pending_localActive);
+        return input != null ? input : localActive;
       }
+
       (documentData1,)? pendingEffect;
       if (_inputs.disabled) {
         return;
       }
-      final next = !(read_active());
-      if ((_inputs.active == null)) {
-        pending_localActive = next;
+      final next = !active();
+      if (_inputs.active == null) {
+        localActive = next;
       }
       pendingEffect = (documentData1(active: next),);
-      _localActive = pending_localActive;
-      if (!_viewRetiring) setState(() {});
-      final effectSnapshot = pendingEffect;
-      pendingEffect = null;
-      if (effectSnapshot case final (documentData1,) preparedEffect) {
-        _actions.effect(() { widget.onActiveChange?.call(preparedEffect.$1); });
+      _localActive = localActive;
+      setState(() {});
+      if (pendingEffect case (final prepared,)) {
+        _actions.effect(() {
+          widget.onActiveChange?.call(prepared);
+        });
       }
       return;
     });
   }
 
-  bool _proj_disabled() {
-    return _inputs.disabled;
-  }
-
   String _text() {
-    return (_active() ? 'On' : 'Off');
-  }
-
-  List<String> _style() {
-    return const <String>['authoring-toggle'];
+    return _active() ? 'On' : 'Off';
   }
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () { _activate(); }, child: TokenStyle(tokens: _style(), child: Text(_text()))));
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _activate,
+        child: TokenStyle(
+          tokens: const <String>['authoring-toggle'],
+          child: Text(_text()),
+        ),
+      ),
+    );
   }
 }
 
 class documentHandle {
   documentHandle._(this._state);
+
   final documentState _state;
-  bool get active { if (!_state.mounted) throw StateError('Disposed.'); return _state._active(); }
-  bool get disabled { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_disabled(); }
-  ProtoActionDispatch<void> activate() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._activate(); }
+
+  bool get active {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._active();
+  }
+
+  bool get disabled {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._inputs.disabled;
+  }
+
+  ProtoActionDispatch<void> activate() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._activate();
+  }
 }
