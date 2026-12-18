@@ -31,6 +31,7 @@
       "ir/vue-backend-programs/orderedSignalLedger",
       "override/analysis-traversal/SharedTypes-e44c0cde",
       "override/anatomy/Selector-5853daa2",
+      "override/domain-lowering/DomainPanel-6890aa76",
       "override/feedback/Dynamic-e2bdcbbf",
       "override/feedback/Fixed-00f99479",
       "override/feedback/Fixed-bc854365",
@@ -288,7 +289,6 @@
       "virtual/wave9-probes-regressions/default-dcb92a65"
     ],
     "legacy": [
-      "override/domain-lowering/DomainPanel-6890aa76",
       "override/producer-evaluation-provenance/Probe-05447789",
       "override/producer-evaluation-provenance/Probe-223f6c63",
       "override/producer-evaluation-provenance/Probe-2d52d80d",
@@ -380,6 +380,7 @@
       "ir/vue-backend-programs/controlledSelection",
       "ir/vue-backend-programs/orderedSignalLedger",
       "override/analysis-traversal/SharedTypes-e44c0cde",
+      "override/domain-lowering/DomainPanel-6890aa76",
       "override/feedback/Dynamic-e2bdcbbf",
       "override/feedback/Fixed-00f99479",
       "override/feedback/Fixed-bc854365",
@@ -621,7 +622,6 @@
     "legacy": [
       "ir/flutter-segment-programs/flutterViewTaskProbe",
       "override/anatomy/Selector-5853daa2",
-      "override/domain-lowering/DomainPanel-6890aa76",
       "override/native-controls/Picker-2d8ef987",
       "override/native-controls/Picker-45558117",
       "override/producer-evaluation-provenance/Probe-05447789",
@@ -755,6 +755,7 @@
       "ir/vue-backend-programs/controlledSelection",
       "ir/vue-backend-programs/orderedSignalLedger",
       "override/analysis-traversal/SharedTypes-e44c0cde",
+      "override/domain-lowering/DomainPanel-6890aa76",
       "override/feedback/Dynamic-e2bdcbbf",
       "override/feedback/Fixed-00f99479",
       "override/feedback/Fixed-bc854365",
@@ -995,7 +996,6 @@
     "legacy": [
       "ir/flutter-segment-programs/flutterViewTaskProbe",
       "override/anatomy/Selector-5853daa2",
-      "override/domain-lowering/DomainPanel-6890aa76",
       "override/native-controls/Picker-2d8ef987",
       "override/native-controls/Picker-45558117",
       "override/producer-evaluation-provenance/Probe-05447789",

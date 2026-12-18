@@ -2,12 +2,6 @@
   "target": "react",
   "entries": [
     {
-      "id": "override/domain-lowering/DomainPanel-6890aa76",
-      "kinds": ["focus", "preferences"],
-      "category": "capability-intersection",
-      "reason": "focus and preferences are admitted separately but not as a sibling pair"
-    },
-    {
       "id": "override/producer-evaluation-provenance/Probe-05447789",
       "kinds": ["anatomy", "focus"],
       "category": "part-type-anatomy",
