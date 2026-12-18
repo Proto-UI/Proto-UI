@@ -219,6 +219,9 @@ export interface LocalHost {
     children: readonly ts.Expression[]
   ): ts.Expression;
   flattenSlots?: boolean;
+  /** Root ref for a view epoch with unmount cleanup, when the host's ref can detach and
+   * reattach within one instance (React StrictMode, Activity). Instance end calls the epoch. */
+  reattachableRoot?(epoch: ts.Identifier): ts.Expression;
   inactive?: ts.Expression;
   /** Native invalidation after the already planned commit, when storage is not reactive. */
   notify?: () => ts.Statement;
@@ -2853,7 +2856,13 @@ function lowerLocalBody({
       );
     }
     const attributes: [string, ts.Expression][] = [];
-    if (node === ir.view && lifecycle?.bind) attributes.push(['ref', id(lifecycle.bind.name)]);
+    if (node === ir.view && lifecycle?.bind) {
+      const epoch = id(lifecycle.bind.name);
+      attributes.push([
+        'ref',
+        lifecycle.bind.cleanup ? (host.reattachableRoot?.(epoch) ?? epoch) : epoch,
+      ]);
+    }
     if (node.kind === 'svg')
       attributes.push(
         ...node.attributes.map((attr): [string, ts.Expression] => [attr.name, read(attr.fn)])

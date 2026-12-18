@@ -30,7 +30,7 @@ function Panel(_props: PanelProps) {
         observeNativeAction(created());
     });
     return createElement("div", {
-        ref: $bindView
+        ref: $bindView.view
     });
 }
 export { Panel };

@@ -52,7 +52,7 @@ const LifecycleCounter = forwardRef<LifecycleCounterHandle, LifecycleCounterProp
             return countRef.current;
         }
     }), [$owner], createElement("span", {
-        ref: $bindView,
+        ref: $bindView.view,
         style: readCallback(_props.appearance, "LifecycleCounter.appearance")?.(Object.freeze({
             count: count
         }))

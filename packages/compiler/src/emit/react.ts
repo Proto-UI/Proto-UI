@@ -1408,7 +1408,10 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
             steps.push(`${obsCall(clickFn)};`);
             a.push(`onClick: () => { ${steps.join(' ')} }`);
           }
-          if (isRoot && needsInputView) a.push('ref: $bindInputs');
+          // StrictMode and Activity detach the root ref without ending the instance;
+          // the insertion-effect cleanup ends the epoch and runs unmount cleanup.
+          if (isRoot && needsInputView)
+            a.push(body.unmounted?.length ? 'ref: $bindInputs.view' : 'ref: $bindInputs');
           if (isRoot && body.projections.length) {
             const cb = fixedProps.length ? '$inputs.appearance' : callback('appearance');
             a.push(

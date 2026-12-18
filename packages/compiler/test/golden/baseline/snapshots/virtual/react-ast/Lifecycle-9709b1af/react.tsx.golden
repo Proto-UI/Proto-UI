@@ -27,7 +27,7 @@ function Lifecycle(_props: LifecycleProps) {
         });
     }
     return createElement("span", {
-        ref: $bindView
+        ref: $bindView.view
     }, text(closed));
 }
 export { Lifecycle };

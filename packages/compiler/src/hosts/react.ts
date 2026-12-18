@@ -314,6 +314,7 @@ export function reactLocalBinding(
         ]);
       },
     },
+    reattachableRoot: (epoch) => member(epoch, 'view'),
     element(tag, _svg, attributes, children) {
       return call(h, [
         f.createStringLiteral(tag),

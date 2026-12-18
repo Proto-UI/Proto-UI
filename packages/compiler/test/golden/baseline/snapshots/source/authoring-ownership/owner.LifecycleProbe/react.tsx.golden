@@ -295,7 +295,7 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>((pr
         publish: publish,
         discard: discard
     }), [$owner], createElement("button", {
-        ref: $bindView,
+        ref: $bindView.view,
         type: "button",
         style: $published.appearance?.(Object.freeze({
             active: active,

@@ -286,7 +286,7 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>((props, ref) => {
         publish: publish,
         discard: discard
     }), [$owner], createElement("button", {
-        ref: $bindView,
+        ref: $bindView.view,
         type: "button",
         style: $published.appearance?.(Object.freeze({
             active: active,

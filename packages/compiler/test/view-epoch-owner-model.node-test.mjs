@@ -169,6 +169,34 @@ test('view epoch binding retires a live epoch before a synchronous re-entrant su
   assert.ok(compareTraces(faulty, log.slice(0, 4), 'faulty-epoch-order').length > 0);
 });
 
+test('a host ref that reattaches the same root synchronously suspends listeners without ending the view epoch', async () => {
+  const log = [];
+  const settle = () => new Promise((resolve) => queueMicrotask(resolve));
+  const bind = bindViewEpoch(
+    (root, signal) => {
+      log.push(`attach:${root}`);
+      signal.addEventListener('abort', () => log.push(`abort:${root}`));
+    },
+    () => log.push('cleanup')
+  );
+  // React StrictMode replays a detach and reattaches the same root before yielding.
+  bind.view('A');
+  bind.view(null);
+  bind.view('A');
+  await settle();
+  assert.deepEqual(log, ['attach:A', 'abort:A', 'attach:A']);
+  // A hidden Activity stays detached past the microtask: the epoch ends once.
+  bind.view(null);
+  await settle();
+  assert.deepEqual(log.slice(3), ['abort:A', 'cleanup']);
+  bind.view('A');
+  // Instance end while a detach is pending runs cleanup synchronously, exactly once.
+  bind.view(null);
+  bind(null);
+  await settle();
+  assert.deepEqual(log.slice(5), ['attach:A', 'abort:A', 'cleanup']);
+});
+
 function initialLifecycleState() {
   return {
     connected: true,

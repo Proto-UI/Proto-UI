@@ -7,13 +7,25 @@ type Ctx<T> = ElementContext<T>;
 
 export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
   let current: Element | null = null, requested: Element | null = null;
-  let controller: AbortController | undefined, changing = false;
-  return (root: Element | null) => {
+  let controller: AbortController | undefined, changing = false, armed = false;
+  const open = (root: Element) => {
+    if (!attach) return;
+    controller = new AbortController();
+    try {
+      attach(root as HTMLElement, controller.signal);
+    } catch (error) {
+      controller.abort();
+      controller = undefined;
+      throw error;
+    }
+  };
+  const bind = (root: Element | null) => {
     // Abort listeners and cleanup can synchronously replace the requested root.
     // Finish retiring the live view before acquiring its successor.
     requested = root;
     if (changing || current === root) return;
     changing = true;
+    armed = false;
     try {
       while (current !== requested) {
         if (current) {
@@ -24,16 +36,7 @@ export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
           continue;
         }
         const next = requested!;
-        if (attach) {
-          controller = new AbortController();
-          try {
-            attach(next as HTMLElement, controller.signal);
-          } catch (error) {
-            controller.abort();
-            controller = undefined;
-            throw error;
-          }
-        }
+        open(next);
         current = next;
       }
     } finally {
@@ -41,6 +44,33 @@ export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
       changing = false;
     }
   };
+  // A host ref (React) also detaches when a hidden Activity leaves the view, and
+  // StrictMode replays that detach and reattaches the same root synchronously.
+  // Suspend listeners at once; end the epoch, running cleanup, only if the root
+  // is still detached at the next microtask. Instance end calls the binder.
+  const view = (root: Element | null) => {
+    if (changing) return bind(root);
+    if (root === null) {
+      if (current && !armed) {
+        const live = controller;
+        armed = true;
+        controller = undefined;
+        live?.abort();
+        queueMicrotask(() => {
+          if (armed) bind(null);
+        });
+      }
+      return;
+    }
+    if (armed && root === current) {
+      // A failed reattach stays armed, so the pending settle ends the epoch.
+      open(root);
+      armed = false;
+      return;
+    }
+    bind(root);
+  };
+  return Object.assign(bind, { view });
 }
 export const bindInputView = (fn: Attach) => bindViewEpoch(fn);
 // A property set or installed before upgrade shadows the generated accessor. Replay it.
