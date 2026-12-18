@@ -478,7 +478,12 @@ async function compileFixture(t, source, publicName) {
   });
   const produced = produceComponentIR(program, { fileName, publicName });
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
-  assert.deepEqual(validateComponent(produced.component), []);
+  // validateComponent throws on invalid IR and returns the externs the component reaches; this
+  // model's only extern is the authored loader.
+  assert.deepEqual(
+    validateComponent(produced.component).map((reached) => reached.extern.name),
+    [EXTERN_NAME]
+  );
   return produced.component;
 }
 
@@ -588,7 +593,14 @@ function createTargetRuntime(target, ir, publicName) {
     './loader': loaderModule,
   });
   const Component = module[publicName];
-  assert.equal(typeof Component, 'function', `${target}: emitted ${publicName} export`);
+  // The export's shape is per host: React exports a component with a handle through forwardRef
+  // (default React floor), Vue 3 a defineComponent options object, Vue 2 and Web Components a
+  // constructor.
+  const exported = `${target}: emitted ${publicName} export`;
+  if (target === 'react')
+    assert.equal(Component?.$$typeof, Symbol.for('react.forward_ref'), exported);
+  else if (target === 'vue3') assert.equal(typeof Component?.setup, 'function', exported);
+  else assert.equal(typeof Component, 'function', exported);
   let tag;
   if (target === 'web-components') {
     tag = `task-late-model-probe-${tagIndex++}`;
