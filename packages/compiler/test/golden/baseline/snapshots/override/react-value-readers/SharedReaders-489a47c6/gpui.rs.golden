@@ -1,102 +1,264 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-#[derive(Clone, Debug, PartialEq)] pub struct SharedReadersData0 { pub value: f64 }
-fn __pui_changed_0(l: &SharedReadersData0, r: &SharedReadersData0) -> bool { p::diff_f64(l.value, r.value) }
-#[derive(Clone, Debug, PartialEq)] pub struct SharedReadersData1 { pub a: SharedReadersData0, pub b: SharedReadersData0 }
-fn __pui_changed_1(l: &SharedReadersData1, r: &SharedReadersData1) -> bool { __pui_changed_0(&(l.a), &(r.a)) || __pui_changed_0(&(l.b), &(r.b)) }
-#[derive(Clone, Debug, PartialEq)] pub struct SharedReadersData2 { pub a: SharedReadersData1, pub b: SharedReadersData1 }
-fn __pui_changed_2(l: &SharedReadersData2, r: &SharedReadersData2) -> bool { __pui_changed_1(&(l.a), &(r.a)) || __pui_changed_1(&(l.b), &(r.b)) }
-pub type SharedValue = SharedReadersData2;
-#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
-#[derive(Clone, Copy)] pub struct __PuiContextKey0(());
-impl pc::NominalKey for __PuiContextKey0 { type Value = SharedReadersData2; fn changed(a: &SharedReadersData2, b: &SharedReadersData2) -> bool { __pui_changed_2(a, b) } }
-impl __PuiContextKey0 {
-  pub(super) const KEY: Self = Self(());
-  pub const fn binding_id(self) -> &'static str { "ctxk:0" }
-  pub fn provider(self, v: SharedReadersData2) -> pc::Provider<Self> { pc::Provider::new(v) }
-}
-impl ScopeKey for __PuiContextKey0 { fn bind(self, s: &mut ContextScope, v: Prov<Self>) { s.provider_0 = Some(v); } }
-#[derive(Clone)] pub struct ContextScope { provider_0: Option<Prov<__PuiContextKey0>> }
-impl Default for ContextScope { fn default() -> Self { Self { provider_0: None } } }
-pub trait ScopeKey: pc::NominalKey { fn bind(self, s: &mut ContextScope, v: Prov<Self>); }
-impl ContextScope { pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self { let mut s = self.clone(); k.bind(&mut s, e); s } }
-impl ContextScope {
-  fn same(&self, o: &Self) -> bool { self.provider_0 == o.provider_0 }
-  fn withdraw(&mut self, cx: &mut g::App) { self.provider_0.take(); }
-}
-#[derive(Clone, Debug)] pub struct SharedReadersProps {  }
-impl SharedReadersProps { pub fn new() -> Self { Self {  } } }
-impl Default for SharedReadersProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct SharedReadersProjection {  }
-impl SharedReadersProjection {  }
-pub struct SharedReaders { props: SharedReadersProps, appearance: Option<Box<dyn Fn(&SharedReadersProjection, &mut Sty)>>, scope: ContextScope, retired: bool, context_0: pc::BoundContext<__PuiContextKey0> }
-impl SharedReaders {
-fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
-fn __pui_release(&mut self, app: &mut g::App) {
-  if ::core::mem::replace(&mut self.retired, true) { return; }
-  self.context_0.retire();
-  self.scope.withdraw(app);
-  p::replace_opt(app, &mut self.appearance, None);
-}
-fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
-pub fn mount(props: SharedReadersProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
-  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt", start: 365, end: 392 }); }
-  Ok(Self::__pui_mount(props, scope, app))
-}
-fn __pui_mount(props: SharedReadersProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
-  use g::AppContext as _;
-  app.new(|cx| {
-    let context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_sync(None, None, c); });
-    let mut owner = Self { props, appearance: None, scope: scope.clone(), retired: false, context_0 };
-    owner
-  })
-}
-pub fn set_appearance(&mut self, style: impl Fn(&SharedReadersProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
-  if self.retired { p::release_after_update(cx, style); return; }
-  if self.appearance.is_none() { Self::__pui_observe_release(cx); }
-  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
-  cx.notify();
-}
-pub fn child_scope(&self) -> ContextScope { ContextScope { provider_0: self.scope.provider_0.clone() } }
-pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
-  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt", start: 365, end: 392 }); }
-  if !(self.retired) { self.__pui_sync(Some(scope), None, cx); }
-  Ok(())
-}
-fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<SharedReadersProps>, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else { if self.context_0.provider() != scope.provider_0.as_ref() { self.context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_sync(None, None, c); }); } self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
-  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
-  if changed {
-    self.__pui_refresh(moved, cx); cx.notify();
-  }
-}
-fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-}
-fn __pui_link(&mut self, props: SharedReadersProps, scope: &ContextScope, cx: &mut Cx<Self>) {
-  self.__pui_sync(Some(scope), Some(props), cx);
-}
-pub fn projection(&self) -> SharedReadersProjection { SharedReadersProjection {  } }
-pub fn set_props(&mut self, props: SharedReadersProps, cx: &mut Cx<Self>) {
-  if self.retired { return ; }
-  self.__pui_sync(None, Some(props), cx);
-}
-}
-impl g::Render for SharedReaders {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    {
-      let mut node = g::div();
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, context as pc, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Prov<K> = g::Entity<pc::Provider<K>>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct SharedReadersData0 {
+        pub value: f64,
     }
-  }
+
+    fn __pui_changed_0(l: &SharedReadersData0, r: &SharedReadersData0) -> bool {
+        p::diff_f64(l.value, r.value)
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct SharedReadersData1 {
+        pub a: SharedReadersData0,
+        pub b: SharedReadersData0,
+    }
+
+    fn __pui_changed_1(l: &SharedReadersData1, r: &SharedReadersData1) -> bool {
+        __pui_changed_0(&l.a, &r.a) || __pui_changed_0(&l.b, &r.b)
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct SharedReadersData2 {
+        pub a: SharedReadersData1,
+        pub b: SharedReadersData1,
+    }
+
+    fn __pui_changed_2(l: &SharedReadersData2, r: &SharedReadersData2) -> bool {
+        __pui_changed_1(&l.a, &r.a) || __pui_changed_1(&l.b, &r.b)
+    }
+
+    pub type SharedValue = SharedReadersData2;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct __PuiContextKey0(());
+
+    impl pc::NominalKey for __PuiContextKey0 {
+        type Value = SharedReadersData2;
+
+        fn changed(a: &SharedReadersData2, b: &SharedReadersData2) -> bool {
+            __pui_changed_2(&*a, &*b)
+        }
+    }
+
+    impl __PuiContextKey0 {
+        pub(super) const KEY: Self = Self(());
+
+        pub const fn binding_id(self) -> &'static str {
+            "ctxk:0"
+        }
+
+        pub fn provider(self, v: SharedReadersData2) -> pc::Provider<Self> {
+            pc::Provider::new(v)
+        }
+    }
+
+    impl ScopeKey for __PuiContextKey0 {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
+            s.provider_0 = Some(v);
+        }
+    }
+
+    #[derive(Clone, Default)]
+    pub struct ContextScope {
+        provider_0: Option<Prov<__PuiContextKey0>>,
+    }
+
+    pub trait ScopeKey: pc::NominalKey {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
+    }
+
+    impl ContextScope {
+        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
+            let mut s = self.clone();
+            k.bind(&mut s, e);
+            s
+        }
+
+        fn same(&self, o: &Self) -> bool {
+            self.provider_0 == o.provider_0
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct SharedReadersProps {}
+
+    impl SharedReadersProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for SharedReadersProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct SharedReadersProjection {}
+
+    impl SharedReadersProjection {}
+
+    pub struct SharedReaders {
+        props: SharedReadersProps,
+        appearance: Option<Box<dyn Fn(&SharedReadersProjection, &mut Sty)>>,
+        scope: ContextScope,
+        context_0: pc::BoundContext<__PuiContextKey0>,
+    }
+
+    impl SharedReaders {
+        pub fn mount(
+            props: SharedReadersProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            use g::AppContext as _;
+            let Some(upstream_0) = &scope.provider_0 else {
+                return Err(MissingContext {
+                    key: "ctxk:0",
+                    file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+                    start: 365,
+                    end: 392,
+                });
+            };
+            Ok(app.new(|cx| {
+                let context_0 = Self::__pui_bind_0(upstream_0, cx);
+                Self {
+                    props,
+                    appearance: None,
+                    scope: scope.clone(),
+                    context_0,
+                }
+            }))
+        }
+
+        pub fn set_appearance(
+            &mut self,
+            style: impl Fn(&SharedReadersProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.appearance.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                provider_0: self.scope.provider_0.clone(),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if scope.provider_0.is_none() {
+                return Err(MissingContext {
+                    key: "ctxk:0",
+                    file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
+                    start: 365,
+                    end: 392,
+                });
+            }
+            self.__pui_rebind(scope.clone(), cx);
+            Ok(())
+        }
+
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            cx.on_release(|owner: &mut Self, app| owner.__pui_release(app))
+                .detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            p::replace_opt(app, &mut self.appearance, None);
+        }
+
+        fn __pui_rebind(&mut self, scope: ContextScope, cx: &mut Cx<Self>) {
+            if self.scope.same(&scope) {
+                return;
+            }
+            if let Some(provider) = &scope.provider_0 {
+                if self.context_0.provider() != Some(provider) {
+                    self.context_0 = Self::__pui_bind_0(provider, cx);
+                }
+            }
+            self.scope = scope;
+            self.__pui_publish(cx);
+        }
+
+        fn __pui_publish(&mut self, cx: &mut Cx<Self>) {
+            cx.notify();
+        }
+
+        fn __pui_bind_0(
+            provider: &Prov<__PuiContextKey0>,
+            cx: &mut Cx<Self>,
+        ) -> pc::BoundContext<__PuiContextKey0> {
+            pc::BoundContext::bind(provider, cx, |owner: &mut Self, provider, cx| {
+                if owner.context_0.provider() == Some(&provider) {
+                    owner.__pui_publish(cx);
+                }
+            })
+        }
+
+        pub fn projection(&self) -> SharedReadersProjection {
+            SharedReadersProjection {}
+        }
+
+        pub fn set_props(&mut self, props: SharedReadersProps, cx: &mut Cx<Self>) {
+            self.props = props;
+        }
+    }
+
+    impl g::Render for SharedReaders {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div();
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;
-#[allow(non_upper_case_globals)] pub const SHARED: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;
+
+#[allow(non_upper_case_globals)]
+pub const SHARED: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;
