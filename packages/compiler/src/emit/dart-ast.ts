@@ -415,6 +415,7 @@ function exprLine(prefix: string, e: Expr, suffix: string, indent: number): stri
 function assigned(e: Expr, indent: number, col: number, tail: number): string {
   const text = flat(e);
   if (fits(col, text, tail) && !hasBlock(e)) return ` ${text}`;
+  // A call stays on the `=` line only while its head fits there.
   if (
     (e.kind === 'call' &&
       e.args.length > 0 &&

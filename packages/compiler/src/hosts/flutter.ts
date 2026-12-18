@@ -389,6 +389,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     // An activated root already announces itself.
     if (root?.tag === 'button' && !root.activate) tree = semantics(true, root.disabled, tree);
   }
+  // Each provider publishes a build snapshot and reads live while mounted.
   const buildStmts: Stmt[] = [];
   const buildNames = new NameAllocator([
     ...LOCAL_RESERVED,

@@ -61,7 +61,6 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     ir.capabilities.length ||
     ir.controlled?.length ||
     info.inputPublication.controlled.length ||
-    ir.props.some((p) => p.controlMode === 'fixed-instance') ||
     // A unit context key has no Dart value type for provideValue / ProtoContextSource.
     ir.keys.some((k) => k.binding.type === 'unit') ||
     !ir.types.every((t) => dataAdmitted(ir.types, t))
