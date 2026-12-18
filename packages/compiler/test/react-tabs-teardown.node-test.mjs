@@ -125,18 +125,22 @@ test('native React Tabs teardown releases owner and tasks when unmount cleanup f
   const generated = emitReact(ir, { bindings });
   const guard =
     /useInsertionEffect\(\(\) => \(\) => \{\n\s*try \{\n\s*\$bindView\(null\);\n\s*\}\n\s*finally \{\n\s*(\$owner(?:_\d+)?)\.release\(\);\n\s*(\$retireTasks(?:_\d+)?)\(\);\n\s*\}\n\s*\}, \[\$bindView\]\);/;
+  const panelStart = generated.indexOf('const AsyncTabPanel =');
+  const panelEnd = generated.indexOf('\nexport { AsyncTabPanel };', panelStart);
+  assert.ok(panelStart >= 0 && panelEnd > panelStart, 'the generated keyed panel is present');
+  const panelGenerated = generated.slice(panelStart, panelEnd);
+  const replacePanelGuard = (replacement) =>
+    generated.slice(0, panelStart) + panelGenerated.replace(guard, replacement) + generated.slice(panelEnd);
   assert.equal(
-    (generated.match(guard) ?? []).length,
+    (panelGenerated.match(guard) ?? []).length,
     1,
     'the keyed panel cleanup binding guards owner release and task retirement'
   );
-  const unguarded = generated.replace(
-    guard,
+  const unguarded = replacePanelGuard(
     'useInsertionEffect(() => () => $bindView(null), [$bindView]);'
   );
   assert.notEqual(unguarded, generated);
-  const noRetire = generated.replace(
-    guard,
+  const noRetire = replacePanelGuard(
     (_line, ownerName) => `useInsertionEffect(() => () => {
         try {
             $bindView(null);
