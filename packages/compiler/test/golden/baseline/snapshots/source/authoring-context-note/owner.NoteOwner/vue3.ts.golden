@@ -1,82 +1,93 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { requireProvider } from "@proto.ui/compiler/support/context";
 import { readText } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type InjectionKey, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, provide, shallowRef } from "vue";
-
+import { type InjectionKey, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, provide, shallowRef } from "vue";
 const SPAN: InjectionKey<() => string> = Symbol("span");
-export { SPAN };
-
-const NoteReader = defineComponent({
-  name: "NoteReader",
-  setup(_props) {
-    const $owner = new (LiveInputs)(() => undefined);
-    let $viewActive = true;
-    const ctx_span = requireProvider(inject(SPAN, undefined), "span", "NoteReader.span");
-    const init_noted: string = ctx_span();
-    const st_noted = shallowRef<string>(init_noted);
-    const fn_text = (): string => st_noted.value;
-    const act_note = (): ActionDispatch => {
-      if (!$owner.active()) return disposed;
-      const $run = () => {
-        let s_noted = st_noted.value;
-        s_noted = ctx_span();
-        st_noted.value = s_noted;
-        return committed;
-      };
-      if (deferAction) return deferAction($owner, $run);
-      return $run() ?? committed;
-    };
-    const $render = () => {
-      return h("button", { type: "button", onClick: () => { if (!$viewActive || !$owner.active()) return; observeNativeAction(act_note()); } }, [fn_text()]);
-    };
-    onActivated(() => { $viewActive = true; });
-    onDeactivated(() => { $viewActive = false; });
-    onBeforeUnmount(() => { $owner.release(); });
-    return $render;
-  },
-});
-export { NoteReader };
-
-interface NoteOwnerHandle {
-  move(a0: string): ActionDispatch;
+export { SPAN as SPAN };
+function provide_span(from_2: string, to_2: string): string {
+    return from_2 + ".." + to_2;
 }
-interface NoteOwnerState {
-  readonly from: string;
-  readonly to: string;
+export interface NoteOwnerProjection {
+}
+export interface NoteOwnerHandle extends NoteOwnerProjection {
+    move(next: string): ActionDispatch<void>;
 }
 const NoteOwner = defineComponent({
-  name: "NoteOwner",
-  setup(_props, { expose: $expose }) {
-    const $owner = new (LiveInputs)(() => undefined);
-    const init_from: string = "a";
-    const init_to: string = "a";
-    const stateCell = shallowRef<NoteOwnerState>(Object.freeze({ from: init_from, to: init_to }));
-    const fn_provide_span = (): string => (stateCell.value.from + ".." + stateCell.value.to);
-    const fn_child_key = (): string => "reader";
-    const act_move = (next: string): ActionDispatch => {
-      if ($owner.active()) {
-        readText(next, "NoteOwner.move.next");
-      }
-      return dispatchAction($owner, () => {
-        let s_from = stateCell.value.from;
-        let s_to = stateCell.value.to;
-        s_from = next;
-        s_to = next;
-        if (!(stateCell.value.from === s_from) || !(stateCell.value.to === s_to))
-            stateCell.value = Object.freeze({ from: s_from, to: s_to });
-        return committed;
-      });
-    };
-    const $handle: NoteOwnerHandle = {
-      move(a0: string) { return act_move(a0); },
-    };
-    const $render = () => {
-      return h("div", null, [h(NoteReader, { key: fn_child_key() })]);
-    };
-    onBeforeUnmount(() => { $owner.release(); });
-    provide(SPAN, () => fn_provide_span());
-    $expose($handle);
-    return $render;
-  },
+    name: "NoteOwner",
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const from: string = "a";
+        const to: string = "a";
+        const stateCell = shallowRef<{
+            readonly "st_from:1": string;
+            readonly "st_to:3": string;
+        }>(Object.freeze({ "st_from:1": from, "st_to:3": to }));
+        function move(next: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(next, "NoteOwner.move.next");
+            return dispatchAction($owner, () => {
+                let from_2: string = stateCell.value["st_from:1"];
+                let to_2: string = stateCell.value["st_to:3"];
+                from_2 = next;
+                to_2 = next;
+                stateCell.value = Object.freeze({ "st_from:1": from_2, "st_to:3": to_2 });
+                return;
+            });
+        }
+        provide(SPAN, () => provide_span(stateCell.value["st_from:1"], stateCell.value["st_to:3"]));
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            move: move
+        });
+        return () => h("div", null, [h(NoteReader, { key: "reader" })]);
+    }
 });
-export { NoteOwner, type NoteOwnerHandle as NoteOwnerHandle };
+export { NoteOwner };
+const NoteReader = defineComponent({
+    name: "NoteReader",
+    setup(_props_2) {
+        let $viewActive_2 = true;
+        const context_span = requireProvider(inject(SPAN, undefined), "span", "NoteReader.span");
+        const $owner_2 = new LiveInputs(() => ({
+            context_span: context_span
+        }));
+        const noted = shallowRef<string>(context_span());
+        function note(): ActionDispatch<void> {
+            if (!$owner_2.active())
+                return disposed;
+            const $run = ($inputs_2: ReturnType<typeof $owner_2.read>): ActionResult<void> => {
+                let noted_2: string = noted.value;
+                noted_2 = $inputs_2.context_span();
+                noted.value = noted_2;
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner_2, $run);
+            return $run($owner_2.read());
+        }
+        onActivated(() => {
+            $viewActive_2 = true;
+        });
+        onDeactivated(() => {
+            $viewActive_2 = false;
+        });
+        onBeforeUnmount(() => {
+            $viewActive_2 = false;
+            $owner_2.release();
+        });
+        return () => h("button", {
+            type: "button",
+            onClick: () => {
+                if (!$viewActive_2)
+                    return;
+                if (!$owner_2.active())
+                    return;
+                observeNativeAction(note());
+            }
+        }, [noted.value]);
+    }
+});
+export { NoteReader };

@@ -8,16 +8,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { path as p, printExpr, printItems, strLit } from '../src/emit/rust-ast.ts';
 import { readBaseline } from './golden/archive.mjs';
-
-function tool(name) {
-  for (const bin of [name, path.join(os.homedir(), '.cargo', 'bin', name)]) {
-    const r = spawnSync(bin, ['--version'], { encoding: 'utf8' });
-    if (r.status === 0) return bin;
-  }
-  return undefined;
-}
-const rustc = tool('rustc');
-const rustfmt = tool('rustfmt');
+import { resolveRustTools } from './fixtures/rust-tools.mjs';
 
 function scratch(files, run) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'rust-ast-'));
@@ -30,13 +21,13 @@ function scratch(files, run) {
 }
 const exec = (bin, args, cwd) => spawnSync(bin, args, { cwd, encoding: 'utf8' });
 /** Compile and run `main.rs`; returns the run result. */
-const runMain = (source) =>
+const runMain = (rustc, source) =>
   scratch({ 'main.rs': source }, (dir) => {
     const built = exec(rustc, ['--edition', '2021', '-o', 'main', 'main.rs'], dir);
     assert.equal(built.status, 0, built.stderr);
     return exec(path.join(dir, 'main'), [], dir);
   });
-const formatted = (source) =>
+const formatted = (rustfmt, source) =>
   scratch({ 'lib.rs': source }, (dir) => {
     const r = exec(rustfmt, ['--edition', '2021', '--emit', 'stdout', '--quiet', 'lib.rs'], dir);
     assert.equal(r.status, 0, r.stderr);
@@ -153,7 +144,12 @@ test('the printer adds exactly the parentheses Rust needs to keep each tree mean
     if (wrong) assert.notEqual(text, wrong);
   }
   for (const [tree, text] of [...shaped, ...textOnly]) assert.equal(printExpr(tree), text);
-  if (!rustc) return t.skip('rustc not found: the printed table is checked, its meaning is not');
+  const tools = resolveRustTools(
+    t,
+    ['rustc'],
+    'the printed table is checked, its runtime meaning is not'
+  );
+  if (!tools) return;
   const checks = valued.flatMap(([tree, text, wrong], i) => {
     const value = evaluate(tree);
     const lines = [`assert!((${text}) == ${value}, "row ${i}");`];
@@ -164,6 +160,7 @@ test('the printer adds exactly the parentheses Rust needs to keep each tree mean
     ...shaped.map(([, text, value], i) => `assert!((${text}) == ${value}, "shape ${i}");`)
   );
   const run = runMain(
+    tools.rustc,
     `#![allow(warnings)]\n#[derive(PartialEq)] struct P { x: i32 }\nstruct F { f: fn() -> i32 }\n` +
       `fn main() {\n let p = F { f: || 7 }; let q = P { x: 2 }; let flag = true;\n ${checks.join('\n ')}\n println!("ok");\n}\n`
   );
@@ -183,17 +180,22 @@ test('string literals escape exactly what Rust needs and keep every scalar value
   ];
   for (const [value, text] of table) assert.equal(printExpr({ kind: 'str', value }), text);
   assert.throws(() => strLit('a\ud800b'), /lone surrogates/);
-  if (!rustc) return t.skip('rustc not found: the escapes are checked, their values are not');
+  const tools = resolveRustTools(
+    t,
+    ['rustc'],
+    'the escapes are checked, their compiled values are not'
+  );
+  if (!tools) return;
   const checks = table.map(([value, text], i) => {
     const codes = [...value].map((ch) => ch.codePointAt(0));
     return `assert_eq!(${text}.chars().map(|c| c as u32).collect::<Vec<u32>>(), vec![${codes.join(', ')}u32], "row ${i}");`;
   });
-  const run = runMain(`fn main() {\n ${checks.join('\n ')}\n print!("ok");\n}\n`);
+  const run = runMain(tools.rustc, `fn main() {\n ${checks.join('\n ')}\n print!("ok");\n}\n`);
   assert.equal(run.status, 0, run.stderr);
   // Control: rustc denies a raw bidirectional control in a literal, so the escape is required.
   scratch({ 'raw.rs': 'pub const S: &str = "‮";\n' }, (dir) => {
     const raw = exec(
-      rustc,
+      tools.rustc,
       ['--edition', '2021', '--crate-type', 'lib', '--emit=metadata', '-o', 'raw.rmeta', 'raw.rs'],
       dir
     );
@@ -617,9 +619,14 @@ function layoutItems() {
 test('a module with every item kind prints as rustfmt-stable Rust that compiles', (t) => {
   const source = printItems(sampleModule());
   assert.equal(printItems(sampleModule()), source, 'printing is deterministic');
-  if (!rustfmt || !rustc) return t.skip(`rustfmt or rustc not found; printed:\n${source}`);
+  const tools = resolveRustTools(
+    t,
+    ['rustfmt', 'rustc'],
+    'cannot verify rustfmt stability or rustc compilation of sampleModule()'
+  );
+  if (!tools) return;
   scratch({ 'lib.rs': source }, (dir) => {
-    const fmt = exec(rustfmt, ['--edition', '2021', '--check', 'lib.rs'], dir);
+    const fmt = exec(tools.rustfmt, ['--edition', '2021', '--check', 'lib.rs'], dir);
     assert.equal(fmt.status, 0, `rustfmt --check:\n${fmt.stdout}${fmt.stderr}`);
     const args = [
       '--edition',
@@ -631,7 +638,7 @@ test('a module with every item kind prints as rustfmt-stable Rust that compiles'
       'lib.rmeta',
       'lib.rs',
     ];
-    const built = exec(rustc, args, dir);
+    const built = exec(tools.rustc, args, dir);
     assert.equal(built.status, 0, built.stderr);
   });
 });
@@ -640,15 +647,20 @@ test('the tree reproduces data types and helpers of a GPUI golden up to formatti
   const golden = readBaseline().get(
     'source/authoring-flutter-composite/nested-tagged.NestedTaggedProbe/gpui.rs.golden'
   );
-  const lines = golden.split('\n');
-  const line = (start) => lines.find((l) => l.startsWith(start));
-  const implStart = lines.indexOf('impl NestedTaggedProbeData2 {');
+  // The golden is the native module: items sit one level deep inside `mod __pui_generated`.
+  const lines = golden.split('\n').map((l) => l.replace(/^ {4}/, ''));
+  const item = (start) => {
+    const at = lines.findIndex((l) => l.startsWith(start));
+    assert.ok(at > 0, `missing ${start}`);
+    const from = lines[at - 1].startsWith('#[') ? at - 1 : at;
+    return lines.slice(from, lines.indexOf('}', at) + 1).join('\n');
+  };
   const slice = [
-    line('#[derive(Clone, Debug, PartialEq)] pub struct NestedTaggedProbeData0 '),
-    line('fn __pui_changed_0('),
-    line('#[derive(Clone, Debug, PartialEq)] pub enum NestedTaggedProbeData2 '),
-    ...lines.slice(implStart, lines.indexOf('}', implStart) + 1),
-    line('fn __pui_changed_2('),
+    item('pub struct NestedTaggedProbeData0 '),
+    item('fn __pui_changed_0('),
+    item('pub enum NestedTaggedProbeData2 '),
+    item('impl NestedTaggedProbeData2 {'),
+    item('fn __pui_changed_2('),
   ].join('\n');
 
   const derive = [attr('derive', 'Clone', 'Debug', 'PartialEq')];
@@ -726,12 +738,21 @@ test('the tree reproduces data types and helpers of a GPUI golden up to formatti
     }),
   ]; // prettier-ignore
   const printed = printItems(tree);
-  if (!rustfmt) return t.skip('rustfmt not found: cannot normalize the golden slice');
+  const tools = resolveRustTools(
+    t,
+    ['rustfmt'],
+    'cannot normalize the golden slice or verify rustfmt stability'
+  );
+  if (!tools) return;
   const content = (text) =>
-    formatted(text)
+    formatted(tools.rustfmt, text)
       .split('\n')
       .filter((l) => l.trim())
       .join('\n');
   assert.equal(content(printed), content(slice));
-  assert.equal(formatted(printed), printed, 'the printed slice is already rustfmt-stable');
+  assert.equal(
+    formatted(tools.rustfmt, printed),
+    printed,
+    'the printed slice is already rustfmt-stable'
+  );
 });

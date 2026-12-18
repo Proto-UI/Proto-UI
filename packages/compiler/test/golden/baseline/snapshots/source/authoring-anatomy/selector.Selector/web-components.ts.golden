@@ -525,7 +525,7 @@ export class Choice extends HTMLElement {
       this.#_act = false;
     }
     const $epoch = ++this.#_ver;
-    this.#u_c?.(); this.#u_c = undefined;
+    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
     const $off_c = requestContext(this, selection, (read) => {
       if ($epoch !== this.#_ver) return;
       this.#c = read; this.#_inv();
@@ -598,7 +598,7 @@ export class Indicator extends HTMLElement {
       this.#_owner = this.#_newOwner();
     }
     const $epoch_2 = ++this.#_ver;
-    this.#u_c?.(); this.#u_c = undefined;
+    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch_2 !== this.#_ver) return;
     const $off_c_2 = requestContext(this, selection, (read) => {
       if ($epoch_2 !== this.#_ver) return;
       this.#c = read; this.#_inv();

@@ -33,6 +33,7 @@ const readPartialOwner = (vm: object) => (vm as {
     [PartialKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: PartialHandle;
+        readonly created: () => void;
         readonly beforeDestroy: () => void;
     };
 })[PartialKey];
@@ -54,9 +55,17 @@ const Partial = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            label: $vm.label,
+            tone: $vm.tone,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         const $owner = new LiveInputs(() => ({
-            label: $vm.label as unknown === undefined ? "" : readText($vm.label, "Partial.label"),
-            tone: $vm.tone as unknown === undefined ? "offline" : readText($vm.tone, "Partial.tone")
+            label: publishedProps.value.label as unknown === undefined ? "" : readText(publishedProps.value.label, "Partial.label"),
+            tone: publishedProps.value.tone as unknown === undefined ? "offline" : readText(publishedProps.value.tone, "Partial.tone")
         }));
         const $initialInputs = $owner.read();
         Object.defineProperty($vm, PartialKey, {
@@ -65,7 +74,7 @@ const Partial = Vue.extend({
                     const $renderInputs = $owner.read();
                     return h("span", {
                         class: style_3($renderInputs.tone).join(" "),
-                        style: readCallback($vm.appearance, "Partial.appearance")?.(Object.freeze({
+                        style: readCallback(publishedProps.value.appearance, "Partial.appearance")?.(Object.freeze({
                             label: $renderInputs.label,
                             tone: $renderInputs.tone
                         }))
@@ -83,6 +92,11 @@ const Partial = Vue.extend({
                         return $inputs.tone;
                     }
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 beforeDestroy() {
                     $owner.release();
                 }
@@ -97,6 +111,9 @@ const Partial = Vue.extend({
         handle(): PartialHandle {
             return readPartialOwner(this).handle;
         }
+    },
+    created() {
+        readPartialOwner(this).created();
     },
     beforeDestroy() {
         readPartialOwner(this).beforeDestroy();

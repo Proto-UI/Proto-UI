@@ -302,7 +302,7 @@ export class Label extends HTMLElement {
   connectedCallback(): void {
     if (!this.isConnected) return;
     const $epoch = ++this.#_ver;
-    this.#u_c?.(); this.#u_c = undefined;
+    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
     const $off_c = requestContext(this, Caption, (read) => {
       if ($epoch !== this.#_ver) return;
       this.#c = read; this.#_inv();
@@ -458,7 +458,7 @@ export class Panel extends HTMLElement {
       this.#_owner = this.#_newOwner();
     }
     const $epoch_2 = ++this.#_ver;
-    this.#u_c_2?.(); this.#u_c_2 = undefined;
+    { const $previous = this.#u_c_2; this.#u_c_2 = undefined; $previous?.(); } if ($epoch_2 !== this.#_ver) return;
     const $off_c_2 = requestContext(this, Open, (read) => {
       if ($epoch_2 !== this.#_ver) return;
       this.#c_2 = read; this.#_pubView(); if ($epoch_2 !== this.#_ver) return; this.#_inv();
@@ -633,7 +633,7 @@ export class Dialog extends HTMLElement {
       this.#_owner = this.#_newOwner();
     }
     const $epoch_3 = ++this.#_ver;
-    this.#u_c_2?.(); this.#u_c_2 = undefined;
+    { const $previous = this.#u_c_2; this.#u_c_2 = undefined; $previous?.(); } if ($epoch_3 !== this.#_ver) return;
     const $off_c_2_2 = requestContext(this, Open, (read) => {
       if ($epoch_3 !== this.#_ver) return;
       this.#c_2 = read; this.#_pubView(); if ($epoch_3 !== this.#_ver) return; this.#_inv();

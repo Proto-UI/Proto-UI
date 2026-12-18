@@ -1,80 +1,60 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class Created extends StatefulWidget {
   const Created({super.key});
-  @override State<Created> createState() => CreatedState();
+
+  @override
+  State<Created> createState() => CreatedState();
 }
 
 class CreatedState extends State<Created> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
   late final CreatedHandle handle = CreatedHandle._(this);
-  late String _phase;
-
-  @override
-  void initState() {
-    super.initState();
-    _phase = _init_phase();
-  }
-
-  @override
-  void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  String _init_phase() {
-    return 'idle';
-  }
+  String _phase = 'idle';
 
   ProtoActionDispatch<void> _act(String a0, String a1) {
-    return _actions.run<void>(() {
-      _phase = ((a0 + '|') + a1);
-      if (!_viewRetiring) setState(() {});
-      return;
-    });
-  }
-
-  String _proj_phase() {
-    return _phase;
-  }
-
-  String _text() {
-    return _phase;
+    _phase = a0 + '|' + a1;
+    setState(() {});
+    return ProtoActionDispatch<void>.completed(null);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_phase);
   }
 }
 
 class CreatedHandle {
   CreatedHandle._(this._state);
+
   final CreatedState _state;
-  String get phase { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_phase(); }
-  ProtoActionDispatch<void> canonical(String a0, String a1) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._act(a0, a1); }
-  ProtoActionDispatch<void> alias1(String a0, String a1) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._act(a0, a1); }
-  ProtoActionDispatch<void> alias2(String a0, String a1) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._act(a0, a1); }
+
+  String get phase {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._phase;
+  }
+
+  ProtoActionDispatch<void> canonical(String a0, String a1) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._act(a0, a1);
+  }
+
+  ProtoActionDispatch<void> alias1(String a0, String a1) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._act(a0, a1);
+  }
+
+  ProtoActionDispatch<void> alias2(String a0, String a1) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._act(a0, a1);
+  }
 }

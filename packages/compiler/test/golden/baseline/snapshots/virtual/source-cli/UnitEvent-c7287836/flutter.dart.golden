@@ -2,18 +2,16 @@ import 'package:flutter/widgets.dart';
 
 class UnitEvent extends StatefulWidget {
   const UnitEvent({super.key, this.onEmpty});
+
   final VoidCallback? onEmpty;
-  @override State<UnitEvent> createState() => UnitEventState();
+
+  @override
+  State<UnitEvent> createState() => UnitEventState();
 }
 
 class UnitEventState extends State<UnitEvent> {
-
-  String _text() {
-    return 'unit';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text('unit');
   }
 }

@@ -1,152 +1,173 @@
-import { type ActionDispatch, type ActionResult, DisposedInstanceError, LiveInputs, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
-export interface HookProbeProjection {
-  readonly current: number;
-  readonly direct: number;
-  readonly aliased: number;
-  readonly nested: number;
-  readonly nestedAgain: number;
-}
-interface HookProbeInputs {
-  readonly appearance?: ((projection: HookProbeProjection) => Partial<CSSStyleDeclaration>);
-}
-export class HookProbe extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["appearance"]); }
-  #_app: ((projection: HookProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: number;
-  #_in: HookProbeInputs | undefined;
-  #_with<T>(v: HookProbeInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<HookProbeInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #m(): number {
-    return 0;
-  }
-  #m_2(): number {
-    return this.#s;
-  }
-  #m_3(): number {
-    return this.#s;
-  }
-  #m_4(): number {
-    return this.#s;
-  }
-  #m_5(): number {
-    return this.#s;
-  }
-  #m_6(): number {
-    return this.#s;
-  }
-  get appearance(): ((projection: HookProbeProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: HookProbeProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get current(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_2();
-  }
-  get direct(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_3();
-  }
-  get aliased(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_4();
-  }
-  get nested(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_5();
-  }
-  get nestedAgain(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_6();
-  }
-  increment(): ActionDispatch<number> {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: HookProbeInputs): ActionResult<number> => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        this.#s = this.#s + 1;
-        const operand = this.#s;
-        const $previous0 = before;
-        const $c0 = !Object.is($previous0, this.#s);
-        if ($c0)
-            this.#_inv();
-        return actionValue(committed, operand);
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read());
-  }
-  #_read(): HookProbeInputs {
-    return {
-      appearance: readCallback(this.#_app, "HookProbe.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-    }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ current: this.#m_2(), direct: this.#m_3(), aliased: this.#m_4(), nested: this.#m_5(), nestedAgain: this.#m_6() })));
-    });
-  }
-}
 interface HookProbeEvents {
-  readonly empty: globalThis.CustomEvent<null>;
+    readonly empty: globalThis.CustomEvent<null>;
 }
 type HookProbeKey = keyof HookProbeEvents | keyof globalThis.HTMLElementEventMap;
-export interface HookProbe {
-  addEventListener<K extends HookProbeKey>(type: K, listener: ((this: HookProbe, event: (K extends keyof HookProbeEvents ? HookProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof HookProbeEvents ? HookProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends HookProbeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends HookProbeKey>(type: K, listener: ((this: HookProbe, event: (K extends keyof HookProbeEvents ? HookProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof HookProbeEvents ? HookProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends HookProbeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
+interface HookProbe {
+    addEventListener<K extends HookProbeKey>(type: K, listener: ((this: HookProbe, event: (K extends keyof HookProbeEvents ? HookProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof HookProbeEvents ? HookProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends HookProbeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends HookProbeKey>(type: K, listener: ((this: HookProbe, event: (K extends keyof HookProbeEvents ? HookProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof HookProbeEvents ? HookProbeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends HookProbeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
+export interface HookProbeProjection {
+    readonly current: number;
+    readonly direct: number;
+    readonly aliased: number;
+    readonly nested: number;
+    readonly nestedAgain: number;
+}
+export interface HookProbeHandle extends HookProbeProjection {
+    increment(): ActionDispatch<number>;
+}
+type HookProbeView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: HookProbeHandle;
+};
+class HookProbe extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_appearance: ((projection: HookProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: HookProbeProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: HookProbeProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: HookProbeView | undefined;
+    #open(): HookProbeView {
+        const $host = this;
+        const $owner = new LiveInputs(() => undefined);
+        let count: number = 0;
+        function increment(): ActionDispatch<number> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<number> => {
+                if (!Object.is(count, count = count + 1))
+                    $invalidate();
+                const operand = count;
+                return actionValue(committed, operand);
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const _root = this.ownerDocument.createElement("span");
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "HookProbe.appearance")?.(Object.freeze({
+                current: count,
+                direct: count,
+                aliased: count,
+                nested: count,
+                nestedAgain: count
+            })));
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get current(): number {
+                    $owner.read();
+                    return count;
+                },
+                get direct(): number {
+                    $owner.read();
+                    return count;
+                },
+                get aliased(): number {
+                    $owner.read();
+                    return count;
+                },
+                get nested(): number {
+                    $owner.read();
+                    return count;
+                },
+                get nestedAgain(): number {
+                    $owner.read();
+                    return count;
+                },
+                increment: increment
+            })
+        };
+    }
+    get current() {
+        return (this.#view ?? this.#open()).handle.current;
+    }
+    get direct() {
+        return (this.#view ?? this.#open()).handle.direct;
+    }
+    get aliased() {
+        return (this.#view ?? this.#open()).handle.aliased;
+    }
+    get nested() {
+        return (this.#view ?? this.#open()).handle.nested;
+    }
+    get nestedAgain() {
+        return (this.#view ?? this.#open()).handle.nestedAgain;
+    }
+    increment(...args: Parameters<HookProbeHandle["increment"]>) {
+        return (this.#view ?? this.#open()).handle.increment(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { HookProbe };

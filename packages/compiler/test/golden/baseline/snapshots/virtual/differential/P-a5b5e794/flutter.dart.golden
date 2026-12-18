@@ -2,17 +2,14 @@ import 'package:flutter/widgets.dart';
 
 class P extends StatefulWidget {
   const P({super.key});
-  @override State<P> createState() => PState();
+
+  @override
+  State<P> createState() => PState();
 }
 
 class PState extends State<P> {
-
-  String _title() {
-    return 'ok';
-  }
-
   String _text() {
-    return _title();
+    return 'ok';
   }
 
   @override

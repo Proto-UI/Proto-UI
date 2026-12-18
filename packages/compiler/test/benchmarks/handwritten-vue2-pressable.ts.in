@@ -1,0 +1,183 @@
+import Vue from 'vue';
+import type { CreateElement, PropType, VNode } from 'vue';
+
+type LeftPayload = { readonly pressed: boolean };
+type Projection = {
+  readonly hovered: boolean;
+  readonly pressed: boolean;
+  readonly moves: number;
+  readonly leaves: number;
+  readonly commits: number;
+};
+type State = { readonly hovered: boolean; readonly pressed: boolean; readonly commits: number };
+type Handle = {
+  readonly hovered: boolean;
+  readonly pressed: boolean;
+  readonly moves: number;
+  readonly leaves: number;
+  readonly commits: number;
+};
+type Vm = {
+  readonly disabled: boolean;
+  readonly appearance: ((projection: Projection) => Partial<CSSStyleDeclaration>) | undefined;
+  $emit(event: string, payload: LeftPayload): void;
+};
+type Owner = {
+  render(h: CreateElement): VNode;
+  readonly handle: Handle;
+  beforeDestroy(): void;
+};
+
+const OWNER = Symbol('handwritten-vue2-pressable');
+const owner = (vm: object): Owner => (vm as unknown as Record<symbol, Owner>)[OWNER];
+
+function label(hovered: boolean, pressed: boolean): string {
+  if (pressed) return 'pressed';
+  if (hovered) return 'hovered';
+  return 'resting';
+}
+
+function released(): Error {
+  return Object.assign(new Error('This component handle has been released.'), {
+    name: 'DisposedInstanceError',
+    code: 'disposed',
+  });
+}
+
+// Independent Vue 2 Options API implementation of the authored Base Button
+// transient interaction states fixture: pointer enter/move/down/up/leave/cancel,
+// disabled gating, the frozen left payload and frozen appearance projection
+// without compiler support.
+export const Pressable = Vue.extend({
+  name: 'Pressable',
+  props: {
+    disabled: { type: null as unknown as PropType<boolean>, default: false },
+    appearance: {
+      type: null as unknown as PropType<(projection: Projection) => Partial<CSSStyleDeclaration>>,
+      default: undefined,
+    },
+  },
+  data() {
+    const vm = this as unknown as Vm;
+    let live = true;
+    const state = Vue.observable({
+      value: Object.freeze({ hovered: false, pressed: false, commits: 0 }) as State,
+    });
+    const moves = Vue.observable({ value: 0 });
+    const leaves = Vue.observable({ value: 0 });
+    const blocked = () => vm.disabled === true;
+    const read = <T>(value: () => T): T => {
+      if (!live) throw released();
+      return value();
+    };
+    const projection = (): Projection =>
+      Object.freeze({
+        hovered: state.value.hovered,
+        pressed: state.value.pressed,
+        moves: moves.value,
+        leaves: leaves.value,
+        commits: state.value.commits,
+      });
+    function enter(): void {
+      if (blocked()) return;
+      state.value = Object.freeze({ ...state.value, hovered: true });
+    }
+    function leave(): void {
+      const abandoned = state.value.pressed;
+      state.value = Object.freeze({ ...state.value, hovered: false, pressed: false });
+      vm.$emit('left', Object.freeze({ pressed: abandoned }));
+    }
+    function countLeave(): void {
+      leaves.value = leaves.value + 1;
+    }
+    function leaveAll(): void {
+      leave();
+      countLeave();
+    }
+    function down(): void {
+      if (blocked()) return;
+      state.value = Object.freeze({ ...state.value, pressed: true });
+    }
+    function up(): void {
+      state.value = Object.freeze({ ...state.value, pressed: false });
+    }
+    function move(): void {
+      moves.value = moves.value + 1;
+    }
+    function cancel(): void {
+      state.value = Object.freeze({ ...state.value, hovered: false, pressed: false });
+    }
+    function commit(): void {
+      state.value = Object.freeze({
+        ...state.value,
+        pressed: false,
+        commits: state.value.commits + 1,
+      });
+    }
+    function click(event: MouseEvent): void {
+      if (!event.detail) commit();
+    }
+    const handle = Object.freeze({
+      get hovered(): boolean {
+        return read(() => state.value.hovered);
+      },
+      get pressed(): boolean {
+        return read(() => state.value.pressed);
+      },
+      get moves(): number {
+        return read(() => moves.value);
+      },
+      get leaves(): number {
+        return read(() => leaves.value);
+      },
+      get commits(): number {
+        return read(() => state.value.commits);
+      },
+    });
+    Object.defineProperty(vm, OWNER, {
+      value: {
+        render(h: CreateElement): VNode {
+          // Reading the declared disabled input mirrors Vue 2 observation when
+          // only that prop changes.
+          void (vm.disabled === true);
+          const appearance = vm.appearance;
+          return h(
+            'button',
+            {
+              class: 'pressable',
+              style: appearance?.(projection()),
+              attrs: { type: 'button' },
+              on: {
+                pointerenter: enter,
+                pointerleave: leaveAll,
+                pointerdown: down,
+                pointerup: up,
+                pointermove: move,
+                pointercancel: cancel,
+                click,
+              },
+            },
+            [label(state.value.hovered, state.value.pressed)]
+          );
+        },
+        handle,
+        beforeDestroy() {
+          live = false;
+        },
+      },
+    });
+    return {};
+  },
+  render(h: CreateElement): VNode {
+    return owner(this).render(h);
+  },
+  computed: {
+    handle(): Handle {
+      return owner(this).handle;
+    },
+  },
+  beforeDestroy() {
+    owner(this).beforeDestroy();
+  },
+});
+export default Pressable;
