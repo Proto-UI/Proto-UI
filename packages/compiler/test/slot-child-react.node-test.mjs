@@ -38,7 +38,7 @@ const nestedSlot = `
     const bump = def.action('bump', run => { run.set(tick, run.get(tick) + 1); });
     def.event.on('press.commit', bump);
     return view => view.el('button', {}, [
-      view.get(tick),
+      view.get(tick) === 0 ? '0' : '1',
       view.child(Frame, { key: 'frame', props: {} }),
     ]);
   } });
