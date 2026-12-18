@@ -188,8 +188,8 @@ test('multiple dynamic controlled props sharing one local state lower natively o
   );
 
   // #2653 lowers observers of input-driven locals natively, so an observed shared local is
-  // admitted too; a one-off Chromium trace matched legacy React notices and values step by step.
-  // Synchronous targets remain bounded outside this slice.
+  // admitted too; its notices are checked in React DOM below. Synchronous targets remain
+  // bounded outside this slice.
   assert.equal(
     supportsLocalModule(analyzeComponent(observedIr, 'react'), { sharedControlledLocals: true }),
     true
@@ -247,11 +247,18 @@ test('multiple dynamic controlled props sharing one local state lower natively o
   const direct = emitReact(directIr);
   assert.match(direct, /selection-refused/);
 
-  typecheckNativeModule([generated, trusted, numeric, numericTrusted, fixed, direct], 'react');
+  const observed = emitReact(observedIr);
+  assert.match(observed, /useInputState\(/);
+
+  typecheckNativeModule(
+    [generated, trusted, numeric, numericTrusted, fixed, direct, observed],
+    'react'
+  );
 });
 
 test('shared dynamic controlled locals preserve precedence, withdrawal, action writes and rollback in React DOM', async (t) => {
   const sharedIr = await authored(t, sharedControlledSource, 'SharedControlled');
+  const observedIr = await authored(t, observedSharedSource, 'ObservedShared');
   const directIr = sharedDynamicSelection();
 
   const directory = await mkdtemp(path.join(tmpdir(), 'proto-react-shared-controlled-dom-'));
@@ -270,6 +277,7 @@ test('shared dynamic controlled locals preserve precedence, withdrawal, action w
 
   await writeFile(path.join(directory, 'SharedControlled.ts'), emitReact(sharedIr));
   await writeFile(path.join(directory, 'SharedDynamicSelection.ts'), emitReact(directIr));
+  await writeFile(path.join(directory, 'ObservedShared.ts'), emitReact(observedIr));
 
   const entry = path.join(directory, 'client.tsx');
   await writeFile(
@@ -288,6 +296,7 @@ test('shared dynamic controlled locals preserve precedence, withdrawal, action w
       type SharedDynamicSelectionHandle,
       type SharedDynamicSelectionProps,
     } from './SharedDynamicSelection';
+    import { ObservedShared, type ObservedSharedProps } from './ObservedShared';
 
     const container = document.getElementById('app')!;
     const root = createRoot(container);
@@ -305,6 +314,12 @@ test('shared dynamic controlled locals preserve precedence, withdrawal, action w
       onRequestPrimary: (value) => events.push('primary:' + value),
       onRequestOverride: (value) => events.push('override:' + value),
     };
+    const noticed: string[] = [];
+    let observedProps: ObservedSharedProps = {
+      primary: 'a',
+      override: 'b',
+      onNoticed: (value) => noticed.push(value),
+    };
     let txProps: SharedDynamicSelectionProps = {
       selection: 'one',
       override: 'two',
@@ -320,6 +335,7 @@ test('shared dynamic controlled locals preserve precedence, withdrawal, action w
             <div id="primary-only"><SharedControlled primary="only-primary" ref={primaryOnlyRef} /></div>
             <div id="default-only"><SharedControlled ref={defaultOnlyRef} /></div>
             <div id="tx"><SharedDynamicSelection {...txProps} ref={txRef} /></div>
+            <div id="observed"><ObservedShared {...observedProps} /></div>
           </StrictMode>
         )
       );
@@ -350,6 +366,16 @@ test('shared dynamic controlled locals preserve precedence, withdrawal, action w
           status = mainRef.current!.choose(next).status;
         });
         return status;
+      },
+      observed() {
+        return {
+          text: container.querySelector('#observed span')!.textContent,
+          noticed: [...noticed],
+        };
+      },
+      updateObserved(patch: Partial<ObservedSharedProps>) {
+        observedProps = { ...observedProps, ...patch };
+        render();
       },
       updateTx(patch: Partial<SharedDynamicSelectionProps>) {
         txProps = { ...txProps, ...patch };
@@ -518,6 +544,23 @@ test('shared dynamic controlled locals preserve precedence, withdrawal, action w
   state = await page.evaluate(() => window.sharedControlledApi.snapshot());
   assert.equal(state.txText, 'three');
   assert.equal(state.txCurrent, 'three');
+
+  // An observer of the shared local notices each accepted change once: both owners changing in
+  // one commit fold to one notice, and an owner change that keeps the value notices nothing.
+  const observedSteps = [
+    [{}, 'b', []],
+    [{ primary: 'c', override: 'd' }, 'd', ['d']],
+    [{ primary: 'e' }, 'e', ['d', 'e']],
+    [{ override: 'e' }, 'e', ['d', 'e']],
+  ];
+  for (const [patch, text, noticed] of observedSteps) {
+    await page.evaluate((next) => window.sharedControlledApi.updateObserved(next), patch);
+    assert.deepEqual(
+      await page.evaluate(() => window.sharedControlledApi.observed()),
+      { text, noticed },
+      JSON.stringify(patch)
+    );
+  }
 
   // Disposing the owner rejects subsequent imperative dispatches.
   assert.equal(
