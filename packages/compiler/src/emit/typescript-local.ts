@@ -201,6 +201,8 @@ export interface LocalHost {
   /** Read accepted inputs for a provided Context getter, even during descendant teardown. */
   contextInputs?(): ts.Expression;
   inputAbsence: 'own-property' | 'defined-value';
+  /** Frameworks whose setup scope survives renders recompute view geometry per update hook. */
+  dynamicGeometryRevision?: boolean;
   hasOwnInput?: (name: string) => ts.Expression;
   storage(
     name: string,
@@ -1185,7 +1187,8 @@ export function lowerLocalModule(
       capabilityOf(body.capabilities, 'control-label') ||
       capabilityOf(body.capabilities, 'focus') ||
       capabilityOf(body.capabilities, 'preferences') ||
-      capabilityOf(body.capabilities, 'material')
+      capabilityOf(body.capabilities, 'material') ||
+      capabilityOf(body.capabilities, 'scroll')
         ? undefined
         : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
@@ -3898,7 +3901,8 @@ function lowerLocalBody({
   if (scroll && scrollGeometryName && scrollRevisionName) {
     const geometry = id(scrollGeometryName),
       revision = id(scrollRevisionName),
-      effects = host.geometryEffects;
+      effects = host.geometryEffects,
+      dynamicRevision = host.dynamicGeometryRevision === true;
     if (!effects)
       reject(
         'host-lowering',
@@ -3906,11 +3910,21 @@ function lowerLocalBody({
         `${unit.description.name} host binding has no geometry view effects for scroll.`,
         [ir.id]
       );
-    const renderedValues = () => scroll.inputs.map((input) => invoke(input.fn, [], rendered));
+    const effectRendered = dynamicRevision ? new Map(rendered) : rendered;
+    if (dynamicRevision && publicOwner)
+      for (const input of ir.props) {
+        const value = inputReads.get(input.id);
+        if (value) effectRendered.set(input.id, value);
+      }
+    const renderedValues = () => scroll.inputs.map((input) => invoke(input.fn, [], effectRendered));
+    const revisionValue = () => call(member(geometry, 'revisionFor'), renderedValues());
     body.push(
-      variable(scrollRevisionName, call(member(geometry, 'revisionFor'), renderedValues())),
+      variable(scrollRevisionName, revisionValue(), undefined, dynamicRevision),
       ...effects({
-        beforePaint: [exprStmt(call(member(geometry, 'publishInputs'), renderedValues()))],
+        beforePaint: [
+          ...(dynamicRevision ? [exprStmt(f.createAssignment(revision, revisionValue()))] : []),
+          exprStmt(call(member(geometry, 'publishInputs'), renderedValues())),
+        ],
         afterLayout: [exprStmt(call(member(geometry, 'commit'), [revision]))],
       })
     );
@@ -4172,12 +4186,23 @@ function lowerLocalBody({
       }
     }
   }
+  const scrollRenderReads = scroll
+    ? scroll.inputs
+        .filter((input) => {
+          const facts = info.behaviors.get(input.fn)!;
+          return [...facts.reads].some(
+            (dep) => info.writtenFields.has(dep) || ir.consumes.some((c) => c.binding.id === dep)
+          );
+        })
+        .map((input) => exprStmt(f.createVoidExpression(invoke(input.fn, [], rendered))))
+    : [];
   const renderSetup = [
     ...(liveHostInputs && publicOwner
       ? [variable(renderInputs, call(member(publicOwner.expression, 'read')))]
       : captureInRender
         ? inputs
         : []),
+    ...scrollRenderReads,
     ...(ir.view.kind === 'slot' && publicAppearance && !fixed.length && !trustedHostTypes
       ? [exprStmt(publicAppearance)]
       : []),

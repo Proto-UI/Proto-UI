@@ -21,6 +21,7 @@ export function emitVue(authored: ComponentIR, host: VueApi, options: EmitVueOpt
     validate: (body, analysis) => validateVueProps(body, analysis, host),
     localName: options.componentName,
     bindings: options.bindings,
+    capabilities: ['scroll'],
     trustedHostTypes: options.trustedHostTypes,
     keyedChildren: true,
     slotRoot: true,

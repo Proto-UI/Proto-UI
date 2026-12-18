@@ -193,6 +193,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     const emits: ts.PropertyAssignment[] = [];
     let model: ts.PropertyAssignment | undefined;
     const watchers: ts.Statement[] = [];
+    const mountedGeometry: ts.Statement[] = [];
+    const activatedGeometry: ts.Statement[] = [];
+    const beforeUpdateGeometry: ts.Statement[] = [];
     const updated: ts.Statement[] = [];
     const inputNames = new Set<string>();
     const contextDeclarations: ts.Statement[] = [];
@@ -256,6 +259,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     }
     return {
       inputAbsence: 'defined-value',
+      dynamicGeometryRevision: true,
       input,
       signal(spec: NativeSignal) {
         const events = vueEvents(spec.name, spec.model, !legacy);
@@ -461,6 +465,15 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         },
       },
       stable: (name, initializer) => variable(name, initializer),
+      geometryEffects({ beforePaint, afterLayout }) {
+        // Vue has no insertion/layout effect pair. Keep the same ordering around
+        // the framework's render hooks, including the first mounted view.
+        mountedGeometry.push(...beforePaint, ...afterLayout);
+        if (!legacy) activatedGeometry.push(...beforePaint, ...afterLayout);
+        beforeUpdateGeometry.push(...beforePaint);
+        updated.push(...afterLayout);
+        return [];
+      },
       sync(dependencies, effect) {
         const registration = stmt(
           call(legacy ? member(vm, '$watch') : vue('watch'), [
@@ -540,7 +553,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                 ),
               ]
             : [];
-        const mount = [...bindRoot(true), ...created];
+        const mount = [...bindRoot(true), ...created, ...mountedGeometry];
         const teardown = [...(hasOwner ? releaseOwner() : []), ...retire];
         // Failing view cleanup must still release the owner lease and retire owned tasks.
         const dispose =
@@ -617,8 +630,13 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             if (steps.length) setupBody.push(stmt(call(vue(name), [arrow([], block(steps))])));
           };
           hook('onMounted', mount);
+          hook('onBeforeUpdate', beforeUpdateGeometry);
           hook('onUpdated', updated);
-          hook('onActivated', [...activityStep(true), ...bindRoot(true)]);
+          hook('onActivated', [
+            ...activityStep(true),
+            ...bindRoot(true),
+            ...activatedGeometry,
+          ]);
           hook('onDeactivated', [...activityStep(false), ...bindRoot(false)]);
           hook('onBeforeUnmount', [...activityStep(false), ...dispose]);
           if (handle) {
@@ -694,6 +712,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         };
         hook('created', watchers);
         hook('mounted', mount);
+        hook('beforeUpdate', beforeUpdateGeometry);
         hook('updated', updated);
         hook('activated', [...activityStep(true), ...bindRoot(true)]);
         hook('deactivated', [...activityStep(false), ...bindRoot(false)]);
