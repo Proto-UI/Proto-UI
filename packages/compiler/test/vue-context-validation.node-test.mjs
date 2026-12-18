@@ -384,7 +384,8 @@ test('native Vue Context readers validate host values and eagerly enforce requir
           await Vue.nextTick();
           assert.equal(mounted.errors.length, 1);
           assertHostValueError(mounted.errors[0], 'Context "record".details.label');
-          assert.equal(mounted.host.textContent, 'record|omitted|refused');
+          // Vue 3 replaces a throwing render with a comment; Vue 2 keeps the previous vnode.
+          assert.equal(mounted.host.textContent, target === 'vue3' ? '' : 'record|omitted|refused');
         } finally {
           mounted.dispose();
         }

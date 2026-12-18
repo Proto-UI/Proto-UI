@@ -6,6 +6,7 @@ import { unsupportedHostName } from '../targets/validate.ts';
 import {
   supportsLocalModule,
   lowerLocalModule,
+  ownsPublicInstance,
   type LocalHost,
   type LocalHostBinding,
   type LocalHostContext,
@@ -323,7 +324,9 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
       unit.bodies.get(ir.id)!.observers,
       unit.bodies.get(ir.id)!.inputPublication.bindings
     ).length &&
-    ir.view.kind === 'element' &&
+    (ir.view.kind === 'element' || ir.view.kind === 'slot') &&
+    // The root-slot shell has no instance for a public owner to hold.
+    (ir.view.kind !== 'slot' || !ownsPublicInstance(unit)) &&
     [...viewNodes(ir.view)].every(
       (node) =>
         node.kind === 'text' ||

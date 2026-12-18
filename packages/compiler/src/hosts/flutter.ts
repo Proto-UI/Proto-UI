@@ -350,13 +350,39 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     ]);
     if (root?.tag === 'button') tree = semantics(true, root.disabled, tree);
   }
+  // Each provider publishes a build snapshot and reads live while mounted.
+  const buildStmts: Stmt[] = [];
+  const buildNames = new NameAllocator([
+    ...LOCAL_RESERVED,
+    ...CLASS_RESERVED,
+    ...topReserved,
+    ...lowered.memberNames,
+  ]);
+  const provided = body.provides.map((prov, idx) => {
+    const snap = buildNames.take(`p${idx}`);
+    const value = lowered.value(prov.fn);
+    buildStmts.push({ kind: 'final', name: snap, init: value });
+    return { key: contextKeyName.get(prov.key)!, snap, value };
+  });
+  for (const { key, snap, value } of [...provided].reverse()) {
+    tree = call(member(name(key), 'provideValue'), [
+      named('sourceToken', name('this')),
+      named('value', name(snap)),
+      named('read', {
+        kind: 'closure',
+        body: { kind: 'cond', test: name('mounted'), then: value, else: name(snap) },
+      }),
+      named('child', tree),
+    ]);
+  }
+  buildStmts.push({ kind: 'return', value: tree });
   const build: Member = {
     kind: 'method',
     override: true,
     ret: { name: fw('Widget') },
     name: 'build',
     params: [{ name: 'context', type: { name: fw('BuildContext') } }],
-    body: [{ kind: 'return', value: tree }],
+    body: buildStmts,
   };
   const storage: Member[] = [];
   const fieldInits: Stmt[] = [];
