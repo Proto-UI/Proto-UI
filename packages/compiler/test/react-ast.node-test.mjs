@@ -461,6 +461,12 @@ test('native React modules retain readonly input, Context and lifecycle behavior
   assert.equal(unsubscribedTrace.afterUpdate[1], 'one');
   assert.deepEqual(unsubscribedTrace.errors, []);
 
+  // Order pin (#2662): the $bindView(null) insertion effect is declared before the $owner lease,
+  // so unmount releases the view before the owner. Kept as a static pin; see the control below.
+  const bindCleanup = '    useInsertionEffect(() => () => $bindView(null), [$bindView]);\n';
+  const ownerLease = '    const $owner = useRetainedInputs(undefined);\n';
+  assert.equal(generated.Lifecycle.split(bindCleanup + ownerLease).length, 2);
+
   // Negative control 2: without the view cleanup bound to the root ref, Activity hide no longer
   // closes the owner. (#2662 swapped the $owner lease and $bindView insertion effects instead,
   // but Activity hide detaches the ref without destroying insertion effects, so that order is
