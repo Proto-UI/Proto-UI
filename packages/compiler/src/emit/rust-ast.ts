@@ -572,7 +572,7 @@ function method(e: Extract<Expr, { kind: 'method' }>, c: Ctx): Out {
   let out = operand(root, POSTFIX, { ...c, trail: 0 }, true)!;
   // A root no wider than one indent keeps the first item on its line; every other item,
   // field or method, starts its own line.
-  const joined = !out.includes('\n') && out.length <= 4;
+  const joined = !out.includes('\n') && out.length <= 4 && !c.used;
   parts.forEach((part, i) => {
     if (part.kind === 'try') {
       out += '?';
