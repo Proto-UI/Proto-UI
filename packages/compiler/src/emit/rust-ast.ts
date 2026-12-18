@@ -422,14 +422,21 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
   const last = items.at(-1)!;
   const head = flat.slice(0, -1);
   // rustfmt overflows a trailing closure or block-like argument, and the only argument when
-  // it is itself a call, literal or tuple.
+  // it is itself a call, literal, tuple or control expression (`combine_control_expr`).
   // A borrow, dereference, cast or `?` overflows as its operand would.
   let inner: Expr = last;
   while (inner.kind === 'unary' || inner.kind === 'cast' || inner.kind === 'try')
     inner = inner.expr;
   const overflow =
     ['closure', 'struct', 'block', 'match'].includes(inner.kind) ||
-    (items.length === 1 && ['call', 'method', 'macro', 'tuple', 'array'].includes(inner.kind));
+    (items.length === 1 &&
+      ['call', 'method', 'macro', 'tuple', 'array', 'if', 'for', 'while'].includes(inner.kind));
+  // A lone closure that does not overflow stays on one line whenever the line holds it,
+  // beyond the argument width.
+  if (items.length === 1 && inner.kind === 'closure' && flat[0] !== undefined) {
+    const text = `${open}${flat[0]}${close}`;
+    if (!c.brk && fits(text, c)) return text;
+  }
   if (overflow && head.every((a) => a !== undefined)) {
     const lead = `${open}${head.length ? `${join(head as string[])}, ` : ''}`;
     // A chain that must break is not overflowed: the arguments go one per line.
@@ -544,7 +551,17 @@ function method(e: Extract<Expr, { kind: 'method' }>, c: Ctx): Out {
         ? `\n${pad(c.ind)}`
         : '';
     const on = `${receiver}${broken}${suffix(e)}`;
-    return `${on}${list(e.args, after(c, on), '(', ')')!}`;
+    const over = `${on}${list(e.args, after(c, on), '(', ')')!}`;
+    // rustfmt (`format_last_child`): a receiver wider than one indent starts a chain whose
+    // one call overflows only when that spans five lines or the call alone on the next line
+    // takes as many lines.
+    if (receiver.includes('\n') || receiver.length <= 4) return over;
+    const lines = lineCount(over);
+    if (firstFits(over, c) && lines >= 5) return over;
+    const name = suffix(e);
+    const ind = c.ind + 1;
+    const own = `${name}${list(e.args, { ind, used: name.length, trail: c.trail }, '(', ')')!}`;
+    return !firstFits(over, c) || lineCount(own) < lines ? `${receiver}\n${pad(ind)}${own}` : over;
   }
   const parts: Extract<Expr, { kind: 'method' | 'field' | 'try' }>[] = [];
   let root: Expr = e;
@@ -555,7 +572,7 @@ function method(e: Extract<Expr, { kind: 'method' }>, c: Ctx): Out {
   let out = operand(root, POSTFIX, { ...c, trail: 0 }, true)!;
   // A root no wider than one indent keeps the first item on its line; every other item,
   // field or method, starts its own line.
-  const joined = !out.includes('\n') && out.length <= 4;
+  const joined = !out.includes('\n') && out.length <= 4 && !c.used;
   parts.forEach((part, i) => {
     if (part.kind === 'try') {
       out += '?';
@@ -654,12 +671,13 @@ function expr(e: Expr, c: Ctx): Out {
       rest.forEach(([op, r], i) => {
         const trail = i === rest.length - 1 ? c.trail : 0;
         // rustfmt (`rewrite_pairs_multiline`) keeps an operand, possibly multi-line, on the
-        // previous line when that line ends before the nested indent (`}) + if …`), so the
-        // operand would otherwise be orphaned.
+        // previous line when that line, indentation included, ends before the nested indent
+        // (`}) + if …`), so the operand would otherwise be orphaned.
         const broken = out.includes('\n');
-        const last = broken ? out.slice(out.lastIndexOf('\n') + 1).trimStart() : out;
+        const line = broken ? out.slice(out.lastIndexOf('\n') + 1) : out;
+        const last = line.trimStart();
         const width = last.length + (broken ? 0 : (c.used ?? 0));
-        if (width <= 4) {
+        if ((broken ? line.length : start(c) + line.length) <= pad(c.ind + 1).length) {
           const snug = operand(r, rmin, { ind: c.ind, used: width + op.length + 2, trail });
           if (snug !== undefined) {
             out += ` ${op} ${snug}`;

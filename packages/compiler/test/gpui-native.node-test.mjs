@@ -48,6 +48,8 @@ test('programs with compiled GPUI consumers print without the old emitter or Cod
   assert.ok(targetWired, 'the guard intercepts the GPUI target import');
   const { latchedVersion, localCounter, mixedLedger, readonlyBadge } =
     await import('./fixtures/gpui-v6-programs.ts');
+  const { contextReader, lifecycleCounter, nativeTaskCounter } =
+    await import('./fixtures/backend-programs.ts');
   const { authoredBadgeSource, authoredEqualsSource } =
     await import('./fixtures/authoring-source.mjs');
   const focused = readonlyBadge();
@@ -62,6 +64,8 @@ test('programs with compiled GPUI consumers print without the old emitter or Cod
     'override/local-only-web/NativeLocal-d16d9049',
     'override/producer-fail-closed/Panel-08be8989',
     'override/producer-fail-closed/Panel-4351cbeb',
+    'source/authoring-flutter-boundaries/boundaries.ControlledNumber',
+    'source/authoring-flutter-boundaries/boundaries.ScopedEffects',
     'virtual/local-only-react/LocalCounter-106ce5ad',
     'virtual/middle-end/Panel-753c5a83',
     'virtual/producer/Panel-5d2ddeaa',
@@ -80,13 +84,15 @@ test('programs with compiled GPUI consumers print without the old emitter or Cod
     ['EqualsParity', equals.component],
     // Staged writes, signal effects, re-entry and element activation.
     ['Ledger', mixedLedger()],
+    // Scoped mounts: a context reader, and created and unmounted hooks.
+    ['ContextReader', contextReader()],
+    ['LifecycleCounter', lifecycleCounter()],
   ]) {
     assert.ok(emitGpui(program).includes(`pub struct ${name} {`), name);
     assert.equal(old.calls, 0, `${name} reached the old emitter`);
   }
   // Control: a program outside the cohort still takes the old emitter, so the trap is live.
-  const { lifecycleCounter } = await import('./fixtures/backend-programs.ts');
-  assert.throws(() => emitGpui(lifecycleCounter()), /unexpected legacy GPUI emission/);
+  assert.throws(() => emitGpui(nativeTaskCounter()), /unexpected legacy GPUI emission/);
   assert.equal(old.calls, 1);
 });
 

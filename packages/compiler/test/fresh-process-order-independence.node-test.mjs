@@ -142,6 +142,10 @@ function freshCompile(workspace, fixture, target, extraArgs = []) {
     target,
     '--project',
     'tsconfig.json',
+    // Without --name the CLI names a default export after the file stem (`context.proto.ts`
+    // compiles as `Context`); the in-process baseline passes the fixture's public name.
+    '--name',
+    fixture.publicName,
     ...extraArgs,
   ]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -278,12 +282,8 @@ test('interleaved and failed compilations leak no state across fixtures or targe
     for (const target of targets) {
       isolated.set(
         `${fixture.id}/${target}`,
-        compileInProcess(
-          workspace,
-          [path.join(workspace.directory, fixture.file)],
-          fixture,
-          target
-        ).output
+        compileInProcess(workspace, [path.join(workspace.directory, fixture.file)], fixture, target)
+          .output
       );
     }
   }
@@ -291,14 +291,7 @@ test('interleaved and failed compilations leak no state across fixtures or targe
   const brokenFile = path.join(workspace.directory, 'broken.proto.ts');
   writeFileSync(brokenFile, 'export const broken: number = "not a number";\n');
   let brokenChecked = false;
-  const sequence = [
-    fixtures[0],
-    fixtures[1],
-    fixtures[2],
-    fixtures[1],
-    fixtures[0],
-    fixtures[2],
-  ];
+  const sequence = [fixtures[0], fixtures[1], fixtures[2], fixtures[1], fixtures[0], fixtures[2]];
   for (const [index, fixture] of sequence.entries()) {
     if (!brokenChecked) {
       const brokenProgram = createProtoProgram({
@@ -315,7 +308,11 @@ test('interleaved and failed compilations leak no state across fixtures or targe
         broken.diagnostics.some((diagnostic) => diagnostic.category === 'source-invalid'),
         JSON.stringify(broken.diagnostics)
       );
-      assert.equal(broken.sourceClosure.complete, true, JSON.stringify(broken.sourceClosure.missing));
+      assert.equal(
+        broken.sourceClosure.complete,
+        true,
+        JSON.stringify(broken.sourceClosure.missing)
+      );
       brokenChecked = true;
     }
     for (const target of targets) {
@@ -376,19 +373,13 @@ test('negative controls reject mutated artifacts and order-sensitive cache keys'
   const relativeForward = forwardRoots.map((root) => path.relative(workspace.directory, root));
   const relativeReverse = reverseRoots.map((root) => path.relative(workspace.directory, root));
   const orderSensitiveKey = (rootOrder, target) => sha256(JSON.stringify([rootOrder, target]));
-  const canonicalKey = (closureDigest, target) =>
-    sha256(JSON.stringify([closureDigest, target]));
+  const canonicalKey = (closureDigest, target) => sha256(JSON.stringify([closureDigest, target]));
   assert.notEqual(
     orderSensitiveKey(relativeForward, 'react'),
     orderSensitiveKey(relativeReverse, 'react')
   );
   const orderedCache = new Map([[orderSensitiveKey(relativeForward, 'react'), forward.output]]);
   assert.equal(orderedCache.has(orderSensitiveKey(relativeReverse, 'react')), false);
-  const canonicalCache = new Map([
-    [canonicalKey(forward.closure.digest, 'react'), forward.output],
-  ]);
-  assert.equal(
-    canonicalCache.get(canonicalKey(reverse.closure.digest, 'react')),
-    reverse.output
-  );
+  const canonicalCache = new Map([[canonicalKey(forward.closure.digest, 'react'), forward.output]]);
+  assert.equal(canonicalCache.get(canonicalKey(reverse.closure.digest, 'react')), reverse.output);
 });

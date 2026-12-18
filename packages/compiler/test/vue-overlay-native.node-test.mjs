@@ -459,19 +459,22 @@ test('overlay admission follows TargetDescription realizations and fails closed'
     );
   }
 
-  // Non-Vue targets keep existing default admission and fail closed without portal/viewCommit hooks.
-  for (const [target, binding] of [
-    ['react', reactLocalBinding],
-    ['web-components', webComponentsLocalBinding],
-  ]) {
-    const unit = analyzeComponent(propOverlay, target);
-    assert.equal(supportsLocalModule(unit), false, `${target} default admission unchanged`);
-    assert.throws(
-      () => lowerLocalModule(unit, binding, options),
-      (error) => error?.name === 'ComponentIRDiagnostic' && error?.code === 'host-lowering',
-      `${target} fails closed without portal/viewCommit hooks`
-    );
-  }
+  // React already realizes the generic portal/view-commit contract. The
+  // Web Components host still lacks those hooks and must fail closed.
+  const reactUnit = analyzeComponent(propOverlay, 'react');
+  assert.equal(supportsLocalModule(reactUnit), false, 'react default admission unchanged');
+  assert.ok(lowerLocalModule(reactUnit, reactLocalBinding, options), 'react admits overlay natively');
+  const webUnit = analyzeComponent(propOverlay, 'web-components');
+  assert.equal(
+    supportsLocalModule(webUnit),
+    false,
+    'web-components default admission unchanged'
+  );
+  assert.throws(
+    () => lowerLocalModule(webUnit, webComponentsLocalBinding, options),
+    (error) => error?.name === 'ComponentIRDiagnostic' && error?.code === 'host-lowering',
+    'web-components fails closed without portal/view-commit hooks'
+  );
 });
 
 test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Context, controlled, and teardown traces', async (t) => {
@@ -873,9 +876,9 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
         let seen = 0;
         const mutated = generated.replace(/\$overlay\.project\(\);/g, (match) => {
           seen += 1;
-          return seen === 2 ? '/* dropped viewCommit project */' : match;
+          return seen === 1 ? '/* dropped viewCommit project */' : match;
         });
-        assert.equal(seen, 2, `${target} should emit mount and viewCommit project calls`);
+        assert.equal(seen, 1, `${target} should emit the viewCommit project call`);
 
         const { OverlayProbe } = loadModule(mutated, Vue);
         const host = win.document.createElement('main');

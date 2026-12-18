@@ -14,18 +14,12 @@ import {
 } from '../ir.ts';
 import type { BodyAnalysis } from '../middle.ts';
 import { hasButtonRole } from '../targets/gpui-admission.ts';
-import {
-  path,
-  type Expr,
-  type Field,
-  type Param,
-  type Stmt,
-  type Type,
-} from '../emit/rust-ast.ts';
+import { path, type Expr, type Field, type Param, type Stmt, type Type } from '../emit/rust-ast.ts';
 import {
   rBin,
   rBorrow,
   rCall,
+  rDeref,
   rField,
   rIdent,
   rMethod,
@@ -72,6 +66,13 @@ export const gpuiStorage: RustStorageBinding = {
   prop: (name, at) => rField(at === 'new' ? rPath('props') : rField(rPath(at), 'props'), name),
   field: (index, at) =>
     at === 'new' ? rPath(`field_${index}`) : rField(rPath(at), `field_${index}`),
+  context: (index, at) =>
+    rDeref(
+      rMethod(
+        at === 'new' ? rPath(`context_${index}`) : rField(rPath(at), `context_${index}`),
+        'read'
+      )
+    ),
   writeField: (index, value) => ({
     kind: 'binary',
     op: '=',
@@ -94,10 +95,7 @@ export interface GpuiCapabilities {
   readonly boundary: { readonly callback?: string; readonly closeOnEscape?: string } | undefined;
 }
 
-export function resolveGpuiCapabilities(
-  body: ComponentBody,
-  info: BodyAnalysis
-): GpuiCapabilities {
+export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis): GpuiCapabilities {
   const accessible = capabilityOf(body.capabilities, 'accessible');
   const positioning = capabilityOf(body.capabilities, 'positioning');
   const overlay = capabilityOf(body.capabilities, 'overlay');
@@ -148,6 +146,7 @@ export function gpuiEntityStorage(
     { name: 'props', type: rType(`${N}Props`) },
     { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
     ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
+    ...b.observerFields,
     ...(queued
       ? [{ name: 'publication', type: rType('p::PublicationQueue', [rType(`${N}Command`)]) }]
       : []),
@@ -185,6 +184,7 @@ export function gpuiEntityStorage(
     { name: 'props' },
     { name: 'appearance', value: rPath('None') },
     ...body.fields.map((_, i) => ({ name: `field_${i}` })),
+    ...b.observerFields.map(({ name }) => ({ name })),
     ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
     ...(caps.focus ? [{ name: 'focus_handle', value: rMethod(gpuiCx, 'focus_handle') }] : []),
     ...(caps.styled
@@ -363,8 +363,8 @@ export function applyGpuiPreChildCapabilities(
   return lines;
 }
 
-/** One delivered entry: runs immediately, or queues after an active delivery. */
-export function dispatchGpuiEntry(b: RustBody, fnId: string): Stmt {
+/** One delivered entry on `owner`: runs immediately, or queues after an active delivery. */
+export function dispatchGpuiEntry(b: RustBody, fnId: string, owner: Expr = rPath('view')): Stmt {
   const e = b.entry(fnId);
   const v = rPath('__pui_v'),
     c = rPath('__pui_c');
@@ -405,8 +405,8 @@ export function dispatchGpuiEntry(b: RustBody, fnId: string): Stmt {
           else: { stmts: [], tail: rPath('ActionOutcome::Committed') },
         };
   const call = rCall('p::dispatch_action', [
-    idle(rPath('view')),
-    rPath('view'),
+    idle(owner),
+    owner,
     gpuiCx,
     gpuiClosure(['__pui_v', '__pui_c'], run, true),
     gpuiReportFailure(e.mayFail),
@@ -422,7 +422,7 @@ export function dispatchGpuiEntry(b: RustBody, fnId: string): Stmt {
         then: {
           stmts: [
             gpuiStmt(rMethod(gpuiCx, 'emit', [rPath('f')])),
-            ...(queued ? [mark(rPath('view'), false)] : []),
+            ...(queued ? [mark(owner, false)] : []),
           ],
         },
       })

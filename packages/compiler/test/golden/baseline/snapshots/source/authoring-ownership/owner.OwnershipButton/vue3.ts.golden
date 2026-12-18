@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
-import { requireProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
@@ -97,7 +97,7 @@ const OwnershipButton = defineComponent({
         sample: (_v: Data2) => true
     },
     setup(props, { emit: $emit, expose: $expose }) {
-        const context_level = requireProvider(inject(LEVEL, undefined), "level", "OwnershipButton.level");
+        const context_level = requireContextReader(inject(LEVEL, undefined), "level", "OwnershipButton.level", $contextValue => readNumber($contextValue, "Context \"level\""));
         const $accepted = acceptedInputs(() => ({
             active: props.active as unknown === undefined ? omittedInput : presentInput(readBool(props.active, "OwnershipButton.active")),
             initial: props.initial as unknown === undefined ? false : readBool(props.initial, "OwnershipButton.initial"),
@@ -296,8 +296,12 @@ const OwnershipButton = defineComponent({
             $viewEpoch(null);
         });
         onBeforeUnmount(() => {
-            $viewEpoch(null);
-            $owner.release();
+            try {
+                $viewEpoch(null);
+            }
+            finally {
+                $owner.release();
+            }
         });
         $expose({
             get active(): boolean {

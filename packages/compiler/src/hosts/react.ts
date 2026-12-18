@@ -244,9 +244,106 @@ export function reactLocalBinding(
       },
     },
     stable,
+    geometryEffects({ beforePaint, afterLayout }) {
+      return [
+        f.createExpressionStatement(
+          call(react('useInsertionEffect'), [arrow(block([...beforePaint]))])
+        ),
+        f.createExpressionStatement(
+          call(react('useLayoutEffect'), [arrow(block([...afterLayout]))])
+        ),
+      ];
+    },
+    portal() {
+      const portalOwner = names.take('$portalOwner'),
+        setPortalOwner = names.take('$setPortalOwner'),
+        owner = id(portalOwner);
+      return {
+        setup: [
+          variable(
+            f.createArrayBindingPattern([
+              f.createBindingElement(undefined, undefined, portalOwner),
+              f.createBindingElement(undefined, undefined, setPortalOwner),
+            ]),
+            f.createCallExpression(
+              react('useState'),
+              [
+                f.createUnionTypeNode([
+                  f.createTypeReferenceNode('HTMLElement'),
+                  f.createLiteralTypeNode(f.createNull()),
+                ]),
+              ],
+              [f.createNull()]
+            )
+          ),
+        ],
+        wrap(view, overlay) {
+          return call(h, [
+            react('Fragment'),
+            f.createNull(),
+            call(h, [
+              f.createStringLiteral('span'),
+              f.createObjectLiteralExpression(
+                [
+                  property('ref', id(setPortalOwner)),
+                  property(
+                    'style',
+                    f.createObjectLiteralExpression(
+                      [property('display', f.createStringLiteral('contents'))],
+                      true
+                    )
+                  ),
+                ],
+                true
+              ),
+            ]),
+            f.createConditionalExpression(
+              owner,
+              undefined,
+              call(id(imports.add('react-dom', 'createPortal', 'createPortal')), [
+                view,
+                call(member(overlay, 'target'), [owner]),
+              ]),
+              undefined,
+              f.createNull()
+            ),
+          ]);
+        },
+      };
+    },
     viewCommit: {
-      commit(publish, layout) {
+      refresh() {
+        const refresh = names.take('$refresh');
+        return {
+          setup: [
+            variable(
+              refresh,
+              f.createElementAccessExpression(
+                call(react('useReducer'), [
+                  f.createArrowFunction(
+                    undefined,
+                    undefined,
+                    [param('v', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))],
+                    undefined,
+                    undefined,
+                    f.createBinaryExpression(
+                      id('v'),
+                      ts.SyntaxKind.PlusToken,
+                      f.createNumericLiteral(1)
+                    )
+                  ),
+                  f.createNumericLiteral(0),
+                ]),
+                1
+              )
+            ),
+          ],
+          trigger: id(refresh),
+        };
+      },
+      commit(publish, layout, revision) {
         return [
+          ...(revision ? [variable(revision.name, revision.render())] : []),
           f.createExpressionStatement(call(react('useInsertionEffect'), [arrow(block(publish))])),
           f.createExpressionStatement(call(react('useLayoutEffect'), [arrow(block(layout))])),
         ];
@@ -257,10 +354,27 @@ export function reactLocalBinding(
         call(react('useLayoutEffect'), [effect, f.createArrayLiteralExpression([...dependencies])])
       ),
     ],
-    keyedChild(component, key) {
+    commitView({ renderRevision, renderPublish, commit }) {
+      const revision = names.take('$revision');
+      return {
+        setup: [
+          variable(revision, renderRevision()),
+          f.createExpressionStatement(
+            call(react('useInsertionEffect'), [arrow(block([renderPublish()]))])
+          ),
+          f.createExpressionStatement(
+            call(react('useLayoutEffect'), [arrow(block([commit(id(revision))]))])
+          ),
+        ],
+      };
+    },
+    keyedChild(component, key, entries = []) {
       return call(h, [
         component,
-        f.createObjectLiteralExpression([property('key', f.createStringLiteral(key))]),
+        f.createObjectLiteralExpression([
+          property('key', typeof key === 'string' ? f.createStringLiteral(key) : key),
+          ...entries.map(([name, value]) => property(name, value)),
+        ]),
       ]);
     },
     child(component, key, props) {
@@ -314,6 +428,7 @@ export function reactLocalBinding(
         ]);
       },
     },
+    reattachableRoot: (epoch) => member(epoch, 'view'),
     element(tag, _svg, attributes, children) {
       return call(h, [
         f.createStringLiteral(tag),
@@ -345,21 +460,26 @@ export function reactLocalBinding(
     },
     module(body, view, rootSlot, handle, lifecycle) {
       const { bind, created, retire } = lifecycle ?? { created: [], retire: [] };
+      const end = retire.length ? names.take('$retireTasks') : undefined;
       const setup: ts.Statement[] = [];
-      // Retire a still-bound root before releasing its accepted input lease.
-      if (bind)
+      // Retire a still-bound root before releasing its accepted input lease: this
+      // insertion effect precedes the owner's. React isolates each effect cleanup
+      // (18.3 through 19.x call every destroy in its own try/catch), so a failing view
+      // cleanup cannot skip the owner release or useTaskLifetime that follow.
+      if (bind) {
+        const cleanup = arrow(call(id(bind.name), [f.createNull()]));
         setup.push(
           stable(bind.name, bind.initializer),
           f.createExpressionStatement(
             call(react('useInsertionEffect'), [
-              arrow(arrow(call(id(bind.name), [f.createNull()]))),
+              arrow(cleanup),
               f.createArrayLiteralExpression([id(bind.name)]),
             ])
           )
         );
+      }
       setup.push(...body);
-      if (retire.length) {
-        const end = names.take('$retireTasks');
+      if (end) {
         setup.push(
           stable(end, arrow(block(retire))),
           f.createExpressionStatement(call(id(imports.add(retained, 'useTaskLifetime')), [id(end)]))

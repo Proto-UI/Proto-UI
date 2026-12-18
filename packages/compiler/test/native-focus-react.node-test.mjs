@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { createProtoProgram } from '../src/frontend.ts';
+import { produceComponentIR } from '../src/producer.ts';
+import { analyzeComponent } from '../src/middle.ts';
+import { supportsLocalModule } from '../src/emit/typescript-local.ts';
+import { emitReact } from '../src/targets/react.ts';
+import { emitVue2 } from '../src/targets/vue2.ts';
+import { emitVue3 } from '../src/targets/vue3.ts';
+
+const entry = fileURLToPath(
+  new URL('./fixtures/authoring-traits/controls.proto.ts.txt', import.meta.url)
+);
+const project = fileURLToPath(
+  new URL('./fixtures/authoring-traits/tsconfig.json', import.meta.url)
+);
+
+function focusProgram({ setup = '', extra = '' } = {}) {
+  const source = `import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'focus-probe', setup(def) {
+      const focus = asFocusable();
+      ${setup}
+      def.expose.state('focused', focus.focused);
+      def.expose.state('focusVisible', focus.focusVisible);
+      ${extra}
+      return (view) => view.el('section', {}, [view.get(focus.focused) ? 'Focused' : 'Idle']);
+    } });`;
+  const program = createProtoProgram({
+    rootNames: [entry],
+    project,
+    sourceOverrides: { [entry]: source },
+  });
+  const result = produceComponentIR(program, { fileName: entry, publicName: 'FocusProbe' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  return result.component;
+}
+
+test('a root focus publication without command or inputs lowers natively on the shared web hosts', () => {
+  const ir = focusProgram();
+  assert.deepEqual(
+    ir.capabilities.map((cap) => cap.kind),
+    ['focus']
+  );
+  const unit = analyzeComponent(ir, 'react');
+  const focus = unit.ir.capabilities[0];
+  assert.equal(focus.inputs.length, 0);
+  assert.equal(focus.meta?.command, undefined);
+  assert.match(focus.meta.publish, /^domain:focus:publish/);
+  assert.equal(supportsLocalModule(unit), true);
+
+  const generated = emitReact(ir);
+  assert.match(
+    generated,
+    /import \{ createFocusTarget \} from "@proto\.ui\/compiler\/support\/traits";/
+  );
+  assert.match(
+    generated,
+    /const \[\$focusTarget\] = useState\(\(\) => createFocusTarget\(\)\);/
+  );
+  assert.match(
+    generated,
+    /\$focusTarget\.attach\(_root, \$signal, \(([A-Za-z0-9_$]+), ([A-Za-z0-9_$]+)\) => observeNativeAction\(publishFocus\(\1, \2\)\), undefined\);/
+  );
+  assert.match(generated, /\btabIndex: 0\b/);
+  assert.match(generated, /\bref: \$bindView\b/);
+  assert.doesNotMatch(generated, /\bbindInputView\b/);
+});
+
+test('the focus slice uses the shared TypeScript web host bindings', () => {
+  const ir = focusProgram();
+  for (const [target, emit] of [
+    ['vue2', emitVue2],
+    ['vue3', emitVue3],
+  ]) {
+    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
+    const generated = emit(ir);
+    assert.match(generated, /createFocusTarget/, target);
+    assert.match(
+      generated,
+      /\$focusTarget\.attach\(_root, \$signal, \(([A-Za-z0-9_$]+), ([A-Za-z0-9_$]+)\) => observeNativeAction\(publishFocus\(\1, \2\)\)/,
+      target
+    );
+    assert.match(generated, /tabindex: String\(0\)/, target);
+    assert.doesNotMatch(generated, /\bbindInputView\b/, target);
+  }
+});
+
+test('focus shapes with an exposed command, eligibility input or sibling capability stay on the earlier emitters', () => {
+  const command = focusProgram({ extra: `def.expose.method('focusSelf', focus.focusSelf);` });
+  assert.equal(supportsLocalModule(analyzeComponent(command, 'react')), false);
+  const sibling = structuredClone(command);
+  sibling.capabilities = [
+    { kind: 'focus', inputs: [], source: sibling.source },
+    { kind: 'accessible', inputs: [], source: sibling.source },
+  ];
+  assert.equal(supportsLocalModule(analyzeComponent(sibling, 'react')), false);
+  const disabled = focusProgram({
+    setup: `const focusProps = def.props.define({ disabled: { type: 'boolean', default: false } });`,
+    extra: `focus.configure({ disabled: focusProps.disabled });`,
+  });
+  assert.equal(supportsLocalModule(analyzeComponent(disabled, 'react')), false);
+});

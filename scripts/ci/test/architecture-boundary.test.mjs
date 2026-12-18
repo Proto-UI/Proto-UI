@@ -100,3 +100,99 @@ test('a temporary exception needs an owner and a removal issue and lasts at most
     );
   }
 });
+
+const hidden = 'packages/compiler/src/.internal/.helper.ts';
+const exception = {
+  path: hidden,
+  pattern: 'value = input as never',
+  reason: 'temporary fixture exception',
+  owner: 'maintainer',
+  removal: '#2519',
+  expires: '2027-02-13',
+};
+
+test('assertions cover hidden and private sources without widening the name boundary', (t) => {
+  const { write, blocked } = fixture(t, '');
+  write(emit, "export function pick(name) { return name === 'vue3'; }");
+  write(target, "function local(name) { return name === 'shadcn' && (name as any); }");
+  write(hidden, 'const x = <never>input;');
+  write(
+    'packages/compiler/src/targets/validation/view.tsx',
+    'const v = <View ok={x as unknown} />;'
+  );
+  assert.deepEqual(
+    blocked().map(({ path, line, rule }) => [path, line, rule]),
+    [
+      [hidden, 1, 'unsafe-assertion'],
+      [emit, 1, 'target-name-equality'],
+      [target, 1, 'unsafe-assertion'],
+      ['packages/compiler/src/targets/validation/view.tsx', 1, 'unsafe-assertion'],
+    ]
+  );
+});
+
+test('both assertion syntaxes and transparent wrappers are checked without false positives', (t) => {
+  const { write, blocked } = fixture(t, '');
+  const bad = [
+    'x as any',
+    '<unknown[]>x',
+    'x as readonly (string | never)[]',
+    'x as string & unknown',
+    'x as [string, any?]',
+    'x as [head: string, ...rest: never[]]',
+    'x as [...unknown[]]',
+    '`text ${x as any}`',
+    '(x as unknown) as Checked',
+  ];
+  write(hidden, bad.map((expr) => `${expr};`).join('\n'));
+  write('packages/compiler/src/view.tsx', 'const view = <View label="as any" />;');
+  write(
+    emit,
+    `import { input as x } from './input';
+     export { x as sample };
+     const input: unknown = x; // x as never
+     const values = [x] as const;
+     const literal = "x as any";
+     const regex = /as unknown/;
+     const checked = x as Checked;
+     const data = x as { value: never };
+     const result = x as Promise<unknown>;`
+  );
+  assert.deepEqual(
+    blocked().map(({ path, line, rule }) => [path, line, rule]),
+    bad.map((_, i) => [hidden, i + 1, 'unsafe-assertion'])
+  );
+});
+
+test('an exception matches only a single exact assertion in its file', (t) => {
+  const { write, blocked } = fixture(t, '');
+  write(hidden, 'const value = input as never, other = input as never;');
+  write(emit, 'const value = input as never;');
+  assert.deepEqual(
+    blocked([exception]).map(({ path, pattern }) => [path, pattern]),
+    [
+      [hidden, 'other = input as never'],
+      [emit, exception.pattern],
+    ]
+  );
+  write(emit, '');
+  write(hidden, '{ const value = input as never; } { const value = input as never; }');
+  const findings = blocked([exception]);
+  assert.match(findings[0].text, /ambiguous assertion context/);
+  assert.equal(findings.filter((f) => f.rule === 'unsafe-assertion').length, 2);
+});
+
+test('module TypeScript syntax is scanned and parse errors fail closed', (t) => {
+  const { write, blocked } = fixture(t, '');
+  const cts = 'packages/compiler/src/legacy.cts';
+  const mts = 'packages/compiler/src/module.mts';
+  write(cts, 'const x = input as any;');
+  write(mts, 'const broken = ;');
+  assert.deepEqual(
+    blocked().map(({ path, rule }) => [path, rule]),
+    [
+      [cts, 'unsafe-assertion'],
+      [mts, 'source-malformed'],
+    ]
+  );
+});
