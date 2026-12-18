@@ -1,11 +1,16 @@
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { type ActionDispatch, dispatchAction, observeNativeAction, ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList, sendSignals } from "@proto.ui/compiler/support/react";
-import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
-
+export interface SceneSurfaceProps {
+    readonly preferenceSource?: WebPreferenceSource;
+    readonly materialProvider?: MaterialHostProvider;
+    readonly onSample?: (value: Data4) => void;
+}
 type Data0 = readonly string[];
 type Data1 = {};
 type Data2 = {
@@ -38,47 +43,53 @@ type Data4 = {
 function readData4($v: unknown, $o: string): Data4 {
     return (o => Object.freeze({ decision: readText(ownMember(o, "decision", $o), $o + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", $o), $o + ".diagnostics"), effectiveMotion: readData3(ownMember(o, "effectiveMotion", $o), $o + ".effectiveMotion"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), requestedIntent: readData3(ownMember(o, "requestedIntent", $o), $o + ".requestedIntent"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), selectedBackend: readData3(ownMember(o, "selectedBackend", $o), $o + ".selectedBackend"), selectedProfile: readData3(ownMember(o, "selectedProfile", $o), $o + ".selectedProfile") }))(readObject($v, $o));
 }
-
-export interface SceneSurfaceProps {
-  readonly onSample?: (value: Data4) => void;
-  readonly preferenceSource?: WebPreferenceSource;
-  readonly materialProvider?: MaterialHostProvider;
-}
-function readSceneSurfaceInputs($props: SceneSurfaceProps) {
-  return { onSample: readCallback($props.onSample, "SceneSurface.onSample"), preferenceSource: $props.preferenceSource, materialProvider: $props.materialProvider };
-}
-type SceneSurfaceInputs = ReturnType<typeof readSceneSurfaceInputs>;
-function SceneSurface($props: SceneSurfaceProps) {
-  const [$geometry] = useState(() => new (ViewGeometry)());
-  const [$material] = useState(() => new (MaterialSurface)());
-  useLayoutEffect(() => $material.update($props.preferenceSource, $props.materialProvider), [$props.preferenceSource, $props.materialProvider]);
-  const $inputs = readSceneSurfaceInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $geometry.attach($root, $signal, undefined);
-    const $inputs = $owner.read();
-    $geometry.publishInputs(true, Object.freeze(["surface-regular"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-    $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => { const $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (true) $c.push({ intent: "liquid-glass", variant: "regular" }); return $c; }, ($f) => { observeNativeAction(recordScene($f)); }, $inputs.preferenceSource, $inputs.materialProvider);
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = usePublishedInputs($inputs);
-  function $publishView(): void {
-    const $inputs = $owner.read();
-    $geometry.publishInputs(true, Object.freeze(["surface-regular"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-  }
-  function recordScene(value: Data4): ActionDispatch {
-    if ($owner.active()) {
-      value = readData4(value, "SceneSurface.recordScene.value");
-    }
-    return dispatchAction($owner, ($inputs) => {
-      const operand = value;
-      return sendSignals($owner, ($i: SceneSurfaceInputs) => {
-          $i.onSample?.(operand);
-      });
+function SceneSurface(props: SceneSurfaceProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $geometry.attach(_root, $signal, undefined);
+        const $inputs = $owner.read();
+        $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
+        $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => {
+            const $candidates: MaterialCandidate[] = [];
+            if (true) {
+                $candidates.push({ intent: "liquid-glass", variant: "regular" });
+            }
+            return $candidates;
+        }, $sample => {
+            observeNativeAction(recordScene($sample));
+        }, $inputs.preferenceSource, $inputs.materialProvider);
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const $owner = useRetainedInputs({
+        preferenceSource: props.preferenceSource,
+        materialProvider: props.materialProvider,
+        $signal_sample: readCallback(props.onSample, "SceneSurface.onSample")
     });
-  }
-  const $revision = $geometry.revisionFor(true, Object.freeze(["surface-regular"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-  useInsertionEffect(() => { $geometry.publishInputs(true, Object.freeze(["surface-regular"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider); });
-  useLayoutEffect(() => { $geometry.commit($revision); });
-  return createElement("section", { className: "surface-regular", ref: $bindInputs }, "Scene");
+    const [$geometry] = useState(() => new ViewGeometry());
+    const [$material] = useState(() => new MaterialSurface());
+    useLayoutEffect(() => {
+        $material.update(props.preferenceSource, props.materialProvider);
+    }, [props.preferenceSource, props.materialProvider]);
+    const $revision = $geometry.revisionFor(true, "surface-regular", props.preferenceSource, props.materialProvider);
+    useInsertionEffect(() => {
+        $geometry.publishInputs(true, "surface-regular", props.preferenceSource, props.materialProvider);
+    });
+    useLayoutEffect(() => {
+        $geometry.commit($revision);
+    });
+    function recordScene(value: Data4): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        value = readData4(value, "SceneSurface.recordScene.value");
+        return dispatchAction($owner, () => {
+            const operand = value;
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_sample?.(operand);
+            });
+        });
+    }
+    return createElement("section", {
+        ref: $bindView,
+        className: "surface-regular"
+    }, "Scene");
 }
 export { SceneSurface };

@@ -342,11 +342,13 @@ test('bounded root material and material-rule native lowering', async (t) => {
       const blurCurrent = emitReact(blurIr, { minimumReact: '19.2' });
       const interactiveCode = emitReact(interactiveIr);
       const emptyCode = emitReact(emptyIr);
+      const sampledCode = emitReact(produce(sampledMaterialSource, 'SampledBlurPanel'));
       const files = [
         ['NativeBlurPanel.tsx', blurEarlier],
         ['NativeBlurPanelCurrent.tsx', blurCurrent],
         ['InteractiveMaterial.tsx', interactiveCode],
         ['EmptyMaterial.tsx', emptyCode],
+        ['SampledBlurPanel.tsx', sampledCode],
       ];
       const paths = [];
       for (const [name, text] of files) {
@@ -478,8 +480,28 @@ test('bounded root material and material-rule native lowering', async (t) => {
         (cap) => cap.kind === 'material-rule'
       );
 
+      for (const target of webTargets) {
+        const unit = analyzeComponent(sampledIr, target.id);
+        assert.equal(supportsLocalModule(unit), true, `${target.id} onSample callback`);
+        const before = target.trap.calls;
+        const generated = target.emit(sampledIr);
+        assert.equal(target.trap.calls, before, `${target.id} sampled material hit legacy`);
+        assert.match(generated, /observeNativeAction\(recordBlur\(\$sample\)\)/, target.id);
+      }
+
+      const malformedSample = structuredClone(sampledIr);
+      const sampleCap = malformedSample.capabilities.find((cap) => cap.kind === 'material');
+      const sampleCallback = malformedSample.behaviors.find(
+        (fn) => fn.binding.id === sampleCap.callback
+      );
+      sampleCallback.params.push({ ...sampleCallback.params[0], id: 'extra_sample', name: 'extra' });
+      assert.equal(
+        supportsLocalModule(analyzeComponent(malformedSample, 'react')),
+        false,
+        'wide material sample callback should stay on fallback'
+      );
+
       for (const [label, ir] of [
-        ['onSample callback', sampledIr],
         ['sibling style-rule capability', siblingIr],
         ['composed module', composedIr],
         ['svg root', svgIr],
