@@ -305,16 +305,17 @@ export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
 
 /** Inputs are element properties and handle members are element members. A view
  * without a public owner lives in its connection; a public owner opens one view
- * that outlives moves and serves the handle before the first connection. Composition
- * and Context that an observer watches stay on the existing emitter. */
+ * that outlives moves and serves the handle before the first connection. Root
+ * accessible and control-label capabilities lower natively; composition, other
+ * capabilities and Context that an observer watches stay on the existing emitter. */
 export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
   const { ir } = unit,
     inputIds = new Set(ir.props.map((input) => input.id));
   return (
-    // Composition, anatomy and capabilities are not realized here, whatever the shared backend lowers.
+    // Composition, anatomy and unrealized capabilities stay off this host, whatever the shared backend lowers.
     !ir.components.length &&
     !ir.families?.length &&
-    !ir.capabilities.length &&
+    ir.capabilities.every((use) => use.kind === 'accessible' || use.kind === 'control-label') &&
     // Without a public owner a provided value reads inputs only.
     (ownsPublicInstance(unit) ||
       ir.provides.every(({ fn }) =>
@@ -540,7 +541,9 @@ export function webComponentsLocalBinding({
     // Controlled inputs: the view member that publishes each write into local state.
     publishers = new Map<string, [string, ts.Expression]>(),
     renderSetup: ts.Statement[] = [],
-    scheduler = priv('#invalidate');
+    syncs: ts.Identifier[] = [],
+    scheduler = priv('#invalidate'),
+    synchronizer = priv('#sync');
   const values = (name: string) => id(imports.add('@proto.ui/compiler/support/values', name));
   const elements_ = (name: string) => id(imports.add('@proto.ui/compiler/support/elements', name));
   // Storage is written inside function declarations, where only the captured host is the element.
@@ -710,8 +713,47 @@ export function webComponentsLocalBinding({
       return handle;
     },
     stable: (name, initializer) => variable(name, initializer),
-    // Only capability realizations (control labels) synchronize; WC admission excludes them.
-    sync: () => refuse('synchronized capability effects'),
+    sync(dependencies, effect) {
+      if (!dependencies.length) return [stmt(call(effect))];
+      const read = id(names.take('$syncDeps')),
+        apply = id(names.take('$syncEffect')),
+        previous = id(names.take('$prevDeps')),
+        next = id(names.take('$nextDeps')),
+        run = id(names.take('$sync'));
+      const comparisons: ts.Expression[] = dependencies.map((_, index) =>
+        call(member(id('Object'), 'is'), [
+          f.createElementAccessExpression(previous, index),
+          f.createElementAccessExpression(next, index),
+        ])
+      );
+      const same = comparisons.reduce((left, right) => f.createLogicalAnd(left, right));
+      syncs.push(run);
+      return [
+        variable(
+          read.text,
+          f.createArrowFunction(
+            undefined,
+            undefined,
+            [],
+            undefined,
+            undefined,
+            f.createArrayLiteralExpression([...dependencies])
+          )
+        ),
+        variable(apply.text, effect),
+        variable(previous.text, call(read), undefined, true),
+        stmt(call(apply)),
+        variable(
+          run.text,
+          arrow([
+            variable(next.text, call(read)),
+            leave(same),
+            assign(previous, next),
+            stmt(call(apply)),
+          ])
+        ),
+      ];
+    },
     publicOwner: {
       expression: id(owner),
       admit: (read, check) => call(values('acceptedInputs'), [read, check]),
@@ -843,6 +885,10 @@ export function webComponentsLocalBinding({
                 ])
               )
             );
+          else if (key === 'role' || key.startsWith('aria-'))
+            (key === 'role' ? build : patch).push(
+              stmt(call(member(node, 'setAttribute'), [f.createStringLiteral(key), value]))
+            );
           // A whole replacement: properties the projection no longer sets are cleared.
           else if (key === 'style')
             patch.push(
@@ -942,6 +988,26 @@ export function webComponentsLocalBinding({
         )
       );
       const { bind, created = [], retire = [] } = lifecycle ?? {};
+      const bindType = () =>
+        f.createFunctionTypeNode(
+          undefined,
+          [
+            param(
+              'root',
+              f.createUnionTypeNode([typeRef('Element'), f.createLiteralTypeNode(f.createNull())])
+            ),
+          ],
+          voidType()
+        );
+      const assignSync = syncs.length
+        ? [
+            assign(
+              synchronizer,
+              syncs.length === 1 ? syncs[0]! : arrow(syncs.map((fn) => stmt(call(fn))))
+            ),
+          ]
+        : [];
+      const clearSync = syncs.length ? [assign(synchronizer, id('undefined'))] : [];
       const viewProperty = (name: string, value: ts.Expression) =>
         f.createPropertyAssignment(name, value);
       const field = (name: string, type: ts.TypeNode, initializer?: ts.Expression) =>
@@ -1198,6 +1264,7 @@ export function webComponentsLocalBinding({
             block([
               ...(capturesHost ? [variable(self, f.createThis())] : []),
               ...body,
+              ...assignSync,
               ...(bind ? [variable(bind.name, bind.initializer)] : []),
               ...(mount.length ? [variable(done, f.createFalse(), undefined, true)] : []),
               ...(unslot
@@ -1347,24 +1414,60 @@ export function webComponentsLocalBinding({
             : []),
           ...unsubscribe(true),
           ...(slotMarkers ? [stmt(call(member(id(current), 'unslot')))] : []),
+          ...clearSync,
           assign(mounted, id('undefined')),
           stmt(call(member(id(root), 'remove'))),
           stmt(call(member(id(current), 'retire'))),
         ];
       } else {
-        if (handle || lifecycle) refuse('a lifecycle without a public owner');
+        if (handle || created.length || retire.length || bind?.cleanup)
+          refuse('a lifecycle without a public owner');
         const unslot = slotMarkers ? priv('#unslot') : undefined;
         if (unslot) shell.push(field('#unslot', optional(f.createParenthesizedType(thunk()))));
+        const binder = priv('#bind');
+        if (bind) {
+          shell.push(field('#bind', optional(f.createParenthesizedType(bindType()))));
+          detach.push(
+            stmt(
+              f.createCallChain(binder, f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [
+                f.createNull(),
+              ])
+            )
+          );
+        }
         connect = [
+          ...(bind
+            ? [
+                f.createIfStatement(
+                  mounted,
+                  block([
+                    stmt(
+                      f.createCallChain(
+                        binder,
+                        f.createToken(ts.SyntaxKind.QuestionDotToken),
+                        undefined,
+                        [mounted]
+                      )
+                    ),
+                    f.createReturnStatement(),
+                  ])
+                ),
+              ]
+            : []),
           ...body,
+          ...assignSync,
+          ...(bind ? [variable(bind.name, bind.initializer), assign(binder, id(bind.name))] : []),
           ...build,
           assign(mounted, rootSlot ? f.createThis() : id(root)),
           ...(rootSlot ? [] : [stmt(call(member(f.createThis(), 'append'), [id(root)]))]),
           ...(slotMarkers && unslot ? [assign(unslot, bindSlot(slotMarkers))] : []),
           ...(draws ? [stmt(call(id(render)))] : []),
+          ...(bind ? [stmt(call(id(bind.name), [id(root)]))] : []),
         ];
         retired = [
           ...unsubscribe(true),
+          ...clearSync,
+          ...(bind ? [assign(binder, id('undefined'))] : []),
           ...(unslot ? clearSlot(unslot) : []),
           assign(mounted, id('undefined')),
           ...(rootSlot ? [] : [stmt(call(member(id(root), 'remove')))]),
@@ -1450,6 +1553,7 @@ export function webComponentsLocalBinding({
             ...(schedules
               ? [field('#invalidate', optional(f.createParenthesizedType(thunk())))]
               : []),
+            ...(syncs.length ? [field('#sync', optional(f.createParenthesizedType(thunk())))] : []),
             // A projection that shares an input's name reads the projection; writes set the input.
             ...inputs.flatMap(({ name, type, field: key }) => [
               field(key, optional(type)),
@@ -1470,6 +1574,18 @@ export function webComponentsLocalBinding({
                 [param('value', optional(type))],
                 block([
                   assign(priv(key), id('value')),
+                  ...(syncs.length
+                    ? [
+                        stmt(
+                          f.createCallChain(
+                            synchronizer,
+                            f.createToken(ts.SyntaxKind.QuestionDotToken),
+                            undefined,
+                            []
+                          )
+                        ),
+                      ]
+                    : []),
                   ...(schedules
                     ? [
                         stmt(
@@ -1509,8 +1625,9 @@ export function webComponentsLocalBinding({
             // One view owns its state. A move keeps both; retirement drops both.
             ...contextFields,
             method('connectedCallback', [
-              // Every connection, a move included, asks its current providers again.
-              ...(hasOwner && (bind || created.length)
+              // Every connection, a move included, asks its current providers again. A
+              // view that binds a root, or an owner that runs creation, settles its own reentry.
+              ...(bind || (hasOwner && created.length)
                 ? [leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))), ...subscribe]
                 : subscribe.length
                   ? [
