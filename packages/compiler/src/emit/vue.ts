@@ -1621,11 +1621,7 @@ export function emitVueModule(
     'Number',
     'String',
     'Symbol',
-    'Promise',
-    'ReturnType',
     'HTMLElement',
-    'SVGElement',
-    'AbortSignal',
     'globalThis',
     'performance',
   ])

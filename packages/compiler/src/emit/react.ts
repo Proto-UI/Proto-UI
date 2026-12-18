@@ -152,7 +152,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
 
   const names = new NameAllocator();
   const reservedNames =
-    'Error RangeError Object Number String Symbol Promise ReturnType HTMLElement performance $props $ref $inputs $self $owner $handle $tasks $signal $effects $before $after $bindInputs $run $retireTasks $geometry $overlay $window $presence $material $preferences $nativeControl $focusTarget $triggerRoute $labelParticipant $portalOwner $setPortalOwner $refresh $revision $windowRequest $publishView $updateNativeControl $sample $facts'.split(
+    'Error RangeError Object Number Symbol ReturnType HTMLElement performance $props $ref $inputs $self $owner $handle $tasks $signal $before $after $bindInputs $run $retireTasks $geometry $overlay $window $presence $material $preferences $nativeControl $focusTarget $triggerRoute $labelParticipant $portalOwner $setPortalOwner $refresh $revision $windowRequest $publishView $updateNativeControl'.split(
       ' '
     );
   for (const r of reservedNames) names.take(r);
