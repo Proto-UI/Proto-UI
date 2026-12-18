@@ -1,17 +1,140 @@
+/** Custom-element binding for an already compiled local TypeScript module. */
 import ts from 'typescript';
-import { buttonCommit, type LoweredUnit } from '../middle.ts';
-import { call, factory as f, identifier as id, member } from '../emit/typescript-ast.ts';
-import { tsBlock as block, tsVariable as variable } from '../emit/typescript-flow.ts';
-import { lowerLocalModule, type LocalHostBinding } from '../emit/typescript-local.ts';
+import { viewNodes, type ComponentBody } from '../ir.ts';
+import { affectedObservers, buttonCommit, type LoweredUnit } from '../middle.ts';
+import { unsupportedHostName } from '../targets/validate.ts';
+import {
+  supportsLocalModule,
+  lowerLocalModule,
+  type LocalHost,
+  type LocalHostBinding,
+  type LocalHostContext,
+  type NativeInput,
+  type NativeSignal,
+} from '../emit/typescript-local.ts';
+import {
+  call,
+  factory as f,
+  identifier as id,
+  member,
+  propertyName,
+} from '../emit/typescript-ast.ts';
+import {
+  tsVariable as variable,
+  tsBlock as block,
+  tsParam as param,
+} from '../emit/typescript-flow.ts';
 
-const unsupported = (): never => {
-  throw new TypeError('Unexpected nonlocal custom element operation.');
-};
-const stmt = f.createExpressionStatement;
-const set = (place: ts.Expression, value: ts.Expression) => stmt(f.createAssignment(place, value));
+let cachedDomMembers: Set<string> | undefined;
+
+function htmlElementMembers(): ReadonlySet<string> {
+  if (cachedDomMembers) return cachedDomMembers;
+  const opts: ts.CompilerOptions = {
+    lib: ['lib.dom.d.ts', 'lib.es2022.d.ts'],
+    types: [],
+    noEmit: true,
+  };
+  const host = ts.createCompilerHost(opts);
+  const probe = '__pui_el__.ts';
+  const origGet = host.getSourceFile.bind(host);
+  host.getSourceFile = (name, ...rest) =>
+    name === probe
+      ? ts.createSourceFile(probe, 'declare const el: HTMLElement;', ts.ScriptTarget.ES2022)
+      : origGet(name, ...rest);
+  const program = ts.createProgram([probe], opts, host);
+  const checker = program.getTypeChecker();
+  const decl = (program.getSourceFile(probe)!.statements[0] as ts.VariableStatement).declarationList
+    .declarations[0]!;
+  cachedDomMembers = new Set([
+    'constructor',
+    'connectedCallback',
+    'disconnectedCallback',
+    'connectedMoveCallback',
+    'adoptedCallback',
+    'attributeChangedCallback',
+    ...checker.getPropertiesOfType(checker.getTypeAtLocation(decl.name)).map((sym) => sym.name),
+  ]);
+  return cachedDomMembers;
+}
+
+/** A public name may not reuse a built-in member, a callback or a reserved host property. */
+export function checkWebComponentsName(
+  name: string,
+  reserved: readonly string[],
+  source: ComponentBody['source'],
+  binding: string,
+  conflict = false
+): void {
+  if (
+    conflict ||
+    htmlElementMembers().has(name) ||
+    name === 'appearance' ||
+    reserved.includes(name)
+  )
+    unsupportedHostName(
+      'web-components',
+      name,
+      source,
+      'HTMLElement member, lifecycle callback, or reserved property already uses this name.',
+      [binding]
+    );
+}
+
+/** Inputs, projections and actions become members of the element. */
+export function validateWebComponentsSurface(body: ComponentBody, reserved: readonly string[]) {
+  const sourceOf = (fn: string) =>
+    body.behaviors.find((b) => b.binding.id === fn)?.binding.source ?? body.source;
+  const inputs = new Set(body.props.map((p) => p.name)),
+    projected = new Set(body.projections.map((p) => p.name));
+  for (const p of body.props) checkWebComponentsName(p.name, reserved, p.source, p.id);
+  for (const p of body.projections) checkWebComponentsName(p.name, reserved, sourceOf(p.fn), p.fn);
+  for (const a of body.actions)
+    checkWebComponentsName(
+      a.name,
+      reserved,
+      sourceOf(a.fn),
+      a.fn,
+      inputs.has(a.name) && !projected.has(a.name)
+    );
+}
+
+type Attributes = readonly [string, ts.Expression][];
+const stmt = (value: ts.Expression) => f.createExpressionStatement(value);
+const assign = (place: ts.Expression, value: ts.Expression) =>
+  stmt(f.createAssignment(place, value));
 const arrow = (statements: readonly ts.Statement[]) =>
   f.createArrowFunction(undefined, undefined, [], undefined, undefined, block(statements));
-const method = (name: string, body: readonly ts.Statement[]) =>
+const priv = (name: string) =>
+  f.createPropertyAccessExpression(f.createThis(), f.createPrivateIdentifier(name));
+const leave = (condition: ts.Expression) =>
+  f.createIfStatement(condition, f.createReturnStatement());
+const either = (left: ts.Expression, right: ts.Expression) =>
+  f.createBinaryExpression(left, ts.SyntaxKind.BarBarToken, right);
+const microtask = (statements: readonly ts.Statement[]) =>
+  stmt(call(id('queueMicrotask'), [arrow(statements)]));
+const voidType = () => f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword);
+const thunk = () => f.createFunctionTypeNode(undefined, [], voidType());
+const method = (name: string, statements: readonly ts.Statement[]) =>
+  f.createMethodDeclaration(
+    undefined,
+    undefined,
+    name,
+    undefined,
+    undefined,
+    [],
+    voidType(),
+    block(statements)
+  );
+
+const nativeButtonUnsupported = (): never => {
+  throw new TypeError('Unexpected nonlocal custom element operation.');
+};
+const nativeButtonStmt = (value: ts.Expression) => f.createExpressionStatement(value);
+const nativeButtonSet = (place: ts.Expression, value: ts.Expression) =>
+  nativeButtonStmt(f.createAssignment(place, value));
+const nativeButtonArrow = (statements: readonly ts.Statement[]) =>
+  f.createArrowFunction(undefined, undefined, [], undefined, undefined, block(statements));
+const nativeButtonMethod = (name: string, body: readonly ts.Statement[]) =>
   f.createMethodDeclaration(
     undefined,
     undefined,
@@ -23,8 +146,8 @@ const method = (name: string, body: readonly ts.Statement[]) =>
     block(body)
   );
 
-/** A local owner is the lifetime of its retained button, not a connection callback. */
-const bindButton: LocalHostBinding = ({ names, localName }) => {
+/** A checked local button owns a retained native button across connection moves. */
+const bindNativeButton: LocalHostBinding = ({ names }) => {
   names.take('queueMicrotask');
   const button = id(names.take('button')),
     pending = id(names.take('pending')),
@@ -35,20 +158,22 @@ const bindButton: LocalHostBinding = ({ names, localName }) => {
   const root = f.createPropertyAccessExpression(self, f.createPrivateIdentifier('#root'));
   const connected = member(self, 'isConnected');
   const stale = f.createStrictInequality(button, root);
-  const enqueue = (body: ts.Statement[]) => stmt(call(id('queueMicrotask'), [arrow(body)]));
+  const enqueue = (body: ts.Statement[]) =>
+    nativeButtonStmt(call(id('queueMicrotask'), [nativeButtonArrow(body)]));
   const setup: ts.Statement[] = [];
   return {
     inputAbsence: 'defined-value',
-    input: unsupported,
-    signal: unsupported,
-    contextKey: unsupported,
-    contextRead: unsupported,
-    contextProvide: unsupported,
-    stable: unsupported,
-    appearance: unsupported,
-    slot: unsupported,
+    input: nativeButtonUnsupported,
+    signal: nativeButtonUnsupported,
+    contextKey: nativeButtonUnsupported,
+    contextRead: nativeButtonUnsupported,
+    contextProvide: nativeButtonUnsupported,
+    stable: nativeButtonUnsupported,
+    appearance: nativeButtonUnsupported,
+    slot: nativeButtonUnsupported,
+    sync: nativeButtonUnsupported,
     get publicOwner(): never {
-      return unsupported();
+      return nativeButtonUnsupported();
     },
     inactive: f.createLogicalOr(stale, f.createLogicalNot(connected)),
     storage(name, type, writable) {
@@ -57,17 +182,17 @@ const bindButton: LocalHostBinding = ({ names, localName }) => {
         live: place,
         rendered: place,
         initialize: (value) => [variable(name, value, type, writable)],
-        write: (value) => [set(place, value)],
+        write: (value) => [nativeButtonSet(place, value)],
       };
     },
-    notify: () => stmt(call(invalidate)),
+    notify: () => nativeButtonStmt(call(invalidate)),
     element(_tag, _svg, attributes, children) {
       const props = new Map(attributes);
       const click = props.get('onClick')!;
       const disabled = props.get('disabled');
       const update = [
-        ...(disabled ? [set(member(button, 'disabled'), disabled)] : []),
-        set(member(label, 'data'), children[0]!),
+        ...(disabled ? [nativeButtonSet(member(button, 'disabled'), disabled)] : []),
+        nativeButtonSet(member(label, 'data'), children[0]!),
       ];
       const doc = member(self, 'ownerDocument');
       setup.push(
@@ -76,23 +201,28 @@ const bindButton: LocalHostBinding = ({ names, localName }) => {
           call(member(doc, 'createElement'), [f.createStringLiteral('button')])
         ),
         variable(label.text, call(member(doc, 'createTextNode'), [f.createStringLiteral('')])),
-        set(member(button, 'type'), props.get('type')!),
-        stmt(call(member(button, 'append'), [label])),
+        nativeButtonSet(member(button, 'type'), props.get('type')!),
+        nativeButtonStmt(call(member(button, 'append'), [label])),
         variable(pending.text, f.createFalse(), undefined, true),
-        variable(render.text, arrow(update)),
+        variable(render.text, nativeButtonArrow(update)),
         variable(
           invalidate.text,
-          arrow([
+          nativeButtonArrow([
             f.createIfStatement(pending, f.createReturnStatement()),
-            set(pending, f.createTrue()),
+            nativeButtonSet(pending, f.createTrue()),
             enqueue([
-              set(pending, f.createFalse()),
-              f.createIfStatement(f.createStrictEquality(button, root), stmt(call(render))),
+              nativeButtonSet(pending, f.createFalse()),
+              f.createIfStatement(
+                f.createStrictEquality(button, root),
+                nativeButtonStmt(call(render))
+              ),
             ]),
           ])
         ),
-        stmt(call(member(button, 'addEventListener'), [f.createStringLiteral('click'), click])),
-        stmt(call(render))
+        nativeButtonStmt(
+          call(member(button, 'addEventListener'), [f.createStringLiteral('click'), click])
+        ),
+        nativeButtonStmt(call(render))
       );
       return button;
     },
@@ -100,7 +230,7 @@ const bindButton: LocalHostBinding = ({ names, localName }) => {
       return [
         f.createClassDeclaration(
           undefined,
-          localName,
+          '$Element',
           undefined,
           [
             f.createHeritageClause(ts.SyntaxKind.ExtendsKeyword, [
@@ -115,24 +245,24 @@ const bindButton: LocalHostBinding = ({ names, localName }) => {
               f.createTypeReferenceNode('HTMLButtonElement'),
               undefined
             ),
-            method('connectedCallback', [
+            nativeButtonMethod('connectedCallback', [
               f.createIfStatement(
                 f.createLogicalOr(root, f.createLogicalNot(connected)),
                 f.createReturnStatement()
               ),
               ...body,
               ...setup,
-              set(root, view),
-              stmt(call(member(self, 'append'), [root])),
+              nativeButtonSet(root, view),
+              nativeButtonStmt(call(member(self, 'append'), [root])),
             ]),
-            method('disconnectedCallback', [
+            nativeButtonMethod('disconnectedCallback', [
               enqueue([
                 f.createIfStatement(
                   f.createLogicalOr(connected, f.createLogicalNot(root)),
                   f.createReturnStatement()
                 ),
-                stmt(call(member(root, 'remove'))),
-                set(root, id('undefined')),
+                nativeButtonStmt(call(member(root, 'remove'))),
+                nativeButtonSet(root, id('undefined')),
               ]),
             ]),
           ]
@@ -162,10 +292,1014 @@ export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
     ir.families?.length
   )
     return;
-  const file = lowerLocalModule(unit, bindButton, {
+  const file = lowerLocalModule(unit, bindNativeButton, {
     ...(publicName === undefined ? {} : { publicName }),
     localName: '$Element',
   });
-  if (!file) return unsupported();
+  if (!file) return nativeButtonUnsupported();
   return file;
+}
+
+/** Inputs are element properties and handle members are element members. A view
+ * without a public owner lives in its connection; a public owner opens one view
+ * that outlives moves and serves the handle before the first connection. Root
+ * accessible and control-label capabilities lower natively; composition, Context,
+ * slots, SVG, other capabilities and inputs published into local state stay on the
+ * existing emitter. */
+export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
+  const { ir } = unit;
+  return (
+    // Composition, anatomy and unrealized capabilities stay off this host, whatever the shared backend lowers.
+    !ir.components.length &&
+    !ir.families?.length &&
+    ir.capabilities.every((use) => use.kind === 'accessible' || use.kind === 'control-label') &&
+    !ir.keys.length &&
+    !ir.consumes.length &&
+    !ir.provides.length &&
+    // Input publication into local state needs a selecting cell this host does not realize.
+    !unit.bodies.get(ir.id)!.inputPublication.controlled.length &&
+    // Input acceptance that changes a watched local needs observation this host does not realize.
+    !affectedObservers(
+      unit.bodies.get(ir.id)!.observers,
+      unit.bodies.get(ir.id)!.inputPublication.bindings
+    ).length &&
+    ir.view.kind === 'element' &&
+    [...viewNodes(ir.view)].every(
+      (node) =>
+        node.kind === 'text' ||
+        node.kind === 'slot' ||
+        (node.kind === 'element' && (!node.disabled || node.tag === 'button'))
+    ) &&
+    supportsLocalModule(unit)
+  );
+}
+
+/** Every identifier the generated shell leaves unbound. Module names may not shadow one. */
+export const WEB_COMPONENT_GLOBALS = [
+  'HTMLElement',
+  'CustomEvent',
+  'Object',
+  'Partial',
+  'CSSStyleDeclaration',
+  'Parameters',
+  'Element',
+  'queueMicrotask',
+  'String',
+  'undefined',
+  'globalThis',
+];
+
+/** The public name of a handle member, whichever property name form it was given. */
+const memberName = ({ name }: ts.ObjectLiteralElementLike) =>
+  ((ts.isComputedPropertyName(name!) ? name.expression : name) as ts.StringLiteral).text;
+const typeRef = (name: string | ts.EntityName, args?: readonly ts.TypeNode[]) =>
+  f.createTypeReferenceNode(name, args);
+const global = (name: string, args?: readonly ts.TypeNode[]) =>
+  typeRef(f.createQualifiedName(id('globalThis'), name), args);
+const optional = (type: ts.TypeNode) =>
+  f.createUnionTypeNode([type, f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)]);
+const readonly = [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)];
+
+/** Typed CustomEvent members merged into the element's listener methods. */
+function eventDeclarations(
+  element: string,
+  map: string,
+  key: string,
+  signals: readonly NativeSignal[]
+): ts.Statement[] {
+  const indexed = (on: ts.TypeNode, k: ts.TypeNode) => f.createIndexedAccessTypeNode(on, k);
+  const K = typeRef('K'),
+    keyOf = (type: ts.TypeNode) => f.createTypeOperatorNode(ts.SyntaxKind.KeyOfKeyword, type),
+    dom = global('HTMLElementEventMap'),
+    pick = (on: ts.TypeNode) =>
+      f.createConditionalTypeNode(
+        K,
+        keyOf(on),
+        indexed(on, K),
+        f.createKeywordTypeNode(ts.SyntaxKind.NeverKeyword)
+      ),
+    event = f.createUnionTypeNode([pick(typeRef(map)), pick(dom)]),
+    voidType = f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+    handler = (type: ts.TypeNode) =>
+      f.createTypeLiteralNode([
+        f.createPropertySignature(
+          readonly,
+          'handleEvent',
+          undefined,
+          f.createFunctionTypeNode(undefined, [param('event', type)], voidType)
+        ),
+      ]),
+    nullable = (...types: ts.TypeNode[]) =>
+      f.createUnionTypeNode([...types, f.createLiteralTypeNode(f.createNull())]),
+    typeParam = (constraint: ts.TypeNode) => [
+      f.createTypeParameterDeclaration(undefined, 'K', constraint),
+    ];
+  const members = (['add', 'remove'] as const).flatMap((verb) => {
+    const name = `${verb}EventListener`,
+      options = f.createParameterDeclaration(
+        undefined,
+        undefined,
+        'options',
+        f.createToken(ts.SyntaxKind.QuestionToken),
+        f.createUnionTypeNode([
+          f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword),
+          global(verb === 'add' ? 'AddEventListenerOptions' : 'EventListenerOptions'),
+        ])
+      ),
+      signature = (
+        types: ts.TypeParameterDeclaration[] | undefined,
+        type: ts.TypeNode,
+        listener: ts.TypeNode
+      ) =>
+        f.createMethodSignature(
+          undefined,
+          name,
+          undefined,
+          types,
+          [param('type', type), param('listener', listener), options],
+          voidType
+        );
+    return [
+      signature(
+        typeParam(typeRef(key)),
+        K,
+        nullable(
+          f.createParenthesizedType(
+            f.createFunctionTypeNode(
+              undefined,
+              [param('this', typeRef(element)), param('event', event)],
+              voidType
+            )
+          ),
+          handler(event)
+        )
+      ),
+      signature(
+        typeParam(f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword)),
+        f.createConditionalTypeNode(
+          K,
+          typeRef(key),
+          f.createKeywordTypeNode(ts.SyntaxKind.NeverKeyword),
+          K
+        ),
+        nullable(global('EventListenerOrEventListenerObject'))
+      ),
+      signature(
+        undefined,
+        f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+        nullable(global('EventListener'), handler(global('Event')))
+      ),
+    ];
+  });
+  return [
+    f.createInterfaceDeclaration(
+      undefined,
+      map,
+      undefined,
+      undefined,
+      signals.map(({ name, type, unit }) =>
+        f.createPropertySignature(
+          readonly,
+          propertyName(name),
+          undefined,
+          global('CustomEvent', [unit ? f.createLiteralTypeNode(f.createNull()) : type])
+        )
+      )
+    ),
+    f.createTypeAliasDeclaration(
+      undefined,
+      key,
+      undefined,
+      f.createUnionTypeNode([keyOf(typeRef(map)), keyOf(dom)])
+    ),
+    f.createInterfaceDeclaration(undefined, element, undefined, undefined, members),
+  ];
+}
+
+export function webComponentsLocalBinding({
+  names,
+  imports,
+  localName,
+  hasOwner,
+  trustedHostTypes,
+}: LocalHostContext): LocalHost {
+  const refuse = (subject: string): never => {
+    throw new TypeError(`The local Web Components host does not admit ${subject}.`);
+  };
+  for (const name of WEB_COMPONENT_GLOBALS) if (!names.has(name)) names.take(name);
+  const root = names.take('_root'),
+    render = names.take('$render'),
+    invalidate = names.take('$invalidate'),
+    stale = names.take('$stale'),
+    owner = names.take('$owner'),
+    self = names.take('$host');
+  const mounted = priv('#root'),
+    epoch = priv('#epoch'),
+    opened = priv('#view'),
+    document = member(f.createThis(), 'ownerDocument');
+  const detached = f.createStrictInequality(mounted, id(root));
+  const attached = f.createStrictEquality(mounted, id(root));
+  // Children are lowered before their parent, so names wait for the known root.
+  const elements = new Map<
+    ts.Expression,
+    { tag: string; attributes: Attributes; children: readonly ts.Expression[] }
+  >();
+  const slotNodes = new Set<ts.Expression>();
+  let invalidates = false,
+    dispatches = false;
+  // Inputs are element properties. A write schedules a render of the mounted view.
+  const inputs: { name: string; type: ts.TypeNode; field: string }[] = [],
+    signals: NativeSignal[] = [],
+    renderSetup: ts.Statement[] = [],
+    syncs: ts.Identifier[] = [],
+    scheduler = priv('#invalidate'),
+    synchronizer = priv('#sync');
+  const values = (name: string) => id(imports.add('@proto.ui/compiler/support/values', name));
+  const input = ({ name, type, optional, defaultValue, domain }: NativeInput) => {
+    // A name that is no identifier keys its private field by position.
+    const field = `#in_${/^[A-Za-z_$][\w$]*$/.test(name) ? name : inputs.length}`;
+    inputs.push({ name, type, field });
+    const raw = priv(field);
+    // A trusted scalar skips the checked read and its absence test, which a framework
+    // prop would have applied. The property applies it instead.
+    if (!trustedHostTypes || !['bool', 'number', 'text-literal'].includes(domain!)) return raw;
+    const absent =
+      defaultValue ??
+      (optional
+        ? undefined
+        : call(values('missingInput'), [f.createStringLiteral(`${localName}.${name}`)]));
+    return absent
+      ? f.createConditionalExpression(
+          f.createStrictEquality(raw, id('undefined')),
+          undefined,
+          absent,
+          undefined,
+          priv(field)
+        )
+      : raw;
+  };
+  const notify = () => {
+    invalidates = true;
+    return stmt(call(id(invalidate)));
+  };
+  return {
+    inputAbsence: 'defined-value',
+    input,
+    // A public owner dispatches a CustomEvent from the element; without one nothing can.
+    signal(spec, _component) {
+      signals.push(spec);
+      if (!hasOwner) return undefined;
+      dispatches = true;
+      const window = f.createPropertyAccessChain(
+        member(member(id(self), 'ownerDocument'), 'defaultView'),
+        f.createToken(ts.SyntaxKind.QuestionDotToken),
+        'CustomEvent'
+      );
+      const event = f.createParenthesizedExpression(
+        f.createBinaryExpression(window, ts.SyntaxKind.QuestionQuestionToken, id('CustomEvent'))
+      );
+      return (args) =>
+        call(member(id(self), 'dispatchEvent'), [
+          f.createNewExpression(event, undefined, [
+            f.createStringLiteral(spec.name),
+            f.createObjectLiteralExpression([
+              f.createPropertyAssignment('detail', spec.unit ? f.createNull() : args[0]!),
+              f.createPropertyAssignment('bubbles', f.createTrue()),
+              f.createPropertyAssignment('cancelable', f.createTrue()),
+            ]),
+          ]),
+        ]);
+    },
+    render(setup, view) {
+      renderSetup.push(...setup);
+      return view;
+    },
+    declarations: () =>
+      signals.length
+        ? eventDeclarations(
+            localName,
+            names.take(`${localName}Events`),
+            names.take(`${localName}Key`),
+            signals
+          )
+        : [],
+    contextKey: () => refuse('Context keys'),
+    contextRead: () => refuse('Context reads'),
+    contextProvide: () => refuse('Context providers'),
+    appearance(type, origin) {
+      const raw = input({
+        name: 'appearance',
+        optional: true,
+        type: f.createFunctionTypeNode(
+          undefined,
+          [param('projection', type)],
+          typeRef('Partial', [typeRef('CSSStyleDeclaration')])
+        ),
+      });
+      return trustedHostTypes
+        ? raw
+        : call(values('readCallback'), [raw, f.createStringLiteral(origin)]);
+    },
+    slot() {
+      const handle = f.createIdentifier('slot');
+      slotNodes.add(handle);
+      return handle;
+    },
+    stable: (name, initializer) => variable(name, initializer),
+    sync(dependencies, effect) {
+      if (!dependencies.length) return [stmt(call(effect))];
+      const read = id(names.take('$syncDeps')),
+        apply = id(names.take('$syncEffect')),
+        previous = id(names.take('$prevDeps')),
+        next = id(names.take('$nextDeps')),
+        run = id(names.take('$sync'));
+      const comparisons: ts.Expression[] = dependencies.map((_, index) =>
+        call(member(id('Object'), 'is'), [
+          f.createElementAccessExpression(previous, index),
+          f.createElementAccessExpression(next, index),
+        ])
+      );
+      const same = comparisons.reduce((left, right) => f.createLogicalAnd(left, right));
+      syncs.push(run);
+      return [
+        variable(
+          read.text,
+          f.createArrowFunction(
+            undefined,
+            undefined,
+            [],
+            undefined,
+            undefined,
+            f.createArrayLiteralExpression([...dependencies])
+          )
+        ),
+        variable(apply.text, effect),
+        variable(previous.text, call(read), undefined, true),
+        stmt(call(apply)),
+        variable(
+          run.text,
+          arrow([
+            variable(next.text, call(read)),
+            leave(same),
+            assign(previous, next),
+            stmt(call(apply)),
+          ])
+        ),
+      ];
+    },
+    publicOwner: {
+      expression: id(owner),
+      admit: (read, check) => call(values('acceptedInputs'), [read, check]),
+      initialize: (_inputs, reader) => [
+        variable(
+          owner,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/actions', 'LiveInputs')),
+            undefined,
+            [reader]
+          )
+        ),
+      ],
+    },
+    storage(name, type, writable, _hint, select) {
+      if (select) refuse('input-selected storage');
+      const place = id(name);
+      return {
+        live: place,
+        rendered: place,
+        initialize: (value) => [variable(name, value, type, writable)],
+        // Public actions write storage directly; the mounted view follows in one render.
+        write: (value) =>
+          hasOwner
+            ? [
+                f.createIfStatement(
+                  f.createLogicalNot(
+                    call(member(id('Object'), 'is'), [place, f.createAssignment(place, value)])
+                  ),
+                  notify()
+                ),
+              ]
+            : [assign(place, value)],
+      };
+    },
+    inactive: detached,
+    notify,
+    element(tag, svg, attributes, children) {
+      if (svg) refuse('SVG');
+      const handle = f.createIdentifier(tag);
+      elements.set(handle, { tag, attributes, children });
+      return handle;
+    },
+    module(body, view, rootSlot, handle, lifecycle) {
+      if (rootSlot ? hasOwner || !slotNodes.has(view) : !elements.has(view))
+        refuse('this module shell');
+      const build: ts.Statement[] = [],
+        patch: ts.Statement[] = [];
+      let slotMarkers: readonly [string, string] | undefined;
+      const create = (handle: ts.Expression, name: string) => {
+        const { tag, attributes, children } = elements.get(handle)!,
+          node = id(name);
+        build.push(
+          variable(name, call(member(document, 'createElement'), [f.createStringLiteral(tag)]))
+        );
+        for (const [key, value] of attributes)
+          if (key === 'type') build.push(assign(member(node, key), value));
+          else if (key === 'onClick')
+            build.push(
+              stmt(call(member(node, 'addEventListener'), [f.createStringLiteral('click'), value]))
+            );
+          else if (key === 'className' || key === 'disabled')
+            patch.push(assign(member(node, key), value));
+          else if (key === 'tabIndex')
+            patch.push(
+              stmt(
+                call(member(node, 'setAttribute'), [
+                  f.createStringLiteral('tabindex'),
+                  call(id('String'), [value]),
+                ])
+              )
+            );
+          else if (key === 'role' || key.startsWith('aria-'))
+            (key === 'role' ? build : patch).push(
+              stmt(call(member(node, 'setAttribute'), [f.createStringLiteral(key), value]))
+            );
+          // A whole replacement: properties the projection no longer sets are cleared.
+          else if (key === 'style')
+            patch.push(
+              stmt(call(member(node, 'removeAttribute'), [f.createStringLiteral('style')])),
+              stmt(call(member(id('Object'), 'assign'), [member(node, 'style'), value]))
+            );
+          else if (key !== 'ref') refuse(`the ${key} attribute`);
+        for (const child of children)
+          if (elements.has(child)) {
+            const inner = names.take('node');
+            create(child, inner);
+            build.push(stmt(call(member(node, 'append'), [id(inner)])));
+          } else if (slotNodes.has(child)) {
+            if (slotMarkers) refuse('multiple slots');
+            const start = names.take('slotStart'),
+              end = names.take('slotEnd');
+            build.push(
+              variable(
+                start,
+                call(member(node, 'appendChild'), [
+                  call(member(document, 'createTextNode'), [f.createStringLiteral('')]),
+                ])
+              ),
+              variable(
+                end,
+                call(member(node, 'appendChild'), [
+                  call(member(document, 'createTextNode'), [f.createStringLiteral('')]),
+                ])
+              )
+            );
+            slotMarkers = [start, end];
+          } else {
+            const text = names.take('text');
+            build.push(
+              variable(
+                text,
+                call(member(node, 'appendChild'), [
+                  call(member(document, 'createTextNode'), [f.createStringLiteral('')]),
+                ])
+              )
+            );
+            patch.push(assign(member(id(text), 'data'), child));
+          }
+      };
+      if (!rootSlot) create(view, root);
+      patch.unshift(...renderSetup);
+      if (inputs.length) invalidates = true;
+      const draws = invalidates || patch.length > 0;
+      const viewDetached = rootSlot ? f.createStrictInequality(mounted, f.createThis()) : detached;
+      const viewAttached = rootSlot ? f.createStrictEquality(mounted, f.createThis()) : attached;
+      if (invalidates)
+        build.push(
+          variable(stale, f.createFalse(), undefined, true),
+          variable(
+            invalidate,
+            arrow([
+              leave(either(id(stale), viewDetached)),
+              assign(id(stale), f.createTrue()),
+              microtask([
+                assign(id(stale), f.createFalse()),
+                f.createIfStatement(viewAttached, stmt(call(id(render)))),
+              ]),
+            ])
+          ),
+          ...(inputs.length ? [assign(scheduler, id(invalidate))] : [])
+        );
+      if (draws) build.push(variable(render, arrow(patch)));
+      const pending = names.take('$epoch');
+      const projected = new Set(
+        handle?.properties.flatMap((item) =>
+          ts.isGetAccessorDeclaration(item) ? [memberName(item)] : []
+        )
+      );
+      const { bind, created = [], retire = [] } = lifecycle ?? {};
+      const bindType = () =>
+        f.createFunctionTypeNode(
+          undefined,
+          [
+            param(
+              'root',
+              f.createUnionTypeNode([typeRef('Element'), f.createLiteralTypeNode(f.createNull())])
+            ),
+          ],
+          voidType()
+        );
+      const assignSync = syncs.length
+        ? [
+            assign(
+              synchronizer,
+              syncs.length === 1 ? syncs[0]! : arrow(syncs.map((fn) => stmt(call(fn))))
+            ),
+          ]
+        : [];
+      const clearSync = syncs.length ? [assign(synchronizer, id('undefined'))] : [];
+      const viewProperty = (name: string, value: ts.Expression) =>
+        f.createPropertyAssignment(name, value);
+      const field = (name: string, type: ts.TypeNode, initializer?: ts.Expression) =>
+        f.createPropertyDeclaration(
+          undefined,
+          f.createPrivateIdentifier(name),
+          undefined,
+          initializer ? undefined : type,
+          initializer
+        );
+      // A public owner outlives a move and serves its handle before the first connection.
+      // Retirement releases it; the next connection opens a new view and state.
+      const shell: ts.ClassElement[] = [];
+      let connect: ts.Statement[], retired: ts.Statement[];
+      const detach: ts.Statement[] = [],
+        types: ts.Statement[] = [];
+      const bindSlot = ([start, end]: readonly [string, string]) =>
+        call(id(imports.add('@proto.ui/compiler/support/elements', 'bindContentSlot')), [
+          f.createThis(),
+          id(root),
+          id(start),
+          id(end),
+        ]);
+      const clearSlot = (place: ts.Expression): readonly ts.Statement[] => [
+        stmt(
+          f.createCallChain(place, f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [])
+        ),
+        assign(place, id('undefined')),
+      ];
+      if (hasOwner) {
+        // Like the existing emitter, a move detaches view listeners and view tasks at once
+        // unless detaching runs authored cleanup, which waits for retirement.
+        // Authored creation runs once per view, after a render that leaves the element
+        // connected. A connection that a render undid retries on the next connection.
+        const release = [stmt(call(member(id(owner), 'release'))), ...retire],
+          done = names.take('$created'),
+          draw = names.take('$draw'),
+          unslot = slotMarkers ? names.take('$unslot') : undefined,
+          mount = created.length
+            ? [
+                leave(id(done)),
+                ...(draws ? [f.createIfStatement(id(draw), stmt(call(id(render))))] : []),
+                leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))),
+                assign(id(done), f.createTrue()),
+                ...created,
+              ]
+            : [];
+        const members: (readonly [string, ts.TypeNode, ts.Expression])[] = [
+          ['root', typeRef('HTMLElement'), id(root)],
+          [
+            'owner',
+            typeRef(
+              id(
+                imports.add('@proto.ui/compiler/support/actions', 'LiveInputs', 'LiveInputs', true)
+              ).text,
+              [f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword)]
+            ),
+            id(owner),
+          ],
+          ...(draws ? ([['render', thunk(), id(render)]] as const) : []),
+          ...(mount.length
+            ? ([
+                [
+                  'mount',
+                  f.createFunctionTypeNode(
+                    undefined,
+                    [param(draw, f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword))],
+                    voidType()
+                  ),
+                  f.createArrowFunction(
+                    undefined,
+                    undefined,
+                    [param(draw)],
+                    undefined,
+                    undefined,
+                    block(mount)
+                  ),
+                ],
+              ] as const)
+            : []),
+          ...(bind
+            ? ([
+                [
+                  'bind',
+                  f.createFunctionTypeNode(
+                    undefined,
+                    [
+                      param(
+                        'root',
+                        f.createUnionTypeNode([
+                          typeRef('Element'),
+                          f.createLiteralTypeNode(f.createNull()),
+                        ])
+                      ),
+                    ],
+                    voidType()
+                  ),
+                  id(bind.name),
+                ],
+              ] as const)
+            : []),
+          ...(slotMarkers && unslot
+            ? ([
+                [
+                  'slot',
+                  thunk(),
+                  arrow([
+                    stmt(
+                      f.createBinaryExpression(
+                        id(unslot),
+                        ts.SyntaxKind.QuestionQuestionEqualsToken,
+                        bindSlot(slotMarkers)
+                      )
+                    ),
+                  ]),
+                ],
+                ['unslot', thunk(), arrow(clearSlot(id(unslot)))],
+              ] as const)
+            : []),
+          ['retire', thunk(), arrow(release)],
+        ];
+        const viewName = names.take(`${localName}View`),
+          viewType = typeRef(viewName);
+        types.push(
+          f.createTypeAliasDeclaration(
+            undefined,
+            viewName,
+            undefined,
+            f.createTypeLiteralNode([
+              ...members.map(([name, type]) =>
+                f.createPropertySignature(readonly, name, undefined, type)
+              ),
+              ...(handle
+                ? [
+                    f.createPropertySignature(
+                      readonly,
+                      'handle',
+                      undefined,
+                      typeRef(handle.typeName)
+                    ),
+                  ]
+                : []),
+            ])
+          )
+        );
+        const current = names.take('view');
+        const instance = f.createBinaryExpression(
+          opened,
+          ts.SyntaxKind.QuestionQuestionToken,
+          call(priv('#open'))
+        );
+        const handled = (name: string) =>
+          member(member(f.createParenthesizedExpression(instance), 'handle'), name);
+        shell.push(
+          field('#view', optional(viewType)),
+          f.createMethodDeclaration(
+            undefined,
+            undefined,
+            f.createPrivateIdentifier('#open'),
+            undefined,
+            undefined,
+            [],
+            viewType,
+            block([
+              ...(dispatches ? [variable(self, f.createThis())] : []),
+              ...body,
+              ...assignSync,
+              ...(bind ? [variable(bind.name, bind.initializer)] : []),
+              ...(mount.length ? [variable(done, f.createFalse(), undefined, true)] : []),
+              ...(unslot
+                ? [variable(unslot, undefined, optional(f.createParenthesizedType(thunk())), true)]
+                : []),
+              ...build,
+              f.createReturnStatement(
+                f.createAssignment(
+                  opened,
+                  f.createObjectLiteralExpression(
+                    [
+                      ...members.map(([name, , value]) => viewProperty(name, value)),
+                      ...(handle
+                        ? [
+                            viewProperty(
+                              'handle',
+                              call(member(id('Object'), 'freeze'), [
+                                f.createObjectLiteralExpression(handle.properties, true),
+                              ])
+                            ),
+                          ]
+                        : []),
+                    ],
+                    true
+                  )
+                )
+              ),
+            ])
+          ),
+          ...(handle?.properties ?? []).map((item) => {
+            const name = memberName(item);
+            if (ts.isGetAccessorDeclaration(item))
+              return f.createGetAccessorDeclaration(
+                undefined,
+                propertyName(name),
+                [],
+                undefined,
+                block([f.createReturnStatement(handled(name))])
+              );
+            const args = f.createParameterDeclaration(
+              undefined,
+              f.createToken(ts.SyntaxKind.DotDotDotToken),
+              'args',
+              undefined,
+              typeRef('Parameters', [
+                f.createIndexedAccessTypeNode(
+                  typeRef(handle!.typeName),
+                  f.createLiteralTypeNode(f.createStringLiteral(name))
+                ),
+              ])
+            );
+            return f.createMethodDeclaration(
+              undefined,
+              undefined,
+              propertyName(name),
+              undefined,
+              undefined,
+              [args],
+              undefined,
+              block([
+                f.createReturnStatement(call(handled(name), [f.createSpreadElement(id('args'))])),
+              ])
+            );
+          })
+        );
+        const rebind = (target: ts.Expression) => stmt(call(member(id(current), 'bind'), [target]));
+        connect = [
+          variable(current, opened, undefined, true),
+          ...(bind || mount.length
+            ? [
+                f.createIfStatement(
+                  mounted,
+                  block([
+                    ...(bind
+                      ? [
+                          stmt(
+                            call(member(f.createNonNullExpression(id(current)), 'bind'), [mounted])
+                          ),
+                        ]
+                      : []),
+                    ...(mount.length
+                      ? [
+                          stmt(
+                            call(member(f.createNonNullExpression(id(current)), 'mount'), [
+                              f.createTrue(),
+                            ])
+                          ),
+                        ]
+                      : []),
+                    f.createReturnStatement(),
+                  ])
+                ),
+              ]
+            : []),
+          f.createIfStatement(
+            f.createLogicalNot(
+              f.createCallChain(
+                f.createPropertyAccessChain(
+                  f.createPropertyAccessChain(
+                    id(current),
+                    f.createToken(ts.SyntaxKind.QuestionDotToken),
+                    'owner'
+                  ),
+                  undefined,
+                  'active'
+                ),
+                undefined,
+                undefined,
+                []
+              )
+            ),
+            assign(id(current), call(priv('#open')))
+          ),
+          assign(mounted, member(id(current), 'root')),
+          stmt(call(member(f.createThis(), 'append'), [member(id(current), 'root')])),
+          ...(slotMarkers ? [stmt(call(member(id(current), 'slot')))] : []),
+          ...(draws ? [stmt(call(member(id(current), 'render')))] : []),
+          ...(bind ? [rebind(member(id(current), 'root'))] : []),
+          ...(mount.length ? [stmt(call(member(id(current), 'mount'), [f.createFalse()]))] : []),
+        ];
+        if (bind && !bind.cleanup)
+          detach.push(
+            stmt(
+              f.createCallChain(
+                f.createPropertyAccessChain(
+                  opened,
+                  f.createToken(ts.SyntaxKind.QuestionDotToken),
+                  'bind'
+                ),
+                undefined,
+                undefined,
+                [f.createNull()]
+              )
+            )
+          );
+        // The retired view keeps serving its released handle until a new connection.
+        retired = [
+          variable(current, f.createNonNullExpression(opened)),
+          ...(bind?.cleanup
+            ? [rebind(f.createNull()), leave(member(f.createThis(), 'isConnected'))]
+            : []),
+          ...(slotMarkers ? [stmt(call(member(id(current), 'unslot')))] : []),
+          ...clearSync,
+          assign(mounted, id('undefined')),
+          stmt(call(member(id(root), 'remove'))),
+          stmt(call(member(id(current), 'retire'))),
+        ];
+      } else {
+        if (handle || created.length || retire.length || bind?.cleanup)
+          refuse('a lifecycle without a public owner');
+        const unslot = slotMarkers ? priv('#unslot') : undefined;
+        if (unslot) shell.push(field('#unslot', optional(f.createParenthesizedType(thunk()))));
+        const binder = priv('#bind');
+        if (bind) {
+          shell.push(field('#bind', optional(f.createParenthesizedType(bindType()))));
+          detach.push(
+            stmt(
+              f.createCallChain(
+                binder,
+                f.createToken(ts.SyntaxKind.QuestionDotToken),
+                undefined,
+                [f.createNull()]
+              )
+            )
+          );
+        }
+        connect = [
+          ...(bind
+            ? [
+                f.createIfStatement(
+                  mounted,
+                  block([
+                    stmt(
+                      f.createCallChain(
+                        binder,
+                        f.createToken(ts.SyntaxKind.QuestionDotToken),
+                        undefined,
+                        [mounted]
+                      )
+                    ),
+                    f.createReturnStatement(),
+                  ])
+                ),
+              ]
+            : []),
+          ...body,
+          ...assignSync,
+          ...(bind ? [variable(bind.name, bind.initializer), assign(binder, id(bind.name))] : []),
+          ...build,
+          assign(mounted, rootSlot ? f.createThis() : id(root)),
+          ...(rootSlot ? [] : [stmt(call(member(f.createThis(), 'append'), [id(root)]))]),
+          ...(slotMarkers && unslot ? [assign(unslot, bindSlot(slotMarkers))] : []),
+          ...(draws ? [stmt(call(id(render)))] : []),
+          ...(bind ? [stmt(call(id(bind.name), [id(root)]))] : []),
+        ];
+        retired = [
+          ...clearSync,
+          ...(bind ? [assign(binder, id('undefined'))] : []),
+          ...(unslot ? clearSlot(unslot) : []),
+          assign(mounted, id('undefined')),
+          ...(rootSlot ? [] : [stmt(call(member(id(root), 'remove')))]),
+        ];
+      }
+      return [
+        ...types,
+        f.createClassDeclaration(
+          undefined,
+          localName,
+          undefined,
+          [
+            f.createHeritageClause(ts.SyntaxKind.ExtendsKeyword, [
+              f.createExpressionWithTypeArguments(id('HTMLElement'), undefined),
+            ]),
+          ],
+          [
+            ...(inputs.length
+              ? [
+                  f.createConstructorDeclaration(
+                    undefined,
+                    [],
+                    block([
+                      stmt(call(f.createSuper())),
+                      stmt(
+                        call(
+                          id(
+                            imports.add('@proto.ui/compiler/support/elements', 'upgradeProperties')
+                          ),
+                          [
+                            f.createThis(),
+                            f.createArrayLiteralExpression(
+                              inputs.map(({ name }) => f.createStringLiteral(name))
+                            ),
+                          ]
+                        )
+                      ),
+                    ])
+                  ),
+                  field('#invalidate', optional(f.createParenthesizedType(thunk()))),
+                ]
+              : []),
+            ...(syncs.length
+              ? [field('#sync', optional(f.createParenthesizedType(thunk())))]
+              : []),
+            // A projection that shares an input's name reads the projection; writes set the input.
+            ...inputs.flatMap(({ name, type, field: key }) => [
+              field(key, optional(type)),
+              ...(projected.has(name)
+                ? []
+                : [
+                    f.createGetAccessorDeclaration(
+                      undefined,
+                      propertyName(name),
+                      [],
+                      optional(type),
+                      block([f.createReturnStatement(priv(key))])
+                    ),
+                  ]),
+              f.createSetAccessorDeclaration(
+                undefined,
+                propertyName(name),
+                [param('value', optional(type))],
+                block([
+                  assign(priv(key), id('value')),
+                  ...(syncs.length
+                    ? [
+                        stmt(
+                          f.createCallChain(
+                            synchronizer,
+                            f.createToken(ts.SyntaxKind.QuestionDotToken),
+                            undefined,
+                            []
+                          )
+                        ),
+                      ]
+                    : []),
+                  stmt(
+                    f.createCallChain(
+                      scheduler,
+                      f.createToken(ts.SyntaxKind.QuestionDotToken),
+                      undefined,
+                      []
+                    )
+                  ),
+                ])
+              ),
+            ]),
+            field('#root', optional(typeRef('HTMLElement'))),
+            field('#epoch', typeRef('number'), f.createNumericLiteral(0)),
+            ...shell,
+            // One view owns its state. A move keeps both; retirement drops both.
+            method('connectedCallback', [
+              leave(
+                bind || (hasOwner && created.length)
+                  ? f.createLogicalNot(member(f.createThis(), 'isConnected'))
+                  : either(f.createLogicalNot(member(f.createThis(), 'isConnected')), mounted)
+              ),
+              ...connect,
+            ]),
+            method('disconnectedCallback', [
+              ...detach,
+              variable(root, mounted),
+              leave(f.createLogicalNot(id(root))),
+              variable(pending, f.createPrefixIncrement(epoch)),
+              microtask([
+                leave(
+                  either(
+                    f.createStrictInequality(id(pending), epoch),
+                    member(f.createThis(), 'isConnected')
+                  )
+                ),
+                ...retired,
+              ]),
+            ]),
+          ]
+        ),
+      ];
+    },
+  };
 }
