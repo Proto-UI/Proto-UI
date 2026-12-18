@@ -684,12 +684,12 @@ function supportsLocalBody(
         use.kind === 'presence'
           ? supportsNativeCapability(use as CapabilityUse<'presence'>, ir, info, capabilities)
           : use.kind === 'material' || use.kind === 'material-rule'
-          ? materialAllowed
-          : use.kind === 'file-picker' || use.kind === 'text-control'
-            ? supportsNativeCapabilities(unit, ir, info, capabilities)
-            : use.kind === 'geometry'
-              ? supportsNativeGeometry(unit, ir, info, capabilities)
-              : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
+            ? materialAllowed
+            : use.kind === 'file-picker' || use.kind === 'text-control'
+              ? supportsNativeCapabilities(unit, ir, info, capabilities)
+              : use.kind === 'geometry'
+                ? supportsNativeGeometry(unit, ir, info, capabilities)
+                : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
       ) ||
     // Input acceptance can change a watched local even without an action commit.
 
