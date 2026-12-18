@@ -1,360 +1,362 @@
 import { fixtureTransitionTimer as waitTransitionTimer } from "./externs";
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { OwnedTaskGroup, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
-
+interface AuthoringTransitionEvents {
+    readonly beforeEnter: globalThis.CustomEvent<Data0>;
+    readonly afterEnter: globalThis.CustomEvent<Data0>;
+    readonly beforeLeave: globalThis.CustomEvent<Data0>;
+    readonly afterLeave: globalThis.CustomEvent<Data0>;
+}
+type AuthoringTransitionKey = keyof AuthoringTransitionEvents | keyof globalThis.HTMLElementEventMap;
+interface AuthoringTransition {
+    addEventListener<K extends AuthoringTransitionKey>(type: K, listener: ((this: AuthoringTransition, event: (K extends keyof AuthoringTransitionEvents ? AuthoringTransitionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof AuthoringTransitionEvents ? AuthoringTransitionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends AuthoringTransitionKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends AuthoringTransitionKey>(type: K, listener: ((this: AuthoringTransition, event: (K extends keyof AuthoringTransitionEvents ? AuthoringTransitionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof AuthoringTransitionEvents ? AuthoringTransitionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends AuthoringTransitionKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 type Data0 = {
     readonly generation: number;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
 export type WaitTransitionTimerResult = string;
+function init_phase(appear_2: boolean): string {
+    return appear_2 ? "entering" : "closed";
+}
+function init_generation(appear_2: boolean): number {
+    return appear_2 ? 1 : 0;
+}
+function present(phase_2: string): boolean {
+    return !(phase_2 === "closed");
+}
+function style(phase_2: string): readonly string[] {
+    return present(phase_2) ? Object.freeze(["transition-present"]) : Object.freeze(["transition-closed"]);
+}
+type timerView = {
+    "st_phase:1": string;
+    "st_generation:3": number;
+};
 export interface AuthoringTransitionProjection {
-  readonly phase: string;
-  readonly present: boolean;
-  readonly generation: number;
+    readonly phase: string;
+    readonly present: boolean;
+    readonly generation: number;
 }
-interface AuthoringTransitionInputs {
-  readonly appear: boolean;
-  readonly appearance?: ((projection: AuthoringTransitionProjection) => Partial<CSSStyleDeclaration>);
+export interface AuthoringTransitionHandle extends AuthoringTransitionProjection {
+    enter(): ActionDispatch<void>;
+    leave(): ActionDispatch<void>;
+    complete(token: number): ActionDispatch<void>;
 }
-interface AuthoringTransitionTaskView { s: string; $publication?: number }
-export class AuthoringTransition extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["appear", "appearance"]); }
-  #p: boolean | undefined;
-  #_app: ((projection: AuthoringTransitionProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: string;
-  #s_2!: number;
-  #_in: AuthoringTransitionInputs | undefined;
-  #_with<T>(v: AuthoringTransitionInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false; #_act = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<AuthoringTransitionInputs>(() => this.#_read()); }
-  #_tasks = this.#_newTasks();
-  #_newTasks() {
-    const owner = this.#_owner;
-    return {
-      t_2: new OwnedTaskGroup<AuthoringTransitionTaskView, void>("latest", ($enter) => dispatchAction(owner, ($inputs) => $enter(($body) => {
-        return this.#_with($inputs, () => {
-          const $view: AuthoringTransitionTaskView = { s: this.#s };
-          $body($view);
-          switch ($view.$publication) {
-            case 1: {
-              const $before0 = this.#s;
-              this.#s = $view.s;
-              const $c0 = !($before0 === this.#s);
-              if ($c0) this.#_inv();
-              break;
-            }
-          }
-          return finishAction(owner);
-        });
-      }))),
-    };
-  }
-  #_st_t_2(expectedGeneration: number, kind: string): void {
-    this.#_tasks.t_2.start((cb) => cb(), ($view, $task) => {
-      let $tv = $view;
-      const operand = expectedGeneration;
-      const operand_2 = kind;
-      $tv.$publication = 0;
-      const arg: number = operand;
-      const arg_2: string = operand_2;
-      return $task.await($signal => checkTaskResult(waitTransitionTimer(arg, arg_2, $signal), $value => readText($value, "AuthoringTransition.waitTransitionTimer")), ($nv, $nt) => {
-          $tv = $nv;
-          $task = $nt;
-          if (!(this.#s_2 === expectedGeneration)) {
-              $tv.$publication = 0;
-              return $task.complete(undefined);
-          }
-          if (kind === "enter") {
-              if ($tv.s === "entering") {
-                  $tv.s = "entered";
-              }
-              $tv.$publication = 1;
-              return $task.complete(undefined);
-          }
-          if (kind === "leave") {
-              if ($tv.s === "leaving") {
-                  $tv.s = "closed";
-              }
-          }
-          $tv.$publication = 1;
-          return $task.complete(undefined);
-      });
-    }, observeNativeTask);
-  }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): string {
-    return this.#_in!.appear ? "entering" : "closed";
-  }
-  #m_2(): number {
-    return this.#_in!.appear ? 1 : 0;
-  }
-  #m_3(): boolean {
-    return !(this.#s === "closed");
-  }
-  #m_4(): string {
-    return this.#s;
-  }
-  #m_5(): number {
-    return this.#s_2;
-  }
-  #m_6(): string {
-    return this.#s;
-  }
-  #m_7(): readonly string[] {
-    return this.#m_3() ? Object.freeze(["transition-present"]) : Object.freeze(["transition-closed"]);
-  }
-  get appear(): boolean | undefined { return this.#p; }
-  set appear(value: boolean | undefined) { this.#p = value; this.#_inv(); }
-  get appearance(): ((projection: AuthoringTransitionProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: AuthoringTransitionProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get phase(): string {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_4();
-  }
-  get present(): boolean {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_3();
-  }
-  get generation(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_5();
-  }
-  enter(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_2;
-        let pending = before;
-        const before_2 = this.#s;
-        let pending_2 = before_2;
-        const next = pending + 1;
-        pending = next;
-        pending_2 = "entering";
-        const operand = Object.freeze({ generation: next });
-        const operand_2 = next;
-        const $previous0 = before;
-        const $previous1 = before_2;
-        this.#s_2 = pending;
-        this.#s = pending_2;
-        const $c0 = !Object.is($previous0, this.#s_2);
-        const $c1 = !($previous1 === this.#s);
-        if ($c0 || $c1)
-            this.#_inv();
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("beforeEnter", { detail: operand, bubbles: true, cancelable: true }));
-        }, () => {
-            this.#_st_t_2(operand_2, "enter");
-        });
-      });
-    });
-  }
-  leave(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_2;
-        let pending = before;
-        const before_2 = this.#s;
-        let pending_2 = before_2;
-        let pendingEffect: [
-            Data0
-        ] | undefined;
-        let pendingEffect_2: [
-            number
-        ] | undefined;
-        if (pending_2 === "closed") {
-            return committed;
-        }
-        const next = pending + 1;
-        pending = next;
-        pending_2 = "leaving";
-        pendingEffect = [Object.freeze({ generation: next })];
-        pendingEffect_2 = [next];
-        const $previous0 = before;
-        const $previous1 = before_2;
-        this.#s_2 = pending;
-        this.#s = pending_2;
-        const $c0 = !Object.is($previous0, this.#s_2);
-        const $c1 = !($previous1 === this.#s);
-        if ($c0 || $c1)
-            this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("beforeLeave", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
-        }, pendingEffect_2 === undefined ? undefined : () => {
-            this.#_st_t_2(pendingEffect_2![0], "leave");
-        });
-      });
-    });
-  }
-  complete(token: number): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const tokenV = readNumber(token, "AuthoringTransition.complete.token");
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        let pendingEffect: [
-        ] | undefined;
-        let pendingEffect_2: [
-            Data0
-        ] | undefined;
-        let pendingEffect_3: [
-        ] | undefined;
-        let pendingEffect_4: [
-            Data0
-        ] | undefined;
-        if (!(this.#s_2 === tokenV)) {
-            return committed;
-        }
-        const current = pending;
-        if (current === "entering") {
-            pendingEffect = [];
-            pending = "entered";
-            pendingEffect_2 = [Object.freeze({ generation: tokenV })];
-            const $previous0 = before;
-            this.#s = pending;
-            const $c0 = !($previous0 === this.#s);
-            if ($c0)
-                this.#_inv();
-            return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
-                this.#_tasks.t_2.cancel(cb => cb());
-            }, pendingEffect_2 === undefined ? undefined : () => {
-                this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("afterEnter", { detail: pendingEffect_2![0], bubbles: true, cancelable: true }));
+type AuthoringTransitionView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly mount: ($draw: boolean) => void;
+    readonly retire: () => void;
+    readonly handle: AuthoringTransitionHandle;
+};
+class AuthoringTransition extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["appear", "appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_appear: boolean | undefined;
+    get appear(): boolean | undefined {
+        return this.#in_appear;
+    }
+    set appear(value: boolean | undefined) {
+        this.#in_appear = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: AuthoringTransitionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: AuthoringTransitionProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: AuthoringTransitionProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: AuthoringTransitionView | undefined;
+    #open(): AuthoringTransitionView {
+        const $host = this;
+        const $owner = new LiveInputs(() => ({
+            appear: this.#in_appear as unknown === undefined ? false : readBool(this.#in_appear, "AuthoringTransition.appear")
+        }));
+        const $initialInputs = $owner.read();
+        let phase: string = init_phase($initialInputs.appear);
+        let generation: number = init_generation($initialInputs.appear);
+        function timer($view: timerView, $task: TaskControl<timerView, void>, expectedGeneration: number, kind: string): TaskExit<timerView, void> {
+            const operand = expectedGeneration;
+            const operand_2 = kind;
+            const arg: number = operand;
+            const arg_2: string = operand_2;
+            return $task.await($signal_2 => checkTaskResult(waitTransitionTimer(arg, arg_2, $signal_2), $value => readText($value, "fixture.transition-timer")), ($view, $task) => {
+                if (!($view["st_generation:3"] === expectedGeneration)) {
+                    return $task.complete(undefined);
+                }
+                if (kind === "enter") {
+                    if ($view["st_phase:1"] === "entering") {
+                        $view["st_phase:1"] = "entered";
+                    }
+                    if (!Object.is(phase, phase = $view["st_phase:1"]))
+                        $invalidate();
+                    return $task.complete(undefined);
+                }
+                if (kind === "leave") {
+                    if ($view["st_phase:1"] === "leaving") {
+                        $view["st_phase:1"] = "closed";
+                    }
+                }
+                if (!Object.is(phase, phase = $view["st_phase:1"]))
+                    $invalidate();
+                return $task.complete(undefined);
             });
         }
-        if (current === "leaving") {
-            pendingEffect_3 = [];
-            pending = "closed";
-            pendingEffect_4 = [Object.freeze({ generation: tokenV })];
+        const $timerTasks = new OwnedTaskGroup<timerView, void>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+            const $view: timerView = {
+                "st_phase:1": phase,
+                "st_generation:3": generation
+            };
+            $body($view);
+            return finishAction($owner);
+        })));
+        function bootstrap(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let pendingEffect: [
+                    Data0
+                ] | undefined;
+                let pendingEffect_2: [
+                    number
+                ] | undefined;
+                if (!$inputs.appear) {
+                    return;
+                }
+                const gen = generation;
+                pendingEffect = [Object.freeze({ generation: gen })];
+                pendingEffect_2 = [gen];
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("beforeEnter", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                }, pendingEffect_2 === undefined ? undefined : () => {
+                    $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, pendingEffect_2![0], "enter"), observeNativeTask);
+                });
+            });
         }
-        const $previous0 = before;
-        this.#s = pending;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect_3 === undefined ? undefined : () => {
-            this.#_tasks.t_2.cancel(cb => cb());
-        }, pendingEffect_4 === undefined ? undefined : () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("afterLeave", { detail: pendingEffect_4![0], bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #a(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        let pendingEffect: [
-            Data0
-        ] | undefined;
-        let pendingEffect_2: [
-            number
-        ] | undefined;
-        if (!this.#_in!.appear) {
-            return committed;
+        function enter(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let generation_2: number = generation;
+                let phase_2: string = phase;
+                const next = generation_2 + 1;
+                generation_2 = next;
+                phase_2 = "entering";
+                const operand = Object.freeze({ generation: next });
+                const operand_2 = next;
+                if (!Object.is(generation, generation = generation_2))
+                    $invalidate();
+                if (!Object.is(phase, phase = phase_2))
+                    $invalidate();
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("beforeEnter", { detail: operand, bubbles: true, cancelable: true }));
+                }, () => {
+                    $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, operand_2, "enter"), observeNativeTask);
+                });
+            });
         }
-        const gen = this.#s_2;
-        pendingEffect = [Object.freeze({ generation: gen })];
-        pendingEffect_2 = [gen];
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("beforeEnter", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
-        }, pendingEffect_2 === undefined ? undefined : () => {
-            this.#_st_t_2(pendingEffect_2![0], "enter");
+        function leave(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let generation_2: number = generation;
+                let phase_2: string = phase;
+                let pendingEffect: [
+                    Data0
+                ] | undefined;
+                let pendingEffect_2: [
+                    number
+                ] | undefined;
+                if (phase_2 === "closed") {
+                    return;
+                }
+                const next = generation_2 + 1;
+                generation_2 = next;
+                phase_2 = "leaving";
+                pendingEffect = [Object.freeze({ generation: next })];
+                pendingEffect_2 = [next];
+                if (!Object.is(generation, generation = generation_2))
+                    $invalidate();
+                if (!Object.is(phase, phase = phase_2))
+                    $invalidate();
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("beforeLeave", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                }, pendingEffect_2 === undefined ? undefined : () => {
+                    $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, pendingEffect_2![0], "leave"), observeNativeTask);
+                });
+            });
+        }
+        function complete(token: number): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(token, "AuthoringTransition.complete.token");
+            return dispatchAction($owner, () => {
+                let phase_2: string = phase;
+                let pendingEffect: [
+                ] | undefined;
+                let pendingEffect_2: [
+                    Data0
+                ] | undefined;
+                let pendingEffect_3: [
+                ] | undefined;
+                let pendingEffect_4: [
+                    Data0
+                ] | undefined;
+                if (!(generation === token)) {
+                    return;
+                }
+                const current = phase_2;
+                if (current === "entering") {
+                    pendingEffect = [];
+                    phase_2 = "entered";
+                    pendingEffect_2 = [Object.freeze({ generation: token })];
+                    if (!Object.is(phase, phase = phase_2))
+                        $invalidate();
+                    return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                        $timerTasks.cancel($afterCommit => $afterCommit());
+                    }, pendingEffect_2 === undefined ? undefined : () => {
+                        $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("afterEnter", { detail: pendingEffect_2![0], bubbles: true, cancelable: true }));
+                    });
+                }
+                if (current === "leaving") {
+                    pendingEffect_3 = [];
+                    phase_2 = "closed";
+                    pendingEffect_4 = [Object.freeze({ generation: token })];
+                }
+                if (!Object.is(phase, phase = phase_2))
+                    $invalidate();
+                return sendSignals($owner, pendingEffect_3 === undefined ? undefined : () => {
+                    $timerTasks.cancel($afterCommit => $afterCommit());
+                }, pendingEffect_4 === undefined ? undefined : () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("afterLeave", { detail: pendingEffect_4![0], bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        let $created = false;
+        const _root = this.ownerDocument.createElement("div");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.className = style(phase).join(" ");
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "AuthoringTransition.appearance")?.(Object.freeze({
+                phase: phase,
+                present: present(phase),
+                generation: generation
+            })));
+            text_2.data = phase;
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            mount: $draw => {
+                if ($created)
+                    return;
+                if ($draw)
+                    $render();
+                if (!this.isConnected)
+                    return;
+                $created = true;
+                observeNativeAction(bootstrap());
+            },
+            retire: () => {
+                $owner.release();
+                $timerTasks.dispose();
+            },
+            handle: Object.freeze({
+                get phase(): string {
+                    $owner.read();
+                    return phase;
+                },
+                get present(): boolean {
+                    $owner.read();
+                    return present(phase);
+                },
+                get generation(): number {
+                    $owner.read();
+                    return generation;
+                },
+                enter: enter,
+                leave: leave,
+                complete: complete
+            })
+        };
+    }
+    get phase() {
+        return (this.#view ?? this.#open()).handle.phase;
+    }
+    get present() {
+        return (this.#view ?? this.#open()).handle.present;
+    }
+    get generation() {
+        return (this.#view ?? this.#open()).handle.generation;
+    }
+    enter(...args: Parameters<AuthoringTransitionHandle["enter"]>) {
+        return (this.#view ?? this.#open()).handle.enter(...args);
+    }
+    leave(...args: Parameters<AuthoringTransitionHandle["leave"]>) {
+        return (this.#view ?? this.#open()).handle.leave(...args);
+    }
+    complete(...args: Parameters<AuthoringTransitionHandle["complete"]>) {
+        return (this.#view ?? this.#open()).handle.complete(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.mount(true);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.mount(false);
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
         });
-      });
-    });
-  }
-  #_read(): AuthoringTransitionInputs {
-    return {
-      appear: this.#p === undefined ? false : readBool(this.#p, "AuthoringTransition.appear"),
-      appearance: readCallback(this.#_app, "AuthoringTransition.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#s = this.#m();
-      this.#s_2 = this.#m_2();
-      this.#_created = true;
-    });
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-      this.#_tasks = this.#_newTasks();
-      this.#_act = false;
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale && this.#_act)) {
-      this.#_render();
-    }
-    if (!this.#_act && this.isConnected) {
-      this.#_act = true;
-      observeNativeAction(this.#a());
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const $t = this.#_tasks;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-      $t.t_2.dispose();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.className = this.#m_7().join(" ");
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ phase: this.#m_4(), present: this.#m_3(), generation: this.#m_5() })));
-      this.#t!.data = this.#m_6();
-    });
-  }
 }
-interface AuthoringTransitionEvents {
-  readonly beforeEnter: globalThis.CustomEvent<Data0>;
-  readonly afterEnter: globalThis.CustomEvent<Data0>;
-  readonly beforeLeave: globalThis.CustomEvent<Data0>;
-  readonly afterLeave: globalThis.CustomEvent<Data0>;
-}
-type AuthoringTransitionKey = keyof AuthoringTransitionEvents | keyof globalThis.HTMLElementEventMap;
-export interface AuthoringTransition {
-  addEventListener<K extends AuthoringTransitionKey>(type: K, listener: ((this: AuthoringTransition, event: (K extends keyof AuthoringTransitionEvents ? AuthoringTransitionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof AuthoringTransitionEvents ? AuthoringTransitionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends AuthoringTransitionKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends AuthoringTransitionKey>(type: K, listener: ((this: AuthoringTransition, event: (K extends keyof AuthoringTransitionEvents ? AuthoringTransitionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof AuthoringTransitionEvents ? AuthoringTransitionEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends AuthoringTransitionKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
+export { AuthoringTransition };

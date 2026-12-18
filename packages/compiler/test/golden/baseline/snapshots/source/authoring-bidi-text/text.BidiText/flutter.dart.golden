@@ -2,18 +2,16 @@ import 'package:flutter/widgets.dart';
 
 class BidiText extends StatefulWidget {
   const BidiText({super.key});
-  @override State<BidiText> createState() => BidiTextState();
+
+  @override
+  State<BidiText> createState() => BidiTextState();
 }
 
 class BidiTextState extends State<BidiText> {
   late final BidiTextHandle handle = BidiTextHandle._(this);
 
-  String _label() {
-    return 'a‪‫‬‭‮b⁦⁧⁨⁩c';
-  }
-
   String _text() {
-    return _label();
+    return 'a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c';
   }
 
   @override
@@ -24,6 +22,13 @@ class BidiTextState extends State<BidiText> {
 
 class BidiTextHandle {
   BidiTextHandle._(this._state);
+
   final BidiTextState _state;
-  String get label { if (!_state.mounted) throw StateError('Disposed.'); return _state._label(); }
+
+  String get label {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return 'a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c';
+  }
 }

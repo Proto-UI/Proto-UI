@@ -1,4 +1,4 @@
-import { missingProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { ownMember, readNumber, readObject } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 const SHARED = Symbol("shared");
@@ -59,18 +59,18 @@ const readSharedReadersOwner = (vm: object) => (vm as {
     };
 })[SharedReadersKey];
 const SharedReaders = (Vue as VueConstructor<Vue & {
-    readonly context_shared_2: () => Data4;
+    readonly context_shared_2?: () => Data4;
 }>).extend({
     name: "SharedReaders",
     inject: {
         context_shared_2: {
             from: SHARED,
-            default: () => missingProvider("shared", "SharedReaders.shared")
+            default: undefined
         }
     },
     data() {
         const $vm = this;
-        const context_shared = $vm.context_shared_2;
+        const context_shared = requireContextReader($vm.context_shared_2, "shared", "SharedReaders.shared", $contextValue => readData4($contextValue, "Context \"shared\""));
         Object.defineProperty($vm, SharedReadersKey, {
             value: {
                 render: (h: CreateElement): VNode => h("div", {}, [])

@@ -2,22 +2,20 @@ import 'package:flutter/widgets.dart';
 
 class CaseLabel extends StatefulWidget {
   const CaseLabel({super.key});
-  @override State<CaseLabel> createState() => CaseLabelState();
+
+  @override
+  State<CaseLabel> createState() => CaseLabelState();
 }
 
 class CaseLabelState extends State<CaseLabel> {
   late final CaseLabelHandle handle = CaseLabelHandle._(this);
 
-  String _value() {
-    return 'éi̇ﬁａ';
-  }
-
   bool _matches() {
-    return (_value()).contains('é');
+    return 'éi̇ﬁａ'.contains('é');
   }
 
   String _text() {
-    return _value();
+    return 'éi̇ﬁａ';
   }
 
   @override
@@ -28,7 +26,20 @@ class CaseLabelState extends State<CaseLabel> {
 
 class CaseLabelHandle {
   CaseLabelHandle._(this._state);
+
   final CaseLabelState _state;
-  String get value { if (!_state.mounted) throw StateError('Disposed.'); return _state._value(); }
-  bool get matches { if (!_state.mounted) throw StateError('Disposed.'); return _state._matches(); }
+
+  String get value {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return 'éi̇ﬁａ';
+  }
+
+  bool get matches {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._matches();
+  }
 }

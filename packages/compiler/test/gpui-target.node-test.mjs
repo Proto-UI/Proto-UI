@@ -37,6 +37,9 @@ import {
 } from './fixtures/native-inputs.mjs';
 import { returnedValues } from './fixtures/public-action-values.mjs';
 import { conditionalTaskFlow, structuredTaskFlow } from './fixtures/structured-task-flow.ts';
+import { dynamicSelection, latchedVersion, localCounter } from './fixtures/backend-programs.ts';
+import { loadProgram } from './golden/harness.mjs';
+import { MANIFEST } from './golden/manifest.mjs';
 
 const sdkRepository = 'https://github.com/zed-industries/zed';
 const sdkRevision = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
@@ -114,6 +117,55 @@ function utf16OrderCases(pairs) {
     ([a, b]) => `(${JSON.stringify(a)}, ${JSON.stringify(b)}, "${flags(a, b).join('')}")`
   );
   return `vec![\n${rows.map((row) => `    ${row},`).join('\n')}\n]\n`;
+}
+
+// Press shapes no corpus program has: a failing entry, two presses, tabIndex and focus on the
+// root, and a nested element whose disabled value makes it a button of its own.
+function pressProbe() {
+  const ir = localCounter(),
+    source = ir.source;
+  const check = structuredClone(latchedVersion().behaviors.find((b) => b.binding.id === 'verify'));
+  check.binding = { ...check.binding, id: 'check', name: 'check' };
+  check.params = [];
+  const two = { kind: 'lit', value: { kind: 'number', bits: '4000000000000000' } };
+  check.body[0].test.right = two;
+  const pure = (id, type, value, dependencies = []) => ({
+    binding: { id, name: id, type, source },
+    phase: 'pure',
+    dependencies,
+    params: [],
+    body: [{ kind: 'return', value, source }],
+  });
+  const text = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
+  const off = { kind: 'bin', op: 'eq', left: { kind: 'state', id: 'count' }, right: two };
+  ir.id = 'press-probe';
+  ir.name = 'PressProbe';
+  ir.behaviors.push(
+    check,
+    pure('off', 'bool', { ...off, type: 'number' }, ['count']),
+    pure('tab', 'number', two),
+    pure('first', 'text', text('go')),
+    pure('second', 'text', text('!'))
+  );
+  ir.view = {
+    kind: 'element',
+    tag: 'button',
+    tabIndex: 'tab',
+    source,
+    children: [
+      {
+        kind: 'element',
+        tag: 'span',
+        disabled: 'off',
+        source,
+        children: [{ kind: 'text', value: 'first', source }],
+      },
+      { kind: 'text', value: 'second', source },
+    ],
+  };
+  ir.connections = ['increment', 'check'].map((fn) => ({ event: 'press.commit', fn, source }));
+  ir.capabilities = [{ kind: 'focus', inputs: [], source }];
+  return ir;
 }
 
 function packageSources(tables, name) {
@@ -436,7 +488,18 @@ test('external Rust consumer renders and interacts with generated views in headl
   right.name = '__pui_c';
   const focused = readonlyBadge();
   focused.capabilities = [{ kind: 'focus', inputs: [], source: focused.source }];
+  // Native buttons from the corpus (NativeLocal is driven; the others compile) and a probe
+  // with a failing press entry, two presses, tabIndex, focus and a nested disabled element.
+  const corpus = async (id) => (await loadProgram(MANIFEST.find((e) => e.id === id))).component;
   const programs = [
+    ['native_local', await corpus('override/local-only-web/NativeLocal-d16d9049')],
+    ['native_counter', await corpus('virtual/react-ast/Counter-f2dec403')],
+    ['native_panel', await corpus('override/producer-fail-closed/Panel-4351cbeb')],
+    ['native_panel_b', await corpus('override/producer-fail-closed/Panel-08be8989')],
+    ['native_local_counter', await corpus('virtual/local-only-react/LocalCounter-106ce5ad')],
+    ['native_inc_panel', await corpus('virtual/middle-end/Panel-753c5a83')],
+    ['native_styled_panel', await corpus('virtual/producer/Panel-5d2ddeaa')],
+    ['press_probe', pressProbe()],
     ['observer_probe', observerProbe()],
     ['lifecycle_probe', lifecycleProbe()],
     ['lifecycle_tree', lifecycleTree()],
@@ -467,6 +530,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['delivery_badge', readonlyBadge()],
     ['focused_badge', focused],
     ['selection_control', controlledSelection()],
+    ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
     ['authoring_badge', authoredInput.component],
     ['controlled_toggle', toggle.component],
@@ -491,6 +555,8 @@ test('external Rust consumer renders and interacts with generated views in headl
       { 'authoring.load-tab': { path: 'crate::tabs_loader::load_panel_tab' } },
     ],
   ];
+  // The native printer opens the module with a wrapped attribute; the old emitter cannot.
+  assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {
     const rust = emitGpui(program, bindings ? { bindings } : undefined);
     writeFileSync(join(crate, 'src', `${module}.rs`), rust, { flag: 'wx' });
@@ -546,12 +612,14 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test observer_probe::later_native_submissions_cannot_overtake_reserved_change_observers \.\.\. ok\r?$/m,
     /^test lifecycle_probe::view_epochs_cleanup_detach_and_remount_without_recreation_or_move_cleanup \.\.\. ok\r?$/m,
     /^test lifecycle_probe::keyed_retirement_runs_cleanup_after_parent_effects_before_withdrawing_context \.\.\. ok\r?$/m,
+    /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
     /^test native_inputs::native_input_deadlines_use_entry_state_and_pointer_facts_are_honest \.\.\. ok\r?$/m,
     /^test native_inputs::global_pointer_input_observes_its_window_outside_the_root_and_retires_with_the_view \.\.\. ok\r?$/m,
     /^test public_action_values::public_actions_preserve_scalar_text_record_and_early_return_values \.\.\. ok\r?$/m,
     /^test public_action_values::queued_typed_results_resolve_in_order_and_wake_their_futures \.\.\. ok\r?$/m,
     /^test public_action_values::queued_typed_results_become_disposed_when_their_owner_is_released \.\.\. ok\r?$/m,
     /^test public_action_values::another_owners_signal_queues_a_typed_public_result \.\.\. ok\r?$/m,
+    /^test staged_failure::a_failed_entry_publishes_nothing_and_a_reentrant_request_waits_for_the_publication \.\.\. ok\r?$/m,
     /^test structured_flow::helper_exit_preserves_caller_suffix_and_operand_snapshots \.\.\. ok\r?$/m,
     /^test structured_flow::converging_calls_preserve_each_branch_and_the_caller_suffix \.\.\. ok\r?$/m,
     /^test structured_flow::conditional_await_joins_consume_each_prepared_site_once \.\.\. ok\r?$/m,

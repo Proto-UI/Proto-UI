@@ -439,7 +439,7 @@ export class ObserverProbe extends HTMLElement {
       this.#_created = false;
     }
     const $epoch = ++this.#_ver;
-    this.#u_c?.(); this.#u_c = undefined;
+    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
     const $off_c = requestContext(this, LEVEL, (read) => {
       if ($epoch !== this.#_ver) return;
       const $pv = this.#cv_c, $value = read(); if ($epoch !== this.#_ver) return; this.#cv_c = $value;

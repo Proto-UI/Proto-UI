@@ -1,132 +1,147 @@
-import { type ActionDispatch, type ActionResult, DisposedInstanceError, LiveInputs, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
 export interface SwitchProbeProjection {
-  readonly log: string;
+    readonly log: string;
 }
-interface SwitchProbeInputs {
-  readonly appearance?: ((projection: SwitchProbeProjection) => Partial<CSSStyleDeclaration>);
+export interface SwitchProbeHandle extends SwitchProbeProjection {
+    choose(): ActionDispatch<string>;
 }
-export class SwitchProbe extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["appearance"]); }
-  #_app: ((projection: SwitchProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: string;
-  #_in: SwitchProbeInputs | undefined;
-  #_with<T>(v: SwitchProbeInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<SwitchProbeInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): string {
-    return "";
-  }
-  #m_2(): string {
-    return this.#s;
-  }
-  #m_3(): string {
-    return this.#s;
-  }
-  get appearance(): ((projection: SwitchProbeProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: SwitchProbeProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get log(): string {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_2();
-  }
-  choose(): ActionDispatch<string> {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: SwitchProbeInputs): ActionResult<string> => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        this.#s = "";
-        const switchValue: string = "a";
-        if (switchValue === "a") {
-            this.#s = this.#s + "a";
-        }
-        else {
-            if (switchValue === "b") {
-                this.#s = this.#s + "b";
-                this.#s = this.#s + "c";
-            }
-            else {
-                if (switchValue === "c") {
-                    this.#s = this.#s + "c";
+type SwitchProbeView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: SwitchProbeHandle;
+};
+class SwitchProbe extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_appearance: ((projection: SwitchProbeProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: SwitchProbeProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: SwitchProbeProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: SwitchProbeView | undefined;
+    #open(): SwitchProbeView {
+        const $owner = new LiveInputs(() => undefined);
+        let log: string = "";
+        function choose(): ActionDispatch<string> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<string> => {
+                if (!Object.is(log, log = ""))
+                    $invalidate();
+                const switchValue: string = "a";
+                if (switchValue === "a") {
+                    if (!Object.is(log, log = log + "a"))
+                        $invalidate();
                 }
                 else {
-                    this.#s = this.#s + "d";
-                    this.#s = this.#s + "b";
-                    this.#s = this.#s + "c";
+                    if (switchValue === "b") {
+                        if (!Object.is(log, log = log + "b"))
+                            $invalidate();
+                        if (!Object.is(log, log = log + "c"))
+                            $invalidate();
+                    }
+                    else {
+                        if (switchValue === "c") {
+                            if (!Object.is(log, log = log + "c"))
+                                $invalidate();
+                        }
+                        else {
+                            if (!Object.is(log, log = log + "d"))
+                                $invalidate();
+                            if (!Object.is(log, log = log + "b"))
+                                $invalidate();
+                            if (!Object.is(log, log = log + "c"))
+                                $invalidate();
+                        }
+                    }
                 }
-            }
+                if (!Object.is(log, log = log + "!"))
+                    $invalidate();
+                const operand = log;
+                return actionValue(committed, operand);
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
         }
-        this.#s = this.#s + "!";
-        const operand = this.#s;
-        const $previous0 = before;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        return actionValue(committed, operand);
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read());
-  }
-  #_read(): SwitchProbeInputs {
-    return {
-      appearance: readCallback(this.#_app, "SwitchProbe.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
+        const _root = this.ownerDocument.createElement("span");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "SwitchProbe.appearance")?.(Object.freeze({
+                log: log
+            })));
+            text_2.data = log;
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get log(): string {
+                    $owner.read();
+                    return log;
+                },
+                choose: choose
+            })
+        };
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    get log() {
+        return (this.#view ?? this.#open()).handle.log;
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ log: this.#m_2() })));
-      this.#t!.data = this.#m_3();
-    });
-  }
+    choose(...args: Parameters<SwitchProbeHandle["choose"]>) {
+        return (this.#view ?? this.#open()).handle.choose(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
 }
+export { SwitchProbe };

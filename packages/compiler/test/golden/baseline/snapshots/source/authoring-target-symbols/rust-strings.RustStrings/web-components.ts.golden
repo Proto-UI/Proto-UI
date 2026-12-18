@@ -1,120 +1,147 @@
-import { DisposedInstanceError } from "@proto.ui/compiler/support/actions";
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
-export interface RustStringsProjection {
-  readonly paths: string;
-  readonly controls: string;
-  readonly unicode: string;
-  readonly delimiters: string;
-  readonly lines: string;
-  readonly empty: string;
-}
-interface RustStringsInputs {
-  readonly appearance?: ((projection: RustStringsProjection) => Partial<CSSStyleDeclaration>);
-}
-export class RustStrings extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["appearance"]); }
-  #_app: ((projection: RustStringsProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #_in: RustStringsInputs | undefined;
-  #_with<T>(v: RustStringsInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_ret = false;
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): string {
+function text(): string {
     return "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\";
-  }
-  #m_2(): string {
-    return "\0\u0001\b\f\n\r\t\v\u001F\u0085\u009F";
-  }
-  #m_3(): string {
-    return "\u6C49\u5B57 caf\u00E9 a\u0301 \uD83D\uDE00 \uDBFF\uDFFF";
-  }
-  #m_4(): string {
-    return "\"quotes\" 'apostrophe' # {} /* text */ \\n";
-  }
-  #m_5(): string {
-    return "a\r\nb\u2028c\u2029d";
-  }
-  #m_6(): string {
-    return "";
-  }
-  #m_7(): string {
-    return this.#m();
-  }
-  get appearance(): ((projection: RustStringsProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: RustStringsProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get paths(): string {
-    if (this.#_ret) throw new DisposedInstanceError();
-    return this.#m();
-  }
-  get controls(): string {
-    if (this.#_ret) throw new DisposedInstanceError();
-    return this.#m_2();
-  }
-  get unicode(): string {
-    if (this.#_ret) throw new DisposedInstanceError();
-    return this.#m_3();
-  }
-  get delimiters(): string {
-    if (this.#_ret) throw new DisposedInstanceError();
-    return this.#m_4();
-  }
-  get lines(): string {
-    if (this.#_ret) throw new DisposedInstanceError();
-    return this.#m_5();
-  }
-  get empty(): string {
-    if (this.#_ret) throw new DisposedInstanceError();
-    return this.#m_6();
-  }
-  #_read(): RustStringsInputs {
-    return {
-      appearance: readCallback(this.#_app, "RustStrings.appearance"),
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (this.#_ret) {
-      this.#_ret = false;
-    }
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_ret = true;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ paths: this.#m(), controls: this.#m_2(), unicode: this.#m_3(), delimiters: this.#m_4(), lines: this.#m_5(), empty: this.#m_6() })));
-      this.#t!.data = this.#m_7();
-    });
-  }
 }
+export interface RustStringsProjection {
+    readonly paths: string;
+    readonly controls: string;
+    readonly unicode: string;
+    readonly delimiters: string;
+    readonly lines: string;
+    readonly empty: string;
+}
+export interface RustStringsHandle extends RustStringsProjection {
+}
+type RustStringsView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: RustStringsHandle;
+};
+class RustStrings extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_appearance: ((projection: RustStringsProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: RustStringsProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: RustStringsProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: RustStringsView | undefined;
+    #open(): RustStringsView {
+        const $owner = new LiveInputs(() => undefined);
+        const _root = this.ownerDocument.createElement("span");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "RustStrings.appearance")?.(Object.freeze({
+                paths: "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\",
+                controls: "\0\u0001\b\f\n\r\t\v\u001F\u0085\u009F",
+                unicode: "\u6C49\u5B57 caf\u00E9 a\u0301 \uD83D\uDE00 \uDBFF\uDFFF",
+                delimiters: "\"quotes\" 'apostrophe' # {} /* text */ \\n",
+                lines: "a\r\nb\u2028c\u2029d",
+                empty: ""
+            })));
+            text_2.data = text();
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get paths(): string {
+                    $owner.read();
+                    return "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\";
+                },
+                get controls(): string {
+                    $owner.read();
+                    return "\0\u0001\b\f\n\r\t\v\u001F\u0085\u009F";
+                },
+                get unicode(): string {
+                    $owner.read();
+                    return "\u6C49\u5B57 caf\u00E9 a\u0301 \uD83D\uDE00 \uDBFF\uDFFF";
+                },
+                get delimiters(): string {
+                    $owner.read();
+                    return "\"quotes\" 'apostrophe' # {} /* text */ \\n";
+                },
+                get lines(): string {
+                    $owner.read();
+                    return "a\r\nb\u2028c\u2029d";
+                },
+                get empty(): string {
+                    $owner.read();
+                    return "";
+                }
+            })
+        };
+    }
+    get paths() {
+        return (this.#view ?? this.#open()).handle.paths;
+    }
+    get controls() {
+        return (this.#view ?? this.#open()).handle.controls;
+    }
+    get unicode() {
+        return (this.#view ?? this.#open()).handle.unicode;
+    }
+    get delimiters() {
+        return (this.#view ?? this.#open()).handle.delimiters;
+    }
+    get lines() {
+        return (this.#view ?? this.#open()).handle.lines;
+    }
+    get empty() {
+        return (this.#view ?? this.#open()).handle.empty;
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { RustStrings };

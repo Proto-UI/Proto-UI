@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, open, readFile, readdir, rename, rm } from 'node:fs/promises';
+import { lstat, mkdir, open, readFile, readdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 
 /** The file in `outDir` that lists what the tool wrote there. */
@@ -81,9 +81,11 @@ async function respell(held: string, destination: string): Promise<void> {
   }
 }
 
-/** True when something other than these bytes is at `destination`. */
+/** True when something other than a regular file with these bytes is at `destination`. */
 export async function occupied(destination: string, text: string): Promise<boolean> {
   try {
+    const info = await lstat(destination);
+    if (!info.isFile()) return true;
     return (await compareOutput(destination, text)) !== 'fresh';
   } catch {
     return true;

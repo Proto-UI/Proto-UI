@@ -1,9 +1,10 @@
-import { type ActionDispatch, LiveInputs, committed, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
 import { requireProvider } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
-
+const LEVEL: InjectionKey<() => number> = Symbol("level");
+export { LEVEL as LEVEL };
 type Data0 = {
     readonly kind: "omitted";
 } | {
@@ -29,282 +30,294 @@ type Data3 = {
 function sameData3(a: Data3, b: Data3): boolean {
     return a.quiet === b.quiet;
 }
-
-const LEVEL: InjectionKey<() => number> = Symbol("level");
-export { LEVEL };
-
-interface ChangedProjection {
-  readonly active: boolean;
-  readonly pressed: boolean;
-  readonly left: number;
-  readonly right: number;
+function shape(left_2: number): Data1 {
+    return Object.freeze({ zero: left_2 === 0 });
 }
-interface ChangedHandle extends ChangedProjection {
-  publish(a0: number): ActionDispatch;
-  discard(): ActionDispatch;
-  activate(): ActionDispatch;
+function obs_0_2(left_2: number): Data1 {
+    return shape(left_2);
 }
-interface ChangedInputs {
-  readonly active: Data0;
-  readonly initial: boolean;
-  readonly disabled: boolean;
-  readonly fixed: Data0;
-  readonly appearance?: (p: ChangedProjection) => CSSProperties;
+function levelShape(level: number): Data3 {
+    return Object.freeze({ quiet: level === 0 });
 }
-interface ChangedState {
-  readonly left: number;
-  readonly right: number;
+function obs_0_5(level: number): Data3 {
+    return levelShape(level);
+}
+function text(active_3: boolean): string {
+    return active_3 ? "On" : "Off";
+}
+export interface ChangedProjection {
+    readonly active: boolean;
+    readonly pressed: boolean;
+    readonly left: number;
+    readonly right: number;
+}
+export interface ChangedHandle extends ChangedProjection {
+    activate(): ActionDispatch<void>;
+    publish(value: number): ActionDispatch<void>;
+    discard(): ActionDispatch<void>;
 }
 const Changed = defineComponent({
-  name: "Changed",
-  props: {
-    active: { type: null as unknown as PropType<boolean>, default: undefined },
-    initial: { type: null as unknown as PropType<boolean>, default: false },
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
-    fixed: { type: null as unknown as PropType<boolean>, default: undefined },
-    appearance: { type: Function as PropType<(p: ChangedProjection) => CSSProperties>, default: undefined },
-  },
-  emits: {
-    request: (_v: boolean) => true,
-    "update:active": (_v: boolean) => true,
-    entry: (_v: string) => true,
-    sample: (_v: Data2) => true,
-  },
-  setup($props, { emit: $emit, expose: $expose }) {
-    const emit_request = (v: boolean) => { $emit("request", v); $emit("update:active", v); };
-    const emit_entry = (v: string) => $emit("entry", v);
-    const emit_sample = (v: Data2) => $emit("sample", v);
-    const $read = (): ChangedInputs => ({ active: ($props.active as unknown === undefined ? omittedInput : presentInput(readBool($props.active, "Changed.active"))), initial: ($props.initial as unknown === undefined ? false : readBool($props.initial, "Changed.initial")), disabled: ($props.disabled as unknown === undefined ? false : readBool($props.disabled, "Changed.disabled")), fixed: ($props.fixed as unknown === undefined ? omittedInput : presentInput(readBool($props.fixed, "Changed.fixed"))), appearance: readCallback($props.appearance, "Changed.appearance") });
-    const $published = acceptedInputs($read, (($before, $after) => {
-    if ($before.active.kind !== $after.active.kind)
-        throw new HostValueError("the same input presence for this instance", "Changed.active");
-    if ($before.fixed.kind !== $after.fixed.kind)
-        throw new HostValueError("the same input presence for this instance", "Changed.fixed");
-})); let $inputs!: ChangedInputs;
-    const $owner = new (LiveInputs)($published);
-    const ctx_level = requireProvider(inject(LEVEL, undefined), "level", "Changed.level");
-    $inputs = $published();
-    const init_active: boolean = $inputs.initial;
-    const init_pressed: boolean = false;
-    const init_left: number = 0;
-    const init_right: number = 0;
-    const stateCell = shallowRef<ChangedState>(Object.freeze({ left: init_left, right: init_right }));
-    const st_active = shallowRef<boolean>(init_active);
-    const st_pressed = shallowRef<boolean>(init_pressed);
-    const fn_shape = (): Data1 => Object.freeze({ zero: stateCell.value.left === 0 });
-    const fn_obs_0 = (): number => stateCell.value.left;
-    const fn_obs_1 = (): number => stateCell.value.right;
-    const fn_obs_0_2 = (): Data1 => fn_shape();
-    const fn_obs_0_3 = (): Data0 => $inputs.active;
-    const fn_obs_1_2 = (): boolean => st_active.value;
-    const fn_obs_0_4 = (): boolean => $inputs.disabled;
-    const fn_levelShape = (): Data3 => Object.freeze({ quiet: ctx_level() === 0 });
-    const fn_obs_0_5 = (): Data3 => fn_levelShape();
-    const fn_proj_active = (): boolean => st_active.value;
-    const fn_proj_pressed = (): boolean => st_pressed.value;
-    const fn_proj_left = (): number => stateCell.value.left;
-    const fn_proj_right = (): number => stateCell.value.right;
-    const fn_text = (): string => (st_active.value ? "On" : "Off");
-    const act_activate = (): ActionDispatch => {
-      return dispatchAction($owner, ($in: ChangedInputs) => {
-        $inputs = $in;
-        let s_active = st_active.value;
-        let pendingEffect: [
-            boolean
-        ] | undefined;
-        const next = !s_active;
-        if ($inputs.active.kind === "omitted") {
-            s_active = next;
+    name: "Changed",
+    props: {
+        active: {
+            type: null as unknown as PropType<boolean>,
+            default: undefined
+        },
+        initial: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        disabled: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        fixed: {
+            type: null as unknown as PropType<boolean>,
+            default: undefined
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: ChangedProjection) => CSSProperties>,
+            default: undefined
         }
-        pendingEffect = [next];
-        const prevObs = fn_obs_1_2();
-        st_active.value = s_active;
-        const chgObs = !(prevObs === fn_obs_1_2());
-        if (chgObs)
-            observeCallback(act_observeActive());
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-            emit_request(pendingEffect![0]);
+    },
+    emits: {
+        request: (_v: boolean) => true,
+        "update:active": (_v: boolean) => true,
+        entry: (_v: string) => true,
+        sample: (_v: Data2) => true
+    },
+    setup(props, { emit: $emit, expose: $expose }) {
+        const context_level = requireProvider(inject(LEVEL, undefined), "level", "Changed.level");
+        const $accepted = acceptedInputs(() => ({
+            active: props.active as unknown === undefined ? omittedInput : presentInput(readBool(props.active, "Changed.active")),
+            initial: props.initial as unknown === undefined ? false : readBool(props.initial, "Changed.initial"),
+            disabled: props.disabled as unknown === undefined ? false : readBool(props.disabled, "Changed.disabled"),
+            fixed: props.fixed as unknown === undefined ? omittedInput : presentInput(readBool(props.fixed, "Changed.fixed")),
+            appearance: readCallback(props.appearance, "Changed.appearance"),
+            context_level: context_level
+        }), ($before, $after) => {
+            if ($before.active.kind !== $after.active.kind)
+                throw new HostValueError("the same input presence for this instance", "Changed.active");
+            if ($before.fixed.kind !== $after.fixed.kind)
+                throw new HostValueError("the same input presence for this instance", "Changed.fixed");
         });
-      });
-    };
-    const act_publish = (value: number): ActionDispatch => {
-      if ($owner.active()) {
-        readNumber(value, "Changed.publish.value");
-      }
-      return dispatchAction($owner, () => {
-        let s_left = stateCell.value.left;
-        let s_right = stateCell.value.right;
-        s_left = value;
-        s_right = value + 1;
-        const prevObs = fn_obs_0();
-        const prevObs_2 = fn_obs_1();
-        const prevObs_3 = fn_obs_0_2();
-        if (!Object.is(stateCell.value.left, s_left) || !Object.is(stateCell.value.right, s_right))
-            stateCell.value = Object.freeze({ left: s_left, right: s_right });
-        const chgObs = !Object.is(prevObs, fn_obs_0());
-        const chgObs_2 = !Object.is(prevObs_2, fn_obs_1());
-        const chgObs_3 = !sameData1(prevObs_3, fn_obs_0_2());
-        if (chgObs || chgObs_2)
-            observeCallback(act_observePair());
-        if (chgObs_3)
-            observeCallback(act_observeShape());
-        return sendSignals($owner, () => {
-            emit_entry("first");
-        }, () => {
-            emit_entry("second");
-        });
-      });
-    };
-    const act_discard = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        let s_left = stateCell.value.left;
-        s_left = 9;
-        const prevObs = fn_obs_0();
-        const prevObs_2 = fn_obs_0_2();
-        if (!Object.is(stateCell.value.left, s_left))
-            stateCell.value = Object.freeze({ ...stateCell.value, left: s_left });
-        const chgObs = !Object.is(prevObs, fn_obs_0());
-        const chgObs_2 = !sameData1(prevObs_2, fn_obs_0_2());
-        if (chgObs)
-            observeCallback(act_observePair());
-        if (chgObs_2)
-            observeCallback(act_observeShape());
-        return committed;
-      });
-    };
-    const act_observePair = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        const operand = Object.freeze({ left: stateCell.value.left, right: stateCell.value.right });
-        return sendSignals($owner, () => {
-            emit_sample(operand);
-        });
-      });
-    };
-    const act_observeShape = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        return sendSignals($owner, () => {
-            emit_entry("shape");
-        });
-      });
-    };
-    const act_observeActive = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        const operand = st_active.value ? "active" : "inactive";
-        return sendSignals($owner, () => {
-            emit_entry(operand);
-        });
-      });
-    };
-    const act_disabledChanged = (): ActionDispatch => {
-      return dispatchAction($owner, ($in: ChangedInputs) => {
-        $inputs = $in;
-        let s_pressed = st_pressed.value;
-        let pendingEffect: [
-        ] | undefined;
-        if ($inputs.disabled) {
-            s_pressed = false;
+        const $readInputs = () => ({ ...$accepted(), context_levelValue: context_level() });
+        const $owner = new LiveInputs($accepted);
+        const $initialInputs = $readInputs();
+        const active = shallowRef<boolean>($initialInputs.initial);
+        const pressed = shallowRef<boolean>(false);
+        const left: number = 0;
+        const right: number = 0;
+        const stateCell = shallowRef<{
+            readonly "st_left:5": number;
+            readonly "st_right:7": number;
+        }>(Object.freeze({ "st_left:5": left, "st_right:7": right }));
+        watch($readInputs, ($after, $before) => observeCallback(dispatchAction($owner, () => {
+            const previous = $before.active;
+            const previous_2 = $before.disabled;
+            const previous_3 = obs_0_5($before.context_levelValue);
+            const changed = !sameData0(previous, $after.active);
+            const changed_2 = !(previous_2 === $after.disabled);
+            const changed_3 = !sameData3(previous_3, obs_0_5($after.context_levelValue));
+            if (changed)
+                observeCallback(observeActive());
+            if (changed_2)
+                observeCallback(disabledChanged());
+            if (changed_3)
+                observeCallback(levelChanged());
+        })));
+        function activate(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let active_3: boolean = active.value;
+                let pendingEffect: [
+                    boolean
+                ] | undefined;
+                const next = !active_3;
+                if ($inputs.active.kind === "omitted") {
+                    active_3 = next;
+                }
+                pendingEffect = [next];
+                const previous = active.value;
+                active.value = active_3;
+                const changed = !(previous === active.value);
+                if (changed)
+                    observeCallback(observeActive());
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    ((value: boolean) => {
+                        $emit("request", value);
+                        $emit("update:active", value);
+                    })(pendingEffect![0]);
+                });
+            });
         }
-        pendingEffect = [];
-        st_pressed.value = s_pressed;
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-            emit_entry("disabled");
+        function publish(value: number): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(value, "Changed.publish.value");
+            return dispatchAction($owner, () => {
+                let left_2: number = stateCell.value["st_left:5"];
+                let right_2: number = stateCell.value["st_right:7"];
+                left_2 = value;
+                right_2 = value + 1;
+                const previous = stateCell.value["st_left:5"];
+                const previous_2 = stateCell.value["st_right:7"];
+                const previous_3 = obs_0_2(stateCell.value["st_left:5"]);
+                stateCell.value = Object.freeze({ "st_left:5": left_2, "st_right:7": right_2 });
+                const changed = !Object.is(previous, stateCell.value["st_left:5"]);
+                const changed_2 = !Object.is(previous_2, stateCell.value["st_right:7"]);
+                const changed_3 = !sameData1(previous_3, obs_0_2(stateCell.value["st_left:5"]));
+                if (changed || changed_2)
+                    observeCallback(observePair());
+                if (changed_3)
+                    observeCallback(observeShape());
+                return sendSignals($owner, () => {
+                    $emit("entry", "first");
+                }, () => {
+                    $emit("entry", "second");
+                });
+            });
+        }
+        function discard(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let left_2: number = stateCell.value["st_left:5"];
+                left_2 = 9;
+                const previous = stateCell.value["st_left:5"];
+                const previous_2 = obs_0_2(stateCell.value["st_left:5"]);
+                stateCell.value = Object.freeze({ "st_left:5": left_2, "st_right:7": stateCell.value["st_right:7"] });
+                const changed = !Object.is(previous, stateCell.value["st_left:5"]);
+                const changed_2 = !sameData1(previous_2, obs_0_2(stateCell.value["st_left:5"]));
+                if (changed)
+                    observeCallback(observePair());
+                if (changed_2)
+                    observeCallback(observeShape());
+                return;
+            });
+        }
+        function observePair(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                const operand = Object.freeze({ left: stateCell.value["st_left:5"], right: stateCell.value["st_right:7"] });
+                return sendSignals($owner, () => {
+                    $emit("sample", operand);
+                });
+            });
+        }
+        function observeShape(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $emit("entry", "shape");
+                });
+            });
+        }
+        function observeActive(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                const operand = active.value ? "active" : "inactive";
+                return sendSignals($owner, () => {
+                    $emit("entry", operand);
+                });
+            });
+        }
+        function disabledChanged(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let pressed_2: boolean = pressed.value;
+                let pendingEffect: [
+                ] | undefined;
+                if ($inputs.disabled) {
+                    pressed_2 = false;
+                }
+                pendingEffect = [];
+                pressed.value = pressed_2;
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $emit("entry", "disabled");
+                });
+            });
+        }
+        function levelChanged(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                const operand = levelShape($inputs.context_level()).quiet ? "quiet" : "busy";
+                return sendSignals($owner, () => {
+                    $emit("entry", operand);
+                });
+            });
+        }
+        function press(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let pressed_2: boolean = pressed.value;
+                pressed_2 = true;
+                pressed.value = pressed_2;
+                return;
+            });
+        }
+        function clearPress($dispatch = dispatchAction): ActionDispatch<void> {
+            return $dispatch($owner, () => {
+                let pressed_2: boolean = pressed.value;
+                pressed_2 = false;
+                const operand = pressed_2 ? "still pressed" : "clean";
+                pressed.value = pressed_2;
+                return sendSignals($owner, () => {
+                    $emit("entry", operand);
+                });
+            });
+        }
+        function afterClear($dispatch = dispatchAction): ActionDispatch<void> {
+            return $dispatch($owner, () => {
+                return sendSignals($owner, () => {
+                    $emit("entry", "after clean");
+                });
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            _root.addEventListener("pointerdown", () => {
+                observeNativeAction(press());
+            }, { signal: $signal });
+        }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup)));
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
         });
-      });
-    };
-    const act_levelChanged = (): ActionDispatch => {
-      return dispatchAction($owner, ($in: ChangedInputs) => {
-        $inputs = $in;
-        const operand = fn_levelShape().quiet ? "quiet" : "busy";
-        return sendSignals($owner, () => {
-            emit_entry(operand);
+        onActivated(() => {
+            $viewEpoch($bindView.value);
         });
-      });
-    };
-    const act_press = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        let s_pressed = st_pressed.value;
-        s_pressed = true;
-        st_pressed.value = s_pressed;
-        return committed;
-      });
-    };
-    const act_clearPress = ($dispatch = dispatchAction): ActionDispatch => {
-      return $dispatch($owner, () => {
-        let s_pressed = st_pressed.value;
-        s_pressed = false;
-        const operand = s_pressed ? "still pressed" : "clean";
-        st_pressed.value = s_pressed;
-        return sendSignals($owner, () => {
-            emit_entry(operand);
+        onDeactivated(() => {
+            $viewEpoch(null);
         });
-      });
-    };
-    const act_afterClear = ($dispatch = dispatchAction): ActionDispatch => {
-      return $dispatch($owner, () => {
-        return sendSignals($owner, () => {
-            emit_entry("after clean");
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
         });
-      });
-    };
-    let $prevIn = ({ ...$owner.read(), ctx_level: ctx_level() });
-    watch([() => $props.active, () => $props.disabled, () => ctx_level(), () => $props.fixed], () => {
-      const $after = ({ ...$owner.read(), ctx_level: ctx_level() });
-      const $before = $prevIn; $prevIn = $after;
-      observeCallback(dispatchAction($owner, () => {
-        $inputs = $before;
-        const levelShape = (): Data3 => Object.freeze({ quiet: $before.ctx_level === 0 });
-        const obs_0 = (): Data3 => levelShape();
-        const prevObs = fn_obs_0_3();
-        const prevObs_2 = fn_obs_0_4();
-        const prevObs_3 = obs_0();
-        $inputs = $after;
-        const levelShape_2 = (): Data3 => Object.freeze({ quiet: $after.ctx_level === 0 });
-        const obs_0_2 = (): Data3 => levelShape_2();
-        const chgObs = !sameData0(prevObs, fn_obs_0_3());
-        const chgObs_2 = !(prevObs_2 === fn_obs_0_4());
-        const chgObs_3 = !sameData3(prevObs_3, obs_0_2());
-        if (chgObs) observeCallback(act_observeActive());
-        if (chgObs_2) observeCallback(act_disabledChanged());
-        if (chgObs_3) observeCallback(act_levelChanged());
-      }));
-    });
-    const $inputRoot = shallowRef<HTMLElement | null>(null);
-    const $bindInputs = bindViewEpoch(($root, $signal) => {
-      $root.addEventListener("pointerdown", () => {
-    observeNativeAction(act_press());
-}, { signal: $signal });
-    }, () => { observeNativeActions(act_clearPress(dispatchViewCleanup), act_afterClear(dispatchViewCleanup)); });
-    const $handle: ChangedHandle = {
-      get active() {
-        $owner.read();
-        return fn_proj_active();
-      },
-      get pressed() {
-        $owner.read();
-        return fn_proj_pressed();
-      },
-      get left() {
-        $owner.read();
-        return fn_proj_left();
-      },
-      get right() {
-        $owner.read();
-        return fn_proj_right();
-      },
-      publish(a0: number) { return act_publish(a0); },
-      discard() { return act_discard(); },
-      activate() { return act_activate(); },
-    };
-    const $render = () => {
-      $inputs = $published();
-      return h("button", { type: "button", style: $inputs.appearance?.(Object.freeze({ active: fn_proj_active(), pressed: fn_proj_pressed(), left: fn_proj_left(), right: fn_proj_right() })), ref: $inputRoot }, [fn_text()]);
-    };
-    onMounted(() => { $bindInputs($inputRoot.value); });
-    onActivated(() => { $bindInputs($inputRoot.value); });
-    onDeactivated(() => { $bindInputs(null); });
-    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
-    $expose($handle);
-    return $render;
-  },
+        $expose({
+            get active(): boolean {
+                $owner.read();
+                return active.value;
+            },
+            get pressed(): boolean {
+                $owner.read();
+                return pressed.value;
+            },
+            get left(): number {
+                $owner.read();
+                return stateCell.value["st_left:5"];
+            },
+            get right(): number {
+                $owner.read();
+                return stateCell.value["st_right:7"];
+            },
+            activate: activate,
+            publish: publish,
+            discard: discard
+        });
+        return () => (() => {
+            const $renderInputs = $owner.read();
+            return h("button", {
+                ref: $bindView,
+                type: "button",
+                style: $renderInputs.appearance?.(Object.freeze({
+                    active: active.value,
+                    pressed: pressed.value,
+                    left: stateCell.value["st_left:5"],
+                    right: stateCell.value["st_right:7"]
+                }))
+            }, [text(active.value)]);
+        })();
+    }
 });
-export { Changed, type ChangedProjection as ChangedProjection, type ChangedHandle as ChangedHandle };
+export { Changed };
