@@ -1121,3 +1121,292 @@ test('diagnostic category is explicit and independent of code substrings', () =>
     'source-invalid'
   );
 });
+
+test('malformed capability, anatomy, view and behavior shapes fail closed', () => {
+  const family = (overrides = {}) => ({
+    id: 'f',
+    debugName: 'F',
+    roles: [{ name: 'root', focusSelf: false, states: [], actions: [] }],
+    source,
+    ...overrides,
+  });
+  const cases = [
+    [
+      'capability metadata primitive',
+      (ir) => ir.capabilities.push({ kind: 'focus', meta: 1, inputs: [], source }),
+      /Capability meta must be an object/,
+    ],
+    [
+      'capability metadata array',
+      (ir) => ir.capabilities.push({ kind: 'focus', meta: [], inputs: [], source }),
+      /Capability meta must be an object/,
+    ],
+    ['body id missing', (ir) => (ir.id = ''), /Component IR body requires a nonempty id/],
+    ['body name missing', (ir) => (ir.name = undefined), /Component IR body requires a nonempty name/],
+    [
+      'signal binding name missing',
+      (ir) => (ir.signals[0].name = ''),
+      /Signal binding requires a nonempty name/,
+    ],
+    [
+      'prop binding name missing',
+      (ir) => ir.props.push({ id: 'p', type: 'text', source }),
+      /Prop binding requires a nonempty name/,
+    ],
+    [
+      'context key debugName missing',
+      (ir) => ir.keys.push({ binding: binding('k', 'text'), source }),
+      /Context key requires a debugName/,
+    ],
+    [
+      'context key exportName empty',
+      (ir) =>
+        ir.keys.push({
+          binding: binding('k', 'text'),
+          debugName: 'k',
+          exportName: '',
+          source,
+        }),
+      /Context key exportName must be a nonempty string/,
+    ],
+    [
+      'extern name missing',
+      (ir) =>
+        ir.externs.push({ binding: binding('ext', 'unit'), params: [], targets: [], source }),
+      /Extern requires a name/,
+    ],
+    [
+      'duplicate component id',
+      (ir) => ir.components.push(fixture()),
+      /Duplicate component id strict/,
+    ],
+    [
+      'duplicate anatomy family',
+      (ir) => (ir.families = [family(), family()]),
+      /Duplicate anatomy family f/,
+    ],
+    [
+      'anatomy family debugName missing',
+      (ir) => (ir.families = [family({ debugName: '' })]),
+      /Anatomy family requires a debugName/,
+    ],
+    [
+      'anatomy role name missing',
+      (ir) => (ir.families = [family({ roles: [{}] })]),
+      /Anatomy role requires a nonempty name/,
+    ],
+    [
+      'anatomy role state name missing',
+      (ir) =>
+        (ir.families = [
+          family({ roles: [{ name: 'root', focusSelf: false, states: [{}], actions: [] }] }),
+        ]),
+      /Anatomy role state requires a name/,
+    ],
+    [
+      'anatomy role action params missing',
+      (ir) =>
+        (ir.families = [
+          family({
+            roles: [
+              {
+                name: 'root',
+                focusSelf: false,
+                states: [],
+                actions: [{ name: 'act', params: null }],
+              },
+            ],
+          }),
+        ]),
+      /params must be an array/,
+    ],
+    [
+      'anatomy subscription entry',
+      (ir) => {
+        ir.families = [family()];
+        ir.capabilities.push({
+          kind: 'anatomy',
+          meta: { family: 'f', role: 'root', subscriptions: [null] },
+          inputs: [],
+          source,
+        });
+      },
+      /Invalid anatomy subscription/,
+    ],
+    [
+      'preference metadata item',
+      (ir) => {
+        ir.behaviors.push(behavior('publisher', 'unit', 'action', [returns()]));
+        ir.capabilities.push({
+          kind: 'preferences',
+          meta: { publish: 'publisher', items: [null] },
+          inputs: [],
+          source,
+        });
+      },
+      /Invalid preference entry/,
+    ],
+    [
+      'preference domain entry',
+      (ir) => (ir.domains = [{ kind: 'preferences', entries: [null], source }]),
+      /entries\[0\] must be an object/,
+    ],
+    [
+      'domain entry nonobject',
+      (ir) => (ir.domains = [null]),
+      /domains\[0\] must be an object/,
+    ],
+    [
+      'child prop entry',
+      (ir) =>
+        (ir.view.children = [
+          { kind: 'child', component: 'strict', key: 'k', props: [null], source },
+        ]),
+      /Invalid child prop/,
+    ],
+    [
+      'svg attribute entry',
+      (ir) => (ir.view = { kind: 'svg', tag: 'svg', attributes: [null], children: [], source }),
+      /Invalid svg attribute/,
+    ],
+    [
+      'svg attribute name missing',
+      (ir) =>
+        (ir.view = {
+          kind: 'svg',
+          tag: 'svg',
+          attributes: [{ fn: 'initial', source }],
+          children: [],
+          source,
+        }),
+      /SVG attribute requires a name/,
+    ],
+    [
+      'geometry choice case key missing',
+      (ir) =>
+        (ir.view.children = [
+          {
+            kind: 'geometry-choice',
+            selector: 'initial',
+            cases: [{ children: [], source }],
+            source,
+          },
+        ]),
+      /Geometry choice case requires a key/,
+    ],
+    [
+      'behavior statement entry',
+      (ir) => (ir.behaviors[1].body = [null]),
+      /body\[0\] must be an object/,
+    ],
+    [
+      'if branches array',
+      (ir) => (ir.behaviors[1].body = [stmt('if', { test: bool(true), then: null, else: [] })]),
+      /Behavior body must be an array of statements/,
+    ],
+    [
+      'scope body array',
+      (ir) => (ir.behaviors[1].body = [stmt('scope', { label: 's', body: null })]),
+      /Behavior body must be an array of statements/,
+      { expanded: true },
+    ],
+    [
+      'match cases array',
+      (ir) =>
+        (ir.behaviors[1].body = [stmt('match', { value: number(), cases: null, mode: 'presence' })]),
+      /Match requires a case list/,
+    ],
+    [
+      'let binding missing',
+      (ir) => (ir.behaviors[1].body = [stmt('let', { binding: null, value: number() })]),
+      /Binding must be an object/,
+    ],
+    [
+      'return expression missing',
+      (ir) => (ir.behaviors[1].body = [stmt('set', { target: 'count', value: null })]),
+      /Expected an expression/,
+    ],
+    [
+      'record fields missing',
+      (ir) =>
+        (ir.behaviors[1].body = [returns({ kind: 'record', type: 'unit', source })]),
+      /Record construction requires a field list/,
+    ],
+    [
+      'capability operation args missing',
+      (ir) =>
+        (ir.behaviors[1].body = [
+          returns({ kind: 'capOp', cap: 'clock', op: 'now', args: null, source }),
+        ]),
+      /Capability operation requires an argument list/,
+    ],
+    [
+      'expression call args missing',
+      (ir) =>
+        (ir.behaviors[1].body = [returns({ kind: 'call', fn: 'initial', args: null, source })]),
+      /Expression call requires an argument list/,
+    ],
+    [
+      'statement call args missing',
+      (ir) =>
+        (ir.behaviors[1].body = [stmt('call', { fn: 'initial', args: null, effect: 'invoke' })]),
+      /Statement call requires an argument list/,
+    ],
+    [
+      'list items missing',
+      (ir) => {
+        ir.types.push({ kind: 'text-list', source });
+        ir.behaviors.push(
+          behavior('labels', 'data:0', 'pure', [
+            returns({ kind: 'list', type: 'data:0', items: null, source }),
+          ])
+        );
+      },
+      /List construction requires an item list/,
+    ],
+    [
+      'prepared values missing',
+      (ir) =>
+        (ir.behaviors[1].body = [stmt('prepare', { slot: 'missing', values: null })]),
+      /Prepared effects require a value list/,
+      { realized: true },
+    ],
+    [
+      'commit fields missing',
+      (ir) =>
+        (ir.behaviors[1].body = [stmt('commit', { fields: null, effects: [] })]),
+      /Commit fields must be an array/,
+      { realized: true },
+    ],
+  ];
+  for (const [label, mutate, pattern, options] of cases) {
+    const ir = fixture();
+    mutate(ir);
+    assert.throws(
+      () => validateComponent(ir, options),
+      (error) =>
+        error instanceof ComponentIRDiagnostic &&
+        error.code === 'ir-shape' &&
+        error.category === 'invalid-ir' &&
+        pattern.test(error.message) &&
+        error.source?.file === source.file,
+      label
+    );
+  }
+
+  const located = fixture();
+  located.view = {
+    kind: 'element',
+    tag: 'span',
+    children: [{ kind: 'element', tag: 'not-a-tag', children: [] }],
+    source,
+  };
+  assert.throws(
+    () => validateComponent(located),
+    (error) =>
+      error instanceof ComponentIRDiagnostic &&
+      error.code === 'ir-shape' &&
+      /Invalid element tag/.test(error.message) &&
+      error.source?.file === source.file
+  );
+});
