@@ -1020,7 +1020,7 @@ function lowerLocalBody({
   }
   const reservedProps = new Map<string, ts.Expression>();
   for (const name of info.reservedProps) {
-    if (!Object.hasOwn(TRAIT_PROP_TYPES, name)) continue;
+    if (name !== 'preferenceSource' || !Object.hasOwn(TRAIT_PROP_TYPES, name)) continue;
     const [module, symbol] = TRAIT_PROP_TYPES[name as TraitProp];
     const type = f.createTypeReferenceNode(
       imports.add(`@proto.ui/compiler/support/${module}`, symbol, symbol, true)

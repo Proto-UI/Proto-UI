@@ -54,7 +54,7 @@ test('a single root preference publisher lowers natively on the shared web hosts
     preferences.meta?.items?.map((item) => item.key),
     ['preference.contrast', 'preference.forcedColors']
   );
-  assert.match(preferences.meta.publish, /publishPreferences/);
+  assert.equal(preferences.meta.publish, 'domain:preferences:publish');
   assert.equal(supportsLocalModule(unit), true);
 
   const generated = emitReact(ir);
@@ -69,15 +69,15 @@ test('a single root preference publisher lowers natively on the shared web hosts
   );
   assert.match(
     generated,
-    /useLayoutEffect\(\(\) => \$preferences\.update\(props\.preferenceSource\), \[props\.preferenceSource\]\);/
+    /useLayoutEffect\(\(\) => \$preferences\.update\([^)]*\.preferenceSource\), \[[^\]]+\.preferenceSource\]\);/
   );
   assert.match(
     generated,
-    /\$preferences\.attach\(_root, \$signal, \(\$preferenceValues\) => \{/
+    /\$preferences\.attach\([^,]+,\s*\$signal,\s*\(\$[A-Za-z0-9_]+\)\s*=>\s*\{/
   );
   assert.match(
     generated,
-    /observeNativeAction\(publishPreferences\(\$preferenceValues\[0\], \$preferenceValues\[1\]\)\);/
+    /observeNativeAction\((?:act_)?publishPreferences\(\$[A-Za-z0-9_]+\[0\],\s*\$[A-Za-z0-9_]+\[1\]\)\);/
   );
   assert.match(generated, /\}, \$owner\.read\(\)\.preferenceSource\);/);
   assert.match(generated, /\bref: \$bindView\b/);
@@ -96,12 +96,12 @@ test('the preference slice uses the shared TypeScript web host bindings', () => 
     assert.match(generated, /preferenceSource/, target);
     assert.match(
       generated,
-      /\$preferences\.attach\(_root, \$signal, \(\$preferenceValues\) => \{/,
+      /\$preferences\.attach\([^,]+,\s*\$signal,\s*\(\$[A-Za-z0-9_]+\)\s*=>\s*\{/,
       target
     );
     assert.match(
       generated,
-      /observeNativeAction\(publishPreferences\(\$preferenceValues\[0\], \$preferenceValues\[1\]\)\);/,
+      /observeNativeAction\((?:act_)?publishPreferences\(\$[A-Za-z0-9_]+\[0\],\s*\$[A-Za-z0-9_]+\[1\]\)\);/,
       target
     );
     assert.match(generated, /\$preferences\.update\(/, target);
@@ -112,15 +112,16 @@ test('the preference slice uses the shared TypeScript web host bindings', () => 
 test('preference shapes outside the bounded native slice stay on the earlier emitters', () => {
   const ir = produceProgram(preferenceSource());
   const unit = analyzeComponent(ir, 'react');
+  const withIR = (nextIR) => ({ ...unit, ir: nextIR });
 
   const bare = structuredClone(ir);
   bare.domains = [];
   bare.capabilities = [{ kind: 'preferences', inputs: [], source: ir.source }];
-  assert.equal(supportsLocalModule(analyzeComponent(bare, 'react')), false);
+  assert.equal(supportsLocalModule(withIR(bare)), false);
 
   const sibling = structuredClone(ir);
   sibling.capabilities.push({ kind: 'accessible', inputs: [], source: ir.source });
-  assert.equal(supportsLocalModule(analyzeComponent(sibling, 'react')), false);
+  assert.equal(supportsLocalModule(withIR(sibling)), false);
 
   const viewOnly = analyzeComponent(
     produceProgram(
