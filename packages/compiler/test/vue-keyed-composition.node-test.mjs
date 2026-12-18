@@ -12,7 +12,8 @@ const ref = (kind, id) => ({ kind, id });
 const concat = (left, right) => ({ kind: 'bin', op: 'concat', left, right });
 const eqText = (left, right) => ({ kind: 'bin', op: 'eq', left, right, operandType: 'text' });
 const set = (target, value) => ({ kind: 'set', target, value, source });
-const ret = (value) => (value === undefined ? { kind: 'return', source } : { kind: 'return', value, source });
+const ret = (value) =>
+  value === undefined ? { kind: 'return', source } : { kind: 'return', value, source };
 const behavior = (id, type, phase, dependencies, body, params = []) => ({
   binding: binding(id, type),
   phase,
@@ -130,16 +131,25 @@ function controlledContextOwnerIR() {
           ),
         ]
       ),
-      behavior('start', 'unit', 'action', [], [
-        { kind: 'call', fn: 'load', effect: 'start', args: [], source },
-        ret(),
-      ]),
-      behavior('load', 'unit', 'task', [], [
-        set('status', text('loading')),
-        { kind: 'await', extern: 'ext_wait', binding: binding('done', 'text'), args: [], source },
-        set('status', ref('ref', 'done')),
-        ret(),
-      ]),
+      behavior(
+        'start',
+        'unit',
+        'action',
+        [],
+        [{ kind: 'call', fn: 'load', effect: 'start', args: [], source }, ret()]
+      ),
+      behavior(
+        'load',
+        'unit',
+        'task',
+        [],
+        [
+          set('status', text('loading')),
+          { kind: 'await', extern: 'ext_wait', binding: binding('done', 'text'), args: [], source },
+          set('status', ref('ref', 'done')),
+          ret(),
+        ]
+      ),
     ],
     view: {
       kind: 'element',
@@ -223,7 +233,10 @@ function controlledContextOwnerIR() {
           },
           ret({
             kind: 'cond',
-            test: eqText({ kind: 'tag', value: ref('ref', 'input'), discriminant: 'kind' }, text('present')),
+            test: eqText(
+              { kind: 'tag', value: ref('ref', 'input'), discriminant: 'kind' },
+              text('present')
+            ),
             then: { kind: 'field', value: ref('ref', 'input'), field: 'value' },
             else: ref('state', 'local'),
           }),
@@ -237,7 +250,10 @@ function controlledContextOwnerIR() {
         [
           {
             kind: 'if',
-            test: eqText({ kind: 'tag', value: ref('prop', 'value'), discriminant: 'kind' }, text('omitted')),
+            test: eqText(
+              { kind: 'tag', value: ref('prop', 'value'), discriminant: 'kind' },
+              text('omitted')
+            ),
             then: [set('local', ref('ref', 'next'))],
             else: [],
             source,
@@ -436,121 +452,134 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
     ['vue2', emitVue2],
   ];
 
-  await t.test('all authored static keyed-leaf fixtures emit natively and typecheck strictly', () => {
-    const cases = [
-      {
-        name: 'LevelOwner',
-        produced: authoredContextSource(),
-        key: 'stable',
-      },
-      {
-        name: 'SpanOwner',
-        produced: authoredContextCommitSource(),
-        key: 'reader',
-      },
-      {
-        name: 'NoteOwner',
-        produced: authoredContextNoteSource(),
-        key: 'reader',
-      },
-      {
-        name: 'LevelTaskOwner',
-        produced: authoredContextTaskSource(),
-        key: 'stable',
-        bindings: { 'fixture.context-turn': { module: './context-turn', export: 'waitTurn' } },
-        declarations: {
-          'context-turn':
-            'export declare function waitTurn(before: string, signal: AbortSignal): Promise<string>;\n',
+  await t.test(
+    'all authored static keyed-leaf fixtures emit natively and typecheck strictly',
+    () => {
+      const cases = [
+        {
+          name: 'LevelOwner',
+          produced: authoredContextSource(),
+          key: 'stable',
         },
-      },
-      {
-        name: 'AsyncTabsOwner',
-        produced: authoredSource('context-owned-async-tabs.proto.ts.txt', 'AsyncTabsOwner', 'default'),
-        key: 'panel',
-        bindings: { 'authoring.load-tab': { module: './tabs-loader', export: 'loadTab' } },
-        declarations: {
-          'tabs-loader':
-            'export declare function loadTab(id: string, signal: AbortSignal): Promise<{ kind: "ok"; value: string } | { kind: "err"; error: { kind: "unavailable"; message: string } }>;\n',
+        {
+          name: 'SpanOwner',
+          produced: authoredContextCommitSource(),
+          key: 'reader',
         },
-      },
-    ];
+        {
+          name: 'NoteOwner',
+          produced: authoredContextNoteSource(),
+          key: 'reader',
+        },
+        {
+          name: 'LevelTaskOwner',
+          produced: authoredContextTaskSource(),
+          key: 'stable',
+          bindings: { 'fixture.context-turn': { module: './context-turn', export: 'waitTurn' } },
+          declarations: {
+            'context-turn':
+              'export declare function waitTurn(before: string, signal: AbortSignal): Promise<string>;\n',
+          },
+        },
+        {
+          name: 'AsyncTabsOwner',
+          produced: authoredSource(
+            'context-owned-async-tabs.proto.ts.txt',
+            'AsyncTabsOwner',
+            'default'
+          ),
+          key: 'panel',
+          bindings: { 'authoring.load-tab': { module: './tabs-loader', export: 'loadTab' } },
+          declarations: {
+            'tabs-loader':
+              'export declare function loadTab(id: string, signal: AbortSignal): Promise<{ kind: "ok"; value: string } | { kind: "err"; error: { kind: "unavailable"; message: string } }>;\n',
+          },
+        },
+      ];
 
-    for (const item of cases) {
-      assert.equal(item.produced.status, 'produced', JSON.stringify(item.produced.diagnostics));
+      for (const item of cases) {
+        assert.equal(item.produced.status, 'produced', JSON.stringify(item.produced.diagnostics));
+        for (const [target, emit] of emitters) {
+          assert.equal(
+            supportsLocalModule(analyzeComponent(item.produced.component, target), true),
+            true,
+            `${item.name} must be natively admitted on ${target}`
+          );
+          const code = emit(
+            item.produced.component,
+            item.bindings ? { bindings: item.bindings } : {}
+          );
+          assert.equal(vueTrap.calls, 1, `${item.name} (${target}) reached legacy emitVueModule`);
+          assert.doesNotMatch(code, /^  [^ ]/m, `${item.name} (${target}) used legacy indentation`);
+          const expectedKey = target === 'vue2' ? `:${item.key}` : item.key;
+          assert.ok(
+            code.includes(`{ key: ${JSON.stringify(expectedKey)} }`),
+            `${item.name} (${target}) missing expected keyed child key ${expectedKey}`
+          );
+          typecheckNativeModule(code, target, item.declarations ?? {});
+        }
+      }
+    }
+  );
+
+  await t.test(
+    'Vue 2 prefixes hostile static keys and a prefix-stripped mutant breaks lookup',
+    (t) => {
+      const ir = hostileStaticKeyedIR();
       for (const [target, emit] of emitters) {
-        assert.equal(
-          supportsLocalModule(analyzeComponent(item.produced.component, target), true),
-          true,
-          `${item.name} must be natively admitted on ${target}`
-        );
-        const code = emit(
-          item.produced.component,
-          item.bindings ? { bindings: item.bindings } : {}
-        );
-        assert.equal(vueTrap.calls, 1, `${item.name} (${target}) reached legacy emitVueModule`);
-        assert.doesNotMatch(code, /^  [^ ]/m, `${item.name} (${target}) used legacy indentation`);
-        const expectedKey = target === 'vue2' ? `:${item.key}` : item.key;
-        assert.ok(
-          code.includes(`{ key: ${JSON.stringify(expectedKey)} }`),
-          `${item.name} (${target}) missing expected keyed child key ${expectedKey}`
-        );
-        typecheckNativeModule(code, target, item.declarations ?? {});
+        assert.equal(supportsLocalModule(analyzeComponent(ir, target), true), true);
+        const code = emit(ir);
+        assert.equal(vueTrap.calls, 1);
+        typecheckNativeModule(code, target);
       }
+
+      // Vue 2 fixes `inBrowser` when first loaded and installs a no-op patch without a window,
+      // which would leave every later mount in this file without `$el` or `$refs`.
+      installDom(t);
+      const Vue2 = require('vue2');
+      const code = emitVue2(ir);
+      const renderKeys = (sourceCode) => {
+        const { HostileStaticOwner } = loadModule(sourceCode, { vue: Vue2 });
+        const vm = new HostileStaticOwner();
+        try {
+          const vnode = vm.$options.render.call(vm, vm.$createElement);
+          assert.ok(Array.isArray(vnode.children));
+          return vnode.children.map((child) => child.key);
+        } finally {
+          vm.$destroy();
+        }
+      };
+
+      const emittedKeys = renderKeys(code);
+      assert.deepEqual(
+        emittedKeys,
+        HOSTILE_KEYS.map((key) => `:${key}`)
+      );
+      const lookup = {};
+      emittedKeys.forEach((key, index) => {
+        lookup[key] = index;
+      });
+      assert.equal(Object.keys(lookup).length, HOSTILE_KEYS.length);
+      assert.deepEqual(
+        emittedKeys.map((key) => lookup[key]),
+        HOSTILE_KEYS.map((_, index) => index)
+      );
+
+      // Generated-output negative control: removing Vue 2's `:` prefix exposes __proto__ / Object.prototype collisions.
+      const mutated = code.replace(/\{ key: ":((?:[^"\\]|\\.)*)" \}/g, '{ key: "$1" }');
+      assert.notEqual(mutated, code);
+      const brokenKeys = renderKeys(mutated);
+      const brokenLookup = {};
+      brokenKeys.forEach((key, index) => {
+        brokenLookup[key] = index;
+      });
+      assert.notEqual(
+        Object.keys(brokenLookup).length,
+        HOSTILE_KEYS.length,
+        'negative control must fail plain-object lookup when the Vue 2 prefix is stripped'
+      );
     }
-  });
-
-  await t.test('Vue 2 prefixes hostile static keys and a prefix-stripped mutant breaks lookup', () => {
-    const ir = hostileStaticKeyedIR();
-    for (const [target, emit] of emitters) {
-      assert.equal(supportsLocalModule(analyzeComponent(ir, target), true), true);
-      const code = emit(ir);
-      assert.equal(vueTrap.calls, 1);
-      typecheckNativeModule(code, target);
-    }
-
-    const Vue2 = require('vue2');
-    const code = emitVue2(ir);
-    const renderKeys = (sourceCode) => {
-      const { HostileStaticOwner } = loadModule(sourceCode, { vue: Vue2 });
-      const vm = new HostileStaticOwner();
-      try {
-        const vnode = vm.$options.render.call(vm, vm.$createElement);
-        assert.ok(Array.isArray(vnode.children));
-        return vnode.children.map((child) => child.key);
-      } finally {
-        vm.$destroy();
-      }
-    };
-
-    const emittedKeys = renderKeys(code);
-    assert.deepEqual(
-      emittedKeys,
-      HOSTILE_KEYS.map((key) => `:${key}`)
-    );
-    const lookup = {};
-    emittedKeys.forEach((key, index) => {
-      lookup[key] = index;
-    });
-    assert.equal(Object.keys(lookup).length, HOSTILE_KEYS.length);
-    assert.deepEqual(
-      emittedKeys.map((key) => lookup[key]),
-      HOSTILE_KEYS.map((_, index) => index)
-    );
-
-    // Generated-output negative control: removing Vue 2's `:` prefix exposes __proto__ / Object.prototype collisions.
-    const mutated = code.replace(/\{ key: ":((?:[^"\\]|\\.)*)" \}/g, '{ key: "$1" }');
-    assert.notEqual(mutated, code);
-    const brokenKeys = renderKeys(mutated);
-    const brokenLookup = {};
-    brokenKeys.forEach((key, index) => {
-      brokenLookup[key] = index;
-    });
-    assert.notEqual(
-      Object.keys(brokenLookup).length,
-      HOSTILE_KEYS.length,
-      'negative control must fail plain-object lookup when the Vue 2 prefix is stripped'
-    );
-  });
+  );
 
   await t.test(
     'composed owner preserves fixed-instance inputs, model/signals, atomic Context, and keyed child lifetime',
@@ -559,8 +588,7 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
       const ir = controlledContextOwnerIR();
       const bindings = { 'fixture.wait-work': { module: './wait-work', export: 'waitWork' } };
       const declarations = {
-        'wait-work':
-          'export declare function waitWork(signal: AbortSignal): Promise<string>;\n',
+        'wait-work': 'export declare function waitWork(signal: AbortSignal): Promise<string>;\n',
       };
 
       for (const [target, emit] of emitters) {
@@ -636,7 +664,11 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
           assert.equal(ownerHandle.current, 'one');
 
           const seen = [];
-          Vue.watch(() => leafHandle.live, (value) => seen.push(value), { flush: 'sync' });
+          Vue.watch(
+            () => leafHandle.live,
+            (value) => seen.push(value),
+            { flush: 'sync' }
+          );
           assert.equal(ownerHandle.updateBoth('b').status, 'committed');
           assert.deepEqual(seen, ['b:b']);
           await Vue.nextTick();
@@ -718,7 +750,11 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
           assert.equal(ownerHandle.current, 'one');
 
           const seen = [];
-          vm.$watch(() => leafHandle.live, (value) => seen.push(value), { sync: true });
+          vm.$watch(
+            () => leafHandle.live,
+            (value) => seen.push(value),
+            { sync: true }
+          );
           assert.equal(ownerHandle.updateBoth('b').status, 'committed');
           assert.deepEqual(seen, ['b:b']);
           await Vue.nextTick();
