@@ -131,8 +131,9 @@ test('native React Tabs teardown releases owner and tasks when unmount cleanup f
   const panelGenerated = generated.slice(panelStart, panelEnd);
   const replacePanelGuard = (replacement) =>
     generated.slice(0, panelStart) + panelGenerated.replace(guard, replacement) + generated.slice(panelEnd);
+  const guardMatches = panelGenerated.match(new RegExp(guard.source, 'g')) ?? [];
   assert.equal(
-    (panelGenerated.match(guard) ?? []).length,
+    guardMatches.length,
     1,
     'the keyed panel cleanup binding guards owner release and task retirement'
   );
