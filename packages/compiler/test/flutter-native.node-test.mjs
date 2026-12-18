@@ -16,6 +16,44 @@ const programs = [...baseline]
   .filter(([name]) => name.endsWith('/ir.json.golden'))
   .map(([name, text]) => [name.slice(0, -'/ir.json.golden'.length), JSON.parse(text)]);
 const program = (id) => programs.find(([name]) => name === id)[1];
+/** latchedVersion's verify made to write, fail, then write again: a fallible entry with no
+ * effects, so its body is unserialized and its writes are staged. */
+function stagedFailure() {
+  const ir = structuredClone(program('ir/gpui-v6-programs/latchedVersion'));
+  const verify = ir.behaviors.find((fn) => fn.binding.id === 'verify');
+  const source = verify.body[0].source;
+  const num = (bits) => ({ kind: 'lit', value: { kind: 'number', bits } });
+  verify.body = [
+    { kind: 'set', target: 'count', value: { kind: 'ref', id: 'expected' }, source },
+    {
+      kind: 'if',
+      test: {
+        kind: 'bin',
+        op: 'eq',
+        left: { kind: 'ref', id: 'expected' },
+        right: num('0000000000000000'),
+      },
+      then: [{ kind: 'fail', reason: 'zero', source }],
+      else: [],
+      source,
+    },
+    {
+      kind: 'set',
+      target: 'count',
+      value: {
+        kind: 'bin',
+        op: 'add',
+        left: { kind: 'state', id: 'count' },
+        right: num('3ff0000000000000'),
+      },
+      source,
+    },
+  ];
+  const info = analyzeComponent(ir, 'flutter').bodies.get(ir.id);
+  assert.equal(info.serialized, false, 'the staged-failure probe is unserialized');
+  assert.equal(info.behaviors.get('verify').execution.stageWrites, true, 'its entry stages writes');
+  return ir;
+}
 /** Programs the native predicate admits; loaded late so the first test can guard its imports. */
 async function cohort() {
   const { supportsDartModule } = await import('../src/emit/dart-local.ts');
@@ -405,12 +443,14 @@ test('native Flutter widgets render, commit, fail, signal and dispose like the o
     effects: 'ir/vue-backend-programs/orderedSignalLedger',
     fixed: 'source/examples/controlled-toggle.ControlledToggle',
     time: 'override/producer-evaluation-provenance/Probe-0479870c',
+    // Unserialized body: a fallible entry stages its writes without the dispatcher.
+    atomic: stagedFailure(),
   };
   const write = (mutate = (text, _key) => text) => {
     for (const [key, id] of Object.entries(ids)) {
-      const ir = program(id);
+      const ir = typeof id === 'string' ? program(id) : id;
       const text = emitFlutter(ir);
-      assert.ok(supportsDartModule(analyzeComponent(ir, 'flutter')), `${id} is native`);
+      assert.ok(supportsDartModule(analyzeComponent(ir, 'flutter')), `${key} is native`);
       writeFileSync(path.join(env.dir, `lib/native_${key}.dart`), mutate(text, key));
       const old = emitFlutterModule(analyzeComponent(ir, 'flutter'));
       writeFileSync(path.join(env.dir, `lib/legacy_${key}.dart`), old);
@@ -607,6 +647,15 @@ test('native Flutter widgets render, commit, fail, signal and dispose like the o
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     final elapsed = handle.exercise(input).outcome!.value! - first;
     expect(elapsed >= 15 && elapsed < 10000, isTrue, reason: '\$elapsed');
+  });
+  testWidgets('${p}: an unserialized staged entry commits atomically and keeps nothing when it fails', (tester) async {
+    final key = GlobalKey<${p}a.LatchedVersionState>();
+    await tester.pumpWidget(wrap(${p}a.LatchedVersion(key: key, initial: 5)));
+    final handle = key.currentState!.handle;
+    expect(handle.verify(3).outcome!.status, ProtoActionStatus.completed);
+    expect(handle.count, 4.0);
+    expect(() => handle.verify(0), throwsA(isA<ProtoActionFailure>()));
+    expect(handle.count, 4.0);
   });`;
   const imports = ['native', 'legacy']
     .flatMap((p) =>
@@ -644,7 +693,8 @@ void main() {${suite('native')}${suite('legacy')}
   // pending local signals the old count; an activated root without its gate takes
   // taps while locked; an entry outside the dispatcher runs inside the publication it re-enters;
   // a signal delivered in place lets its throwing listener hide the next one; a missing presence
-  // check accepts a switch; and a constant in place of the clock reads no elapsed time.
+  // check accepts a switch; a constant in place of the clock reads no elapsed time; and an
+  // unserialized staged write made in place survives its failed entry.
   const after = (marker, from, to) => (text) => {
     const at = text.indexOf(marker);
     return text.slice(0, at) + text.slice(at).replace(from, to);
@@ -686,6 +736,7 @@ void main() {${suite('native')}${suite('legacy')}
     ],
     fixed: [[/ *if \(\(oldWidget\.active == null\)[^]*?\n {4}\}\n/, '']],
     time: [['final operand = protoNow();', 'final operand = 0.0;']],
+    atomic: [['    count = expected;\n', '    _count = count = expected;\n']],
   };
   write((text, key) => {
     for (const [from, to] of mutants[key] ?? []) {
@@ -727,6 +778,7 @@ void main() {${suite('native')}${suite('legacy')}
     'a throwing listener does not hide the next signal',
     'a fixed input keeps its presence and the inputs it last accepted',
     'clock.now reads a monotonic clock in milliseconds',
+    'an unserialized staged entry commits atomically and keeps nothing when it fails',
   ])
     assert.ok(failed.stdout.includes(`native: ${name} [E]`), `${name} catches its mutant`);
   assert.doesNotMatch(failed.stdout, /legacy: [^\n]*\[E\]/);
