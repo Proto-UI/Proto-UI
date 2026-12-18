@@ -62,15 +62,39 @@ test('promise cleanup preserves a primary throw and restores the enclosing setup
     export function invoke(mode: string, reason: unknown) {
       if (mode === 'read') return 'ready';
       const job = Promise.resolve(1);
-      Object.defineProperty(job, 'constructor', { value: null });
-      if (mode === 'throw') throw reason;
+      const constructor = mode.startsWith('range')
+        ? { [Symbol.species]: function () { throw new RangeError('cleanup failed'); } }
+        : null;
+      Object.defineProperty(job, 'constructor', { value: constructor });
+      if (mode.endsWith('throw')) throw reason;
     }
   `);
-  for (const reason of [undefined, null, 0, false, '', new Error('primary')]) {
-    assert.throws(() => run.call(invoke, 'throw', reason), (error) => Object.is(error, reason));
-    assert.equal(run.ended, false);
+  for (const mode of ['throw', 'range-throw']) {
+    for (const reason of [undefined, null, 0, false, '', new Error('primary')]) {
+      assert.throws(() => run.call(invoke, mode, reason), (error) => Object.is(error, reason));
+      assert.equal(run.ended, false);
+    }
   }
   assert.throws(() => run.call(invoke, 'return'), { name: 'TypeError' });
+  assert.throws(() => run.call(invoke, 'range'), {
+    name: 'RangeError',
+    message: 'cleanup failed',
+  });
+  assert.equal(run.ended, false);
+  assert.equal(run.call(invoke, 'read'), 'ready');
+});
+
+test('setup timeout restores the active call site and callee', () => {
+  const { run, invoke } = runnable(`
+    export function invoke(mode: string) {
+      if (mode === 'read') return 'ready';
+      const loop = () => { while (true) {} };
+      return loop();
+    }
+  `);
+  assert.throws(() => run.call(invoke, 'timeout'), /Script execution timed out/);
+  assert.equal(run.site, undefined);
+  assert.equal(run.callee, undefined);
   assert.equal(run.ended, false);
   assert.equal(run.call(invoke, 'read'), 'ready');
 });
@@ -88,6 +112,28 @@ test('a caught unresolved global still refuses setup', () => {
   assert.equal(result.status, 'unavailable');
   assert.equal(result.diagnostics[0].capabilityKey, 'producer/setup');
   assert.match(result.diagnostics[0].message, /missingHostValue has no value/);
+});
+
+test('setup refuses runtime machine reads instead of sampling branches', () => {
+  for (const [body, message] of [
+    ['if (Math.random() > 0.5) {}', /cannot read the machine/],
+    ['if (Date.now() > 0) {}', /cannot read the machine/],
+    ['if (new Date().getTime() > 0) {}', /cannot read the machine/],
+    ['Number(1).toLocaleString();', /cannot read the machine/],
+    ['Intl.DateTimeFormat;', /cannot read the machine/],
+    ['Function("return 1");', /cannot run code from a string/],
+  ]) {
+    const program = programFor(`
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'sampled', setup() {
+        ${body}
+        return view => view.el('div');
+      } });`);
+    const result = produceComponentIR(program, { fileName, publicName: 'Sampled' });
+    assert.equal(result.status, 'unavailable', body);
+    assert.equal(result.diagnostics[0].capabilityKey, 'producer/setup', body);
+    assert.match(result.diagnostics[0].message, message, body);
+  }
 });
 
 test('each compilation gets fresh module state while imports within one run share it', () => {
