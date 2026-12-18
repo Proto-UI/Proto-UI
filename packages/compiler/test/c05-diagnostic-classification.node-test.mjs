@@ -100,7 +100,11 @@ function tempProject(t, source) {
         }
       );
       assert.equal(stdout, '', `${target} wrote stdout on an unavailable source`);
-      assert.equal(readFileSync(output, 'utf8'), sentinel, `${target} replaced published output`);
+      assert.equal(
+        readFileSync(output, 'utf8'),
+        sentinel,
+        `${target} replaced published output`
+      );
       return { code, stderr };
     },
   };
@@ -150,9 +154,7 @@ test('unsupported authoring semantics classify every target as source-invalid an
   }
 
   // Negative control: an explicit boolean predicate in the same component compiles normally.
-  const control = compileSource(
-    sourceInvalid.replace('read.get(count) ?', 'read.get(count) > 0 ?')
-  );
+  const control = compileSource(sourceInvalid.replace('read.get(count) ?', 'read.get(count) > 0 ?'));
   assert.equal(control.analysis.sourceValid, true, JSON.stringify(control.analysis.diagnostics));
   assert.equal(
     control.production.status,
@@ -304,12 +306,20 @@ test('unsupported host capabilities are backend-missing on every target before a
         assert.equal(error.code, 'host-lowering', target);
         assert.deepEqual(error.source, irSource, target);
         assert.deepEqual(error.bindings, [rejected.id], target);
-        assert.match(error.message, /does not implement style-rule on root kind slot/, target);
+        assert.match(
+          error.message,
+          /does not implement style-rule on root kind slot/,
+          target
+        );
         return true;
       },
       target
     );
-    assert.deepEqual(writerCalls, [], `${target} reached the legacy writer instead of rejecting`);
+    assert.deepEqual(
+      writerCalls,
+      [],
+      `${target} reached the legacy writer instead of rejecting`
+    );
   }
 
   // Negative control: the same portable capability on a supported root is admitted everywhere.
@@ -371,7 +381,11 @@ const BINDINGS = {
 test('missing extern bindings stay extern-unbound on every target instead of falling back', () => {
   const direct = compileSource(externSource);
   assert.equal(direct.analysis.sourceValid, true, JSON.stringify(direct.analysis.diagnostics));
-  assert.equal(direct.production.status, 'produced', JSON.stringify(direct.production.diagnostics));
+  assert.equal(
+    direct.production.status,
+    'produced',
+    JSON.stringify(direct.production.diagnostics)
+  );
   const component = direct.production.component;
   const reached = validateComponent(component);
   assert.equal(reached.length, 1);

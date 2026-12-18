@@ -7,17 +7,7 @@
 import { viewNodes, type SourceSpan, type ValueType, type ViewNode } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { NameAllocator } from '../emit/code-writer.ts';
-import type {
-  Arg,
-  Class,
-  Decl,
-  Expr,
-  Library,
-  Member,
-  Param,
-  Stmt,
-  Type,
-} from '../emit/dart-ast.ts';
+import type { Arg, Class, Decl, Expr, Library, Member, Param, Stmt, Type } from '../emit/dart-ast.ts';
 import { lowerDartBody, type DartHost } from '../emit/dart-local.ts';
 import {
   checkDartName,
@@ -99,7 +89,9 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   });
 
   // A component or exported key named like a widget the tree uses reaches Flutter through a prefix.
-  const prefix = [...claimed.keys()].some((n) => UNRESERVED.has(n)) ? topNames.take('widgets') : '';
+  const prefix = [...claimed.keys()].some((n) => UNRESERVED.has(n))
+    ? topNames.take('widgets')
+    : '';
   const fw = (n: string) => (prefix ? `${prefix}.${n}` : n);
   const SHRINK: Expr = {
     kind: 'call',
@@ -156,7 +148,10 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   const lowered = lowerDartBody(
     unit,
     host,
-    [...topReserved, '_state'],
+    [
+      ...topReserved,
+      '_state',
+    ],
     fixed.length ? [inputs.slice(1)] : []
   );
   const { body, type } = lowered;

@@ -1701,7 +1701,10 @@ function lowerLocalBody({
       const source = reservedProps.get('preferenceSource');
       if (source)
         body.push(
-          ...host.sync([source], arrow(call(member(preferenceObserver, 'update'), [source])))
+          ...host.sync(
+            [source],
+            arrow(call(member(preferenceObserver, 'update'), [source]))
+          )
         );
     }
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
@@ -2301,7 +2304,10 @@ function lowerLocalBody({
                     invoke(
                       preferencePublish,
                       preferenceItems.map((_, index) =>
-                        f.createElementAccessExpression(id(values), f.createNumericLiteral(index))
+                        f.createElementAccessExpression(
+                          id(values),
+                          f.createNumericLiteral(index)
+                        )
                       ),
                       snapshot
                     ),

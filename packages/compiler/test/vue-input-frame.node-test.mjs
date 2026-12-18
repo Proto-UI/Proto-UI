@@ -81,11 +81,10 @@ function fixedLastProbe() {
         'pure',
         [
           returns(
-            concat(concat({ kind: 'prop', id: 'marker' }, text(':')), {
-              kind: 'call',
-              fn: 'readFixed',
-              args: [],
-            })
+            concat(
+              concat({ kind: 'prop', id: 'marker' }, text(':')),
+              { kind: 'call', fn: 'readFixed', args: [] }
+            )
           ),
         ],
         ['marker', 'fixed']
@@ -136,7 +135,10 @@ function themeProvider() {
         'pure',
         [
           returns(
-            concat(concat({ kind: 'prop', id: 'mode' }, text(':')), { kind: 'prop', id: 'density' })
+            concat(
+              concat({ kind: 'prop', id: 'mode' }, text(':')),
+              { kind: 'prop', id: 'density' }
+            )
           ),
         ],
         ['mode', 'density']
@@ -587,10 +589,14 @@ test('native Vue input frames keep multi-prop sync observers atomic', async (t) 
         stripInputFrame(code, target),
         Vue
       );
-      const torn = mountWatchedContext(window, target, Vue, UnframedProvider, UNFRAMED_THEME, {
-        mode: 'light',
-        density: 'compact',
-      });
+      const torn = mountWatchedContext(
+        window,
+        target,
+        Vue,
+        UnframedProvider,
+        UNFRAMED_THEME,
+        { mode: 'light', density: 'compact' }
+      );
       try {
         await torn.update({ mode: 'dark', density: 'comfortable' });
         assert.ok(

@@ -160,11 +160,7 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
   const span = multiKey.source;
   multiKey.types = [{ kind: 'presence', value: 'number', source: span }];
   multiKey.keys = [
-    {
-      binding: { id: 'kNum', name: 'NUM', type: 'number', source: span },
-      debugName: 'num',
-      exportName: 'NUM',
-    },
+    { binding: { id: 'kNum', name: 'NUM', type: 'number', source: span }, debugName: 'num', exportName: 'NUM' },
     {
       binding: { id: 'kOpt', name: 'OPT_NUM', type: 'data:0', source: span },
       debugName: 'optNum',
@@ -202,23 +198,11 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
     },
   ];
   const multiDart = emitFlutter(multiKey);
-  assert.match(
-    multiDart,
-    /const NUM = ProtoContextKey<ContextReaderContext0, double>\(\s*'num',\s*sameNumber,?\s*\);/
-  );
-  assert.match(
-    multiDart,
-    /const OPT_NUM = ProtoContextKey<ContextReaderContext1, double\?>\(\s*'optNum',\s*sameOptNumber,?\s*\);/
-  );
-  assert.match(
-    multiDart,
-    /const TOKENS = ProtoContextKey<ContextReaderContext2, List<String>>\(\s*'tokens',\s*sameTokens,?\s*\);/
-  );
+  assert.match(multiDart, /const NUM = ProtoContextKey<ContextReaderContext0, double>\(\s*'num',\s*sameNumber,?\s*\);/);
+  assert.match(multiDart, /const OPT_NUM = ProtoContextKey<ContextReaderContext1, double\?>\(\s*'optNum',\s*sameOptNumber,?\s*\);/);
+  assert.match(multiDart, /const TOKENS = ProtoContextKey<ContextReaderContext2, List<String>>\(\s*'tokens',\s*sameTokens,?\s*\);/);
   assert.match(multiDart, /final class _ContextMarker3 \{\n  const _ContextMarker3\._\(\);\n\}/);
-  assert.match(
-    multiDart,
-    /const _contextKey3 = ProtoContextKey<_ContextMarker3, bool>\(\s*'priv',\s*sameValue,?\s*\);/
-  );
+  assert.match(multiDart, /const _contextKey3 = ProtoContextKey<_ContextMarker3, bool>\(\s*'priv',\s*sameValue,?\s*\);/);
   assert.doesNotMatch(multiDart, /_ContextMarker4|_contextKey4|unused/);
 
   // Consuming Context in a field initializer initializes readOnce before fields, and Handle reads `_state._ctx_*`.
@@ -240,18 +224,14 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
       phase: 'init',
       params: [],
       dependencies: ['level'],
-      body: [
-        { kind: 'return', value: { kind: 'context', id: 'level' }, source: captureInit.source },
-      ],
+      body: [{ kind: 'return', value: { kind: 'context', id: 'level' }, source: captureInit.source }],
     },
     {
       binding: { id: 'readInitial', name: 'readInitial', type: 'text', source: captureInit.source },
       phase: 'pure',
       params: [],
       dependencies: ['initial'],
-      body: [
-        { kind: 'return', value: { kind: 'capture', id: 'initial' }, source: captureInit.source },
-      ],
+      body: [{ kind: 'return', value: { kind: 'capture', id: 'initial' }, source: captureInit.source }],
     }
   );
   const captureDart = emitFlutter(captureInit);
@@ -259,10 +239,7 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
     "_ctx_level = LEVEL.readOnce(context, 'ContextReader.level');"
   );
   const fieldInitAt = captureDart.indexOf('_initial = _ctx_level.read();');
-  assert.ok(
-    readOnceAt >= 0 && fieldInitAt > readOnceAt,
-    'readOnce must precede field initializers in initState'
-  );
+  assert.ok(readOnceAt >= 0 && fieldInitAt > readOnceAt, 'readOnce must precede field initializers in initState');
   assert.match(captureDart, /return _state\._ctx_level\.read\(\);/);
   assert.match(captureDart, /return _state\._initial;/);
 
@@ -270,11 +247,7 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
   const unreadCtx = structuredClone(program('ir/backend-programs/contextReader'));
   unreadCtx.behaviors[0].dependencies = [];
   unreadCtx.behaviors[0].body = [
-    {
-      kind: 'return',
-      value: { kind: 'lit', value: { kind: 'text', value: 'fixed' } },
-      source: unreadCtx.source,
-    },
+    { kind: 'return', value: { kind: 'lit', value: { kind: 'text', value: 'fixed' } }, source: unreadCtx.source },
   ];
   const unreadDart = emitFlutter(unreadCtx);
   assert.doesNotMatch(unreadDart, /ProtoContextSource/);
@@ -286,16 +259,8 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
   const multiProv = structuredClone(program('ir/backend-programs/contextProvider'));
   const pSpan = multiProv.source;
   multiProv.keys = [
-    {
-      binding: { id: 'k0', name: 'p0', type: 'text', source: pSpan },
-      debugName: 'outer',
-      exportName: 'p0',
-    },
-    {
-      binding: { id: 'k1', name: 'INNER', type: 'text', source: pSpan },
-      debugName: 'inner',
-      exportName: 'INNER',
-    },
+    { binding: { id: 'k0', name: 'p0', type: 'text', source: pSpan }, debugName: 'outer', exportName: 'p0' },
+    { binding: { id: 'k1', name: 'INNER', type: 'text', source: pSpan }, debugName: 'inner', exportName: 'INNER' },
   ];
   multiProv.props.push({ id: 'other', name: 'other', type: 'text', source: pSpan });
   multiProv.provides = [
@@ -327,10 +292,7 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
   for (const bad of ['class', 'sameValue', 'ContextReader']) {
     const invalidKey = structuredClone(program('ir/backend-programs/contextReader'));
     invalidKey.keys[0].exportName = bad;
-    assert.throws(
-      () => emitFlutter(invalidKey),
-      (err) => err.code === 'host-name'
-    );
+    assert.throws(() => emitFlutter(invalidKey), (err) => err.code === 'host-name');
   }
   const dupKey = structuredClone(program('ir/backend-programs/contextReader'));
   dupKey.keys.push({
@@ -338,30 +300,16 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
     debugName: 'dup',
     exportName: 'LEVEL',
   });
-  assert.throws(
-    () => emitFlutter(dupKey),
-    (err) => err.code === 'host-name'
-  );
+  assert.throws(() => emitFlutter(dupKey), (err) => err.code === 'host-name');
 
   const slotConflict = structuredClone(program('source/authoring-feedback/feedback.OnlyContent'));
-  slotConflict.props.push({
-    id: 'child',
-    name: 'child',
-    type: 'text',
-    source: slotConflict.source,
-  });
-  assert.throws(
-    () => emitFlutter(slotConflict),
-    (err) => err.code === 'host-name'
-  );
+  slotConflict.props.push({ id: 'child', name: 'child', type: 'text', source: slotConflict.source });
+  assert.throws(() => emitFlutter(slotConflict), (err) => err.code === 'host-name');
 
   // Admission negative controls stay outside native lowering.
   assert.equal(
     supportsDartModule(
-      analyzeComponent(
-        program('override/wave5-middle-producer-regressions/default-9f654c05'),
-        'flutter'
-      )
+      analyzeComponent(program('override/wave5-middle-producer-regressions/default-9f654c05'), 'flutter')
     ),
     true,
     'Context consumer with staged-write actions takes the native path'
@@ -385,11 +333,7 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
   unitKey.consumes = [];
   unitKey.behaviors[0].dependencies = [];
   unitKey.behaviors[0].body = [
-    {
-      kind: 'return',
-      value: { kind: 'lit', value: { kind: 'text', value: 'ok' } },
-      source: unitKey.source,
-    },
+    { kind: 'return', value: { kind: 'lit', value: { kind: 'text', value: 'ok' } }, source: unitKey.source },
   ];
   assert.equal(
     supportsDartModule(analyzeComponent(unitKey, 'flutter')),

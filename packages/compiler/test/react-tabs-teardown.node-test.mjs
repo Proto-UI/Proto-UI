@@ -64,7 +64,10 @@ async function openPage(t, browser, origin, script) {
 }
 
 async function waitErrors(page, count = 1) {
-  await page.waitForFunction((count) => window.tabsTeardown.errors().length >= count, count);
+  await page.waitForFunction(
+    (count) => window.tabsTeardown.errors().length >= count,
+    count
+  );
   return page.evaluate(() => window.tabsTeardown.errors());
 }
 
@@ -102,8 +105,7 @@ async function settleDelivery(page) {
       })
   );
   await page.evaluate(
-    () =>
-      new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
   );
 }
 
@@ -114,11 +116,7 @@ test('native React Tabs teardown releases owner and tasks when unmount cleanup f
     });
   }
 
-  const authored = authoredSource(
-    'context-owned-async-tabs.proto.ts.txt',
-    'AsyncTabsOwner',
-    'default'
-  );
+  const authored = authoredSource('context-owned-async-tabs.proto.ts.txt', 'AsyncTabsOwner', 'default');
   assert.equal(authored.status, 'produced', JSON.stringify(authored.diagnostics));
   const { ir, panelSource } = addFailingPanelCleanup(authored);
   assert.equal(supportsLocalModule(analyzeComponent(ir, 'react'), true), true);
@@ -132,9 +130,7 @@ test('native React Tabs teardown releases owner and tasks when unmount cleanup f
   assert.ok(panelStart >= 0 && panelEnd > panelStart, 'the generated keyed panel is present');
   const panelGenerated = generated.slice(panelStart, panelEnd);
   const replacePanelGuard = (replacement) =>
-    generated.slice(0, panelStart) +
-    panelGenerated.replace(guard, replacement) +
-    generated.slice(panelEnd);
+    generated.slice(0, panelStart) + panelGenerated.replace(guard, replacement) + generated.slice(panelEnd);
   // Count full matches rather than capture groups so one guard reports length 1.
   const guardMatches = panelGenerated.match(new RegExp(guard.source, 'g')) ?? [];
   assert.equal(
@@ -171,7 +167,10 @@ test('native React Tabs teardown releases owner and tasks when unmount cleanup f
     new URL('./consumers/react/tabs-teardown-loader.ts.in', import.meta.url),
     path.join(directory, 'tabs-loader.ts')
   );
-  await copyFile(new URL('./consumers/react/tabs-teardown-client.tsx.in', import.meta.url), app);
+  await copyFile(
+    new URL('./consumers/react/tabs-teardown-client.tsx.in', import.meta.url),
+    app
+  );
   await writeFile(ownerFile, generated);
   const options = {
     target: ts.ScriptTarget.ES2022,
@@ -260,170 +259,153 @@ test('native React Tabs teardown releases owner and tasks when unmount cleanup f
     assert.equal(await page.evaluate(() => window.tabsTeardown.panelText()), null);
   });
 
-  await t.test(
-    'a keyed Tabs owner retires a failing child and isolates its late response from a replacement owner',
-    async (t) => {
-      const page = await openPage(t, browser, server.origin, nativeBundle);
-      const old = server.resource('alpha', 'old owner late content');
-      await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), old.path);
-      await page.evaluate(() => window.tabsTeardown.mountOwner(1, 'alpha'));
-      assert.equal(await old.requested(), 'alpha');
-      await page.waitForFunction(() => window.tabsTeardown.ownerText() === 'alphaLoading');
-      let calls = await traceCalls(page);
-      assert.equal(calls.length, 1);
-      assert.deepEqual(
-        [calls[0].path, calls[0].delivery, calls[0].aborted],
-        [old.path, 'pending', false]
-      );
+  await t.test('a keyed Tabs owner retires a failing child and isolates its late response from a replacement owner', async (t) => {
+    const page = await openPage(t, browser, server.origin, nativeBundle);
+    const old = server.resource('alpha', 'old owner late content');
+    await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), old.path);
+    await page.evaluate(() => window.tabsTeardown.mountOwner(1, 'alpha'));
+    assert.equal(await old.requested(), 'alpha');
+    await page.waitForFunction(() => window.tabsTeardown.ownerText() === 'alphaLoading');
+    let calls = await traceCalls(page);
+    assert.equal(calls.length, 1);
+    assert.deepEqual(
+      [calls[0].path, calls[0].delivery, calls[0].aborted],
+      [old.path, 'pending', false]
+    );
 
-      await page.evaluate(() => window.tabsTeardown.removeOwner());
-      const errors = await waitErrors(page);
-      assertCleanupError(errors, panelSource);
-      assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedOwnerAfterRemove()), {
-        read: 'disposed',
-        select: 'disposed',
-      });
-      await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.aborted === true);
-      calls = await traceCalls(page);
-      assert.equal(calls[0].aborted, true);
-      assert.deepEqual(calls[0].reason, { status: 'owner-ended' });
-      assert.equal(await page.evaluate(() => window.tabsTeardown.panelText()), null);
+    await page.evaluate(() => window.tabsTeardown.removeOwner());
+    const errors = await waitErrors(page);
+    assertCleanupError(errors, panelSource);
+    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedOwnerAfterRemove()), {
+      read: 'disposed',
+      select: 'disposed',
+    });
+    await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.aborted === true);
+    calls = await traceCalls(page);
+    assert.equal(calls[0].aborted, true);
+    assert.deepEqual(calls[0].reason, { status: 'owner-ended' });
+    assert.equal(await page.evaluate(() => window.tabsTeardown.panelText()), null);
 
-      const fresh = server.resource('beta', 'fresh keyed content');
-      await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), fresh.path);
-      await page.evaluate(() => window.tabsTeardown.mountOwner(2, 'beta'));
-      assert.equal(await fresh.requested(), 'beta');
-      await page.waitForFunction(() => window.tabsTeardown.ownerText() === 'betaLoading');
-      fresh.release();
-      await page.waitForFunction(
-        () => window.tabsTeardown.ownerText() === 'betafresh keyed content'
-      );
-      assert.equal(await page.evaluate(() => window.tabsTeardown.ownerValue()), 'beta');
+    const fresh = server.resource('beta', 'fresh keyed content');
+    await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), fresh.path);
+    await page.evaluate(() => window.tabsTeardown.mountOwner(2, 'beta'));
+    assert.equal(await fresh.requested(), 'beta');
+    await page.waitForFunction(() => window.tabsTeardown.ownerText() === 'betaLoading');
+    fresh.release();
+    await page.waitForFunction(() => window.tabsTeardown.ownerText() === 'betafresh keyed content');
+    assert.equal(await page.evaluate(() => window.tabsTeardown.ownerValue()), 'beta');
 
-      old.release();
-      await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.delivery === 'returned');
-      await settleDelivery(page);
-      assert.equal(
-        await page.evaluate(() => window.tabsTeardown.ownerText()),
-        'betafresh keyed content'
-      );
-      assert.equal(await page.evaluate(() => window.tabsTeardown.ownerValue()), 'beta');
-      assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedOwnerAfterRemove()), {
-        read: 'disposed',
-        select: 'disposed',
-      });
-      calls = await traceCalls(page);
-      assert.equal(calls.length, 2);
-      assert.deepEqual(
-        [calls[0].delivery, calls[0].aborted, calls[0].result],
-        ['returned', true, { kind: 'ok', value: 'old owner late content' }]
-      );
-      assert.deepEqual(calls[0].reason, { status: 'owner-ended' });
-      assert.deepEqual(
-        [calls[1].delivery, calls[1].aborted, calls[1].reason, calls[1].result],
-        ['returned', false, null, { kind: 'ok', value: 'fresh keyed content' }]
-      );
-      assert.equal((await page.evaluate(() => window.tabsTeardown.errors())).length, 1);
-    }
-  );
+    old.release();
+    await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.delivery === 'returned');
+    await settleDelivery(page);
+    assert.equal(await page.evaluate(() => window.tabsTeardown.ownerText()), 'betafresh keyed content');
+    assert.equal(await page.evaluate(() => window.tabsTeardown.ownerValue()), 'beta');
+    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedOwnerAfterRemove()), {
+      read: 'disposed',
+      select: 'disposed',
+    });
+    calls = await traceCalls(page);
+    assert.equal(calls.length, 2);
+    assert.deepEqual(
+      [calls[0].delivery, calls[0].aborted, calls[0].result],
+      ['returned', true, { kind: 'ok', value: 'old owner late content' }]
+    );
+    assert.deepEqual(calls[0].reason, { status: 'owner-ended' });
+    assert.deepEqual(
+      [calls[1].delivery, calls[1].aborted, calls[1].reason, calls[1].result],
+      ['returned', false, null, { kind: 'ok', value: 'fresh keyed content' }]
+    );
+    assert.equal((await page.evaluate(() => window.tabsTeardown.errors())).length, 1);
+  });
 
-  await t.test(
-    'negative control: unguarded cleanup keeps the panel owner active and accepts its late response',
-    async (t) => {
-      const page = await openPage(t, browser, server.origin, unguardedBundle);
-      const resource = server.resource('alpha', 'late unguarded content');
-      await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), resource.path);
-      await page.evaluate(() => window.tabsTeardown.mountPanel('alpha'));
-      assert.equal(await resource.requested(), 'alpha');
-      await page.waitForFunction(() => window.tabsTeardown.panelText() === 'Loading');
+  await t.test('negative control: unguarded cleanup keeps the panel owner active and accepts its late response', async (t) => {
+    const page = await openPage(t, browser, server.origin, unguardedBundle);
+    const resource = server.resource('alpha', 'late unguarded content');
+    await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), resource.path);
+    await page.evaluate(() => window.tabsTeardown.mountPanel('alpha'));
+    assert.equal(await resource.requested(), 'alpha');
+    await page.waitForFunction(() => window.tabsTeardown.panelText() === 'Loading');
 
-      await page.evaluate(() => window.tabsTeardown.removePanel());
-      const errors = await waitErrors(page);
-      assertCleanupError(errors, panelSource);
-      assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
-        read: null,
-        value: { kind: 'loading', requested: 'alpha' },
-      });
-      let calls = await traceCalls(page);
-      assert.equal(calls[0].aborted, false);
+    await page.evaluate(() => window.tabsTeardown.removePanel());
+    const errors = await waitErrors(page);
+    assertCleanupError(errors, panelSource);
+    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
+      read: null,
+      value: { kind: 'loading', requested: 'alpha' },
+    });
+    let calls = await traceCalls(page);
+    assert.equal(calls[0].aborted, false);
 
-      resource.release();
-      await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.delivery === 'returned');
-      await settleDelivery(page);
-      assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
-        read: null,
-        value: { kind: 'ready', selected: 'alpha', text: 'late unguarded content' },
-      });
-      calls = await traceCalls(page);
-      assert.equal(calls[0].aborted, false);
-      assert.equal((await page.evaluate(() => window.tabsTeardown.errors())).length, 1);
-      assert.equal(await page.evaluate(() => window.tabsTeardown.panelText()), null);
-    }
-  );
+    resource.release();
+    await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.delivery === 'returned');
+    await settleDelivery(page);
+    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
+      read: null,
+      value: { kind: 'ready', selected: 'alpha', text: 'late unguarded content' },
+    });
+    calls = await traceCalls(page);
+    assert.equal(calls[0].aborted, false);
+    assert.equal((await page.evaluate(() => window.tabsTeardown.errors())).length, 1);
+    assert.equal(await page.evaluate(() => window.tabsTeardown.panelText()), null);
+  });
 
-  await t.test(
-    'negative control: releasing the owner without retiring tasks leaves the panel request pending',
-    async (t) => {
-      const page = await openPage(t, browser, server.origin, noRetireBundle);
-      const resource = server.resource('alpha', 'late no-retire content');
-      await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), resource.path);
-      await page.evaluate(() => window.tabsTeardown.mountPanel('alpha'));
-      assert.equal(await resource.requested(), 'alpha');
-      await page.waitForFunction(() => window.tabsTeardown.panelText() === 'Loading');
+  await t.test('negative control: releasing the owner without retiring tasks leaves the panel request pending', async (t) => {
+    const page = await openPage(t, browser, server.origin, noRetireBundle);
+    const resource = server.resource('alpha', 'late no-retire content');
+    await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), resource.path);
+    await page.evaluate(() => window.tabsTeardown.mountPanel('alpha'));
+    assert.equal(await resource.requested(), 'alpha');
+    await page.waitForFunction(() => window.tabsTeardown.panelText() === 'Loading');
 
-      await page.evaluate(() => window.tabsTeardown.removePanel());
-      const errors = await waitErrors(page);
-      assertCleanupError(errors, panelSource);
-      assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
-        read: 'disposed',
-        value: null,
-      });
-      assert.equal(await page.evaluate(() => window.tabsTeardown.savedPanelReload()), 'disposed');
-      let calls = await traceCalls(page);
-      assert.equal(calls[0].aborted, false);
+    await page.evaluate(() => window.tabsTeardown.removePanel());
+    const errors = await waitErrors(page);
+    assertCleanupError(errors, panelSource);
+    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
+      read: 'disposed',
+      value: null,
+    });
+    assert.equal(await page.evaluate(() => window.tabsTeardown.savedPanelReload()), 'disposed');
+    let calls = await traceCalls(page);
+    assert.equal(calls[0].aborted, false);
 
-      resource.release();
-      await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.delivery === 'returned');
-      await settleDelivery(page);
-      assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
-        read: 'disposed',
-        value: null,
-      });
-      assert.equal(await page.evaluate(() => window.tabsTeardown.savedPanelReload()), 'disposed');
-      calls = await traceCalls(page);
-      assert.equal(calls[0].aborted, false);
-      assert.equal((await page.evaluate(() => window.tabsTeardown.errors())).length, 1);
-      assert.equal(await page.evaluate(() => window.tabsTeardown.panelText()), null);
-    }
-  );
+    resource.release();
+    await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.delivery === 'returned');
+    await settleDelivery(page);
+    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
+      read: 'disposed',
+      value: null,
+    });
+    assert.equal(await page.evaluate(() => window.tabsTeardown.savedPanelReload()), 'disposed');
+    calls = await traceCalls(page);
+    assert.equal(calls[0].aborted, false);
+    assert.equal((await page.evaluate(() => window.tabsTeardown.errors())).length, 1);
+    assert.equal(await page.evaluate(() => window.tabsTeardown.panelText()), null);
+  });
 
-  await t.test(
-    'negative control: an unguarded keyed child cleanup leaks its task after the parent owner retires',
-    async (t) => {
-      const page = await openPage(t, browser, server.origin, unguardedBundle);
-      const resource = server.resource('alpha', 'late unguarded child content');
-      await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), resource.path);
-      await page.evaluate(() => window.tabsTeardown.mountOwner(1, 'alpha'));
-      assert.equal(await resource.requested(), 'alpha');
-      await page.waitForFunction(() => window.tabsTeardown.ownerText() === 'alphaLoading');
+  await t.test('negative control: an unguarded keyed child cleanup leaks its task after the parent owner retires', async (t) => {
+    const page = await openPage(t, browser, server.origin, unguardedBundle);
+    const resource = server.resource('alpha', 'late unguarded child content');
+    await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), resource.path);
+    await page.evaluate(() => window.tabsTeardown.mountOwner(1, 'alpha'));
+    assert.equal(await resource.requested(), 'alpha');
+    await page.waitForFunction(() => window.tabsTeardown.ownerText() === 'alphaLoading');
 
-      await page.evaluate(() => window.tabsTeardown.removeOwner());
-      const errors = await waitErrors(page);
-      assertCleanupError(errors, panelSource);
-      assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedOwnerAfterRemove()), {
-        read: 'disposed',
-        select: 'disposed',
-      });
-      let calls = await traceCalls(page);
-      assert.equal(calls[0].aborted, false);
+    await page.evaluate(() => window.tabsTeardown.removeOwner());
+    const errors = await waitErrors(page);
+    assertCleanupError(errors, panelSource);
+    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedOwnerAfterRemove()), {
+      read: 'disposed',
+      select: 'disposed',
+    });
+    let calls = await traceCalls(page);
+    assert.equal(calls[0].aborted, false);
 
-      resource.release();
-      await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.delivery === 'returned');
-      await settleDelivery(page);
-      calls = await traceCalls(page);
-      assert.equal(calls[0].aborted, false);
-      assert.equal((await page.evaluate(() => window.tabsTeardown.errors())).length, 1);
-      assert.equal(await page.evaluate(() => window.tabsTeardown.panelText()), null);
-    }
-  );
+    resource.release();
+    await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.delivery === 'returned');
+    await settleDelivery(page);
+    calls = await traceCalls(page);
+    assert.equal(calls[0].aborted, false);
+    assert.equal((await page.evaluate(() => window.tabsTeardown.errors())).length, 1);
+    assert.equal(await page.evaluate(() => window.tabsTeardown.panelText()), null);
+  });
 });
