@@ -2523,6 +2523,7 @@ export const gpuiHost: RustHost = {
       ? [stmt(rMethod(rPath('self'), '__pui_refresh', [rBool(false), cx])), notify]
       : repaintStmts(publishes),
   committed: () => rPath('ActionOutcome::Committed'),
+  failed: (reason) => rCall('ActionOutcome::Failed', [reason]),
   delivery: () => [
     [stmt(rCall('p::begin_delivery', [cx]))],
     [
