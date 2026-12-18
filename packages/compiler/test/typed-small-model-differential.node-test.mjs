@@ -157,9 +157,7 @@ export default definePrototype({
 const CASES = caseSpecs();
 
 function expectedText(spec, count) {
-  return spec.compare(spec.left.evaluate(count), spec.right.evaluate(count))
-    ? spec.high
-    : spec.low;
+  return spec.compare(spec.left.evaluate(count), spec.right.evaluate(count)) ? spec.high : spec.low;
 }
 
 function assertionLabel(spec, suffix) {
@@ -211,11 +209,7 @@ function assertSourceParses(label, target, source, extension) {
     true,
     extension === '.tsx' ? ts.ScriptKind.TSX : ts.ScriptKind.TS
   );
-  assert.deepEqual(
-    file.parseDiagnostics,
-    [],
-    `${label}: ${target} emitted invalid TypeScript`
-  );
+  assert.deepEqual(file.parseDiagnostics, [], `${label}: ${target} emitted invalid TypeScript`);
 }
 
 function markupText(markup, label) {
@@ -356,7 +350,8 @@ test('deterministic typed small-model programs agree with an independent model, 
     await writeFile(reactFile, emitted.get('react'));
     const module = await import(pathToFileURL(reactFile).href);
     const Component = module[spec.publicName];
-    assert.equal(typeof Component, 'function', `${label}: React export`);
+    // Every case exposes a handle, so at the default React floor (< 19.2) it is a forwardRef.
+    assert.equal(Component?.$$typeof, Symbol.for('react.forward_ref'), `${label}: React export`);
     const defaultMarkup = renderToStaticMarkup(createElement(Component, {}));
     assert.equal(
       markupText(defaultMarkup, label),
