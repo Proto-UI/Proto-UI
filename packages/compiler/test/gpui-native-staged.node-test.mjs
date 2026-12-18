@@ -376,12 +376,12 @@ test('staged transactional actions lower natively without the old emitter or Cod
   assert.doesNotMatch(directFn, /PendingWrite|pending_/);
   assert.match(directFn, /let __prev_1 = self\.field_1;/);
 
-  // Negative controls: components with committed effects / reentry stay on legacy fallback.
+  // Current main admits committed effects / reentry natively as well.
   for (const fallback of [mixedLedger(), settledLedger()]) {
-    assert.equal(supportsRustModule(analyzeComponent(fallback, 'gpui')), false);
-    assert.throws(() => emitGpui(fallback), /unexpected legacy GPUI emission/);
+    assert.equal(supportsRustModule(analyzeComponent(fallback, 'gpui')), true);
+    assert.ok(emitGpui(fallback).startsWith('#[allow(\n'), 'fallback fixture emits native Rust');
   }
-  assert.equal(old.calls, before + 2);
+  assert.equal(old.calls, before);
 });
 
 test('emitted native staged module is rustfmt --edition 2021 --check clean', (t) => {

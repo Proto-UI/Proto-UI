@@ -295,6 +295,10 @@
       "reason": "Exercises Rust/GPUI toolchain (rustc/rustfmt/cargo) not installed in lightweight pr-typecheck; enforced with PROTO_UI_REQUIRE_RUST_TOOLS=1 in test-governance and compiler-04-consumers."
     },
     {
+      "file": "packages/compiler/test/gpui-native-staged.node-test.mjs",
+      "reason": "Exercises Rust/GPUI toolchain (rustc/rustfmt/cargo) not installed in lightweight pr-typecheck; enforced with PROTO_UI_REQUIRE_RUST_TOOLS=1 in test-governance and compiler-04-consumers."
+    },
+    {
       "file": "packages/compiler/test/gpui-native.node-test.mjs",
       "reason": "Exercises Rust/GPUI toolchain (rustc/rustfmt/cargo) not installed in lightweight pr-typecheck; enforced with PROTO_UI_REQUIRE_RUST_TOOLS=1 in test-governance and compiler-04-consumers."
     },
