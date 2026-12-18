@@ -158,6 +158,11 @@ export interface NativeLifecycle {
   created: readonly ts.Statement[];
   retire: readonly ts.Statement[];
 }
+/** Host portal layer for a root overlay whose logical view moves between trees. */
+export interface NativePortalView {
+  readonly setup: readonly ts.Statement[];
+  wrap(view: ts.Expression, overlay: ts.Expression): ts.Expression;
+}
 /** Host render-commit phases that publish inputs before layout and commit after it. */
 export interface NativeViewCommit {
   commit(
@@ -242,6 +247,7 @@ export interface LocalHost {
     ): ts.Statement;
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
+  portal?(): NativePortalView;
   viewCommit?: NativeViewCommit;
   /** Run `effect` before the first view binding and again after a dependency changes. */
   sync(dependencies: readonly ts.Expression[], effect: ts.Expression): readonly ts.Statement[];
@@ -441,6 +447,30 @@ function supportsNativeGeometry(
   if (!geometry.callback) return true;
   const callback = ir.behaviors.find((fn) => fn.binding.id === geometry.callback);
   return callback !== undefined && callback.params.length <= 1;
+}
+
+function supportsNativeOverlay(
+  unit: LoweredUnit,
+  body: ComponentBody,
+  info: BodyAnalysis,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!capabilities.has('overlay')) return false;
+  const binding = info.realizations.get('overlay');
+  if (!binding) return false;
+  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+  if (body.view.tag === 'native-control' || body.capabilities.length !== 1) return false;
+  const overlay = capabilityOf(body.capabilities, 'overlay');
+  if (!overlay) return false;
+  if (overlay.callback || overlay.mode || overlay.policies) return false;
+  if (overlay.meta && Object.keys(overlay.meta).length) return false;
+  const inputs = binding.inputs;
+  if (inputs && overlay.inputs.some((input) => !inputs.includes(input.name))) return false;
+  const names = new Set(overlay.inputs.map((input) => input.name));
+  if (!names.has('open')) return false;
+  return [...names].every(
+    (name) => name === 'open' || name === 'portal' || name === 'container'
+  );
 }
 
 /** Bounded native admission for standalone file-picker and text-control roots. */
@@ -788,7 +818,9 @@ function supportsLocalBody(
                 ? supportsNativeCapabilities(unit, ir, info, capabilities)
                 : use.kind === 'geometry'
                   ? supportsNativeGeometry(unit, ir, info, capabilities)
-                  : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
+                  : use.kind === 'overlay'
+                    ? supportsNativeOverlay(unit, ir, info, capabilities)
+                    : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
           ))) ||
     // Input acceptance can change a watched local even without an action commit.
 
@@ -1929,6 +1961,9 @@ function lowerLocalBody({
     retire: ts.Statement[] = [],
     signal = names.take('$signal'),
     root = names.take('_root');
+  const overlay = capabilityOf(ir.capabilities, 'overlay');
+  let overlayOpen: (() => ts.Expression) | undefined;
+  let overlayWrap: ((view: ts.Expression) => ts.Expression) | undefined;
   const accessible = capabilityOf(ir.capabilities, 'accessible'),
     label = capabilityOf(ir.capabilities, 'control-label');
   // Root eligibility joins the element and its accessible state, as one press guard.
@@ -2559,6 +2594,97 @@ function lowerLocalBody({
       );
       if (viewOwned) viewGroups.push(exprStmt(call(member(group, 'bindView'), [id(signal)])));
       retire.push(exprStmt(call(member(group, 'dispose'))));
+    }
+    if (overlay) {
+      const portalHost = host.portal,
+        viewCommit = host.viewCommit;
+      if (!portalHost || !viewCommit)
+        reject(
+          'host-lowering',
+          overlay.source,
+          `${unit.description.name} host binding has no portal realization for overlay.`,
+          [ir.id]
+        );
+      const portal = portalHost();
+      const geometryName = names.take('$geometry'),
+        geometry = id(geometryName),
+        overlayName = names.take('$overlay'),
+        overlayController = id(overlayName);
+      body.push(
+        host.stable(
+          geometryName,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
+            undefined,
+            []
+          )
+        ),
+        host.stable(
+          overlayName,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/overlay', 'OverlaySurface')),
+            undefined,
+            []
+          )
+        ),
+        ...portal.setup
+      );
+      const findInput = (name: string) => overlay.inputs.find((input) => input.name === name);
+      const openInput = findInput('open')!,
+        portalInput = findInput('portal'),
+        containerInput = findInput('container'),
+        readScope = names.scope(),
+        readOpen = readScope.take('$open'),
+        readPortal = portalInput ? readScope.take('$portal') : undefined,
+        readContainer = containerInput ? readScope.take('$container') : undefined;
+      const readInputs = [
+        variable(current, readOwner()),
+        variable(readOpen, read(openInput.fn, snapshot)),
+        ...(readPortal ? [variable(readPortal, read(portalInput!.fn, snapshot))] : []),
+        ...(readContainer ? [variable(readContainer, read(containerInput!.fn, snapshot))] : []),
+        f.createReturnStatement(
+          f.createObjectLiteralExpression(
+            [
+              property('open', id(readOpen)),
+              property('shown', id(readOpen)),
+              ...(readPortal ? [property('portal', id(readPortal))] : []),
+              ...(readContainer ? [property('container', id(readContainer))] : []),
+            ],
+            true
+          )
+        ),
+      ];
+      viewGroups.push(
+        exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
+        exprStmt(
+          call(member(overlayController, 'attach'), [
+            geometry,
+            id(root),
+            f.createAsExpression(
+              member(overlayController, 'owner'),
+              f.createTypeReferenceNode('HTMLElement')
+            ),
+            id(signal),
+            arrow(block(readInputs)),
+            f.createObjectLiteralExpression([], true),
+          ])
+        )
+      );
+      const values = overlay.inputs.map((input) => read(input.fn, rendered));
+      const revisionName = names.take('$revision');
+      const revision = id(revisionName);
+      body.push(
+        variable(revisionName, call(member(geometry, 'revisionFor'), values)),
+        ...viewCommit.commit(
+          [exprStmt(call(member(geometry, 'publishInputs'), values))],
+          [
+            exprStmt(call(member(overlayController, 'project'), [])),
+            exprStmt(call(member(geometry, 'commit'), [revision])),
+          ]
+        )
+      );
+      overlayOpen = () => read(openInput.fn);
+      overlayWrap = (view) => portal.wrap(view, overlayController);
     }
     if (focus && focusTarget) {
       const publish = focus.meta!.publish!,
@@ -3478,18 +3604,34 @@ function lowerLocalBody({
         attributes.push(['onClick', arrow(block(steps))]);
       }
     }
+    const children = node.children.map((child) =>
+      child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
+        ? f.createSpreadElement(view(child))
+        : view(child)
+    );
     return host.element(
       node === ir.view && nativeControlTag ? nativeControlTag : node.tag,
       node.kind === 'svg',
       attributes,
-      node.children.map((child) =>
-        child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
-          ? f.createSpreadElement(view(child))
-          : view(child)
-      )
+      node === ir.view && overlayOpen && children.length
+        ? [
+            f.createSpreadElement(
+              f.createParenthesizedExpression(
+                f.createConditionalExpression(
+                  overlayOpen(),
+                  undefined,
+                  f.createArrayLiteralExpression(children),
+                  undefined,
+                  f.createArrayLiteralExpression([])
+                )
+              )
+            ),
+          ]
+        : children
     );
   };
   let wrappedView = view(ir.view);
+  if (overlayWrap) wrappedView = overlayWrap(wrappedView);
   for (const [index, provide] of [...ir.provides.entries()].toReversed()) {
     const key = contextKeys.get(provide.key)!,
       reads = providerReads[index]!,

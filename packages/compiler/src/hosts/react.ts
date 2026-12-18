@@ -244,6 +244,63 @@ export function reactLocalBinding(
       },
     },
     stable,
+    portal() {
+      const portalOwner = names.take('$portalOwner'),
+        setPortalOwner = names.take('$setPortalOwner'),
+        owner = id(portalOwner);
+      return {
+        setup: [
+          variable(
+            f.createArrayBindingPattern([
+              f.createBindingElement(undefined, undefined, portalOwner),
+              f.createBindingElement(undefined, undefined, setPortalOwner),
+            ]),
+            f.createCallExpression(
+              react('useState'),
+              [
+                f.createUnionTypeNode([
+                  f.createTypeReferenceNode('HTMLElement'),
+                  f.createLiteralTypeNode(f.createNull()),
+                ]),
+              ],
+              [f.createNull()]
+            )
+          ),
+        ],
+        wrap(view, overlay) {
+          return call(h, [
+            react('Fragment'),
+            f.createNull(),
+            call(h, [
+              f.createStringLiteral('span'),
+              f.createObjectLiteralExpression(
+                [
+                  property('ref', id(setPortalOwner)),
+                  property(
+                    'style',
+                    f.createObjectLiteralExpression(
+                      [property('display', f.createStringLiteral('contents'))],
+                      true
+                    )
+                  ),
+                ],
+                true
+              ),
+            ]),
+            f.createConditionalExpression(
+              owner,
+              undefined,
+              call(id(imports.add('react-dom', 'createPortal', 'createPortal')), [
+                view,
+                call(member(overlay, 'target'), [owner]),
+              ]),
+              undefined,
+              f.createNull()
+            ),
+          ]);
+        },
+      };
+    },
     viewCommit: {
       commit(publish, layout) {
         return [
