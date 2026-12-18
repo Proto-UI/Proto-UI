@@ -30,7 +30,7 @@ import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { ImportBag, NameAllocator, IDENT_RE } from './code-writer.ts';
-import { capInputFn, rootA11yFacts } from './ts-common.ts';
+import { capInputFn, rootA11yFacts, TRAIT_PROP_TYPES, type TraitProp } from './ts-common.ts';
 import {
   lowerObserverDiff,
   lowerTsStatements,
@@ -363,6 +363,19 @@ export const NATIVE_CAPABILITIES: {
   'style-rule': () => true,
 };
 
+/** A single root preference publisher, realized by the selected target binding. */
+function supportsNativePreferences(unit: LoweredUnit, body: ComponentBody): boolean {
+  if (unit.description.realizations.preferences.role === 'unsupported') return false;
+  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+  if (body.capabilities.length !== 1) return false;
+  const preferences = capabilityOf(body.capabilities, 'preferences');
+  if (!preferences) return false;
+  if (preferences.callback || preferences.mode || preferences.policies) return false;
+  const meta = preferences.meta;
+  if (preferences.inputs.length || !meta?.publish || !meta.items?.length) return false;
+  return ownsInstance(body);
+}
+
 export function supportsLocalModule(
   unit: LoweredUnit,
   options: boolean | LocalAdmissionOptions = false,
@@ -478,8 +491,10 @@ function supportsLocalBody(
   if (
     (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
       (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
+    (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
+      !supportsNativePreferences(unit, ir)) ||
     !ir.capabilities
-      .filter((cap) => cap.kind !== 'anatomy')
+      .filter((cap) => cap.kind !== 'anatomy' && cap.kind !== 'preferences')
       .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
         use.kind === 'geometry'
           ? supportsNativeGeometry(unit, ir, info, capabilities)
@@ -627,11 +642,12 @@ export function lowerLocalModule(
         'A component export requires a native identifier.',
         [body.id]
       );
-    // An accessible or labelling root keeps the shared press recognizer and its eligibility.
+    // An accessible, labelling, anatomy, or preferences root keeps the shared press recognizer and its eligibility.
     const click =
       body.capabilities.some((cap) => cap.kind === 'anatomy') ||
       capabilityOf(body.capabilities, 'accessible') ||
-      capabilityOf(body.capabilities, 'control-label')
+      capabilityOf(body.capabilities, 'control-label') ||
+      capabilityOf(body.capabilities, 'preferences')
         ? undefined
         : buttonCommit(component);
     const inputGroups = !click && body.connections ? domInputGroups(body.connections) : undefined;
@@ -1002,6 +1018,15 @@ function lowerLocalBody({
     inputReads.set(input.id, value);
     inputPlaces.set(input.id, id(name));
   }
+  const reservedProps = new Map<string, ts.Expression>();
+  for (const name of info.reservedProps) {
+    if (name !== 'preferenceSource' || !Object.hasOwn(TRAIT_PROP_TYPES, name)) continue;
+    const [module, symbol] = TRAIT_PROP_TYPES[name as TraitProp];
+    const type = f.createTypeReferenceNode(
+      imports.add(`@proto.ui/compiler/support/${module}`, symbol, symbol, true)
+    );
+    reservedProps.set(name, host.input({ name, type, optional: true }));
+  }
   const liveHostInputs = publicOwner && host.inputAbsence === 'defined-value' && ir.props.length;
   const renderInputs = names.take('$renderInputs');
   const models = new Map(
@@ -1108,13 +1133,16 @@ function lowerLocalBody({
     f.createObjectLiteralExpression(
       [
         ...ir.props.map((input) => property(input.name, values.get(input.id)!)),
+        ...[...reservedProps].map(([name, value]) => property(name, value)),
         ...listeners,
         ...(fixed.length && published ? [] : sources),
       ],
       true
     );
   const ownerInputs = (places: Environment) =>
-    ir.props.length || listeners.length || sources.length ? inputObject(places) : id('undefined');
+    ir.props.length || reservedProps.size || listeners.length || sources.length
+      ? inputObject(places)
+      : id('undefined');
   const anatomySupport = (name: string, typeOnly = false) =>
     id(imports.add('@proto.ui/compiler/support/anatomy', name, name, typeOnly));
   const claims: BodyAnatomyClaim[] = ir.capabilities.flatMap((cap) => {
@@ -1532,6 +1560,35 @@ function lowerLocalBody({
       handleMembers: ts.TypeElement[] = [],
       properties: ts.ObjectLiteralElementLike[] = [],
       snapshot = accepted;
+    const preferences = capabilityOf(ir.capabilities, 'preferences');
+    const preferenceItems = preferences?.meta?.items?.map((item) => item.key) ?? [];
+    const preferenceObserver = preferences?.meta?.publish
+      ? id(names.take('$preferences'))
+      : undefined;
+    if (preferences?.meta?.publish && preferenceObserver && preferenceItems.length) {
+      body.push(
+        host.stable(
+          preferenceObserver.text,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/preferences', 'PreferenceObserver')),
+            undefined,
+            [
+              f.createArrayLiteralExpression(
+                preferenceItems.map((key) => f.createStringLiteral(key))
+              ),
+            ]
+          )
+        )
+      );
+      const source = reservedProps.get('preferenceSource');
+      if (source)
+        body.push(
+          ...host.sync(
+            [source],
+            arrow(call(member(preferenceObserver, 'update'), [source]))
+          )
+        );
+    }
     for (const input of ir.props) snapshot.set(input.id, member(id(current), input.name));
     // Capture watched values, publish, then reserve every changed observer
     // before effect delivery can reenter.
@@ -1949,6 +2006,40 @@ function lowerLocalBody({
       );
       if (viewOwned) viewGroups.push(exprStmt(call(member(group, 'bindView'), [id(signal)])));
       retire.push(exprStmt(call(member(group, 'dispose'))));
+    }
+    const preferencePublish = preferences?.meta?.publish;
+    if (preferencePublish && preferenceObserver && preferenceItems.length) {
+      const values = names.take('$preferenceValues');
+      viewGroups.push(
+        exprStmt(
+          call(member(preferenceObserver, 'attach'), [
+            id(root),
+            id(signal),
+            functionArrow(
+              [param(values)],
+              block([
+                exprStmt(
+                  call(actions('observeNativeAction'), [
+                    invoke(
+                      preferencePublish,
+                      preferenceItems.map((_, index) =>
+                        f.createElementAccessExpression(
+                          id(values),
+                          f.createNumericLiteral(index)
+                        )
+                      ),
+                      snapshot
+                    ),
+                  ])
+                ),
+              ])
+            ),
+            ...(reservedProps.has('preferenceSource')
+              ? [member(readOwner(), 'preferenceSource')]
+              : []),
+          ])
+        )
+      );
     }
     if (inputGroups) {
       const elements = (name: string) =>
