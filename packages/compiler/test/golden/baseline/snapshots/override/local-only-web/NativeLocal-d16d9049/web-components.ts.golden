@@ -16,6 +16,7 @@ function disabled_2(count_2: number): boolean {
 }
 class $Element extends HTMLElement {
     #root?: HTMLButtonElement;
+    #epoch: number = 0;
     connectedCallback() {
         if (this.#root || !this.isConnected)
             return;
@@ -94,8 +95,9 @@ class $Element extends HTMLElement {
         this.append(this.#root);
     }
     disconnectedCallback() {
+        const $epoch = ++this.#epoch;
         queueMicrotask(() => {
-            if (this.isConnected || !this.#root)
+            if ($epoch !== this.#epoch || (this.isConnected || !this.#root))
                 return;
             this.#root.remove();
             this.#root = undefined;
