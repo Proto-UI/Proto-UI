@@ -656,7 +656,7 @@ function supportsNativeOverlay(
   );
 }
 
-/** Bounded native admission for standalone file-picker and text-control roots. */
+/** Bounded native admission for standalone native-control roots. */
 function supportsNativeCapabilities(
   unit: LoweredUnit,
   ir: ComponentBody,
@@ -674,7 +674,10 @@ function supportsNativeCapabilities(
   )
     return false;
   const cap = ir.capabilities[0]!;
-  if ((cap.kind !== 'file-picker' && cap.kind !== 'text-control') || !admitted.has(cap.kind))
+  if (
+    (cap.kind !== 'file-picker' && cap.kind !== 'text-control' && cap.kind !== 'image-view') ||
+    !admitted.has(cap.kind)
+  )
     return false;
   const realization = unit.description.realizations[cap.kind];
   if (realization.role === 'unsupported' || info.realizations.get(cap.kind) !== realization)
@@ -1025,7 +1028,9 @@ function supportsLocalBody(
           .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
             use.kind === 'material' || use.kind === 'material-rule'
               ? materialAllowed
-              : use.kind === 'file-picker' || use.kind === 'text-control'
+              : use.kind === 'file-picker' ||
+                  use.kind === 'image-view' ||
+                  use.kind === 'text-control'
                 ? supportsNativeCapabilities(unit, ir, info, capabilities)
                 : use.kind === 'accessible' || use.kind === 'control-label'
                   ? ir.capabilities.some((cap) => Boolean(cap.callback))

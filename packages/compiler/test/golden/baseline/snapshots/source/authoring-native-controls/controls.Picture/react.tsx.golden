@@ -1,43 +1,51 @@
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
-import { type ActionDispatch, dispatchAction, observeNativeAction, readBool, readCallback, readEnum, readText, sendSignals } from "@proto.ui/compiler/support/react";
-import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { createElement, useLayoutEffect, useState } from "react";
-
+import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readBool, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
+import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
 export interface PictureProps {
-  readonly uri?: string;
-  readonly description?: string;
-  readonly decorative?: boolean;
-  readonly fit?: "contain" | "cover" | "fill";
-  readonly onStatus?: (value: string) => void;
+    readonly uri?: string;
+    readonly description?: string;
+    readonly decorative?: boolean;
+    readonly fit?: "contain" | "cover" | "fill";
+    readonly onStatus?: (value: string) => void;
 }
-function readPictureInputs($props: PictureProps) {
-  return { uri: (Object.hasOwn($props, "uri") ? readText($props.uri, "Picture.uri") : ""), description: (Object.hasOwn($props, "description") ? readText($props.description, "Picture.description") : ""), decorative: (Object.hasOwn($props, "decorative") ? readBool($props.decorative, "Picture.decorative") : false), fit: (Object.hasOwn($props, "fit") ? readEnum($props.fit, ["contain", "cover", "fill"], "Picture.fit") : "contain"), onStatus: readCallback($props.onStatus, "Picture.onStatus") };
-}
-type PictureInputs = ReturnType<typeof readPictureInputs>;
-function Picture($props: PictureProps) {
-  const [$nativeControl] = useState(() => createImageView());
-  const $inputs = readPictureInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $nativeControl.attach($root, $signal, ($f) => { observeNativeAction(observe($f)); });
-  }));
-  const $owner = usePublishedInputs($inputs);
-  function $updateNativeControl(): void {
-    const $inputs = $owner.read();
-    $nativeControl.update({ src: $inputs.uri, alt: $inputs.description, decorative: $inputs.decorative, fit: $inputs.fit });
-  }
-  function observe(status: string): ActionDispatch {
-    if ($owner.active()) {
-      readText(status, "Picture.observe.status");
-    }
-    return dispatchAction($owner, ($inputs) => {
-      const operand = status;
-      return sendSignals($owner, ($i: PictureInputs) => {
-          $i.onStatus?.(operand);
-      });
+function Picture(props: PictureProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $nativeControl.attach(_root, $signal, $facts => {
+            observeNativeAction(observe($facts));
+        });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const uri = Object.hasOwn(props, "uri") ? readText(props.uri, "Picture.uri") : "";
+    const description = Object.hasOwn(props, "description") ? readText(props.description, "Picture.description") : "";
+    const decorative = Object.hasOwn(props, "decorative") ? readBool(props.decorative, "Picture.decorative") : false;
+    const fit = Object.hasOwn(props, "fit") ? readEnum(props.fit, ["contain", "cover", "fill"], "Picture.fit") : "contain";
+    const $owner = useRetainedInputs({
+        uri: uri,
+        description: description,
+        decorative: decorative,
+        fit: fit,
+        $signal_status: readCallback(props.onStatus, "Picture.onStatus")
     });
-  }
-  useLayoutEffect(() => { $nativeControl.update({ src: $inputs.uri, alt: $inputs.description, decorative: $inputs.decorative, fit: $inputs.fit }); });
-  return createElement("img", { ref: $bindInputs });
+    const [$nativeControl] = useState(() => createImageView());
+    useLayoutEffect(() => {
+        $nativeControl.update({ src: uri, alt: description, decorative: decorative, fit: fit });
+    }, [uri, description, decorative, fit]);
+    function observe(status: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(status, "Picture.observe.status");
+        return dispatchAction($owner, () => {
+            const operand = status;
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_status?.(operand);
+            });
+        });
+    }
+    return createElement("img", {
+        ref: $bindView
+    });
 }
 export { Picture };
