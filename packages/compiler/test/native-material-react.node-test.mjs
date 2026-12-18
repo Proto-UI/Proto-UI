@@ -45,7 +45,7 @@ export default definePrototype({
       run.set(active, !run.get(active));
     });
     def.event.on('press.commit', toggle);
-    def.expose.method('toggle', toggle);
+    def.expose.action('toggle', toggle);
     def.view.material({
       source: { kind: 'owned-scene', slot: 'hero-bg' },
       paintReservation: 'required',
