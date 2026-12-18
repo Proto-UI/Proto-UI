@@ -395,7 +395,11 @@ test('native React anatomy lowering produces synthetic TypeScript without legacy
     ['Deck', deckIr],
   ]) {
     const unit = analyzeComponent(ir, 'react');
-    assert.equal(supportsLocalModule(unit, true, true), true, `${name} should be natively admitted`);
+    assert.equal(
+      supportsLocalModule(unit, true, true),
+      true,
+      `${name} should be natively admitted`
+    );
     const file = lowerLocalModule(unit, reactLocalBinding, {
       identifierExports: true,
       keyedChildren: true,
@@ -405,12 +409,20 @@ test('native React anatomy lowering produces synthetic TypeScript without legacy
     assertSyntheticTree(file);
     const printed = printFile(file);
     assert.equal(emitReact(ir), printed);
-    assert.doesNotMatch(printed, /^  [^ ]/m, `${name} should print with 4-space native AST indentation`);
+    assert.doesNotMatch(
+      printed,
+      /^  [^ ]/m,
+      `${name} should print with 4-space native AST indentation`
+    );
     assert.match(printed, /PartParticipant/);
     assert.match(printed, /createContext<PartDomain</);
     assert.match(printed, /bindViewEpoch/);
   }
-  assert.equal(reactTrap.calls, beforeCalls, 'Legacy emitReactModule must not run for admitted anatomy');
+  assert.equal(
+    reactTrap.calls,
+    beforeCalls,
+    'Legacy emitReactModule must not run for admitted anatomy'
+  );
   // Verify the subscription `parts` alias uses valid parenthesized readonly function-array syntax.
   const selectorCode = emitReact(selectorIr);
   assert.match(selectorCode, /type Data\d+ = readonly \(\(\) => SelectorParts\["choice"\]\)\[\];/);
@@ -458,20 +470,6 @@ test('anatomy admission has no predicate weakening across targets and excluded c
        } });`,
     ],
     [
-      'input observer on anatomy component',
-      `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
-       const fam = createAnatomyFamily('ObsFam', { roles: { root: { actions: { ping: [] } }, item: {} } });
-       export default definePrototype({ name: 'obs-item', setup(def) {
-         def.anatomy.claim(fam, { role: 'item' });
-         const props = def.props.define({ disabled: { type: 'boolean', default: false } });
-         const sync = def.action('sync', (run) => {
-           run.anatomy.order.partsOf(fam, 'root').at(0).call('ping');
-         });
-         def.observe(props.disabled, sync);
-         return (view) => view.el('button', {}, ['x']);
-       } });`,
-    ],
-    [
       'non-anatomy capability alongside anatomy',
       `import { asTrigger, createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
        const fam = createAnatomyFamily('TrigFam', { roles: { root: {} } });
@@ -500,12 +498,45 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     ],
   ];
 
+  // #2653 lowers input observers natively on every TypeScript host, so an anatomy part that
+  // observes an input is admitted. It is not a predicate weakening: a one-off Chromium trace
+  // matched legacy React (one root call per accepted change, none on mount).
+  const observed = await authored(
+    t,
+    `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+       const fam = createAnatomyFamily('ObsFam', { roles: { root: { actions: { ping: [] } }, item: {} } });
+       export default definePrototype({ name: 'obs-item', setup(def) {
+         def.anatomy.claim(fam, { role: 'item' });
+         const props = def.props.define({ disabled: { type: 'boolean', default: false } });
+         const sync = def.action('sync', (run) => {
+           run.anatomy.order.partsOf(fam, 'root').at(0).call('ping');
+         });
+         def.observe(props.disabled, sync);
+         return (view) => view.el('button', {}, ['x']);
+       } });`,
+    'Observed'
+  );
+  assert.equal(supportsLocalModule(analyzeComponent(observed, 'react'), true, true), true);
+  const observedCalls = reactTrap.calls;
+  const observedCode = emitReact(observed);
+  assert.equal(reactTrap.calls, observedCalls, 'input observer on anatomy must lower natively');
+  assert.match(observedCode, /useInputPublication\(/);
+  assert.match(observedCode, /\.partsOf\("root"\)/);
+
   for (const [label, source] of cases) {
     const ir = await authored(t, source, 'Rejected');
     const unit = analyzeComponent(ir, 'react');
-    assert.equal(supportsLocalModule(unit, true, true), false, `${label} must stay out of native admission`);
+    assert.equal(
+      supportsLocalModule(unit, true, true),
+      false,
+      `${label} must stay out of native admission`
+    );
     const before = reactTrap.calls;
-    assert.throws(() => emitReact(ir), /unexpected legacy react emission/, `${label} must hit legacy trap`);
+    assert.throws(
+      () => emitReact(ir),
+      /unexpected legacy react emission/,
+      `${label} must hit legacy trap`
+    );
     assert.equal(reactTrap.calls, before + 1);
   }
 });
@@ -525,7 +556,11 @@ test('native React anatomy preserves shared owners, part calls, rollback, portal
   const deckIr = await authored(t, deckSource, 'Deck');
   const selectorTs = emitReact(selectorIr);
   const deckTs = emitReact(deckIr);
-  assert.equal(reactTrap.calls, beforeCalls, 'Runtime test modules must come from native React emission');
+  assert.equal(
+    reactTrap.calls,
+    beforeCalls,
+    'Runtime test modules must come from native React emission'
+  );
 
   const clientTsx = `import { createRef } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -759,7 +794,9 @@ window.anatomy = {
       ['A', 1, 0],
       ['B', 2, -1],
     ]);
-    assert.ok(await retainedC.evaluate((el) => el === document.querySelector('#outer-rows button')));
+    assert.ok(
+      await retainedC.evaluate((el) => el === document.querySelector('#outer-rows button'))
+    );
     assert.equal(await retainedC.evaluate((el) => el.style.order), '3');
     assert.ok((await changes()) > initialChanges);
 
