@@ -1,66 +1,83 @@
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
+import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+class Panel extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["instanceAssociations"]);
     }
-  }
-}
-
-interface PanelInputs {
-  readonly instanceAssociations?: InstanceAssociations;
-}
-export class Panel extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["instanceAssociations"]); }
-  #_t_instanceAssociations: InstanceAssociations | undefined;
-  #_in: PanelInputs | undefined;
-  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_lbl = createLabelParticipant();
-  #_root: HTMLElement | undefined;
-  #_bind = bindInputView((root, signal) => {
-    this.#_lbl.attach(root, signal, { naming: false, activation: false });
-  });
-  #m(): string {
-    return "";
-  }
-  get instanceAssociations(): InstanceAssociations | undefined { return this.#_t_instanceAssociations; }
-  set instanceAssociations(value: InstanceAssociations | undefined) { this.#_t_instanceAssociations = value; this.#_lbl.update(value); }
-  #_read(): PanelInputs {
-    return {
-      instanceAssociations: this.#_t_instanceAssociations,
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_instanceAssociations: InstanceAssociations | undefined;
+    get instanceAssociations(): InstanceAssociations | undefined {
+        return this.#in_instanceAssociations;
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    this.#_bind(null);
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_root!.setAttribute("aria-label", this.#m());
-  }
+    set instanceAssociations(value: InstanceAssociations | undefined) {
+        this.#in_instanceAssociations = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #bind: ((root: Element | null) => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        if (this.#root) {
+            this.#bind?.(this.#root);
+            return;
+        }
+        const $labelParticipant = createLabelParticipant();
+        const $syncDeps = () => [this.#in_instanceAssociations, this.#in_instanceAssociations?.controlLabel];
+        const $syncEffect = () => $labelParticipant.update(this.#in_instanceAssociations);
+        let $prevDeps = $syncDeps();
+        $syncEffect();
+        const $sync = () => {
+            const $nextDeps = $syncDeps();
+            if (Object.is($prevDeps[0], $nextDeps[0]) && Object.is($prevDeps[1], $nextDeps[1]))
+                return;
+            $prevDeps = $nextDeps;
+            $syncEffect();
+        };
+        this.#sync = $sync;
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $labelParticipant.attach(_root_2, $signal, { naming: false, activation: false });
+        });
+        this.#bind = $bindView;
+        const _root = this.ownerDocument.createElement("div");
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            _root.setAttribute("aria-label", "");
+        };
+        this.#root = _root;
+        this.append(_root);
+        $render();
+        $bindView(_root);
+    }
+    disconnectedCallback(): void {
+        this.#bind?.(null);
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#sync = undefined;
+            this.#bind = undefined;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
 }
+export { Panel };

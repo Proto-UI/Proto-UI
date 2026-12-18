@@ -120,6 +120,36 @@ export const GlassButton = definePrototype({
   },
 });
 
+export const PressMaterialButton = definePrototype({
+  name: 'material-press-button',
+  setup(def) {
+    const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+    def.event.on(
+      'press.start',
+      def.action('pressStart', (run) => {
+        run.set(pressed, true);
+      })
+    );
+    const pressEnd = def.action('pressEnd', (run) => {
+      run.set(pressed, false);
+    });
+    def.event.on('press.end', pressEnd);
+    def.event.on('press.cancel', pressEnd);
+    def.view.material({
+      source: { kind: 'in-app-backdrop' },
+    });
+    def.rule({
+      when: (r) => !r.get(pressed),
+      material: { intent: 'liquid-glass', variant: 'clear' },
+    });
+    def.rule({
+      when: (r) => r.get(pressed),
+      material: { intent: 'liquid-glass', variant: 'regular' },
+    });
+    return (view) => view.el('button', { style: tw('press-root') }, ['Press']);
+  },
+});
+
 export const BlurPanel = definePrototype({
   name: 'material-blur-panel',
   setup(def) {
@@ -166,6 +196,7 @@ export const MaterialHarness = definePrototype({
     return (view) =>
       view.el('div', {}, [
         view.child(GlassButton, { key: 'glass', props: {} }),
+        view.child(PressMaterialButton, { key: 'press', props: {} }),
         view.child(BlurPanel, { key: 'blur', props: {} }),
         view.child(SceneSurface, { key: 'scene', props: {} }),
       ]);

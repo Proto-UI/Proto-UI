@@ -1,7 +1,8 @@
 /**
  * Flutter host for the native Dart lowering: a StatefulWidget whose constructor carries the
  * inputs and listeners, a State that owns the fields and behaviors, and a Handle exposing
- * projections and actions while the State is mounted.
+ * projections and actions while the State is mounted. A body with fixed-instance inputs reads
+ * every input from the last widget whose update it accepted.
  */
 import { viewNodes, type SourceSpan, type ValueType, type ViewNode } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
@@ -22,6 +23,12 @@ const name = (n: string): Expr => ({ kind: 'name', name: n });
 const member = (on: Expr, n: string): Expr => ({ kind: 'member', on, name: n });
 const call = (fn: Expr, args: Arg[] = []): Expr => ({ kind: 'call', fn, args });
 const named = (n: string, value: Expr) => ({ kind: 'named' as const, name: n, value });
+const bin = (op: '=' | '==' | '!=', left: Expr, right: Expr): Expr => ({
+  kind: 'binary',
+  op,
+  left,
+  right,
+});
 /** Widgets the tree names that a component may also be called. */
 const UNRESERVED = new Set(['Text', 'Row', 'Column', 'SizedBox', 'MainAxisSize']);
 
@@ -94,8 +101,10 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   };
 
   let usesSupport = false;
+  const fixed = ir.props.filter((p) => p.controlMode === 'fixed-instance');
+  const inputs = fixed.length ? '_inputs' : 'widget';
   const host: DartHost = {
-    prop: (n, self) => member(self ? member(self, 'widget') : name('widget'), n),
+    prop: (n, self) => member(self ? member(self, inputs) : name(inputs), n),
     repaint: () => ({
       kind: 'expr',
       expr: call(name('setState'), [{ kind: 'closure', body: [] }]),
@@ -116,6 +125,19 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         [value]
       ),
     support: (n) => ((usesSupport = true), n),
+    alive: () => name('mounted'),
+    signal: (id, value) => {
+      const s = ir.signals.find((x) => x.id === id)!;
+      return call(
+        {
+          kind: 'member',
+          on: member(name('widget'), eventPropName(s.name)),
+          name: 'call',
+          nullAware: true,
+        },
+        value ? [value] : []
+      );
+    },
   };
   // `_state` is the Handle's own field, so no action parameter may take it.
   const topReserved = [
@@ -123,7 +145,15 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     ...(prefix ? [prefix] : []),
     ...contextKeys.flatMap((k) => [k.marker, k.constName]),
   ];
-  const lowered = lowerDartBody(unit, host, [...topReserved, '_state']);
+  const lowered = lowerDartBody(
+    unit,
+    host,
+    [
+      ...topReserved,
+      '_state',
+    ],
+    fixed.length ? [inputs.slice(1)] : []
+  );
   const { body, type } = lowered;
   const isTokens = (t: string) => t === 'tokens';
 
@@ -316,10 +346,23 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         fn: name(host.support('TokenStyle')),
         args: [named('tokens', lowered.value(node.style)), named('child', w)],
       };
-    // The root's press gate announces the root's own availability.
-    if (node.disabled && !root) w = semantics(node.tag === 'button', node.disabled, w);
+    // An activated element takes its own taps; the root's press gate announces the root's own
+    // availability.
+    if (node.activate) {
+      const tap = lowered.entry(node.activate);
+      w = call(name(fw('GestureDetector')), [
+        named('behavior', member(name(fw('HitTestBehavior')), 'opaque')),
+        named('onTap', gate(node.disabled, tap)),
+        named('child', w),
+      ]);
+      w = semantics(node.tag === 'button', node.disabled, w);
+    } else if (node.disabled && !root) w = semantics(node.tag === 'button', node.disabled, w);
     return w;
   };
+  const gate = (disabled: string | undefined, tap: Expr): Expr =>
+    disabled
+      ? { kind: 'cond', test: lowered.value(disabled), then: { kind: 'null' }, else: tap }
+      : tap;
   const semantics = (button: boolean, disabled: string | undefined, child: Expr): Expr =>
     call(name(fw('Semantics')), [
       named('button', { kind: 'bool', value: button }),
@@ -340,23 +383,45 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         : { kind: 'closure', body: entries.map((e) => ({ kind: 'expr', expr: call(e) })) };
     tree = call(name(fw('GestureDetector')), [
       named('behavior', member(name(fw('HitTestBehavior')), 'opaque')),
-      named(
-        'onTap',
-        root?.disabled
-          ? { kind: 'cond', test: lowered.value(root.disabled), then: { kind: 'null' }, else: tap }
-          : tap
-      ),
+      named('onTap', gate(root?.disabled, tap)),
       named('child', tree),
     ]);
-    if (root?.tag === 'button') tree = semantics(true, root.disabled, tree);
+    // An activated root already announces itself.
+    if (root?.tag === 'button' && !root.activate) tree = semantics(true, root.disabled, tree);
   }
+  // Each provider publishes a build snapshot and reads live while mounted.
+  const buildStmts: Stmt[] = [];
+  const buildNames = new NameAllocator([
+    ...LOCAL_RESERVED,
+    ...CLASS_RESERVED,
+    ...topReserved,
+    ...lowered.memberNames,
+  ]);
+  const provided = body.provides.map((prov, idx) => {
+    const snap = buildNames.take(`p${idx}`);
+    const value = lowered.value(prov.fn);
+    buildStmts.push({ kind: 'final', name: snap, init: value });
+    return { key: contextKeyName.get(prov.key)!, snap, value };
+  });
+  for (const { key, snap, value } of [...provided].reverse()) {
+    tree = call(member(name(key), 'provideValue'), [
+      named('sourceToken', name('this')),
+      named('value', name(snap)),
+      named('read', {
+        kind: 'closure',
+        body: { kind: 'cond', test: name('mounted'), then: value, else: name(snap) },
+      }),
+      named('child', tree),
+    ]);
+  }
+  buildStmts.push({ kind: 'return', value: tree });
   const build: Member = {
     kind: 'method',
     override: true,
     ret: { name: fw('Widget') },
     name: 'build',
     params: [{ name: 'context', type: { name: fw('BuildContext') } }],
-    body: [{ kind: 'return', value: tree }],
+    body: buildStmts,
   };
   const storage: Member[] = [];
   const fieldInits: Stmt[] = [];
@@ -408,6 +473,17 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   }
   const initState = [...contextInits, ...fieldInits];
   const stateMembers: (Member | undefined)[] = [];
+  const queue = lowered.queue;
+  if (queue)
+    stateMembers.push({
+      kind: 'field',
+      mods: 'late final',
+      type: queue.type,
+      name: queue.name,
+      init: queue.init,
+    });
+  if (fixed.length)
+    stateMembers.push({ kind: 'field', mods: 'late', type: { name: widget }, name: inputs });
   if (hasHandle)
     stateMembers.push({
       kind: 'field',
@@ -417,16 +493,74 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       init: call(member(name(handleCls), '_'), [name('this')]),
     });
   stateMembers.push(...contextFields, ...storage);
-  if (initState.length) {
-    if (stateMembers.length) stateMembers.push(undefined);
-    stateMembers.push({
+  if (fixed.length)
+    initState.unshift({ kind: 'expr', expr: bin('=', name(inputs), name('widget')) });
+  const lifecycle = (n: string, body: Stmt[], params: Param[] = [], first = true): Member => {
+    const sup: Stmt = {
+      kind: 'expr',
+      expr: call(
+        member(name('super'), n),
+        params.map((p) => name(p.name))
+      ),
+    };
+    return {
       kind: 'method',
       override: true,
       ret: { name: 'void' },
-      name: 'initState',
-      body: [{ kind: 'expr', expr: call(member(name('super'), 'initState')) }, ...initState],
-    });
+      name: n,
+      params,
+      body: first ? [sup, ...body] : [...body, sup],
+    };
+  };
+  if (initState.length) {
+    if (stateMembers.length) stateMembers.push(undefined);
+    stateMembers.push(lifecycle('initState', initState));
   }
+  // A fixed input keeps the presence it was constructed with; a rejected update keeps the
+  // inputs the State last accepted.
+  if (fixed.length) {
+    const old = name('oldWidget');
+    const checks: Stmt[] = fixed.flatMap((p) => {
+      if (!type(p.type).nullable) return [];
+      const absent = (on: Expr) => bin('==', member(on, p.name), { kind: 'null' });
+      return [
+        {
+          kind: 'if',
+          cond: bin('!=', absent(old), absent(name('widget'))),
+          then: [
+            {
+              kind: 'expr',
+              expr: {
+                kind: 'throw',
+                expr: call(name('ArgumentError'), [
+                  { kind: 'string', value: `Fixed input "${p.name}" cannot switch presence.` },
+                ]),
+              },
+            },
+          ],
+        },
+      ];
+    });
+    stateMembers.push(
+      undefined,
+      lifecycle(
+        'didUpdateWidget',
+        [...checks, { kind: 'expr', expr: bin('=', name(inputs), name('widget')) }],
+        [{ name: 'oldWidget', type: { name: widget }, covariant: true }]
+      )
+    );
+  }
+  // Queued entries end with their owner.
+  if (queue)
+    stateMembers.push(
+      undefined,
+      lifecycle(
+        'dispose',
+        [{ kind: 'expr', expr: call(member(name(queue.name), 'dispose')) }],
+        [],
+        false
+      )
+    );
   if (contextDeps.length) {
     if (stateMembers.length) stateMembers.push(undefined);
     stateMembers.push({

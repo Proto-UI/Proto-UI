@@ -16,10 +16,13 @@ const retained = {
   same: true,
 };
 
-function assertRetainedContextCode(code, liveRead) {
+// LevelReader lowers natively on Vue since #2713, so the retained-snapshot and
+// live-read shapes are the native ones, not the legacy st_/fn_ bindings.
+const liveRead = '[initial, " / ", text_3(context_level())]';
+
+function assertRetainedContextCode(code) {
   assert.doesNotMatch(code, /@proto\.ui\/runtime|FieldStore/);
-  assert.match(code, /const st_initial: string = i_readText\(\);/);
-  assert.equal(code.split('const fn_text = (): string => st_initial;').length, 2);
+  assert.equal(code.split('const initial: string = init_initial(context_level());').length, 2);
   assert.equal(code.split(liveRead).length, 2);
 }
 
@@ -29,10 +32,7 @@ test('Vue 3 prints Context as provide and inject, and a consumer follows its log
     client: 'context-client.ts',
     files: [['vue3/context-client.ts.in', 'context-client.ts']],
   });
-  assertRetainedContextCode(
-    generated.get('LevelOwner'),
-    'const fn_readText_2 = (): string => ctx_level();'
-  );
+  assertRetainedContextCode(generated.get('LevelOwner'));
   await page.waitForFunction(() => window.contextTrace !== undefined);
   const missing = [['missing-provider', 'level']];
   assert.deepEqual(await page.evaluate(() => window.contextTrace), {
@@ -74,10 +74,7 @@ test('Vue 2.6 prints Context as provide and inject options, and a consumer follo
     client: 'context-client.ts',
     files: [['vue2/context-client.ts.in', 'context-client.ts']],
   });
-  assertRetainedContextCode(
-    generated.get('LevelOwner'),
-    'const fn_readText_2 = (): string => $vm.ctx_level();'
-  );
+  assertRetainedContextCode(generated.get('LevelOwner'));
   await page.waitForFunction(() => window.contextTrace !== undefined);
   const missing = ['missing-provider', 'level'];
   assert.deepEqual(await page.evaluate(() => window.contextTrace), {
@@ -99,10 +96,7 @@ test('Vue 2.6 prints Context as provide and inject options, and a consumer follo
 });
 
 test('Vue KeepAlive Context regression fails if visibleLevel freezes to the initial snapshot', async (t) => {
-  for (const [runtime, liveRead] of [
-    ['vue3', 'const fn_readText_2 = (): string => ctx_level();'],
-    ['vue2', 'const fn_readText_2 = (): string => $vm.ctx_level();'],
-  ]) {
+  for (const runtime of ['vue3', 'vue2']) {
     const { page, errors } = await openVueConsumer(t, runtime, {
       source: authoredContextSource(),
       also: runtime === 'vue2' ? [authoredContextCommitSource()] : [],
@@ -111,7 +105,7 @@ test('Vue KeepAlive Context regression fails if visibleLevel freezes to the init
       transform(code, name) {
         if (name !== 'LevelOwner') return code;
         assert.equal(code.split(liveRead).length, 2);
-        return code.replace(liveRead, 'const fn_readText_2 = (): string => st_initial;');
+        return code.replace(liveRead, '[initial, " / ", text_3(initial)]');
       },
     });
     await page.waitForFunction(() => window.contextTrace !== undefined);

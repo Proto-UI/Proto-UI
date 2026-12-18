@@ -1,5 +1,5 @@
 import Vue, { type CreateElement } from 'vue';
-import { GlassButton, BlurPanel, SceneSurface } from './MaterialHarness';
+import { GlassButton, PressMaterialButton, BlurPanel, SceneSurface } from './MaterialHarness';
 import {
   app,
   blurSamples,
@@ -26,6 +26,12 @@ const root = new Vue({
         on: {
           sample: (s: (typeof glassSamples)[number]) => glassSamples.push(s),
           motion: (m: string) => motionEvents.push(m),
+        },
+      }),
+      h(PressMaterialButton, {
+        props: {
+          preferenceSource: p.preferenceSource,
+          materialProvider: p.pressProvider,
         },
       }),
       h(BlurPanel, {
