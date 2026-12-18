@@ -401,6 +401,40 @@ fn rebind_preserves_single_native_key_and_pointer_dispatch(cx: &mut TestAppConte
         })
         .unwrap();
     cx.run_until_parked();
+    // Key events reach only the focused path; a pointer press focuses the
+    // root (tab_index 0) exactly as in native_input_deadlines_* above.
+    owner.update(cx, |owner, cx| {
+        owner.set_appearance(
+            |_, style| {
+                style.size.width = Some(px(140.).into());
+                style.size.height = Some(px(40.).into());
+            },
+            cx,
+        )
+    });
+    cx.run_until_parked();
+    let inside = point(px(20.), px(20.));
+    for event in [
+        MouseDownEvent {
+            position: inside,
+            button: MouseButton::Left,
+            ..Default::default()
+        }
+        .to_platform_input(),
+        MouseUpEvent {
+            position: inside,
+            button: MouseButton::Left,
+            ..Default::default()
+        }
+        .to_platform_input(),
+    ] {
+        window
+            .update(cx, |_, window, app| {
+                window.dispatch_event(event, app);
+            })
+            .unwrap();
+    }
+    cx.run_until_parked();
     log.borrow_mut().clear();
 
     let key = Keystroke::parse("a").unwrap();
