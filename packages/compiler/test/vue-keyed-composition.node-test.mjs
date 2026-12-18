@@ -683,14 +683,23 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
           assert.equal(signals[0].aborted, false);
           assert.equal(beforeSpan.textContent, 'a:a|b:b|loading');
 
-          // Fixed-instance controlled prop rejects withdrawal to undefined.
-          valueRef.value = undefined;
-          await Vue.nextTick();
-          assert.ok(
-            errors.some((error) => error instanceof HostValueError),
-            `expected HostValueError on Vue 3 fixed-instance withdrawal, got ${errors}`
-          );
-          assert.throws(() => ownerHandle.current, HostValueError);
+          // Fixed-instance controlled prop rejects withdrawal to undefined. Native owners
+          // report it once through acceptedInputs' console.error reporter and keep serving
+          // the last accepted inputs; the rejection never reaches the Vue errorHandler.
+          const reported = [];
+          const consoleError = console.error;
+          console.error = (error) => reported.push(error);
+          try {
+            valueRef.value = undefined;
+            await Vue.nextTick();
+            assert.equal(ownerHandle.current, 'one');
+          } finally {
+            console.error = consoleError;
+          }
+          assert.equal(reported.length, 1, `expected one Vue 3 fixed-instance rejection`);
+          assert.ok(reported[0] instanceof HostValueError, `${reported[0]}`);
+          assert.equal(reported[0].origin, 'ControlledContextOwner.value');
+          assert.deepEqual(errors, []);
 
           // Restore valid prop before unmounting and check keyed child task/owner retirement.
           valueRef.value = 'one';
@@ -769,14 +778,23 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
           assert.equal(signals[0].aborted, false);
           assert.equal(beforeSpan.textContent, 'a:a|b:b|loading');
 
-          // Fixed-instance controlled prop rejects withdrawal to undefined.
-          vm.value = undefined;
-          await Vue.nextTick();
-          assert.ok(
-            errors.some((error) => error instanceof HostValueError),
-            `expected HostValueError on Vue 2 fixed-instance withdrawal, got ${errors}`
-          );
-          assert.throws(() => ownerHandle.current, HostValueError);
+          // Fixed-instance controlled prop rejects withdrawal to undefined. Native owners
+          // report it once through acceptedInputs' console.error reporter and keep serving
+          // the last accepted inputs; the rejection never reaches the Vue errorHandler.
+          const reported = [];
+          const consoleError = console.error;
+          console.error = (error) => reported.push(error);
+          try {
+            vm.value = undefined;
+            await Vue.nextTick();
+            assert.equal(ownerHandle.current, 'one');
+          } finally {
+            console.error = consoleError;
+          }
+          assert.equal(reported.length, 1, `expected one Vue 2 fixed-instance rejection`);
+          assert.ok(reported[0] instanceof HostValueError, `${reported[0]}`);
+          assert.equal(reported[0].origin, 'ControlledContextOwner.value');
+          assert.deepEqual(errors, []);
 
           // Restore valid prop before destroying and check keyed child task/owner retirement.
           vm.value = 'one';
