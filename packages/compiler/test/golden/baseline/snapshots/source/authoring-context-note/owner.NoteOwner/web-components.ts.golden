@@ -1,174 +1,253 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, KeyedChildren, createChild, createElementContext, placeChildren, requestContext } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, createChild, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 import { readText } from "@proto.ui/compiler/support/values";
-
-export const SPAN = createElementContext<string>("span");
-
-export class NoteReader extends HTMLElement {
-  #s!: string;
-  #c: () => string = missingProvider("span", "NoteReader.span"); #u_c: (() => void) | undefined;
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): string {
-    return this.#c();
-  }
-  #m_2(): string {
-    return this.#s;
-  }
-  #a(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = () => {
-      this.#_create();
-      const before = this.#s;
-      let pending = before;
-      pending = this.#c();
-      const $previous0 = before;
-      this.#s = pending;
-      const $c0 = !($previous0 === this.#s);
-      if ($c0)
-          this.#_inv();
-      return committed;
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run() ?? committed;
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-    }
-    const $epoch = ++this.#_ver;
-    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
-    const $off_c = requestContext(this, SPAN, (read) => {
-      if ($epoch !== this.#_ver) return;
-      this.#c = read; this.#_inv();
-    });
-    if ($epoch !== this.#_ver) { $off_c?.(); return; }
-    this.#u_c = $off_c;
-    if ($off_c === undefined) this.#c = missingProvider("span", "NoteReader.span");
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("button");
-      _root.type = "button";
-      this.#_root = _root;
-      _root.addEventListener("click", () => { if (this.#_root !== _root) return; observeNativeAction(this.#a()); });
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) { this.#u_c?.(); return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      this.#u_c?.(); this.#u_c = undefined; 
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#t!.data = this.#m_2();
-  }
+const SPAN = createElementContext<string>("span");
+export { SPAN };
+function provide_span(from_2: string, to_2: string): string {
+    return from_2 + ".." + to_2;
 }
-
-export class NoteOwner extends HTMLElement {
-  #s!: string;
-  #s_2!: string;
-  readonly #pv = new ElementProvider(this, SPAN, () => {
-    this.#_create();
-    return this.#m_3();
-  });
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
-  #_root: HTMLElement | undefined;
-  #k: KeyedChildren<NoteReader> | undefined;
-  #m(): string {
-    return "a";
-  }
-  #m_2(): string {
-    return "a";
-  }
-  #m_3(): string {
-    return this.#s + ".." + this.#s_2;
-  }
-  #m_4(): string {
-    return "reader";
-  }
-  move(next: string): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const nextV = readText(next, "NoteOwner.move.next");
-    return dispatchAction(this.#_owner, ($inputs) => {
-      this.#_create();
-      const before = this.#s;
-      const before_2 = this.#s_2;
-      this.#s = nextV;
-      this.#s_2 = nextV;
-      const $previous0 = before;
-      const $previous1 = before_2;
-      const $c0 = !($previous0 === this.#s);
-      const $c1 = !($previous1 === this.#s_2);
-      if ($c0 || $c1)
-          this.#pv.publish();
-      return committed;
-    });
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#s_2 = this.#m_2();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-    }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.#k = new KeyedChildren(() => createChild(NoteReader, "NoteReader"));
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#k = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    const c = this.#k!.claim(this.#m_4());
-    this.#k!.settle();
-    placeChildren(this.#_root!, null, [c]);
-  }
+export interface NoteOwnerProjection {
 }
+export interface NoteOwnerHandle extends NoteOwnerProjection {
+    move(next: string): ActionDispatch<void>;
+}
+type NoteOwnerView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly mount: ($draw: boolean) => void;
+    readonly retire: () => void;
+    readonly handle: NoteOwnerHandle;
+};
+class NoteOwner extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: NoteOwnerView | undefined;
+    #open(): NoteOwnerView {
+        const $host = this;
+        const $owner = new LiveInputs(() => undefined);
+        let from: string = "a";
+        let to: string = "a";
+        function move(next: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(next, "NoteOwner.move.next");
+            return dispatchAction($owner, () => {
+                const provided = from;
+                const provided_2 = to;
+                if (!Object.is(from, from = next))
+                    $invalidate();
+                if (!Object.is(to, to = next))
+                    $invalidate();
+                const changed = !(provided === from);
+                const changed_2 = !(provided_2 === to);
+                if (changed || changed_2)
+                    $host.#provider0.publish();
+                return;
+            });
+        }
+        this.#provide0 = () => provide_span(from, to);
+        let $created = false;
+        const _root = this.ownerDocument.createElement("div");
+        let child_2: NoteReader | undefined;
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        const $render = () => {
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            mount: $draw => {
+                if ($created)
+                    return;
+                if (child_2 === undefined) {
+                    child_2 = createChild(NoteReader, "reader");
+                    _root.append(child_2);
+                }
+                if ($draw)
+                    $render();
+                if (!this.isConnected)
+                    return;
+                $created = true;
+            },
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                move: move
+            })
+        };
+    }
+    move(...args: Parameters<NoteOwnerHandle["move"]>) {
+        return (this.#view ?? this.#open()).handle.move(...args);
+    }
+    #provide0: (() => string) | undefined;
+    readonly #provider0 = new ElementProvider(this, SPAN, () => {
+        if (!this.#view)
+            this.#open();
+        return this.#provide0!();
+    });
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.mount(true);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.mount(false);
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { NoteOwner };
+type NoteReaderView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+};
+class NoteReader extends HTMLElement {
+    #invalidate: (() => void) | undefined;
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: NoteReaderView | undefined;
+    #open(): NoteReaderView {
+        const context_span = () => {
+            return this.#context0();
+        };
+        const $owner_2 = new LiveInputs(() => ({
+            context_span: context_span
+        }));
+        let noted: string = context_span();
+        function note(): ActionDispatch<void> {
+            if (!$owner_2.active())
+                return disposed;
+            const $run = ($inputs_2: ReturnType<typeof $owner_2.read>): ActionResult<void> => {
+                let noted_2: string = noted;
+                noted_2 = $inputs_2.context_span();
+                if (!Object.is(noted, noted = noted_2))
+                    $invalidate_2();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner_2, $run);
+            return $run($owner_2.read());
+        }
+        const _root_2 = this.ownerDocument.createElement("button");
+        _root_2.type = "button";
+        _root_2.addEventListener("click", () => {
+            if (this.#root !== _root_2)
+                return;
+            if (!$owner_2.active())
+                return;
+            observeNativeAction(note());
+        });
+        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_2 = false;
+        const $invalidate_2 = () => {
+            if ($stale_2 || this.#root !== _root_2)
+                return;
+            $stale_2 = true;
+            queueMicrotask(() => {
+                $stale_2 = false;
+                if (this.#root === _root_2)
+                    $render_2();
+            });
+        };
+        this.#invalidate = $invalidate_2;
+        const $render_2 = () => {
+            text_2.data = noted;
+        };
+        return this.#view = {
+            root: _root_2,
+            owner: $owner_2,
+            render: $render_2,
+            retire: () => {
+                $owner_2.release();
+            }
+        };
+    }
+    #context0: () => string = missingProvider("span", "NoteReader.span");
+    #off0: (() => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        const $epoch_4 = ++this.#epoch;
+        {
+            const $previous = this.#off0;
+            this.#off0 = undefined;
+            $previous?.();
+        }
+        if ($epoch_4 !== this.#epoch)
+            return;
+        const $off = requestContext(this, SPAN, read => {
+            if ($epoch_4 !== this.#epoch)
+                return;
+            this.#context0 = read;
+            this.#invalidate?.();
+        });
+        if ($epoch_4 !== this.#epoch) {
+            $off?.();
+            return;
+        }
+        this.#off0 = $off;
+        if ($off === undefined)
+            this.#context0 = missingProvider("span", "NoteReader.span");
+        if (this.#root)
+            return;
+        let view_2 = this.#view;
+        if (!view_2?.owner.active())
+            view_2 = this.#open();
+        this.#root = view_2.root;
+        this.append(view_2.root);
+        view_2.render();
+    }
+    disconnectedCallback(): void {
+        const _root_2 = this.#root;
+        if (!_root_2) {
+            this.#off0?.();
+            return;
+        }
+        const $epoch_3 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_3 !== this.#epoch || this.isConnected)
+                return;
+            const view_2 = this.#view!;
+            this.#off0?.();
+            this.#off0 = undefined;
+            this.#root = undefined;
+            _root_2.remove();
+            view_2.retire();
+        });
+    }
+}
+export { NoteReader };

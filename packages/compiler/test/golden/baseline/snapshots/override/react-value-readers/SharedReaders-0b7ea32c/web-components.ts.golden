@@ -74,6 +74,7 @@ function sameData6(a: Data6, b: Data6): boolean {
 }
 class SharedReaders extends HTMLElement {
     #invalidate: (() => void) | undefined;
+    #rerender: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
     #context0: () => Data6 = missingProvider("shared", "SharedReaders.shared");
@@ -102,8 +103,10 @@ class SharedReaders extends HTMLElement {
         this.#off0 = $off;
         if ($off === undefined)
             this.#context0 = missingProvider("shared", "SharedReaders.shared");
-        if (this.#root)
+        if (this.#root) {
+            this.#rerender?.();
             return;
+        }
         const context_shared = () => {
             return this.#context0();
         };
@@ -122,6 +125,10 @@ class SharedReaders extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
         };
+        this.#rerender = () => {
+            if (!$stale)
+                $render();
+        };
         this.#root = _root;
         this.append(_root);
         $render();
@@ -138,6 +145,7 @@ class SharedReaders extends HTMLElement {
                 return;
             this.#off0?.();
             this.#off0 = undefined;
+            this.#rerender = undefined;
             this.#root = undefined;
             _root.remove();
         });

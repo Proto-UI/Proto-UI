@@ -84,6 +84,7 @@ function text(record: Data1, presence: Data2, result: Data5): string {
 }
 class Readers extends HTMLElement {
     #invalidate: (() => void) | undefined;
+    #rerender: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
     #context0: () => Data1 = missingProvider("record", "Readers.record");
@@ -156,8 +157,10 @@ class Readers extends HTMLElement {
         this.#off2 = $off_3;
         if ($off_3 === undefined)
             this.#context2 = missingProvider("result", "Readers.result");
-        if (this.#root)
+        if (this.#root) {
+            this.#rerender?.();
             return;
+        }
         const context_record = () => {
             return this.#context0();
         };
@@ -184,6 +187,10 @@ class Readers extends HTMLElement {
         const $render = () => {
             text_2.data = text(context_record(), context_presence(), context_result());
         };
+        this.#rerender = () => {
+            if (!$stale)
+                $render();
+        };
         this.#root = _root;
         this.append(_root);
         $render();
@@ -206,6 +213,7 @@ class Readers extends HTMLElement {
             this.#off1 = undefined;
             this.#off2?.();
             this.#off2 = undefined;
+            this.#rerender = undefined;
             this.#root = undefined;
             _root.remove();
         });

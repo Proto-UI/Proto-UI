@@ -1,267 +1,315 @@
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, KeyedChildren, createChild, createElementContext, placeChildren, requestContext } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
+const OTHER = createElementContext<string>("level");
+export { OTHER };
+const LEVEL = createElementContext<string>("level");
+export { LEVEL };
+function provide_level_2(value_2: string): string {
+    return value_2;
 }
-
-export const OTHER = createElementContext<string>("level");
-export const LEVEL = createElementContext<string>("level");
-
-export interface LevelReaderProjection {
-  readonly initial: string;
-  readonly current: string;
-}
-interface LevelReaderInputs {
-  readonly appearance?: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>);
-}
-export class LevelReader extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["appearance"]); }
-  #_app: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: string;
-  #_in: LevelReaderInputs | undefined;
-  #_with<T>(v: LevelReaderInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #c: () => string = missingProvider("level", "LevelReader.level"); #u_c: (() => void) | undefined;
-  #_stale = false; #_ver = 0; #_created = false; #_ret = false;
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #t_2: Text | undefined;
-  #t_3: Text | undefined;
-  #m(): string {
-    return this.#c();
-  }
-  #m_2(): string {
-    return this.#m();
-  }
-  #m_3(): string {
-    return this.#c();
-  }
-  #m_4(): string {
-    return this.#m_3();
-  }
-  #m_5(): string {
-    return this.#s;
-  }
-  #m_6(): string {
-    return this.#c();
-  }
-  #m_7(): string {
-    return this.#s;
-  }
-  #m_8(): string {
-    return " / ";
-  }
-  #m_9(): string {
-    return this.#m_4();
-  }
-  get appearance(): ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get initial(): string {
-    if (this.#_ret) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_5();
-  }
-  get current(): string {
-    if (this.#_ret) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#_with(this.#_read(), () => this.#m_6());
-  }
-  #_read(): LevelReaderInputs {
-    return {
-      appearance: readCallback(this.#_app, "LevelReader.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#_with(this.#_read(), () => {
-      this.#s = this.#m_2();
-      this.#_created = true;
-    });
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (this.#_ret) {
-      this.#_ret = false;
-      this.#_created = false;
-    }
-    const $epoch = ++this.#_ver;
-    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
-    const $off_c = requestContext(this, LEVEL, (read) => {
-      if ($epoch !== this.#_ver) return;
-      this.#c = read; this.#_inv();
-    });
-    if ($epoch !== this.#_ver) { $off_c?.(); return; }
-    this.#u_c = $off_c;
-    if ($off_c === undefined) this.#c = missingProvider("level", "LevelReader.level");
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
-      this.#t_3 = this.ownerDocument.createTextNode(""); _root.append(this.#t_3);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) { this.#u_c?.(); return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_ret = true;
-      this.#u_c?.(); this.#u_c = undefined; 
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#t_2 = undefined;
-      this.#t_3 = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ initial: this.#m_5(), current: this.#m_6() })));
-      this.#t!.data = this.#m_7();
-      this.#t_2!.data = this.#m_8();
-      this.#t_3!.data = this.#m_9();
-    });
-  }
-}
-
 export interface LevelOwnerProjection {
-  readonly value: string;
+    readonly value: string;
 }
-interface LevelOwnerInputs {
-  readonly seed: string;
-  readonly appearance?: ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>);
+export interface LevelOwnerHandle extends LevelOwnerProjection {
+    select(next: string): ActionDispatch<void>;
 }
-export class LevelOwner extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["seed", "appearance"]); }
-  #p: string | undefined;
-  #_app: ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: string;
-  #_in: LevelOwnerInputs | undefined;
-  #_with<T>(v: LevelOwnerInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  readonly #pv = new ElementProvider(this, OTHER, () => {
-    this.#_create();
-    return this.#m_2();
-  });
-  readonly #pv_2 = new ElementProvider(this, LEVEL, () => {
-    this.#_create();
-    return this.#m_4();
-  });
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<LevelOwnerInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #k: KeyedChildren<LevelReader> | undefined;
-  #m(): string {
-    return this.#_in!.seed;
-  }
-  #m_2(): string {
-    return "other";
-  }
-  #m_3(): string {
-    return this.#s;
-  }
-  #m_4(): string {
-    return this.#m_3();
-  }
-  #m_5(): string {
-    return this.#s;
-  }
-  #m_6(): string {
-    return "stable";
-  }
-  get seed(): string | undefined { return this.#p; }
-  set seed(value: string | undefined) { this.#p = value; this.#_inv(); }
-  get appearance(): ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get value(): string {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_5();
-  }
-  select(next: string): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const nextV = readText(next, "LevelOwner.select.next");
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        this.#s = nextV;
-        const $previous0 = before;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        if ($c0)
-            this.#pv_2.publish();
-        return committed;
-      });
-    });
-  }
-  #_read(): LevelOwnerInputs {
-    return {
-      seed: this.#p === undefined ? "first" : readText(this.#p, "LevelOwner.seed"),
-      appearance: readCallback(this.#_app, "LevelOwner.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#s = this.#m();
-      this.#_created = true;
-    });
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
+type LevelOwnerView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly rerender: () => void;
+    readonly retire: () => void;
+    readonly handle: LevelOwnerHandle;
+};
+class LevelOwner extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["seed", "appearance"]);
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.#k = new KeyedChildren(() => createChild(LevelReader, "LevelReader"));
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    #invalidate: (() => void) | undefined;
+    #in_seed: string | undefined;
+    get seed(): string | undefined {
+        return this.#in_seed;
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#k = undefined;
-      this.#_stale = false;
-      root?.remove();
+    set seed(value: string | undefined) {
+        this.#in_seed = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: LevelOwnerProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: LevelOwnerView | undefined;
+    #open(): LevelOwnerView {
+        const $host = this;
+        const $owner = new LiveInputs(() => ({
+            seed: this.#in_seed as unknown === undefined ? "first" : readText(this.#in_seed, "LevelOwner.seed")
+        }));
+        const $initialInputs = $owner.read();
+        let value: string = $initialInputs.seed;
+        function select(next: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(next, "LevelOwner.select.next");
+            return dispatchAction($owner, () => {
+                const provided = value;
+                if (!Object.is(value, value = next))
+                    $invalidate();
+                const changed = !(provided === value);
+                if (changed)
+                    $host.#provider1.publish();
+                return;
+            });
+        }
+        this.#provide1 = () => provide_level_2(value);
+        this.#provide0 = () => "other";
+        const _root = this.ownerDocument.createElement("div");
+        let child_2: LevelReader | undefined;
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "LevelOwner.appearance")?.(Object.freeze({
+                value: value
+            })));
+            if (child_2 === undefined) {
+                child_2 = createChild(LevelReader, "stable");
+                _root.append(child_2);
+            }
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            rerender: () => {
+                if (!$stale)
+                    $render();
+            },
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get value(): string {
+                    $owner.read();
+                    return value;
+                },
+                select: select
+            })
+        };
+    }
+    get value() {
+        return (this.#view ?? this.#open()).handle.value;
+    }
+    select(...args: Parameters<LevelOwnerHandle["select"]>) {
+        return (this.#view ?? this.#open()).handle.select(...args);
+    }
+    #provide1: (() => string) | undefined;
+    readonly #provider1 = new ElementProvider(this, LEVEL, () => {
+        if (!this.#view)
+            this.#open();
+        return this.#provide1!();
     });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ value: this.#m_5() })));
-      const c = this.#k!.claim(this.#m_6());
-      this.#k!.settle();
-      placeChildren(this.#_root!, null, [c]);
+    #provide0: (() => string) | undefined;
+    readonly #provider0 = new ElementProvider(this, OTHER, () => {
+        if (!this.#view)
+            this.#open();
+        return this.#provide0!();
     });
-  }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.rerender();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
 }
+export { LevelOwner };
+function init_initial(level: string): string {
+    return level;
+}
+function visibleLevel(level: string): string {
+    return level;
+}
+function text_3(level: string): string {
+    return visibleLevel(level);
+}
+export interface LevelReaderProjection {
+    readonly initial: string;
+    readonly current: string;
+}
+export interface LevelReaderHandle extends LevelReaderProjection {
+}
+type LevelReaderView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: LevelReaderHandle;
+};
+class LevelReader extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_appearance: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: LevelReaderProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: LevelReaderView | undefined;
+    #open(): LevelReaderView {
+        const context_level = () => {
+            return this.#context0();
+        };
+        const $owner_2 = new LiveInputs(() => ({
+            context_level: context_level
+        }));
+        const initial: string = init_initial(context_level());
+        const _root_2 = this.ownerDocument.createElement("span");
+        const text_4 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text_5 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text_6 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_2 = false;
+        const $invalidate_2 = () => {
+            if ($stale_2 || this.#root !== _root_2)
+                return;
+            $stale_2 = true;
+            queueMicrotask(() => {
+                $stale_2 = false;
+                if (this.#root === _root_2)
+                    $render_2();
+            });
+        };
+        this.#invalidate = $invalidate_2;
+        const $render_2 = () => {
+            _root_2.removeAttribute("style");
+            Object.assign(_root_2.style, readCallback(this.#in_appearance, "LevelReader.appearance")?.(Object.freeze({
+                initial: initial,
+                current: context_level()
+            })));
+            text_4.data = initial;
+            text_5.data = " / ";
+            text_6.data = text_3(context_level());
+        };
+        return this.#view = {
+            root: _root_2,
+            owner: $owner_2,
+            render: $render_2,
+            retire: () => {
+                $owner_2.release();
+            },
+            handle: Object.freeze({
+                get initial(): string {
+                    $owner_2.read();
+                    return initial;
+                },
+                get current(): string {
+                    const $inputs_2 = $owner_2.read();
+                    return $inputs_2.context_level();
+                }
+            })
+        };
+    }
+    get initial() {
+        return (this.#view ?? this.#open()).handle.initial;
+    }
+    get current() {
+        return (this.#view ?? this.#open()).handle.current;
+    }
+    #context0: () => string = missingProvider("level", "LevelReader.level");
+    #off0: (() => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        const $epoch_4 = ++this.#epoch;
+        {
+            const $previous = this.#off0;
+            this.#off0 = undefined;
+            $previous?.();
+        }
+        if ($epoch_4 !== this.#epoch)
+            return;
+        const $off = requestContext(this, LEVEL, read => {
+            if ($epoch_4 !== this.#epoch)
+                return;
+            this.#context0 = read;
+            this.#invalidate?.();
+        });
+        if ($epoch_4 !== this.#epoch) {
+            $off?.();
+            return;
+        }
+        this.#off0 = $off;
+        if ($off === undefined)
+            this.#context0 = missingProvider("level", "LevelReader.level");
+        if (this.#root)
+            return;
+        let view_2 = this.#view;
+        if (!view_2?.owner.active())
+            view_2 = this.#open();
+        this.#root = view_2.root;
+        this.append(view_2.root);
+        view_2.render();
+    }
+    disconnectedCallback(): void {
+        const _root_2 = this.#root;
+        if (!_root_2) {
+            this.#off0?.();
+            return;
+        }
+        const $epoch_3 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_3 !== this.#epoch || this.isConnected)
+                return;
+            const view_2 = this.#view!;
+            this.#off0?.();
+            this.#off0 = undefined;
+            this.#root = undefined;
+            _root_2.remove();
+            view_2.retire();
+        });
+    }
+}
+export { LevelReader };

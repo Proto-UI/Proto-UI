@@ -29,6 +29,7 @@ import {
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 let cachedDomMembers: Set<string> | undefined;
+const contextKeyTypes = new WeakMap<ts.Expression, ts.TypeNode>();
 
 function htmlElementMembers(): ReadonlySet<string> {
   if (cachedDomMembers) return cachedDomMembers;
@@ -321,22 +322,15 @@ export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
  * without a public owner lives in its connection; a public owner opens one view
  * that outlives moves and serves the handle before the first connection. Root
  * accessible and control-label capabilities and static prop-free child
- * composition lower natively; other capabilities, Context watched by observers,
- * SVG and inputs published into local state stay on the existing emitter. */
+ * composition, including composed Context graphs, lower natively; other
+ * capabilities, Context watched by observers, SVG and inputs published into
+ * local state stay on the existing emitter. */
 export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
   const { ir } = unit,
     inputIds = new Set(ir.props.map((input) => input.id));
   return (
     // Anatomy and unrealized capabilities stay off this host, whatever the shared backend lowers.
     !ir.families?.length &&
-    // Composed Context graphs stay on the existing emitter.
-    (!ir.components.length ||
-      (!ir.keys.length &&
-        ir.components.every(
-          (component) =>
-            !component.consumes.length &&
-            !component.provides.length
-        ))) &&
     ir.capabilities.every((use) => use.kind === 'accessible' || use.kind === 'control-label') &&
     // Without a public owner a provided value reads inputs only.
     (ownsPublicInstance(unit) ||
@@ -541,14 +535,13 @@ export function webComponentsLocalBinding({
     ts.Expression,
     { tag: string; svg: boolean; attributes: Attributes; children: readonly ts.Expression[] }
   >();
-  const childNodes = new Map<ts.Expression, ts.Expression>();
+  const childNodes = new Map<ts.Expression, { create: ts.Expression; type: ts.TypeNode }>();
   let invalidates = false,
     capturesHost = false;
   // Inputs are element properties. A write schedules a render of the mounted view.
   const inputs: { name: string; type: ts.TypeNode; field: string }[] = [],
     signals: NativeSignal[] = [],
     keyDeclarations: ts.Statement[] = [],
-    keyTypes = new Map<ts.Expression, ts.TypeNode>(),
     readers: {
       key: ts.Expression;
       type: ts.TypeNode;
@@ -685,7 +678,7 @@ export function webComponentsLocalBinding({
           )
         );
       const handle = id(local);
-      keyTypes.set(handle, type);
+      contextKeyTypes.set(handle, type);
       return handle;
     },
     contextRead(key, type, debugName, origin) {
@@ -702,18 +695,20 @@ export function webComponentsLocalBinding({
       };
     },
     contextProvide(key, _rendered, read, { index, inputs: reads, contexts }) {
+      const indirect = hasOwner || contexts.length > 0;
       providers.push({
         index,
         key,
-        type: keyTypes.get(key) ?? refuse('a foreign Context key'),
-        // Without a public owner the value reads inputs only, so the element answers directly.
-        read: hasOwner ? undefined : read,
+        type: contextKeyTypes.get(key) ?? refuse('a foreign Context key'),
+        // Without a public owner or Context reads, a provided value reads inputs
+        // only and can answer before the connection.
+        read: indirect ? undefined : read,
       });
       for (const name of reads)
         (inputProviders.get(name) ?? inputProviders.set(name, []).get(name)!).push(index);
       for (const at of contexts) readers[at]!.providers.push(index);
       return {
-        setup: hasOwner ? [assign(priv(`#provide${index}`), read)] : [],
+        setup: indirect ? [assign(priv(`#provide${index}`), read)] : [],
         wrap: (view) => view,
       };
     },
@@ -829,21 +824,23 @@ export function webComponentsLocalBinding({
         typeof key === 'string'
           ? key
           : refuse('dynamic keyed children; only static prop-free composition lowers here');
+      if (!ts.isIdentifier(component)) refuse('non-identifier keyed child');
       const handle = id(names.take('child'));
-      childNodes.set(
-        handle,
-        call(
+      childNodes.set(handle, {
+        type: typeRef(component),
+        create: call(
           id(imports.add('@proto.ui/compiler/support/elements', 'createChild')),
           [component, f.createStringLiteral(childKey)]
-        )
-      );
+        ),
+      });
       return handle;
     },
     module(body, view, rootSlot, handle, lifecycle) {
       if (rootSlot ? hasOwner || !slotNodes.has(view) : !elements.has(view))
         refuse('this module shell');
       const build: ts.Statement[] = [],
-        patch: ts.Statement[] = [];
+        patch: ts.Statement[] = [],
+        ownerChildren: ts.Statement[] = [];
       let slotMarkers: readonly [string, string] | undefined;
       const make = (tag: string, svg: boolean) =>
         svg
@@ -957,8 +954,29 @@ export function webComponentsLocalBinding({
             build.push(stmt(call(member(node, 'append'), [id(inner)])));
           } else if (childNodes.has(child)) {
             const inner = names.take('child');
-            build.push(variable(inner, childNodes.get(child)!));
-            build.push(stmt(call(member(node, 'append'), [id(inner)])));
+            const entry = childNodes.get(child)!;
+            if (hasOwner) {
+              build.push(
+                variable(
+                  inner,
+                  undefined,
+                  f.createUnionTypeNode([entry.type, typeRef('undefined')]),
+                  true
+                )
+              );
+              (inputs.length > 0 || readers.length > 0 ? patch : ownerChildren).push(
+                f.createIfStatement(
+                  f.createStrictEquality(id(inner), id('undefined')),
+                  block([
+                    assign(id(inner), entry.create),
+                    stmt(call(member(node, 'append'), [id(inner)])),
+                  ])
+                )
+              );
+            } else {
+              build.push(variable(inner, entry.create));
+              build.push(stmt(call(member(node, 'append'), [id(inner)])));
+            }
           } else if (slotNodes.has(child)) {
             if (slotMarkers) refuse('multiple slots');
             const start = names.take('slotStart'),
@@ -1014,12 +1032,13 @@ export function webComponentsLocalBinding({
             patch.push(assign(member(id(text), 'data'), child));
           }
       };
+      const schedules = inputs.length > 0 || readers.length > 0;
       if (!rootSlot) create(view, root);
       const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
-      const schedules = inputs.length > 0 || readers.length > 0;
       patch.unshift(...renderSetup);
       if (schedules) invalidates = true;
       const draws = invalidates || patch.length > 0;
+      const reconnectRender = !hasOwner && draws && readers.length > 0;
       const viewDetached = rootSlot ? f.createStrictInequality(mounted, f.createThis()) : detached;
       const viewAttached = rootSlot ? f.createStrictEquality(mounted, f.createThis()) : attached;
       if (invalidates)
@@ -1039,6 +1058,20 @@ export function webComponentsLocalBinding({
           ...(schedules ? [assign(scheduler, id(invalidate))] : [])
         );
       if (draws) build.push(variable(render, arrow(patch)));
+      if (reconnectRender)
+        build.push(
+          assign(
+            priv('#rerender'),
+            invalidates
+              ? arrow([
+                  f.createIfStatement(
+                    f.createLogicalNot(id(stale)),
+                    stmt(call(id(render)))
+                  ),
+                ])
+              : id(render)
+          )
+        );
       const pending = names.take('$epoch');
       const projected = new Set(
         handle?.properties.flatMap((item) =>
@@ -1046,6 +1079,7 @@ export function webComponentsLocalBinding({
         )
       );
       const { bind, created = [], retire = [] } = lifecycle ?? {};
+      const ownerRerender = hasOwner && childNodes.size > 0 && schedules;
       const bindType = () =>
         f.createFunctionTypeNode(
           undefined,
@@ -1194,8 +1228,10 @@ export function webComponentsLocalBinding({
           draw = names.take('$draw'),
           unslot = slotMarkers ? names.take('$unslot') : undefined,
           mount = created.length
+            || ownerChildren.length
             ? [
                 leave(id(done)),
+                ...ownerChildren,
                 ...(draws ? [f.createIfStatement(id(draw), stmt(call(id(render))))] : []),
                 leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))),
                 assign(id(done), f.createTrue()),
@@ -1215,6 +1251,22 @@ export function webComponentsLocalBinding({
             id(owner),
           ],
           ...(draws ? ([['render', thunk(), id(render)]] as const) : []),
+          ...(ownerRerender
+            ? ([
+                [
+                  'rerender',
+                  thunk(),
+                  invalidates
+                    ? arrow([
+                        f.createIfStatement(
+                          f.createLogicalNot(id(stale)),
+                          stmt(call(id(render)))
+                        ),
+                      ])
+                    : id(render),
+                ],
+              ] as const)
+            : []),
           ...(mount.length
             ? ([
                 [
@@ -1445,7 +1497,9 @@ export function webComponentsLocalBinding({
           assign(mounted, member(id(current), 'root')),
           stmt(call(member(f.createThis(), 'append'), [member(id(current), 'root')])),
           ...(slotMarkers ? [stmt(call(member(id(current), 'slot')))] : []),
-          ...(draws ? [stmt(call(member(id(current), 'render')))] : []),
+          ...(draws
+            ? [stmt(call(member(id(current), ownerRerender ? 'rerender' : 'render')))]
+            : []),
           ...(bind ? [rebind(member(id(current), 'root'))] : []),
           ...(mount.length ? [stmt(call(member(id(current), 'mount'), [f.createFalse()]))] : []),
         ];
@@ -1525,7 +1579,24 @@ export function webComponentsLocalBinding({
                   ])
                 ),
               ]
-            : []),
+            : reconnectRender
+              ? [
+                f.createIfStatement(
+                  mounted,
+                  block([
+                    stmt(
+                      f.createCallChain(
+                        priv('#rerender'),
+                        f.createToken(ts.SyntaxKind.QuestionDotToken),
+                        undefined,
+                        []
+                      )
+                    ),
+                    f.createReturnStatement(),
+                  ])
+                ),
+              ]
+              : []),
           ...body,
           ...assignSync,
           ...(bind ? [variable(bind.name, bind.initializer), assign(binder, id(bind.name))] : []),
@@ -1540,6 +1611,7 @@ export function webComponentsLocalBinding({
           ...unsubscribe(true),
           ...clearSync,
           ...(bind ? [assign(binder, id('undefined'))] : []),
+          ...(reconnectRender ? [assign(priv('#rerender'), id('undefined'))] : []),
           ...(unslot ? clearSlot(unslot) : []),
           assign(mounted, id('undefined')),
           ...(rootSlot ? [] : [stmt(call(member(id(root), 'remove')))]),
@@ -1577,7 +1649,9 @@ export function webComponentsLocalBinding({
               key,
               read ??
                 arrow([
-                  f.createIfStatement(f.createLogicalNot(opened), stmt(call(priv('#open')))),
+                  ...(hasOwner
+                    ? [f.createIfStatement(f.createLogicalNot(opened), stmt(call(priv('#open'))))]
+                    : []),
                   f.createReturnStatement(
                     call(f.createNonNullExpression(priv(`#provide${index}`)))
                   ),
@@ -1624,6 +1698,9 @@ export function webComponentsLocalBinding({
               : []),
             ...(schedules
               ? [field('#invalidate', optional(f.createParenthesizedType(thunk())))]
+              : []),
+            ...(reconnectRender
+              ? [field('#rerender', optional(f.createParenthesizedType(thunk())))]
               : []),
             ...(syncs.length ? [field('#sync', optional(f.createParenthesizedType(thunk())))] : []),
             // A projection that shares an input's name reads the projection; writes set the input.
@@ -1699,14 +1776,25 @@ export function webComponentsLocalBinding({
             method('connectedCallback', [
               // Every connection, a move included, asks its current providers again. A
               // view that binds a root, or an owner that runs creation, settles its own reentry.
-              ...(bind || (hasOwner && created.length)
+              ...(bind ||
+              (hasOwner && (created.length || ownerChildren.length || ownerRerender)) ||
+              reconnectRender
                 ? [leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))), ...subscribe]
-                : subscribe.length
-                  ? [
-                      leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))),
-                      ...subscribe,
-                      leave(mounted),
-                    ]
+                : hasOwner
+                  ? subscribe.length
+                    ? [
+                        leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))),
+                        ...subscribe,
+                        leave(mounted),
+                      ]
+                    : [
+                        leave(
+                          either(
+                            f.createLogicalNot(member(f.createThis(), 'isConnected')),
+                            mounted
+                          )
+                        ),
+                      ]
                   : [
                       leave(
                         either(f.createLogicalNot(member(f.createThis(), 'isConnected')), mounted)

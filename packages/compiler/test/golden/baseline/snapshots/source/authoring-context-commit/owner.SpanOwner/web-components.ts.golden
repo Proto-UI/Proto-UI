@@ -1,180 +1,261 @@
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, KeyedChildren, createChild, createElementContext, placeChildren, requestContext } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
+const SPAN = createElementContext<string>("span");
+export { SPAN };
+function provide_span(from_2: string, to_2: string): string {
+    return from_2 + ".." + to_2;
 }
-
-export const SPAN = createElementContext<string>("span");
-
+export interface SpanOwnerProjection {
+}
+export interface SpanOwnerHandle extends SpanOwnerProjection {
+    move(next: string): ActionDispatch<void>;
+}
+type SpanOwnerView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly mount: ($draw: boolean) => void;
+    readonly retire: () => void;
+    readonly handle: SpanOwnerHandle;
+};
+class SpanOwner extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: SpanOwnerView | undefined;
+    #open(): SpanOwnerView {
+        const $host = this;
+        const $owner = new LiveInputs(() => undefined);
+        let from: string = "a";
+        let to: string = "a";
+        function move(next: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(next, "SpanOwner.move.next");
+            return dispatchAction($owner, () => {
+                const provided = from;
+                const provided_2 = to;
+                if (!Object.is(from, from = next))
+                    $invalidate();
+                if (!Object.is(to, to = next))
+                    $invalidate();
+                const changed = !(provided === from);
+                const changed_2 = !(provided_2 === to);
+                if (changed || changed_2)
+                    $host.#provider0.publish();
+                return;
+            });
+        }
+        this.#provide0 = () => provide_span(from, to);
+        let $created = false;
+        const _root = this.ownerDocument.createElement("div");
+        let child_2: SpanReader | undefined;
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        const $render = () => {
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            mount: $draw => {
+                if ($created)
+                    return;
+                if (child_2 === undefined) {
+                    child_2 = createChild(SpanReader, "reader");
+                    _root.append(child_2);
+                }
+                if ($draw)
+                    $render();
+                if (!this.isConnected)
+                    return;
+                $created = true;
+            },
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                move: move
+            })
+        };
+    }
+    move(...args: Parameters<SpanOwnerHandle["move"]>) {
+        return (this.#view ?? this.#open()).handle.move(...args);
+    }
+    #provide0: (() => string) | undefined;
+    readonly #provider0 = new ElementProvider(this, SPAN, () => {
+        if (!this.#view)
+            this.#open();
+        return this.#provide0!();
+    });
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.mount(true);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.mount(false);
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { SpanOwner };
 export interface SpanReaderProjection {
-  readonly current: string;
+    readonly current: string;
 }
-interface SpanReaderInputs {
-  readonly appearance?: ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>);
+export interface SpanReaderHandle extends SpanReaderProjection {
 }
-export class SpanReader extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["appearance"]); }
-  #_app: ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #_in: SpanReaderInputs | undefined;
-  #_with<T>(v: SpanReaderInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #c: () => string = missingProvider("span", "SpanReader.span"); #u_c: (() => void) | undefined;
-  #_stale = false; #_ver = 0; #_ret = false;
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): string {
-    return this.#c();
-  }
-  #m_2(): string {
-    return this.#c();
-  }
-  get appearance(): ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get current(): string {
-    if (this.#_ret) throw new DisposedInstanceError();
-    return this.#_with(this.#_read(), () => this.#m());
-  }
-  #_read(): SpanReaderInputs {
-    return {
-      appearance: readCallback(this.#_app, "SpanReader.appearance"),
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (this.#_ret) {
-      this.#_ret = false;
+type SpanReaderView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: SpanReaderHandle;
+};
+class SpanReader extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["appearance"]);
     }
-    const $epoch = ++this.#_ver;
-    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
-    const $off_c = requestContext(this, SPAN, (read) => {
-      if ($epoch !== this.#_ver) return;
-      this.#c = read; this.#_inv();
-    });
-    if ($epoch !== this.#_ver) { $off_c?.(); return; }
-    this.#u_c = $off_c;
-    if ($off_c === undefined) this.#c = missingProvider("span", "SpanReader.span");
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    #invalidate: (() => void) | undefined;
+    #in_appearance: ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) { this.#u_c?.(); return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_ret = true;
-      this.#u_c?.(); this.#u_c = undefined; 
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ current: this.#m() })));
-      this.#t!.data = this.#m_2();
-    });
-  }
+    set appearance(value: ((projection: SpanReaderProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: SpanReaderView | undefined;
+    #open(): SpanReaderView {
+        const context_span = () => {
+            return this.#context0();
+        };
+        const $owner_2 = new LiveInputs(() => ({
+            context_span: context_span
+        }));
+        const _root_2 = this.ownerDocument.createElement("span");
+        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_2 = false;
+        const $invalidate_2 = () => {
+            if ($stale_2 || this.#root !== _root_2)
+                return;
+            $stale_2 = true;
+            queueMicrotask(() => {
+                $stale_2 = false;
+                if (this.#root === _root_2)
+                    $render_2();
+            });
+        };
+        this.#invalidate = $invalidate_2;
+        const $render_2 = () => {
+            _root_2.removeAttribute("style");
+            Object.assign(_root_2.style, readCallback(this.#in_appearance, "SpanReader.appearance")?.(Object.freeze({
+                current: context_span()
+            })));
+            text_2.data = context_span();
+        };
+        return this.#view = {
+            root: _root_2,
+            owner: $owner_2,
+            render: $render_2,
+            retire: () => {
+                $owner_2.release();
+            },
+            handle: Object.freeze({
+                get current(): string {
+                    const $inputs_2 = $owner_2.read();
+                    return $inputs_2.context_span();
+                }
+            })
+        };
+    }
+    get current() {
+        return (this.#view ?? this.#open()).handle.current;
+    }
+    #context0: () => string = missingProvider("span", "SpanReader.span");
+    #off0: (() => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        const $epoch_4 = ++this.#epoch;
+        {
+            const $previous = this.#off0;
+            this.#off0 = undefined;
+            $previous?.();
+        }
+        if ($epoch_4 !== this.#epoch)
+            return;
+        const $off = requestContext(this, SPAN, read => {
+            if ($epoch_4 !== this.#epoch)
+                return;
+            this.#context0 = read;
+            this.#invalidate?.();
+        });
+        if ($epoch_4 !== this.#epoch) {
+            $off?.();
+            return;
+        }
+        this.#off0 = $off;
+        if ($off === undefined)
+            this.#context0 = missingProvider("span", "SpanReader.span");
+        if (this.#root)
+            return;
+        let view_2 = this.#view;
+        if (!view_2?.owner.active())
+            view_2 = this.#open();
+        this.#root = view_2.root;
+        this.append(view_2.root);
+        view_2.render();
+    }
+    disconnectedCallback(): void {
+        const _root_2 = this.#root;
+        if (!_root_2) {
+            this.#off0?.();
+            return;
+        }
+        const $epoch_3 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_3 !== this.#epoch || this.isConnected)
+                return;
+            const view_2 = this.#view!;
+            this.#off0?.();
+            this.#off0 = undefined;
+            this.#root = undefined;
+            _root_2.remove();
+            view_2.retire();
+        });
+    }
 }
-
-export class SpanOwner extends HTMLElement {
-  #s!: string;
-  #s_2!: string;
-  readonly #pv = new ElementProvider(this, SPAN, () => {
-    this.#_create();
-    return this.#m_3();
-  });
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
-  #_root: HTMLElement | undefined;
-  #k: KeyedChildren<SpanReader> | undefined;
-  #m(): string {
-    return "a";
-  }
-  #m_2(): string {
-    return "a";
-  }
-  #m_3(): string {
-    return this.#s + ".." + this.#s_2;
-  }
-  #m_4(): string {
-    return "reader";
-  }
-  move(next: string): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const nextV = readText(next, "SpanOwner.move.next");
-    return dispatchAction(this.#_owner, ($inputs) => {
-      this.#_create();
-      const before = this.#s;
-      const before_2 = this.#s_2;
-      this.#s = nextV;
-      this.#s_2 = nextV;
-      const $previous0 = before;
-      const $previous1 = before_2;
-      const $c0 = !($previous0 === this.#s);
-      const $c1 = !($previous1 === this.#s_2);
-      if ($c0 || $c1)
-          this.#pv.publish();
-      return committed;
-    });
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#s_2 = this.#m_2();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-    }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.#k = new KeyedChildren(() => createChild(SpanReader, "SpanReader"));
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#k = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    const c = this.#k!.claim(this.#m_4());
-    this.#k!.settle();
-    placeChildren(this.#_root!, null, [c]);
-  }
-}
+export { SpanReader };

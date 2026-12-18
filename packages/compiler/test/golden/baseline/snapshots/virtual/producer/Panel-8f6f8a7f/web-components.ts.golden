@@ -30,6 +30,7 @@ type PanelView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
+    readonly rerender: () => void;
     readonly retire: () => void;
     readonly handle: PanelHandle;
 };
@@ -55,8 +56,7 @@ class Panel extends HTMLElement {
         const $owner = new LiveInputs(() => undefined);
         const count: number = 0;
         const _root = this.ownerDocument.createElement("span");
-        const child_2 = createChild(Inner, "inner");
-        _root.append(child_2);
+        let child_2: Inner | undefined;
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -74,11 +74,19 @@ class Panel extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_appearance, "Panel.appearance")?.(Object.freeze({
                 count: count
             })));
+            if (child_2 === undefined) {
+                child_2 = createChild(Inner, "inner");
+                _root.append(child_2);
+            }
         };
         return this.#view = {
             root: _root,
             owner: $owner,
             render: $render,
+            rerender: () => {
+                if (!$stale)
+                    $render();
+            },
             retire: () => {
                 $owner.release();
             },
@@ -94,14 +102,14 @@ class Panel extends HTMLElement {
         return (this.#view ?? this.#open()).handle.count;
     }
     connectedCallback(): void {
-        if (!this.isConnected || this.#root)
+        if (!this.isConnected)
             return;
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
         this.#root = view.root;
         this.append(view.root);
-        view.render();
+        view.rerender();
     }
     disconnectedCallback(): void {
         const _root = this.#root;
