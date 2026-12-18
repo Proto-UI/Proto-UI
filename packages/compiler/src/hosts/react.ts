@@ -244,6 +244,73 @@ export function reactLocalBinding(
       },
     },
     stable,
+    geometryEffects({ beforePaint, afterLayout }) {
+      return [
+        f.createExpressionStatement(
+          call(react('useInsertionEffect'), [arrow(block([...beforePaint]))])
+        ),
+        f.createExpressionStatement(
+          call(react('useLayoutEffect'), [arrow(block([...afterLayout]))])
+        ),
+      ];
+    },
+    portal() {
+      const portalOwner = names.take('$portalOwner'),
+        setPortalOwner = names.take('$setPortalOwner'),
+        owner = id(portalOwner);
+      return {
+        setup: [
+          variable(
+            f.createArrayBindingPattern([
+              f.createBindingElement(undefined, undefined, portalOwner),
+              f.createBindingElement(undefined, undefined, setPortalOwner),
+            ]),
+            f.createCallExpression(
+              react('useState'),
+              [
+                f.createUnionTypeNode([
+                  f.createTypeReferenceNode('HTMLElement'),
+                  f.createLiteralTypeNode(f.createNull()),
+                ]),
+              ],
+              [f.createNull()]
+            )
+          ),
+        ],
+        wrap(view, overlay) {
+          return call(h, [
+            react('Fragment'),
+            f.createNull(),
+            call(h, [
+              f.createStringLiteral('span'),
+              f.createObjectLiteralExpression(
+                [
+                  property('ref', id(setPortalOwner)),
+                  property(
+                    'style',
+                    f.createObjectLiteralExpression(
+                      [property('display', f.createStringLiteral('contents'))],
+                      true
+                    )
+                  ),
+                ],
+                true
+              ),
+            ]),
+            f.createConditionalExpression(
+              owner,
+              undefined,
+              call(id(imports.add('react-dom', 'createPortal', 'createPortal')), [
+                view,
+                call(member(overlay, 'target'), [owner]),
+              ]),
+              undefined,
+              f.createNull()
+            ),
+          ]);
+        },
+      };
+    },
     viewCommit: {
       commit(publish, layout) {
         return [
@@ -271,10 +338,13 @@ export function reactLocalBinding(
         ],
       };
     },
-    keyedChild(component, key) {
+    keyedChild(component, key, entries = []) {
       return call(h, [
         component,
-        f.createObjectLiteralExpression([property('key', f.createStringLiteral(key))]),
+        f.createObjectLiteralExpression([
+          property('key', typeof key === 'string' ? f.createStringLiteral(key) : key),
+          ...entries.map(([name, value]) => property(name, value)),
+        ]),
       ]);
     },
     child(component, key, props) {
@@ -328,6 +398,7 @@ export function reactLocalBinding(
         ]);
       },
     },
+    reattachableRoot: (epoch) => member(epoch, 'view'),
     element(tag, _svg, attributes, children) {
       return call(h, [
         f.createStringLiteral(tag),
@@ -361,29 +432,12 @@ export function reactLocalBinding(
       const { bind, created, retire } = lifecycle ?? { created: [], retire: [] };
       const end = retire.length ? names.take('$retireTasks') : undefined;
       const setup: ts.Statement[] = [];
-      // Retire a still-bound root before releasing its accepted input lease.
+      // Retire a still-bound root before releasing its accepted input lease: this
+      // insertion effect precedes the owner's. React isolates each effect cleanup
+      // (18.3 through 19.x call every destroy in its own try/catch), so a failing view
+      // cleanup cannot skip the owner release or useTaskLifetime that follow.
       if (bind) {
-        const close = call(id(bind.name), [f.createNull()]);
-        const teardown = bind.cleanup
-          ? [
-              ...(hasOwner
-                ? [f.createExpressionStatement(call(member(ownerExpr, 'release'), []))]
-                : []),
-              ...(end ? [f.createExpressionStatement(call(id(end), []))] : []),
-            ]
-          : [];
-        // Failing view cleanup must still release the owner lease and retire owned tasks.
-        const cleanup = teardown.length
-          ? arrow(
-              block([
-                f.createTryStatement(
-                  block([f.createExpressionStatement(close)]),
-                  undefined,
-                  block(teardown)
-                ),
-              ])
-            )
-          : arrow(close);
+        const cleanup = arrow(call(id(bind.name), [f.createNull()]));
         setup.push(
           stable(bind.name, bind.initializer),
           f.createExpressionStatement(
