@@ -302,6 +302,23 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
   );
 }
 
+/** A root trigger whose press routing uses the shared TriggerRoute surface. */
+function supportsNativeTrigger(unit: LoweredUnit, body: ComponentBody): boolean {
+  if (unit.ir.components.length) return false;
+  if (body.capabilities.length !== 1 || body.capabilities[0]!.kind !== 'trigger') return false;
+  const trigger = body.capabilities[0]!;
+  if (
+    trigger.inputs.length ||
+    trigger.mode ||
+    trigger.policies ||
+    trigger.callback ||
+    trigger.meta
+  )
+    return false;
+  if (body.view.kind !== 'element' || body.view.activate) return false;
+  return Boolean(body.connections?.some((c) => !c.scope && c.event.startsWith('press.')));
+}
+
 const ANATOMY_OPS = new Set([
   'anatomy.partsOf',
   'anatomy.indexOfSelf',
@@ -645,12 +662,17 @@ function supportsLocalBody(
   const materialAllowed =
     capabilityOf(ir.capabilities, 'material') !== undefined && supportsNativeMaterial(unit, ir);
   if (
+    (ir.capabilities.some((cap) => cap.kind === 'trigger') &&
+      !supportsNativeTrigger(unit, ir)) ||
     (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
       (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
     (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
       !supportsNativePreferences(unit, ir)) ||
     !ir.capabilities
-      .filter((cap) => cap.kind !== 'anatomy' && cap.kind !== 'preferences')
+      .filter(
+        (cap) =>
+          cap.kind !== 'anatomy' && cap.kind !== 'trigger' && cap.kind !== 'preferences'
+      )
       .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
         use.kind === 'material' || use.kind === 'material-rule'
           ? materialAllowed
@@ -809,7 +831,7 @@ export function lowerLocalModule(
       );
     // An accessible, labelling, anatomy, or preferences root keeps the shared press recognizer and its eligibility.
     const click =
-      body.capabilities.some((cap) => cap.kind === 'anatomy') ||
+      body.capabilities.some((cap) => cap.kind === 'anatomy' || cap.kind === 'trigger') ||
       capabilityOf(body.capabilities, 'accessible') ||
       capabilityOf(body.capabilities, 'control-label') ||
       capabilityOf(body.capabilities, 'preferences') ||
@@ -1199,6 +1221,26 @@ function lowerLocalBody({
     inputReads.set(input.id, value);
     inputPlaces.set(input.id, id(name));
   }
+  const hasTrigger = ir.capabilities.some((cap) => cap.kind === 'trigger');
+  const triggerParentKey = hasTrigger ? '__puiTriggerParent' : undefined;
+  if (triggerParentKey) {
+    const raw = host.input({
+      name: 'puiTriggerParent',
+      type: f.createTypeReferenceNode(
+        imports.add(
+          '@proto.ui/compiler/support/traits',
+          'TriggerRoute',
+          'TriggerRoute',
+          true
+        )
+      ),
+      optional: true,
+    });
+    const name = names.take('puiTriggerParent');
+    inputs.push(variable(name, raw));
+    inputReads.set(triggerParentKey, raw);
+    inputPlaces.set(triggerParentKey, id(name));
+  }
   const reservedProps = new Map<string, ts.Expression>();
   for (const name of info.reservedProps) {
     if (name !== 'preferenceSource' || !Object.hasOwn(TRAIT_PROP_TYPES, name)) continue;
@@ -1335,6 +1377,9 @@ function lowerLocalBody({
     f.createObjectLiteralExpression(
       [
         ...ir.props.map((input) => property(input.name, values.get(input.id)!)),
+        ...(triggerParentKey
+          ? [property('puiTriggerParent', values.get(triggerParentKey)!)]
+          : []),
         ...[...reservedProps].map(([name, value]) => property(name, value)),
         ...(materialProviderRaw ? [property('materialProvider', materialProviderRaw)] : []),
         ...listeners,
@@ -1343,7 +1388,7 @@ function lowerLocalBody({
       true
     );
   const ownerInputs = (places: Environment) =>
-    ir.props.length || hasReservedInputs || listeners.length || sources.length
+    ir.props.length || hasReservedInputs || listeners.length || sources.length || triggerParentKey
       ? inputObject(places)
       : id('undefined');
   const anatomySupport = (name: string, typeOnly = false) =>
@@ -1744,6 +1789,18 @@ function lowerLocalBody({
     for (const [key, value] of inputReads) accepted.set(key, value);
   const actions = (name: string, typeOnly = false) =>
     id(imports.add('@proto.ui/compiler/support/actions', name, name, typeOnly));
+  const triggerRoute = hasTrigger ? id(names.take('$triggerRoute')) : undefined;
+  if (triggerRoute)
+    body.push(
+      host.stable(
+        triggerRoute.text,
+        f.createNewExpression(
+          id(imports.add('@proto.ui/compiler/support/traits', 'TriggerRoute')),
+          undefined,
+          []
+        )
+      )
+    );
   let publicHandle: LocalPublicHandle | undefined, publicAppearance: ts.Expression | undefined;
   const nativeCap = ir.capabilities.find(isNativeControl);
   const resetCmd = capabilityOf(ir.capabilities, 'file-picker')?.meta?.reset;
@@ -2465,12 +2522,21 @@ function lowerLocalBody({
           : [];
         viewGroups.push(
           exprStmt(
-            call(elements('bindPress'), [
-              id(root),
-              id(signal),
-              f.createObjectLiteralExpression(presses),
-              ...enabled,
-            ])
+            triggerRoute
+              ? call(member(triggerRoute, 'attach'), [
+                  id(root),
+                  id(signal),
+                  member(readOwner(), 'puiTriggerParent'),
+                  f.createTrue(),
+                  f.createObjectLiteralExpression(presses),
+                  ...enabled,
+                ])
+              : call(elements('bindPress'), [
+                  id(root),
+                  id(signal),
+                  f.createObjectLiteralExpression(presses),
+                  ...enabled,
+                ])
           )
         );
       }
