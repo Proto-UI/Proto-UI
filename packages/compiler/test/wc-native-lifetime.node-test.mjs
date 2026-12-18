@@ -152,10 +152,10 @@ test('a native custom element keeps state across a move, resets it after retirem
 test('native custom elements suppress retired-enabled and disabled action entry on button and non-button roots', async (t) => {
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
   const buttonIr = (await loadProgram(entry)).component;
+  const { connections: buttonConnections, ...buttonIrWithoutConnections } = buttonIr;
   const divIr = {
-    ...buttonIr,
-    connections: [],
-    view: { ...buttonIr.view, tag: 'div', activate: buttonIr.connections[0].fn },
+    ...buttonIrWithoutConnections,
+    view: { ...buttonIr.view, tag: 'div', activate: buttonConnections[0].fn },
   };
   assert.equal(supportsWebComponentsLocal(analyzeComponent(divIr, 'web-components')), true);
   const buttonNative = emitWebComponents(buttonIr);
@@ -164,7 +164,10 @@ test('native custom elements suppress retired-enabled and disabled action entry 
   typecheckNativeModule([buttonNative, divNative], 'web-components');
 
   // Concrete generated-output negative controls: stripping either guard must fail the probe.
-  const dropInactive = buttonNative.replace(/if \(this\.#root !== _root\)\s*return;/, '');
+  const dropInactive = buttonNative.replace(
+    /if \(button !== this\.#root \|\| !this\.isConnected\)\s*return;/,
+    ''
+  );
   const dropDisabled = buttonNative.replace(/if \(disabled_2\(count\)\)\s*return;/, '');
   const dropDivDisabled = divNative.replace(/if \(disabled_2\(count\)\)\s*return;/, '');
   assert.notEqual(dropInactive, buttonNative);
@@ -283,17 +286,17 @@ test('generated native Web Components button reconnection rejects stale closures
   assert.doesNotMatch(base.native, /@proto\.ui\/compiler\/support/);
 
   const clickGuard =
-    '_root.addEventListener("click", () => {\n            if (this.#root !== _root)\n                return;';
+    'button.addEventListener("click", () => {\n            if (button !== this.#root || !this.isConnected)\n                return;';
   assert.ok(
     base.native.includes(clickGuard),
     'generated native output guards click on current root'
   );
-  const staleClosure = base.native.replace(clickGuard, '_root.addEventListener("click", () => {');
+  const staleClosure = base.native.replace(clickGuard, 'button.addEventListener("click", () => {');
 
   const connectHeader =
-    '    #root: HTMLElement | undefined;\n    #epoch = 0;\n    connectedCallback(): void {\n        if (!this.isConnected || this.#root)\n            return;';
+    '    #root?: HTMLButtonElement;\n    #epoch: number = 0;\n    connectedCallback() {\n        if (this.#root || !this.isConnected)\n            return;';
   const clickListener =
-    '        _root.addEventListener("click", () => {\n            if (this.#root !== _root)\n                return;\n            if (disabled_2(count))\n                return;\n            advance();\n        });';
+    '        button.addEventListener("click", () => {\n            if (button !== this.#root || !this.isConnected)\n                return;\n            if (disabled_2(count))\n                return;\n            advance();\n        });';
   assert.ok(
     base.native.includes(connectHeader),
     'generated native output guards connectedCallback'
@@ -305,7 +308,7 @@ test('generated native Web Components button reconnection rejects stale closures
   const duplicateListener = base.native
     .replace(
       connectHeader,
-      '    #root: HTMLElement | undefined;\n    #epoch = 0;\n    #bindClick?: () => void;\n    connectedCallback(): void {\n        if (!this.isConnected)\n            return;\n        if (this.#root) {\n            this.#bindClick?.();\n            return;\n        }'
+      '    #root?: HTMLButtonElement;\n    #epoch: number = 0;\n    #bindClick?: () => void;\n    connectedCallback() {\n        if (!this.isConnected)\n            return;\n        if (this.#root) {\n            this.#bindClick?.();\n            return;\n        }'
     )
     .replace(
       clickListener,
@@ -318,11 +321,11 @@ test('generated native Web Components button reconnection rejects stale closures
     );
 
   const epochGuard =
-    '        const $epoch = ++this.#epoch;\n        queueMicrotask(() => {\n            if ($epoch !== this.#epoch || this.isConnected)';
+    '        const $epoch = ++this.#epoch;\n        queueMicrotask(() => {\n            if ($epoch !== this.#epoch || (this.isConnected || !this.#root))';
   assert.ok(base.native.includes(epochGuard), 'generated native output tracks disconnect epoch');
   const droppedEpoch = base.native.replace(
     epochGuard,
-    '        queueMicrotask(() => {\n            if (this.isConnected)'
+    '        queueMicrotask(() => {\n            if (this.isConnected || !this.#root)'
   );
 
   const generated = { ...base, staleClosure, duplicateListener, droppedEpoch };

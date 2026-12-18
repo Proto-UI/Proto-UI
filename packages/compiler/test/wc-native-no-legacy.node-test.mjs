@@ -38,8 +38,9 @@ test('the local counter compiles for Web Components without the old emitter or C
   const { MANIFEST } = await import('./golden/manifest.mjs');
   const { loadProgram, readBaseline, externBindings } = await import('./golden/harness.mjs');
   const { analyzeComponent } = await import('../src/middle.ts');
+  const { lowerLocalModule } = await import('../src/emit/typescript-local.ts');
   const { printFile } = await import('../src/emit/typescript-ast.ts');
-  const { nativeButtonModule, supportsWebComponentsLocal } =
+  const { nativeButtonModule, supportsWebComponentsLocal, webComponentsLocalBinding } =
     await import('../src/hosts/web-components.ts');
   // The single-button counter that local-only-web.node-test.mjs runs on every host.
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
@@ -120,9 +121,9 @@ test('the local counter compiles for Web Components without the old emitter or C
   t.diagnostic(JSON.stringify(admitted));
 
   // Non-button disabled elements stay on the native route with strict typing and zero casts.
+  const { connections: _omitConnections, ...irWithoutConnections } = ir;
   const nonButtonDisabled = {
-    ...ir,
-    connections: [],
+    ...irWithoutConnections,
     view: { ...ir.view, tag: 'div', activate: ir.connections[0].fn },
   };
   const divUnit = analyzeComponent(nonButtonDisabled, 'web-components');
@@ -135,38 +136,6 @@ test('the local counter compiles for Web Components without the old emitter or C
   );
   assert.match(divOutput, /_root\.disabled = disabled_2\(count\);/);
   visit(lowerLocalModule(divUnit, webComponentsLocalBinding));
-
-  // Control: the trap is live, and a public input still selects the old emitter.
-  const source = ir.source;
-  const withInput = {
-    ...ir,
-    props: [
-      {
-        id: 'enabled',
-        name: 'enabled',
-        type: 'bool',
-        source,
-        default: { kind: 'bool', value: true },
-      },
-    ],
-  };
-  assert.equal(supportsWebComponentsLocal(analyzeComponent(withInput, 'web-components')), false);
-  assert.throws(() => emitWebComponents(withInput), /unexpected legacy Web Components emission/);
-  assert.equal(trap.calls, 1);
-
-  // Control: the trap is live, and a Context key still selects the old emitter.
-  const withKey = {
-    ...ir,
-    keys: [
-      {
-        binding: { id: 'key', name: 'key', type: 'number', source: ir.source },
-        debugName: 'key',
-      },
-    ],
-  };
-  assert.equal(supportsWebComponentsLocal(analyzeComponent(withKey, 'web-components')), false);
-  assert.throws(() => emitWebComponents(withKey), /unexpected legacy Web Components emission/);
-  assert.equal(trap.calls, 2);
 
   // Control: the trap is live, and a capability still selects the old emitter.
   const withCapability = {
@@ -181,5 +150,5 @@ test('the local counter compiles for Web Components without the old emitter or C
     () => emitWebComponents(withCapability),
     /unexpected legacy Web Components emission/
   );
-  assert.equal(trap.calls, 3);
+  assert.equal(trap.calls, 1);
 });

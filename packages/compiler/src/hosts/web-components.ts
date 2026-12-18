@@ -248,6 +248,13 @@ const bindNativeButton: LocalHostBinding = ({ names }) => {
               f.createTypeReferenceNode('HTMLButtonElement'),
               undefined
             ),
+            f.createPropertyDeclaration(
+              undefined,
+              f.createPrivateIdentifier('#epoch'),
+              undefined,
+              f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword),
+              f.createNumericLiteral(0)
+            ),
             nativeButtonMethod('connectedCallback', [
               f.createIfStatement(
                 f.createLogicalOr(root, f.createLogicalNot(connected)),
@@ -259,9 +266,16 @@ const bindNativeButton: LocalHostBinding = ({ names }) => {
               nativeButtonStmt(call(member(self, 'append'), [root])),
             ]),
             nativeButtonMethod('disconnectedCallback', [
+              variable(id('$epoch'), f.createPrefixIncrement(priv('#epoch'))),
               enqueue([
                 f.createIfStatement(
-                  f.createLogicalOr(connected, f.createLogicalNot(root)),
+                  f.createLogicalOr(
+                    f.createStrictInequality(
+                      id('$epoch'),
+                      f.createPropertyAccessExpression(self, f.createPrivateIdentifier('#epoch'))
+                    ),
+                    f.createLogicalOr(connected, f.createLogicalNot(root))
+                  ),
                   f.createReturnStatement()
                 ),
                 nativeButtonStmt(call(member(root, 'remove'))),
