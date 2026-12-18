@@ -382,6 +382,7 @@ export const ownsPublicInstance = ({ ir, bodies }: LoweredUnit): boolean =>
 
 export interface LocalAdmissionOptions {
   keyedChildren?: boolean;
+  localOnlyContextKeys?: boolean;
   capabilities?: readonly CapabilityKind[];
   elementActivate?: boolean;
   sharedControlledLocals?: boolean;
@@ -522,6 +523,8 @@ export function supportsLocalModule(
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
   const keyedChildren = typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
+  const localOnlyContextKeys =
+    typeof options === 'boolean' ? false : (options.localOnlyContextKeys ?? false);
   const capabilities = new Set<CapabilityKind>(
     typeof options === 'boolean' ? [] : (options.capabilities ?? [])
   );
@@ -537,6 +540,7 @@ export function supportsLocalModule(
       ir,
       elementActivate,
       anatomyEnabled,
+      localOnlyContextKeys,
       sharedControlledLocals,
       slotRootEnabled,
       capabilities
@@ -607,6 +611,7 @@ export function supportsLocalModule(
         body,
         elementActivate,
         anatomyEnabled,
+        localOnlyContextKeys,
         sharedControlledLocals,
         slotRootEnabled,
         capabilities
@@ -620,6 +625,7 @@ function supportsLocalBody(
   ir: ComponentBody,
   elementActivate: boolean,
   anatomy: boolean,
+  localOnlyContextKeys: boolean,
   sharedControlledLocals: boolean,
   slotRoot: boolean,
   capabilities: ReadonlySet<CapabilityKind>
@@ -633,7 +639,7 @@ function supportsLocalBody(
     )
   )
     return false;
-  if (info.localOnly) return !unit.ir.keys.length;
+  if (info.localOnly) return localOnlyContextKeys || !unit.ir.keys.length;
   const pairs = info.inputPublication.controlled;
   const sharedLocals =
     pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length;
@@ -736,6 +742,7 @@ export function lowerLocalModule(
     localName?: string;
     trustedHostTypes?: boolean;
     keyedChildren?: boolean;
+    localOnlyContextKeys?: boolean;
     capabilities?: readonly CapabilityKind[];
     elementActivate?: boolean;
     slotRoot?: boolean;
@@ -747,6 +754,7 @@ export function lowerLocalModule(
   if (
     !supportsLocalModule(unit, {
       keyedChildren: options.keyedChildren,
+      localOnlyContextKeys: options.localOnlyContextKeys,
       capabilities: options.capabilities,
       elementActivate: options.elementActivate,
       slotRoot: options.slotRoot,
@@ -894,8 +902,15 @@ export function lowerLocalModule(
       claim(projectionName, component.id, component.source);
     }
   }
+  const usedKeys = new Set(
+    [ir, ...ir.components].flatMap((body) => [
+      ...body.consumes.map((item) => item.key),
+      ...body.provides.map((item) => item.key),
+    ])
+  );
   const contextKeys = new Map<string, ts.Expression>();
   for (const key of ir.keys) {
+    if (key.exportName === undefined && !usedKeys.has(key.binding.id)) continue;
     const raw = id('$contextValue'),
       left = id('$contextLeft'),
       right = id('$contextRight'),

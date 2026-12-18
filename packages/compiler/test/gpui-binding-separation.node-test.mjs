@@ -477,19 +477,18 @@ test('GPUI native capability and activation bindings avoid legacy emitter and Co
     };
 
     // #2745 lowers staged writes, effects, re-entry and fixed-instance inputs natively, so
-    // mixedLedger and the fixed-instance counter are native GPUI programs, not fallbacks.
+    // mixedLedger, the fixed-instance counter and (since #2782 lowers GPUI context natively,
+    // 00e1ab85f6) a component exporting a context key are native GPUI programs, not fallbacks.
     for (const [label, nativeIr] of [
       ['mixedLedger', mixedLedger()],
       ['fixed-instance', fixed],
+      ['context-key', keyed],
     ]) {
       const before = old.calls;
       assert.match(emitGpui(nativeIr), /pub struct \w+ \{/, label);
       assert.equal(old.calls, before, `${label} must lower natively`);
     }
-    for (const [label, fallbackIr] of [
-      ['context-key', keyed],
-      ['key.down', keyDown],
-    ]) {
+    for (const [label, fallbackIr] of [['key.down', keyDown]]) {
       const before = old.calls;
       assert.throws(() => emitGpui(fallbackIr), /unexpected legacy GPUI emission/, label);
       assert.equal(old.calls, before + 1, `${label} must retain legacy fallback`);

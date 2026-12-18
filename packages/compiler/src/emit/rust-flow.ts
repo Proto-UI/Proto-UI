@@ -4,9 +4,9 @@
  */
 import type { CommitEffect, Stmt as IrStmt, ValueType } from '../ir.ts';
 import type { BehaviorFacts } from '../middle.ts';
-import { path, type Block, type Expr, type Stmt } from './rust-ast.ts';
+import { path, type Arm, type Block, type Expr, type Stmt } from './rust-ast.ts';
 import { emitFlow } from './flow.ts';
-import type { RustEnv, RustExprs, Val } from './rust-expr.ts';
+import type { NarrowedTags, RustEnv, RustExprs, RustPath, Val } from './rust-expr.ts';
 import { rCall, rIdent, rPath, type RustTypes } from './rust-data.ts';
 
 export type FlowMode = 'pure' | 'direct' | 'value';
@@ -60,13 +60,75 @@ export function rustFlow(
       ]);
     return failed ? host.failed(value!) : host.committed();
   };
-  const fork = (ctx: RustFlowContext, out: Stmt[], extra: Partial<RustFlowContext> = {}) => ({
+  const declaredTags = (type: ValueType): readonly string[] => {
+    const dt = types.data(type);
+    return dt?.kind === 'presence'
+      ? ['omitted', 'present']
+      : dt?.kind === 'tagged'
+        ? dt.cases.map((c) => c.tag)
+        : [];
+  };
+  const fork = (
+    ctx: RustFlowContext,
+    out: Stmt[],
+    extra: Partial<RustFlowContext> = {}
+  ): RustFlowContext => ({
     ...ctx,
     out,
     locals: new Map(ctx.locals),
     narrowed: new Map(ctx.narrowed),
+    tags: new Map<string, NarrowedTags>(ctx.tags),
+    discriminants: new Map<string, RustPath>(ctx.discriminants),
     ...extra,
   });
+  const setPathTags = (
+    ctx: RustFlowContext,
+    target: RustPath,
+    tags: ReadonlySet<string>,
+    payload?: Expr
+  ): void => {
+    const tagsMap = ctx.tags as Map<string, NarrowedTags>;
+    const narrowedMap = ctx.narrowed as Map<string, readonly [string, Expr?]>;
+    tagsMap.set(target.key, { path: target, tags });
+    if (tags.size === 1) {
+      const [only] = tags;
+      const prev = narrowedMap.get(target.key);
+      const kept = payload ?? (prev?.[0] === only ? prev[1] : undefined);
+      narrowedMap.set(target.key, kept ? [only!, kept] : [only!]);
+    } else {
+      narrowedMap.delete(target.key);
+    }
+  };
+  const mergeLive = (ctx: RustFlowContext, live: readonly RustFlowContext[]): void => {
+    const keys = new Set<string>([
+      ...(ctx.tags?.keys() ?? []),
+      ...live.flatMap((b) => [...(b.tags?.keys() ?? [])]),
+    ]);
+    const outTags = ctx.tags as Map<string, NarrowedTags>;
+    const outNarrowed = ctx.narrowed as Map<string, readonly [string, Expr?]>;
+    for (const key of keys) {
+      const entries = [ctx.tags?.get(key), ...live.map((b) => b.tags?.get(key))].filter(
+        (entry): entry is NarrowedTags => entry !== undefined && ctx.locals.has(entry.path.root)
+      );
+      const first = entries[0];
+      if (!first || entries.some((e) => e.path.type !== first.path.type)) {
+        outTags.delete(key);
+        outNarrowed.delete(key);
+        continue;
+      }
+      const declared = declaredTags(first.path.type);
+      if (!declared.length) continue;
+      const union = new Set(live.flatMap((b) => [...(b.tags?.get(key)?.tags ?? declared)]));
+      outTags.set(key, { path: first.path, tags: union });
+      if (union.size === 1) {
+        const [only] = union;
+        if (outNarrowed.get(key)?.[0] !== only) outNarrowed.set(key, [only!]);
+      } else {
+        outNarrowed.delete(key);
+      }
+    }
+  };
+  const scopeExits = new Map<string, RustFlowContext[]>();
 
   /** One committed effect, after its publication; a guarded one only when its slot was filled. */
   const effect = (e: CommitEffect, ctx: RustFlowContext): Stmt => {
@@ -94,6 +156,7 @@ export function rustFlow(
         const locals = ctx.locals as Map<string, Val>;
         if (s.kind === 'let') {
           const name = `local_${++ctx.seq.n}`;
+          const disc = x.discriminant(s.value, ctx);
           const v = x.expr(s.value, ctx, true);
           // A text-literal value read as text is its text.
           const init =
@@ -102,6 +165,9 @@ export function rustFlow(
               : x.own(v);
           ctx.out.push({ kind: 'let', pat: rIdent(name), type: types.type(s.binding.type), init });
           locals.set(s.binding.id, { e: rPath(name), t: s.binding.type, owned: true });
+          const discs = ctx.discriminants as Map<string, RustPath>;
+          if (disc) discs.set(s.binding.id, disc);
+          else discs.delete(s.binding.id);
         } else if (s.kind === 'effect-slot') {
           const name = `effect_${++ctx.seq.n}`;
           ctx.slots.set(s.id, { name, operands: s.operands });
@@ -127,6 +193,7 @@ export function rustFlow(
             })
           );
         } else if (s.kind === 'exit') {
+          scopeExits.get(s.label)?.push(fork(ctx, []));
           ctx.out.push(exprStmt({ kind: 'break', label: ctx.labels.get(s.label)! }));
         } else if (s.kind === 'set') {
           ctx.out.push(exprStmt(host.write(s.target, x.own(x.expr(s.value, ctx, true)))));
@@ -154,44 +221,58 @@ export function rustFlow(
       scope: (s, ctx, body) => {
         const label = `scope_${++ctx.seq.n}`;
         const out: Stmt[] = [];
-        body(s.body, fork(ctx, out, { labels: new Map(ctx.labels).set(s.label, label) }));
+        const exits: RustFlowContext[] = [];
+        scopeExits.set(s.label, exits);
+        const inner = fork(ctx, out, { labels: new Map(ctx.labels).set(s.label, label) });
+        let done: boolean;
+        try {
+          done = body(s.body, inner);
+        } finally {
+          scopeExits.delete(s.label);
+        }
         ctx.out.push(exprStmt({ kind: 'block', label, block: { stmts: out } }));
-        return false;
+        const live = [...exits, ...(done ? [] : [inner])];
+        if (live.length) mergeLive(ctx, live);
+        return !live.length;
       },
       branch: (s, ctx, _split, _join, arm) => {
-        const sub = (stmts: readonly IrStmt[], extra: Partial<RustFlowContext> = {}) => {
-          const out: Stmt[] = [];
-          const done = arm(stmts, fork(ctx, out, extra));
-          return [out, done] as const;
-        };
         if (s.kind === 'if') {
-          const known = (truthy: boolean) => ({
-            narrowed: new Map(x.narrow(s.test, truthy, ctx).narrowed),
+          const thenNarrow = x.narrow(s.test, true, ctx);
+          const elseNarrow = x.narrow(s.test, false, ctx);
+          const thenCtx = fork(ctx, [], {
+            narrowed: new Map(thenNarrow.narrowed),
+            tags: new Map<string, NarrowedTags>(thenNarrow.tags),
           });
-          const [then, left] = sub(s.then, known(true));
-          const [other, right] = sub(s.else, known(false));
+          const elseCtx = fork(ctx, [], {
+            narrowed: new Map(elseNarrow.narrowed),
+            tags: new Map<string, NarrowedTags>(elseNarrow.tags),
+          });
+          const left = arm(s.then, thenCtx);
+          const right = arm(s.else, elseCtx);
           ctx.out.push(
             exprStmt({
               kind: 'if',
               cond: x.expr(s.test, ctx).e,
-              then: { stmts: then },
-              ...(s.else.length ? { else: { stmts: other } } : {}),
+              then: { stmts: thenCtx.out },
+              ...(s.else.length ? { else: { stmts: elseCtx.out } } : {}),
             })
           );
-          return left && right;
+          const live = [...(left ? [] : [thenCtx]), ...(right ? [] : [elseCtx])];
+          if (live.length) mergeLive(ctx, live);
+          return !live.length;
         }
         const subject = x.expr(s.value, ctx);
         const on = x.bor(subject);
-        const id = s.value.kind === 'ref' ? s.value.id : undefined;
+        const target = x.pathOf(s.value, ctx);
         if (s.mode === 'presence') {
           const inner = (types.data(subject.t) as { value: ValueType }).value;
           const present = s.cases.find((c) => c.tag === 'present');
           const absent = s.cases.find((c) => c.tag === 'omitted');
           const name = present?.binding ? `local_${++ctx.seq.n}` : undefined;
-          const locals = new Map(ctx.locals);
+          const someCtx = fork(ctx, []);
           if (present?.binding) {
             const bound = rPath(name!);
-            locals.set(
+            (someCtx.locals as Map<string, Val>).set(
               present.binding.id,
               types.copy(inner)
                 ? { e: { kind: 'unary', op: '*', expr: bound }, t: inner, owned: true }
@@ -205,10 +286,13 @@ export function rustFlow(
                   }
             );
           }
-          const narrowed = new Map(ctx.narrowed);
-          if (id) narrowed.set(id, ['present']);
-          const [some, left] = sub(present?.body ?? [], { locals, narrowed });
-          const [none, right] = sub(absent?.body ?? []);
+          const noneCtx = fork(ctx, []);
+          if (target) {
+            setPathTags(someCtx, target, new Set(['present']));
+            setPathTags(noneCtx, target, new Set(['omitted']));
+          }
+          const left = arm(present?.body ?? [], someCtx);
+          const right = arm(absent?.body ?? [], noneCtx);
           ctx.out.push(
             exprStmt({
               kind: 'match',
@@ -220,55 +304,63 @@ export function rustFlow(
                     path: path('Some'),
                     items: [name ? rIdent(name) : { kind: 'wild' }],
                   },
-                  body: { kind: 'block', block: { stmts: some } },
+                  body: { kind: 'block', block: { stmts: someCtx.out } },
                 },
                 {
                   pat: { kind: 'path', path: path('None') },
-                  body: { kind: 'block', block: { stmts: none } },
+                  body: { kind: 'block', block: { stmts: noneCtx.out } },
                 },
               ],
             })
           );
-          return left && right;
+          const live = [...(left ? [] : [someCtx]), ...(right ? [] : [noneCtx])];
+          if (live.length) mergeLive(ctx, live);
+          return !live.length;
         }
         const di = types.index(subject.t);
         const dt = types.ir.types[di] as Extract<
           (typeof types.ir.types)[number],
           { kind: 'tagged' }
         >;
-        const surviving: string[] = [];
-        let all = true;
-        const arms = s.cases.map((c) => {
+        const live: RustFlowContext[] = [];
+        const arms: Arm[] = s.cases.map((c) => {
           const j = dt.cases.findIndex((d) => d.tag === c.tag);
           const name = `arm_${++ctx.seq.n}`;
-          const locals = new Map(ctx.locals);
-          const narrowed = new Map(ctx.narrowed);
+          const armCtx = fork(ctx, []);
           if (c.binding)
-            locals.set(c.binding.id, { e: rPath(name), t: dt.cases[j]!.payload, owned: false });
-          if (id) narrowed.set(id, [c.tag, rPath(name)]);
-          const [stmts, done] = sub(c.body, { locals, narrowed });
-          if (!done) {
-            surviving.push(c.tag);
-            all = false;
-          }
+            (armCtx.locals as Map<string, Val>).set(c.binding.id, {
+              e: rPath(name),
+              t: dt.cases[j]!.payload,
+              owned: false,
+            });
+          if (target) setPathTags(armCtx, target, new Set([c.tag]), rPath(name));
+          if (!arm(c.body, armCtx)) live.push(armCtx);
           return {
             pat: {
-              kind: 'tupleStruct' as const,
+              kind: 'tupleStruct',
               path: path(`${types.names[di]}::Case${j}`),
               items: [rIdent(name)],
             },
-            body: { kind: 'block' as const, block: { stmts } },
+            body: { kind: 'block', block: { stmts: armCtx.out } },
           };
         });
         if (s.cases.length < dt.cases.length) {
-          const [stmts, done] = sub([]);
-          if (!done) all = false;
-          arms.push({ pat: { kind: 'wild' } as never, body: { kind: 'block', block: { stmts } } });
+          const wildCtx = fork(ctx, []);
+          if (target) {
+            const handled = new Set(s.cases.map((c) => c.tag));
+            const current = ctx.tags?.get(target.key)?.tags ?? new Set(dt.cases.map((d) => d.tag));
+            const unmatched = new Set([...current].filter((tag) => !handled.has(tag)));
+            setPathTags(wildCtx, target, unmatched);
+          }
+          if (!arm([], wildCtx)) live.push(wildCtx);
+          arms.push({
+            pat: { kind: 'wild' },
+            body: { kind: 'block', block: { stmts: wildCtx.out } },
+          });
         }
         ctx.out.push(exprStmt({ kind: 'match', on, arms }));
-        if (id && surviving.length === 1 && s.cases.length === dt.cases.length)
-          (ctx.narrowed as Map<string, readonly [string, Expr?]>).set(id, [surviving[0]!]);
-        return all;
+        if (live.length) mergeLive(ctx, live);
+        return !live.length;
       },
     });
 
@@ -281,6 +373,10 @@ export function rustFlow(
     const out: Stmt[] = [];
     const terminal = run(body, {
       ...env,
+      locals: new Map(env.locals),
+      narrowed: new Map(env.narrowed),
+      tags: new Map<string, NarrowedTags>(env.tags),
+      discriminants: new Map<string, RustPath>(env.discriminants),
       lastUse: facts.lastUse,
       mode,
       out,
