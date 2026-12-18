@@ -51,9 +51,10 @@ async function openPage(t, browser, origin, script) {
   page.setDefaultTimeout(15_000);
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.pageErrors = pageErrors;
   t.after(async () => {
     try {
-      assert.deepEqual(pageErrors, []);
+      assert.deepEqual(pageErrors, page.expectedPageErrors ?? []);
     } finally {
       await page.close();
     }
@@ -123,37 +124,40 @@ test('native React Tabs teardown releases owner and tasks when unmount cleanup f
 
   const bindings = { 'authoring.load-tab': { module: './tabs-loader', export: 'loadTab' } };
   const generated = emitReact(ir, { bindings });
-  const guard =
-    /useInsertionEffect\(\(\) => \(\) => \{\n\s*try \{\n\s*\$bindView\(null\);\n\s*\}\n\s*finally \{\n\s*(\$owner(?:_\d+)?)\.release\(\);\n\s*(\$retireTasks(?:_\d+)?)\(\);\n\s*\}\n\s*\}, \[\$bindView\]\);/;
   const panelStart = generated.indexOf('const AsyncTabPanel =');
   const panelEnd = generated.indexOf('\nexport { AsyncTabPanel };', panelStart);
   assert.ok(panelStart >= 0 && panelEnd > panelStart, 'the generated keyed panel is present');
   const panelGenerated = generated.slice(panelStart, panelEnd);
-  const replacePanelGuard = (replacement) =>
-    generated.slice(0, panelStart) + panelGenerated.replace(guard, replacement) + generated.slice(panelEnd);
-  // Count full matches rather than capture groups so one guard reports length 1.
-  const guardMatches = panelGenerated.match(new RegExp(guard.source, 'g')) ?? [];
-  assert.equal(
-    guardMatches.length,
-    1,
-    'the keyed panel cleanup binding guards owner release and task retirement'
+  const replaceInPanel = (pattern, replacement) => {
+    const matches = panelGenerated.match(new RegExp(pattern.source, 'g')) ?? [];
+    assert.equal(matches.length, 1, `the keyed panel has one ${pattern}`);
+    return (
+      generated.slice(0, panelStart) +
+      panelGenerated.replace(pattern, replacement) +
+      generated.slice(panelEnd)
+    );
+  };
+  // The root ref survives StrictMode's replay; the instance's insertion cleanup ends
+  // the view epoch. React runs each cleanup in its own try/catch, so a failing view
+  // cleanup cannot skip the owner's own release or useTaskLifetime that follow it.
+  assert.match(panelGenerated, /ref: \$bindView\.view,/);
+  assert.match(
+    panelGenerated,
+    /useInsertionEffect\(\(\) => \(\) => \$bindView\(null\), \[\$bindView\]\);\n/
   );
-  const unguarded = replacePanelGuard(
-    'useInsertionEffect(() => () => $bindView(null), [$bindView]);'
+  // A succeeding cleanup that counts its runs.
+  const counting = replaceInPanel(
+    /return \{ status: "failed", reason: "cleanup-failed"[^\n]*\n/,
+    '(window as { cleanupRuns?: number }).cleanupRuns = ((window as { cleanupRuns?: number }).cleanupRuns ?? 0) + 1;\n            return;\n'
   );
-  assert.notEqual(unguarded, generated);
-  const noRetire = replacePanelGuard(
-    (_line, ownerName) => `useInsertionEffect(() => () => {
-        try {
-            $bindView(null);
-        }
-        finally {
-            ${ownerName}.release();
-        }
-    }, [$bindView]);`
-  );
-  assert.notEqual(noRetire, generated);
-  assert.notEqual(noRetire, unguarded);
+  // Negative controls remove one real release carrier each.
+  const noTaskLifetime = replaceInPanel(/ {4}useTaskLifetime\(\$retireTasks\);\n/, '');
+  const leakyOwner =
+    'import { PublishedInputs as LeakyInputs } from "@proto.ui/compiler/support/actions";\n' +
+    replaceInPanel(
+      /useRetainedInputs\(\{/,
+      '((inputs) => { const [owner] = useState(() => new LeakyInputs<typeof inputs>()); owner.publish(inputs); return owner; })({'
+    );
 
   const directory = await mkdtemp(path.join(tmpdir(), 'proto-react-tabs-teardown-'));
   t.after(() => rm(directory, { force: true, recursive: true }));
@@ -210,8 +214,9 @@ test('native React Tabs teardown releases owner and tasks when unmount cleanup f
   } finally {
     await writeFile(ownerFile, generated);
   }
-  const unguardedBundle = await bundleWith(unguarded);
-  const noRetireBundle = await bundleWith(noRetire);
+  const countingBundle = await bundleWith(counting);
+  const noTaskLifetimeBundle = await bundleWith(noTaskLifetime);
+  const leakyOwnerBundle = await bundleWith(leakyOwner);
   await writeFile(ownerFile, generated);
 
   const server = await openTabsServer(t);
@@ -318,94 +323,127 @@ test('native React Tabs teardown releases owner and tasks when unmount cleanup f
     assert.equal((await page.evaluate(() => window.tabsTeardown.errors())).length, 1);
   });
 
-  await t.test('negative control: unguarded cleanup keeps the panel owner active and accepts its late response', async (t) => {
-    const page = await openPage(t, browser, server.origin, unguardedBundle);
-    const resource = server.resource('alpha', 'late unguarded content');
+  await t.test('StrictMode replays the panel mount without its unmount cleanup; removal runs it once', async (t) => {
+    const page = await openPage(t, browser, server.origin, countingBundle);
+    const resource = server.resource('alpha', 'strict content');
+    await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), resource.path);
+    await page.evaluate(() => window.tabsTeardown.mountPanel('alpha'));
+    assert.equal(await resource.requested(), 'alpha');
+    await page.waitForFunction(() => window.tabsTeardown.panelText() === 'Loading');
+    await settleDelivery(page);
+    assert.equal(await page.evaluate(() => window.tabsTeardown.cleanupRuns()), 0);
+    assert.equal((await traceCalls(page))[0].aborted, false);
+
+    await page.evaluate(() => window.tabsTeardown.removePanel());
+    await settleDelivery(page);
+    assert.equal(await page.evaluate(() => window.tabsTeardown.cleanupRuns()), 1);
+    await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.aborted === true);
+    assert.deepEqual((await traceCalls(page))[0].reason, { status: 'owner-ended' });
+    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.errors()), []);
+  });
+
+  await t.test('a hidden Activity runs the unmount cleanup once; hide and show in one task run none', async (t) => {
+    const page = await openPage(t, browser, server.origin, countingBundle);
+    const resource = server.resource('alpha', 'activity content');
     await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), resource.path);
     await page.evaluate(() => window.tabsTeardown.mountPanel('alpha'));
     assert.equal(await resource.requested(), 'alpha');
     await page.waitForFunction(() => window.tabsTeardown.panelText() === 'Loading');
 
-    await page.evaluate(() => window.tabsTeardown.removePanel());
-    const errors = await waitErrors(page);
-    assertCleanupError(errors, panelSource);
+    await page.evaluate(() => window.tabsTeardown.hidePanel());
+    await settleDelivery(page);
+    assert.equal(await page.evaluate(() => window.tabsTeardown.cleanupRuns()), 1);
+    // Hiding ends the view, not the instance: the owner and its task stay live.
     assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
       read: null,
       value: { kind: 'loading', requested: 'alpha' },
     });
-    let calls = await traceCalls(page);
-    assert.equal(calls[0].aborted, false);
+    assert.equal((await traceCalls(page))[0].aborted, false);
 
-    resource.release();
-    await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.delivery === 'returned');
-    await settleDelivery(page);
-    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
-      read: null,
-      value: { kind: 'ready', selected: 'alpha', text: 'late unguarded content' },
+    await page.evaluate(() => window.tabsTeardown.showPanel());
+    await page.evaluate(() => {
+      window.tabsTeardown.hidePanel();
+      window.tabsTeardown.showPanel();
     });
-    calls = await traceCalls(page);
-    assert.equal(calls[0].aborted, false);
-    assert.equal((await page.evaluate(() => window.tabsTeardown.errors())).length, 1);
-    assert.equal(await page.evaluate(() => window.tabsTeardown.panelText()), null);
+    await settleDelivery(page);
+    assert.equal(await page.evaluate(() => window.tabsTeardown.cleanupRuns()), 1);
+
+    await page.evaluate(() => window.tabsTeardown.removePanel());
+    assert.equal(await page.evaluate(() => window.tabsTeardown.cleanupRuns()), 2);
+    await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.aborted === true);
+    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.errors()), []);
   });
 
-  await t.test('negative control: releasing the owner without retiring tasks leaves the panel request pending', async (t) => {
-    const page = await openPage(t, browser, server.origin, noRetireBundle);
-    const resource = server.resource('alpha', 'late no-retire content');
+  await t.test('a hidden Activity reports a failing unmount cleanup once as an uncaught page error', async (t) => {
+    const page = await openPage(t, browser, server.origin, nativeBundle);
+    const expected = `${panelSource.file}:${panelSource.start}-${panelSource.end}: cleanup-failed`;
+    page.expectedPageErrors = [expected];
+    const resource = server.resource('alpha', 'hidden failing content');
+    await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), resource.path);
+    await page.evaluate(() => window.tabsTeardown.mountPanel('alpha'));
+    assert.equal(await resource.requested(), 'alpha');
+    await page.waitForFunction(() => window.tabsTeardown.panelText() === 'Loading');
+
+    // The epoch ends after the commit: bindReattachableViewEpoch's settle microtask
+    // throws the ActionFailure to the global error event, the channel rethrowAsync uses.
+    await page.evaluate(() => window.tabsTeardown.hidePanel());
+    await settleDelivery(page);
+    assert.deepEqual(page.pageErrors, [expected]);
+    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.errors()), []);
+    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
+      read: null,
+      value: { kind: 'loading', requested: 'alpha' },
+    });
+    assert.equal((await traceCalls(page))[0].aborted, false);
+
+    // The view epoch already ended: removal releases without running cleanup again.
+    await page.evaluate(() => window.tabsTeardown.removePanel());
+    await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.aborted === true);
+    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
+      read: 'disposed',
+      value: null,
+    });
+    await settleDelivery(page);
+    assert.deepEqual(page.pageErrors, [expected]);
+    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.errors()), []);
+  });
+
+  await t.test('negative control: without useTaskLifetime the removed panel keeps its late task', async (t) => {
+    const page = await openPage(t, browser, server.origin, noTaskLifetimeBundle);
+    const resource = server.resource('alpha', 'late leaked content');
     await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), resource.path);
     await page.evaluate(() => window.tabsTeardown.mountPanel('alpha'));
     assert.equal(await resource.requested(), 'alpha');
     await page.waitForFunction(() => window.tabsTeardown.panelText() === 'Loading');
 
     await page.evaluate(() => window.tabsTeardown.removePanel());
-    const errors = await waitErrors(page);
-    assertCleanupError(errors, panelSource);
+    assertCleanupError(await waitErrors(page), panelSource);
+    // The owner's own release still runs after the failing view cleanup.
     assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
       read: 'disposed',
       value: null,
     });
-    assert.equal(await page.evaluate(() => window.tabsTeardown.savedPanelReload()), 'disposed');
-    let calls = await traceCalls(page);
-    assert.equal(calls[0].aborted, false);
-
     resource.release();
     await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.delivery === 'returned');
     await settleDelivery(page);
-    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
-      read: 'disposed',
-      value: null,
-    });
-    assert.equal(await page.evaluate(() => window.tabsTeardown.savedPanelReload()), 'disposed');
-    calls = await traceCalls(page);
-    assert.equal(calls[0].aborted, false);
-    assert.equal((await page.evaluate(() => window.tabsTeardown.errors())).length, 1);
-    assert.equal(await page.evaluate(() => window.tabsTeardown.panelText()), null);
+    assert.equal((await traceCalls(page))[0].aborted, false);
   });
 
-  await t.test('negative control: an unguarded keyed child cleanup leaks its task after the parent owner retires', async (t) => {
-    const page = await openPage(t, browser, server.origin, unguardedBundle);
-    const resource = server.resource('alpha', 'late unguarded child content');
+  await t.test('negative control: without the owner release carrier the removed panel stays readable', async (t) => {
+    const page = await openPage(t, browser, server.origin, leakyOwnerBundle);
+    const resource = server.resource('alpha', 'late leaky owner content');
     await page.evaluate((path) => window.tabsTeardown.enqueue(path, false), resource.path);
-    await page.evaluate(() => window.tabsTeardown.mountOwner(1, 'alpha'));
+    await page.evaluate(() => window.tabsTeardown.mountPanel('alpha'));
     assert.equal(await resource.requested(), 'alpha');
-    await page.waitForFunction(() => window.tabsTeardown.ownerText() === 'alphaLoading');
+    await page.waitForFunction(() => window.tabsTeardown.panelText() === 'Loading');
 
-    await page.evaluate(() => window.tabsTeardown.removeOwner());
-    const errors = await waitErrors(page);
-    assertCleanupError(errors, panelSource);
-    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedOwnerAfterRemove()), {
-      read: 'disposed',
-      select: 'disposed',
+    await page.evaluate(() => window.tabsTeardown.removePanel());
+    assertCleanupError(await waitErrors(page), panelSource);
+    assert.deepEqual(await page.evaluate(() => window.tabsTeardown.savedPanelRead()), {
+      read: null,
+      value: { kind: 'loading', requested: 'alpha' },
     });
-    let calls = await traceCalls(page);
-    assert.equal(calls[0].aborted, false);
-
-    resource.release();
-    await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.delivery === 'returned');
-    await settleDelivery(page);
-    calls = await traceCalls(page);
-    assert.equal(calls[0].aborted, false);
-    assert.equal((await page.evaluate(() => window.tabsTeardown.errors())).length, 1);
-    assert.equal(await page.evaluate(() => window.tabsTeardown.panelText()), null);
+    // useTaskLifetime still retires the task after the failing view cleanup.
+    await page.waitForFunction(() => window.tabsTeardown.calls()[0]?.aborted === true);
   });
 });

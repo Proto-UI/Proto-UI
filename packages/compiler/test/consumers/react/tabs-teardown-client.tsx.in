@@ -1,4 +1,4 @@
-import { StrictMode, createRef } from 'react';
+import { Activity, StrictMode, createRef } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import {
@@ -41,6 +41,20 @@ function summarize(error: unknown): Record<string, unknown> {
   return { name: 'unknown', message: String(error) };
 }
 
+function renderPanel(mode: 'visible' | 'hidden') {
+  flushSync(() =>
+    root.render(
+      <StrictMode>
+        <TAB_SELECTION.Provider value={provider}>
+          <Activity mode={mode}>
+            <AsyncTabPanel key="panel" ref={panel} />
+          </Activity>
+        </TAB_SELECTION.Provider>
+      </StrictMode>
+    )
+  );
+}
+
 const trace = {
   enqueue: loader.enqueue,
   calls: loader.calls,
@@ -51,18 +65,20 @@ const trace = {
   mountPanel(selection = 'alpha') {
     savedPanel = null;
     provider = TAB_SELECTION.createProvider({ value: selection });
-    flushSync(() =>
-      root.render(
-        <StrictMode>
-          <TAB_SELECTION.Provider value={provider}>
-            <AsyncTabPanel key="panel" ref={panel} />
-          </TAB_SELECTION.Provider>
-        </StrictMode>
-      )
-    );
+    renderPanel('visible');
+  },
+  hidePanel() {
+    savedPanel = panel.current ?? savedPanel;
+    renderPanel('hidden');
+  },
+  showPanel() {
+    renderPanel('visible');
+  },
+  cleanupRuns() {
+    return (window as { cleanupRuns?: number }).cleanupRuns ?? 0;
   },
   removePanel() {
-    savedPanel = panel.current;
+    savedPanel = panel.current ?? savedPanel;
     flushSync(() => root.render(null));
   },
   savedPanelRead() {
