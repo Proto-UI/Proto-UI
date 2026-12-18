@@ -1,23 +1,34 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 final class ToggleData1 {
   const ToggleData1({required this.active});
+
   final bool active;
-  @override bool operator ==(Object other) => other is ToggleData1 && active == other.active;
-  @override int get hashCode => Object.hashAll([ToggleData1, active]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ToggleData1 && active == other.active;
+
+  @override
+  int get hashCode => Object.hash(ToggleData1, active);
 }
 
 class Toggle extends StatefulWidget {
   const Toggle({super.key, this.active, this.onActiveChange});
+
   final bool? active;
   final ValueChanged<ToggleData1>? onActiveChange;
-  @override State<Toggle> createState() => ToggleState();
+
+  @override
+  State<Toggle> createState() => ToggleState();
 }
 
 class ToggleState extends State<Toggle> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
   late Toggle _inputs;
   late final ToggleHandle handle = ToggleHandle._(this);
 
@@ -30,57 +41,51 @@ class ToggleState extends State<Toggle> {
   @override
   void didUpdateWidget(covariant Toggle oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if ((oldWidget.active == null) != (widget.active == null)) throw ArgumentError('Fixed input "active" cannot switch presence.');
+    if ((oldWidget.active == null) != (widget.active == null)) {
+      throw ArgumentError('Fixed input "active" cannot switch presence.');
+    }
     _inputs = widget;
   }
 
   @override
   void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
+    _actions.dispose();
+    super.dispose();
   }
 
   ProtoActionDispatch<void> _activate() {
     return _actions.run<void>(() {
       final active = _inputs.active;
-      final operand = ToggleData1(active: ((active != null) ? !(active) : true));
-      _actions.effect(() { widget.onActiveChange?.call(operand); });
+      final operand = ToggleData1(active: active != null ? !active : true);
+      _actions.effect(() {
+        widget.onActiveChange?.call(operand);
+      });
       return;
     });
   }
 
-  String _text() {
-    return 'Toggle';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () { _activate(); }, child: Text(_text())));
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _activate,
+        child: Text('Toggle'),
+      ),
+    );
   }
 }
 
 class ToggleHandle {
   ToggleHandle._(this._state);
+
   final ToggleState _state;
-  ProtoActionDispatch<void> activate() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._activate(); }
+
+  ProtoActionDispatch<void> activate() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._activate();
+  }
 }

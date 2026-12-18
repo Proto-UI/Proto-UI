@@ -4,7 +4,14 @@
  */
 import { lookupDataType, type ComponentIR, type DataType, type ValueType } from '../ir.ts';
 import { path, type Expr, type GenericArg, type Item, type Type } from './rust-ast.ts';
-import { memberName, publicIdent, rawStem, RESERVED_TAGGED_METHODS, rustName } from './rust-names.ts';
+import {
+  boundaryAliases,
+  memberName,
+  publicIdent,
+  rawStem,
+  RESERVED_TAGGED_METHODS,
+  rustName,
+} from './rust-names.ts';
 
 type Record = Extract<DataType, { kind: 'record' }>;
 
@@ -290,6 +297,11 @@ export class RustTypes {
         body: { stmts: [], tail: changed },
       });
     });
+    // Public boundary aliases of exported context keys; admission rejected colliding names.
+    const aliases = new Map<string, ValueType>();
+    for (const { alias, type } of boundaryAliases(this.ir, [])) aliases.set(rustName(alias), type);
+    for (const [name, type] of aliases)
+      out.push({ kind: 'type', vis: 'pub', name, type: this.type(type) });
     return out;
   }
 }

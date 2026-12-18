@@ -85,6 +85,25 @@ export function validateVueProps(
     propBySpelling.set(camel, p);
   }
   if (isVue3) checkSignalEventCollisions(target, signals, propBySpelling, vueProp);
+  else {
+    // Vue 2 listeners are keyed by the emitted event string, not `onX` props.
+    // Reject signals that collapse to the same kebab-case event before two
+    // public signals silently share one `$emit` channel.
+    const claimed = new Map<string, (typeof signals)[number]>();
+    for (const signal of signals) {
+      const event = vueEvents(signal.name, undefined, false)[0]!;
+      const previous = claimed.get(event);
+      if (previous)
+        unsupportedHostName(
+          target,
+          event,
+          signal.source,
+          `Two signals claim ${JSON.stringify(event)}.`,
+          [previous.id, signal.id]
+        );
+      claimed.set(event, signal);
+    }
+  }
   if (!isVue3 || !controlled.length) return;
   const signalEvents = new Map(signals.map((s) => [eventPropName(s.name, 'camelCase'), s]));
   const byId = new Map(props.map((p) => [p.id, p]));

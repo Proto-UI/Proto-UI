@@ -1,25 +1,55 @@
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
-
+import { omittedInput, ownMember, presentInput, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+const RECORD = createElementContext<Data1>("record");
+export { RECORD };
+const PRESENCE = createElementContext<Data2>("presence");
+export { PRESENCE };
+const RESULT = createElementContext<Data5>("result");
+export { RESULT };
 type Data0 = {
     readonly label: string;
     readonly score: number;
 };
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ label: readText(ownMember(o, "label", $o), $o + ".label"), score: readNumber(ownMember(o, "score", $o), $o + ".score") }))(readObject($v, $o));
+}
+function sameData0(a: Data0, b: Data0): boolean {
+    return a.label === b.label && Object.is(a.score, b.score);
+}
 type Data1 = {
     readonly details: Data0;
 };
+function readData1($v: unknown, $o: string): Data1 {
+    return (o => Object.freeze({ details: readData0(ownMember(o, "details", $o), $o + ".details") }))(readObject($v, $o));
+}
+function sameData1(a: Data1, b: Data1): boolean {
+    return sameData0(a.details, b.details);
+}
 type Data2 = {
     readonly kind: "omitted";
 } | {
     readonly kind: "present";
     readonly value: Data1;
 };
+function readData2($v: unknown, $o: string): Data2 {
+    return (o => readEnum(ownMember(o, "kind", $o), ["omitted", "present"], $o) === "omitted" ? omittedInput : presentInput(readData1(ownMember(o, "value", $o), $o + ".value")))(readObject($v, $o));
+}
+function sameData2(a: Data2, b: Data2): boolean {
+    return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && sameData1(a.value, b.value);
+}
 type Data3 = {
     readonly value: Data1;
 };
+function sameData3(a: Data3, b: Data3): boolean {
+    return sameData1(a.value, b.value);
+}
 type Data4 = {
     readonly error: string;
 };
+function sameData4(a: Data4, b: Data4): boolean {
+    return a.error === b.error;
+}
 type Data5 = {
     readonly kind: "err";
     readonly error: string;
@@ -27,79 +57,158 @@ type Data5 = {
     readonly kind: "ok";
     readonly value: Data1;
 };
-
-export const RECORD = createElementContext<Data1>("record");
-export const PRESENCE = createElementContext<Data2>("presence");
-export const RESULT = createElementContext<Data5>("result");
-
-export class Readers extends HTMLElement {
-  #c: () => Data1 = missingProvider("record", "Readers.record"); #u_c: (() => void) | undefined;
-  #c_2: () => Data2 = missingProvider("presence", "Readers.presence"); #u_c_2: (() => void) | undefined;
-  #c_3: () => Data5 = missingProvider("result", "Readers.result"); #u_c_3: (() => void) | undefined;
-  #_stale = false; #_ver = 0;
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): string {
-    const r = this.#c();
-    const p = this.#c_2();
-    const t = this.#c_3();
-    return r.details.label + "|" + (p.kind === "present" ? p.value.details.label : "omitted") + "|" + (t.kind === "ok" ? t.value.details.label : t.error);
-  }
-  #m_2(): string {
-    return this.#m();
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    const $epoch = ++this.#_ver;
-    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
-    const $off_c = requestContext(this, RECORD, (read) => {
-      if ($epoch !== this.#_ver) return;
-      this.#c = read; this.#_inv();
-    });
-    if ($epoch !== this.#_ver) { $off_c?.(); return; }
-    this.#u_c = $off_c;
-    if ($off_c === undefined) this.#c = missingProvider("record", "Readers.record");
-    { const $previous = this.#u_c_2; this.#u_c_2 = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
-    const $off_c_2 = requestContext(this, PRESENCE, (read) => {
-      if ($epoch !== this.#_ver) return;
-      this.#c_2 = read; this.#_inv();
-    });
-    if ($epoch !== this.#_ver) { $off_c_2?.(); return; }
-    this.#u_c_2 = $off_c_2;
-    if ($off_c_2 === undefined) this.#c_2 = missingProvider("presence", "Readers.presence");
-    { const $previous = this.#u_c_3; this.#u_c_3 = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
-    const $off_c_3 = requestContext(this, RESULT, (read) => {
-      if ($epoch !== this.#_ver) return;
-      this.#c_3 = read; this.#_inv();
-    });
-    if ($epoch !== this.#_ver) { $off_c_3?.(); return; }
-    this.#u_c_3 = $off_c_3;
-    if ($off_c_3 === undefined) this.#c_3 = missingProvider("result", "Readers.result");
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) { this.#u_c?.(); this.#u_c_2?.(); this.#u_c_3?.(); return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#u_c?.(); this.#u_c_2?.(); this.#u_c_3?.(); this.#u_c = undefined; this.#u_c_2 = undefined; this.#u_c_3 = undefined; 
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#t!.data = this.#m_2();
-  }
+function readData5($v: unknown, $o: string): Data5 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["err", "ok"], $o)) {
+            case "err": return Object.freeze({ kind: "err" as const, error: readText(ownMember(o, "error", $o), $o + ".error") });
+            case "ok": return Object.freeze({ kind: "ok" as const, value: readData1(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
 }
+function sameData5(a: Data5, b: Data5): boolean {
+    if (a.kind !== b.kind)
+        return false;
+    switch (a.kind) {
+        case "err": return a.error === (b as typeof a).error;
+        case "ok": return sameData1(a.value, (b as typeof a).value);
+    }
+}
+function caption(record: Data1, presence: Data2, result: Data5): string {
+    const r = record;
+    const p = presence;
+    const t = result;
+    return r.details.label + "|" + (p.kind === "present" ? p.value.details.label : "omitted") + "|" + (t.kind === "ok" ? t.value.details.label : t.error);
+}
+function text(record: Data1, presence: Data2, result: Data5): string {
+    return caption(record, presence, result);
+}
+class Readers extends HTMLElement {
+    #invalidate: (() => void) | undefined;
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #context0: () => Data1 = missingProvider("record", "Readers.record");
+    #off0: (() => void) | undefined;
+    #context1: () => Data2 = missingProvider("presence", "Readers.presence");
+    #off1: (() => void) | undefined;
+    #context2: () => Data5 = missingProvider("result", "Readers.result");
+    #off2: (() => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        const $epoch_2 = ++this.#epoch;
+        {
+            const $previous = this.#off0;
+            this.#off0 = undefined;
+            $previous?.();
+        }
+        if ($epoch_2 !== this.#epoch)
+            return;
+        const $off = requestContext(this, RECORD, read => {
+            if ($epoch_2 !== this.#epoch)
+                return;
+            this.#context0 = read;
+            this.#invalidate?.();
+        });
+        if ($epoch_2 !== this.#epoch) {
+            $off?.();
+            return;
+        }
+        this.#off0 = $off;
+        if ($off === undefined)
+            this.#context0 = missingProvider("record", "Readers.record");
+        {
+            const $previous_2 = this.#off1;
+            this.#off1 = undefined;
+            $previous_2?.();
+        }
+        if ($epoch_2 !== this.#epoch)
+            return;
+        const $off_2 = requestContext(this, PRESENCE, read => {
+            if ($epoch_2 !== this.#epoch)
+                return;
+            this.#context1 = read;
+            this.#invalidate?.();
+        });
+        if ($epoch_2 !== this.#epoch) {
+            $off_2?.();
+            return;
+        }
+        this.#off1 = $off_2;
+        if ($off_2 === undefined)
+            this.#context1 = missingProvider("presence", "Readers.presence");
+        {
+            const $previous_3 = this.#off2;
+            this.#off2 = undefined;
+            $previous_3?.();
+        }
+        if ($epoch_2 !== this.#epoch)
+            return;
+        const $off_3 = requestContext(this, RESULT, read => {
+            if ($epoch_2 !== this.#epoch)
+                return;
+            this.#context2 = read;
+            this.#invalidate?.();
+        });
+        if ($epoch_2 !== this.#epoch) {
+            $off_3?.();
+            return;
+        }
+        this.#off2 = $off_3;
+        if ($off_3 === undefined)
+            this.#context2 = missingProvider("result", "Readers.result");
+        if (this.#root)
+            return;
+        const context_record = () => {
+            return this.#context0();
+        };
+        const context_presence = () => {
+            return this.#context1();
+        };
+        const context_result = () => {
+            return this.#context2();
+        };
+        const _root = this.ownerDocument.createElement("span");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            text_2.data = text(context_record(), context_presence(), context_result());
+        };
+        this.#root = _root;
+        this.append(_root);
+        $render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root) {
+            this.#off0?.();
+            this.#off1?.();
+            this.#off2?.();
+            return;
+        }
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#off0?.();
+            this.#off0 = undefined;
+            this.#off1?.();
+            this.#off1 = undefined;
+            this.#off2?.();
+            this.#off2 = undefined;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
+}
+export { Readers };

@@ -1,6 +1,6 @@
 import { fixtureContextTurn as waitTurn } from "./externs";
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { missingProvider } from "@proto.ui/compiler/support/context";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
@@ -93,7 +93,7 @@ const readLevelTaskOwner = (vm: object) => (vm as {
     };
 })[LevelTaskKey];
 const LevelTask = (Vue as VueConstructor<Vue & {
-    readonly context_level_2: () => string;
+    readonly context_level_2?: () => string;
 }>).extend({
     name: "LevelTask",
     props: {
@@ -105,13 +105,13 @@ const LevelTask = (Vue as VueConstructor<Vue & {
     inject: {
         context_level_2: {
             from: LEVEL,
-            default: () => missingProvider("level", "LevelTask.level")
+            default: undefined
         }
     },
     data() {
         const $vm_2 = this;
         let $viewActive_2 = true;
-        const context_level = $vm_2.context_level_2;
+        const context_level = requireContextReader($vm_2.context_level_2, "level", "LevelTask.level", $contextValue => readText($contextValue, "Context \"level\""));
         const $owner_2 = new LiveInputs(() => ({
             context_level: context_level
         }));

@@ -43,6 +43,64 @@ export function bindViewEpoch(attach?: Attach, cleanup?: Fn) {
   };
 }
 export const bindInputView = (fn: Attach) => bindViewEpoch(fn);
+/**
+ * View epoch for a host ref that can detach and reattach within one instance (React).
+ * StrictMode replays a detach and reattaches the same root synchronously; a hidden
+ * Activity or Suspense stays detached. A detach suspends listeners at once and ends
+ * the epoch, running cleanup, only if the root is still detached at the next microtask,
+ * so a failing cleanup throws from that microtask. `view` is the ref; instance end calls
+ * the binder, which ends a live or pending epoch synchronously.
+ */
+export function bindReattachableViewEpoch(attach?: Attach, cleanup?: Fn) {
+  let root: Element | null = null, epoch: AbortSignal | undefined;
+  let live: AbortController | undefined, armed = false;
+  const open = (el: Element) => {
+    const own = (live = new AbortController());
+    epoch!.addEventListener('abort', () => own.abort(), { once: true, signal: own.signal });
+    try {
+      attach!(el as HTMLElement, own.signal);
+    } catch (error) {
+      own.abort();
+      live = undefined;
+      throw error;
+    }
+  };
+  const bind = bindViewEpoch(
+    attach &&
+      ((el, signal) => {
+        epoch = signal;
+        open(el);
+      }),
+    cleanup
+  );
+  const end = (next: Element | null) => {
+    armed = false;
+    root = null;
+    bind(next);
+    root = next;
+  };
+  const view = (el: Element | null) => {
+    if (el === null) {
+      if (root && !armed) {
+        armed = true;
+        live?.abort();
+        live = undefined;
+        queueMicrotask(() => {
+          if (armed) end(null);
+        });
+      }
+      return;
+    }
+    if (armed && el === root) {
+      // A failed reattach stays armed, so the pending settle ends the epoch.
+      if (attach) open(el);
+      armed = false;
+      return;
+    }
+    end(el);
+  };
+  return Object.assign(end, { view });
+}
 // A property set or installed before upgrade shadows the generated accessor. Replay it.
 export function upgradeProperties(host: object, names: readonly string[]) {
   for (const name of names) {

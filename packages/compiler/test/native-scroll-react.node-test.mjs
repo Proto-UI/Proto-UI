@@ -294,11 +294,13 @@ test('admission follows target realizations and preserves bounded fallback', () 
   for (const [label, mutate] of malformed) {
     const copy = structuredClone(ir);
     mutate(copy);
-    assert.equal(
-      supportsLocalModule(analyzeComponent(copy, 'react'), options),
-      false,
-      label
-    );
+    let admitted = false;
+    try {
+      admitted = supportsLocalModule(analyzeComponent(copy, 'react'), options);
+    } catch (error) {
+      if (error?.name !== 'ComponentIRDiagnostic') throw error;
+    }
+    assert.equal(admitted, false, label);
   }
 
   assert.throws(
