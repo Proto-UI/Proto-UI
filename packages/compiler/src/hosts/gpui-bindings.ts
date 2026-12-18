@@ -146,6 +146,7 @@ export function gpuiEntityStorage(
     { name: 'props', type: rType(`${N}Props`) },
     { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
     ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
+    ...b.observerFields,
     ...(queued
       ? [{ name: 'publication', type: rType('p::PublicationQueue', [rType(`${N}Command`)]) }]
       : []),
@@ -183,6 +184,7 @@ export function gpuiEntityStorage(
     { name: 'props' },
     { name: 'appearance', value: rPath('None') },
     ...body.fields.map((_, i) => ({ name: `field_${i}` })),
+    ...b.observerFields.map(({ name }) => ({ name })),
     ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
     ...(caps.focus ? [{ name: 'focus_handle', value: rMethod(gpuiCx, 'focus_handle') }] : []),
     ...(caps.styled

@@ -14,6 +14,7 @@ import {
   type ValueType,
 } from '../ir.ts';
 import {
+  affectedObservers,
   trivialPureValue,
   type BodyAnalysis,
   type ContextRequirement,
@@ -116,7 +117,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     const rooted = Boolean(ir.keys.length || ir.created.length || ir.unmounted?.length);
     if (
       ir.tasks.length ||
-      ir.observers?.length ||
+      ir.observers?.some((o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)) ||
       ![...ir.created, ...(ir.unmounted ?? [])].every(plainEntry) ||
       (rooted &&
         (ir.capabilities.length ||
@@ -245,6 +246,7 @@ export interface RustBody {
   /** Every private entry, once per behavior: public actions first, then input connections,
    * activations and lifecycle hooks. */
   readonly entries: readonly RustEntry[];
+  readonly observerFields: readonly { name: string; type: Type }[];
   /** Hooks run once after mount, in declaration order; a repeated hook runs again. */
   readonly created: readonly RustEntry[];
   /** Hooks run when the rendered view leaves its window, in declaration order. */
@@ -268,10 +270,13 @@ export interface RustBody {
    * new props and the fields initialized before it. */
   value(fn: string, at: Receiver, args?: readonly Val[]): Val;
   fieldInits(): Stmt[];
+  observerInits(): Stmt[];
   /** Whether a new props value changes anything a host repaints; undefined: nothing can. */
   propsChanged(): Expr | undefined;
   /** Supplied controlled inputs replace their locals. */
   acceptInputs(): Stmt[];
+  /** Observers affected by accepted inputs compare baselines and reserve callbacks. */
+  observeInputs(): Stmt[];
   /** Private helpers every lowered piece reached; call after the host lowered its own. */
   helpers(): Item[];
 }
@@ -314,6 +319,8 @@ export interface RustHost {
   delivery(): [open: Stmt[], close: Stmt[]];
   /** Delivery of a committed signal value. */
   emit(signal: Expr): Stmt;
+  /** Reservation of a nullary observer entry behind the current publication. */
+  reserve(component: string, entry: number): Stmt;
   /** Terminal outcome expression of a directly committed unit action. */
   committed(): Expr;
   /** Terminal outcome expression of a directly committed action failure. */
@@ -426,6 +433,55 @@ function lowerBody(
       args.map((arg) => x.bor(arg)),
       env(at)
     );
+  const watched = [...new Set(info.observers.observers.flatMap((o) => o.watched))];
+  const watchedIdx = new Map(watched.map((id, i) => [id, i]));
+  const observerValue = (id: string, at: Receiver): Expr => {
+    const v = value(id, at);
+    return beh(id).binding.type === 'text' && types.data(v.t)?.kind === 'text-literal'
+      ? rCall('String::from', [rMethod(v.e, 'as_str')])
+      : x.own(v);
+  };
+  const orExprs = (exprs: readonly Expr[]): Expr =>
+    exprs.reduce((a, b) => ({ kind: 'binary', op: '||', left: a, right: b }));
+  const prepareObservers = (published: readonly string[]) => {
+    const matched = affectedObservers(info.observers, published);
+    const affected = [...new Set(matched.flatMap((o) => o.watched))];
+    const flag = (id: string) => rPath(`observer_changed_${watchedIdx.get(id)!}`);
+    const checks: Stmt[] = affected.map((id) => {
+      const pos = watchedIdx.get(id)!;
+      const slot = rField(rPath('self'), `observer_value_${pos}`);
+      const next = rPath('next');
+      return {
+        kind: 'let',
+        pat: rIdent(`observer_changed_${pos}`),
+        init: {
+          kind: 'block',
+          block: {
+            stmts: [
+              { kind: 'let', pat: rIdent('next'), init: observerValue(id, 'self') },
+              {
+                kind: 'let',
+                pat: rIdent('changed'),
+                init: types.differs(beh(id).binding.type, slot, next),
+              },
+              { kind: 'expr', expr: { kind: 'binary', op: '=', left: slot, right: next } },
+            ],
+            tail: rPath('changed'),
+          },
+        },
+      };
+    });
+    const schedule: Stmt[] = matched.map((obs) => ({
+      kind: 'expr',
+      expr: {
+        kind: 'if',
+        cond: orExprs([...new Set(obs.watched)].map(flag)),
+        then: { stmts: [host.reserve(name, behIdx.get(obs.fn)!)] },
+      },
+    }));
+    const flags = affected.map(flag);
+    return { checks, schedule, flags };
+  };
 
   const [open, close] = info.serialized ? host.delivery() : [[], []];
   const flowHost = (
@@ -476,11 +532,13 @@ function lowerBody(
       const test = stagedObserved
         ? changed
         : tests.length
-          ? tests.reduce((a, b) => ({ kind: 'binary', op: '||', left: a, right: b }))
+          ? orExprs(tests)
           : undefined;
-      const repaint = (stmts: Stmt[]): Stmt => ({
+      const obs = prepareObservers(fields);
+      out.push(...obs.checks);
+      const publish = (cond: Expr, stmts: Stmt[]): Stmt => ({
         kind: 'expr',
-        expr: { kind: 'if', cond: test!, then: { stmts } },
+        expr: { kind: 'if', cond, then: { stmts } },
       });
       const repaintStmts = (): Stmt[] => {
         const value = host.repaint(
@@ -490,8 +548,26 @@ function lowerBody(
         return Array.isArray(value) ? value : [value];
       };
       if (effects.length)
-        return [...out, ...open, ...(test ? [repaint(repaintStmts())] : []), ...effects, ...close];
-      return test ? [...out, repaint([...open, ...repaintStmts(), ...close])] : out;
+        return [
+          ...out,
+          ...open,
+          ...obs.schedule,
+          ...(test ? [publish(test, repaintStmts())] : []),
+          ...effects,
+          ...close,
+        ];
+      if (!obs.flags.length)
+        return test ? [...out, publish(test, [...open, ...repaintStmts(), ...close])] : out;
+      const any = orExprs([...(test ? [test] : []), ...obs.flags]);
+      return [
+        ...out,
+        publish(any, [
+          ...open,
+          ...obs.schedule,
+          ...(test ? [publish(test, repaintStmts())] : []),
+          ...close,
+        ]),
+      ];
     },
     emit: (signal, v) =>
       host.emit(
@@ -566,6 +642,7 @@ function lowerBody(
   for (const cap of body.capabilities) if (cap.callback) entry(cap.callback);
   for (const node of viewNodes(body.view))
     if (node.kind === 'element' && node.activate) entry(node.activate);
+  for (const o of body.observers ?? []) entry(o.fn);
   const created = body.created.map(entry);
   const unmounted = (body.unmounted ?? []).map(entry);
   const entries = [...lowered.values()];
@@ -628,6 +705,10 @@ function lowerBody(
     signalIds,
     actions,
     entries,
+    observerFields: watched.map((id, i) => ({
+      name: `observer_value_${i}`,
+      type: ty(beh(id).binding.type),
+    })),
     created,
     unmounted,
     contexts,
@@ -654,6 +735,12 @@ function lowerBody(
         pat: rIdent(`field_${i}`),
         init: x.own(value(f.init, 'new')),
       })),
+    observerInits: () =>
+      watched.map((id, i) => ({
+        kind: 'let',
+        pat: rIdent(`observer_value_${i}`),
+        init: observerValue(id, 'new'),
+      })),
     propsChanged: () => {
       const tests = body.props.flatMap((p, i) =>
         info.viewReads.has(p.id)
@@ -666,9 +753,7 @@ function lowerBody(
             ]
           : []
       );
-      return tests.length
-        ? tests.reduce((a, b) => ({ kind: 'binary', op: '||', left: a, right: b }))
-        : undefined;
+      return tests.length ? orExprs(tests) : undefined;
     },
     acceptInputs: () =>
       info.inputPublication.controlled.map((pair): Stmt => {
@@ -697,6 +782,10 @@ function lowerBody(
           },
         };
       }),
+    observeInputs: () => {
+      const obs = prepareObservers(info.inputPublication.bindings);
+      return [...obs.checks, ...obs.schedule];
+    },
     helpers: () => {
       const out = new Map<number, Item>();
       for (

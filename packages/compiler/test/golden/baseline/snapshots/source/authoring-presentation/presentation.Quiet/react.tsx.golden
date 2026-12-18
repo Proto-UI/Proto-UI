@@ -1,38 +1,42 @@
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-import { readBool, readNumber } from "@proto.ui/compiler/support/react";
-import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
+import { readBool, readNumber } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { createElement, useInsertionEffect, useLayoutEffect, useReducer, useState } from "react";
-
 export interface QuietProps {
-  readonly shown?: boolean;
-  readonly ms?: number;
+    readonly shown?: boolean;
+    readonly ms?: number;
 }
-function readQuietInputs($props: QuietProps) {
-  return { shown: (Object.hasOwn($props, "shown") ? readBool($props.shown, "Quiet.shown") : true), ms: (Object.hasOwn($props, "ms") ? readNumber($props.ms, "Quiet.ms") : 80) };
-}
-type QuietInputs = ReturnType<typeof readQuietInputs>;
-function Quiet($props: QuietProps) {
-  const [$geometry] = useState(() => new (ViewGeometry)());
-  const [$presence] = useState(() => new (StructuralPresence)());
-  const [, $refresh] = useReducer((v: number) => v + 1, 0);
-  const $inputs = readQuietInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $geometry.attach($root, $signal, undefined);
-    const $inputs = $owner.read();
-    $geometry.publishInputs($inputs.shown, $inputs.ms);
-    $presence.attach($geometry, $signal, "transition", () => { const $inputs = $owner.read(); return { present: $inputs.shown, duration: $inputs.ms }; }, $refresh, undefined);
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = usePublishedInputs($inputs);
-  function $publishView(): void {
-    const $inputs = $owner.read();
-    $geometry.publishInputs($inputs.shown, $inputs.ms);
-  }
-  const $revision = $geometry.revisionFor($inputs.shown, $inputs.ms);
-  useInsertionEffect(() => { $geometry.publishInputs($inputs.shown, $inputs.ms); });
-  useLayoutEffect(() => { $geometry.commit($revision); });
-  return createElement("section", { ref: $bindInputs }, ...($presence.keepsContent($inputs.shown) ? [createElement("i", null)] : []));
+function Quiet(props: QuietProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $geometry.attach(_root, $signal, undefined);
+        const $inputs = $owner.read();
+        $geometry.publishInputs($inputs.shown, $inputs.ms);
+        $presence.attach($geometry, $signal, "transition", () => {
+            const $inputs = $owner.read();
+            return { present: $inputs.shown, duration: $inputs.ms };
+        }, $refresh, undefined);
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const shown = Object.hasOwn(props, "shown") ? readBool(props.shown, "Quiet.shown") : true;
+    const ms = Object.hasOwn(props, "ms") ? readNumber(props.ms, "Quiet.ms") : 80;
+    const $owner = useRetainedInputs({
+        shown: shown,
+        ms: ms
+    });
+    const [$geometry] = useState(() => new ViewGeometry());
+    const [$presence] = useState(() => new StructuralPresence());
+    const $refresh = useReducer((v: number) => v + 1, 0)[1];
+    const $revision = $geometry.revisionFor(shown, ms);
+    useInsertionEffect(() => {
+        $geometry.publishInputs(shown, ms);
+    });
+    useLayoutEffect(() => {
+        $geometry.commit($revision);
+    });
+    return createElement("section", {
+        ref: $bindView
+    }, ...($presence.keepsContent(shown) ? [createElement("i", null)] : []));
 }
 export { Quiet };
