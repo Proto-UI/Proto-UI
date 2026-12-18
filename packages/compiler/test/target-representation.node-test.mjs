@@ -170,8 +170,9 @@ for (const route of ['native', 'fallback']) {
     const [input] = ir.props;
     input.name = 'children';
     input.source = { ...ir.source, start: 36, end: 44 };
-    // An owner with a slot root is not admitted.
-    checkRoute(ir, 'react', native, 'providedLevel', native);
+    // #2694 admits owned slot roots without view-bound lifetime, and #2653 admits the observer the
+    // fallback route adds, so both routes are admitted; the fallback calls the old emitter directly.
+    checkRoute(ir, 'react', native, 'providedLevel');
     assertHostNameFailure(native ? emitReact : fallback.react, ir, [input]);
   });
 

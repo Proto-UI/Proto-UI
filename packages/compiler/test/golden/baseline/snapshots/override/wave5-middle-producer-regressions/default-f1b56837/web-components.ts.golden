@@ -1,122 +1,141 @@
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
 export interface InputProjection {
-  readonly count: number;
+    readonly count: number;
 }
-interface InputInputs {
-  readonly disabled: boolean;
-  readonly appearance?: ((projection: InputProjection) => Partial<CSSStyleDeclaration>);
+export interface InputHandle extends InputProjection {
 }
-export class Input extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["disabled", "appearance"]); }
-  #p: boolean | undefined;
-  #_app: ((projection: InputProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: number;
-  #_in: InputInputs | undefined;
-  #_with<T>(v: InputInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<InputInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #_bind = bindInputView((root, signal) => {
-    bindPress(root, signal, { commit: [() => {
-    observeNativeAction(this.#a());
-}] }, () => this.#_with(this.#_owner.read(), () => !(this.#m_2())));
-  });
-  #m(): number {
-    return 0;
-  }
-  #m_2(): boolean {
-    return this.#_in!.disabled;
-  }
-  #m_3(): number {
-    return this.#s;
-  }
-  get disabled(): boolean | undefined { return this.#p; }
-  set disabled(value: boolean | undefined) { this.#p = value; this.#_inv(); }
-  get appearance(): ((projection: InputProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: InputProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get count(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_3();
-  }
-  #a(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: InputInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        this.#s = this.#s + 1;
-        const $previous0 = before;
-        const $c0 = !Object.is($previous0, this.#s);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #_read(): InputInputs {
-    return {
-      disabled: this.#p === undefined ? false : readBool(this.#p, "Input.disabled"),
-      appearance: readCallback(this.#_app, "Input.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
+type InputView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+    readonly handle: InputHandle;
+};
+class Input extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["disabled", "appearance"]);
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("button");
-      _root.type = "button";
-      _root.setAttribute("role", "button");
-      this.#_root = _root;
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    #invalidate: (() => void) | undefined;
+    #in_disabled: boolean | undefined;
+    get disabled(): boolean | undefined {
+        return this.#in_disabled;
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    this.#_bind(null);
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.setAttribute("aria-disabled", this.#m_2() ? "true" : "false");
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ count: this.#m_3() })));
-    });
-  }
+    set disabled(value: boolean | undefined) {
+        this.#in_disabled = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: InputProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: InputProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: InputProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: InputView | undefined;
+    #open(): InputView {
+        const $owner = new LiveInputs(() => ({
+            disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "Input.disabled")
+        }));
+        const $initialInputs = $owner.read();
+        let count: number = 0;
+        function inc(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(count, count = count + 1))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            bindPress(_root_2, $signal, { commit: [() => {
+                        observeNativeAction(inc());
+                    }] }, () => {
+                const $inputs = $owner.read();
+                return !$inputs.disabled;
+            });
+        });
+        const _root = this.ownerDocument.createElement("button");
+        _root.type = "button";
+        _root.setAttribute("role", "button");
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "Input.appearance")?.(Object.freeze({
+                count: count
+            })));
+            _root.setAttribute("aria-disabled", $renderInputs.disabled ? "true" : "false");
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get count(): number {
+                    $owner.read();
+                    return count;
+                }
+            })
+        };
+    }
+    get count() {
+        return (this.#view ?? this.#open()).handle.count;
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.bind(view.root);
+    }
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
 }
+export { Input };
