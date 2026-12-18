@@ -8,10 +8,10 @@ import test from 'node:test';
 
 const NATIVE_LOCAL_ID = 'override/local-only-web/NativeLocal-d16d9049';
 const COHORT_URL = new URL('./golden/no-legacy-cohort.json', import.meta.url);
-// Native Web Components coverage advances from #2670's 201 to 205 with root
+// Native Web Components coverage advances from main's 203 to 207 with root
 // accessible and control-label lowering. This manifest produces 325: native
-// 205, legacy 102, and 18 ComponentIRDiagnostic results. Any other throw fails the test.
-const WC_NATIVE = 205;
+// 207, legacy 100, and 18 ComponentIRDiagnostic results. Any other throw fails the test.
+const WC_NATIVE = 207;
 
 test('admitted web targets never fall back to the legacy string emitters', async (t) => {
   const legacyUrls = {
