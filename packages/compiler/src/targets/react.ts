@@ -27,7 +27,11 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
     bindings: options.bindings,
     identifierExports: true,
     keyedChildren: true,
+    elementActivate: true,
+    anatomy: true,
+    sharedControlledLocals: true,
     trustedHostTypes: options.trustedHostTypes,
+    capabilities: ['geometry'],
   });
   return native ? printFile(native) : emitReactModule(unit, options);
 }
