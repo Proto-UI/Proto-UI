@@ -78,12 +78,15 @@ test('programs with compiled GPUI consumers print without the old emitter or Cod
     ['DeliveryBadge', focused],
     ['AuthoringBadge', authoredBadgeSource().component],
     ['EqualsParity', equals.component],
+    // Staged writes, signal effects, re-entry and element activation.
+    ['Ledger', mixedLedger()],
   ]) {
     assert.ok(emitGpui(program).includes(`pub struct ${name} {`), name);
     assert.equal(old.calls, 0, `${name} reached the old emitter`);
   }
   // Control: a program outside the cohort still takes the old emitter, so the trap is live.
-  assert.throws(() => emitGpui(mixedLedger()), /unexpected legacy GPUI emission/);
+  const { lifecycleCounter } = await import('./fixtures/backend-programs.ts');
+  assert.throws(() => emitGpui(lifecycleCounter()), /unexpected legacy GPUI emission/);
   assert.equal(old.calls, 1);
 });
 

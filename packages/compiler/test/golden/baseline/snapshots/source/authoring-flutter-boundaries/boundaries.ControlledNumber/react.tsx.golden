@@ -1,89 +1,99 @@
-import { type ActionDispatch, dispatchAction, observeCallback, omittedInput, presentInput, readCallback, readNumber, sendSignals, useInputPublication, useInputState } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { useInputPublication, useInputState } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { omittedInput, presentInput, readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
-
+export interface ControlledNumberProps {
+    readonly value?: number;
+    readonly onRequest?: (value: number) => void;
+    readonly onObserved?: (value: number) => void;
+    readonly appearance?: (projection: ControlledNumberProjection) => CSSProperties;
+    readonly ref?: Ref<ControlledNumberHandle>;
+}
 type Data0 = {
     readonly kind: "omitted";
 } | {
     readonly kind: "present";
     readonly value: number;
 };
-
-export interface ControlledNumberProjection {
-  readonly local: number;
+function text(local_2: number): string {
+    return local_2 === 0 ? "zero" : "nonzero";
 }
-export interface ControlledNumberProps {
-  readonly value?: number;
-  readonly onRequest?: (value: number) => void;
-  readonly onObserved?: (value: number) => void;
-  readonly appearance?: (projection: ControlledNumberProjection) => CSSProperties;
-  readonly ref?: Ref<ControlledNumberHandle>;
+function initialize_local(value_2: Data0): number {
+    const matched = value_2;
+    if (matched.kind === "present") {
+        const accepted = matched.value;
+        return accepted;
+    }
+    else {
+        return 0;
+    }
+}
+export interface ControlledNumberProjection {
+    readonly local: number;
 }
 export interface ControlledNumberHandle extends ControlledNumberProjection {
-  readonly change: (next: number) => ActionDispatch;
+    change(next: number): ActionDispatch<void>;
 }
-function readControlledNumberInputs($props: ControlledNumberProps) {
-  return { value: ($props.value === undefined ? omittedInput : presentInput(readNumber($props.value, "ControlledNumber.value"))), onRequest: readCallback($props.onRequest, "ControlledNumber.onRequest"), onObserved: readCallback($props.onObserved, "ControlledNumber.onObserved") };
-}
-type ControlledNumberInputs = ReturnType<typeof readControlledNumberInputs>;
-function text(local: number): string {
-  return local === 0 ? "zero" : "nonzero";
-}
-function initialize_local(value: Data0): number {
-  const matched = value;
-  if (matched.kind === "present") {
-      const accepted = matched.value;
-      return accepted;
-  }
-  else {
-      return 0;
-  }
-}
-const ControlledNumber = forwardRef<ControlledNumberHandle, ControlledNumberProps>(function ControlledNumber($props, $ref) {
-  const $inputs = readControlledNumberInputs($props);
-  const $owner = useRetainedInputs($inputs);
-  const [localCell, local, localBefore] = useInputState($inputs, () => initialize_local($inputs.value), ($before, $after, $local) => $after.value.kind === "present" && ($before.value.kind === "omitted" || !Object.is($before.value.value, $after.value.value)) ? $after.value.value : $local);
-  function change(next: number): ActionDispatch {
-    if ($owner.active()) {
-      readNumber(next, "ControlledNumber.change.next");
+const ControlledNumber = forwardRef<ControlledNumberHandle, ControlledNumberProps>((props, ref) => {
+    const value = props.value === undefined ? omittedInput : presentInput(readNumber(props.value, "ControlledNumber.value"));
+    const $published = {
+        value: value,
+        $signal_request: readCallback(props.onRequest, "ControlledNumber.onRequest"),
+        $signal_observed: readCallback(props.onObserved, "ControlledNumber.onObserved")
+    };
+    const $owner = useRetainedInputs($published);
+    const [localCell, local, localBefore] = useInputState($published, () => initialize_local(value), ($before, $after, $local) => $after.value.kind === "present" && ($before.value.kind === "omitted" || !Object.is($before.value.value, $after.value.value)) ? $after.value.value : $local);
+    useInputPublication({
+        value: value
+    }, ($before, $after) => observeCallback(dispatchAction($owner, () => {
+        const previous = localBefore;
+        const changed_2 = !Object.is(previous, local);
+        if (changed_2)
+            observeCallback(changed());
+    })), [value.kind === "present" ? value.value : undefined]);
+    function changed(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            const operand = localCell.current;
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_observed?.(operand);
+            });
+        });
     }
-    return dispatchAction($owner, ($inputs) => {
-      let w_local = localCell.current;
-      let pendingEffect: [
-          number
-      ] | undefined;
-      if ($inputs.value.kind === "omitted") {
-          w_local = next;
-      }
-      pendingEffect = [next];
-      const prev_obs_0 = localCell.current;
-      localCell.current = w_local;
-      const chg_obs_0 = !Object.is(prev_obs_0, localCell.current);
-      if (chg_obs_0)
-          observeCallback(changed());
-      return sendSignals($owner, pendingEffect === undefined ? undefined : ($i: ControlledNumberInputs) => {
-          $i.onRequest?.(pendingEffect![0]);
-      });
-    });
-  }
-  function changed(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      const operand = localCell.current;
-      return sendSignals($owner, ($i: ControlledNumberInputs) => {
-          $i.onObserved?.(operand);
-      });
-    });
-  }
-  useInputPublication($inputs, ($before, $after) => observeCallback(dispatchAction($owner, () => {
-    const prev_obs_0 = localBefore;
-    const chg_obs_0 = !Object.is(prev_obs_0, local);
-    if (chg_obs_0) observeCallback(changed());
-  })), [($inputs.value.kind === "present" ? $inputs.value.value : undefined)]);
-  const $view = createElement("span", { style: readCallback($props.appearance, "ControlledNumber.appearance")?.(Object.freeze({ local: local })) }, text(local));
-  const $handle = useRef<ControlledNumberHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get local() { $owner.read(); return localCell.current; },
-    change(next: number) { return change(next); },
-  })), [$owner], $view);
+    function change(next: number): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readNumber(next, "ControlledNumber.change.next");
+        return dispatchAction($owner, $inputs => {
+            let local_2: number = localCell.current;
+            let pendingEffect: [
+                number
+            ] | undefined;
+            if ($inputs.value.kind === "omitted") {
+                local_2 = next;
+            }
+            pendingEffect = [next];
+            const previous = localCell.current;
+            localCell.current = local_2;
+            const changed_2 = !Object.is(previous, localCell.current);
+            if (changed_2)
+                observeCallback(changed());
+            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
+                $inputs.$signal_request?.(pendingEffect![0]);
+            });
+        });
+    }
+    const $handle = useRef<ControlledNumberHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get local(): number {
+            $owner.read();
+            return localCell.current;
+        },
+        change: change
+    }), [$owner], createElement("span", {
+        style: readCallback(props.appearance, "ControlledNumber.appearance")?.(Object.freeze({
+            local: local
+        }))
+    }, text(local)));
 });
 export { ControlledNumber };

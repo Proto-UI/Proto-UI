@@ -44,6 +44,4 @@ export const useRetainedHandle: typeof ret.useRetainedHandle = oldDom ? (lease, 
   return ret.useRetainedHandle(lease, ok ? ref : null, create, deps, marked);
 } : ret.useRetainedHandle;
 export const useRetainedView = oldDom ? (lease: InputLease<unknown>, view: ReactElement) => useMarker(lease, true, view)[1] : ret.useRetainedView;
-export const useTaskLifetime = oldDom ? (end: () => void) => {
-  ret.useTaskLifetime(end);
-} : ret.useTaskLifetime;
+export { useTaskLifetime } from './retained.ts';
