@@ -10,8 +10,6 @@ const VUE_RESERVED_GLOBALS = [
   'Error',
   'RangeError',
   'Boolean',
-  'Promise',
-  'SVGElement',
   'globalThis',
 ];
 
