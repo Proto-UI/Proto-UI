@@ -129,7 +129,7 @@ export class SetupRun {
 
   call(fn: unknown, ...args: unknown[]): unknown {
     Object.assign(this.ctx, { __pui_t: fn, __pui_a: this.list(...args) });
-    const ended = this.ended, pending = new Set<object>();
+    const ended = this.ended, outerSite = this.site, outerCallee = this.callee, pending = new Set<object>();
     const stop = promiseHooks.onInit((p) => { if (this.ours(p)) pending.add(p); });
     let returned = false;
     this.ended = false;
@@ -153,6 +153,8 @@ export class SetupRun {
         if (returned) throw error;
       } finally {
         this.ended = ended;
+        this.site = outerSite;
+        this.callee = outerCallee;
         stop();
       }
     }
