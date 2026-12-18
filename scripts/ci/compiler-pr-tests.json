@@ -19,6 +19,11 @@
       "reason": "Fixed PR core test: mount refresh ordering and rollback error preservation."
     },
     {
+      "file": "packages/compiler/test/observer-derived-small-model.node-test.mjs",
+      "required": true,
+      "reason": "Bounded PR model test: 85 finite traces over four operations validate derived values and observer publication across the reference, React, Vue 3, Vue 2, and Web Components targets."
+    },
+    {
       "file": "packages/compiler/test/native-no-legacy-guard.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core test: cross-target no-legacy admission guard for React, Vue 3, Vue 2, and Web Components."
