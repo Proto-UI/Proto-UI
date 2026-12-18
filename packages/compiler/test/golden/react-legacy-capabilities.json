@@ -74,12 +74,6 @@
       "reason": "style-rule itself is admitted, but the composed children include a bare root-slot leaf and defaulted props"
     },
     {
-      "id": "source/authoring-material/material.BlurPanel",
-      "kinds": ["material", "material-rule"],
-      "category": "capability-shape",
-      "reason": "material carries an onSample callback outside the bounded material admission"
-    },
-    {
       "id": "source/authoring-material/material.GlassButton",
       "kinds": ["material", "material-rule", "preferences", "style-rule"],
       "category": "capability-shape",
@@ -90,12 +84,6 @@
       "kinds": ["material", "material-rule", "preferences", "style-rule"],
       "category": "composition",
       "reason": "material harness composes child graphs and sibling capabilities"
-    },
-    {
-      "id": "source/authoring-material/material.SceneSurface",
-      "kinds": ["material", "material-rule"],
-      "category": "capability-shape",
-      "reason": "material carries an onSample callback outside the bounded material admission"
     },
     {
       "id": "source/authoring-native-controls/controls.Controls",

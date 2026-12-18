@@ -416,21 +416,24 @@ function supportsAnatomyCapabilities(unit: LoweredUnit, body: ComponentBody): bo
   });
 }
 
-/** A root material slot with optional material-rule candidates, without an onSample
- * callback, sibling capabilities or composed children. Admission reads the selected
- * target description rather than branching on a target name. */
+/** A root material slot with optional material-rule candidates and optional onSample
+ * callback, without sibling capabilities or composed children. Admission reads the
+ * selected target description rather than branching on a target name. */
 function supportsNativeMaterial(unit: LoweredUnit, body: ComponentBody): boolean {
   if (unit.ir.components.length || body.view.kind !== 'element') return false;
   if (body.view.tag === 'native-control') return false;
   const material = capabilityOf(body.capabilities, 'material');
   if (
     !material ||
-    material.callback ||
     material.inputs.length ||
     material.mode ||
     material.policies
   )
     return false;
+  if (material.callback) {
+    const callback = body.behaviors.find((fn) => fn.binding.id === material.callback);
+    if (!callback || callback.phase !== 'action' || callback.params.length > 1) return false;
+  }
   const realization = unit.description.realizations.material;
   if (
     realization.role === 'unsupported' ||
@@ -3520,6 +3523,26 @@ function lowerLocalBody({
       });
       body.push(...viewCommit.setup);
       const attachRev = viewCommit.attachCommit ? names.scope().take('$rev') : undefined;
+      let materialReport: ts.Expression = id('undefined');
+      if (material.callback) {
+        const callbackFn = functions.get(material.callback)!;
+        const callbackId = id(fnNames.get(material.callback)!);
+        if (callbackFn.params.length === 0) {
+          materialReport = arrow(
+            block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
+          );
+        } else {
+          const sampleParam = names.scope().take('$sample');
+          materialReport = functionArrow(
+            [param(sampleParam)],
+            block([
+              exprStmt(
+                call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
+              ),
+            ])
+          );
+        }
+      }
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         variable(current, readOwner()),
@@ -3547,7 +3570,7 @@ function lowerLocalBody({
             id(signal),
             plainNode(portableMaterialSlot(material.meta?.material)),
             readCandidates,
-            id('undefined'),
+            materialReport,
             readLivePref(),
             readLiveProvider(),
           ])
