@@ -302,6 +302,19 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
   );
 }
 
+/** A root that publishes focus state, without disabled eligibility, an exposed
+ * command or composed children. The host description must realize the focus trait. */
+function supportsNativeFocus(unit: LoweredUnit, body: ComponentBody): boolean {
+  if (unit.description.realizations.focus.role === 'unsupported') return false;
+  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+  if (body.capabilities.length !== 1) return false;
+  const focus = capabilityOf(body.capabilities, 'focus');
+  if (!focus) return false;
+  if (focus.callback || focus.mode || focus.policies) return false;
+  if (focus.inputs.length || focus.meta?.command || !focus.meta?.publish) return false;
+  return ownsInstance(body);
+}
+
 /** A root trigger whose press routing uses the shared TriggerRoute surface. */
 function supportsNativeTrigger(unit: LoweredUnit, body: ComponentBody): boolean {
   if (unit.ir.components.length) return false;
@@ -753,24 +766,26 @@ function supportsLocalBody(
   if (
     (ir.capabilities.some((cap) => cap.kind === 'trigger') &&
       !supportsNativeTrigger(unit, ir)) ||
-    (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
-      (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
-    (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
-      !supportsNativePreferences(unit, ir)) ||
-    !ir.capabilities
-      .filter(
-        (cap) =>
-          cap.kind !== 'anatomy' && cap.kind !== 'trigger' && cap.kind !== 'preferences'
-      )
-      .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
-        use.kind === 'material' || use.kind === 'material-rule'
-          ? materialAllowed
-          : use.kind === 'file-picker' || use.kind === 'text-control'
-            ? supportsNativeCapabilities(unit, ir, info, capabilities)
-            : use.kind === 'geometry'
-              ? supportsNativeGeometry(unit, ir, info, capabilities)
-              : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
-      ) ||
+    (ir.capabilities.length &&
+      !supportsNativeFocus(unit, ir) &&
+      ((ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
+        (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
+        (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
+          !supportsNativePreferences(unit, ir)) ||
+        !ir.capabilities
+          .filter(
+            (cap) =>
+              cap.kind !== 'anatomy' && cap.kind !== 'trigger' && cap.kind !== 'preferences'
+          )
+          .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
+            use.kind === 'material' || use.kind === 'material-rule'
+              ? materialAllowed
+              : use.kind === 'file-picker' || use.kind === 'text-control'
+                ? supportsNativeCapabilities(unit, ir, info, capabilities)
+                : use.kind === 'geometry'
+                  ? supportsNativeGeometry(unit, ir, info, capabilities)
+                  : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
+          ))) ||
     // Input acceptance can change a watched local even without an action commit.
 
     ir.props.some((input) => input.controlMode && !inputShape(unit.ir, input).presence) ||
@@ -923,6 +938,7 @@ export function lowerLocalModule(
       body.capabilities.some((cap) => cap.kind === 'anatomy' || cap.kind === 'trigger') ||
       capabilityOf(body.capabilities, 'accessible') ||
       capabilityOf(body.capabilities, 'control-label') ||
+      capabilityOf(body.capabilities, 'focus') ||
       capabilityOf(body.capabilities, 'preferences') ||
       capabilityOf(body.capabilities, 'material')
         ? undefined
@@ -1216,6 +1232,7 @@ function lowerLocalBody({
   trustedHostTypes: boolean;
 }): readonly ts.Statement[] {
   const publicOwner = isPublicModule ? host.publicOwner : undefined;
+  const focus = capabilityOf(ir.capabilities, 'focus');
   const captureInRender = !publicOwner && host.inputAbsence === 'defined-value';
   const typeOf = (type: ValueType) => tsTypeNode(data, type);
   const support = (name: string) =>
@@ -1922,6 +1939,16 @@ function lowerLocalBody({
       handleMembers: ts.TypeElement[] = [],
       properties: ts.ObjectLiteralElementLike[] = [],
       snapshot = accepted;
+    let focusTarget: ts.Identifier | undefined;
+    if (focus) {
+      focusTarget = id(names.take('$focusTarget'));
+      body.push(
+        host.stable(
+          focusTarget.text,
+          call(id(imports.add('@proto.ui/compiler/support/traits', 'createFocusTarget')))
+        )
+      );
+    }
     const preferences = capabilityOf(ir.capabilities, 'preferences');
     const preferenceItems = preferences?.meta?.items?.map((item) => item.key) ?? [];
     const preferenceObserver = preferences?.meta?.publish
@@ -2528,6 +2555,39 @@ function lowerLocalBody({
       );
       if (viewOwned) viewGroups.push(exprStmt(call(member(group, 'bindView'), [id(signal)])));
       retire.push(exprStmt(call(member(group, 'dispose'))));
+    }
+    if (focus && focusTarget) {
+      const publish = focus.meta!.publish!,
+        scope = names.scope(),
+        focused = scope.take('focused'),
+        visible = scope.take('visible'),
+        disabled = ir.view.kind === 'element' && ir.view.disabled,
+        enabled = disabled
+          ? functionArrow(
+              [],
+              block([
+                ...(info.behaviors.get(disabled)!.readsInputs
+                  ? [variable(current, readOwner())]
+                  : []),
+                f.createReturnStatement(f.createLogicalNot(read(disabled, snapshot))),
+              ])
+            )
+          : undefined;
+      viewGroups.push(
+        exprStmt(
+          call(member(focusTarget, 'attach'), [
+            id(root),
+            id(signal),
+            functionArrow(
+              [param(focused), param(visible)],
+              call(actions('observeNativeAction'), [
+                invoke(publish, [id(focused), id(visible)], snapshot),
+              ])
+            ),
+            ...(enabled ? [enabled] : [id('undefined')]),
+          ])
+        )
+      );
     }
     const preferencePublish = preferences?.meta?.publish;
     if (preferencePublish && preferenceObserver && preferenceItems.length) {
@@ -3345,6 +3405,19 @@ function lowerLocalBody({
         ]);
       if (node.disabled) attributes.push(['disabled', read(node.disabled)]);
       if (node.tabIndex) attributes.push(['tabIndex', read(node.tabIndex)]);
+      else if (node === ir.view && focus && node.tag !== 'button')
+        attributes.push([
+          'tabIndex',
+          node.disabled
+            ? f.createConditionalExpression(
+                read(node.disabled),
+                undefined,
+                id('undefined'),
+                undefined,
+                f.createNumericLiteral(0)
+              )
+            : f.createNumericLiteral(0),
+        ]);
       if (node === ir.view)
         for (const { name, text, fn, flag } of rootA11yFacts(accessible))
           attributes.push([
