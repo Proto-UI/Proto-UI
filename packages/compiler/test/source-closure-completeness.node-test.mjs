@@ -1,20 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import {
-  analyzeProtoProgram,
-  createProtoProgram,
-  PROTO_TARGETS,
-} from '../src/frontend.ts';
+import { analyzeProtoProgram, createProtoProgram, PROTO_TARGETS } from '../src/frontend.ts';
 
 const entry = 'entry.proto.ts';
 const other = 'other.proto.ts';
@@ -49,9 +39,7 @@ function fixture(t) {
   write(helper, helperV1);
   write(sibling, siblingSource);
   const analyze = (rootNames = [entry, other], options = {}) =>
-    analyzeProtoProgram(
-      createProtoProgram({ currentDirectory: directory, rootNames, ...options })
-    );
+    analyzeProtoProgram(createProtoProgram({ currentDirectory: directory, rootNames, ...options }));
   return { directory, file, write, analyze };
 }
 
@@ -66,10 +54,22 @@ test('unreferenced sibling changes and additions leave the closure digest unchan
   const siblingPath = f.file(sibling);
   const addedPath = f.file(addedSibling);
   assert.equal(existsSync(siblingPath), true);
-  assert.equal(closure.files.some((file) => file.path === siblingPath), false);
-  assert.equal(closure.resolutionFiles.some((file) => file.path === siblingPath), false);
-  assert.equal(closure.resolutionProbes.some((probe) => probe.path === siblingPath), false);
-  assert.equal(closure.resolutions.some((item) => item.resolvedPath === siblingPath), false);
+  assert.equal(
+    closure.files.some((file) => file.path === siblingPath),
+    false
+  );
+  assert.equal(
+    closure.resolutionFiles.some((file) => file.path === siblingPath),
+    false
+  );
+  assert.equal(
+    closure.resolutionProbes.some((probe) => probe.path === siblingPath),
+    false
+  );
+  assert.equal(
+    closure.resolutions.some((item) => item.resolvedPath === siblingPath),
+    false
+  );
 
   assert.notEqual(Buffer.byteLength(siblingChanged), Buffer.byteLength(siblingSource));
   f.write(sibling, siblingChanged);
@@ -81,8 +81,14 @@ test('unreferenced sibling changes and additions leave the closure digest unchan
   assert.equal(mutated.analysisComplete, true);
   assert.equal(mutated.sourceClosure.digest, closure.digest);
   assert.equal(mutated.sourceClosure.configurationHash, closure.configurationHash);
-  assert.equal(mutated.sourceClosure.files.some((file) => file.path === siblingPath), false);
-  assert.equal(mutated.sourceClosure.files.some((file) => file.path === addedPath), false);
+  assert.equal(
+    mutated.sourceClosure.files.some((file) => file.path === siblingPath),
+    false
+  );
+  assert.equal(
+    mutated.sourceClosure.files.some((file) => file.path === addedPath),
+    false
+  );
   assert.equal(
     mutated.sourceClosure.resolutionProbes.some((probe) => probe.path === siblingPath),
     false
@@ -151,7 +157,10 @@ test('root module order does not change the closure or its digest', (t) => {
   const closure = baseline.sourceClosure;
   assert.equal(closure.complete, true, JSON.stringify(closure.missing));
   assert.deepEqual(closure.rootNames, [entryPath, otherPath].sort());
-  assert.equal(closure.files.some((file) => file.path === f.file(helper)), true);
+  assert.equal(
+    closure.files.some((file) => file.path === f.file(helper)),
+    true
+  );
 
   for (const order of [
     [entry, other],
@@ -243,7 +252,9 @@ test('missing imported helper and missing root are reported as incomplete closur
     (item) => item.from === entryPath && item.specifier === specifier
   );
   assert.ok(miss);
-  assert.equal(miss.path, helperPath);
+  // An unresolved import is recorded by importer and specifier; the frontend has never guessed
+  // a file path for it, since a specifier can name several candidate files.
+  assert.equal(miss.path, undefined);
   assert.equal(miss.reason, 'Unresolved module.');
   const edge = missingDependency.sourceClosure.resolutions.find(
     (item) => item.from === entryPath && item.specifier === specifier

@@ -27,6 +27,7 @@ import {
   type ControlledPair,
   type Expr,
   type ProtoTarget,
+  type SourceSpan,
   type Stmt,
 } from './ir.ts';
 import { reject } from './targets/validate.ts';
@@ -131,11 +132,51 @@ export interface BodyAnalysis {
   publicationCells: readonly (readonly string[])[];
   observers: ObserverPlan;
 }
+/** A context key a mounted body needs from its scope: its own read, or one of a composed
+ * descendant's reads that the body does not provide itself. */
+export interface ContextRequirement {
+  key: string;
+  /** The first read that needs the key. */
+  source: SourceSpan;
+}
 export interface LoweredUnit extends CheckedComponent {
   target: ProtoTarget;
   description: TargetDescription;
   passes: readonly PassTrace[];
   bodies: ReadonlyMap<string, BodyAnalysis>;
+  /** Per body, in first-need order: own reads, then each child site's unprovided needs. */
+  contextRequirements: ReadonlyMap<string, readonly ContextRequirement[]>;
+}
+
+/** Context needs propagated bottom-up across child links until no body gains a key. */
+function contextRequirements(ir: ComponentIR): Map<string, readonly ContextRequirement[]> {
+  const bodies = componentBodies(ir);
+  const byId = new Map(bodies.map((b) => [b.id, b]));
+  const needs = new Map(
+    bodies.map((b) => {
+      const own = new Map<string, SourceSpan>();
+      for (const c of b.consumes) if (!own.has(c.key)) own.set(c.key, c.binding.source);
+      return [b.id, own];
+    })
+  );
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const b of bodies) {
+      const provided = new Set(b.provides.map((p) => p.key));
+      const own = needs.get(b.id)!;
+      for (const child of childIds(b)) {
+        if (!byId.has(child)) continue;
+        for (const [key, source] of needs.get(child)!)
+          if (!provided.has(key) && !own.has(key)) {
+            own.set(key, source);
+            changed = true;
+          }
+      }
+    }
+  }
+  return new Map(
+    [...needs].map(([id, own]) => [id, [...own].map(([key, source]) => ({ key, source }))])
+  );
 }
 
 /** A nullary pure/init wrapper that can be replaced by its existing leaf expression. */
@@ -1153,5 +1194,11 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
       },
     },
   ]);
-  return { ...result, target, description, bodies };
+  return {
+    ...result,
+    target,
+    description,
+    bodies,
+    contextRequirements: contextRequirements(result.ir),
+  };
 }

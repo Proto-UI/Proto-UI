@@ -18,11 +18,14 @@ const targets = {
 };
 
 // Measured at 614422cd6 with the same inputs and esbuild config below (bundling support, externalizing host frameworks).
+// Badge and Toggle on Vue 2 are re-measured with #2705's atomic multi-prop Vue 2 input frame
+// (checked minified 2045 -> 2243 B and 3906 -> 4154 B across #2705); every other entry is still
+// the 614422cd6 measurement.
 const before = {
-  Badge: { react: 3663, vue3: 2112, vue2: 2140, 'web-components': 3004 },
+  Badge: { react: 3663, vue3: 2112, vue2: 2243, 'web-components': 3004 },
   LatchedVersion: { react: 3910, vue3: 2307, vue2: 2369, 'web-components': 3208 },
   LocalCounter: { react: 3753, vue3: 2162, vue2: 2291, 'web-components': 3033 },
-  Toggle: { react: 5806, vue3: 4011, vue2: 3946, 'web-components': 5160 },
+  Toggle: { react: 5806, vue3: 4011, vue2: 4154, 'web-components': 5160 },
 };
 
 async function bytes(contents) {

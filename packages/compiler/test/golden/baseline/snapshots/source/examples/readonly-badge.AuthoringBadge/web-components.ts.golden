@@ -114,10 +114,10 @@ class AuthoringBadge extends HTMLElement {
             })
         };
     }
-    get label() {
+    get label(): AuthoringBadgeHandle["label"] {
         return (this.#view ?? this.#open()).handle.label;
     }
-    get tone() {
+    get tone(): AuthoringBadgeHandle["tone"] {
         return (this.#view ?? this.#open()).handle.tone;
     }
     connectedCallback(): void {
