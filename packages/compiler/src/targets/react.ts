@@ -37,6 +37,7 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
       'accessible',
       'control-label',
       'file-picker',
+      'image-view',
       'text-control',
       'geometry',
       'presence',
