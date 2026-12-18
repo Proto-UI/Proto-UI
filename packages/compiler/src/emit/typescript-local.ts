@@ -378,8 +378,7 @@ export function supportsLocalModule(
   const anatomyEnabled = typeof options === 'boolean' ? anatomy : (options.anatomy ?? false);
   const sharedControlledLocals =
     typeof options === 'boolean' ? false : (options.sharedControlledLocals ?? false);
-  const slotRootEnabled =
-    typeof options === 'boolean' ? anatomy : (options.slotRoot ?? keyedChildren);
+  const slotRootEnabled = typeof options === 'boolean' ? anatomy : (options.slotRoot ?? false);
 
   // Only React's native binding has keyed children today. Retire the legacy
   // path for a root composing static, prop-free leaves; anatomy composition
