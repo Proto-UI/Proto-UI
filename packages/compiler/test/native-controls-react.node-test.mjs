@@ -310,20 +310,35 @@ test('native React file-picker and text-control lowering', async (t) => {
       assert.match(pickerReact, /createFilePicker\(\)/);
       assert.match(pickerReact, /bindViewEpoch\(\(_root, \$signal\) => \{/);
       assert.match(pickerReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
-      assert.match(pickerReact, /useInsertionEffect\(\(\) => \(\) => \$bindView\(null\), \[\$bindView\]\);/);
+      assert.match(
+        pickerReact,
+        /useInsertionEffect\(\(\) => \(\) => \$bindView\(null\), \[\$bindView\]\);/
+      );
       assert.match(
         pickerReact,
         /\$nativeControl\.update\(\{ accept: accept, multiple: multiple, disabled: disabled \}\);/
       );
       assert.match(pickerReact, /resetSelection\(\): void;/);
-      assert.match(pickerReact, /if \(!\$owner\.active\(\)\)\n\s+return;\n\s+\$nativeControl\.reset\(\);/);
-      assert.match(pickerReact, /createElement\("input", \{\n\s+ref: \$bindView,\n\s+type: "file"\n\s+\}\)/);
-      assert.doesNotMatch(pickerReact, /\bbindInputView\b|\busePublishedInputs\b|\$updateNativeControl/);
+      assert.match(
+        pickerReact,
+        /if \(!\$owner\.active\(\)\)\n\s+return;\n\s+\$nativeControl\.reset\(\);/
+      );
+      assert.match(
+        pickerReact,
+        /createElement\("input", \{\n\s+ref: \$bindView,\n\s+type: "file"\n\s+\}\)/
+      );
+      assert.doesNotMatch(
+        pickerReact,
+        /\bbindInputView\b|\busePublishedInputs\b|\$updateNativeControl/
+      );
 
       assert.match(stateEditorReact, /createTextControl\(\)/);
       assert.match(stateEditorReact, /\$nativeControl\.attach\(_root, \$signal\);/);
       assert.match(stateEditorReact, /function \$updateNativeControl\(\): void \{/);
-      assert.match(stateEditorReact, /\$nativeControl\.update\(\{ defaultValue: initialRef\.current \}\);/);
+      assert.match(
+        stateEditorReact,
+        /\$nativeControl\.update\(\{ defaultValue: initialRef\.current \}\);/
+      );
       assert.match(stateEditorReact, /\$updateNativeControl\(\);/);
       assert.match(stateEditorReact, /createElement\("input", \{/);
       assert.doesNotMatch(stateEditorReact, /type: "file"|\bbindInputView\b/);
@@ -522,10 +537,7 @@ test('native React file-picker and text-control lowering', async (t) => {
         assert.equal(reactTrap.calls, before + 1, `${label} trap count`);
       }
 
-      assert.equal(
-        supportsWebComponentsLocal(analyzeComponent(pickerIr, 'web-components')),
-        false
-      );
+      assert.equal(supportsWebComponentsLocal(analyzeComponent(pickerIr, 'web-components')), false);
       for (const [name, emit, trap, re] of [
         ['vue3', emitVue3, vueTrap, /unexpected legacy vue emission/],
         ['vue2', emitVue2, vueTrap, /unexpected legacy vue emission/],
@@ -580,7 +592,10 @@ test('native React file-picker and text-control lowering', async (t) => {
           'duplicate file-picker reset name',
           pickerIr,
           (ir) => {
-            ir.actions.push({ name: ir.capabilities[0].meta.reset, fn: ir.capabilities[0].callback });
+            ir.actions.push({
+              name: ir.capabilities[0].meta.reset,
+              fn: ir.capabilities[0].callback,
+            });
           },
           'ir-shape',
         ],
@@ -614,7 +629,8 @@ test('native React file-picker and text-control lowering', async (t) => {
           (ir) => {
             const cb = ir.behaviors.find((b) => b.binding.id === ir.capabilities[0].callback);
             const rec = ir.types[Number(cb.params[0].type.slice(5))];
-            const selType = ir.types[Number(rec.fields.find((f) => f.name === 'selection').type.slice(5))];
+            const selType =
+              ir.types[Number(rec.fields.find((f) => f.name === 'selection').type.slice(5))];
             selType.cases.find((c) => c.tag === 'none').tag = 'omitted';
           },
           'type-mismatch',
@@ -674,9 +690,16 @@ test('native React file-picker and text-control lowering', async (t) => {
         '$nativeControl.update({ accept: accept, multiple: multiple, disabled: disabled });',
         'void accept;'
       );
-      assert.notEqual(pickerUpdateMutant, pickerReact, 'picker mutant must change generated output');
+      assert.notEqual(
+        pickerUpdateMutant,
+        pickerReact,
+        'picker mutant must change generated output'
+      );
 
-      const lifecycleMutant = lifecyclePickerReact.replace('$bindView(null);', '');
+      const lifecycleMutant = lifecyclePickerReact.replace(
+        'useInsertionEffect(() => () => $bindView(null), [$bindView]);',
+        ''
+      );
       assert.notEqual(
         lifecycleMutant,
         lifecyclePickerReact,
@@ -748,7 +771,13 @@ test('native React file-picker and text-control lowering', async (t) => {
             )
           );
           const input = host.firstElementChild;
-          const initialAttrs = [input.tagName, input.type, input.accept, input.multiple, input.disabled];
+          const initialAttrs = [
+            input.tagName,
+            input.type,
+            input.accept,
+            input.multiple,
+            input.disabled,
+          ];
 
           const dt = new DataTransfer();
           dt.items.add(new File(['12345'], 'alpha.txt', { type: 'text/plain' }));
