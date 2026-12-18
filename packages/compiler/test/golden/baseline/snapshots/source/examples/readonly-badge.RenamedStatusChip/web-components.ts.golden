@@ -114,10 +114,10 @@ class RenamedStatusChip extends HTMLElement {
             })
         };
     }
-    get label() {
+    get label(): RenamedStatusChipHandle["label"] {
         return (this.#view ?? this.#open()).handle.label;
     }
-    get tone() {
+    get tone(): RenamedStatusChipHandle["tone"] {
         return (this.#view ?? this.#open()).handle.tone;
     }
     connectedCallback(): void {

@@ -19,7 +19,6 @@ export function emitGpui(authored: ComponentIR, options: EmitGpuiOptions = {}): 
   const unit = analyzeComponent(authored, 'gpui'),
     paths = new Map<string, string>();
   for (const { extern, source, callPath } of unit.reachedExterns) {
-    if (extern.intrinsic === 'delay') continue;
     const b = requireExternBinding(extern, 'gpui', options.bindings, source, callPath);
     if (!isValidRustPath(b.path)) {
       throw new ComponentIRDiagnostic(

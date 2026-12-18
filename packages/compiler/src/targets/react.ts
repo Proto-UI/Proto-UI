@@ -27,11 +27,12 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
     bindings: options.bindings,
     identifierExports: true,
     keyedChildren: true,
+    localOnlyContextKeys: true,
     elementActivate: true,
     anatomy: true,
     sharedControlledLocals: true,
     trustedHostTypes: options.trustedHostTypes,
-    capabilities: ['geometry', 'overlay'],
+    capabilities: ['file-picker', 'text-control', 'geometry', 'overlay'],
   });
   return native ? printFile(native) : emitReactModule(unit, options);
 }

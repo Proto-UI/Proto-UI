@@ -500,6 +500,9 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
   });
 
   await t.test('Vue 2 prefixes hostile static keys and a prefix-stripped mutant breaks lookup', () => {
+    // Vue 2 caches its inBrowser flag during the first import, so establish DOM
+    // globals before requiring the framework.
+    installDom(t);
     const ir = hostileStaticKeyedIR();
     for (const [target, emit] of emitters) {
       assert.equal(supportsLocalModule(analyzeComponent(ir, target), true), true);
@@ -591,6 +594,9 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
           const leaves = [];
           const events = [];
           const errors = [];
+          const reported = [];
+          const previousConsoleError = console.error;
+          console.error = (error) => reported.push(error);
           const app = Vue.createApp({
             render: () =>
               Vue.h(ControlledContextOwner, {
@@ -615,6 +621,7 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
             mounted = false;
             app.unmount();
             host.remove();
+            console.error = previousConsoleError;
           };
           t.after(unmount);
 
@@ -655,10 +662,13 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
           valueRef.value = undefined;
           await Vue.nextTick();
           assert.ok(
-            errors.some((error) => error instanceof HostValueError),
-            `expected HostValueError on Vue 3 fixed-instance withdrawal, got ${errors}`
+            reported.some((error) => error instanceof HostValueError),
+            `expected HostValueError report on Vue 3 fixed-instance withdrawal, got ${reported}`
           );
-          assert.throws(() => ownerHandle.current, HostValueError);
+          assert.deepEqual(errors, []);
+          assert.equal(ownerHandle.current, 'one');
+          assert.equal(host.querySelector('span'), beforeSpan);
+          assert.equal(beforeSpan.textContent, 'a:a|b:b|loading');
 
           // Restore valid prop before unmounting and check keyed child task/owner retirement.
           valueRef.value = 'one';
@@ -670,6 +680,9 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
         } else {
           const events = [];
           const errors = [];
+          const reported = [];
+          const previousConsoleError = console.error;
+          console.error = (error) => reported.push(error);
           const previousError = Vue.config.errorHandler;
           const previousTip = Vue.config.productionTip;
           const previousDevtools = Vue.config.devtools;
@@ -696,6 +709,7 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
             mounted = false;
             vm.$destroy();
             host.remove();
+            console.error = previousConsoleError;
             Vue.config.errorHandler = previousError;
             Vue.config.productionTip = previousTip;
             Vue.config.devtools = previousDevtools;
@@ -737,10 +751,13 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
           vm.value = undefined;
           await Vue.nextTick();
           assert.ok(
-            errors.some((error) => error instanceof HostValueError),
-            `expected HostValueError on Vue 2 fixed-instance withdrawal, got ${errors}`
+            reported.some((error) => error instanceof HostValueError),
+            `expected HostValueError report on Vue 2 fixed-instance withdrawal, got ${reported}`
           );
-          assert.throws(() => ownerHandle.current, HostValueError);
+          assert.deepEqual(errors, []);
+          assert.equal(ownerHandle.current, 'one');
+          assert.equal(host.querySelector('span'), beforeSpan);
+          assert.equal(beforeSpan.textContent, 'a:a|b:b|loading');
 
           // Restore valid prop before destroying and check keyed child task/owner retirement.
           vm.value = 'one';
