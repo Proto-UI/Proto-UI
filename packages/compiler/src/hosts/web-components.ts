@@ -345,13 +345,13 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
     [...viewNodes(ir.view)].every(
       (node) =>
         node.kind === 'text' ||
-        node.kind === 'child' ||
+        (node.kind === 'child' && !node.props.length) ||
         node.kind === 'svg' ||
         node.kind === 'geometry-choice' ||
         node.kind === 'slot' ||
         (node.kind === 'element' && (!node.disabled || node.tag === 'button'))
     ) &&
-    supportsLocalModule(unit, true)
+    supportsLocalModule(unit, { keyedChildren: true })
   );
 }
 
@@ -811,6 +811,8 @@ export function webComponentsLocalBinding({
       return handle;
     },
     keyedChild(component, key) {
+      if (typeof key !== 'string')
+        refuse('dynamic keyed children; only static prop-free composition lowers here');
       const handle = id(names.take('child'));
       childNodes.set(
         handle,
