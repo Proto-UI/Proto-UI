@@ -50,6 +50,25 @@ const rootSlot = `
   } });
 `;
 
+const nestedProps = `
+  import { definePrototype } from '@proto.ui/core/authoring';
+  const Leaf = definePrototype({ name: 'leaf', setup(def) {
+    const props = def.props.define({ label: { type: 'string', default: 'leaf' } });
+    return view => view.el('span', {}, [view.get(props.label)]);
+  } });
+  const Mid = definePrototype({ name: 'mid', setup(def) {
+    const props = def.props.define({ label: { type: 'string', default: 'mid' } });
+    return view => view.el('div', {}, [
+      view.child(Leaf, { key: 'leaf', props: { label: view.get(props.label) } }),
+    ]);
+  } });
+  export default definePrototype({ name: 'slot-owner', setup() {
+    return view => view.el('section', {}, [
+      view.child(Mid, { key: 'mid', props: {} }),
+    ]);
+  } });
+`;
+
 test('React composes a keyed element-root leaf with an empty nested slot', async (t) => {
   const component = await readComponent(t, nestedSlot);
   const unit = analyzeComponent(component, 'react');
@@ -114,5 +133,15 @@ test('React composes a keyed bare root-slot leaf natively', async (t) => {
   assert.equal(supportsLocalModule(unit, true), true);
   const output = emitReact(component);
   assert.match(output, /createElement\(Only, \{\s*key: "only"\s*\}\)/);
+  assert.doesNotMatch(output, /FieldStore/);
+});
+
+test('React composes a nested props-bearing static child graph natively', async (t) => {
+  const component = await readComponent(t, nestedProps);
+  const unit = analyzeComponent(component, 'react');
+  assert.equal(supportsLocalModule(unit, true), true);
+  const output = emitReact(component);
+  assert.match(output, /createElement\(Mid, \{\s*key: "mid"\s*\}\)/);
+  assert.match(output, /createElement\(Leaf, \{\s*key: "leaf", label:/);
   assert.doesNotMatch(output, /FieldStore/);
 });

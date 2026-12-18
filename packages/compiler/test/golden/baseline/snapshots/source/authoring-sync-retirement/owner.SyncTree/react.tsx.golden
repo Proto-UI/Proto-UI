@@ -1,101 +1,127 @@
-import { type ActionDispatch, type ContextValue, createNativeContext, dispatchAction, readCallback, readText, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { createNativeContext, useContextSnapshot, useRequiredContext } from "@proto.ui/compiler/support/react";
 import { useProvidedContext, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
-
 const SYNC_TONEId = Symbol();
-export const SYNC_TONE = createNativeContext<string, typeof SYNC_TONEId>(SYNC_TONEId, "tone", ($v) => readText($v, "Context \"tone\""), ($a, $b) => ($a === $b));
+const SYNC_TONE = createNativeContext<string, typeof SYNC_TONEId>(SYNC_TONEId, "tone", $contextValue => readText($contextValue, "Context \"tone\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+export { SYNC_TONE as SYNC_TONE };
 const BRANCH_CHOICEId = Symbol();
-export const BRANCH_CHOICE = createNativeContext<string, typeof BRANCH_CHOICEId>(BRANCH_CHOICEId, "branch-choice", ($v) => readText($v, "Context \"branch-choice\""), ($a, $b) => ($a === $b));
-
+const BRANCH_CHOICE = createNativeContext<string, typeof BRANCH_CHOICEId>(BRANCH_CHOICEId, "branch-choice", $contextValue => readText($contextValue, "Context \"branch-choice\""), ($contextLeft, $contextRight) => $contextLeft === $contextRight);
+export { BRANCH_CHOICE as BRANCH_CHOICE };
 export interface SyncTreeProps {
-  readonly first?: string;
-  readonly second?: string;
-}
-function readSyncTreeInputs($props: SyncTreeProps) {
-  return { first: (Object.hasOwn($props, "first") ? readText($props.first, "SyncTree.first") : "A"), second: (Object.hasOwn($props, "second") ? readText($props.second, "SyncTree.second") : "B") };
-}
-type SyncTreeInputs = ReturnType<typeof readSyncTreeInputs>;
-function SyncTree($props: SyncTreeProps) {
-  const $inputs = readSyncTreeInputs($props);
-  return createElement("div", null, createElement(SyncBranch, { key: $inputs.first, id: $inputs.first }), createElement(SyncBranch, { key: $inputs.second, id: $inputs.second }));
-}
-export { SyncTree };
-
-export interface SyncLeafProjection {
-  readonly id: string;
-  readonly tone: string;
-  readonly choice: string;
+    readonly first?: string;
+    readonly second?: string;
 }
 export interface SyncLeafProps {
-  readonly id?: string;
-  readonly appearance?: (projection: SyncLeafProjection) => CSSProperties;
-  readonly ref?: Ref<SyncLeafHandle>;
+    readonly id?: string;
+    readonly appearance?: (projection: SyncLeafProjection) => CSSProperties;
+    readonly ref?: Ref<SyncLeafHandle>;
+}
+export interface SyncBranchProps {
+    readonly id?: string;
+    readonly appearance?: (projection: SyncBranchProjection) => CSSProperties;
+    readonly ref?: Ref<SyncBranchHandle>;
+}
+function SyncTree(props: SyncTreeProps) {
+    const first = Object.hasOwn(props, "first") ? readText(props.first, "SyncTree.first") : "A";
+    const second = Object.hasOwn(props, "second") ? readText(props.second, "SyncTree.second") : "B";
+    return createElement("div", null, createElement(SyncBranch, { key: first, id: first }), createElement(SyncBranch, { key: second, id: second }));
+}
+export { SyncTree };
+export interface SyncLeafProjection {
+    readonly id: string;
+    readonly tone: string;
+    readonly choice: string;
 }
 export interface SyncLeafHandle extends SyncLeafProjection {
 }
-function readSyncLeafInputs($props: SyncLeafProps) {
-  return { id: (Object.hasOwn($props, "id") ? readText($props.id, "SyncLeaf.id") : "") };
-}
-type SyncLeafInputs = ReturnType<typeof readSyncLeafInputs> & { readonly $c0: ContextValue<string>; readonly $c1: ContextValue<string> };
-const SyncLeaf = forwardRef<SyncLeafHandle, SyncLeafProps>(function SyncLeaf($props, $ref) {
-  const $c0 = useRequiredContext(SYNC_TONE, "SyncLeaf.tone");
-  const $v0 = useContextSnapshot($c0);
-  const $c1 = useRequiredContext(BRANCH_CHOICE, "SyncLeaf.branch-choice");
-  const $v1 = useContextSnapshot($c1);
-  const $inputs: SyncLeafInputs = { ...readSyncLeafInputs($props), $c0, $c1 };
-  const $owner = useRetainedInputs($inputs);
-  const $view = createElement("span", { className: "sync-leaf", style: readCallback($props.appearance, "SyncLeaf.appearance")?.(Object.freeze({ id: $inputs.id, tone: $v0, choice: $v1 })) }, $inputs.id, ":", $v0, "/", $v1);
-  const $handle = useRef<SyncLeafHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get id() { const $inputs = $owner.read(); return $inputs.id; },
-    get tone() { const $inputs = $owner.read(); return $inputs.$c0.getSnapshot(); },
-    get choice() { const $inputs = $owner.read(); return $inputs.$c1.getSnapshot(); },
-  })), [$owner], $view);
+const SyncLeaf = forwardRef<SyncLeafHandle, SyncLeafProps>((props_2, ref) => {
+    const context_tone = useRequiredContext(SYNC_TONE, "SyncLeaf.tone");
+    const context_toneValue = useContextSnapshot(context_tone);
+    const context_branch_choice = useRequiredContext(BRANCH_CHOICE, "SyncLeaf.branch-choice");
+    const context_branch_choiceValue = useContextSnapshot(context_branch_choice);
+    const id = Object.hasOwn(props_2, "id") ? readText(props_2.id, "SyncLeaf.id") : "";
+    const $owner_2 = useRetainedInputs({
+        id: id,
+        context_tone: context_tone,
+        context_branch_choice: context_branch_choice
+    });
+    const $handle = useRef<SyncLeafHandle | null>(null);
+    return useRetainedHandle($owner_2, ref, () => $handle.current ??= Object.freeze({
+        get id(): string {
+            const $inputs_2 = $owner_2.read();
+            return $inputs_2.id;
+        },
+        get tone(): string {
+            const $inputs_2 = $owner_2.read();
+            return $inputs_2.context_tone.getSnapshot();
+        },
+        get choice(): string {
+            const $inputs_2 = $owner_2.read();
+            return $inputs_2.context_branch_choice.getSnapshot();
+        }
+    }), [$owner_2], createElement("span", {
+        className: "sync-leaf",
+        style: readCallback(props_2.appearance, "SyncLeaf.appearance")?.(Object.freeze({
+            id: id,
+            tone: context_toneValue,
+            choice: context_branch_choiceValue
+        }))
+    }, id, ":", context_toneValue, "/", context_branch_choiceValue));
 });
 export { SyncLeaf };
-
 export interface SyncBranchProjection {
-  readonly id: string;
-  readonly tone: string;
-  readonly choice: string;
-}
-export interface SyncBranchProps {
-  readonly id?: string;
-  readonly appearance?: (projection: SyncBranchProjection) => CSSProperties;
-  readonly ref?: Ref<SyncBranchHandle>;
+    readonly id: string;
+    readonly tone: string;
+    readonly choice: string;
 }
 export interface SyncBranchHandle extends SyncBranchProjection {
-  readonly select: (next: string) => ActionDispatch;
+    select(next: string): ActionDispatch<void>;
 }
-function readSyncBranchInputs($props: SyncBranchProps) {
-  return { id: (Object.hasOwn($props, "id") ? readText($props.id, "SyncBranch.id") : "") };
-}
-type SyncBranchInputs = ReturnType<typeof readSyncBranchInputs> & { readonly $c0: ContextValue<string> };
-const SyncBranch = forwardRef<SyncBranchHandle, SyncBranchProps>(function SyncBranch($props, $ref) {
-  const $c0 = useRequiredContext(SYNC_TONE, "SyncBranch.tone");
-  const $v0 = useContextSnapshot($c0);
-  const $inputs: SyncBranchInputs = { ...readSyncBranchInputs($props), $c0 };
-  const $owner = useRetainedInputs($inputs);
-  const [choice, setChoice] = useState<string>(() => $inputs.id);
-  const [$self] = useState(() => ({ choice }));
-  function select(next: string): ActionDispatch {
-    if ($owner.active()) {
-      readText(next, "SyncBranch.select.next");
-    }
-    return dispatchAction($owner, () => {
-      $self.choice = next;
-      setChoice(next);
-      return;
+const SyncBranch = forwardRef<SyncBranchHandle, SyncBranchProps>((props_3, ref_2) => {
+    const context_tone_2 = useRequiredContext(SYNC_TONE, "SyncBranch.tone");
+    const context_tone_2Value = useContextSnapshot(context_tone_2);
+    const id_2 = Object.hasOwn(props_3, "id") ? readText(props_3.id, "SyncBranch.id") : "";
+    const $owner_3 = useRetainedInputs({
+        id: id_2,
+        context_tone_2: context_tone_2
     });
-  }
-  const prov_BRANCH_CHOICE = useProvidedContext(BRANCH_CHOICE, choice, () => $self.choice);
-  const $view = createElement(BRANCH_CHOICE.Provider, { value: prov_BRANCH_CHOICE }, createElement("div", { style: readCallback($props.appearance, "SyncBranch.appearance")?.(Object.freeze({ id: $inputs.id, tone: $v0, choice: choice })) }, createElement(SyncLeaf, { key: "detail", id: $inputs.id })));
-  const $handle = useRef<SyncBranchHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get id() { const $inputs = $owner.read(); return $inputs.id; },
-    get tone() { const $inputs = $owner.read(); return $inputs.$c0.getSnapshot(); },
-    get choice() { $owner.read(); return $self.choice; },
-    select(next: string) { return select(next); },
-  })), [$owner], $view);
+    const [choice, set_choice] = useState<string>(() => id_2);
+    const choiceRef = useRef(choice);
+    function select(next: string): ActionDispatch<void> {
+        if (!$owner_3.active())
+            return disposed;
+        readText(next, "SyncBranch.select.next");
+        return dispatchAction($owner_3, () => {
+            set_choice(choiceRef.current = next);
+            return;
+        });
+    }
+    const contextValue = useProvidedContext(BRANCH_CHOICE, choice, () => choiceRef.current);
+    const $handle_2 = useRef<SyncBranchHandle | null>(null);
+    return useRetainedHandle($owner_3, ref_2, () => $handle_2.current ??= Object.freeze({
+        get id(): string {
+            const $inputs_3 = $owner_3.read();
+            return $inputs_3.id;
+        },
+        get tone(): string {
+            const $inputs_3 = $owner_3.read();
+            return $inputs_3.context_tone_2.getSnapshot();
+        },
+        get choice(): string {
+            $owner_3.read();
+            return choiceRef.current;
+        },
+        select: select
+    }), [$owner_3], createElement(BRANCH_CHOICE.Provider, {
+        value: contextValue
+    }, createElement("div", {
+        style: readCallback(props_3.appearance, "SyncBranch.appearance")?.(Object.freeze({
+            id: id_2,
+            tone: context_tone_2Value,
+            choice: choice
+        }))
+    }, createElement(SyncLeaf, { key: "detail", id: id_2 }))));
 });
 export { SyncBranch };
