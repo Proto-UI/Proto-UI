@@ -461,20 +461,11 @@ test('native React modules retain readonly input, Context and lifecycle behavior
   assert.equal(unsubscribedTrace.afterUpdate[1], 'one');
   assert.deepEqual(unsubscribedTrace.errors, []);
 
-  // Order pin (#2662, re-anchored to #2736): one insertion effect, declared before the $owner
-  // lease, unbinds the view and then releases the owner in a finally, so unmount releases the
-  // view before the owner even when view cleanup throws. Static pin; see the control below.
-  const bindCleanup = [
-    '    useInsertionEffect(() => () => {',
-    '        try {',
-    '            $bindView(null);',
-    '        }',
-    '        finally {',
-    '            $owner.release();',
-    '        }',
-    '    }, [$bindView]);',
-    '',
-  ].join('\n');
+  // Order pin (#2662): the insertion effect that unbinds the view is declared before the
+  // $owner lease, so unmount runs view cleanup while the owner is live and then releases it.
+  // React runs each effect cleanup in its own try/catch, so a throwing view cleanup cannot
+  // skip the owner's own release; #2736's try/finally was dead and is gone. Static pin.
+  const bindCleanup = '    useInsertionEffect(() => () => $bindView(null), [$bindView]);\n';
   const ownerLease = '    const $owner = useRetainedInputs(undefined);\n';
   assert.equal(generated.Lifecycle.split(bindCleanup + ownerLease).length, 2);
 
