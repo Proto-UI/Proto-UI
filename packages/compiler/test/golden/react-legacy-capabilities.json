@@ -110,12 +110,6 @@
       "reason": "composed native-controls fixture mixes focus with image-view and other control children"
     },
     {
-      "id": "source/authoring-native-controls/controls.Picture",
-      "kinds": ["image-view"],
-      "category": "native-kind-missing",
-      "reason": "image-view has a web target realization but no native TypeScript lowering admission"
-    },
-    {
       "id": "source/authoring-native-controls/controls.Single",
       "kinds": ["focus", "text-control"],
       "category": "capability-intersection",
