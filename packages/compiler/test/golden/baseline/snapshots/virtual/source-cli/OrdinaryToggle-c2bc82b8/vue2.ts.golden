@@ -29,6 +29,7 @@ const readOrdinaryToggleOwner = (vm: object) => (vm as {
     [OrdinaryToggleKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: OrdinaryToggleHandle;
+        readonly created: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
@@ -56,12 +57,21 @@ const OrdinaryToggle = Vue.extend({
     },
     data() {
         const $vm = this;
+        const $readProps = () => Object.freeze({
+            active: $vm.active,
+            defaultActive: $vm.defaultActive,
+            disabled: $vm.disabled,
+            appearance: $vm.appearance
+        });
+        const publishedProps = Vue.observable({
+            value: $readProps()
+        });
         let $viewActive = true;
         const $owner = new LiveInputs(acceptedInputs(() => ({
-            active: $vm.active as unknown === undefined ? omittedInput : presentInput(readBool($vm.active, "OrdinaryToggle.active")),
-            defaultActive: $vm.defaultActive as unknown === undefined ? false : readBool($vm.defaultActive, "OrdinaryToggle.defaultActive"),
-            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "OrdinaryToggle.disabled"),
-            appearance: readCallback($vm.appearance, "OrdinaryToggle.appearance")
+            active: publishedProps.value.active as unknown === undefined ? omittedInput : presentInput(readBool(publishedProps.value.active, "OrdinaryToggle.active")),
+            defaultActive: publishedProps.value.defaultActive as unknown === undefined ? false : readBool(publishedProps.value.defaultActive, "OrdinaryToggle.defaultActive"),
+            disabled: publishedProps.value.disabled as unknown === undefined ? false : readBool(publishedProps.value.disabled, "OrdinaryToggle.disabled"),
+            appearance: readCallback(publishedProps.value.appearance, "OrdinaryToggle.appearance")
         }), ($before, $after) => {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "OrdinaryToggle.active");
@@ -125,6 +135,11 @@ const OrdinaryToggle = Vue.extend({
                     },
                     activate: activate
                 }),
+                created() {
+                    $vm.$watch($readProps, $next => {
+                        publishedProps.value = $next;
+                    });
+                },
                 activated() {
                     $viewActive = true;
                 },
@@ -146,6 +161,9 @@ const OrdinaryToggle = Vue.extend({
         handle(): OrdinaryToggleHandle {
             return readOrdinaryToggleOwner(this).handle;
         }
+    },
+    created() {
+        readOrdinaryToggleOwner(this).created();
     },
     activated() {
         readOrdinaryToggleOwner(this).activated();

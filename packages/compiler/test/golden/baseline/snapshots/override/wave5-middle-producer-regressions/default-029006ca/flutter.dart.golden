@@ -1,45 +1,77 @@
 import 'package:flutter/widgets.dart';
 
-final class InputData1 {
-  const InputData1({required this.error});
-  final String error;
-  @override bool operator ==(Object other) => other is InputData1 && error == other.error;
-  @override int get hashCode => Object.hashAll([InputData1, error]);
-}
-
 final class InputData0 {
   const InputData0({required this.value});
+
   final double value;
-  @override bool operator ==(Object other) => other is InputData0 && value == other.value;
-  @override int get hashCode => Object.hashAll([InputData0, (value == 0.0 ? 0.0 : value)]);
+
+  @override
+  bool operator ==(Object other) => other is InputData0 && value == other.value;
+
+  @override
+  int get hashCode => Object.hash(InputData0, value == 0.0 ? 0.0 : value);
 }
 
-sealed class InputData2 { const InputData2(); String get kind; }
+final class InputData1 {
+  const InputData1({required this.error});
+
+  final String error;
+
+  @override
+  bool operator ==(Object other) => other is InputData1 && error == other.error;
+
+  @override
+  int get hashCode => Object.hash(InputData1, error);
+}
+
+sealed class InputData2 {
+  const InputData2();
+
+  String get kind;
+}
 
 final class InputData2_err extends InputData2 {
   const InputData2_err(this.payload);
+
   final InputData1 payload;
-  @override String get kind => 'err';
-  @override bool operator ==(Object other) => other is InputData2_err && payload == other.payload;
-  @override int get hashCode => Object.hash(InputData2_err, payload);
+
+  @override
+  String get kind => 'err';
+
+  @override
+  bool operator ==(Object other) =>
+      other is InputData2_err && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(InputData2_err, payload);
 }
 
 final class InputData2_ok extends InputData2 {
   const InputData2_ok(this.payload);
+
   final InputData0 payload;
-  @override String get kind => 'ok';
-  @override bool operator ==(Object other) => other is InputData2_ok && payload == other.payload;
-  @override int get hashCode => Object.hash(InputData2_ok, payload);
+
+  @override
+  String get kind => 'ok';
+
+  @override
+  bool operator ==(Object other) =>
+      other is InputData2_ok && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(InputData2_ok, payload);
 }
 
 class Input extends StatefulWidget {
   const Input({super.key, this.onDone});
+
   final ValueChanged<InputData2?>? onDone;
-  @override State<Input> createState() => InputState();
+
+  @override
+  State<Input> createState() => InputState();
 }
 
 class InputState extends State<Input> {
-
   @override
   Widget build(BuildContext context) {
     return const SizedBox.shrink();

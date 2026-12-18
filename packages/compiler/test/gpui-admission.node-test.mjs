@@ -2,9 +2,21 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 
-// The GPUI printer is replaced by a counting trap: a program the GPUI target declines must be
-// declined by its admission, before any printer runs.
+// The legacy GPUI printer is replaced by a counting trap and the native lowering is counted: a
+// program the GPUI target declines must be declined by its admission, before any printer runs.
 const printer = new URL('../src/emit/gpui.ts', import.meta.url).href;
+const native = new URL('../src/emit/rust-local.ts', import.meta.url).href;
+const nativeShim =
+  'data:text/javascript,' +
+  encodeURIComponent(`
+    import * as real from '${native}?real';
+    export let calls = 0;
+    export const supportsRustModule = real.supportsRustModule;
+    export function lowerRustModule(...args) {
+      calls++;
+      return real.lowerRustModule(...args);
+    }
+  `);
 const shim =
   'data:text/javascript,' +
   encodeURIComponent(`
@@ -17,10 +29,12 @@ const shim =
 registerHooks({
   resolve(specifier, context, nextResolve) {
     const result = nextResolve(specifier, context);
-    return result.url === printer ? { url: shim, shortCircuit: true } : result;
+    if (result.url === printer) return { url: shim, shortCircuit: true };
+    return result.url === native ? { url: nativeShim, shortCircuit: true } : result;
   },
 });
 const trap = await import(printer);
+const nativeTrap = await import(native);
 const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
 const { baselineDir, readBaseline } = await import('./golden/archive.mjs');
 const { externBindings } = await import('./golden/harness.mjs');
@@ -29,12 +43,12 @@ const { nativeInputs } = await import('./fixtures/native-inputs.mjs');
 
 const baseline = readBaseline(baselineDir);
 const rejected = (ir) => {
-  const before = trap.calls;
+  const before = trap.calls + nativeTrap.calls;
   const bindings = externBindings(ir, 'gpui');
   try {
     emitGpui(ir, Object.keys(bindings).length ? { bindings } : {});
   } catch (error) {
-    return { entered: trap.calls > before, error };
+    return { entered: trap.calls + nativeTrap.calls > before, error };
   }
   assert.fail('GPUI accepted a declined program');
 };
@@ -52,9 +66,8 @@ test('every recorded GPUI host-lowering rejection is decided before the printer'
     const { code, category, message } = error;
     assert.equal(`${JSON.stringify({ code, category, message }, null, 2)}\n`, text, dir);
   }
-  // No recorded rejection reaches the legacy printer. Rust identifier spelling (the one
-  // `host-name` golden) is still decided while the native printer names items; its
-  // diagnostic is compared with its golden above.
+  // No recorded rejection reaches either printer, including Rust identifier spelling (the
+  // `host-name` golden), which admission now decides.
   assert.deepEqual(entered, []);
 });
 

@@ -3,43 +3,76 @@
 
 import 'package:flutter/widgets.dart';
 
-final class PanelData1 {
-  const PanelData1({required this.error});
-  final String error;
-  @override bool operator ==(Object other) => other is PanelData1 && error == other.error;
-  @override int get hashCode => Object.hashAll([PanelData1, error]);
-}
-
 final class PanelData0 {
   const PanelData0({required this.value});
+
   final String value;
-  @override bool operator ==(Object other) => other is PanelData0 && value == other.value;
-  @override int get hashCode => Object.hashAll([PanelData0, value]);
+
+  @override
+  bool operator ==(Object other) => other is PanelData0 && value == other.value;
+
+  @override
+  int get hashCode => Object.hash(PanelData0, value);
 }
 
-sealed class PanelData2 { const PanelData2(); String get kind; }
+final class PanelData1 {
+  const PanelData1({required this.error});
+
+  final String error;
+
+  @override
+  bool operator ==(Object other) => other is PanelData1 && error == other.error;
+
+  @override
+  int get hashCode => Object.hash(PanelData1, error);
+}
+
+sealed class PanelData2 {
+  const PanelData2();
+
+  String get kind;
+}
 
 final class PanelData2_err extends PanelData2 {
   const PanelData2_err(this.payload);
+
   final PanelData1 payload;
-  @override String get kind => 'err';
-  @override bool operator ==(Object other) => other is PanelData2_err && payload == other.payload;
-  @override int get hashCode => Object.hash(PanelData2_err, payload);
+
+  @override
+  String get kind => 'err';
+
+  @override
+  bool operator ==(Object other) =>
+      other is PanelData2_err && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(PanelData2_err, payload);
 }
 
 final class PanelData2_ok extends PanelData2 {
   const PanelData2_ok(this.payload);
+
   final PanelData0 payload;
-  @override String get kind => 'ok';
-  @override bool operator ==(Object other) => other is PanelData2_ok && payload == other.payload;
-  @override int get hashCode => Object.hash(PanelData2_ok, payload);
+
+  @override
+  String get kind => 'ok';
+
+  @override
+  bool operator ==(Object other) =>
+      other is PanelData2_ok && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(PanelData2_ok, payload);
 }
 
 class Panel extends StatefulWidget {
   const Panel({super.key, this.left = false, this.right = false});
+
   final bool left;
   final bool right;
-  @override State<Panel> createState() => PanelState();
+
+  @override
+  State<Panel> createState() => PanelState();
 }
 
 class PanelState extends State<Panel> {
@@ -54,23 +87,27 @@ class PanelState extends State<Panel> {
   }
 
   PanelData2 _init_first() {
-    return (widget.left ? PanelData2_ok(PanelData0(value: 'left-ok')) : PanelData2_err(PanelData1(error: 'left-error/')));
+    return widget.left
+        ? PanelData2_ok(PanelData0(value: 'left-ok'))
+        : PanelData2_err(PanelData1(error: 'left-error/'));
   }
 
   PanelData2 _init_second() {
-    return (widget.right ? PanelData2_ok(PanelData0(value: 'right-ok')) : PanelData2_err(PanelData1(error: 'right-error')));
+    return widget.right
+        ? PanelData2_ok(PanelData0(value: 'right-ok'))
+        : PanelData2_err(PanelData1(error: 'right-error'));
   }
 
   String _describe(PanelData2 first, PanelData2 second) {
-    { final _ = first.kind; }
+    first.kind;
     switch (first) {
       case PanelData2_err():
-        { final _ = second.kind; }
+        second.kind;
         switch (second) {
           case PanelData2_err():
-            return (first.payload.error + second.payload.error);
+            return first.payload.error + second.payload.error;
           case PanelData2_ok():
-            return (first.payload.error + second.payload.value);
+            return first.payload.error + second.payload.value;
         }
       case PanelData2_ok():
         break;

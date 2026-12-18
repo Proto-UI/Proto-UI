@@ -339,6 +339,7 @@ class ModuleProducer {
   readonly sites = new Map<ts.Node, object | null>();
   readonly run: SetupRun;
   cur?: CompBuilder;
+  setupDepth = 0;
   globalSeq = 0;
 
   constructor(program: ts.Program, entryFile: ts.SourceFile, rootDir: string) {
@@ -2670,9 +2671,15 @@ class ModuleProducer {
       createContextKey: this.authFn('createContextKey', (site, name) =>
         this.make({ kind: 'key', site, name })
       ),
-      createAnatomyFamily: this.authFn('createAnatomyFamily', (site, name, spec) =>
-        this.make({ kind: 'family', site, name, spec })
-      ),
+      createAnatomyFamily: this.authFn('createAnatomyFamily', (site, name, spec) => {
+        if (this.setupDepth > 0)
+          fail(
+            'producer/anatomy-family-lifetime',
+            site,
+            'An anatomy family created during setup has instance lifetime; only module-level families can be emitted.'
+          );
+        return this.make({ kind: 'family', site, name, spec });
+      }),
       declareExtern: this.authFn('declareExtern', (site, decl) =>
         this.make({ kind: 'extern', site, decl })
       ),
@@ -3576,10 +3583,12 @@ class ModuleProducer {
       def = (comp.def = this.defOf(comp));
     this.staticEnv = this.capturedEnv(setup, call);
     this.cur = comp;
+    this.setupDepth++;
     let render: unknown;
     try {
       render = this.exec(call, () => this.run.call(setup, def));
     } finally {
+      this.setupDepth--;
       this.cur = prev;
     }
     try {
@@ -4153,10 +4162,15 @@ export function produceComponentIR(
         : [];
       // External modules can share the same shortened name. Never attribute
       // their offsets to an arbitrary file with that basename.
-      const location =
-        span && files.length === 1
-          ? locationOf(files[0]!, span.start, span.end - span.start)
-          : nodeLoc(exportDecl ?? entryFile);
+      const sourceFile = span && files.length === 1 ? files[0]! : undefined;
+      const located =
+        span && sourceFile
+          ? locationOf(sourceFile, span.start, span.end - span.start)
+          : undefined;
+      // A resolved location replaces the class's offset prefix. An unresolved
+      // or ambiguous span stays in the message rather than being misattributed.
+      const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
+      const location = located ?? (span ? undefined : nodeLoc(exportDecl ?? entryFile));
       return {
         status: 'unavailable',
         sourceClosure,
@@ -4167,8 +4181,11 @@ export function produceComponentIR(
             criterion: [`${FND}IR`, `${FND}DIAGNOSTICS`],
             category,
             severity: category === 'source-invalid' ? 'error' : 'info',
-            message: error.message,
-            location,
+            message:
+              located && error.message.startsWith(prefix)
+                ? error.message.slice(prefix.length)
+                : error.message,
+            ...(location ? { location } : {}),
             callChain: [...error.bindings],
             capabilityKey: `producer/checked-ir/${error.code}`,
             trackingRef: TRACKING,
