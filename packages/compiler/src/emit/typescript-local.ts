@@ -219,6 +219,10 @@ export interface LocalHost {
     children: readonly ts.Expression[]
   ): ts.Expression;
   flattenSlots?: boolean;
+  /** Root ref for a view epoch with unmount cleanup, when the host's ref can detach and
+   * reattach within one instance (React StrictMode, Activity). Such an epoch comes from
+   * `bindReattachableViewEpoch`; instance end calls the epoch itself. */
+  reattachableRoot?(epoch: ts.Identifier): ts.Expression;
   inactive?: ts.Expression;
   /** Native invalidation after the already planned commit, when storage is not reactive. */
   notify?: () => ts.Statement;
@@ -3265,7 +3269,14 @@ function lowerLocalBody({
             name: names.take('$bindView'),
             cleanup: cleanup.length > 0,
             initializer: call(
-              id(imports.add('@proto.ui/compiler/support/elements', 'bindViewEpoch')),
+              id(
+                imports.add(
+                  '@proto.ui/compiler/support/elements',
+                  cleanup.length && host.reattachableRoot
+                    ? 'bindReattachableViewEpoch'
+                    : 'bindViewEpoch'
+                )
+              ),
               [
                 viewGroups.length
                   ? functionArrow([param(root), param(signal)], block(viewGroups))
@@ -3340,7 +3351,13 @@ function lowerLocalBody({
       );
     }
     const attributes: [string, ts.Expression][] = [];
-    if (node === ir.view && lifecycle?.bind) attributes.push(['ref', id(lifecycle.bind.name)]);
+    if (node === ir.view && lifecycle?.bind) {
+      const epoch = id(lifecycle.bind.name);
+      attributes.push([
+        'ref',
+        lifecycle.bind.cleanup ? (host.reattachableRoot?.(epoch) ?? epoch) : epoch,
+      ]);
+    }
     if (node.kind === 'svg')
       attributes.push(
         ...node.attributes.map((attr): [string, ts.Expression] => [attr.name, read(attr.fn)])
