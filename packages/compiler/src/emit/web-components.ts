@@ -26,7 +26,7 @@ import {
 } from '../ir.ts';
 import { affectedObservers, propPublication, type LoweredUnit } from '../middle.ts';
 import { reject } from '../targets/validate.ts';
-import { checkWebComponentsName, validateWebComponentsSurface } from '../hosts/web-components.ts';
+import { validateWebComponentsSurface } from '../hosts/web-components.ts';
 import {
   CodeWriter,
   ImportBag,
@@ -174,16 +174,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
     );
     const { reservedProps } = unit.bodies.get(body.id)!;
     validateWebComponentsSurface(body, reservedProps);
-    const nc = body.capabilities.find((c) => c.kind === 'file-picker');
-    const resetCmd = nc?.meta?.reset;
-    if (nc && resetCmd !== undefined)
-      checkWebComponentsName(
-        resetCmd,
-        reservedProps,
-        nc.source,
-        body.id,
-        body.props.some((p) => p.name === resetCmd)
-      );
   }
 
   /** Emits one Custom Element class, supporting types, and event-map declaration merging. */

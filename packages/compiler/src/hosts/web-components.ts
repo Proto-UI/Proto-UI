@@ -101,6 +101,10 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
       a.fn,
       inputs.has(a.name) && !projected.has(a.name)
     );
+  const picker = body.capabilities.find((c) => c.kind === 'file-picker');
+  const resetCmd = picker?.meta?.reset;
+  if (picker && resetCmd !== undefined)
+    checkWebComponentsName(resetCmd, reserved, picker.source, body.id, inputs.has(resetCmd));
 }
 
 type Attributes = readonly [string, ts.Expression][];

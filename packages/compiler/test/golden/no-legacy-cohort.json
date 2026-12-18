@@ -1146,8 +1146,6 @@
       "override/local-only-web/NativeLocal-d16d9049",
       "override/native-controls/Clock-6260844c",
       "override/native-controls/Countdown-faa985c5",
-      "override/native-controls/Picker-2d8ef987",
-      "override/native-controls/Picker-45558117",
       "override/producer-evaluation-provenance/Probe-0479870c",
       "override/producer-evaluation-provenance/Probe-1689c1c3",
       "override/producer-evaluation-provenance/Probe-3f701301",
@@ -1451,6 +1449,14 @@
       },
       {
         "id": "override/native-semantics/CaseLabel-1d28f3c9",
+        "code": "host-name"
+      },
+      {
+        "id": "override/native-controls/Picker-2d8ef987",
+        "code": "host-name"
+      },
+      {
+        "id": "override/native-controls/Picker-45558117",
         "code": "host-name"
       },
       {

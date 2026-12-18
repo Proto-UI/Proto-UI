@@ -549,17 +549,29 @@ test('native React file-picker and text-control lowering', async (t) => {
         assert.equal(reactTrap.calls, before + 1, `${label} trap count`);
       }
 
-      assert.equal(supportsWebComponentsLocal(analyzeComponent(pickerIr, 'web-components')), false);
+      assert.equal(supportsWebComponentsLocal(analyzeComponent(pickerIr, 'web-components')), true);
+      assert.equal(
+        supportsWebComponentsLocal(analyzeComponent(stateEditorIr, 'web-components')),
+        true
+      );
       for (const [name, emit, trap, re] of [
         ['vue3', emitVue3, vueTrap, /unexpected legacy vue emission/],
         ['vue2', emitVue2, vueTrap, /unexpected legacy vue emission/],
-        ['web-components', emitWebComponents, wcTrap, /unexpected legacy web-components emission/],
       ]) {
         for (const ir of [pickerIr, stateEditorIr]) {
           const before = trap.calls;
           assert.throws(() => emit(ir), re, `${name}/${ir.name}`);
           assert.equal(trap.calls, before + 1, `${name}/${ir.name} trap count`);
         }
+      }
+      {
+        const before = wcTrap.calls;
+        assert.throws(
+          () => emitWebComponents(focusEditorIr),
+          /unexpected legacy web-components emission/,
+          'web-components/focus + text-control'
+        );
+        assert.equal(wcTrap.calls, before + 1, 'web-components/focus + text-control trap count');
       }
     }
   );
