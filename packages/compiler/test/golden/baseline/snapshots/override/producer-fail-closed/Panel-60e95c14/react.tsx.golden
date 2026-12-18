@@ -1,20 +1,13 @@
 import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { bindReattachableViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
 import { createElement, useInsertionEffect, useState } from "react";
 export interface PanelProps {
 }
 function Panel(_props: PanelProps) {
-    const [$bindView] = useState(() => bindViewEpoch(undefined, () => observeCallback(disposed(dispatchViewCleanup))));
-    useInsertionEffect(() => () => {
-        try {
-            $bindView(null);
-        }
-        finally {
-            $owner.release();
-        }
-    }, [$bindView]);
+    const [$bindView] = useState(() => bindReattachableViewEpoch(undefined, () => observeCallback(disposed(dispatchViewCleanup))));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const $owner = useRetainedInputs(undefined);
     function created(): ActionDispatch<void> {
         return dispatchAction($owner, () => {
@@ -30,7 +23,7 @@ function Panel(_props: PanelProps) {
         observeNativeAction(created());
     });
     return createElement("div", {
-        ref: $bindView
+        ref: $bindView.view
     });
 }
 export { Panel };

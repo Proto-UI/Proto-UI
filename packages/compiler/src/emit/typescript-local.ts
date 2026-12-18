@@ -158,6 +158,11 @@ export interface NativeLifecycle {
   created: readonly ts.Statement[];
   retire: readonly ts.Statement[];
 }
+/** Host portal layer for a root overlay whose logical view moves between trees. */
+export interface NativePortalView {
+  readonly setup: readonly ts.Statement[];
+  wrap(view: ts.Expression, overlay: ts.Expression): ts.Expression;
+}
 /** Host render-commit phases that publish inputs before layout and commit after it. */
 export interface NativeViewCommit {
   commit(
@@ -219,6 +224,10 @@ export interface LocalHost {
     children: readonly ts.Expression[]
   ): ts.Expression;
   flattenSlots?: boolean;
+  /** Root ref for a view epoch with unmount cleanup, when the host's ref can detach and
+   * reattach within one instance (React StrictMode, Activity). Such an epoch comes from
+   * `bindReattachableViewEpoch`; instance end calls the epoch itself. */
+  reattachableRoot?(epoch: ts.Identifier): ts.Expression;
   inactive?: ts.Expression;
   /** Native invalidation after the already planned commit, when storage is not reactive. */
   notify?: () => ts.Statement;
@@ -238,6 +247,7 @@ export interface LocalHost {
     ): ts.Statement;
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
+  portal?(): NativePortalView;
   viewCommit?: NativeViewCommit;
   /** Run `effect` before the first view binding and again after a dependency changes. */
   sync(dependencies: readonly ts.Expression[], effect: ts.Expression): readonly ts.Statement[];
@@ -300,6 +310,36 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
     (elementActivate && hasElementActivate(ir)) ||
     ir.capabilities.some((cap) => cap.kind === 'anatomy')
   );
+}
+
+/** A root that publishes focus state, without disabled eligibility, an exposed
+ * command or composed children. The host description must realize the focus trait. */
+function supportsNativeFocus(unit: LoweredUnit, body: ComponentBody): boolean {
+  if (unit.description.realizations.focus.role === 'unsupported') return false;
+  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+  if (body.capabilities.length !== 1) return false;
+  const focus = capabilityOf(body.capabilities, 'focus');
+  if (!focus) return false;
+  if (focus.callback || focus.mode || focus.policies) return false;
+  if (focus.inputs.length || focus.meta?.command || !focus.meta?.publish) return false;
+  return ownsInstance(body);
+}
+
+/** A root trigger whose press routing uses the shared TriggerRoute surface. */
+function supportsNativeTrigger(unit: LoweredUnit, body: ComponentBody): boolean {
+  if (unit.ir.components.length) return false;
+  if (body.capabilities.length !== 1 || body.capabilities[0]!.kind !== 'trigger') return false;
+  const trigger = body.capabilities[0]!;
+  if (
+    trigger.inputs.length ||
+    trigger.mode ||
+    trigger.policies ||
+    trigger.callback ||
+    trigger.meta
+  )
+    return false;
+  if (body.view.kind !== 'element' || body.view.activate) return false;
+  return Boolean(body.connections?.some((c) => !c.scope && c.event.startsWith('press.')));
 }
 
 const ANATOMY_OPS = new Set([
@@ -409,6 +449,30 @@ function supportsNativeGeometry(
   return callback !== undefined && callback.params.length <= 1;
 }
 
+function supportsNativeOverlay(
+  unit: LoweredUnit,
+  body: ComponentBody,
+  info: BodyAnalysis,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!capabilities.has('overlay')) return false;
+  const binding = info.realizations.get('overlay');
+  if (!binding) return false;
+  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+  if (body.view.tag === 'native-control' || body.capabilities.length !== 1) return false;
+  const overlay = capabilityOf(body.capabilities, 'overlay');
+  if (!overlay) return false;
+  if (overlay.callback || overlay.mode || overlay.policies) return false;
+  if (overlay.meta && Object.keys(overlay.meta).length) return false;
+  const inputs = binding.inputs;
+  if (inputs && overlay.inputs.some((input) => !inputs.includes(input.name))) return false;
+  const names = new Set(overlay.inputs.map((input) => input.name));
+  if (!names.has('open')) return false;
+  return [...names].every(
+    (name) => name === 'open' || name === 'portal' || name === 'container'
+  );
+}
+
 /** Bounded native admission for standalone file-picker and text-control roots. */
 function supportsNativeCapabilities(
   unit: LoweredUnit,
@@ -498,6 +562,95 @@ export const NATIVE_CAPABILITIES: {
   // Host validation leaves a rule only on a root that carries the class binding.
   'style-rule': () => true,
 };
+
+export function localModuleBlocker(unit: LoweredUnit): string | undefined {
+  const ir = unit.ir;
+  const info = unit.bodies.get(ir.id)!;
+  if (unit.description.language !== 'typescript') return 'language';
+  if (ir.components.length) return 'components';
+  if (ir.types.some((type) => type.kind === 'part' || type.kind === 'parts'))
+    return 'part-type';
+  if (ir.families?.length) return 'family';
+  if (
+    [...info.behaviors.values()].some((facts) =>
+      [...facts.capOps].some((op) => !hasTsOperation(op))
+    )
+  )
+    return 'capability-op';
+  if (info.localOnly) return ir.keys.length ? 'local-keys' : undefined;
+  const pairs = info.inputPublication.controlled;
+  if (
+    !ir.capabilities.every(
+      <K extends CapabilityKind>(use: CapabilityUse<K>) =>
+        NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false
+    )
+  )
+    return 'capabilities';
+  // Input acceptance can change a watched local even without an action commit.
+  if (
+    info.inputPublication.bindings.length &&
+    affectedObservers(info.observers, info.inputPublication.bindings).length
+  )
+    return 'input-observer';
+  if (ir.props.some((input) => input.controlMode && !inputShape(ir, input).presence))
+    return 'control-presence';
+  if (pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length)
+    return 'shared-controlled-local';
+  if (!ownsInstance(ir)) {
+    if (
+      [...viewNodes(ir.view)].some(
+        (node) => node.kind === 'child' || (node.kind === 'element' && node.activate)
+      )
+    )
+      return 'view-child-or-activation';
+    if (
+      !ir.behaviors.every(
+        (fn) =>
+          !info.reachedBehaviors.has(fn.binding.id) || fn.phase === 'pure' || fn.phase === 'init'
+      )
+    )
+      return 'reached-effect';
+    return undefined;
+  }
+  if (ir.view.kind !== 'element') return 'root-element';
+  if (
+    !ir.tasks.every(({ fn }) => {
+      const facts = info.behaviors.get(fn)!;
+      return (
+        facts.task &&
+        [...facts.awaits].every((key) => {
+          const extern = unit.ir.externs.find((ext) => ext.binding.id === key)!;
+          return extern.intrinsic
+            ? extern.intrinsic === 'delay' && extern.params.length === 1
+            : unit.reachedExterns.some((reached) => reached.extern.binding.id === key);
+        })
+      );
+    })
+  )
+    return 'task-or-extern';
+  if (
+    !ir.behaviors.every(
+      (fn) =>
+        fn.phase !== 'action' ||
+        !info.reachedBehaviors.has(fn.binding.id) ||
+        info.behaviors.get(fn.binding.id)!.execution.resolved
+    )
+  )
+    return 'unresolved-action';
+  if (
+    ![...viewNodes(ir.view)].every(
+      (node) =>
+        node.kind === 'text' ||
+        node.kind === 'element' ||
+        node.kind === 'svg' ||
+        node.kind === 'geometry-choice' ||
+        node.kind === 'slot' ||
+        node.kind === 'child'
+    )
+  )
+    return 'view-kind';
+  return undefined;
+}
 
 /** A single root preference publisher, realized by the selected target binding. */
 function supportsNativePreferences(unit: LoweredUnit, body: ComponentBody): boolean {
@@ -645,21 +798,30 @@ function supportsLocalBody(
   const materialAllowed =
     capabilityOf(ir.capabilities, 'material') !== undefined && supportsNativeMaterial(unit, ir);
   if (
-    (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
-      (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
-    (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
-      !supportsNativePreferences(unit, ir)) ||
-    !ir.capabilities
-      .filter((cap) => cap.kind !== 'anatomy' && cap.kind !== 'preferences')
-      .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
-        use.kind === 'material' || use.kind === 'material-rule'
-          ? materialAllowed
-          : use.kind === 'file-picker' || use.kind === 'text-control'
-            ? supportsNativeCapabilities(unit, ir, info, capabilities)
-            : use.kind === 'geometry'
-              ? supportsNativeGeometry(unit, ir, info, capabilities)
-              : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
-      ) ||
+    (ir.capabilities.some((cap) => cap.kind === 'trigger') &&
+      !supportsNativeTrigger(unit, ir)) ||
+    (ir.capabilities.length &&
+      !supportsNativeFocus(unit, ir) &&
+      ((ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
+        (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
+        (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
+          !supportsNativePreferences(unit, ir)) ||
+        !ir.capabilities
+          .filter(
+            (cap) =>
+              cap.kind !== 'anatomy' && cap.kind !== 'trigger' && cap.kind !== 'preferences'
+          )
+          .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
+            use.kind === 'material' || use.kind === 'material-rule'
+              ? materialAllowed
+              : use.kind === 'file-picker' || use.kind === 'text-control'
+                ? supportsNativeCapabilities(unit, ir, info, capabilities)
+                : use.kind === 'geometry'
+                  ? supportsNativeGeometry(unit, ir, info, capabilities)
+                  : use.kind === 'overlay'
+                    ? supportsNativeOverlay(unit, ir, info, capabilities)
+                    : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
+          ))) ||
     // Input acceptance can change a watched local even without an action commit.
 
     ir.props.some((input) => input.controlMode && !inputShape(unit.ir, input).presence) ||
@@ -809,9 +971,10 @@ export function lowerLocalModule(
       );
     // An accessible, labelling, anatomy, or preferences root keeps the shared press recognizer and its eligibility.
     const click =
-      body.capabilities.some((cap) => cap.kind === 'anatomy') ||
+      body.capabilities.some((cap) => cap.kind === 'anatomy' || cap.kind === 'trigger') ||
       capabilityOf(body.capabilities, 'accessible') ||
       capabilityOf(body.capabilities, 'control-label') ||
+      capabilityOf(body.capabilities, 'focus') ||
       capabilityOf(body.capabilities, 'preferences') ||
       capabilityOf(body.capabilities, 'material')
         ? undefined
@@ -1105,6 +1268,7 @@ function lowerLocalBody({
   trustedHostTypes: boolean;
 }): readonly ts.Statement[] {
   const publicOwner = isPublicModule ? host.publicOwner : undefined;
+  const focus = capabilityOf(ir.capabilities, 'focus');
   const captureInRender = !publicOwner && host.inputAbsence === 'defined-value';
   const typeOf = (type: ValueType) => tsTypeNode(data, type);
   const support = (name: string) =>
@@ -1198,6 +1362,26 @@ function lowerLocalBody({
     inputs.push(variable(name, value));
     inputReads.set(input.id, value);
     inputPlaces.set(input.id, id(name));
+  }
+  const hasTrigger = ir.capabilities.some((cap) => cap.kind === 'trigger');
+  const triggerParentKey = hasTrigger ? '__puiTriggerParent' : undefined;
+  if (triggerParentKey) {
+    const raw = host.input({
+      name: 'puiTriggerParent',
+      type: f.createTypeReferenceNode(
+        imports.add(
+          '@proto.ui/compiler/support/traits',
+          'TriggerRoute',
+          'TriggerRoute',
+          true
+        )
+      ),
+      optional: true,
+    });
+    const name = names.take('puiTriggerParent');
+    inputs.push(variable(name, raw));
+    inputReads.set(triggerParentKey, raw);
+    inputPlaces.set(triggerParentKey, id(name));
   }
   const reservedProps = new Map<string, ts.Expression>();
   for (const name of info.reservedProps) {
@@ -1335,6 +1519,9 @@ function lowerLocalBody({
     f.createObjectLiteralExpression(
       [
         ...ir.props.map((input) => property(input.name, values.get(input.id)!)),
+        ...(triggerParentKey
+          ? [property('puiTriggerParent', values.get(triggerParentKey)!)]
+          : []),
         ...[...reservedProps].map(([name, value]) => property(name, value)),
         ...(materialProviderRaw ? [property('materialProvider', materialProviderRaw)] : []),
         ...listeners,
@@ -1343,7 +1530,7 @@ function lowerLocalBody({
       true
     );
   const ownerInputs = (places: Environment) =>
-    ir.props.length || hasReservedInputs || listeners.length || sources.length
+    ir.props.length || hasReservedInputs || listeners.length || sources.length || triggerParentKey
       ? inputObject(places)
       : id('undefined');
   const anatomySupport = (name: string, typeOnly = false) =>
@@ -1744,6 +1931,18 @@ function lowerLocalBody({
     for (const [key, value] of inputReads) accepted.set(key, value);
   const actions = (name: string, typeOnly = false) =>
     id(imports.add('@proto.ui/compiler/support/actions', name, name, typeOnly));
+  const triggerRoute = hasTrigger ? id(names.take('$triggerRoute')) : undefined;
+  if (triggerRoute)
+    body.push(
+      host.stable(
+        triggerRoute.text,
+        f.createNewExpression(
+          id(imports.add('@proto.ui/compiler/support/traits', 'TriggerRoute')),
+          undefined,
+          []
+        )
+      )
+    );
   let publicHandle: LocalPublicHandle | undefined, publicAppearance: ts.Expression | undefined;
   const nativeCap = ir.capabilities.find(isNativeControl);
   const resetCmd = capabilityOf(ir.capabilities, 'file-picker')?.meta?.reset;
@@ -1762,6 +1961,9 @@ function lowerLocalBody({
     retire: ts.Statement[] = [],
     signal = names.take('$signal'),
     root = names.take('_root');
+  const overlay = capabilityOf(ir.capabilities, 'overlay');
+  let overlayOpen: (() => ts.Expression) | undefined;
+  let overlayWrap: ((view: ts.Expression) => ts.Expression) | undefined;
   const accessible = capabilityOf(ir.capabilities, 'accessible'),
     label = capabilityOf(ir.capabilities, 'control-label');
   // Root eligibility joins the element and its accessible state, as one press guard.
@@ -1776,6 +1978,16 @@ function lowerLocalBody({
       handleMembers: ts.TypeElement[] = [],
       properties: ts.ObjectLiteralElementLike[] = [],
       snapshot = accepted;
+    let focusTarget: ts.Identifier | undefined;
+    if (focus) {
+      focusTarget = id(names.take('$focusTarget'));
+      body.push(
+        host.stable(
+          focusTarget.text,
+          call(id(imports.add('@proto.ui/compiler/support/traits', 'createFocusTarget')))
+        )
+      );
+    }
     const preferences = capabilityOf(ir.capabilities, 'preferences');
     const preferenceItems = preferences?.meta?.items?.map((item) => item.key) ?? [];
     const preferenceObserver = preferences?.meta?.publish
@@ -2383,6 +2595,130 @@ function lowerLocalBody({
       if (viewOwned) viewGroups.push(exprStmt(call(member(group, 'bindView'), [id(signal)])));
       retire.push(exprStmt(call(member(group, 'dispose'))));
     }
+    if (overlay) {
+      const portalHost = host.portal,
+        viewCommit = host.viewCommit;
+      if (!portalHost || !viewCommit)
+        reject(
+          'host-lowering',
+          overlay.source,
+          `${unit.description.name} host binding has no portal realization for overlay.`,
+          [ir.id]
+        );
+      const portal = portalHost();
+      const geometryName = names.take('$geometry'),
+        geometry = id(geometryName),
+        overlayName = names.take('$overlay'),
+        overlayController = id(overlayName);
+      body.push(
+        host.stable(
+          geometryName,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
+            undefined,
+            []
+          )
+        ),
+        host.stable(
+          overlayName,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/overlay', 'OverlaySurface')),
+            undefined,
+            []
+          )
+        ),
+        ...portal.setup
+      );
+      const findInput = (name: string) => overlay.inputs.find((input) => input.name === name);
+      const openInput = findInput('open')!,
+        portalInput = findInput('portal'),
+        containerInput = findInput('container'),
+        readScope = names.scope(),
+        readOpen = readScope.take('$open'),
+        readPortal = portalInput ? readScope.take('$portal') : undefined,
+        readContainer = containerInput ? readScope.take('$container') : undefined;
+      const readInputs = [
+        variable(current, readOwner()),
+        variable(readOpen, read(openInput.fn, snapshot)),
+        ...(readPortal ? [variable(readPortal, read(portalInput!.fn, snapshot))] : []),
+        ...(readContainer ? [variable(readContainer, read(containerInput!.fn, snapshot))] : []),
+        f.createReturnStatement(
+          f.createObjectLiteralExpression(
+            [
+              property('open', id(readOpen)),
+              property('shown', id(readOpen)),
+              ...(readPortal ? [property('portal', id(readPortal))] : []),
+              ...(readContainer ? [property('container', id(readContainer))] : []),
+            ],
+            true
+          )
+        ),
+      ];
+      viewGroups.push(
+        exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
+        exprStmt(
+          call(member(overlayController, 'attach'), [
+            geometry,
+            id(root),
+            f.createAsExpression(
+              member(overlayController, 'owner'),
+              f.createTypeReferenceNode('HTMLElement')
+            ),
+            id(signal),
+            arrow(block(readInputs)),
+            f.createObjectLiteralExpression([], true),
+          ])
+        )
+      );
+      const values = overlay.inputs.map((input) => read(input.fn, rendered));
+      const revisionName = names.take('$revision');
+      const revision = id(revisionName);
+      body.push(
+        variable(revisionName, call(member(geometry, 'revisionFor'), values)),
+        ...viewCommit.commit(
+          [exprStmt(call(member(geometry, 'publishInputs'), values))],
+          [
+            exprStmt(call(member(overlayController, 'project'), [])),
+            exprStmt(call(member(geometry, 'commit'), [revision])),
+          ]
+        )
+      );
+      overlayOpen = () => read(openInput.fn);
+      overlayWrap = (view) => portal.wrap(view, overlayController);
+    }
+    if (focus && focusTarget) {
+      const publish = focus.meta!.publish!,
+        scope = names.scope(),
+        focused = scope.take('focused'),
+        visible = scope.take('visible'),
+        disabled = ir.view.kind === 'element' && ir.view.disabled,
+        enabled = disabled
+          ? functionArrow(
+              [],
+              block([
+                ...(info.behaviors.get(disabled)!.readsInputs
+                  ? [variable(current, readOwner())]
+                  : []),
+                f.createReturnStatement(f.createLogicalNot(read(disabled, snapshot))),
+              ])
+            )
+          : undefined;
+      viewGroups.push(
+        exprStmt(
+          call(member(focusTarget, 'attach'), [
+            id(root),
+            id(signal),
+            functionArrow(
+              [param(focused), param(visible)],
+              call(actions('observeNativeAction'), [
+                invoke(publish, [id(focused), id(visible)], snapshot),
+              ])
+            ),
+            ...(enabled ? [enabled] : [id('undefined')]),
+          ])
+        )
+      );
+    }
     const preferencePublish = preferences?.meta?.publish;
     if (preferencePublish && preferenceObserver && preferenceItems.length) {
       const values = names.take('$preferenceValues');
@@ -2465,12 +2801,21 @@ function lowerLocalBody({
           : [];
         viewGroups.push(
           exprStmt(
-            call(elements('bindPress'), [
-              id(root),
-              id(signal),
-              f.createObjectLiteralExpression(presses),
-              ...enabled,
-            ])
+            triggerRoute
+              ? call(member(triggerRoute, 'attach'), [
+                  id(root),
+                  id(signal),
+                  member(readOwner(), 'puiTriggerParent'),
+                  f.createTrue(),
+                  f.createObjectLiteralExpression(presses),
+                  ...enabled,
+                ])
+              : call(elements('bindPress'), [
+                  id(root),
+                  id(signal),
+                  f.createObjectLiteralExpression(presses),
+                  ...enabled,
+                ])
           )
         );
       }
@@ -3050,7 +3395,14 @@ function lowerLocalBody({
             name: names.take('$bindView'),
             cleanup: cleanup.length > 0,
             initializer: call(
-              id(imports.add('@proto.ui/compiler/support/elements', 'bindViewEpoch')),
+              id(
+                imports.add(
+                  '@proto.ui/compiler/support/elements',
+                  cleanup.length && host.reattachableRoot
+                    ? 'bindReattachableViewEpoch'
+                    : 'bindViewEpoch'
+                )
+              ),
               [
                 viewGroups.length
                   ? functionArrow([param(root), param(signal)], block(viewGroups))
@@ -3125,7 +3477,13 @@ function lowerLocalBody({
       );
     }
     const attributes: [string, ts.Expression][] = [];
-    if (node === ir.view && lifecycle?.bind) attributes.push(['ref', id(lifecycle.bind.name)]);
+    if (node === ir.view && lifecycle?.bind) {
+      const epoch = id(lifecycle.bind.name);
+      attributes.push([
+        'ref',
+        lifecycle.bind.cleanup ? (host.reattachableRoot?.(epoch) ?? epoch) : epoch,
+      ]);
+    }
     if (node.kind === 'svg')
       attributes.push(
         ...node.attributes.map((attr): [string, ts.Expression] => [attr.name, read(attr.fn)])
@@ -3190,6 +3548,19 @@ function lowerLocalBody({
         ]);
       if (node.disabled) attributes.push(['disabled', read(node.disabled)]);
       if (node.tabIndex) attributes.push(['tabIndex', read(node.tabIndex)]);
+      else if (node === ir.view && focus && node.tag !== 'button')
+        attributes.push([
+          'tabIndex',
+          node.disabled
+            ? f.createConditionalExpression(
+                read(node.disabled),
+                undefined,
+                id('undefined'),
+                undefined,
+                f.createNumericLiteral(0)
+              )
+            : f.createNumericLiteral(0),
+        ]);
       if (node === ir.view)
         for (const { name, text, fn, flag } of rootA11yFacts(accessible))
           attributes.push([
@@ -3233,18 +3604,34 @@ function lowerLocalBody({
         attributes.push(['onClick', arrow(block(steps))]);
       }
     }
+    const children = node.children.map((child) =>
+      child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
+        ? f.createSpreadElement(view(child))
+        : view(child)
+    );
     return host.element(
       node === ir.view && nativeControlTag ? nativeControlTag : node.tag,
       node.kind === 'svg',
       attributes,
-      node.children.map((child) =>
-        child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
-          ? f.createSpreadElement(view(child))
-          : view(child)
-      )
+      node === ir.view && overlayOpen && children.length
+        ? [
+            f.createSpreadElement(
+              f.createParenthesizedExpression(
+                f.createConditionalExpression(
+                  overlayOpen(),
+                  undefined,
+                  f.createArrayLiteralExpression(children),
+                  undefined,
+                  f.createArrayLiteralExpression([])
+                )
+              )
+            ),
+          ]
+        : children
     );
   };
   let wrappedView = view(ir.view);
+  if (overlayWrap) wrappedView = overlayWrap(wrappedView);
   for (const [index, provide] of [...ir.provides.entries()].toReversed()) {
     const key = contextKeys.get(provide.key)!,
       reads = providerReads[index]!,
