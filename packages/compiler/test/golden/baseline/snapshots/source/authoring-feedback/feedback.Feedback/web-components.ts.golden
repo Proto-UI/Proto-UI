@@ -1,419 +1,369 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
-import { KeyedChildren, bindContentSlot, createChild, placeChildren } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { bindContentSlot, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
+class Feedback extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root = this.ownerDocument.createElement("div");
+        const child_5 = createChild(Wrapper, "w");
+        _root.append(child_5);
+        const child_6 = createChild(Fixed, "f");
+        _root.append(child_6);
+        const child_7 = createChild(Dynamic, "d");
+        _root.append(child_7);
+        const child_8 = createChild(OnlyContent, "c");
+        _root.append(child_8);
+        this.#root = _root;
+        this.append(_root);
     }
-  }
-}
-
-interface WrapperInputs {
-  readonly label: string;
-}
-export class Wrapper extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["label"]); }
-  #p: string | undefined;
-  #s!: boolean;
-  #_in: WrapperInputs | undefined;
-  #_with<T>(v: WrapperInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<WrapperInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #t_4: Text | undefined;
-  #u: (() => void) | undefined;
-  #m(): boolean {
-    return false;
-  }
-  #m_2(): boolean {
-    return this.#s;
-  }
-  #m_3(): readonly string[] {
-    return Object.freeze(["active"]);
-  }
-  #m_4(): string {
-    return this.#_in!.label;
-  }
-  #m_5(): string {
-    return "after";
-  }
-  get label(): string | undefined { return this.#p; }
-  set label(value: string | undefined) { this.#p = value; this.#_inv(); }
-  toggle(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: WrapperInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        this.#s = !this.#s;
-        const $previous0 = before;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #_read(): WrapperInputs {
-    return {
-      label: this.#p === undefined ? "before" : readText(this.#p, "Wrapper.label"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("section");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      const n = this.ownerDocument.createElement("div");
-      const t_2 = this.ownerDocument.createTextNode(""); n.append(t_2);
-      const t_3 = this.ownerDocument.createTextNode(""); n.append(t_3);
-      _root.append(n);
-      this.#t_4 = this.ownerDocument.createTextNode(""); _root.append(this.#t_4);
-      this.append(_root);
-      this.#u = bindContentSlot(this, _root, t_2, t_3);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+}
+export { Feedback };
+export interface WrapperProjection {
+}
+export interface WrapperHandle extends WrapperProjection {
+    toggle(): ActionDispatch<void>;
+}
+type WrapperView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
+    readonly retire: () => void;
+    readonly handle: WrapperHandle;
+};
+class Wrapper extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["label"]);
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#u?.();
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#t_4 = undefined;
-      this.#u = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.className = mergeTwTokensV0([...(this.#m_2() ? this.#m_3() : [])]).tokens.join(" ");
-      this.#t!.data = this.#m_4();
-      this.#t_4!.data = this.#m_5();
-    });
-  }
-}
-
-interface FixedInputs {
-  readonly size: number;
-  readonly strokeWidth: number;
-  readonly stroke: string;
-  readonly fill: string;
-}
-export class Fixed extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["size", "strokeWidth", "stroke", "fill"]); }
-  #p: number | undefined;
-  #p_2: number | undefined;
-  #p_3: string | undefined;
-  #p_4: string | undefined;
-  #_in: FixedInputs | undefined;
-  #_with<T>(v: FixedInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_root: SVGElement | undefined;
-  #n: SVGElement | undefined;
-  #m(): string {
-    return "0 0 24 24";
-  }
-  #m_2(): number {
-    return this.#_in!.size;
-  }
-  #m_3(): number {
-    return this.#_in!.size;
-  }
-  #m_4(): number {
-    return this.#_in!.strokeWidth;
-  }
-  #m_5(): string {
-    return this.#_in!.stroke;
-  }
-  #m_6(): string {
-    return this.#_in!.fill;
-  }
-  #m_7(): string {
-    return "round";
-  }
-  #m_8(): string {
-    return "round";
-  }
-  #m_9(): string {
-    return "M1 2L9 10";
-  }
-  get size(): number | undefined { return this.#p; }
-  set size(value: number | undefined) { this.#p = value; this.#_inv(); }
-  get strokeWidth(): number | undefined { return this.#p_2; }
-  set strokeWidth(value: number | undefined) { this.#p_2 = value; this.#_inv(); }
-  get stroke(): string | undefined { return this.#p_3; }
-  set stroke(value: string | undefined) { this.#p_3 = value; this.#_inv(); }
-  get fill(): string | undefined { return this.#p_4; }
-  set fill(value: string | undefined) { this.#p_4 = value; this.#_inv(); }
-  #_read(): FixedInputs {
-    return {
-      size: this.#p === undefined ? 24 : readNumber(this.#p, "Fixed.size"),
-      strokeWidth: this.#p_2 === undefined ? 2 : readNumber(this.#p_2, "Fixed.strokeWidth"),
-      stroke: this.#p_3 === undefined ? "currentColor" : readText(this.#p_3, "Fixed.stroke"),
-      fill: this.#p_4 === undefined ? "none" : readText(this.#p_4, "Fixed.fill"),
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
-      this.#_root = _root;
-      const n = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
-      this.#n = n;
-      _root.append(n);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    #invalidate: (() => void) | undefined;
+    #in_label: string | undefined;
+    get label(): string | undefined {
+        return this.#in_label;
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#n = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_read(), () => {
-      this.#_root!.setAttribute("viewBox", String(this.#m()));
-      this.#_root!.setAttribute("width", String(this.#m_2()));
-      this.#_root!.setAttribute("height", String(this.#m_3()));
-      this.#_root!.setAttribute("stroke-width", String(this.#m_4()));
-      this.#_root!.setAttribute("stroke", String(this.#m_5()));
-      this.#_root!.setAttribute("fill", String(this.#m_6()));
-      this.#_root!.setAttribute("stroke-linecap", String(this.#m_7()));
-      this.#_root!.setAttribute("stroke-linejoin", String(this.#m_8()));
-      this.#n!.setAttribute("d", String(this.#m_9()));
-    });
-  }
-}
-
-interface DynamicInputs {
-  readonly name: string;
-}
-export class Dynamic extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["name"]); }
-  #p: "curve" | "ring" | undefined;
-  #_in: DynamicInputs | undefined;
-  #_with<T>(v: DynamicInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_root: SVGElement | undefined;
-  #t: Text | undefined;
-  #t_2: Text | undefined;
-  #m(): string {
-    return "0 0 24 24";
-  }
-  #m_2(): number {
-    return 18;
-  }
-  #m_3(): number {
-    return 18;
-  }
-  #m_4(): number {
-    return 1;
-  }
-  #m_5(): string {
-    return "black";
-  }
-  #m_6(): string {
-    return "none";
-  }
-  #m_7(): string {
-    return "round";
-  }
-  #m_8(): string {
-    return "round";
-  }
-  #m_9(): string {
-    return this.#_in!.name;
-  }
-  #m_10(): string {
-    return "M1 2L9 10";
-  }
-  #m_11(): string {
-    return "translate(1 1)";
-  }
-  #m_12(): number {
-    return 4;
-  }
-  #m_13(): number {
-    return 5;
-  }
-  #m_14(): number {
-    return 3;
-  }
-  #m_15(): string {
-    return "M8 8L7 7";
-  }
-  get name(): "curve" | "ring" | undefined { return this.#p; }
-  set name(value: "curve" | "ring" | undefined) { this.#p = value; this.#_inv(); }
-  #_read(): DynamicInputs {
-    return {
-      name: this.#p === undefined ? "curve" : readEnum(this.#p, ["curve", "ring"], "Dynamic.name"),
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.#t_2 = this.ownerDocument.createTextNode(""); _root.append(this.#t_2);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    set label(value: string | undefined) {
+        this.#in_label = value;
+        this.#invalidate?.();
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#t_2 = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_read(), () => {
-      this.#_root!.setAttribute("viewBox", String(this.#m()));
-      this.#_root!.setAttribute("width", String(this.#m_2()));
-      this.#_root!.setAttribute("height", String(this.#m_3()));
-      this.#_root!.setAttribute("stroke-width", String(this.#m_4()));
-      this.#_root!.setAttribute("stroke", String(this.#m_5()));
-      this.#_root!.setAttribute("fill", String(this.#m_6()));
-      this.#_root!.setAttribute("stroke-linecap", String(this.#m_7()));
-      this.#_root!.setAttribute("stroke-linejoin", String(this.#m_8()));
-      { const $s = (() => { switch (this.#m_9()) { case "curve": return [(() => { const g = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path"); g.setAttribute("d", String(this.#m_10()));  return g; })()]; case "ring": return [(() => { const g_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "g"); g_2.setAttribute("transform", String(this.#m_11())); g_2.append((() => { const g_3 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "circle"); g_3.setAttribute("cx", String(this.#m_12())); g_3.setAttribute("cy", String(this.#m_13())); g_3.setAttribute("r", String(this.#m_14()));  return g_3; })(), (() => { const g_4 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path"); g_4.setAttribute("d", String(this.#m_15()));  return g_4; })()); return g_2; })()]; default: return []; } })(), $r = this.ownerDocument.createRange(); $r.setStartAfter(this.#t!); $r.setEndBefore(this.#t_2!); $r.deleteContents(); this.#t_2!.before(...$s); }
-    });
-  }
-}
-
-export class OnlyContent extends HTMLElement {
-  #_stale = false; #_ver = 0;
-  #_root: HTMLElement | undefined;
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      this.#_root = this;
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: WrapperView | undefined;
+    #open(): WrapperView {
+        const $owner_2 = new LiveInputs(() => ({
+            label: this.#in_label as unknown === undefined ? "before" : readText(this.#in_label, "Wrapper.label")
+        }));
+        const $initialInputs = $owner_2.read();
+        let active: boolean = false;
+        function toggle(): ActionDispatch<void> {
+            if (!$owner_2.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(active, active = !active))
+                    $invalidate_2();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner_2, $run);
+            return $run();
+        }
+        let $unslot: (() => void) | undefined;
+        const _root_2 = this.ownerDocument.createElement("section");
+        const text_3 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const node = this.ownerDocument.createElement("div");
+        const slotStart = node.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd = node.appendChild(this.ownerDocument.createTextNode(""));
+        _root_2.append(node);
+        const text_4 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_2 = false;
+        const $invalidate_2 = () => {
+            if ($stale_2 || this.#root !== _root_2)
+                return;
+            $stale_2 = true;
+            queueMicrotask(() => {
+                $stale_2 = false;
+                if (this.#root === _root_2)
+                    $render_2();
+            });
+        };
+        this.#invalidate = $invalidate_2;
+        const $render_2 = () => {
+            const $renderInputs_2 = $owner_2.read();
+            _root_2.className = mergeTwTokensV0([...(active ? Object.freeze(["active"]) : [])]).tokens.join(" ");
+            text_3.data = $renderInputs_2.label;
+            text_4.data = "after";
+        };
+        return this.#view = {
+            root: _root_2,
+            owner: $owner_2,
+            render: $render_2,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root_2, slotStart, slotEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
+            retire: () => {
+                $owner_2.release();
+            },
+            handle: Object.freeze({
+                toggle: toggle
+            })
+        };
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_root = undefined;
-      this.#_stale = false;
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-  }
-}
-
-export class Feedback extends HTMLElement {
-  #_stale = false; #_ver = 0;
-  #_root: HTMLElement | undefined;
-  #k: KeyedChildren<Wrapper> | undefined;
-  #k_2: KeyedChildren<Fixed> | undefined;
-  #k_3: KeyedChildren<Dynamic> | undefined;
-  #k_4: KeyedChildren<OnlyContent> | undefined;
-  #m(): string {
-    return "w";
-  }
-  #m_2(): string {
-    return "f";
-  }
-  #m_3(): string {
-    return "d";
-  }
-  #m_4(): string {
-    return "c";
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.#k = new KeyedChildren(() => createChild(Wrapper, "Wrapper"));
-      this.#k_2 = new KeyedChildren(() => createChild(Fixed, "Fixed"));
-      this.#k_3 = new KeyedChildren(() => createChild(Dynamic, "Dynamic"));
-      this.#k_4 = new KeyedChildren(() => createChild(OnlyContent, "OnlyContent"));
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    toggle(...args: Parameters<WrapperHandle["toggle"]>) {
+        return (this.#view ?? this.#open()).handle.toggle(...args);
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#k = undefined;
-      this.#k_2 = undefined;
-      this.#k_3 = undefined;
-      this.#k_4 = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    const c = this.#k!.claim(this.#m());
-    const c_2 = this.#k_2!.claim(this.#m_2());
-    const c_3 = this.#k_3!.claim(this.#m_3());
-    const c_4 = this.#k_4!.claim(this.#m_4());
-    this.#k!.settle();
-    this.#k_2!.settle();
-    this.#k_3!.settle();
-    this.#k_4!.settle();
-    placeChildren(this.#_root!, null, [c, c_2, c_3, c_4]);
-  }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.slot();
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root_2 = this.#root;
+        if (!_root_2)
+            return;
+        const $epoch_3 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_3 !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            view.unslot();
+            this.#root = undefined;
+            _root_2.remove();
+            view.retire();
+        });
+    }
 }
+export { Wrapper };
+class Fixed extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["size", "strokeWidth", "stroke", "fill"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_size: number | undefined;
+    get size(): number | undefined {
+        return this.#in_size;
+    }
+    set size(value: number | undefined) {
+        this.#in_size = value;
+        this.#invalidate?.();
+    }
+    #in_strokeWidth: number | undefined;
+    get strokeWidth(): number | undefined {
+        return this.#in_strokeWidth;
+    }
+    set strokeWidth(value: number | undefined) {
+        this.#in_strokeWidth = value;
+        this.#invalidate?.();
+    }
+    #in_stroke: string | undefined;
+    get stroke(): string | undefined {
+        return this.#in_stroke;
+    }
+    set stroke(value: string | undefined) {
+        this.#in_stroke = value;
+        this.#invalidate?.();
+    }
+    #in_fill: string | undefined;
+    get fill(): string | undefined {
+        return this.#in_fill;
+    }
+    set fill(value: string | undefined) {
+        this.#in_fill = value;
+        this.#invalidate?.();
+    }
+    #root: SVGElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root_3 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const node_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
+        _root_3.append(node_2);
+        let $stale_3 = false;
+        const $invalidate_3 = () => {
+            if ($stale_3 || this.#root !== _root_3)
+                return;
+            $stale_3 = true;
+            queueMicrotask(() => {
+                $stale_3 = false;
+                if (this.#root === _root_3)
+                    $render_3();
+            });
+        };
+        this.#invalidate = $invalidate_3;
+        const $render_3 = () => {
+            const size = this.#in_size as unknown === undefined ? 24 : readNumber(this.#in_size, "Fixed.size");
+            const strokeWidth = this.#in_strokeWidth as unknown === undefined ? 2 : readNumber(this.#in_strokeWidth, "Fixed.strokeWidth");
+            const stroke = this.#in_stroke as unknown === undefined ? "currentColor" : readText(this.#in_stroke, "Fixed.stroke");
+            const fill = this.#in_fill as unknown === undefined ? "none" : readText(this.#in_fill, "Fixed.fill");
+            _root_3.setAttribute("viewBox", "0 0 24 24");
+            _root_3.setAttribute("width", String(size));
+            _root_3.setAttribute("height", String(size));
+            _root_3.setAttribute("stroke-width", String(strokeWidth));
+            _root_3.setAttribute("stroke", String(stroke));
+            _root_3.setAttribute("fill", String(fill));
+            _root_3.setAttribute("stroke-linecap", "round");
+            _root_3.setAttribute("stroke-linejoin", "round");
+            node_2.setAttribute("d", "M1 2L9 10");
+        };
+        this.#root = _root_3;
+        this.append(_root_3);
+        $render_3();
+    }
+    disconnectedCallback(): void {
+        const _root_3 = this.#root;
+        if (!_root_3)
+            return;
+        const $epoch_5 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_5 !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root_3.remove();
+        });
+    }
+}
+export { Fixed };
+class Dynamic extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["name"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_name: ("curve" | "ring") | undefined;
+    get name(): ("curve" | "ring") | undefined {
+        return this.#in_name;
+    }
+    set name(value: ("curve" | "ring") | undefined) {
+        this.#in_name = value;
+        this.#invalidate?.();
+    }
+    #root: SVGElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root_4 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const start = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        const end = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_4 = false;
+        const $invalidate_4 = () => {
+            if ($stale_4 || this.#root !== _root_4)
+                return;
+            $stale_4 = true;
+            queueMicrotask(() => {
+                $stale_4 = false;
+                if (this.#root === _root_4)
+                    $render_4();
+            });
+        };
+        this.#invalidate = $invalidate_4;
+        const $render_4 = () => {
+            const name = this.#in_name as unknown === undefined ? "curve" : readEnum(this.#in_name, ["curve", "ring"], "Dynamic.name");
+            _root_4.setAttribute("viewBox", "0 0 24 24");
+            _root_4.setAttribute("width", "18");
+            _root_4.setAttribute("height", "18");
+            _root_4.setAttribute("stroke-width", "1");
+            _root_4.setAttribute("stroke", "black");
+            _root_4.setAttribute("fill", "none");
+            _root_4.setAttribute("stroke-linecap", "round");
+            _root_4.setAttribute("stroke-linejoin", "round");
+            {
+                const $s = ((geometry: string) => {
+                    switch (geometry) {
+                        case "curve": return [(() => {
+                                const g = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
+                                g.setAttribute("d", "M1 2L9 10");
+                                return g;
+                            })()];
+                        case "ring": return [(() => {
+                                const g_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "g");
+                                g_2.setAttribute("transform", "translate(1 1)");
+                                g_2.append((() => {
+                                    const g_3 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "circle");
+                                    g_3.setAttribute("cx", "4");
+                                    g_3.setAttribute("cy", "5");
+                                    g_3.setAttribute("r", "3");
+                                    return g_3;
+                                })(), (() => {
+                                    const g_4 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
+                                    g_4.setAttribute("d", "M8 8L7 7");
+                                    return g_4;
+                                })());
+                                return g_2;
+                            })()];
+                        default: return [];
+                    }
+                })(name);
+                const $r = this.ownerDocument.createRange();
+                $r.setStartAfter(start);
+                $r.setEndBefore(end);
+                $r.deleteContents();
+                end.before(...$s);
+            }
+        };
+        this.#root = _root_4;
+        this.append(_root_4);
+        $render_4();
+    }
+    disconnectedCallback(): void {
+        const _root_4 = this.#root;
+        if (!_root_4)
+            return;
+        const $epoch_7 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_7 !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root_4.remove();
+        });
+    }
+}
+export { Dynamic };
+class OnlyContent extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        this.#root = this;
+    }
+    disconnectedCallback(): void {
+        const _root_5 = this.#root;
+        if (!_root_5)
+            return;
+        const $epoch_9 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_9 !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+        });
+    }
+}
+export { OnlyContent };

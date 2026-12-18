@@ -1004,9 +1004,7 @@ export function supportsLocalModule(
         if (
           (staticKey === undefined && !dynamicKey) ||
           !child ||
-          (node.props.length
-            ? child.signals.length || hasSlot(child.view)
-            : child.view.kind === 'slot') ||
+          (node.props.length ? child.signals.length || hasSlot(child.view) : false) ||
           unit.bodies.get(child.id)!.rendersWindow
         )
           return false;
@@ -1026,7 +1024,14 @@ export function supportsLocalModule(
             }
           }
         } else {
-          if (child.props.length || !admitChildren(child)) return false;
+          if (
+            child.props.some((prop) => {
+              const { presence } = inputShape(unit.ir, prop);
+              return !presence && prop.default === undefined;
+            }) ||
+            !admitChildren(child)
+          )
+            return false;
         }
         referenced.add(child.id);
       }
