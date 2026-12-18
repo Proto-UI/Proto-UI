@@ -82,6 +82,7 @@ test('the local counter compiles for Web Components without the old emitter or C
     fields: [],
     signals: [],
     actions: [],
+    connections: [],
     projections: [],
     behaviors: [
       {
@@ -114,6 +115,7 @@ test('the local counter compiles for Web Components without the old emitter or C
     fields: [],
     signals: [],
     actions: [],
+    connections: [],
     projections: [],
     behaviors: [
       {
