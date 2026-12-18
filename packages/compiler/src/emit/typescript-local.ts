@@ -571,6 +571,7 @@ export function lowerLocalModule(
     slotRoot?: boolean;
     anatomy?: boolean;
     sharedControlledLocals?: boolean;
+    reservedGlobals?: readonly string[];
   } = {}
 ): ts.SourceFile | undefined {
   if (
@@ -587,26 +588,21 @@ export function lowerLocalModule(
   const ir = unit.ir;
   const names = new NameAllocator();
   for (const name of [
-    'Error',
-    'RangeError',
     'Object',
     'Symbol',
-    'Boolean',
     'Number',
     'String',
     'Array',
-    'Promise',
     'BigUint64Array',
     'Float64Array',
     'undefined',
     'ReturnType',
     'AbortSignal',
-    'SVGElement',
-    'globalThis',
     'performance',
     'HTMLElement',
   ])
     names.take(name);
+  for (const name of options.reservedGlobals ?? []) names.take(name);
   const imports = new ImportBag(names);
   const claim = moduleExports(unit);
   const components = [ir, ...ir.components].map((body) => {

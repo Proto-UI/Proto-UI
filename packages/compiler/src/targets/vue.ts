@@ -6,6 +6,15 @@ import { lowerLocalModule } from '../emit/typescript-local.ts';
 import { emitVueModule, type EmitVueOptions } from '../emit/vue.ts';
 import { validateVueProps } from './host-props.ts';
 
+const VUE_RESERVED_GLOBALS = [
+  'Error',
+  'RangeError',
+  'Boolean',
+  'Promise',
+  'SVGElement',
+  'globalThis',
+];
+
 export function emitVue(authored: ComponentIR, host: VueApi, options: EmitVueOptions): string {
   const unit = analyzeComponent(authored, host.target);
   const native = lowerLocalModule(unit, host, {
@@ -15,6 +24,7 @@ export function emitVue(authored: ComponentIR, host: VueApi, options: EmitVueOpt
     trustedHostTypes: options.trustedHostTypes,
     keyedChildren: true,
     slotRoot: true,
+    reservedGlobals: VUE_RESERVED_GLOBALS,
   });
   return native ? printFile(native) : emitVueModule(unit, host, options);
 }
