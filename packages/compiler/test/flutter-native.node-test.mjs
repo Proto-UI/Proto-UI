@@ -1012,6 +1012,33 @@ test('native Flutter lowers transactional effects, pending helpers, observers, d
   assert.equal(supportsDartModule(analyzeComponent(withCap, 'flutter')), false);
 });
 
+test('native Flutter defines lifecycle calls and context reads used only by input observers', async () => {
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  const { flutterLifecycleProbe } = await import('./fixtures/flutter-segment-programs.ts');
+
+  const lifeDart = emitFlutter(flutterLifecycleProbe());
+  assert.match(lifeDart, /ProtoActionDispatch<void> _created_2\(\) \{/);
+  assert.match(lifeDart, /ProtoActionDispatch<void> _ended\(\) \{/);
+
+  const ctxObs = structuredClone(program('ir/backend-programs/contextReader'));
+  const span = ctxObs.source;
+  ctxObs.view = { kind: 'element', tag: 'span', children: [], source: span };
+  ctxObs.observers = [{ watched: ['visibleLevel'], fn: 'onCtx', source: span }];
+  ctxObs.actions = [{ name: 'notify', fn: 'onCtx' }];
+  ctxObs.behaviors.push({
+    binding: { id: 'onCtx', name: 'onCtx', type: 'unit', source: span },
+    phase: 'action',
+    params: [],
+    dependencies: [],
+    body: [{ kind: 'return', source: span }],
+  });
+  const ctxDart = emitFlutter(ctxObs);
+  assert.match(ctxDart, /late ProtoContextSource<String> _ctx_level;/);
+  assert.match(ctxDart, /_ctx_level = LEVEL\.readOnce\(context, 'ContextReader\.level'\);/);
+  assert.match(ctxDart, /_ctx_level = LEVEL\.depend\(context, 'ContextReader\.level'\);/);
+  assert.match(ctxDart, /_observed = _ctx_level\.read\(\);/);
+});
+
 test('native transactional, observer, controlled and lifecycle widgets match legacy in the SDK', async (t) => {
   const env = sdk(t);
   if (!env) return;

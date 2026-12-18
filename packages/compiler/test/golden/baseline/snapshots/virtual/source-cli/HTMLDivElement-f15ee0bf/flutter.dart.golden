@@ -98,6 +98,40 @@ class HTMLDivElementState extends State<HTMLDivElement> {
     }
   }
 
+  ProtoActionDispatch<void> _boot() {
+    return _actions.run<void>(() {
+      var phase = _phase;
+      final before = phase;
+      phase = 'ready';
+      final operand = HTMLDivElementData0(before: before, after: phase);
+      _phase = phase;
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      _actions.effect(() {
+        widget.onReady?.call(operand);
+      });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _settle() {
+    return _actions.run<void>(() {
+      var phase = _phase;
+      final before = phase;
+      phase = 'settled';
+      final operand = HTMLDivElementData0(before: before, after: phase);
+      _phase = phase;
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      _actions.effect(() {
+        widget.onReady?.call(operand);
+      });
+      return;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Text(_phase);

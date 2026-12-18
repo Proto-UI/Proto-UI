@@ -97,6 +97,15 @@ class ObservedState extends State<Observed> {
     }
   }
 
+  ProtoActionDispatch<void> _boot() {
+    return _actions.run<void>(() {
+      _actions.effect(() {
+        widget.onReady?.call('settled');
+      });
+      return;
+    });
+  }
+
   ProtoActionDispatch<void> _toggle() {
     return _actions.run<void>(() {
       var active = _active;

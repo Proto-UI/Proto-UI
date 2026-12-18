@@ -102,6 +102,16 @@ class LifecycleState extends State<Lifecycle> {
     }
   }
 
+  ProtoActionDispatch<void> _close() {
+    return _actions.run<void>(() {
+      _closed = true;
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      return;
+    });
+  }
+
   String _text() {
     return _closed ? 'closed' : 'open';
   }

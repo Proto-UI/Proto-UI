@@ -119,6 +119,25 @@ class LifecycleCounterState extends State<LifecycleCounter> {
     }
   }
 
+  ProtoActionDispatch<void> _created_2() {
+    return _actions.run<void>(() {
+      _count = 'mounted';
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _unmounted() {
+    return _actions.run<void>(() {
+      _actions.effect(() {
+        widget.onEnded?.call('ended');
+      });
+      return;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return ProtoViewEpoch(

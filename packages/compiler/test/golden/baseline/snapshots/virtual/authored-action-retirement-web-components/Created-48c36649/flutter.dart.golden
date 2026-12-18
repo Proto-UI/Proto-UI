@@ -109,6 +109,40 @@ class CreatedState extends State<Created> {
     }
   }
 
+  ProtoActionDispatch<void> _boot() {
+    return _actions.run<void>(() {
+      var phase = _phase;
+      final before = phase;
+      phase = 'ready';
+      final operand = CreatedData0(before: before, after: phase);
+      _phase = phase;
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      _actions.effect(() {
+        widget.onReady?.call(operand);
+      });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _settle() {
+    return _actions.run<void>(() {
+      var phase = _phase;
+      final before = phase;
+      phase = 'settled';
+      final operand = CreatedData0(before: before, after: phase);
+      _phase = phase;
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      _actions.effect(() {
+        widget.onReady?.call(operand);
+      });
+      return;
+    });
+  }
+
   ProtoActionDispatch<void> _rename(CreatedData1 input) {
     return _actions.run<void>(() {
       _phase = input.label;

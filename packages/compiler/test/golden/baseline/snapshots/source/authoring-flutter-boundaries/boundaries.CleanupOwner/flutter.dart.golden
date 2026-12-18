@@ -116,6 +116,24 @@ class CleanupOwnerState extends State<CleanupOwner> {
     }
   }
 
+  ProtoActionDispatch<void> _cleanupFirst() {
+    return _actions.run<void>(() {
+      _actions.effect(() {
+        widget.onNotice?.call('first');
+      });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _cleanupSecond() {
+    return _actions.run<void>(() {
+      _actions.effect(() {
+        widget.onNotice?.call('second');
+      });
+      return;
+    });
+  }
+
   ProtoActionDispatch<void> _increment() {
     return _actions.run<void>(() {
       _value = _value + 1.0;

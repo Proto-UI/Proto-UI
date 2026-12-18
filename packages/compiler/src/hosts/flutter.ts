@@ -556,35 +556,6 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         expr: { kind: 'binary', op: '=', left: name(f.name), right: f.init },
       });
   }
-  const methods = lowered.methods();
-  const contextFields: Member[] = [];
-  const contextInits: Stmt[] = [];
-  const contextDeps: Stmt[] = [];
-  for (const c of lowered.contexts()) {
-    const keyConst = contextKeyName.get(c.key)!;
-    const origin: Expr = { kind: 'string', value: `${widget}.${c.name}` };
-    const readOnce = call(member(name(keyConst), 'readOnce'), [name('context'), origin]);
-    const depend = call(member(name(keyConst), 'depend'), [name('context'), origin]);
-    if (c.read) {
-      contextFields.push({
-        kind: 'field',
-        mods: 'late',
-        type: { name: host.support('ProtoContextSource'), args: [c.type] },
-        name: c.member,
-      });
-      contextInits.push({
-        kind: 'expr',
-        expr: { kind: 'binary', op: '=', left: name(c.member), right: readOnce },
-      });
-      contextDeps.push({
-        kind: 'expr',
-        expr: { kind: 'binary', op: '=', left: name(c.member), right: depend },
-      });
-    } else {
-      contextInits.push({ kind: 'expr', expr: readOnce });
-      contextDeps.push({ kind: 'expr', expr: depend });
-    }
-  }
   const hostLocals = () =>
     new NameAllocator([
       ...LOCAL_RESERVED,
@@ -803,6 +774,37 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         };
       })()
     : undefined;
+  // Every created/unmounted/observer action call and context read is lowered above, before
+  // the method list and context read flags are snapshotted.
+  const methods = lowered.methods();
+  const contextFields: Member[] = [];
+  const contextInits: Stmt[] = [];
+  const contextDeps: Stmt[] = [];
+  for (const c of lowered.contexts()) {
+    const keyConst = contextKeyName.get(c.key)!;
+    const origin: Expr = { kind: 'string', value: `${widget}.${c.name}` };
+    const readOnce = call(member(name(keyConst), 'readOnce'), [name('context'), origin]);
+    const depend = call(member(name(keyConst), 'depend'), [name('context'), origin]);
+    if (c.read) {
+      contextFields.push({
+        kind: 'field',
+        mods: 'late',
+        type: { name: host.support('ProtoContextSource'), args: [c.type] },
+        name: c.member,
+      });
+      contextInits.push({
+        kind: 'expr',
+        expr: { kind: 'binary', op: '=', left: name(c.member), right: readOnce },
+      });
+      contextDeps.push({
+        kind: 'expr',
+        expr: { kind: 'binary', op: '=', left: name(c.member), right: depend },
+      });
+    } else {
+      contextInits.push({ kind: 'expr', expr: readOnce });
+      contextDeps.push({ kind: 'expr', expr: depend });
+    }
+  }
   const initState = [...contextInits, ...fieldInits];
   const stateMembers: (Member | undefined)[] = [];
   const queue = lowered.queue;
