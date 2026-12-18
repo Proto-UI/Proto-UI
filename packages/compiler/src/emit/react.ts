@@ -998,14 +998,14 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           const obs = useSup(calls.length === 1 ? 'observeCallback' : 'observeNativeActions');
           if (hasAttachSteps)
             w.block(
-              `const [$bindInputs] = ${useR('useState')}(() => ${useMod('elements', 'bindViewEpoch')}(($root: HTMLElement, $signal: AbortSignal) => {`,
+              `const [$bindInputs] = ${useR('useState')}(() => ${useMod('elements', 'bindReattachableViewEpoch')}(($root: HTMLElement, $signal: AbortSignal) => {`,
               emitAttach,
               `}, () => ${obs}(${calls.join(', ')})));`
             );
           else
             ctrl(
               '$bindInputs',
-              `${useMod('elements', 'bindViewEpoch')}(undefined, () => ${obs}(${calls.join(', ')}))`
+              `${useMod('elements', 'bindReattachableViewEpoch')}(undefined, () => ${obs}(${calls.join(', ')}))`
             );
         } else
           w.block(

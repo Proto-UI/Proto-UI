@@ -384,8 +384,8 @@ test('native React Tabs teardown releases owner and tasks when unmount cleanup f
     assert.equal(await resource.requested(), 'alpha');
     await page.waitForFunction(() => window.tabsTeardown.panelText() === 'Loading');
 
-    // The epoch ends after the commit, so the ActionFailure leaves through the
-    // global error event, as rethrowAsync reports other asynchronous action failures.
+    // The epoch ends after the commit: bindReattachableViewEpoch's settle microtask
+    // throws the ActionFailure to the global error event, the channel rethrowAsync uses.
     await page.evaluate(() => window.tabsTeardown.hidePanel());
     await settleDelivery(page);
     assert.deepEqual(page.pageErrors, [expected]);

@@ -220,7 +220,8 @@ export interface LocalHost {
   ): ts.Expression;
   flattenSlots?: boolean;
   /** Root ref for a view epoch with unmount cleanup, when the host's ref can detach and
-   * reattach within one instance (React StrictMode, Activity). Instance end calls the epoch. */
+   * reattach within one instance (React StrictMode, Activity). Such an epoch comes from
+   * `bindReattachableViewEpoch`; instance end calls the epoch itself. */
   reattachableRoot?(epoch: ts.Identifier): ts.Expression;
   inactive?: ts.Expression;
   /** Native invalidation after the already planned commit, when storage is not reactive. */
@@ -3051,7 +3052,14 @@ function lowerLocalBody({
             name: names.take('$bindView'),
             cleanup: cleanup.length > 0,
             initializer: call(
-              id(imports.add('@proto.ui/compiler/support/elements', 'bindViewEpoch')),
+              id(
+                imports.add(
+                  '@proto.ui/compiler/support/elements',
+                  cleanup.length && host.reattachableRoot
+                    ? 'bindReattachableViewEpoch'
+                    : 'bindViewEpoch'
+                )
+              ),
               [
                 viewGroups.length
                   ? functionArrow([param(root), param(signal)], block(viewGroups))

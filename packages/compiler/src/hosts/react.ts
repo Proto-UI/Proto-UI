@@ -364,7 +364,7 @@ export function reactLocalBinding(
       const setup: ts.Statement[] = [];
       // Retire a still-bound root before releasing its accepted input lease: this
       // insertion effect precedes the owner's. React isolates each effect cleanup
-      // (18.3 and 19.2 call every destroy in its own try/catch), so a failing view
+      // (18.3 through 19.x call every destroy in its own try/catch), so a failing view
       // cleanup cannot skip the owner release or useTaskLifetime that follow.
       if (bind) {
         const cleanup = arrow(call(id(bind.name), [f.createNull()]));

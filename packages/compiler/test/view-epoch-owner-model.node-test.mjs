@@ -13,7 +13,7 @@ import { validateComponent } from '../src/targets/validate.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { supportsWebComponentsLocal } from '../src/hosts/web-components.ts';
-import { bindViewEpoch } from '../src/support/elements.ts';
+import { bindReattachableViewEpoch, bindViewEpoch } from '../src/support/elements.ts';
 import { ViewGeometry } from '@proto.ui/compiler/support/view-geometry';
 
 const require = createRequire(import.meta.url);
@@ -172,10 +172,12 @@ test('view epoch binding retires a live epoch before a synchronous re-entrant su
 test('a host ref that reattaches the same root synchronously suspends listeners without ending the view epoch', async () => {
   const log = [];
   const settle = () => new Promise((resolve) => queueMicrotask(resolve));
-  const bind = bindViewEpoch(
+  let refuse = false;
+  const bind = bindReattachableViewEpoch(
     (root, signal) => {
       log.push(`attach:${root}`);
       signal.addEventListener('abort', () => log.push(`abort:${root}`));
+      if (refuse) throw new Error(`refused:${root}`);
     },
     () => log.push('cleanup')
   );
@@ -188,13 +190,27 @@ test('a host ref that reattaches the same root synchronously suspends listeners 
   // A hidden Activity stays detached past the microtask: the epoch ends once.
   bind.view(null);
   await settle();
-  assert.deepEqual(log.slice(3), ['abort:A', 'cleanup']);
-  bind.view('A');
+  assert.deepEqual(log.splice(0), ['attach:A', 'abort:A', 'attach:A', 'abort:A', 'cleanup']);
   // Instance end while a detach is pending runs cleanup synchronously, exactly once.
+  bind.view('A');
   bind.view(null);
   bind(null);
+  assert.deepEqual(log.splice(0), ['attach:A', 'abort:A', 'cleanup']);
   await settle();
-  assert.deepEqual(log.slice(5), ['attach:A', 'abort:A', 'cleanup']);
+  assert.deepEqual(log, []);
+  // A different root while a detach is pending ends the old epoch before attaching.
+  bind.view('A');
+  bind.view(null);
+  bind.view('B');
+  assert.deepEqual(log.splice(0), ['attach:A', 'abort:A', 'cleanup', 'attach:B']);
+  await settle();
+  assert.deepEqual(log, []);
+  // A failed reattach stays detached, so the pending settle still ends the epoch.
+  bind.view(null);
+  refuse = true;
+  assert.throws(() => bind.view('B'), /refused:B/);
+  await settle();
+  assert.deepEqual(log.splice(0), ['abort:B', 'attach:B', 'abort:B', 'cleanup']);
 });
 
 function initialLifecycleState() {

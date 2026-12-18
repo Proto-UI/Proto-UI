@@ -473,11 +473,12 @@ test('native React modules retain readonly input, Context and lifecycle behavior
   // closes the owner. (#2662 swapped the $owner lease and $bindView insertion effects instead,
   // but Activity hide detaches the ref without destroying insertion effects, so that order is
   // unobservable here and the mutant traced exactly like the real module.)
-  const viewCleanup = 'bindViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup)))';
+  const viewCleanup =
+    'bindReattachableViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup)))';
   assert.equal(generated.Lifecycle.split(viewCleanup).length, 2);
   await writeFile(
     path.join(directory, 'Lifecycle.ts'),
-    generated.Lifecycle.replace(viewCleanup, 'bindViewEpoch(undefined, () => {})')
+    generated.Lifecycle.replace(viewCleanup, 'bindReattachableViewEpoch(undefined, () => {})')
   );
   let lostCleanupTrace;
   try {
