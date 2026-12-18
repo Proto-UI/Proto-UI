@@ -586,6 +586,7 @@ export function lowerLocalModule(
     slotRoot?: boolean;
     anatomy?: boolean;
     sharedControlledLocals?: boolean;
+    reservedGlobals?: readonly string[];
   } = {}
 ): ts.SourceFile | undefined {
   if (
@@ -616,6 +617,7 @@ export function lowerLocalModule(
     'HTMLElement',
   ])
     names.take(name);
+  for (const name of options.reservedGlobals ?? []) names.take(name);
   const imports = new ImportBag(names);
   const claim = moduleExports(unit);
   const components = [ir, ...ir.components].map((body) => {
