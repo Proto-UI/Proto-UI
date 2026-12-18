@@ -61,6 +61,30 @@ function rejects(ir, code = 'unknown-binding', options) {
   );
 }
 
+test('overlay anchor is optional but must name a role in the selected family', () => {
+  const ir = fixture();
+  const role = (name) => ({ name, states: [], actions: [], focusSelf: false, source });
+  ir.families = [
+    { id: 'menu', debugName: 'Menu', roles: [role('button'), role('target')], source },
+    { id: 'other', debugName: 'Other', roles: [role('elsewhere')], source },
+  ];
+  ir.behaviors.push(behavior('isOpen', 'bool', 'pure', [returns(bool(true))]));
+  const regions = { family: 'menu', trigger: 'button' };
+  ir.capabilities.push({
+    kind: 'overlay',
+    inputs: [{ name: 'open', fn: 'isOpen', source }],
+    meta: { regions },
+    source,
+  });
+  assert.doesNotThrow(() => validateComponent(ir));
+  regions.anchor = 'target';
+  assert.doesNotThrow(() => validateComponent(ir));
+  for (const invalid of ['elsewhere', 'unknown', '', null, false, 0, {}, []]) {
+    regions.anchor = invalid;
+    rejects(ir, 'ir-shape');
+  }
+});
+
 for (const kind of ['ref', 'prop', 'state', 'capture', 'context', 'derived']) {
   test(`unknown ${kind} references fail before code generation`, () => {
     rejects(fixture([stmt('set', { target: 'count', value: { kind, id: 'missing' } })]));
