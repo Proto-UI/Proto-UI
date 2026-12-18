@@ -36,8 +36,6 @@ export const gpuiLifetime = (name: string) => ({ kind: 'lifetime' as const, name
 export const gpuiCx = rPath('cx');
 export const gpuiCxType: Type = { kind: 'ref', mut: true, to: rType('Cx', [rType('Self')]) };
 export const gpuiStyType: Type = { kind: 'ref', mut: true, to: rType('Sty') };
-export const gpuiOutcomeType = rType('ActionOutcome');
-export const gpuiNotify = gpuiStmt(rMethod(gpuiCx, 'notify'));
 export const gpuiFnBound = (params: Type[]) => ({
   kind: 'path' as const,
   path: { segments: [{ name: 'Fn', fn: { params } }] },
