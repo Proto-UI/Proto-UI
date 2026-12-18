@@ -108,8 +108,11 @@ test('React composes a keyed element-root leaf with an empty nested slot', async
   }
 });
 
-test('React leaves a keyed bare root-slot leaf on the legacy path', async (t) => {
+test('React composes a keyed bare root-slot leaf natively', async (t) => {
   const component = await readComponent(t, rootSlot);
   const unit = analyzeComponent(component, 'react');
-  assert.equal(supportsLocalModule(unit, true), false);
+  assert.equal(supportsLocalModule(unit, true), true);
+  const output = emitReact(component);
+  assert.match(output, /createElement\(Only, \{\s*key: "only"\s*\}\)/);
+  assert.doesNotMatch(output, /FieldStore/);
 });
