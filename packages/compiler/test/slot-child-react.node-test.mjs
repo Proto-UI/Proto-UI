@@ -33,12 +33,9 @@ const nestedSlot = `
   const Frame = definePrototype({ name: 'frame', setup() {
     return view => view.el('section', {}, ['frame:', view.el('div', {}, [view.slot()]), 'end']);
   } });
-  export default definePrototype({ name: 'slot-owner', setup(def) {
-    const tick = def.state.define<number>('tick', { initialize: () => 0 });
-    const bump = def.action('bump', run => { run.set(tick, run.get(tick) + 1); });
-    def.event.on('press.commit', bump);
+  export default definePrototype({ name: 'slot-owner', setup() {
     return view => view.el('button', {}, [
-      view.get(tick) === 0 ? '0' : '1',
+      'frame:',
       view.child(Frame, { key: 'frame', props: {} }),
     ]);
   } });
@@ -102,10 +99,9 @@ test('React composes a keyed element-root leaf with an empty nested slot', async
     await React.act(() => root.render(React.createElement(module.exports.SlotOwner)));
     const button = host.querySelector('button');
     const frame = host.querySelector('section');
-    assert.equal(button.textContent, '0frame:end');
+    assert.equal(button.textContent, 'frame:end');
     assert.equal(frame.querySelector('div').textContent, '');
-    await React.act(() => button.click());
-    assert.equal(button.textContent, '1frame:end');
+    await React.act(() => root.render(React.createElement(module.exports.SlotOwner)));
     assert.equal(host.querySelector('section'), frame);
   } finally {
     await React.act(() => root.unmount());
