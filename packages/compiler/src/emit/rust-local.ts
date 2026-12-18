@@ -58,7 +58,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     ) ||
     ir.types.some((t) => t.kind === 'part' || t.kind === 'parts') ||
     ir.props.some((p) => p.controlMode === 'fixed-instance') ||
-    ir.capabilities.some((c) => !CAPABILITIES.has(c.kind) || c.callback)
+    ir.capabilities.some((c) => !CAPABILITIES.has(c.kind) || (bodies.length !== 1 && c.callback))
   )
     return false;
   if (bodies.length === 1) {
