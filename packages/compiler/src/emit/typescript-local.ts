@@ -165,6 +165,11 @@ export interface NativeViewCommit {
     layout: readonly ts.Statement[]
   ): readonly ts.Statement[];
 }
+/** Host hooks for view-commit-bound capabilities such as presence exit retention. */
+export interface NativeViewCommitHost extends NativeViewCommit {
+  /** Schedule a re-render from a view-lifetime callback. */
+  refresh(): { setup: readonly ts.Statement[]; trigger: ts.Expression };
+}
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
   /** Input callback (React) or instance-bound event delivery (Vue). */
@@ -238,7 +243,7 @@ export interface LocalHost {
     ): ts.Statement;
   };
   stable(name: string, initializer: ts.Expression): ts.Statement;
-  viewCommit?: NativeViewCommit;
+  viewCommit?: NativeViewCommitHost;
   /** Run `effect` before the first view binding and again after a dependency changes. */
   sync(dependencies: readonly ts.Expression[], effect: ts.Expression): readonly ts.Statement[];
   /** Publish view inputs and commit a host view revision after layout updates. */
@@ -283,10 +288,14 @@ function hasElementActivate(ir: ComponentBody): boolean {
  * do not determine whether its actions can execute transactionally. */
 function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
   return Boolean(
-    // Geometry measures the element and material owns a published surface;
+    // Geometry measures the element, presence owns view lifetime, and material owns a published surface;
     // other capabilities only decorate the view.
     ir.capabilities.some(
-      (cap) => cap.kind === 'geometry' || cap.kind === 'material' || isNativeControl(cap)
+      (cap) =>
+        cap.kind === 'geometry' ||
+        cap.kind === 'presence' ||
+        cap.kind === 'material' ||
+        isNativeControl(cap)
     ) ||
     ir.connections?.length ||
     ir.observers?.length ||
@@ -385,6 +394,28 @@ export interface LocalAdmissionOptions {
   sharedControlledLocals?: boolean;
   anatomy?: boolean;
   slotRoot?: boolean;
+}
+
+function supportsNativeCapability(
+  cap: CapabilityUse,
+  ir: ComponentBody,
+  info: BodyAnalysis,
+  admitted: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!admitted.has(cap.kind)) return false;
+  const realization = info.realizations.get(cap.kind);
+  if (!realization) return false;
+  if (cap.kind === 'presence') {
+    const callback = cap.callback
+      ? ir.behaviors.find((fn) => fn.binding.id === cap.callback)
+      : undefined;
+    return (
+      ir.view.kind === 'element' &&
+      ir.view.tag !== 'native-control' &&
+      (!callback || callback.params.length <= 1)
+    );
+  }
+  return false;
 }
 
 function supportsNativeGeometry(
@@ -650,7 +681,9 @@ function supportsLocalBody(
     !ir.capabilities
       .filter((cap) => cap.kind !== 'anatomy' && cap.kind !== 'preferences')
       .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
-        use.kind === 'material' || use.kind === 'material-rule'
+        use.kind === 'presence'
+          ? supportsNativeCapability(use as CapabilityUse<'presence'>, ir, info, capabilities)
+          : use.kind === 'material' || use.kind === 'material-rule'
           ? materialAllowed
           : use.kind === 'file-picker' || use.kind === 'text-control'
             ? supportsNativeCapabilities(unit, ir, info, capabilities)
@@ -1742,7 +1775,9 @@ function lowerLocalBody({
     for (const [key, value] of inputReads) accepted.set(key, value);
   const actions = (name: string, typeOnly = false) =>
     id(imports.add('@proto.ui/compiler/support/actions', name, name, typeOnly));
-  let publicHandle: LocalPublicHandle | undefined, publicAppearance: ts.Expression | undefined;
+  let publicHandle: LocalPublicHandle | undefined,
+    publicAppearance: ts.Expression | undefined,
+    presenceGate: ts.Expression | undefined;
   const nativeCap = ir.capabilities.find(isNativeControl);
   const resetCmd = capabilityOf(ir.capabilities, 'file-picker')?.meta?.reset;
   const nativeRealization = nativeCap ? unit.description.realizations[nativeCap.kind] : undefined;
@@ -2107,8 +2142,120 @@ function lowerLocalBody({
       updateNativeControl && keys.some((key) => nativeInputFields.has(key))
         ? [exprStmt(call(updateNativeControl))]
         : [];
-    const geometryCap = capabilityOf(ir.capabilities, 'geometry');
+    const presenceCap = capabilityOf(ir.capabilities, 'presence');
     let publishView: ts.Identifier | undefined;
+    let attachPresence: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
+    let commitPresence: (() => readonly ts.Statement[]) | undefined;
+    if (presenceCap) {
+      if (!host.viewCommit)
+        reject(
+          'host-lowering',
+          presenceCap.source,
+          `${unit.description.name} host binding has no view-commit realization for presence.`,
+          [ir.id]
+        );
+      const viewCommit = host.viewCommit;
+      const presentInput = presenceCap.inputs.find((input) => input.name === 'present')!;
+      const geometryName = names.take('$geometry');
+      const geometry = id(geometryName);
+      const presenceName = names.take('$presence');
+      const presence = id(presenceName);
+      const viewGeometry = id(
+        imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')
+      );
+      const structuralPresence = id(
+        imports.add('@proto.ui/compiler/support/structural-presence', 'StructuralPresence')
+      );
+      const refresh = viewCommit.refresh();
+      body.push(
+        host.stable(geometryName, f.createNewExpression(viewGeometry, undefined, [])),
+        host.stable(presenceName, f.createNewExpression(structuralPresence, undefined, [])),
+        ...refresh.setup
+      );
+      const presenceReadsInputs = presenceCap.inputs.some(
+        (input) => info.behaviors.get(input.fn)!.readsInputs
+      );
+      const presenceValues = (environment: Environment) =>
+        presenceCap.inputs.map((input) => read(input.fn, environment));
+      const publishInputsStmt = (environment: Environment) =>
+        exprStmt(call(member(geometry, 'publishInputs'), presenceValues(environment)));
+      if (info.writtenFields.size > 0) {
+        publishView = id(names.take('$publishView'));
+        body.push(
+          f.createFunctionDeclaration(
+            undefined,
+            undefined,
+            publishView,
+            undefined,
+            [],
+            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+            block([
+              ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
+              publishInputsStmt(snapshot),
+            ])
+          )
+        );
+      }
+      attachPresence = (rootName, signalName) => {
+        const readOptions = block([
+          ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
+          f.createReturnStatement(
+            f.createObjectLiteralExpression(
+              presenceCap.inputs.map((input) => property(input.name, read(input.fn, snapshot)))
+            )
+          ),
+        ]);
+        let reportSample: ts.Expression = id('undefined');
+        if (presenceCap.callback) {
+          const callbackFn = functions.get(presenceCap.callback)!;
+          const callbackId = id(fnNames.get(presenceCap.callback)!);
+          if (callbackFn.params.length === 0) {
+            reportSample = arrow(
+              block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
+            );
+          } else {
+            const sampleParam = names.scope().take('$sample');
+            reportSample = functionArrow(
+              [param(sampleParam)],
+              block([
+                exprStmt(
+                  call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
+                ),
+              ])
+            );
+          }
+        }
+        return [
+          exprStmt(
+            call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])
+          ),
+          ...(presenceReadsInputs ? [variable(current, readOwner())] : []),
+          publishInputsStmt(snapshot),
+          exprStmt(
+            call(member(presence, 'attach'), [
+              geometry,
+              id(signalName),
+              f.createStringLiteral(presenceCap.mode ?? ''),
+              arrow(readOptions),
+              refresh.trigger,
+              reportSample,
+            ])
+          ),
+        ];
+      };
+      commitPresence = () => {
+        const revisionName = names.take('$revision');
+        return [
+          variable(revisionName, call(member(geometry, 'revisionFor'), presenceValues(rendered))),
+          ...viewCommit.commit(
+            [publishInputsStmt(rendered)],
+            [exprStmt(call(member(geometry, 'commit'), [id(revisionName)]))]
+          ),
+        ];
+      };
+      presenceGate = call(member(presence, 'keepsContent'), [read(presentInput.fn, rendered)]);
+    }
+    const geometryCap = capabilityOf(ir.capabilities, 'geometry');
     let attachGeometry: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
     let commitGeometry: (() => readonly ts.Statement[]) | undefined;
     if (geometryCap) {
@@ -2498,6 +2645,7 @@ function lowerLocalBody({
         )
       );
     }
+    if (attachPresence) viewGroups.push(...attachPresence(root, signal));
     if (attachGeometry) viewGroups.push(...attachGeometry(root, signal));
     for (const claim of claims) {
       const surfaceMembers: ts.ObjectLiteralElementLike[] = [
@@ -2993,6 +3141,7 @@ function lowerLocalBody({
       );
       publicHandle = { owner, typeName: handleTypeName, properties };
     }
+    if (commitPresence) body.push(...commitPresence());
     if (commitGeometry) body.push(...commitGeometry());
   }
   if (label) {
@@ -3231,15 +3380,30 @@ function lowerLocalBody({
         attributes.push(['onClick', arrow(block(steps))]);
       }
     }
+    const children = node.children.map((child) =>
+      child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
+        ? f.createSpreadElement(view(child))
+        : view(child)
+    );
     return host.element(
       node === ir.view && nativeControlTag ? nativeControlTag : node.tag,
       node.kind === 'svg',
       attributes,
-      node.children.map((child) =>
-        child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
-          ? f.createSpreadElement(view(child))
-          : view(child)
-      )
+      node === ir.view && presenceGate && children.length
+        ? [
+            f.createSpreadElement(
+              f.createParenthesizedExpression(
+                f.createConditionalExpression(
+                  presenceGate,
+                  undefined,
+                  f.createArrayLiteralExpression(children),
+                  undefined,
+                  f.createArrayLiteralExpression([])
+                )
+              )
+            ),
+          ]
+        : children
     );
   };
   let wrappedView = view(ir.view);
