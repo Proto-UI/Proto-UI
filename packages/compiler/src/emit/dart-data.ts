@@ -6,15 +6,19 @@
  */
 import { lookupDataType, type ComponentIR, type DataType, type ValueType } from '../ir.ts';
 import { NameAllocator } from './code-writer.ts';
-import type { Class, Expr, Member, Type } from './dart-ast.ts';
+import type { Class, Decl, Expr, Fn, Member, Param, Type } from './dart-ast.ts';
 import { checkDartName, CLASS_RESERVED, DATA_MEMBERS } from './dart-names.ts';
 
 type Tagged = Extract<DataType, { kind: 'tagged' }>;
+type Presence = Extract<DataType, { kind: 'presence' }>;
+type RecordType = Extract<DataType, { kind: 'record' }>;
 
 const name = (n: string): Expr => ({ kind: 'name', name: n });
 const member = (on: Expr, n: string): Expr => ({ kind: 'member', on, name: n });
 const and = (left: Expr, right: Expr): Expr => ({ kind: 'binary', op: '&&', left, right });
+const or = (left: Expr, right: Expr): Expr => ({ kind: 'binary', op: '||', left, right });
 const eq = (left: Expr, right: Expr): Expr => ({ kind: 'binary', op: '==', left, right });
+const call = (fn: Expr, args: Expr[]): Expr => ({ kind: 'call', fn, args });
 const override = (ret: string, n: string, body: Expr, getter = false): Member => ({
   kind: 'method',
   override: true,
@@ -27,9 +31,13 @@ const override = (ret: string, n: string, body: Expr, getter = false): Member =>
 
 export class DartData {
   readonly #ir: ComponentIR;
+  readonly #root: string;
   readonly #names = new Map<number, string>();
   readonly #variants = new Map<string, string>();
   readonly #used = new Set<number>();
+  readonly #top: NameAllocator;
+  readonly #same = new Map<ValueType, string>();
+  readonly #sameDecls: Fn[] = [];
   readonly #scalar: (t: ValueType) => Type;
   readonly #support: (n: string) => string;
 
@@ -43,9 +51,11 @@ export class DartData {
     support: (n: string) => string
   ) {
     this.#ir = ir;
+    this.#root = root;
     this.#scalar = scalar;
     this.#support = support;
     const top = new NameAllocator([...CLASS_RESERVED, ...taken]);
+    this.#top = top;
     ir.types.forEach((dt, i) => {
       if (dt.kind !== 'record' && dt.kind !== 'tagged') return;
       const cls = top.take(`${root}Data${i}`);
@@ -84,6 +94,77 @@ export class DartData {
     return (this.data(t) as Tagged).discriminant === 'payload' ? 'data' : 'payload';
   }
 
+  /** Semantic value-sameness comparator for `t`, declaring a recursive top-level helper when needed. */
+  same(t: ValueType): string {
+    if (t === 'number') return this.#support('sameNumber');
+    if (t === 'tokens') return this.#support('sameTokens');
+    const dt = this.data(t);
+    if (!dt || dt.kind === 'text-literal') return this.#support('sameValue');
+    if (dt.kind === 'presence') {
+      if (dt.value === 'number') return this.#support('sameOptNumber');
+      if (dt.value === 'tokens') return this.#support('sameTokens');
+      const inner = this.same(dt.value);
+      if (inner === this.#support('sameValue')) return inner;
+      return this.#sameHelper(t, dt);
+    }
+    if (dt.kind === 'record' || dt.kind === 'tagged') return this.#sameHelper(t, dt);
+    return this.#support('sameValue');
+  }
+
+  #sameHelper(t: ValueType, dt: Presence | RecordType | Tagged): string {
+    const existing = this.#same.get(t);
+    if (existing) return existing;
+    const helper = this.#top.take(`same${this.#root}Data${index(t)}`);
+    this.#same.set(t, helper);
+    const left = name('left');
+    const right = name('right');
+    let body: Expr;
+    if (dt.kind === 'presence') {
+      const inner = this.same(dt.value);
+      body = or(
+        and(eq(left, { kind: 'null' }), eq(right, { kind: 'null' })),
+        and(
+          and(
+            { kind: 'binary', op: '!=', left, right: { kind: 'null' } },
+            { kind: 'binary', op: '!=', left: right, right: { kind: 'null' } }
+          ),
+          call(name(inner), [left, right])
+        )
+      );
+    } else if (dt.kind === 'record') {
+      const terms = dt.fields.map((field) =>
+        call(name(this.same(field.type)), [member(left, field.name), member(right, field.name)])
+      );
+      body = terms.length
+        ? terms.slice(1).reduce((acc, term) => and(acc, term), terms[0]!)
+        : { kind: 'bool', value: true };
+    } else {
+      const payload = this.payload(t);
+      const checks = dt.cases.map((arm): Expr => {
+        const variant = this.variant(t, arm.tag).name;
+        return and(
+          and(
+            { kind: 'is', expr: left, type: { name: variant } },
+            { kind: 'is', expr: right, type: { name: variant } }
+          ),
+          call(name(this.same(arm.payload)), [
+            member(left, payload),
+            member(right, payload),
+          ])
+        );
+      });
+      body = checks.length
+        ? checks.slice(1).reduce((acc, term) => or(acc, term), checks[0]!)
+        : { kind: 'bool', value: false };
+    }
+    const params: Param[] = [
+      { name: 'left', type: this.type(t) },
+      { name: 'right', type: this.type(t) },
+    ];
+    this.#sameDecls.push({ kind: 'fn', ret: { name: 'bool' }, name: helper, params, body });
+    return helper;
+  }
+
   #use(t: ValueType) {
     const i = index(t);
     if (this.#used.has(i)) return;
@@ -104,8 +185,8 @@ export class DartData {
   }
 
   /** Every declared class, in type order. */
-  decls(): Class[] {
-    const out: Class[] = [];
+  decls(): Decl[] {
+    const out: Decl[] = [];
     const self = (field: string) => (field === 'other' ? member(name('this'), field) : name(field));
     // A list field compares and hashes its items.
     const equal = (field: string, t: ValueType): Expr =>
@@ -242,7 +323,7 @@ export class DartData {
         }
       }
     });
-    return out;
+    return [...out, ...this.#sameDecls];
   }
 }
 

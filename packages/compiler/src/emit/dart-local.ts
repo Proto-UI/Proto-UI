@@ -271,13 +271,7 @@ export function lowerDartBody(
   let casts = false;
   const isTokens = (t: ValueType | undefined) => t === 'tokens';
   const isPresence = (t: ValueType | undefined) => !!t && dataOf(t)?.kind === 'presence';
-  const sameHelper = (t: ValueType): string => {
-    if (t === 'number') return host.support('sameNumber');
-    if (t === 'tokens') return host.support('sameTokens');
-    const dt = dataOf(t);
-    if (dt?.kind === 'presence' && dt.value === 'number') return host.support('sameOptNumber');
-    return host.support('sameValue');
-  };
+  const sameHelper = (t: ValueType): string => data.same(t);
 
   const strings = (values: readonly string[]): Expr => ({
     kind: 'list',

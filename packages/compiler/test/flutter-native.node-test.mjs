@@ -1014,7 +1014,8 @@ test('native Flutter lowers transactional effects, pending helpers, observers, d
 
 test('native Flutter defines lifecycle calls and context reads used only by input observers', async () => {
   const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
-  const { flutterLifecycleProbe } = await import('./fixtures/flutter-segment-programs.ts');
+  const { flutterLifecycleProbe, flutterRecordObserverProbe } =
+    await import('./fixtures/flutter-segment-programs.ts');
 
   const lifeDart = emitFlutter(flutterLifecycleProbe());
   assert.match(lifeDart, /ProtoActionDispatch<void> _created_2\(\) \{/);
@@ -1037,6 +1038,16 @@ test('native Flutter defines lifecycle calls and context reads used only by inpu
   assert.match(ctxDart, /_ctx_level = LEVEL\.readOnce\(context, 'ContextReader\.level'\);/);
   assert.match(ctxDart, /_ctx_level = LEVEL\.depend\(context, 'ContextReader\.level'\);/);
   assert.match(ctxDart, /_observed = _ctx_level\.read\(\);/);
+
+  const obsDart = emitFlutter(flutterRecordObserverProbe());
+  assert.match(
+    obsDart,
+    /bool sameFlutterRecordObserverProbeData0\([\s\S]*?\) => sameNumber\(left\.value, right\.value\);/
+  );
+  assert.match(
+    obsDart,
+    /final observerChanged =\s*!sameFlutterRecordObserverProbeData0\(beforeCommit, afterCommit\);/
+  );
 });
 
 test('native transactional, observer, controlled and lifecycle widgets match legacy in the SDK', async (t) => {

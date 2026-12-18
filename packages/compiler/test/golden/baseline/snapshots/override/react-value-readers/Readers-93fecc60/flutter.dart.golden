@@ -97,13 +97,37 @@ final class ReadersData5_ok extends ReadersData5 {
   int get hashCode => Object.hash(ReadersData5_ok, payload);
 }
 
+bool sameReadersData0(ReadersData0 left, ReadersData0 right) =>
+    sameValue(left.label, right.label) && sameNumber(left.score, right.score);
+
+bool sameReadersData1(ReadersData1 left, ReadersData1 right) =>
+    sameReadersData0(left.details, right.details);
+
+bool sameReadersData2(ReadersData1? left, ReadersData1? right) =>
+    left == null && right == null ||
+    left != null && right != null && sameReadersData1(left, right);
+
+bool sameReadersData4(ReadersData4 left, ReadersData4 right) =>
+    sameValue(left.error, right.error);
+
+bool sameReadersData3(ReadersData3 left, ReadersData3 right) =>
+    sameReadersData1(left.value, right.value);
+
+bool sameReadersData5(ReadersData5 left, ReadersData5 right) =>
+    left is ReadersData5_err &&
+    right is ReadersData5_err &&
+    sameReadersData4(left.payload, right.payload) ||
+    left is ReadersData5_ok &&
+        right is ReadersData5_ok &&
+        sameReadersData3(left.payload, right.payload);
+
 final class ReadersContext0 {
   const ReadersContext0._();
 }
 
 const RECORD = ProtoContextKey<ReadersContext0, ReadersData1>(
   'record',
-  sameValue,
+  sameReadersData1,
 );
 
 final class ReadersContext1 {
@@ -112,7 +136,7 @@ final class ReadersContext1 {
 
 const PRESENCE = ProtoContextKey<ReadersContext1, ReadersData1?>(
   'presence',
-  sameValue,
+  sameReadersData2,
 );
 
 final class ReadersContext2 {
@@ -121,7 +145,7 @@ final class ReadersContext2 {
 
 const RESULT = ProtoContextKey<ReadersContext2, ReadersData5>(
   'result',
-  sameValue,
+  sameReadersData5,
 );
 
 class Readers extends StatefulWidget {

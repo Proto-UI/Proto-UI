@@ -114,7 +114,8 @@ export type Class = {
   members: (Member | undefined)[];
 };
 export type Const = { kind: 'const'; name: string; type?: Type; init: Expr };
-export type Decl = Class | Const;
+export type Fn = { kind: 'fn'; ret: Type; name: string; params: Param[]; body: Expr };
+export type Decl = Class | Const | Fn;
 export type Library = {
   /** Comment lines before the imports. */
   header?: string[];
@@ -617,6 +618,8 @@ function printClass(c: Class): string {
 
 function printDecl(d: Decl): string {
   if (d.kind === 'class') return printClass(d);
+  if (d.kind === 'fn')
+    return printMember({ kind: 'method', ret: d.ret, name: d.name, params: d.params, body: d.body }, 0);
   const decl = `const ${d.type ? `${printType(d.type)} ` : ''}${d.name}`;
   return `${decl} =${assigned(d.init, 0, decl.length + 3, 1)};\n`;
 }

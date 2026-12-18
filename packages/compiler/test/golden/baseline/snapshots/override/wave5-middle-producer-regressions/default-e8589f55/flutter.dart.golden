@@ -64,6 +64,20 @@ final class InputData3_ok extends InputData3 {
   int get hashCode => Object.hash(InputData3_ok, payload);
 }
 
+bool sameInputData2(InputData2 left, InputData2 right) =>
+    sameValue(left.error, right.error);
+
+bool sameInputData1(InputData1 left, InputData1 right) =>
+    sameNumber(left.value, right.value);
+
+bool sameInputData3(InputData3 left, InputData3 right) =>
+    left is InputData3_err &&
+    right is InputData3_err &&
+    sameInputData2(left.payload, right.payload) ||
+    left is InputData3_ok &&
+        right is InputData3_ok &&
+        sameInputData1(left.payload, right.payload);
+
 final class InputContext0 {
   const InputContext0._();
 }
@@ -82,7 +96,7 @@ final class InputContext2 {
 
 const Outcome = ProtoContextKey<InputContext2, InputData3>(
   'outcome',
-  sameValue,
+  sameInputData3,
 );
 
 class Input extends StatefulWidget {

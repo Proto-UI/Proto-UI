@@ -15,13 +15,16 @@ final class ObservedData0 {
   int get hashCode => Object.hash(ObservedData0, active);
 }
 
+bool sameObservedData0(ObservedData0 left, ObservedData0 right) =>
+    sameValue(left.active, right.active);
+
 final class _ContextMarker0 {
   const _ContextMarker0._();
 }
 
 const _contextKey0 = ProtoContextKey<_ContextMarker0, ObservedData0>(
   'active',
-  sameValue,
+  sameObservedData0,
 );
 
 class Observed extends StatefulWidget {
