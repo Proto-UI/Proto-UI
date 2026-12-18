@@ -116,12 +116,6 @@
       "reason": "focus and text-control are admitted separately but not as a sibling pair"
     },
     {
-      "id": "source/authoring-native-traits/traits.NativeTrigger",
-      "kinds": ["trigger"],
-      "category": "capability-shape",
-      "reason": "trigger has no press connection and stays outside the bounded TriggerRoute admission"
-    },
-    {
       "id": "source/authoring-overlay/overlay.Layers",
       "kinds": ["anatomy", "boundary", "focusScope", "overlay", "positioning", "presence", "style-rule", "trigger"],
       "category": "composition",
