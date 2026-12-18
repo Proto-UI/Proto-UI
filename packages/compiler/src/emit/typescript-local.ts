@@ -612,6 +612,7 @@ function supportsNativeAxis(
   const axis = capabilityOf(ir.capabilities, 'axis');
   if (!axis || axis.meta !== undefined) return false;
   const binding = info.realizations.get('axis');
+  if (!binding) return false;
   if (binding.roots && !binding.roots.includes('element')) return false;
   if (binding.inputs && axis.inputs.some((input) => !binding.inputs!.includes(input.name)))
     return false;
