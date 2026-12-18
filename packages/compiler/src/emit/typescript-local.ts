@@ -323,6 +323,7 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
         cap.kind === 'geometry' ||
         cap.kind === 'presence' ||
         cap.kind === 'material' ||
+        cap.kind === 'trigger' ||
         cap.kind === 'scroll' ||
         ((cap.kind === 'accessible' || cap.kind === 'control-label') && Boolean(cap.callback)) ||
         isNativeControl(cap)
@@ -377,7 +378,7 @@ function supportsNativeTrigger(unit: LoweredUnit, body: ComponentBody): boolean 
   )
     return false;
   if (body.view.kind !== 'element' || body.view.activate) return false;
-  return Boolean(body.connections?.some((c) => !c.scope && c.event.startsWith('press.')));
+  return true;
 }
 
 const ANATOMY_OPS = new Set([
@@ -3247,7 +3248,7 @@ function lowerLocalBody({
           ])
         )
       );
-    if (presses.length) {
+    if (presses.length || (triggerRoute && publicOwner)) {
       const enabled = rootDisabled.length
         ? [
             arrow(

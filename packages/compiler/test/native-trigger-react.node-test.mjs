@@ -8,6 +8,7 @@ import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
+import { authoredSource } from './fixtures/authoring-source.mjs';
 
 const entry = fileURLToPath(
   new URL('./fixtures/authoring-traits/controls.proto.ts.txt', import.meta.url)
@@ -65,4 +66,31 @@ test('the trigger slice uses the shared TypeScript web host bindings', () => {
     assert.match(generated, /TriggerRoute/, target);
     assert.match(generated, /\.attach\(/, target);
   }
+});
+
+test('a trigger surface without press connections keeps its parent route natively', () => {
+  const result = authoredSource(
+    new URL('./fixtures/authoring-native-traits/traits.proto.ts.txt', import.meta.url),
+    'NativeTrigger',
+    'NativeTrigger'
+  );
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const ir = result.component;
+  for (const [target, emit] of [
+    ['react', emitReact],
+    ['vue2', emitVue2],
+    ['vue3', emitVue3],
+  ]) {
+    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
+    const generated = emit(ir);
+    assert.match(generated, /TriggerRoute/, target);
+    assert.match(
+      generated,
+      /\$triggerRoute\.attach\([^,]+, [^,]+, [^,]+, true, \{\}\)/,
+      target
+    );
+  }
+  const react = emitReact(ir);
+  assert.match(react, /\bref: \$bindView\b/);
+  assert.doesNotMatch(react, /\bbindInputView\b|\busePublishedInputs\b/);
 });

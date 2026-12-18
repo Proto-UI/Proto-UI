@@ -1,22 +1,22 @@
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { TriggerRoute } from "@proto.ui/compiler/support/traits";
-import { createElement, useState } from "react";
-
+import { createElement, useInsertionEffect, useState } from "react";
 export interface NativeTriggerProps {
-  readonly puiTriggerParent?: TriggerRoute;
+    readonly puiTriggerParent?: TriggerRoute;
 }
-function readNativeTriggerInputs($props: NativeTriggerProps) {
-  return { puiTriggerParent: $props.puiTriggerParent };
-}
-type NativeTriggerInputs = ReturnType<typeof readNativeTriggerInputs>;
-function NativeTrigger($props: NativeTriggerProps) {
-  const [$triggerRoute] = useState(() => new (TriggerRoute)());
-  const $inputs = readNativeTriggerInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, true, {  });
-  }));
-  const $owner = usePublishedInputs($inputs);
-  return createElement("div", { ref: $bindInputs }, "Trigger");
+function NativeTrigger(props: NativeTriggerProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $triggerRoute.attach(_root, $signal, $owner.read().puiTriggerParent, true, {});
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const puiTriggerParent = props.puiTriggerParent;
+    const $owner = useRetainedInputs({
+        puiTriggerParent: puiTriggerParent
+    });
+    const [$triggerRoute] = useState(() => new TriggerRoute());
+    return createElement("div", {
+        ref: $bindView
+    }, "Trigger");
 }
 export { NativeTrigger };

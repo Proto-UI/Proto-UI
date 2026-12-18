@@ -1,35 +1,41 @@
-import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { TriggerRoute } from "@proto.ui/compiler/support/traits";
-import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
-
-interface NativeTriggerInputs {
-  readonly puiTriggerParent?: TriggerRoute;
-}
+import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
 const NativeTrigger = defineComponent({
-  name: "NativeTrigger",
-  props: {
-    puiTriggerParent: { type: Object as PropType<TriggerRoute>, default: undefined },
-  },
-  setup($props) {
-    const $read = (): NativeTriggerInputs => ({ puiTriggerParent: $props.puiTriggerParent });
-    const $published = $read; let $inputs!: NativeTriggerInputs;
-    const $owner = new (LiveInputs)($published);
-    const $triggerRoute = new (TriggerRoute)();
-    const fn_text = (): string => "Trigger";
-    const $inputRoot = shallowRef<HTMLElement | null>(null);
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $triggerRoute.attach($root, $signal, $owner.read().puiTriggerParent, true, {  });
-    });
-    const $render = () => {
-      $inputs = $published();
-      return h("div", { ref: $inputRoot }, [fn_text()]);
-    };
-    onMounted(() => { $bindInputs($inputRoot.value); });
-    onActivated(() => { $bindInputs($inputRoot.value); });
-    onDeactivated(() => { $bindInputs(null); });
-    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
-    return $render;
-  },
+    name: "NativeTrigger",
+    props: {
+        puiTriggerParent: {
+            type: null as unknown as PropType<TriggerRoute>,
+            default: undefined
+        }
+    },
+    setup(props) {
+        const puiTriggerParent = props.puiTriggerParent;
+        const $owner = new LiveInputs(() => ({
+            puiTriggerParent: props.puiTriggerParent
+        }));
+        const $triggerRoute = new TriggerRoute();
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $triggerRoute.attach(_root, $signal, $owner.read().puiTriggerParent, true, {});
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        return () => h("div", {
+            ref: $bindView
+        }, ["Trigger"]);
+    }
 });
 export { NativeTrigger };
