@@ -74,6 +74,11 @@
       "reason": "Focused PR guard: classifies every capability-bearing React legacy cohort entry and fails on classification drift."
     },
     {
+      "file": "packages/compiler/test/react-legacy-observer.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR regression: validates a valid legacy React overlay fallback preserves observer publication and input-observer wiring."
+    },
+    {
       "file": "packages/compiler/test/qt-cpp-probe.node-test.mjs",
       "required": true,
       "reason": "Focused PR test: bounded Qt Widgets C++ probe over checked HIR/TaskPlan with optional real Qt6 replay."
