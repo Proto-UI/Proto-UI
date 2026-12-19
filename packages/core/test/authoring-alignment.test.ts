@@ -1,0 +1,655 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { AnatomyPartView, DefHandle, Prototype, RunHandle } from '@proto.ui/core';
+import {
+  asAccessible,
+  asControlLabel,
+  asFocusable,
+  asFocusScope,
+  asTrigger,
+  createAnatomyFamily,
+  definePrototype,
+  equals,
+  tw,
+  type DismissReason,
+  type PointerFacts,
+} from '@proto.ui/core/authoring';
+import { createRendererPrimitives } from '../src/spec/template';
+import { enterActiveAsHookContext, exitActiveAsHookContext } from '../src/internal';
+
+type LifecycleBag = {
+  created: Array<(run: RunHandle<any>) => void>;
+  mounted: Array<(run: RunHandle<any>) => void>;
+  unmounted: Array<(run: RunHandle<any>) => void>;
+  beforeDispose: Array<(run: RunHandle<any>) => void>;
+};
+
+function createTestHarness(options?: {
+  rawProps?: Record<string, unknown>;
+  meta?: Record<string, unknown>;
+  facades?: Record<string, unknown>;
+  anatomyParts?: Record<string, readonly AnatomyPartView[]>;
+  anatomySelfIndex?: number;
+}) {
+  const lifecycle: LifecycleBag = {
+    created: [],
+    mounted: [],
+    unmounted: [],
+    beforeDispose: [],
+  };
+  const exposes = new Map<string, unknown>();
+  const events = new Map<string, Array<(run: RunHandle<any>, ev: unknown) => void>>();
+  const globalEvents = new Map<string, Array<(run: RunHandle<any>, ev: unknown) => void>>();
+  const claims: Array<{ family: unknown; decl: unknown }> = [];
+  const partSubscribers = new Map<
+    string,
+    Array<(run: RunHandle<any>, parts: readonly AnatomyPartView[]) => void>
+  >();
+  const rules: Array<{ spec: unknown }> = [];
+  const materialSlots: unknown[] = [];
+  const presentChanges: boolean[] = [];
+  let updates = 0;
+
+  const states = new Map<string, { value: unknown; set: (v: unknown) => void }>();
+
+  const def = {
+    lifecycle: {
+      onCreated: (cb: (run: RunHandle<any>) => void) => lifecycle.created.push(cb),
+      onMounted: (cb: (run: RunHandle<any>) => void) => lifecycle.mounted.push(cb),
+      onUpdated: () => undefined,
+      onUnmounted: (cb: (run: RunHandle<any>) => void) => lifecycle.unmounted.push(cb),
+      onBeforeDispose: (cb: (run: RunHandle<any>) => void) => lifecycle.beforeDispose.push(cb),
+    },
+    props: {
+      define: () => undefined,
+      setDefaults: () => undefined,
+      watch: () => () => undefined,
+      watchAll: () => () => undefined,
+      watchRaw: () => () => undefined,
+      watchRawAll: () => () => undefined,
+    },
+    state: {
+      bool: (name: string, initial: boolean) => {
+        const entry: { value: unknown; set: (next: unknown) => void } = {
+          value: initial,
+          set(next: unknown) {
+            entry.value = next;
+          },
+        };
+        states.set(name, entry);
+        return {
+          get: () => entry.value,
+          set: (v: boolean) => entry.set(v),
+          setDefault: () => undefined,
+          watch: () => () => undefined,
+        };
+      },
+      string: (name: string, initial: string) => {
+        const entry: { value: unknown; set: (next: unknown) => void } = {
+          value: initial,
+          set(next: unknown) {
+            entry.value = next;
+          },
+        };
+        states.set(name, entry);
+        return {
+          get: () => entry.value,
+          set: (v: string) => entry.set(v),
+          setDefault: () => undefined,
+          watch: () => () => undefined,
+        };
+      },
+    },
+    feedback: {
+      material: {
+        declare: (slot: unknown) => {
+          materialSlots.push(slot);
+          return () => undefined;
+        },
+        use: () => () => undefined,
+      },
+      style: {
+        use: () => () => undefined,
+      },
+    },
+    rule: (spec: unknown) => {
+      rules.push({ spec });
+      return { id: rules.length, dispose: () => undefined };
+    },
+    expose: Object.assign(() => undefined, {
+      event: (key: string) => exposes.set(`event:${key}`, true),
+      state: (key: string, handle: unknown) => exposes.set(key, handle),
+      value: (key: string, val: unknown) => exposes.set(key, val),
+      method: (key: string, fn: unknown) => exposes.set(key, fn),
+    }),
+    event: {
+      on: (type: string, cb: (run: RunHandle<any>, ev: unknown) => void) => {
+        const list = events.get(type) ?? [];
+        list.push(cb);
+        events.set(type, list);
+        return {} as never;
+      },
+      off: () => undefined,
+      onGlobal: (type: string, cb: (run: RunHandle<any>, ev: unknown) => void) => {
+        const list = globalEvents.get(type) ?? [];
+        list.push(cb);
+        globalEvents.set(type, list);
+        return {} as never;
+      },
+    },
+    context: {
+      provide: () => undefined,
+      subscribe: () => () => undefined,
+      trySubscribe: () => () => undefined,
+      trySubscribeAncestor: () => () => undefined,
+    },
+    anatomy: {
+      claim: (family: unknown, decl: unknown) => claims.push({ family, decl }),
+      subscribeParts: (
+        _family: unknown,
+        role: string,
+        cb: (run: RunHandle<any>, parts: readonly AnatomyPartView[]) => void
+      ) => {
+        const list = partSubscribers.get(role) ?? [];
+        list.push(cb);
+        partSubscribers.set(role, list);
+        return () => {
+          const idx = list.indexOf(cb);
+          if (idx >= 0) list.splice(idx, 1);
+        };
+      },
+    },
+  } as unknown as DefHandle<any>;
+
+  const run = {
+    update: () => {
+      updates += 1;
+    },
+    lifecycle: {
+      setPresent: (present: boolean) => presentChanges.push(present),
+      captureViewOperation: () => null,
+    },
+    meta: {
+      get: (key: string) => options?.meta?.[key],
+    },
+    props: {
+      get: () => options?.rawProps ?? {},
+      getRaw: () => options?.rawProps ?? {},
+      isProvided: (key: string) => Object.hasOwn(options?.rawProps ?? {}, key),
+    },
+    context: {
+      read: () => ({}),
+      tryRead: () => null,
+      tryReadAncestor: () => null,
+      update: () => undefined,
+      tryUpdate: () => false,
+    },
+    expose: {
+      emit: () => undefined,
+    },
+    feedback: {
+      presence: {},
+      style: { patch: () => undefined, suppress: () => undefined, clearPatch: () => undefined },
+    },
+    anatomy: {
+      has: () => false,
+      parts: () => [],
+      partsOf: (_family: unknown, role: string) => options?.anatomyParts?.[role] ?? [],
+      descendantsOf: () => [],
+      order: {
+        version: () => 1,
+        parts: () => [],
+        partsOf: (_family: unknown, role: string) => options?.anatomyParts?.[role] ?? [],
+        indexOfSelf: () => options?.anatomySelfIndex ?? 0,
+        prevOfSelf: () => null,
+        nextOfSelf: () => null,
+      },
+    },
+  } as unknown as RunHandle<any>;
+
+  function mount(proto: Prototype) {
+    enterActiveAsHookContext({
+      def,
+      rt: {} as never,
+      facades: options?.facades ?? {},
+      ports: {},
+    });
+    let renderFn: ReturnType<Prototype['setup']>;
+    try {
+      renderFn = proto.setup(def);
+    } finally {
+      exitActiveAsHookContext();
+    }
+    for (const cb of lifecycle.created) cb(run);
+    for (const cb of lifecycle.mounted) cb(run);
+    const prims = createRendererPrimitives();
+    return {
+      render: () =>
+        renderFn?.({
+          ...prims,
+          read: { props: run.props, context: run.context, anatomy: run.anatomy },
+        }),
+      dispose: () => {
+        for (const cb of lifecycle.unmounted) cb(run);
+        for (const cb of lifecycle.beforeDispose) cb(run);
+      },
+    };
+  }
+
+  return {
+    mount,
+    exposes,
+    events,
+    globalEvents,
+    claims,
+    partSubscribers,
+    rules,
+    states,
+    materialSlots,
+    presentChanges,
+    run,
+    get updates() {
+      return updates;
+    },
+  };
+}
+
+describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', () => {
+  it('createAnatomyFamily, def.anatomy.claim/subscribeParts, and run.anatomy.order', () => {
+    const family = createAnatomyFamily('tabs', {
+      roles: {
+        root: {},
+        item: {
+          states: { selected: 'boolean', label: 'string' },
+          actions: { select: ['string'] },
+          focusSelf: true,
+        },
+      },
+    });
+    const other = createAnatomyFamily('tabs', {
+      roles: {
+        root: {},
+        item: {
+          states: { selected: 'boolean', label: 'string' },
+          actions: { select: ['string'] },
+          focusSelf: true,
+        },
+      },
+    });
+    expect(equals(family, family)).toBe(true);
+    expect(equals(family, other)).toBe(false);
+    expect(equals({ ...family }, { ...family })).toBe(true);
+    expect(() => createAnatomyFamily('', { roles: { root: {} } })).toThrow(TypeError);
+    expect(() => createAnatomyFamily('bad', { roles: {} as never })).toThrow(TypeError);
+
+    const trace: unknown[] = [];
+    const makePart = (label: string, selected: boolean): AnatomyPartView => ({
+      role: 'item',
+      hasExpose: () => true,
+      hasHook: () => false,
+      getExpose(key) {
+        if (key === 'selected') return { get: () => selected };
+        if (key === 'label') return { get: () => label };
+        if (key === 'select') return (next: string) => trace.push(['call', label, next]);
+        if (key === 'focusSelf') return (opts?: unknown) => trace.push(['focus', label, opts]);
+        return null;
+      },
+    });
+    const parts = [makePart('alpha', false), makePart('beta', true)];
+    const harness = createTestHarness({
+      anatomyParts: { item: parts },
+      anatomySelfIndex: 1,
+    });
+
+    let cancelAfterSetup: (() => void) | undefined;
+    const proto = definePrototype({
+      name: 'anatomy-repro',
+      setup(def) {
+        def.anatomy.claim(family, { role: 'item' });
+        const count = def.state.define<number>('count', { initialize: () => 0 });
+        cancelAfterSetup = def.anatomy.subscribeParts(family, 'item', (run, ordered) => {
+          run.set(count, ordered.length);
+          trace.push(['sub', ordered.length, ordered.indexOfState('selected', true)]);
+        });
+        const inspect = def.action('inspect', (run) => {
+          const ordered = run.anatomy.order.partsOf(family, 'item');
+          const active = ordered.where('selected', true);
+          trace.push([
+            'order',
+            ordered.length,
+            ordered.indexOfState('selected', true),
+            active.length,
+            active.at(0).get('label'),
+            run.anatomy.order.indexOfSelf(family),
+          ]);
+          active.at(0).call('select', 'gamma');
+          active.at(0).focusSelf({ reason: 'keyboard' });
+          trace.push(['before-commit']);
+        });
+        def.expose.state('count', count);
+        def.expose.action('inspect', inspect);
+        return (r) => r.el('div');
+      },
+    });
+
+    const mounted = harness.mount(proto);
+    expect(harness.claims).toHaveLength(1);
+    expect(() => cancelAfterSetup?.()).toThrow(/requires setup/);
+
+    (harness.exposes.get('inspect') as () => void)();
+    expect(trace).toEqual([
+      ['order', 2, 1, 1, 'beta', 1],
+      ['before-commit'],
+      ['call', 'beta', 'gamma'],
+      ['focus', 'beta', { reason: 'keyboard' }],
+    ]);
+
+    for (const cb of harness.partSubscribers.get('item') ?? []) cb(harness.run, parts);
+    expect((harness.exposes.get('count') as { get(): number }).get()).toBe(2);
+    expect(trace.at(-1)).toEqual(['sub', 2, 1]);
+    mounted.dispose();
+  });
+
+  it('asFocusable and def.expose.method bridge focus facts, disabled sync, and focusSelf', () => {
+    expect(() => asFocusable()).toThrow(/requires setup/);
+
+    let focusedVal = false;
+    let visibleVal = false;
+    let focusedWatch: ((run: any, ev: any) => void) | undefined;
+    const focusSelfCalls: unknown[] = [];
+    const disabledCalls: boolean[] = [];
+
+    const harness = createTestHarness({
+      rawProps: { disabled: true },
+      facades: {
+        focus: {
+          getFocusable: () => ({
+            focused: {
+              get: () => focusedVal,
+              watch: (cb: any) => {
+                focusedWatch = cb;
+                return () => undefined;
+              },
+            },
+            focusVisible: {
+              get: () => visibleVal,
+              watch: () => () => undefined,
+            },
+            focusSelf: (opts?: unknown) => focusSelfCalls.push(opts),
+            setDisabled: (val: boolean) => disabledCalls.push(val),
+          }),
+        },
+      },
+    });
+
+    const proto = definePrototype({
+      name: 'focus-repro',
+      setup(def) {
+        const props = def.props.define({ disabled: { type: 'boolean', default: false } });
+        const focus = asFocusable();
+        const again = asFocusable();
+        expect(again).toBe(focus);
+        focus.configure({ disabled: props.disabled });
+        def.expose.state('focused', focus.focused);
+        def.expose.method('focusSelf', focus.focusSelf);
+        expect(() => def.expose.method('other', focus.focusSelf)).toThrow(/already exposed/);
+        expect(() => def.expose.method('bad', props.disabled as never)).toThrow(TypeError);
+        return (r) => r.el('button', { tabIndex: 0, disabled: r.get(props.disabled) });
+      },
+    });
+
+    const mounted = harness.mount(proto);
+    expect(disabledCalls).toEqual([true]);
+    expect((harness.exposes.get('focused') as { get(): boolean }).get()).toBe(false);
+    (harness.exposes.get('focusSelf') as (opts?: unknown) => void)({ preventScroll: true });
+    expect(focusSelfCalls).toEqual([{ preventScroll: true }]);
+
+    focusedVal = true;
+    focusedWatch?.(harness.run, { type: 'next', next: true, prev: false });
+    expect((harness.exposes.get('focused') as { get(): boolean }).get()).toBe(true);
+    mounted.dispose();
+  });
+
+  it('asAccessible, asTrigger, asControlLabel, and asFocusScope bridge cleanly to runtime facades', () => {
+    expect(() => asAccessible()).toThrow(/requires setup/);
+    expect(() => asTrigger()).toThrow(/requires setup/);
+    expect(() => asControlLabel()).toThrow(/requires setup/);
+    expect(() => asFocusScope({})).toThrow(/requires setup/);
+
+    const calls: unknown[] = [];
+    let labelTargetCallback: (() => void) | undefined;
+    const harness = createTestHarness({
+      rawProps: { keys: ['a', 'b'] },
+      facades: {
+        a11y: {
+          role: (r: string) => calls.push(['a11y.role', r]),
+          nameFromContent: () => calls.push(['a11y.nameFromContent']),
+          name: (v: unknown) => calls.push(['a11y.name', typeof v]),
+          state: (k: string) => calls.push(['a11y.state', k]),
+          action: (k: string) => calls.push(['a11y.action', k]),
+        },
+        'as-trigger': {
+          apply: () => calls.push(['trigger.apply']),
+        },
+        'control-label': {
+          label: () => ({
+            sync: (opts: unknown) => calls.push(['controlLabel.label.sync', opts]),
+          }),
+          target: (cb: () => void) => {
+            labelTargetCallback = cb;
+            calls.push(['controlLabel.target']);
+          },
+        },
+        focus: {
+          getScope: () => ({
+            configure: (cfg: unknown) => calls.push(['focusScope.configure', cfg]),
+          }),
+        },
+      },
+    });
+
+    let activated = 0;
+    const proto = definePrototype({
+      name: 'traits-repro',
+      setup(def) {
+        const pressed = def.state.define<boolean>('pressed', { initialize: () => true });
+        const activate = def.action('activate', () => {
+          activated += 1;
+        });
+        const a11y = asAccessible();
+        expect(asAccessible()).toBe(a11y);
+        a11y.role('button');
+        a11y.nameFromContent();
+        a11y.state('pressed', pressed);
+        a11y.action('activate', activate);
+        asTrigger();
+        asTrigger(); // idempotent
+        const cl = asControlLabel();
+        expect(asControlLabel()).toBe(cl);
+        cl.label({ naming: true, activation: true });
+        cl.target(activate);
+        asFocusScope({ entry: 'first', restore: 'trigger', trap: true, loop: true });
+        expect(() => def.view.focusScope({ trap: false })).toThrow(/duplicate capability/);
+        return (r) => r.el('div');
+      },
+    });
+
+    const mounted = harness.mount(proto);
+    expect(calls).toContainEqual(['a11y.role', 'button']);
+    expect(calls).toContainEqual(['a11y.nameFromContent']);
+    expect(calls).toContainEqual(['a11y.state', 'pressed']);
+    expect(calls).toContainEqual(['a11y.action', 'activate']);
+    expect(calls.filter((c) => (c as string[])[0] === 'trigger.apply')).toHaveLength(1);
+    expect(calls).toContainEqual(['controlLabel.label.sync', { naming: true, activation: true }]);
+    expect(calls).toContainEqual([
+      'focusScope.configure',
+      { entry: 'first', restore: 'trigger', trap: true, loop: true },
+    ]);
+    labelTargetCallback?.();
+    expect(activated).toBe(1);
+    mounted.dispose();
+  });
+
+  it('def.meta.preference and def.rule (style + material) align with 0.4 contract', () => {
+    const harness = createTestHarness({
+      meta: {
+        'preference.reducedMotion': 'reduce',
+        'preference.contrast': 'invalid-host-value',
+      },
+    });
+
+    const proto = definePrototype({
+      name: 'meta-rule-repro',
+      setup(def) {
+        const motion = def.meta.preference('preference.reducedMotion');
+        expect(def.meta.preference('preference.reducedMotion')).toBe(motion);
+        const contrast = def.meta.preference('preference.contrast');
+        expect(() => def.meta.preference('preference.bad' as never)).toThrow(TypeError);
+
+        const initialMotion = def.state.define<string>('initialMotion', {
+          initialize: (read) => read.get(motion),
+        });
+        def.expose.state('motion', motion);
+        def.expose.state('contrast', contrast);
+        def.expose.state('initialMotion', initialMotion);
+
+        expect(() =>
+          def.rule({
+            when: () => true,
+            material: { intent: 'adaptive-blur', tone: 'system' },
+          })
+        ).toThrow(/def\.view\.material/);
+
+        def.view.material({ source: { kind: 'in-app-backdrop' } });
+        def.rule({
+          when: (read) => read.get(motion) === 'reduce',
+          style: tw('motion-reduce', 'opacity-90'),
+        });
+        def.rule({
+          when: (read) => read.get(motion) === 'no-preference',
+          material: { intent: 'liquid-glass', variant: 'regular' },
+        });
+        return (r) => r.el('div', {}, [r.get(motion)]);
+      },
+    });
+
+    const mounted = harness.mount(proto);
+    expect((harness.exposes.get('motion') as { get(): string }).get()).toBe('reduce');
+    expect((harness.exposes.get('contrast') as { get(): string }).get()).toBe('unknown');
+    expect((harness.exposes.get('initialMotion') as { get(): string }).get()).toBe('reduce');
+    expect(harness.materialSlots).toHaveLength(1);
+    expect(harness.rules).toHaveLength(2);
+    expect(harness.states.get('__authoring_rule_style_0')?.value).toBe(true);
+    expect(harness.states.get('__authoring_rule_material_1')?.value).toBe(false);
+    mounted.dispose();
+  });
+
+  it('def.view.* and def.native.* + renderer.nativeControl() + def.event facts/preventDefault + svg transform', () => {
+    const overlayOpen = vi.fn();
+    const overlayClose = vi.fn();
+    let triggerOutside: ((ev: any) => void) | undefined;
+    const dismissReasons: string[] = [];
+    const pointerLog: unknown[] = [];
+
+    const harness = createTestHarness({
+      rawProps: { keys: ['a', 'b'] },
+      facades: {
+        overlay: {
+          getOverlay: () => ({
+            configure: () => undefined,
+            openOverlay: overlayOpen,
+            close: overlayClose,
+          }),
+        },
+        boundary: {
+          getBoundary: () => ({
+            subscribeOutside: (cb: (ev: any) => void) => {
+              triggerOutside = cb;
+              return () => undefined;
+            },
+          }),
+        },
+      },
+    });
+
+    const proto = definePrototype({
+      name: 'view-native-repro',
+      setup(def) {
+        const keys = def.props.define({ keys: { type: 'string-list' } }).keys;
+        const open = def.state.define<boolean>('open', { initialize: () => true });
+        const dismiss = def.action<[DismissReason], void>('dismiss', (_run, reason) => {
+          dismissReasons.push(reason);
+        });
+        const onPointer = def.action<[PointerFacts], void>('onPointer', (_run, facts) =>
+          pointerLog.push(facts)
+        );
+        const onAxis = def.action<[any], void>('onAxis', () => undefined);
+
+        def.view.overlay({ open, portal: true });
+        def.view.positioning({ placement: 'bottom', align: 'start', x: 10, y: 20 });
+        def.view.boundary({ closeOnEscape: true, onDismiss: dismiss });
+        def.view.geometry({ revision: 1 });
+        def.view.axis({ mode: 'horizontal', onSample: onAxis });
+        def.view.scroll({ mode: 'vertical' });
+        def.view.window({ keys, itemExtent: 32 });
+        def.view.presence({ present: open, mode: 'immediate' });
+
+        const picker = def.native.filePicker({ accept: '.txt' });
+        def.expose.method('reset', picker.reset);
+        expect(() => def.native.imageView({ src: 'x.png' })).toThrow(/at most one native control/);
+
+        def.event.on('pointer.down', onPointer, {
+          preventDefault: (_read, facts) => facts.pointerType === 'mouse',
+        });
+
+        return (r) => r.nativeControl();
+      },
+    });
+
+    const mounted = harness.mount(proto);
+    expect(overlayOpen).toHaveBeenCalledWith('controlled.sync');
+    expect(harness.presentChanges).toEqual([true]);
+    expect(mounted.render()).toMatchObject({ type: 'input' });
+
+    triggerOutside?.({ classification: 'outside', sample: { type: 'escape' } });
+    expect(dismissReasons).toEqual(['escape']);
+
+    const preventDefault = vi.fn();
+    for (const cb of harness.events.get('pointer.down') ?? []) {
+      cb(harness.run, { pointerType: 'mouse', buttons: 1, preventDefault });
+    }
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(pointerLog).toEqual([{ pointerType: 'mouse', pointerButtons: 'active' }]);
+    mounted.dispose();
+
+    // Renderer nativeControl() must reject when no def.native.* was declared, and svg supports transform.
+    const svgHarness = createTestHarness();
+    const svgProto = definePrototype({
+      name: 'svg-and-native-guard',
+      setup() {
+        return (r) =>
+          r.svg.root(
+            { viewBox: '0 0 24 24', transform: 'rotate(45)' },
+            r.svg.path({ d: 'M0 0L10 10' })
+          );
+      },
+    });
+    const svgMounted = svgHarness.mount(svgProto);
+    expect(svgMounted.render()).toMatchObject({
+      kind: 'svg-node',
+      tag: 'svg',
+      props: { viewBox: '0 0 24 24', transform: 'rotate(45)' },
+    });
+    svgMounted.dispose();
+
+    const noNativeHarness = createTestHarness();
+    const noNativeProto = definePrototype({
+      name: 'no-native-guard',
+      setup() {
+        return (r) => r.nativeControl();
+      },
+    });
+    const noNativeMounted = noNativeHarness.mount(noNativeProto);
+    expect(() => noNativeMounted.render()).toThrow(/requires a def\.native declaration/);
+    noNativeMounted.dispose();
+  });
+});

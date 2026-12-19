@@ -6,6 +6,11 @@ import path from 'node:path';
 import ts from 'typescript';
 import { equalValues } from '@proto.ui/core/value-equality';
 import {
+  AUTHORING_DEF_METHODS,
+  AUTHORING_DEF_NAMESPACES,
+  AUTHORING_TRAIT_EXPORTS,
+} from '@proto.ui/core/internal';
+import {
   CAPABILITY_REGISTRY,
   capabilityInputIssue,
   isSvgTag,
@@ -144,7 +149,10 @@ const BIN_OPS: Partial<Record<ts.SyntaxKind, IR.BinOp>> = {
   [SK.BarBarToken]: 'or',
 };
 
-const TRAIT_CAPS: Record<string, { kind: IR.CapabilityKind; takesConfig?: boolean }> = {
+const TRAIT_CAPS: Record<
+  (typeof AUTHORING_TRAIT_EXPORTS)[number],
+  { kind: IR.CapabilityKind; takesConfig?: boolean }
+> = {
   asFocusable: { kind: 'focus' },
   asAccessible: { kind: 'accessible' },
   asTrigger: { kind: 'trigger' },
@@ -269,19 +277,8 @@ const reads = (
   h: HandleValue
 ): h is { kind: 'prop' | 'state' | 'context' | 'derived'; id: string; type: IR.ValueType } =>
   /^(prop|state|context|derived)$/.test(h.kind);
-const DEF_NS = [
-    'view',
-    'native',
-    'anatomy',
-    'props',
-    'state',
-    'expose',
-    'event',
-    'lifecycle',
-    'context',
-    'meta',
-  ],
-  DEF_FNS = ['rule', 'observe', 'derive', 'action', 'task'];
+const DEF_NS = AUTHORING_DEF_NAMESPACES,
+  DEF_FNS = AUTHORING_DEF_METHODS;
 const pick = (o: unknown, k: string): unknown =>
   o !== null && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined;
 const init = (n: ts.Node): ts.Node => (ts.isPropertyAssignment(n) ? n.initializer : n);
@@ -2705,12 +2702,12 @@ class ModuleProducer {
       ),
       // A trait is a named hook, so it installs once per component; a focus scope lowers its options at each call.
       ...Object.fromEntries(
-        Object.keys(TRAIT_CAPS).map((n) => [
+        AUTHORING_TRAIT_EXPORTS.map((n) => [
           n,
           this.authFn(n, (site, ...a) => {
             const r = this.trait(n, a, site),
               done = (this.cur!.traits ??= new Map());
-            return TRAIT_CAPS[n]!.takesConfig ? r : (done.get(n) ?? (done.set(n, r), r));
+            return TRAIT_CAPS[n].takesConfig ? r : (done.get(n) ?? (done.set(n, r), r));
           }),
         ])
       ),
@@ -2762,9 +2759,13 @@ class ModuleProducer {
     }
   }
 
-  trait(name: string, a: unknown[], site: ts.CallExpression): unknown {
+  trait(
+    name: (typeof AUTHORING_TRAIT_EXPORTS)[number],
+    a: unknown[],
+    site: ts.CallExpression
+  ): unknown {
     const comp = this.cur ?? fail('producer/setup', site, `${name} runs outside setup.`),
-      trait = TRAIT_CAPS[name]!;
+      trait = TRAIT_CAPS[name];
     const cap =
       (trait.kind !== 'focusScope' && comp.capabilities.find((c) => c.kind === trait.kind)) ||
       this.lowerCap(comp, trait.kind, site, trait.takesConfig ? a[0] : undefined);
@@ -4177,9 +4178,7 @@ export function produceComponentIR(
       // their offsets to an arbitrary file with that basename.
       const sourceFile = span && files.length === 1 ? files[0]! : undefined;
       const located =
-        span && sourceFile
-          ? locationOf(sourceFile, span.start, span.end - span.start)
-          : undefined;
+        span && sourceFile ? locationOf(sourceFile, span.start, span.end - span.start) : undefined;
       // A resolved location replaces the class's offset prefix. An unresolved
       // or ambiguous span stays in the message rather than being misattributed.
       const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';

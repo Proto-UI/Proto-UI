@@ -23,7 +23,7 @@ export type Result<V, E> = Ro<
   { kind: 'ok'; value: ReadValue<V> } | { kind: 'err'; error: ReadValue<E> }
 >;
 export interface StyleTokens extends Identity<'style-tokens'> {}
-export declare function tw(tokens: string): StyleTokens;
+export declare function tw(tokens: string, ...more: string[]): StyleTokens;
 export declare function equals<V>(left: V, right: V): boolean;
 export interface TextOperations {
   fold(value: string): string;

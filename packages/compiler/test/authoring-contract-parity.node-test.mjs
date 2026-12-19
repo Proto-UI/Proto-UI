@@ -1,0 +1,469 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import test from 'node:test';
+import ts from 'typescript';
+import * as coreAuthoring from '@proto.ui/core/authoring';
+import {
+  AUTHORING_HOST_ONLY_TYPE_EXPORTS,
+  AUTHORING_HOST_ONLY_VALUE_EXPORTS,
+  AUTHORING_INTERFACE_MEMBERS,
+  AUTHORING_PORTABLE_TYPE_EXPORTS,
+  AUTHORING_PORTABLE_VALUE_EXPORTS,
+} from '@proto.ui/core/internal';
+import { AUTHORING_DECLARATIONS, createProtoProgram, PRELUDE_PATH } from '../src/frontend.ts';
+import { produceComponentIR } from '../src/producer.ts';
+
+const repoRoot = path.resolve(import.meta.dirname, '../../..');
+const coreAuthoringDts = path.join(repoRoot, 'packages/core/dist/authoring.d.ts');
+
+const sorted = (items) => [...new Set(items)].sort();
+
+function collectModuleExports(filePath, { noLib }) {
+  const options = noLib
+    ? {
+        target: ts.ScriptTarget.ESNext,
+        module: ts.ModuleKind.ESNext,
+        moduleResolution: ts.ModuleResolutionKind.Bundler,
+        noLib: true,
+        strict: true,
+        noEmit: true,
+        types: [],
+        typeRoots: [],
+        allowImportingTsExtensions: true,
+      }
+    : {
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.ESNext,
+        moduleResolution: ts.ModuleResolutionKind.Bundler,
+        strict: true,
+        noEmit: true,
+        types: [],
+        allowImportingTsExtensions: true,
+      };
+  const program = ts.createProgram(noLib ? [PRELUDE_PATH, filePath] : [filePath], options);
+  const diagnostics = ts.getPreEmitDiagnostics(program);
+  assert.equal(
+    diagnostics.length,
+    0,
+    ts.formatDiagnostics(diagnostics, ts.createCompilerHost(options))
+  );
+  const checker = program.getTypeChecker();
+  const sf = program.getSourceFile(filePath);
+  assert.ok(sf, `missing source file: ${filePath}`);
+  const modSym = checker.getSymbolAtLocation(sf);
+  assert.ok(modSym, `missing module symbol: ${filePath}`);
+
+  const values = [];
+  const types = [];
+  const interfaceMembers = new Map();
+
+  for (const exp of checker.getExportsOfModule(modSym)) {
+    const sym = exp.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exp) : exp;
+    const isExplicitExport =
+      exp.declarations?.some(
+        (d) =>
+          ts.isExportSpecifier(d) ||
+          ts.isExportAssignment(d) ||
+          (ts.canHaveModifiers(d) &&
+            ts.getModifiers(d)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) ||
+          (ts.isVariableDeclaration(d) &&
+            ts.isVariableDeclarationList(d.parent) &&
+            ts.isVariableStatement(d.parent.parent) &&
+            ts.getModifiers(d.parent.parent)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword))
+      ) ?? false;
+    if (!isExplicitExport) continue;
+    if (sym.flags & ts.SymbolFlags.Value) values.push(exp.name);
+    if (sym.flags & ts.SymbolFlags.Type) types.push(exp.name);
+    if (Object.hasOwn(AUTHORING_INTERFACE_MEMBERS, exp.name)) {
+      const declaredType = checker.getDeclaredTypeOfSymbol(sym);
+      interfaceMembers.set(
+        exp.name,
+        sorted(checker.getPropertiesOfType(declaredType).map((prop) => prop.name))
+      );
+    }
+  }
+
+  return { values: sorted(values), types: sorted(types), interfaceMembers };
+}
+
+test('Runtime JS exports of @proto.ui/core/authoring match the shared 0.4 contract', () => {
+  const actual = sorted(Object.keys(coreAuthoring));
+  const expected = sorted([
+    ...AUTHORING_PORTABLE_VALUE_EXPORTS,
+    ...AUTHORING_HOST_ONLY_VALUE_EXPORTS,
+  ]);
+  assert.deepEqual(actual, expected);
+});
+
+test('Compiler prelude and public @proto.ui/core/authoring .d.ts have 100% export and interface member parity', () => {
+  const prelude = collectModuleExports(AUTHORING_DECLARATIONS, { noLib: true });
+  const publicDts = collectModuleExports(coreAuthoringDts, { noLib: false });
+
+  assert.deepEqual(prelude.values, sorted(AUTHORING_PORTABLE_VALUE_EXPORTS));
+  assert.deepEqual(
+    publicDts.values,
+    sorted([...AUTHORING_PORTABLE_VALUE_EXPORTS, ...AUTHORING_HOST_ONLY_VALUE_EXPORTS])
+  );
+
+  assert.deepEqual(prelude.types, sorted(AUTHORING_PORTABLE_TYPE_EXPORTS));
+  assert.deepEqual(
+    publicDts.types,
+    sorted([...AUTHORING_PORTABLE_TYPE_EXPORTS, ...AUTHORING_HOST_ONLY_TYPE_EXPORTS])
+  );
+
+  for (const [iface, expectedMembers] of Object.entries(AUTHORING_INTERFACE_MEMBERS)) {
+    assert.deepEqual(
+      prelude.interfaceMembers.get(iface),
+      sorted(expectedMembers),
+      `prelude interface ${iface} drifted from shared contract`
+    );
+    assert.deepEqual(
+      publicDts.interfaceMembers.get(iface),
+      sorted(expectedMembers),
+      `public .d.ts interface ${iface} drifted from shared contract`
+    );
+  }
+});
+
+const DUAL_SURFACE_SOURCE = `
+import {
+  asAccessible,
+  asControlLabel,
+  asFocusable,
+  asFocusScope,
+  asTrigger,
+  createAnatomyFamily,
+  createContextKey,
+  declareExtern,
+  defineAsHook,
+  definePrototype,
+  delay,
+  equals,
+  text,
+  tw,
+  type AxisSample,
+  type DismissReason,
+  type FileSelectionFacts,
+  type GeometrySample,
+  type ImageStatus,
+  type KeyFacts,
+  type MaterialSample,
+  type PointerFacts,
+  type PositionSample,
+  type PresenceSample,
+  type Result,
+  type ScrollSample,
+  type TextEditFacts,
+  type WindowSample,
+} from '@proto.ui/core/authoring';
+
+const family = createAnatomyFamily('parity', {
+  roles: {
+    root: {},
+    item: {
+      states: { selected: 'boolean' },
+      actions: { choose: ['string'] },
+      focusSelf: true,
+    },
+  },
+});
+
+const ctxKey = createContextKey<string>('parity-ctx');
+const loader = declareExtern<[string], Result<string, 'fail'>>({
+  name: 'parity.load',
+  effect: 'after-state-commit',
+  lifetime: 'task',
+  async: true,
+  targets: ['react'],
+});
+
+const sharedHook = defineAsHook({
+  name: 'parity-hook',
+  setup(def) {
+    return def.props.define({
+      label: { type: 'string', default: 'ok' },
+      keys: { type: 'string-list' },
+    });
+  },
+});
+
+export const ParitySurface = definePrototype({
+  name: 'parity-surface',
+  setup(def) {
+    const props = sharedHook();
+    const selected = def.state.define<boolean>('selected', { initialize: () => false });
+    const motion = def.meta.preference('preference.reducedMotion');
+    const focus = asFocusable();
+    focus.configure({ disabled: false });
+    const a11y = asAccessible();
+    a11y.role('button');
+    a11y.name(props.label);
+    a11y.nameFromContent();
+    a11y.state('pressed', selected);
+    asTrigger();
+    const controlLabel = asControlLabel();
+    controlLabel.label({ naming: true, activation: true });
+    asFocusScope({ entry: 'first', restore: 'trigger', trap: true, loop: true });
+
+    def.anatomy.claim(family, { role: 'item' });
+    const stopParts = def.anatomy.subscribeParts(family, 'item', (run, parts) => {
+      if (parts.length > 0) {
+        const first = parts.at(0);
+        const isSel = first.get('selected');
+        if (!isSel) {
+          first.call('choose', 'a');
+          first.focusSelf({ reason: 'keyboard' });
+        }
+      }
+      run.set(selected, parts.indexOfState('selected', true) >= 0);
+    });
+    stopParts();
+
+    const activate = def.action('activate', (run) => {
+      const idx = run.anatomy.order.indexOfSelf(family);
+      const active = run.anatomy.order.partsOf(family, 'item').where('selected', true);
+      run.set(selected, idx >= 0 && active.length >= 0);
+    });
+    a11y.action('activate', activate);
+    controlLabel.target(activate);
+
+    const onPointer = def.action<[PointerFacts], void>('onPointer', (_run, facts) => {
+      const _isMouse = facts.pointerType === 'mouse';
+    });
+    const onKey = def.action<[KeyFacts], void>('onKey', (_run, facts) => {
+      const _isEnter = facts.key === 'Enter';
+    });
+    def.event.on('pointer.down', onPointer, {
+      preventDefault: (read, facts) => read.get(focus.focused) && facts.pointerType === 'mouse',
+    });
+    def.event.onGlobal('key.down', onKey, {
+      preventDefault: (read, facts) => read.get(motion) === 'reduce' && facts.key === 'Escape',
+    });
+
+    const onDismiss = def.action<[DismissReason], void>('dismiss', () => undefined);
+    const onPos = def.action<[PositionSample], void>('pos', () => undefined);
+    const onGeo = def.action<[GeometrySample], void>('geo', () => undefined);
+    const onAxis = def.action<[AxisSample], void>('axis', () => undefined);
+    const onScroll = def.action<[ScrollSample], void>('scroll', () => undefined);
+    const onWin = def.action<[WindowSample], void>('win', () => undefined);
+    const onPres = def.action<[PresenceSample], void>('pres', () => undefined);
+    const onMat = def.action<[MaterialSample], void>('mat', () => undefined);
+
+    def.view.overlay({ open: selected, portal: true, family, trigger: 'item', anchor: 'item' });
+    def.view.positioning({ placement: 'bottom', align: 'start', onSample: onPos });
+    def.view.boundary({ closeOnEscape: true, onDismiss });
+    def.view.geometry({ revision: 1, onSample: onGeo });
+    def.view.axis({ mode: 'horizontal', onSample: onAxis });
+    def.view.scroll({ mode: 'vertical', onSample: onScroll });
+    def.view.window({ keys: props.keys, itemExtent: 24, onSample: onWin });
+    def.view.presence({ present: selected, mode: 'immediate', onSample: onPres });
+    def.view.material({ source: { kind: 'in-app-backdrop' }, onSample: onMat });
+
+    def.rule({ when: (read) => read.get(selected), style: tw('a', 'b') });
+    def.rule({
+      when: (read) => read.get(motion) === 'no-preference',
+      material: { intent: 'liquid-glass', variant: 'regular' },
+    });
+
+    def.context.provide(ctxKey, (read) => text.fold(read.get(props.label)));
+    const consumed = def.context.consume(ctxKey);
+    const same = def.derive('same', (read) => equals(read.get(consumed), 'ok'));
+
+    const work = def.task('work', { policy: 'latest', lifetime: 'view' }, async (task) => {
+      await task.await(delay, 10);
+      await task.await(loader, 'k');
+    });
+    const runWork = def.action('runWork', (run) => run.start(work));
+    def.lifecycle.onCreated(runWork);
+    def.observe([focus.focused, motion, same], activate);
+
+    def.expose.state('selected', selected);
+    def.expose.action('choose', def.action<[string], void>('choose', () => undefined));
+    def.expose.method('focusSelf', focus.focusSelf);
+
+    return (r) =>
+      r.el('button', { tabIndex: 0, disabled: false, style: tw('base', 'extra') }, [
+        r.svg.root({ viewBox: '0 0 24 24', transform: 'translate(1 1)' }, r.svg.path({ d: 'M0 0' })),
+        r.slot(),
+      ]);
+  },
+});
+
+export const NativeControlsSurface = definePrototype({
+  name: 'native-controls-surface',
+  setup(def) {
+    const onEdit = def.action<[TextEditFacts], void>('edit', () => undefined);
+    const onStatus = def.action<[ImageStatus], void>('status', () => undefined);
+    const onSelection = def.action<[FileSelectionFacts], void>('sel', () => undefined);
+    def.native.textControl({ lineMode: 'single', onEdit });
+    def.native.imageView({ src: 'a.png', onStatus });
+    const picker = def.native.filePicker({ accept: '.txt', onSelection });
+    def.expose.method('reset', picker.reset);
+    return (r) => r.nativeControl();
+  },
+});
+`;
+
+const NEGATIVE_TYPE_CASES = [
+  {
+    name: 'rejects unsupported accessible state key',
+    source: `
+      import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-a11y', setup(def) {
+        const s = def.state.define<boolean>('s', { initialize: () => false });
+        asAccessible().state('checked' as 'unknown', s);
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects exposing non-command handle via expose.method',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-method', setup(def) {
+        const s = def.state.define<boolean>('s', { initialize: () => false });
+        def.expose.method('bad', s);
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects unsupported preference key',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-pref', setup(def) {
+        def.meta.preference('preference.unsupported');
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects PartView.focusSelf on a role without focusSelf: true',
+    source: `
+      import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+      const fam = createAnatomyFamily('f', { roles: { root: {}, plain: {} } });
+      export default definePrototype({ name: 'bad-focus-self', setup(def) {
+        def.anatomy.claim(fam, { role: 'root' });
+        def.action('go', (run) => {
+          run.anatomy.order.partsOf(fam, 'plain').at(0).focusSelf();
+        });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+];
+
+function checkUnderPublicTypes(entryPath, sourceText) {
+  const options = {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    strict: true,
+    noEmit: true,
+    types: [],
+    allowImportingTsExtensions: true,
+  };
+  const host = ts.createCompilerHost(options);
+  const origExists = host.fileExists.bind(host);
+  const origGet = host.getSourceFile.bind(host);
+  host.fileExists = (file) => file === entryPath || origExists(file);
+  host.getSourceFile = (file, ...args) =>
+    file === entryPath
+      ? ts.createSourceFile(file, sourceText, args[0], true)
+      : origGet(file, ...args);
+  const program = ts.createProgram([entryPath], options, host);
+  return ts.getPreEmitDiagnostics(program);
+}
+
+function checkUnderPrelude(entryPath, sourceText) {
+  const program = createProtoProgram({
+    rootNames: [entryPath],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entryPath]: sourceText },
+  });
+  return ts.getPreEmitDiagnostics(program);
+}
+
+test('full 0.4 authoring surface type-checks identically under compiler prelude and public @proto.ui/core/authoring', () => {
+  const entry = path.join(import.meta.dirname, '__parity_positive.proto.ts');
+  const preludeDiags = checkUnderPrelude(entry, DUAL_SURFACE_SOURCE);
+  assert.equal(
+    preludeDiags.length,
+    0,
+    ts.formatDiagnostics(preludeDiags, ts.createCompilerHost({}))
+  );
+  const publicDiags = checkUnderPublicTypes(entry, DUAL_SURFACE_SOURCE);
+  assert.equal(publicDiags.length, 0, ts.formatDiagnostics(publicDiags, ts.createCompilerHost({})));
+});
+
+test('negative type cases fail under both compiler prelude and public @proto.ui/core/authoring', () => {
+  for (const [index, tc] of NEGATIVE_TYPE_CASES.entries()) {
+    const entry = path.join(import.meta.dirname, `__parity_negative_${index}.proto.ts`);
+    const preludeDiags = checkUnderPrelude(entry, tc.source);
+    const publicDiags = checkUnderPublicTypes(entry, tc.source);
+    assert.ok(preludeDiags.length > 0, `expected prelude type error for: ${tc.name}`);
+    assert.ok(publicDiags.length > 0, `expected public .d.ts type error for: ${tc.name}`);
+  }
+});
+
+test('compiler producer accepts multi-arg tw and trait/anatomy/rule/meta minimal repros', () => {
+  const entry = path.join(import.meta.dirname, '__parity_producer.proto.ts');
+  const source = `
+    import {
+      asAccessible,
+      asControlLabel,
+      asFocusable,
+      asFocusScope,
+      asTrigger,
+      createAnatomyFamily,
+      definePrototype,
+      tw,
+    } from '@proto.ui/core/authoring';
+
+    const fam = createAnatomyFamily('btn', {
+      roles: {
+        root: { states: { active: 'boolean' }, focusSelf: true },
+      },
+    });
+
+    export default definePrototype({
+      name: 'bf1-producer-parity',
+      setup(def) {
+        const active = def.state.define<boolean>('active', { initialize: () => false });
+        const motion = def.meta.preference('preference.reducedMotion');
+        const focus = asFocusable();
+        focus.configure({ disabled: false });
+        const a11y = asAccessible();
+        a11y.role('button');
+        a11y.nameFromContent();
+        a11y.state('pressed', active);
+        asTrigger();
+        const cl = asControlLabel();
+        def.anatomy.claim(fam, { role: 'root' });
+        const toggle = def.action('toggle', (run) => {
+          const idx = run.anatomy.order.indexOfSelf(fam);
+          run.set(active, idx >= 0 ? !run.get(active) : false);
+        });
+        a11y.action('activate', toggle);
+        cl.target(toggle);
+        asFocusScope({ entry: 'first', restore: 'trigger', trap: false, loop: false });
+        def.expose.state('active', active);
+        def.expose.method('focusSelf', focus.focusSelf);
+        def.rule({
+          when: (read) => read.get(active) && read.get(motion) !== 'unknown',
+          style: tw('px-2', 'py-1'),
+        });
+        return (r) => r.el('button', { tabIndex: 0, style: tw('btn', 'primary') }, [r.slot()]);
+      },
+    });
+  `;
+  const program = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const produced = produceComponentIR(program, { fileName: entry, exportName: 'default' });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+});
