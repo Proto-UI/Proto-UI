@@ -94,6 +94,8 @@ const sdk = {
   vue2: [['vue', 'default', 'Vue']],
   vue3: [
     ['vue', 'createApp'],
+    ['vue', 'h'],
+    ['vue', 'ref'],
     ['vue', 'nextTick'],
   ],
 };

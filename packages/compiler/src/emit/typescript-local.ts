@@ -368,7 +368,7 @@ function supportsNativeFocus(unit: LoweredUnit, body: ComponentBody): boolean {
   if (!focus) return false;
   if (focus.callback || focus.mode || focus.policies) return false;
   if (focus.inputs.some((input) => input.name !== 'disabled')) return false;
-  if (focus.meta?.command || !focus.meta?.publish) return false;
+  if (!focus.meta?.publish) return false;
   return ownsInstance(body);
 }
 
@@ -1343,7 +1343,8 @@ export function lowerLocalModule(
 
     // Reserve exported bindings before allocating module keys or private locals.
     const resetCmd = capabilityOf(body.capabilities, 'file-picker')?.meta?.reset;
-    const hasHandle = Boolean(body.projections.length || body.actions.length || resetCmd);
+    const focusCmd = capabilityOf(body.capabilities, 'focus')?.meta?.command;
+    const hasHandle = Boolean(body.projections.length || body.actions.length || resetCmd || focusCmd);
     const propsName = names.take(`${publicName}Props`);
     const handleTypeName = hasHandle ? names.take(`${publicName}Handle`) : '';
     const projectionName = hasHandle ? names.take(`${publicName}Projection`) : '';
@@ -4120,6 +4121,57 @@ function lowerLocalBody({
               exprStmt(call(member(nativeControlVar, 'reset'))),
             ])
           )
+        )
+      );
+    }
+    if (focus?.meta?.command && focusTarget) {
+      const command = focus.meta.command,
+        options = f.createTypeReferenceNode(
+          imports.add(
+            '@proto.ui/compiler/support/traits',
+            'FocusRequestOptions',
+            'FocusRequestOptions',
+            true
+          )
+        );
+      handleMembers.push(
+        f.createMethodSignature(
+          undefined,
+          propertyName(command),
+          undefined,
+          undefined,
+          [
+            f.createParameterDeclaration(
+              undefined,
+              undefined,
+              'options',
+              f.createToken(ts.SyntaxKind.QuestionToken),
+              options
+            ),
+          ],
+          f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword)
+        )
+      );
+      properties.push(
+        f.createMethodDeclaration(
+          undefined,
+          undefined,
+          propertyName(command),
+          undefined,
+          undefined,
+          [
+            f.createParameterDeclaration(
+              undefined,
+              undefined,
+              'options',
+              f.createToken(ts.SyntaxKind.QuestionToken),
+              options
+            ),
+          ],
+          f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+          block([
+            exprStmt(call(member(focusTarget, 'focusSelf'), [id('options')])),
+          ])
         )
       );
     }
