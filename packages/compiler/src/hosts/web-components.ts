@@ -326,7 +326,7 @@ export function nativeButtonModule(unit: LoweredUnit, publicName?: string) {
 /** Inputs are element properties and handle members are element members. A view
  * without a public owner lives in its connection; a public owner opens one view
  * that outlives moves and serves the handle before the first connection. Root
- * accessible, control-label and style-rule capabilities and static prop-free child
+ * accessible, control-label, style-rule and trigger capabilities and static prop-free child
  * composition, including composed Context graphs, lower natively; other
  * capabilities, Context watched by observers, SVG and inputs published into
  * local state stay on the existing emitter. */
@@ -341,6 +341,7 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
         use.kind === 'accessible' ||
         use.kind === 'control-label' ||
         use.kind === 'style-rule' ||
+        use.kind === 'trigger' ||
         NATIVE_CONTROL_CAPABILITIES.includes(use.kind as (typeof NATIVE_CONTROL_CAPABILITIES)[number])
     ) &&
     // Without a public owner a provided value reads inputs only.
