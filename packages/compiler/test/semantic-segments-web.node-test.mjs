@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -299,7 +299,9 @@ test('converging action calls keep one emitted body per branch depth', (t) => {
       });
       const median = times.sort((a, b) => a - b)[1];
       const bytes = Buffer.byteLength(output);
-      t.diagnostic(`${target}: ${depth} levels, ${bytes} bytes, median emit ${median.toFixed(2)} ms`);
+      t.diagnostic(
+        `${target}: ${depth} levels, ${bytes} bytes, median emit ${median.toFixed(2)} ms`
+      );
       return bytes;
     });
     assert.ok(sizes[0] < sizes[1] && sizes[1] < sizes[2], `${target}: ${sizes}`);
@@ -424,10 +426,7 @@ test('the web targets execute shared helper, failure, publication and task trace
       };
       const ir = program();
       if (emitter && target !== 'web-components') {
-        for (const method of ['line', 'raw', 'capture', 'toString'])
-          t.mock.method(CodeWriter.prototype, method, () => {
-            throw new Error('Legacy emitter reached for a checked Web transaction');
-          });
+        assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
       }
       const generated = emitter?.(ir, {
         bindings: { 'fixture.segment-load': { module: './task-loader', export: 'load' } },

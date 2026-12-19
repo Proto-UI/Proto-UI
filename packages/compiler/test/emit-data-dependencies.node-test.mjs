@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
-import { ImportBag, NameAllocator } from '@proto.ui/compiler/emit/code-writer';
+import { ImportBag, NameAllocator } from '../src/emit/names.ts';
 import {
   identifier,
   literalNode,

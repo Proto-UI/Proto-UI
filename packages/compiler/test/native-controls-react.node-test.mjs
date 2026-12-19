@@ -188,63 +188,14 @@ function assertSyntheticTree(file) {
 }
 
 test('native React file-picker and text-control lowering', async (t) => {
-  const legacyUrls = {
-    react: new URL('../src/emit/react.ts', import.meta.url).href,
-    vue: new URL('../src/emit/vue.ts', import.meta.url).href,
-    'web-components': new URL('../src/emit/web-components.ts', import.meta.url).href,
-  };
-  const targetUrls = {
-    react: new URL('../src/targets/react.ts', import.meta.url).href,
-    vue: new URL('../src/targets/vue.ts', import.meta.url).href,
-    'web-components': new URL('../src/targets/web-components.ts', import.meta.url).href,
-  };
-  const wired = { react: false, vue: false, 'web-components': false };
-  const shims = {
-    react:
-      'data:text/javascript,' +
-      encodeURIComponent(`
-        export { supportsEarlierReact } from ${JSON.stringify(legacyUrls.react)};
-        export let calls = 0;
-        export function emitReactModule() {
-          calls++;
-          throw new Error('unexpected legacy react emission');
-        }
-      `),
-    vue:
-      'data:text/javascript,' +
-      encodeURIComponent(`
-        export let calls = 0;
-        export function emitVueModule() {
-          calls++;
-          throw new Error('unexpected legacy vue emission');
-        }
-      `),
-    'web-components':
-      'data:text/javascript,' +
-      encodeURIComponent(`
-        export let calls = 0;
-        export function emitWebComponentsModule() {
-          calls++;
-          throw new Error('unexpected legacy web-components emission');
-        }
-      `),
-  };
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
-      for (const [id, legacy] of Object.entries(legacyUrls)) {
-        if (result.url !== legacy || context.parentURL === shims[id]) continue;
-        if (context.parentURL === targetUrls[id]) wired[id] = true;
-        return { url: shims[id], shortCircuit: true };
-      }
-      return result;
-    },
-  });
-  t.after(() => hooks.deregister());
-
-  const reactTrap = await import(legacyUrls.react);
-  const vueTrap = await import(legacyUrls.vue);
-  const wcTrap = await import(legacyUrls['web-components']);
+  const { existsSync } = await import('node:fs');
+  for (const retired of ['react.ts', 'vue.ts', 'web-components.ts', 'code-writer.ts']) {
+    assert.equal(
+      existsSync(new URL(`../src/emit/${retired}`, import.meta.url)),
+      false,
+      `legacy emit/${retired} must stay deleted`
+    );
+  }
   const { emitReact } = await import('@proto.ui/compiler/targets/react');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
@@ -256,16 +207,8 @@ test('native React file-picker and text-control lowering', async (t) => {
   const { lowerLocalModule, supportsLocalModule } = await import('../src/emit/typescript-local.ts');
   const { reactLocalBinding } = await import('../src/hosts/react.ts');
   const { supportsWebComponentsLocal } = await import('../src/hosts/web-components.ts');
-  const { CodeWriter } = await import('../src/emit/code-writer.ts');
   const { typecheckNativeModule } = await import('./fixtures/typecheck-native.mjs');
   const { HostValueError } = require('@proto.ui/compiler/support/values');
-  assert.deepEqual(wired, { react: true, vue: false, 'web-components': false });
-
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired text generator was reached by the native module path');
-    });
-  }
 
   function produce(
     source,
@@ -308,8 +251,6 @@ test('native React file-picker and text-control lowering', async (t) => {
   await t.test(
     'lowers file-picker, image-view and text-control natively on React without legacy fallback',
     () => {
-      assert.equal(reactTrap.calls, 0, 'admitted native controls reached legacy react emitter');
-
       assert.match(pickerReact, /createFilePicker\(true\)/);
       assert.match(pickerReact, /bindViewEpoch\(\(_root, \$signal\) => \{/);
       assert.match(pickerReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
@@ -545,7 +486,6 @@ test('native React file-picker and text-control lowering', async (t) => {
       assert.match(focusEditorReact, /\$focusTarget\.attach\(_root, \$signal, /);
       assert.match(focusEditorReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
       assert.match(focusEditorReact, /focusSelf\(options\?: FocusRequestOptions\): void/);
-      assert.equal(reactTrap.calls, 0, 'focus + text-control reached legacy react emitter');
       assert.equal(
         supportsLocalModule(analyzeComponent(composedControlsIr, 'react'), {
           ...opts,
@@ -554,37 +494,27 @@ test('native React file-picker and text-control lowering', async (t) => {
         true,
         'composed native controls now lower natively'
       );
-      const beforeControls = reactTrap.calls;
       const composedControlsReact = emitReact(composedControlsIr);
       assert.match(composedControlsReact, /createTextControl\(true\)/);
       assert.doesNotMatch(composedControlsReact, /\bbindInputView\b/);
-      assert.equal(
-        reactTrap.calls,
-        beforeControls,
-        'composed Controls must not reach legacy react emitter'
-      );
 
       assert.equal(supportsWebComponentsLocal(analyzeComponent(pickerIr, 'web-components')), true);
       assert.equal(
         supportsWebComponentsLocal(analyzeComponent(stateEditorIr, 'web-components')),
         true
       );
-      for (const [name, emit, trap] of [
-        ['vue3', emitVue3, vueTrap],
-        ['vue2', emitVue2, vueTrap],
+      for (const [name, emit] of [
+        ['vue3', emitVue3],
+        ['vue2', emitVue2],
       ]) {
         for (const ir of [pickerIr, stateEditorIr, focusEditorIr, composedControlsIr]) {
-          const before = trap.calls;
           const out = emit(ir);
           assert.doesNotMatch(out, /\bbindInputView\b/, `${name}/${ir.name}`);
-          assert.equal(trap.calls, before, `${name}/${ir.name} trap count`);
         }
       }
       {
-        const before = wcTrap.calls;
         const out = emitWebComponents(focusEditorIr);
         assert.doesNotMatch(out, /\bbindInputView\b/, 'web-components/focus + text-control');
-        assert.equal(wcTrap.calls, before, 'web-components/focus + text-control trap count');
       }
     }
   );
@@ -593,12 +523,10 @@ test('native React file-picker and text-control lowering', async (t) => {
     'malformed consumer controls reject reserved props, invalid IR, and bad runtime props',
     () => {
       const collidingIr = produce(reservedRefPickerSource, 'ReservedRefPicker');
-      const beforeCollision = reactTrap.calls;
       assert.throws(
         () => emitReact(collidingIr),
         (error) => error.code === 'host-name' && error.category === 'backend-missing'
       );
-      assert.equal(reactTrap.calls, beforeCollision, 'reserved prop collision reached legacy');
 
       const malformedCases = [
         [
@@ -676,7 +604,6 @@ test('native React file-picker and text-control lowering', async (t) => {
       for (const [label, base, mutate, expectedCode] of malformedCases) {
         const copy = structuredClone(base);
         mutate(copy);
-        const before = reactTrap.calls;
         assert.throws(
           () => {
             validateComponent(copy);
@@ -685,7 +612,6 @@ test('native React file-picker and text-control lowering', async (t) => {
           (error) => error.code === expectedCode && error.category === 'invalid-ir',
           label
         );
-        assert.equal(reactTrap.calls, before, `${label} reached legacy emitter`);
       }
 
       // Runtime prop boundary rejects non-string/non-boolean consumer props with HostValueError.

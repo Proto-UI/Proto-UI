@@ -13,7 +13,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
-import { IDENT_RE } from '../emit/code-writer.ts';
+import { IDENT_RE } from '../emit/names.ts';
 import { eventPropName } from './host-props.ts';
 import {
   checkDartName,

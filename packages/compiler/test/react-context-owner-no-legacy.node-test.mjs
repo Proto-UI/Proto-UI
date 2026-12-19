@@ -1,51 +1,21 @@
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
+import { emitReact } from '@proto.ui/compiler/targets/react';
+import { contextProvider, contextReader, lifecycleCounter } from './fixtures/backend-programs.ts';
 
-test('single-body React Context and owner lifecycle compile without emitReactModule', async (t) => {
-  const legacy = new URL('../src/emit/react.ts', import.meta.url).href;
-  const target = new URL('../src/targets/react.ts', import.meta.url).href;
-  let targetWired = false;
-  const shim =
-    'data:text/javascript,' +
-    encodeURIComponent(`
-    export { supportsEarlierReact } from ${JSON.stringify(legacy)};
-    export let calls = 0;
-    export function emitReactModule() {
-      calls++;
-      throw new Error('unexpected legacy React emission');
-    }
-  `);
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
-      if (result.url === legacy && context.parentURL !== shim) {
-        if (context.parentURL === target) targetWired = true;
-        return { url: shim, shortCircuit: true };
-      }
-      return result;
-    },
-  });
-  t.after(() => hooks.deregister());
-  const trap = await import(legacy);
-  assert.throws(() => trap.emitReactModule(), /unexpected legacy React emission/);
-  assert.equal(trap.calls, 1);
-
-  const { emitReact } = await import('@proto.ui/compiler/targets/react');
-  assert.ok(targetWired, 'guard intercepts the actual React target import');
-  const { contextProvider, contextReader, lifecycleCounter } =
-    await import('./fixtures/backend-programs.ts');
+test('single-body React Context and owner lifecycle compile without emitReactModule', () => {
+  assert.equal(
+    existsSync(new URL('../src/emit/react.ts', import.meta.url)),
+    false,
+    'legacy emit/react.ts must stay deleted'
+  );
 
   for (const minimumReact of [undefined, '19.2']) {
     const opts = minimumReact ? { minimumReact } : undefined;
     assert.match(emitReact(contextReader(), opts), /useContextSnapshot/);
     assert.match(emitReact(contextProvider(), opts), /useProvidedContext/);
     assert.match(emitReact(lifecycleCounter(), opts), /useRetainedInputs/);
-    assert.equal(
-      trap.calls,
-      1,
-      `minimumReact=${minimumReact ?? 'default'} reentered emitReactModule`
-    );
   }
 
   // Control: an ownsInstance slot-root Context provider still rejects without a legacy fallback.
@@ -56,5 +26,4 @@ test('single-body React Context and owner lifecycle compile without emitReactMod
     { key: slotOwner.keys[0].binding.id, fn: 'currentCount', source: slotOwner.source },
   ];
   assert.throws(() => emitReact(slotOwner), /no legacy fallback/);
-  assert.equal(trap.calls, 1);
 });

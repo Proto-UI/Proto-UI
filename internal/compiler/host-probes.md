@@ -11,7 +11,7 @@ The five delivery targets remain React, GPUI, Vue 3, Vue 2 and Web Components. F
 | Concern | Implementation |
 | --- | --- |
 | Entry | `@proto.ui/compiler/targets/flutter`, `emitFlutter(ir, options)` |
-| Printer | `packages/compiler/src/emit/flutter.ts` using `CodeWriter` |
+| Printer | `packages/compiler/src/emit/dart-ast.ts`, `emit/dart-local.ts`, and `hosts/flutter.ts` |
 | Widget model | Dart `StatefulWidget` / `State`, typed data classes and selected native widgets |
 | Context, styles and native support | Reached declarations import `support/flutter/proto_support.dart`; dispatch and tasks live in `proto_async.dart` |
 | Capability availability | Shared `CAPABILITY_REGISTRY`, followed by per-use checks |

@@ -8,7 +8,7 @@ import {
   type EsmExternBindings,
 } from '../targets/extern-bindings.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
-import { IDENT_RE, type ImportBag, type NameAllocator } from './code-writer.ts';
+import { IDENT_RE, type ImportBag, type NameAllocator } from './names.ts';
 import { call, factory as f, identifier as id } from './typescript-ast.ts';
 import { moduleValueReader, tsTypeNode, type DataContext } from './typescript-data.ts';
 import { tsParam, tsVariable, type TsTaskNodes } from './typescript-flow.ts';

@@ -190,40 +190,18 @@ function loadElement(code, exportName, window) {
 }
 
 test('native Web Components lower transparent root slots and element-nested light-DOM slots without the legacy emitter', async (t) => {
-  const legacy = new URL('../src/emit/web-components.ts', import.meta.url).href;
-  const target = new URL('../src/targets/web-components.ts', import.meta.url).href;
-  let targetWired = false;
-  const shim =
-    'data:text/javascript,' +
-    encodeURIComponent(`
-      export let calls = 0;
-      export function emitWebComponentsModule() {
-        calls++;
-        throw new Error('unexpected legacy Web Components emission');
-      }
-    `);
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
-      if (result.url === legacy) {
-        if (context.parentURL === target) targetWired = true;
-        return { url: shim, shortCircuit: true };
-      }
-      return result;
-    },
-  });
-  t.after(() => hooks.deregister());
-
-  const trap = await import(legacy);
+  const { existsSync } = await import('node:fs');
+  assert.equal(
+    existsSync(new URL('../src/emit/web-components.ts', import.meta.url)),
+    false,
+    'legacy emit/web-components.ts must stay deleted'
+  );
+  assert.equal(
+    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
+    false,
+    'legacy emit/code-writer.ts must stay deleted'
+  );
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
-  assert.equal(targetWired, false, 'Web Components target has no runtime legacy import');
-
-  const { CodeWriter } = await import('../src/emit/code-writer.ts');
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired text generator was reached by the native module path');
-    });
-  }
 
   const { MANIFEST } = await import('./golden/manifest.mjs');
   const { loadProgram } = await import('./golden/harness.mjs');
@@ -255,7 +233,6 @@ test('native Web Components lower transparent root slots and element-nested ligh
     assert.equal(output, printFile(file), `${ir.name} public entrypoint matches native AST`);
     emitted[ir.name] = output;
   }
-  assert.equal(trap.calls, 0, 'admitted slot components reached the legacy emitter');
   assert.doesNotMatch(emitted.OnlyContent, /@proto\.ui\/compiler\/support|append\(|remove\(/);
   assert.doesNotMatch(emitted.Content, /@proto\.ui\/compiler\/support|append\(|remove\(/);
   assert.match(emitted.SlotInput, /upgradeProperties\(this, \["label"\]\)/);
@@ -270,7 +247,6 @@ test('native Web Components lower transparent root slots and element-nested ligh
     () => emitWebComponents(ownerSlot),
     (error) => error?.code === 'host-lowering' && /no legacy fallback/.test(error.message)
   );
-  assert.equal(trap.calls, 0);
 
   typecheckNativeModule(Object.values(emitted), 'web-components');
 

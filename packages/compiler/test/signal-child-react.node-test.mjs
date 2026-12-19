@@ -12,7 +12,7 @@ import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
 
@@ -600,11 +600,7 @@ test('signal-declaring prop-free keyed React leaves lower natively while preserv
       `${target} keeps composed keyed children outside native admission`
     );
   }
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A text generator was reached for a native signal-child module');
-    });
-  }
+  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   assert.throws(
     () => emitReact(component),
     { code: 'extern-unbound' },
@@ -793,22 +789,16 @@ test('composed and standalone signal leaves preserve keyed identity, late-task r
         'a late response after unmount must not deliver stale signals'
       );
 
-      assert.deepEqual(
-        await page.evaluate(() => window.signalChildTrace.mountInvalidPanel()),
-        {
-          typed: true,
-          code: 'invalid-host-value',
-          origin: 'SignalPanel.onChanged',
-        }
-      );
-      assert.deepEqual(
-        await page.evaluate(() => window.signalChildTrace.mountInvalidNotice()),
-        {
-          typed: true,
-          code: 'invalid-host-value',
-          origin: 'PassiveNotice.onEmpty',
-        }
-      );
+      assert.deepEqual(await page.evaluate(() => window.signalChildTrace.mountInvalidPanel()), {
+        typed: true,
+        code: 'invalid-host-value',
+        origin: 'SignalPanel.onChanged',
+      });
+      assert.deepEqual(await page.evaluate(() => window.signalChildTrace.mountInvalidNotice()), {
+        typed: true,
+        code: 'invalid-host-value',
+        origin: 'PassiveNotice.onEmpty',
+      });
     }
   );
 

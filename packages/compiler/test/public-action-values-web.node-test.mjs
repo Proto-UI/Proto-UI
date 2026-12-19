@@ -10,7 +10,7 @@ import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { authoredFlutterCompositeSource } from './fixtures/authoring-source.mjs';
 import { returnedValues, scalarPublicValues } from './fixtures/public-action-values.mjs';
@@ -626,12 +626,7 @@ test('public Web actions preserve typed immediate and queued values after commit
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(targets))
     await t.test(target, async () => {
-      if (target !== 'web-components') {
-        for (const method of ['line', 'raw', 'capture', 'toString'])
-          t.mock.method(CodeWriter.prototype, method, () => {
-            throw new Error('Legacy action emitter reached');
-          });
-      }
+      if (target !== 'web-components') forbidLegacyWriter();
       const generated = emit(ir);
       t.mock.restoreAll();
       typecheck(generated, target);
@@ -710,10 +705,7 @@ test('public Web actions preserve typed immediate and queued values after commit
 test('the shared native module compiler owns a scalar public action and retained handle', async (t) => {
   const ir = scalarPublicValues();
   const complex = returnedValues();
-  for (const method of ['line', 'raw', 'capture', 'toString'])
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired complete emitter was reached by the scalar native path');
-    });
+  forbidLegacyWriter();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -769,10 +761,7 @@ test('the shared native module compiler owns a scalar public action and retained
 
 test('the shared native module compiler owns a readonly public verification transaction', async (t) => {
   const ir = latchedVersion();
-  for (const method of ['line', 'raw', 'capture', 'toString'])
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired complete emitter was reached by the latched native path');
-    });
+  forbidLegacyWriter();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -868,10 +857,7 @@ test('native public transactions retain the newest accepted multi-input props', 
     retired: { status: 'disposed' },
     retiredVerify: { status: 'disposed' },
   });
-  for (const method of ['line', 'raw', 'capture', 'toString'])
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired complete emitter was reached by the multi-input native path');
-    });
+  forbidLegacyWriter();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -1271,10 +1257,7 @@ async function checkSelection(t, ir, { runs, accepted, rejectAt }) {
 
 test('native public transactions preserve activation, disabled state, class tokens, and root style', async (t) => {
   const ir = nativeControlCounter();
-  for (const method of ['line', 'raw', 'capture', 'toString'])
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired complete emitter was reached by the native control path');
-    });
+  forbidLegacyWriter();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -1327,10 +1310,7 @@ test('native public transactions preserve activation, disabled state, class toke
 
 test('scalar public modules route view activation through the transaction owner', async (t) => {
   const ir = scalarActivationCounter();
-  for (const method of ['line', 'raw', 'capture', 'toString'])
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired complete emitter was reached by the scalar activation path');
-    });
+  forbidLegacyWriter();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -1369,10 +1349,7 @@ test('native context consumers read and refresh an external provider', async (t)
     source: ir.source,
     default: { kind: 'text', value: 'collision' },
   });
-  for (const method of ['line', 'raw', 'capture', 'toString'])
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired complete emitter was reached by the native context path');
-    });
+  forbidLegacyWriter();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -1405,10 +1382,7 @@ test('native context consumers read and refresh an external provider', async (t)
 
 test('native context providers publish changing values through a slot', async (t) => {
   const ir = contextProvider();
-  for (const method of ['line', 'raw', 'capture', 'toString'])
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired complete emitter was reached by the native context provider path');
-    });
+  forbidLegacyWriter();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(modernTargets))
@@ -1645,11 +1619,12 @@ test('native tasks resume across sequential awaits and supersede stale work', as
     });
 });
 
-function forbidLegacyWriter(t) {
-  for (const method of ['line', 'raw', 'capture', 'toString'])
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('Unexpected legacy emitter for a native module');
-    });
+function forbidLegacyWriter() {
+  assert.equal(
+    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
+    false,
+    'legacy emit/code-writer.ts must stay deleted'
+  );
 }
 
 test('React earlier floors preserve native Context provider updates', async (t) => {

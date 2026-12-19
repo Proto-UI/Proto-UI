@@ -11,7 +11,6 @@ import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { CodeWriter } from '../src/emit/code-writer.ts';
 import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
@@ -174,61 +173,30 @@ async function bundleGenerated(modules) {
 let cachedReactTarget;
 async function loadTrappedReactTarget() {
   if (cachedReactTarget) return cachedReactTarget;
-  const legacyUrl = new URL('../src/emit/react.ts', import.meta.url).href;
-  const targetUrl = new URL('../src/targets/react.ts', import.meta.url).href;
-  let wired = false;
-  const shim =
-    'data:text/javascript,' +
-    encodeURIComponent(`
-      export let calls = 0;
-      export function supportsEarlierReact(minimum) {
-        if (minimum === undefined) return true;
-        const match = /^(\\d+)\\.(\\d+)$/.exec(minimum);
-        if (!match) throw new TypeError('Invalid minimumReact: ' + JSON.stringify(minimum));
-        const major = Number(match[1]);
-        const minor = Number(match[2]);
-        if (major < 18 || (major === 18 && minor < 3)) {
-          throw new RangeError('minimumReact ' + minimum + ' is before React 18.3.');
-        }
-        return major < 19 || (major === 19 && minor < 2);
-      }
-      export function emitReactModule() {
-        calls++;
-        throw new Error('unexpected legacy React emission');
-      }
-    `);
-  registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
-      if (result.url === legacyUrl) {
-        if (context.parentURL === targetUrl) wired = true;
-        return { url: shim, shortCircuit: true };
-      }
-      return result;
-    },
-  });
-  const trap = await import(legacyUrl);
+  const { existsSync } = await import('node:fs');
+  assert.equal(
+    existsSync(new URL('../src/emit/react.ts', import.meta.url)),
+    false,
+    'legacy emit/react.ts must stay deleted'
+  );
+  assert.equal(
+    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
+    false,
+    'legacy emit/code-writer.ts must stay deleted'
+  );
   const { emitReact } = await import('@proto.ui/compiler/targets/react');
-  assert.equal(wired, true, 'Expected targets/react.ts to import the trapped legacy emitter');
-  cachedReactTarget = { emitReact, trap };
+  cachedReactTarget = { emitReact };
   return cachedReactTarget;
 }
 
 test('native React presence lowers via synthetic TS AST without legacy emit or CodeWriter and respects target contracts', async (t) => {
-  const { emitReact, trap } = await loadTrappedReactTarget();
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('CodeWriter was reached by native React presence lowering');
-    });
-  }
+  const { emitReact } = await loadTrappedReactTarget();
 
   const quiet = producePresentation('Quiet');
   const fade = producePresentation('Fade');
   const transition = await authored(t, transitionSource, 'TransitionBox');
   const immediate = await authored(t, immediateSource, 'ImmediateBox');
   const contextBox = await authored(t, contextStateSource, 'ContextBox');
-
-  const beforeTrap = trap.calls;
   const generatedModules = [];
   for (const ir of [quiet, transition, immediate, contextBox]) {
     const unit = analyzeComponent(ir, 'react');
@@ -254,7 +222,6 @@ test('native React presence lowers via synthetic TS AST without legacy emit or C
     assert.ok(!modern.includes('support/react/earlier'), `${ir.name} 19.2 must omit earlier shim`);
     generatedModules.push(printed, modern);
   }
-  assert.equal(trap.calls, beforeTrap, 'Admitted presence components must never hit legacy emit');
   typecheckNativeModule(generatedModules, 'react');
 
   // Negative controls on admission & target descriptions:
@@ -272,7 +239,6 @@ test('native React presence lowers via synthetic TS AST without legacy emit or C
     true
   );
   assert.doesNotMatch(emitReact(fade), /\bbindInputView\b/);
-  assert.equal(trap.calls, beforeTrap);
 
   // 2. Vue 2 and Vue 3 do not opt into native presence yet.
   for (const target of ['vue2', 'vue3']) {
@@ -297,17 +263,15 @@ test('native React presence lowers via synthetic TS AST without legacy emit or C
 });
 
 test('native React presence preserves exit retention, reversal, invalid duration, and unmount teardown in Chromium', async (t) => {
-  const { emitReact, trap } = await loadTrappedReactTarget();
+  const { emitReact } = await loadTrappedReactTarget();
   const quiet = producePresentation('Quiet');
   const fade = producePresentation('Fade');
   const transition = await authored(t, transitionSource, 'TransitionBox');
-  const beforeTrap = trap.calls;
   const content = await bundleGenerated({
     Quiet: emitReact(quiet),
     Fade: emitReact(fade),
     TransitionBox: emitReact(transition),
   });
-  assert.equal(trap.calls, beforeTrap);
 
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
@@ -331,8 +295,7 @@ test('native React presence preserves exit retention, reversal, invalid duration
     const onSampled = (sample) => window.samples.push(sample);
     window.fadeSamples = [];
     const onChanged = (sample) => window.fadeSamples.push(sample);
-    window.renderQuiet = (props) =>
-      flushSync(() => quietRoot.render(h(Quiet.Quiet, props)));
+    window.renderQuiet = (props) => flushSync(() => quietRoot.render(h(Quiet.Quiet, props)));
     window.renderFade = (props) =>
       flushSync(() => fadeRoot.render(h(Fade.Fade, { ...props, onChanged }, h('i'))));
     window.renderTrans = (props) =>
@@ -387,11 +350,12 @@ test('native React presence preserves exit retention, reversal, invalid duration
   });
   assert.equal(await page.evaluate(() => window.samples.at(-1).phase), 'unmounting');
   assert.equal(await page.evaluate(() => window.fadeSamples.at(-1).phase), 'unmounting');
-  assert.equal(await page.evaluate(() => document.querySelector('#quiet section i') === window.savedQuiet), true);
   assert.equal(
-    await page.evaluate(
-      () => document.querySelector('#fade section span i') === window.savedFade
-    ),
+    await page.evaluate(() => document.querySelector('#quiet section i') === window.savedQuiet),
+    true
+  );
+  assert.equal(
+    await page.evaluate(() => document.querySelector('#fade section span i') === window.savedFade),
     true
   );
   assert.equal(
@@ -476,15 +440,13 @@ test('native React presence preserves exit retention, reversal, invalid duration
 });
 
 test('native React presence supports state/action commits, Context inputs, immediate mode, cleanup ordering, and keyed remounts', async (t) => {
-  const { emitReact, trap } = await loadTrappedReactTarget();
+  const { emitReact } = await loadTrappedReactTarget();
   const immediate = await authored(t, immediateSource, 'ImmediateBox');
   const contextBox = await authored(t, contextStateSource, 'ContextBox');
-  const beforeTrap = trap.calls;
   const content = await bundleGenerated({
     ImmediateBox: emitReact(immediate),
     ContextBox: emitReact(contextBox),
   });
-  assert.equal(trap.calls, beforeTrap);
 
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
@@ -629,7 +591,8 @@ test('negative controls: mutating generated presence gating, layout commit, or e
   const droppedCommit = realTransition.replace(commitPattern, '');
 
   // Mutant C: drop early useInsertionEffect(() => () => $bindView(null), [$bindView]);
-  const earlyRetirePattern = /useInsertionEffect\(\(\) => \(\) => \$bindView\(null\), \[\$bindView\]\);/;
+  const earlyRetirePattern =
+    /useInsertionEffect\(\(\) => \(\) => \$bindView\(null\), \[\$bindView\]\);/;
   assert.match(realImmediate, earlyRetirePattern);
   const droppedEarlyRetire = realImmediate.replace(earlyRetirePattern, '');
 
@@ -669,10 +632,14 @@ test('negative controls: mutating generated presence gating, layout commit, or e
       const root = createRoot(host);
       const samples = [];
       flushSync(() =>
-        root.render(h(Comp, { shown: true, ms: 200, onSampled: (s) => samples.push(s.phase) }, h('input')))
+        root.render(
+          h(Comp, { shown: true, ms: 200, onSampled: (s) => samples.push(s.phase) }, h('input'))
+        )
       );
       flushSync(() =>
-        root.render(h(Comp, { shown: false, ms: 200, onSampled: (s) => samples.push(s.phase) }, h('input')))
+        root.render(
+          h(Comp, { shown: false, ms: 200, onSampled: (s) => samples.push(s.phase) }, h('input'))
+        )
       );
       const retainedDuringExit = host.querySelectorAll('input').length;
       return { root, host, samples, retainedDuringExit };

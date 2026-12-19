@@ -1,40 +1,20 @@
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
 
 test('the local counter compiles for Web Components without the old emitter or CodeWriter', async (t) => {
-  const legacy = new URL('../src/emit/web-components.ts', import.meta.url).href;
-  const target = new URL('../src/targets/web-components.ts', import.meta.url).href;
-  let targetWired = false;
-  const shim =
-    'data:text/javascript,' +
-    encodeURIComponent(`
-    export let calls = 0;
-    export function emitWebComponentsModule() {
-      calls++;
-      throw new Error('unexpected legacy Web Components emission');
-    }
-  `);
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
-      if (result.url === legacy) {
-        if (context.parentURL === target) targetWired = true;
-        return { url: shim, shortCircuit: true };
-      }
-      return result;
-    },
-  });
-  t.after(() => hooks.deregister());
-  const trap = await import(legacy);
+  assert.equal(
+    existsSync(new URL('../src/emit/web-components.ts', import.meta.url)),
+    false,
+    'legacy emit/web-components.ts must stay deleted'
+  );
+  assert.equal(
+    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
+    false,
+    'legacy emit/code-writer.ts must stay deleted'
+  );
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
-  assert.equal(targetWired, false, 'Web Components target has no runtime legacy import');
-  const { CodeWriter } = await import('../src/emit/code-writer.ts');
-  for (const method of ['line', 'raw', 'capture', 'toString'])
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired text generator was reached by the native module path');
-    });
   const { MANIFEST } = await import('./golden/manifest.mjs');
   const { loadProgram, readBaseline, externBindings } = await import('./golden/harness.mjs');
   const { analyzeComponent } = await import('../src/middle.ts');
@@ -49,7 +29,6 @@ test('the local counter compiles for Web Components without the old emitter or C
   const ir = produced.component;
 
   const output = emitWebComponents(ir);
-  assert.equal(trap.calls, 0, 'the admitted counter reached the old emitter');
   assert.match(output, /class \$Element extends HTMLElement \{/);
   assert.match(output, /export \{ \$Element as NativeLocal \};/);
   assert.doesNotMatch(output, /customElements|@proto\.ui\/compiler\/support/);
@@ -143,7 +122,6 @@ test('the local counter compiles for Web Components without the old emitter or C
   const composedUnit = analyzeComponent(composed, 'web-components');
   assert.equal(supportsWebComponentsLocal(composedUnit), true);
   const composedOutput = emitWebComponents(composed);
-  assert.equal(trap.calls, 0, 'native child composition reached the old emitter');
   assert.match(composedOutput, /createChild\(NativeChild, "only"\)/);
   assert.match(composedOutput, /\.append\(child/);
 
@@ -192,7 +170,6 @@ test('the local counter compiles for Web Components without the old emitter or C
     if (program.view.kind === 'slot') admitted.slots++;
     if (analyzed.bodies.get(program.id).inputPublication.controlled.length) admitted.controlled++;
   }
-  assert.equal(trap.calls, 0, 'an admitted corpus program reached the old emitter');
   for (const [kind, count] of Object.entries(admitted))
     if (kind !== 'rejected') assert.ok(count > 0, `${kind}: ${JSON.stringify(admitted)}`);
   t.diagnostic(JSON.stringify(admitted));
@@ -206,7 +183,6 @@ test('the local counter compiles for Web Components without the old emitter or C
   const divUnit = analyzeComponent(nonButtonDisabled, 'web-components');
   assert.equal(supportsWebComponentsLocal(divUnit), true);
   const divOutput = emitWebComponents(nonButtonDisabled);
-  assert.equal(trap.calls, 0, 'non-button disabled local element reached the old emitter');
   assert.match(
     divOutput,
     /const _root: HTMLElement & \{\s*disabled\?: boolean;\s*\} = this\.ownerDocument\.createElement\("div"\);/
@@ -227,5 +203,4 @@ test('the local counter compiles for Web Components without the old emitter or C
     () => emitWebComponents(withCapability),
     (error) => error?.code === 'host-lowering' && /no legacy fallback/.test(error.message)
   );
-  assert.equal(trap.calls, 0);
 });

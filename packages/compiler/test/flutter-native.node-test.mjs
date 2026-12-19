@@ -3,7 +3,7 @@
 // emitter's widgets for the same programs.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
@@ -68,35 +68,16 @@ async function cohort() {
 }
 
 test('all accepted Flutter programs print natively without legacy emitter or CodeWriter', async (t) => {
-  const writer = new URL('../src/emit/code-writer.ts', import.meta.url).href;
-  const trap = (name, body) =>
-    'data:text/javascript,' +
-    encodeURIComponent(
-      `export let calls = 0;\n${body.replace('TRAP', `calls++; throw new Error('unexpected ${name}');`)}`
-    );
-  const shims = new Map([
-    [
-      writer,
-      trap(
-        'CodeWriter',
-        `export * from ${JSON.stringify(`${writer}?real`)};\nexport class CodeWriter { constructor() { TRAP } }`
-      ),
-    ],
-  ]);
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
-      const shim = shims.get(result.url);
-      if (shim && ![...shims.values()].includes(context.parentURL)) {
-        return { url: shim, shortCircuit: true };
-      }
-      if (result.url === `${writer}?real`) return { ...result, url: writer, shortCircuit: true };
-      return result;
-    },
-  });
-  t.after(() => hooks.deregister());
-  const legacyModule = await import('../src/emit/flutter.ts');
-  assert.equal('emitFlutterModule' in legacyModule, false, 'legacy emitFlutterModule is retired');
+  assert.equal(
+    existsSync(new URL('../src/emit/flutter.ts', import.meta.url)),
+    false,
+    'legacy emit/flutter.ts is deleted'
+  );
+  assert.equal(
+    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
+    false,
+    'legacy emit/code-writer.ts is deleted'
+  );
   const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
   const native = await cohort();
   assert.ok(native.length > 200, `${native.length} native programs`);

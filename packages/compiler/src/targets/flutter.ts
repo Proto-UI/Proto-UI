@@ -3,12 +3,16 @@ import type { ComponentIR } from '../ir.ts';
 import { analyzeComponent } from '../middle.ts';
 import { printLibrary } from '../emit/dart-ast.ts';
 import { supportsDartModule } from '../emit/dart-local.ts';
-import type { EmitFlutterOptions } from '../emit/flutter.ts';
 import { lowerFlutterLibrary } from '../hosts/flutter.ts';
 import { admitFlutter } from './flutter-admission.ts';
+import type { FlutterExternBindings } from './extern-bindings.ts';
 import { reject } from './validate.ts';
 
-export type { EmitFlutterOptions, FlutterExternBindings } from '../emit/flutter.ts';
+export type { FlutterExternBindings };
+export interface EmitFlutterOptions {
+  readonly support?: string;
+  readonly bindings?: FlutterExternBindings;
+}
 
 export function emitFlutter(authored: ComponentIR, options: EmitFlutterOptions = {}): string {
   const unit = analyzeComponent(authored, 'flutter');

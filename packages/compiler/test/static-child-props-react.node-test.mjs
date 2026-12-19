@@ -12,7 +12,7 @@ import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
 
@@ -268,23 +268,17 @@ async function waitForOwner(page, prefix) {
 }
 
 async function waitForRetired(page, resource) {
-  await page.waitForFunction(
-    (path) => {
-      const request = window.staticTabsTrace.history().requests.find((row) => row.path === path);
-      return request?.aborted === true && request.reason?.status === 'owner-ended';
-    },
-    resource.path
-  );
+  await page.waitForFunction((path) => {
+    const request = window.staticTabsTrace.history().requests.find((row) => row.path === path);
+    return request?.aborted === true && request.reason?.status === 'owner-ended';
+  }, resource.path);
 }
 
 async function afterDelivery(page, resource) {
-  await page.waitForFunction(
-    (path) => {
-      const request = window.staticTabsTrace.history().requests.find((row) => row.path === path);
-      return request?.state === 'returned';
-    },
-    resource.path
-  );
+  await page.waitForFunction((path) => {
+    const request = window.staticTabsTrace.history().requests.find((row) => row.path === path);
+    return request?.state === 'returned';
+  }, resource.path);
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   );
@@ -294,17 +288,10 @@ test('static keyed React children forward declared props through the native AST 
   const component = await authored(t, tabsSource, 'StaticTabsOwner');
   const unit = analyzeComponent(component, 'react');
   assert.equal(supportsLocalModule(unit, true), true);
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A text generator was reached for a native child-prop module');
-    });
-  }
+  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   const output = emitReact(component, { bindings });
   assert.doesNotMatch(output, /^  [^ ]/m, 'native output must not use legacy indentation');
-  assert.match(
-    output,
-    /createElement\(StaticTabPanel,\s*\{\s*key:\s*"panel",\s*requested:\s*/
-  );
+  assert.match(output, /createElement\(StaticTabPanel,\s*\{\s*key:\s*"panel",\s*requested:\s*/);
   assert.match(output, /useRetainedInputs/);
 
   const enumSource = `
@@ -444,23 +431,26 @@ test('static keyed child props preserve identity and late completion with differ
     assert.equal((await requests(page)).length, 1);
   });
 
-  await t.test('a mutant that changes the child key every render remounts the same-key child', async (t) => {
-    const page = await openPage(t, browser, server.origin, mutants.freshKey);
-    const first = server.resource('alpha', 'first fresh key');
-    const second = server.resource('alpha', 'second fresh key');
-    await enqueue(page, 'alpha', first, false);
-    await enqueue(page, 'alpha', second, false);
-    await page.evaluate(() => window.staticTabsTrace.mount());
-    assert.equal(await first.requested(), 'alpha');
-    await waitForPanel(page, 'alpha:loading:alpha');
-    await page.evaluate(() => window.staticTabsTrace.remember());
-    assert.equal(await page.evaluate(() => window.staticTabsTrace.bump()), 'committed');
-    await waitForOwner(page, 'alpha:1');
-    assert.equal(await second.requested(), 'alpha');
-    await waitForRetired(page, first);
-    assert.equal(await page.evaluate(() => window.staticTabsTrace.retained()), false);
-    const issued = await requests(page);
-    assert.equal(issued.length, 2);
-    assert.ok(issued.every((row) => row.key === 'alpha'));
-  });
+  await t.test(
+    'a mutant that changes the child key every render remounts the same-key child',
+    async (t) => {
+      const page = await openPage(t, browser, server.origin, mutants.freshKey);
+      const first = server.resource('alpha', 'first fresh key');
+      const second = server.resource('alpha', 'second fresh key');
+      await enqueue(page, 'alpha', first, false);
+      await enqueue(page, 'alpha', second, false);
+      await page.evaluate(() => window.staticTabsTrace.mount());
+      assert.equal(await first.requested(), 'alpha');
+      await waitForPanel(page, 'alpha:loading:alpha');
+      await page.evaluate(() => window.staticTabsTrace.remember());
+      assert.equal(await page.evaluate(() => window.staticTabsTrace.bump()), 'committed');
+      await waitForOwner(page, 'alpha:1');
+      assert.equal(await second.requested(), 'alpha');
+      await waitForRetired(page, first);
+      assert.equal(await page.evaluate(() => window.staticTabsTrace.retained()), false);
+      const issued = await requests(page);
+      assert.equal(issued.length, 2);
+      assert.ok(issued.every((row) => row.key === 'alpha'));
+    }
+  );
 });

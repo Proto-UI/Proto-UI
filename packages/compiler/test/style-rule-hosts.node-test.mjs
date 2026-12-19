@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { emitters, inputTraces, nativeInputTargets } from './fixtures/input-consumer.mjs';
 import { reversedStyleRuleSource, styleRuleSource } from './fixtures/style-rule-source.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
@@ -53,11 +53,8 @@ test('root style rules merge by group in authored order and withdraw in every na
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const target of nativeInputTargets)
-    await t.test(target, async (t) => {
-      for (const method of ['line', 'raw', 'capture', 'toString'])
-        t.mock.method(CodeWriter.prototype, method, () => {
-          throw Error(`Unexpected legacy emitter for ${target} style rules`);
-        });
+    await t.test(target, async () => {
+      assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
       const authored = emitters[target](styleRuleSource());
       const modules = {
         authored,

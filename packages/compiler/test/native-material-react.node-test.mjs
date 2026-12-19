@@ -145,51 +145,14 @@ export default definePrototype({
 });`;
 
 test('bounded root material and material-rule native lowering', async (t) => {
-  const legacyUrls = {
-    react: new URL('../src/emit/react.ts', import.meta.url).href,
-    vue: new URL('../src/emit/vue.ts', import.meta.url).href,
-  };
-  const targetUrls = {
-    react: new URL('../src/targets/react.ts', import.meta.url).href,
-    vue: new URL('../src/targets/vue.ts', import.meta.url).href,
-  };
-  const wired = { react: false, vue: false };
-  const shims = {
-    react:
-      'data:text/javascript,' +
-      encodeURIComponent(`
-        export { supportsEarlierReact } from ${JSON.stringify(legacyUrls.react)};
-        export let calls = 0;
-        export function emitReactModule() {
-          calls++;
-          throw new Error('unexpected legacy react emission');
-        }
-      `),
-    vue:
-      'data:text/javascript,' +
-      encodeURIComponent(`
-        export let calls = 0;
-        export function emitVueModule() {
-          calls++;
-          throw new Error('unexpected legacy vue emission');
-        }
-      `),
-  };
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
-      for (const [id, legacy] of Object.entries(legacyUrls)) {
-        if (result.url !== legacy || context.parentURL === shims[id]) continue;
-        if (context.parentURL === targetUrls[id]) wired[id] = true;
-        return { url: shims[id], shortCircuit: true };
-      }
-      return result;
-    },
-  });
-  t.after(() => hooks.deregister());
-
-  const reactTrap = await import(legacyUrls.react);
-  const vueTrap = await import(legacyUrls.vue);
+  const { existsSync } = await import('node:fs');
+  for (const retired of ['react.ts', 'vue.ts', 'code-writer.ts']) {
+    assert.equal(
+      existsSync(new URL(`../src/emit/${retired}`, import.meta.url)),
+      false,
+      `legacy emit/${retired} must stay deleted`
+    );
+  }
   const { emitReact } = await import('@proto.ui/compiler/targets/react');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
@@ -201,14 +164,6 @@ test('bounded root material and material-rule native lowering', async (t) => {
   const { supportsWebComponentsLocal, webComponentsLocalBinding } =
     await import('../src/hosts/web-components.ts');
   const { HostValueError } = require('@proto.ui/compiler/support/values');
-  const { CodeWriter } = await import('../src/emit/code-writer.ts');
-  assert.deepEqual(wired, { react: true, vue: false });
-
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired text generator was reached by the native module path');
-    });
-  }
 
   function produce(source, publicName) {
     const program = createProtoProgram({
@@ -225,9 +180,9 @@ test('bounded root material and material-rule native lowering', async (t) => {
   const interactiveIr = produce(interactiveMaterialSource, 'InteractiveMaterial');
   const emptyIr = produce(emptyMaterialSource, 'EmptyMaterial');
   const webTargets = [
-    { id: 'react', emit: emitReact, trap: reactTrap, re: /no legacy fallback/ },
-    { id: 'vue3', emit: emitVue3, trap: vueTrap, re: /no legacy fallback/ },
-    { id: 'vue2', emit: emitVue2, trap: vueTrap, re: /no legacy fallback/ },
+    { id: 'react', emit: emitReact, re: /no legacy fallback/ },
+    { id: 'vue3', emit: emitVue3, re: /no legacy fallback/ },
+    { id: 'vue2', emit: emitVue2, re: /no legacy fallback/ },
   ];
 
   await t.test(
@@ -246,9 +201,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
         assert.deepEqual(facts.reservedProps, ['preferenceSource', 'materialProvider'], target.id);
         assert.equal(supportsLocalModule(unit), true, target.id);
 
-        const before = target.trap.calls;
         const generated = target.emit(blurIr);
-        assert.equal(target.trap.calls, before, `${target.id} fell back to legacy emitter`);
         assert.match(generated, /@proto\.ui\/compiler\/support\/material/, target.id);
         assert.match(generated, /@proto\.ui\/compiler\/support\/view-geometry/, target.id);
         assert.match(generated, /@proto\.ui\/compiler\/support\/preferences/, target.id);
@@ -290,9 +243,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
     'stateful press-driven material rules preserve bindPress and authored rule order, and prop-less material reserves host props',
     () => {
       for (const target of webTargets) {
-        const before = target.trap.calls;
         const generated = target.emit(interactiveIr);
-        assert.equal(target.trap.calls, before, `${target.id} interactive material hit legacy`);
         assert.match(generated, /bindPress\(_root, \$signal/, target.id);
         assert.doesNotMatch(generated, /\bonClick:/, target.id);
         assert.match(generated, /kind:\s*"owned-scene"/, target.id);
@@ -310,7 +261,6 @@ test('bounded root material and material-rule native lowering', async (t) => {
         }
 
         const emptyCode = target.emit(emptyIr);
-        assert.equal(target.trap.calls, before, `${target.id} empty material hit legacy`);
         assert.match(emptyCode, /preferenceSource/, target.id);
         assert.match(emptyCode, /materialProvider/, target.id);
         assert.match(emptyCode, /new MaterialSurface\(\)/, target.id);
@@ -488,9 +438,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
       for (const target of webTargets) {
         const unit = analyzeComponent(sampledIr, target.id);
         assert.equal(supportsLocalModule(unit), true, `${target.id} onSample callback`);
-        const before = target.trap.calls;
         const generated = target.emit(sampledIr);
-        assert.equal(target.trap.calls, before, `${target.id} sampled material hit legacy`);
         assert.match(generated, /observeNativeAction\(recordBlur\(\$sample\)\)/, target.id);
       }
 
@@ -515,9 +463,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
           true,
           `sibling style-rule capability on ${target.id} lowers natively`
         );
-        const before = target.trap.calls;
         const generated = target.emit(siblingIr);
-        assert.equal(target.trap.calls, before, `${target.id} sibling material hit legacy`);
         assert.match(generated, /is-active/, target.id);
       }
 
@@ -532,9 +478,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
             false,
             `${label} on ${target.id} should stay on fallback`
           );
-          const before = target.trap.calls;
           assert.throws(() => target.emit(ir), target.re, `${label} on ${target.id}`);
-          assert.equal(target.trap.calls, before, `${label} on ${target.id} trap count`);
         }
       }
     }
@@ -546,25 +490,21 @@ test('bounded root material and material-rule native lowering', async (t) => {
       for (const propName of ['preferenceSource', 'materialProvider']) {
         const colliding = produce(reservedPropSource(propName), 'ReservedPropMaterial');
         for (const target of webTargets) {
-          const before = target.trap.calls;
           assert.throws(
             () => target.emit(colliding),
             (error) => error.code === 'host-name' && error.category === 'backend-missing',
             `${propName} on ${target.id}`
           );
-          assert.equal(target.trap.calls, before, `${propName} on ${target.id} reached legacy`);
         }
       }
       for (const kebabProp of ['preference-source', 'material-provider']) {
         const colliding = produce(reservedPropSource(kebabProp), 'ReservedKebabMaterial');
         for (const target of webTargets.slice(1)) {
-          const before = target.trap.calls;
           assert.throws(
             () => target.emit(colliding),
             (error) => error.code === 'host-name' && error.category === 'backend-missing',
             `${kebabProp} on ${target.id}`
           );
-          assert.equal(target.trap.calls, before, `${kebabProp} on ${target.id} reached legacy`);
         }
       }
 
@@ -614,13 +554,11 @@ test('bounded root material and material-rule native lowering', async (t) => {
         const malformed = structuredClone(blurIr);
         mutate(malformed);
         for (const target of webTargets) {
-          const before = target.trap.calls;
           assert.throws(
             () => target.emit(malformed),
             (error) => error.code === expectedCode && error.category === 'invalid-ir',
             `${label} on ${target.id}`
           );
-          assert.equal(target.trap.calls, before, `${label} on ${target.id} reached legacy`);
         }
       }
     }

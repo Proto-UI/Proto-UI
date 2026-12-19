@@ -4,39 +4,17 @@
 // on unsupported observer shapes.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { readBaseline } from './golden/archive.mjs';
 
-const writer = new URL('../src/emit/code-writer.ts', import.meta.url).href;
-const trap = (name, body) =>
-  'data:text/javascript,' +
-  encodeURIComponent(
-    `export let calls = 0;\n${body.replace('TRAP', `calls++; throw new Error('unexpected ${name}');`)}`
-  );
-const shims = new Map([
-  [
-    writer,
-    trap(
-      'CodeWriter',
-      `export * from ${JSON.stringify(`${writer}?real`)};\nexport class CodeWriter { constructor() { TRAP } }`
-    ),
-  ],
-]);
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    const result = nextResolve(specifier, context);
-    const shim = shims.get(result.url);
-    if (shim && ![...shims.values()].includes(context.parentURL)) {
-      return { url: shim, shortCircuit: true };
-    }
-    if (result.url === `${writer}?real`) return { ...result, url: writer, shortCircuit: true };
-    return result;
-  },
-});
+assert.equal(
+  existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
+  false,
+  'legacy emit/code-writer.ts must stay deleted'
+);
 
 const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
 const { loadProgram } = await import('./golden/harness.mjs');

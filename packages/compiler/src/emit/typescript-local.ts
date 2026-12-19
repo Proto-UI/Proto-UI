@@ -31,7 +31,7 @@ import { CAPABILITY_REGISTRY } from '../capabilities.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
-import { ImportBag, NameAllocator, IDENT_RE } from './code-writer.ts';
+import { ImportBag, NameAllocator, IDENT_RE } from './names.ts';
 import type { ReservedHostProp } from '../target-description.ts';
 
 const capInputFn = (cap: CapabilityUse | undefined, name: string): string | undefined =>

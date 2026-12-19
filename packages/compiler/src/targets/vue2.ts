@@ -1,6 +1,5 @@
 import type { ComponentIR } from '../ir.ts';
-import type { EmitVueOptions } from '../emit/vue.ts';
-import { emitVue } from './vue.ts';
+import { emitVue, type EmitVueOptions } from './vue.ts';
 import { vue2LocalBinding } from '../hosts/vue.ts';
 
 export type { EmitVueOptions };

@@ -1,42 +1,16 @@
 // Native GPUI Rust lowering of staged-write transactional actions via PendingWrite.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import test, { after } from 'node:test';
+import test from 'node:test';
 
-const writer = new URL('../src/emit/code-writer.ts', import.meta.url).href;
-const trap = (name, body) => {
-  const fail = `calls++; throw new Error('unexpected ${name}');`;
-  const source = `export let calls = 0;\n${body.replace('TRAP', fail)}`;
-  return `data:text/javascript,${encodeURIComponent(source)}`;
-};
-const shims = new Map([
-  [
-    writer,
-    trap(
-      'CodeWriter',
-      [
-        `export * from ${JSON.stringify(`${writer}?real`)};`,
-        'export class CodeWriter { constructor() { TRAP } }',
-      ].join('\n')
-    ),
-  ],
-]);
-const hooks = registerHooks({
-  resolve(specifier, context, nextResolve) {
-    const result = nextResolve(specifier, context);
-    const shim = shims.get(result.url);
-    if (shim && ![...shims.values()].includes(context.parentURL)) {
-      return { url: shim, shortCircuit: true };
-    }
-    if (result.url === `${writer}?real`) return { ...result, url: writer, shortCircuit: true };
-    return result;
-  },
-});
-after(() => hooks.deregister());
+assert.equal(
+  existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
+  false,
+  'legacy emit/code-writer.ts must stay deleted'
+);
 
 const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
 const { analyzeComponent } = await import('../src/middle.ts');

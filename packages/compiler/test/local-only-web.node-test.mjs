@@ -13,7 +13,7 @@ import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { lowerLocalModule } from '../src/emit/typescript-local.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { nativeButtonModule } from '../src/hosts/web-components.ts';
@@ -334,12 +334,9 @@ test('the shared local-only proof emits framework-native state with numeric and 
   }
 });
 
-test('a checked local button cannot fall back to the custom element text emitter', (t) => {
+test('a checked local button cannot fall back to the custom element text emitter', () => {
+  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   const ir = localCounter();
-  for (const method of ['line', 'raw', 'capture', 'toString'])
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A local button reached CodeWriter');
-    });
   for (const name of [ir.name, 'RenamedButton', 'queueMicrotask']) {
     const renamed = { ...ir, name, source: { ...ir.source, file: 'other-entry.ts' } };
     const unit = analyzeComponent(renamed, 'web-components');
@@ -358,12 +355,9 @@ test('a checked local button cannot fall back to the custom element text emitter
   assert.equal(nativeButtonModule(analyzeComponent(readonlyInputs(), 'web-components')), undefined);
 });
 
-test('a single native module compiler accepts interchangeable React and Vue host bindings', (t) => {
+test('a single native module compiler accepts interchangeable React and Vue host bindings', () => {
+  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   const programs = [localCounter(), readonlyInputs()];
-  for (const method of ['line', 'raw', 'capture', 'toString'])
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired text generator was reached by the native module path');
-    });
   for (const ir of programs)
     for (const [target, binding] of Object.entries({
       react: reactLocalBinding,

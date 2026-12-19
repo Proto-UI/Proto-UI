@@ -397,44 +397,20 @@ function installDom(t) {
 }
 
 test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legacy fallback', async (t) => {
-  const legacyUrl = new URL('../src/emit/vue.ts', import.meta.url).href;
-  const targetUrl = new URL('../src/targets/vue.ts', import.meta.url).href;
-  let targetWired = false;
-  const shim =
-    'data:text/javascript,' +
-    encodeURIComponent(`
-      export let calls = 0;
-      export function emitVueModule() {
-        calls++;
-        throw new Error('unexpected legacy vue emission');
-      }
-    `);
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
-      if (result.url === legacyUrl && context.parentURL !== shim) {
-        if (context.parentURL === targetUrl) targetWired = true;
-        return { url: shim, shortCircuit: true };
-      }
-      return result;
-    },
-  });
-  t.after(() => hooks.deregister());
-
-  const vueTrap = await import(legacyUrl);
-  assert.throws(() => vueTrap.emitVueModule(), /unexpected legacy vue emission/);
-  assert.equal(vueTrap.calls, 1);
+  const { existsSync } = await import('node:fs');
+  assert.equal(
+    existsSync(new URL('../src/emit/vue.ts', import.meta.url)),
+    false,
+    'legacy emit/vue.ts must stay deleted'
+  );
+  assert.equal(
+    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
+    false,
+    'legacy emit/code-writer.ts must stay deleted'
+  );
 
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
-  assert.equal(targetWired, false, 'Vue target no longer imports emit/vue.ts at runtime');
-
-  const { CodeWriter } = await import('../src/emit/code-writer.ts');
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('CodeWriter was reached by native Vue composition');
-    });
-  }
 
   const { supportsLocalModule } = await import('../src/emit/typescript-local.ts');
   const { analyzeComponent } = await import('../src/middle.ts');
@@ -509,7 +485,6 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
             item.produced.component,
             item.bindings ? { bindings: item.bindings } : {}
           );
-          assert.equal(vueTrap.calls, 1, `${item.name} (${target}) reached legacy emitVueModule`);
           assert.doesNotMatch(code, /^  [^ ]/m, `${item.name} (${target}) used legacy indentation`);
           const expectedKey = target === 'vue2' ? `:${item.key}` : item.key;
           assert.ok(
@@ -532,7 +507,6 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
       for (const [target, emit] of emitters) {
         assert.equal(supportsLocalModule(analyzeComponent(ir, target), true), true);
         const code = emit(ir);
-        assert.equal(vueTrap.calls, 1);
         typecheckNativeModule(code, target);
       }
 
@@ -594,7 +568,6 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
       for (const [target, emit] of emitters) {
         assert.equal(supportsLocalModule(analyzeComponent(ir, target), true), true);
         const code = emit(ir, { bindings });
-        assert.equal(vueTrap.calls, 1);
         typecheckNativeModule(code, target, declarations);
 
         const Vue = require(target === 'vue2' ? 'vue2' : 'vue');
@@ -812,7 +785,6 @@ test('Vue 3 and Vue 2 lower static keyed-leaf composition natively without legac
       for (const [target, emit] of emitters) {
         assert.equal(supportsLocalModule(analyzeComponent(ir, target), true), true);
         const code = emit(ir);
-        assert.equal(vueTrap.calls, 1);
         typecheckNativeModule(code, target);
 
         const Vue = require(target === 'vue2' ? 'vue2' : 'vue');

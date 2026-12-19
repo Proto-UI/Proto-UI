@@ -1,6 +1,7 @@
-/** Indentation-aware CodeWriter, hygienic NameAllocator, and TypeScript import declarations. */
+/** Hygienic NameAllocator, identifier pattern, and TypeScript import declarations. */
 import type ts from 'typescript';
-import { factory, printNode } from './typescript-ast.ts';
+import { factory } from './typescript-ast.ts';
+
 const RESERVED_WORDS = new Set(
   'break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static await async type undefined BigUint64Array Float64Array'.split(
     ' '
@@ -8,12 +9,6 @@ const RESERVED_WORDS = new Set(
 );
 
 export const IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-export const quoteStr = (value: string) => JSON.stringify(value);
-// A colon after a bare or quoted __proto__ changes the prototype instead of defining a field.
-export const propKey = (name: string) =>
-  name === '__proto__' ? '["__proto__"]' : IDENT_RE.test(name) ? name : quoteStr(name);
-export const memberAccessExpr = (obj: string, prop: string) =>
-  IDENT_RE.test(prop) ? `${obj}.${prop}` : `${obj}[${quoteStr(prop)}]`;
 
 export class NameAllocator {
   readonly #used: Set<string>;
@@ -44,75 +39,12 @@ export class NameAllocator {
   has(name: string): boolean {
     return this.#used.has(name) || (this !== this.#module && this.#module.#used.has(name));
   }
+
   scope(): NameAllocator {
     const child = new NameAllocator(this.#used);
     child.#module = this.#module;
     child.#nextSuffix = new Map(this.#nextSuffix);
     return child;
-  }
-}
-
-export class CodeWriter {
-  readonly #lines: string[] = [];
-  readonly #unit: string;
-  #depth = 0;
-  constructor(unit = '  ') {
-    this.#unit = unit;
-  }
-
-  get pad(): string {
-    return this.#unit.repeat(this.#depth);
-  }
-  line(text = ''): this {
-    this.#lines.push(text ? this.pad + text : '');
-    return this;
-  }
-  w = (parts: TemplateStringsArray, ...values: unknown[]): this => {
-    const text = parts.reduce(
-      (acc, part, idx) => acc + part + (idx < values.length ? String(values[idx]) : ''),
-      ''
-    );
-    for (const seg of text.split('\n')) this.line(seg);
-    return this;
-  };
-  indent(fn: () => void): this {
-    this.#depth++;
-    try {
-      fn();
-    } finally {
-      this.#depth--;
-    }
-    return this;
-  }
-  block(header: string, fn: () => void, footer = '}'): this {
-    this.line(header);
-    this.indent(fn);
-    if (footer) this.line(footer);
-    return this;
-  }
-  capture(fn: () => void): string {
-    const start = this.#lines.length,
-      depth = this.#depth;
-    this.#depth = 0;
-    try {
-      fn();
-      return this.#lines.slice(start).join('\n');
-    } finally {
-      this.#lines.length = start;
-      this.#depth = depth;
-    }
-  }
-
-  blank(): this {
-    if (this.#lines.length > 0 && this.#lines.at(-1)) this.#lines.push('');
-    return this;
-  }
-  raw(text: string): this {
-    this.#lines.push(text);
-    return this;
-  }
-  toString(): string {
-    return this.#lines.length > 0 ? `${this.#lines.join('\n')}\n` : '';
   }
 }
 
@@ -198,9 +130,5 @@ export class ImportBag {
       append(specifier, allTypes, defaultName, bindings);
     }
     return result;
-  }
-
-  emit(writer: CodeWriter): void {
-    for (const declaration of this.declarations()) writer.line(printNode(declaration));
   }
 }

@@ -47,41 +47,19 @@ async function evaluate(t, script, run) {
   return result;
 }
 
-test('accessible and control-label components lower natively on Web Components without the legacy emitter', async (t) => {
-  const legacy = new URL('../src/emit/web-components.ts', import.meta.url).href;
-  const target = new URL('../src/targets/web-components.ts', import.meta.url).href;
-  let targetWired = false;
-  const shim =
-    'data:text/javascript,' +
-    encodeURIComponent(`
-    export let calls = 0;
-    export function emitWebComponentsModule() {
-      calls++;
-      throw new Error('unexpected legacy Web Components emission');
-    }
-  `);
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
-      if (result.url === legacy) {
-        if (context.parentURL === target) targetWired = true;
-        return { url: shim, shortCircuit: true };
-      }
-      return result;
-    },
-  });
-  t.after(() => hooks.deregister());
-
-  const trap = await import(legacy);
+test('accessible and control-label components lower natively on Web Components without the legacy emitter', async () => {
+  const { existsSync } = await import('node:fs');
+  assert.equal(
+    existsSync(new URL('../src/emit/web-components.ts', import.meta.url)),
+    false,
+    'legacy emit/web-components.ts must stay deleted'
+  );
+  assert.equal(
+    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
+    false,
+    'legacy emit/code-writer.ts must stay deleted'
+  );
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
-  assert.equal(targetWired, false, 'Web Components target has no runtime legacy import');
-
-  const { CodeWriter } = await import('../src/emit/code-writer.ts');
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired text generator was reached by the native module path');
-    });
-  }
 
   const { analyzeComponent } = await import('../src/middle.ts');
   const { lowerLocalModule } = await import('../src/emit/typescript-local.ts');
@@ -111,7 +89,6 @@ test('accessible and control-label components lower natively on Web Components w
     outputs[name] = output;
   }
 
-  assert.equal(trap.calls, 0, 'an admitted a11y or control-label program reached legacy');
   assert.match(outputs.button, /setAttribute\("role", "button"\)/);
   // The name is the authored derive, lowered as its pure helper on every host (React and Vue
   // print `"aria-label": acc_name()` too); the Chromium trace below checks the DOM reads "Mute".
@@ -137,7 +114,6 @@ test('accessible and control-label components lower natively on Web Components w
   };
   assert.equal(supportsWebComponentsLocal(analyzeComponent(withCallback, 'web-components')), true);
   const callbackOutput = emitWebComponents(withCallback);
-  assert.equal(trap.calls, 0, 'callback-bearing accessible root reached legacy');
   assert.match(callbackOutput, /setAttribute\("data-pui-a11y-actions", "activate"\)/);
   typecheckNativeModule(callbackOutput, 'web-components');
 
@@ -157,7 +133,6 @@ test('accessible and control-label components lower natively on Web Components w
     () => emitWebComponents(withPreferences),
     (error) => error?.code === 'host-lowering' && /no legacy fallback/.test(error.message)
   );
-  assert.equal(trap.calls, 0);
 });
 
 test('native Web Components accessible root enforces ARIA state, press guard, move and retirement in Chromium', async (t) => {

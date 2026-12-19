@@ -1,44 +1,21 @@
-// Cross-target guard: admitted React, Vue 3, Vue 2, and Web Components emissions must not
-// reach the legacy string emitters. Directional checks against the cohort baseline accept
-// forward progress without rewriting JSON and fail on regressions or ID set drift. A
-// preferences capability drops NativeLocal out of native admission and must hit the same
-// trap on every target.
+// Cross-target guard: admitted React, Vue 3, Vue 2, and Web Components emissions lower purely
+// through the orthogonal language backends, with no legacy target emitters or CodeWriter left
+// in packages/compiler/src/emit/. Directional checks against the cohort baseline accept forward
+// progress without rewriting JSON and fail on regressions or ID set drift. A preferences
+// capability drops NativeLocal out of native admission and must fail closed on every target.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const NATIVE_LOCAL_ID = 'override/local-only-web/NativeLocal-d16d9049';
 const COHORT_URL = new URL('./golden/no-legacy-cohort.json', import.meta.url);
-const REAL_EMITTER_QUERY = 'real-emitter';
+const EMIT_DIR_URL = new URL('../src/emit/', import.meta.url);
+const ORTHOGONAL_EMIT_FILE_RE = /^(?:(?:dart|rust|typescript)-[a-z-]+\.ts|flow\.ts|names\.ts)$/;
 
 const compareIds = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
 
 function formatStatus(status) {
   return status.kind === 'diagnostic' ? `diagnostic(${status.code})` : status.kind;
-}
-
-function createEmitterTrap({ legacyUrl, emitExport, errorMessage }) {
-  const realUrl = new URL(legacyUrl);
-  assert.equal(realUrl.search, '', `expected unsuffixed legacy emitter URL: ${legacyUrl}`);
-  realUrl.searchParams.set(REAL_EMITTER_QUERY, '1');
-  const shimUrl =
-    'data:text/javascript,' +
-    encodeURIComponent(
-      [
-        `export * from ${JSON.stringify(realUrl.href)};`,
-        'export let calls = 0;',
-        ...(emitExport
-          ? [
-              `export function ${emitExport}() {`,
-              '  calls++;',
-              `  throw new Error(${JSON.stringify(errorMessage)});`,
-              '}',
-            ]
-          : []),
-      ].join('\n')
-    );
-  return { realUrl: realUrl.href, shimUrl };
 }
 
 function indexBaselineCohort(raw, targetIds, failures) {
@@ -144,66 +121,28 @@ function compareTargetCohort(
   return counts;
 }
 
-test('admitted web targets never fall back to the legacy string emitters', async (t) => {
-  const emitterSpecs = {
-    react: {
-      id: 'react',
-      legacyUrl: new URL('../src/emit/react.ts', import.meta.url).href,
-      targetUrl: new URL('../src/targets/react.ts', import.meta.url).href,
-      errorMessage: 'no legacy fallback',
-    },
-    vue: {
-      id: 'vue',
-      legacyUrl: new URL('../src/emit/vue.ts', import.meta.url).href,
-      targetUrl: new URL('../src/targets/vue.ts', import.meta.url).href,
-      errorMessage: 'no legacy fallback',
-    },
-    'web-components': {
-      id: 'web-components',
-      legacyUrl: new URL('../src/emit/web-components.ts', import.meta.url).href,
-      targetUrl: new URL('../src/targets/web-components.ts', import.meta.url).href,
-      errorMessage: 'no legacy fallback',
-    },
-  };
-  const wired = { react: false, vue: false, 'web-components': false };
-  const emitterByLegacyUrl = new Map();
-  for (const spec of Object.values(emitterSpecs)) {
-    const { realUrl, shimUrl } = createEmitterTrap(spec);
-    spec.realUrl = realUrl;
-    spec.shimUrl = shimUrl;
-    emitterByLegacyUrl.set(spec.legacyUrl, spec);
+test('admitted web targets lower orthogonally with no legacy emitters or CodeWriter', async (t) => {
+  const emitFiles = readdirSync(EMIT_DIR_URL).sort(compareIds);
+  const nonOrthogonal = emitFiles.filter((file) => !ORTHOGONAL_EMIT_FILE_RE.test(file));
+  assert.deepEqual(
+    nonOrthogonal,
+    [],
+    `packages/compiler/src/emit must contain only orthogonal language modules, found: ${nonOrthogonal.join(', ')}`
+  );
+  for (const file of emitFiles) {
+    const source = readFileSync(new URL(file, EMIT_DIR_URL), 'utf8');
+    assert.doesNotMatch(
+      source,
+      /\bclass CodeWriter\b|code-writer\.ts/,
+      `${file} must not define or import CodeWriter`
+    );
   }
 
-  // Only intercept exact unsuffixed legacy emitter URLs. Each wrapper re-exports from
-  // `<legacyUrl>?real-emitter=1`, which never matches `emitterByLegacyUrl` and therefore
-  // loads the real source module without recursing through this hook.
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
-      const spec = emitterByLegacyUrl.get(result.url);
-      if (!spec) return result;
-      if (context.parentURL === spec.targetUrl) wired[spec.id] = true;
-      return { url: spec.shimUrl, shortCircuit: true };
-    },
-  });
-  t.after(() => hooks.deregister());
-
-  const reactTrap = await import(emitterSpecs.react.legacyUrl);
-  const vueTrap = await import(emitterSpecs.vue.legacyUrl);
-  const wcTrap = await import(emitterSpecs['web-components'].legacyUrl);
   const { emitReact, supportsEarlierReact } = await import('@proto.ui/compiler/targets/react');
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
-  assert.deepEqual(wired, { react: true, vue: false, 'web-components': false });
-
-  const realReact = await import(emitterSpecs.react.realUrl);
-  assert.equal(typeof realReact.supportsEarlierReact, 'function');
-  assert.equal(
-    supportsEarlierReact,
-    realReact.supportsEarlierReact,
-    'react target should re-export supportsEarlierReact from the real emitter'
-  );
+  assert.equal(typeof supportsEarlierReact, 'function');
 
   const { MANIFEST } = await import('./golden/manifest.mjs');
   const { externBindings, loadProgram, normalize } = await import('./golden/harness.mjs');
@@ -212,28 +151,24 @@ test('admitted web targets never fall back to the legacy string emitters', async
       id: 'react',
       file: 'react.tsx.golden',
       emit: emitReact,
-      trap: reactTrap,
       re: /no legacy fallback/,
     },
     {
       id: 'vue3',
       file: 'vue3.ts.golden',
       emit: emitVue3,
-      trap: vueTrap,
       re: /no legacy fallback/,
     },
     {
       id: 'vue2',
       file: 'vue2.ts.golden',
       emit: emitVue2,
-      trap: vueTrap,
       re: /no legacy fallback/,
     },
     {
       id: 'web-components',
       file: 'web-components.ts.golden',
       emit: emitWebComponents,
-      trap: wcTrap,
       re: /no legacy fallback/,
     },
   ];
@@ -266,7 +201,6 @@ test('admitted web targets never fall back to the legacy string emitters', async
         current.set(entry.id, status);
       };
 
-      const before = target.trap.calls;
       const bindings = externBindings(produced.component, target.id);
       const options = Object.keys(bindings).length > 0 ? { bindings } : {};
       let output;
@@ -279,18 +213,12 @@ test('admitted web targets never fall back to the legacy string emitters', async
           typeof error.code === 'string' &&
           error.code.length > 0
         ) {
-          assert.equal(
-            target.trap.calls,
-            before,
-            `${entry.id} ${target.id} diagnostic reached legacy`
-          );
           record({ kind: 'diagnostic', code: error.code });
           continue;
         }
         if (!target.re.test(message)) throw error;
         throw error;
       }
-      assert.equal(target.trap.calls, before, `${entry.id} ${target.id} reached a legacy emitter`);
       const goldenUrl = new URL(
         `./golden/baseline/snapshots/${entry.id}/${target.file}`,
         import.meta.url
@@ -349,11 +277,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
     capabilities: [{ kind: 'preferences', inputs: [], source: native.component.source }],
   };
   for (const target of targets) {
-    const beforeNative = target.trap.calls;
     assert.doesNotThrow(() => target.emit(native.component), `${target.id} NativeLocal`);
-    assert.equal(target.trap.calls, beforeNative, `${target.id} NativeLocal count`);
-    const beforeDrop = target.trap.calls;
     assert.throws(() => target.emit(dropped), target.re, `${target.id} admission drop`);
-    assert.equal(target.trap.calls, beforeDrop, `${target.id} admission drop count`);
   }
 });

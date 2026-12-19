@@ -3,9 +3,11 @@ import type { ComponentIR } from '../ir.ts';
 import { analyzeComponent } from '../middle.ts';
 import { printFile } from '../emit/typescript-ast.ts';
 import { localModuleBlocker, lowerLocalModule } from '../emit/typescript-local.ts';
-import type { EmitVueOptions } from '../emit/vue.ts';
+import type { TsEmitOptions } from '../emit/typescript-extern.ts';
 import { validateVueProps } from './host-props.ts';
 import { reject } from './validate.ts';
+
+export type EmitVueOptions = TsEmitOptions;
 
 const VUE_RESERVED_GLOBALS = ['Error', 'RangeError', 'Boolean', 'globalThis'];
 

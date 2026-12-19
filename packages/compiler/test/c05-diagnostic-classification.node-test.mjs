@@ -9,7 +9,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { runCompileCli } from '../src/compile-cli.mjs';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import {
   AUTHORING_DECLARATIONS,
   analyzeProtoProgram,
@@ -100,11 +100,7 @@ function tempProject(t, source) {
         }
       );
       assert.equal(stdout, '', `${target} wrote stdout on an unavailable source`);
-      assert.equal(
-        readFileSync(output, 'utf8'),
-        sentinel,
-        `${target} replaced published output`
-      );
+      assert.equal(readFileSync(output, 'utf8'), sentinel, `${target} replaced published output`);
       return { code, stderr };
     },
   };
@@ -154,7 +150,9 @@ test('unsupported authoring semantics classify every target as source-invalid an
   }
 
   // Negative control: an explicit boolean predicate in the same component compiles normally.
-  const control = compileSource(sourceInvalid.replace('read.get(count) ?', 'read.get(count) > 0 ?'));
+  const control = compileSource(
+    sourceInvalid.replace('read.get(count) ?', 'read.get(count) > 0 ?')
+  );
   assert.equal(control.analysis.sourceValid, true, JSON.stringify(control.analysis.diagnostics));
   assert.equal(
     control.production.status,
@@ -283,20 +281,14 @@ function styleRuleComponent(root) {
   };
 }
 
-test('unsupported host capabilities are backend-missing on every target before any legacy writer', (t) => {
+test('unsupported host capabilities are backend-missing on every target before any legacy writer', () => {
+  assert.equal(
+    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
+    false,
+    'legacy emit/code-writer.ts must stay deleted'
+  );
   const rejected = styleRuleComponent('slot');
   validateComponent(rejected);
-  const writerCalls = [];
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      writerCalls.push(method);
-      throw new Error('c05 legacy writer trap');
-    });
-  }
-
-  // Negative control: the writer trap is live.
-  assert.throws(() => new CodeWriter().line('probe'), /c05 legacy writer trap/);
-  writerCalls.length = 0;
 
   for (const target of TARGETS) {
     assert.throws(
@@ -306,19 +298,10 @@ test('unsupported host capabilities are backend-missing on every target before a
         assert.equal(error.code, 'host-lowering', target);
         assert.deepEqual(error.source, irSource, target);
         assert.deepEqual(error.bindings, [rejected.id], target);
-        assert.match(
-          error.message,
-          /does not implement style-rule on root kind slot/,
-          target
-        );
+        assert.match(error.message, /does not implement style-rule on root kind slot/, target);
         return true;
       },
       target
-    );
-    assert.deepEqual(
-      writerCalls,
-      [],
-      `${target} reached the legacy writer instead of rejecting`
     );
   }
 
@@ -381,11 +364,7 @@ const BINDINGS = {
 test('missing extern bindings stay extern-unbound on every target instead of falling back', () => {
   const direct = compileSource(externSource);
   assert.equal(direct.analysis.sourceValid, true, JSON.stringify(direct.analysis.diagnostics));
-  assert.equal(
-    direct.production.status,
-    'produced',
-    JSON.stringify(direct.production.diagnostics)
-  );
+  assert.equal(direct.production.status, 'produced', JSON.stringify(direct.production.diagnostics));
   const component = direct.production.component;
   const reached = validateComponent(component);
   assert.equal(reached.length, 1);

@@ -1,7 +1,7 @@
 // Standalone orthogonal AST function/view harness for compiler unit tests.
 import ts from 'typescript';
 import { lookupDataType } from '@proto.ui/compiler/ir';
-import { ImportBag, NameAllocator } from '../../src/emit/code-writer.ts';
+import { ImportBag, NameAllocator } from '../../src/emit/names.ts';
 import {
   call,
   factory as f,

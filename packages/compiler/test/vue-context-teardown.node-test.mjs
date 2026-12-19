@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
@@ -18,7 +18,8 @@ const ref = (kind, id) => ({ kind, id });
 const context = (id) => ({ kind: 'context', id });
 const call = (fn, ...args) => ({ kind: 'call', fn, args });
 const concat = (left, right) => ({ kind: 'bin', op: 'concat', left, right });
-const ret = (value) => (value === undefined ? { kind: 'return', source } : { kind: 'return', value, source });
+const ret = (value) =>
+  value === undefined ? { kind: 'return', source } : { kind: 'return', value, source };
 const set = (target, value) => ({ kind: 'set', target, value, source });
 const emit = (target, value) => ({ kind: 'emit', target, value, source });
 const beh = (id, type, phase, dependencies, body, params = []) => ({
@@ -92,33 +93,39 @@ function fixedProviderProgram() {
     projections: [{ name: 'summary', fn: 'providedValue' }],
     behaviors: [
       read('initStep', 'text', [], text('s0'), 'init'),
-      beh('activeText', 'text', 'pure', ['active'], [
-        {
-          kind: 'match',
-          mode: 'presence',
-          value: ref('prop', 'active'),
-          source,
-          cases: [
-            {
-              tag: 'present',
-              binding: bind('flag', 'bool'),
-              body: [
-                {
-                  kind: 'if',
-                  test: ref('ref', 'flag'),
-                  source,
-                  then: [ret(text('on'))],
-                  else: [ret(text('off'))],
-                },
-              ],
-            },
-            {
-              tag: 'omitted',
-              body: [ret(text('unset'))],
-            },
-          ],
-        },
-      ]),
+      beh(
+        'activeText',
+        'text',
+        'pure',
+        ['active'],
+        [
+          {
+            kind: 'match',
+            mode: 'presence',
+            value: ref('prop', 'active'),
+            source,
+            cases: [
+              {
+                tag: 'present',
+                binding: bind('flag', 'bool'),
+                body: [
+                  {
+                    kind: 'if',
+                    test: ref('ref', 'flag'),
+                    source,
+                    then: [ret(text('on'))],
+                    else: [ret(text('off'))],
+                  },
+                ],
+              },
+              {
+                tag: 'omitted',
+                body: [ret(text('unset'))],
+              },
+            ],
+          },
+        ]
+      ),
       read(
         'providedValue',
         'text',
@@ -133,7 +140,11 @@ function fixedProviderProgram() {
         'unit',
         'action',
         [],
-        [set('step', ref('ref', 'nextStep')), emit('activeChange', ref('ref', 'nextActive')), ret()],
+        [
+          set('step', ref('ref', 'nextStep')),
+          emit('activeChange', ref('ref', 'nextActive')),
+          ret(),
+        ],
         [bind('nextStep', 'text'), bind('nextActive', 'bool')]
       ),
     ],
@@ -237,18 +248,12 @@ function emitNative(ir, target) {
     true,
     `${target} ${ir.name} must admit on the native local path`
   );
-  const methods = ['line', 'raw', 'capture', 'toString'];
-  const saved = methods.map((name) => [name, CodeWriter.prototype[name]]);
-  for (const name of methods) {
-    CodeWriter.prototype[name] = function trap() {
-      throw new Error(`unexpected legacy CodeWriter.${name} for ${target} ${ir.name}`);
-    };
-  }
-  try {
-    return target === 'vue2' ? emitVue2(ir) : emitVue3(ir);
-  } finally {
-    for (const [name, fn] of saved) CodeWriter.prototype[name] = fn;
-  }
+  assert.equal(
+    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
+    false,
+    'legacy emit/code-writer.ts must stay deleted'
+  );
+  return target === 'vue2' ? emitVue2(ir) : emitVue3(ir);
 }
 
 function mutateProviderToReleasedOwner(generated, label) {
@@ -520,300 +525,309 @@ test('native Vue 3 and Vue 2 owned Context providers keep accepted inputs readab
       );
       const consumerMod = loadModule(consumerSource, Vue);
 
-      await t.test('fixed-instance provider preserves signal/model, rejects mode switch, and serves teardown Context', async () => {
-        const signals = [];
-        const modelUpdates = [];
-        if (target === 'vue2') {
-          assert.deepEqual(fixedMod.FixedProvider.options.model, {
-            prop: 'active',
-            event: 'active-change',
+      await t.test(
+        'fixed-instance provider preserves signal/model, rejects mode switch, and serves teardown Context',
+        async () => {
+          const signals = [];
+          const modelUpdates = [];
+          if (target === 'vue2') {
+            assert.deepEqual(fixedMod.FixedProvider.options.model, {
+              prop: 'active',
+              event: 'active-change',
+            });
+          }
+          const tree = mountProviderTree({
+            window,
+            target,
+            Vue,
+            Provider: fixedMod.FixedProvider,
+            providerKey: fixedMod.CTX,
+            Consumer: consumerMod.ContextTeardownConsumer,
+            consumerKey: consumerMod.CTX,
+            initialProps: { active: true, label: 'v1' },
+            vue3Listeners: {
+              onActiveChange: (value) => signals.push(value),
+              'onUpdate:active': (value) => modelUpdates.push(value),
+            },
+            vue2Listeners: {
+              'active-change': (value) => signals.push(value),
+            },
           });
-        }
-        const tree = mountProviderTree({
-          window,
-          target,
-          Vue,
-          Provider: fixedMod.FixedProvider,
-          providerKey: fixedMod.CTX,
-          Consumer: consumerMod.ContextTeardownConsumer,
-          consumerKey: consumerMod.CTX,
-          initialProps: { active: true, label: 'v1' },
-          vue3Listeners: {
-            onActiveChange: (value) => signals.push(value),
-            'onUpdate:active': (value) => modelUpdates.push(value),
-          },
-          vue2Listeners: {
-            'active-change': (value) => signals.push(value),
-          },
-        });
-        try {
-          assert.equal(tree.providerHandle.summary, 'v1:on:s0');
-          assert.equal(tree.consumerHandle.current, 'v1:on:s0');
-          assert.equal(tree.host.textContent, 'v1:on:s0');
+          try {
+            assert.equal(tree.providerHandle.summary, 'v1:on:s0');
+            assert.equal(tree.consumerHandle.current, 'v1:on:s0');
+            assert.equal(tree.host.textContent, 'v1:on:s0');
 
-          assert.equal(tree.providerHandle.advance('s1', false).status, 'committed');
-          await flush(Vue);
-          assert.deepEqual(signals, [false]);
-          if (target === 'vue3') assert.deepEqual(modelUpdates, [false]);
-          assert.equal(tree.providerHandle.summary, 'v1:on:s1');
-          assert.equal(tree.consumerHandle.current, 'v1:on:s1');
-          assert.equal(tree.host.textContent, 'v1:on:s1');
-
-          const reported = await captureConsoleErrors(async () => {
-            tree.setProps({ active: undefined, label: 'rejected' });
+            assert.equal(tree.providerHandle.advance('s1', false).status, 'committed');
             await flush(Vue);
+            assert.deepEqual(signals, [false]);
+            if (target === 'vue3') assert.deepEqual(modelUpdates, [false]);
             assert.equal(tree.providerHandle.summary, 'v1:on:s1');
             assert.equal(tree.consumerHandle.current, 'v1:on:s1');
-          });
-          assert.equal(reported.length, 1);
-          assert.equal(reported[0].name, 'HostValueError');
-          assert.equal(reported[0].origin, 'FixedProvider.active');
+            assert.equal(tree.host.textContent, 'v1:on:s1');
 
-          tree.setProps({ active: false, label: 'v2' });
-          await flush(Vue);
-          assert.equal(tree.providerHandle.summary, 'v2:off:s1');
-          assert.equal(tree.consumerHandle.current, 'v2:off:s1');
-          assert.equal(tree.host.textContent, 'v2:off:s1');
+            const reported = await captureConsoleErrors(async () => {
+              tree.setProps({ active: undefined, label: 'rejected' });
+              await flush(Vue);
+              assert.equal(tree.providerHandle.summary, 'v1:on:s1');
+              assert.equal(tree.consumerHandle.current, 'v1:on:s1');
+            });
+            assert.equal(reported.length, 1);
+            assert.equal(reported[0].name, 'HostValueError');
+            assert.equal(reported[0].origin, 'FixedProvider.active');
 
-          tree.hide();
-          await flush(Vue);
-          assert.equal(tree.providerHandle.advance('late', true).status, 'disposed');
-          assert.throws(() => tree.providerHandle.summary, {
-            name: 'DisposedInstanceError',
-            code: 'disposed',
-          });
-          assert.deepEqual(tree.closed, ['v2:off:s1']);
-          assert.deepEqual(tree.errors, []);
-        } finally {
-          tree.cleanup();
-        }
-
-        // Unmounting while a rejected fixed-instance candidate is present still serves
-        // the last accepted inputs without double-reporting the HostValueError.
-        const rejectedTree = mountProviderTree({
-          window,
-          target,
-          Vue,
-          Provider: fixedMod.FixedProvider,
-          providerKey: fixedMod.CTX,
-          Consumer: consumerMod.ContextTeardownConsumer,
-          consumerKey: consumerMod.CTX,
-          initialProps: { active: true, label: 'kept' },
-          vue3Listeners: {},
-          vue2Listeners: {},
-        });
-        try {
-          const reported = await captureConsoleErrors(async () => {
-            rejectedTree.setProps({ active: undefined, label: 'dropped' });
+            tree.setProps({ active: false, label: 'v2' });
             await flush(Vue);
-            assert.equal(rejectedTree.consumerHandle.current, 'kept:on:s0');
-            rejectedTree.hide();
+            assert.equal(tree.providerHandle.summary, 'v2:off:s1');
+            assert.equal(tree.consumerHandle.current, 'v2:off:s1');
+            assert.equal(tree.host.textContent, 'v2:off:s1');
+
+            tree.hide();
             await flush(Vue);
+            assert.equal(tree.providerHandle.advance('late', true).status, 'disposed');
+            assert.throws(() => tree.providerHandle.summary, {
+              name: 'DisposedInstanceError',
+              code: 'disposed',
+            });
+            assert.deepEqual(tree.closed, ['v2:off:s1']);
+            assert.deepEqual(tree.errors, []);
+          } finally {
+            tree.cleanup();
+          }
+
+          // Unmounting while a rejected fixed-instance candidate is present still serves
+          // the last accepted inputs without double-reporting the HostValueError.
+          const rejectedTree = mountProviderTree({
+            window,
+            target,
+            Vue,
+            Provider: fixedMod.FixedProvider,
+            providerKey: fixedMod.CTX,
+            Consumer: consumerMod.ContextTeardownConsumer,
+            consumerKey: consumerMod.CTX,
+            initialProps: { active: true, label: 'kept' },
+            vue3Listeners: {},
+            vue2Listeners: {},
           });
-          assert.equal(reported.length, 1);
-          assert.equal(reported[0].name, 'HostValueError');
-          assert.deepEqual(rejectedTree.closed, ['kept:on:s0']);
-          assert.deepEqual(rejectedTree.errors, []);
-        } finally {
-          rejectedTree.cleanup();
-        }
+          try {
+            const reported = await captureConsoleErrors(async () => {
+              rejectedTree.setProps({ active: undefined, label: 'dropped' });
+              await flush(Vue);
+              assert.equal(rejectedTree.consumerHandle.current, 'kept:on:s0');
+              rejectedTree.hide();
+              await flush(Vue);
+            });
+            assert.equal(reported.length, 1);
+            assert.equal(reported[0].name, 'HostValueError');
+            assert.deepEqual(rejectedTree.closed, ['kept:on:s0']);
+            assert.deepEqual(rejectedTree.errors, []);
+          } finally {
+            rejectedTree.cleanup();
+          }
 
-        // Negative control: reverting only the provided Context getter to $owner.read()
-        // breaks descendant onUnmounted cleanup with DisposedInstanceError.
-        const negative = mountProviderTree({
-          window,
-          target,
-          Vue,
-          Provider: fixedMutatedMod.FixedProvider,
-          providerKey: fixedMutatedMod.CTX,
-          Consumer: consumerMod.ContextTeardownConsumer,
-          consumerKey: consumerMod.CTX,
-          initialProps: { active: true, label: 'v1' },
-          vue3Listeners: {},
-          vue2Listeners: {},
-        });
-        try {
-          assert.equal(negative.consumerHandle.current, 'v1:on:s0');
-          negative.hide();
-          await flush(Vue);
-          assert.deepEqual(negative.closed, []);
-          assert.equal(negative.errors.length, 1);
-          assert.equal(negative.errors[0].name, 'DisposedInstanceError');
-          assert.equal(negative.errors[0].code, 'disposed');
-        } finally {
-          negative.cleanup();
-        }
-      });
-
-      await t.test('dynamic controlled provider preserves atomic cell, model/signal, and teardown Context', async () => {
-        const signals = [];
-        const modelUpdates = [];
-        if (target === 'vue2') {
-          assert.deepEqual(dynamicMod.DynamicProvider.options.model, {
-            prop: 'selection',
-            event: 'request',
+          // Negative control: reverting only the provided Context getter to $owner.read()
+          // breaks descendant onUnmounted cleanup with DisposedInstanceError.
+          const negative = mountProviderTree({
+            window,
+            target,
+            Vue,
+            Provider: fixedMutatedMod.FixedProvider,
+            providerKey: fixedMutatedMod.CTX,
+            Consumer: consumerMod.ContextTeardownConsumer,
+            consumerKey: consumerMod.CTX,
+            initialProps: { active: true, label: 'v1' },
+            vue3Listeners: {},
+            vue2Listeners: {},
           });
+          try {
+            assert.equal(negative.consumerHandle.current, 'v1:on:s0');
+            negative.hide();
+            await flush(Vue);
+            assert.deepEqual(negative.closed, []);
+            assert.equal(negative.errors.length, 1);
+            assert.equal(negative.errors[0].name, 'DisposedInstanceError');
+            assert.equal(negative.errors[0].code, 'disposed');
+          } finally {
+            negative.cleanup();
+          }
         }
-        const tree = mountProviderTree({
-          window,
-          target,
-          Vue,
-          Provider: dynamicMod.DynamicProvider,
-          providerKey: dynamicMod.CTX,
-          Consumer: consumerMod.ContextTeardownConsumer,
-          consumerKey: consumerMod.CTX,
-          initialProps: { selection: 'alpha', marker: 'm1' },
-          vue3Listeners: {
-            onRequest: (value) => signals.push(value),
-            'onUpdate:selection': (value) => modelUpdates.push(value),
-          },
-          vue2Listeners: {
-            request: (value) => signals.push(value),
-          },
-        });
-        try {
-          assert.equal(tree.providerHandle.summary, 'm1:alpha');
-          assert.equal(tree.consumerHandle.current, 'm1:alpha');
-          assert.equal(tree.host.textContent, 'm1:alpha');
+      );
 
-          assert.deepEqual(tree.providerHandle.choose('beta'), {
-            status: 'committed',
-            value: 'alpha',
+      await t.test(
+        'dynamic controlled provider preserves atomic cell, model/signal, and teardown Context',
+        async () => {
+          const signals = [];
+          const modelUpdates = [];
+          if (target === 'vue2') {
+            assert.deepEqual(dynamicMod.DynamicProvider.options.model, {
+              prop: 'selection',
+              event: 'request',
+            });
+          }
+          const tree = mountProviderTree({
+            window,
+            target,
+            Vue,
+            Provider: dynamicMod.DynamicProvider,
+            providerKey: dynamicMod.CTX,
+            Consumer: consumerMod.ContextTeardownConsumer,
+            consumerKey: consumerMod.CTX,
+            initialProps: { selection: 'alpha', marker: 'm1' },
+            vue3Listeners: {
+              onRequest: (value) => signals.push(value),
+              'onUpdate:selection': (value) => modelUpdates.push(value),
+            },
+            vue2Listeners: {
+              request: (value) => signals.push(value),
+            },
           });
-          assert.deepEqual(signals, ['beta']);
-          if (target === 'vue3') assert.deepEqual(modelUpdates, ['beta']);
+          try {
+            assert.equal(tree.providerHandle.summary, 'm1:alpha');
+            assert.equal(tree.consumerHandle.current, 'm1:alpha');
+            assert.equal(tree.host.textContent, 'm1:alpha');
 
-          tree.setProps({ selection: 'beta', marker: 'm2' });
-          await flush(Vue);
-          assert.equal(tree.providerHandle.summary, 'm2:beta');
-          assert.equal(tree.consumerHandle.current, 'm2:beta');
-          assert.equal(tree.host.textContent, 'm2:beta');
+            assert.deepEqual(tree.providerHandle.choose('beta'), {
+              status: 'committed',
+              value: 'alpha',
+            });
+            assert.deepEqual(signals, ['beta']);
+            if (target === 'vue3') assert.deepEqual(modelUpdates, ['beta']);
 
-          tree.setProps({ selection: undefined, marker: 'm3' });
-          await flush(Vue);
-          assert.equal(tree.providerHandle.summary, 'm3:beta');
-          assert.equal(tree.consumerHandle.current, 'm3:beta');
-          assert.equal(tree.host.textContent, 'm3:beta');
+            tree.setProps({ selection: 'beta', marker: 'm2' });
+            await flush(Vue);
+            assert.equal(tree.providerHandle.summary, 'm2:beta');
+            assert.equal(tree.consumerHandle.current, 'm2:beta');
+            assert.equal(tree.host.textContent, 'm2:beta');
 
-          tree.hide();
-          await flush(Vue);
-          assert.equal(tree.providerHandle.choose('late').status, 'disposed');
-          assert.throws(() => tree.providerHandle.summary, {
-            name: 'DisposedInstanceError',
-            code: 'disposed',
+            tree.setProps({ selection: undefined, marker: 'm3' });
+            await flush(Vue);
+            assert.equal(tree.providerHandle.summary, 'm3:beta');
+            assert.equal(tree.consumerHandle.current, 'm3:beta');
+            assert.equal(tree.host.textContent, 'm3:beta');
+
+            tree.hide();
+            await flush(Vue);
+            assert.equal(tree.providerHandle.choose('late').status, 'disposed');
+            assert.throws(() => tree.providerHandle.summary, {
+              name: 'DisposedInstanceError',
+              code: 'disposed',
+            });
+            assert.deepEqual(tree.closed, ['m3:beta']);
+            assert.deepEqual(tree.errors, []);
+          } finally {
+            tree.cleanup();
+          }
+
+          const negative = mountProviderTree({
+            window,
+            target,
+            Vue,
+            Provider: dynamicMutatedMod.DynamicProvider,
+            providerKey: dynamicMutatedMod.CTX,
+            Consumer: consumerMod.ContextTeardownConsumer,
+            consumerKey: consumerMod.CTX,
+            initialProps: { selection: 'alpha', marker: 'm1' },
+            vue3Listeners: {},
+            vue2Listeners: {},
           });
-          assert.deepEqual(tree.closed, ['m3:beta']);
-          assert.deepEqual(tree.errors, []);
-        } finally {
-          tree.cleanup();
+          try {
+            negative.setProps({ selection: 'beta', marker: 'm2' });
+            await flush(Vue);
+            assert.equal(negative.consumerHandle.current, 'm2:beta');
+            negative.hide();
+            await flush(Vue);
+            assert.deepEqual(negative.closed, []);
+            assert.equal(negative.errors.length, 1);
+            assert.equal(negative.errors[0].name, 'DisposedInstanceError');
+            assert.equal(negative.errors[0].code, 'disposed');
+          } finally {
+            negative.cleanup();
+          }
         }
+      );
 
-        const negative = mountProviderTree({
-          window,
-          target,
-          Vue,
-          Provider: dynamicMutatedMod.DynamicProvider,
-          providerKey: dynamicMutatedMod.CTX,
-          Consumer: consumerMod.ContextTeardownConsumer,
-          consumerKey: consumerMod.CTX,
-          initialProps: { selection: 'alpha', marker: 'm1' },
-          vue3Listeners: {},
-          vue2Listeners: {},
-        });
-        try {
-          negative.setProps({ selection: 'beta', marker: 'm2' });
-          await flush(Vue);
-          assert.equal(negative.consumerHandle.current, 'm2:beta');
-          negative.hide();
-          await flush(Vue);
-          assert.deepEqual(negative.closed, []);
-          assert.equal(negative.errors.length, 1);
-          assert.equal(negative.errors[0].name, 'DisposedInstanceError');
-          assert.equal(negative.errors[0].code, 'disposed');
-        } finally {
-          negative.cleanup();
-        }
-      });
-
-      await t.test('owned Context relay chain stays readable during descendant unmount', async () => {
-        const tree = mountProviderTree({
-          window,
-          target,
-          Vue,
-          Provider: fixedMod.FixedProvider,
-          providerKey: fixedMod.CTX,
-          Consumer: consumerMod.ContextTeardownConsumer,
-          consumerKey: consumerMod.CTX,
-          initialProps: { active: true, label: 'v1' },
-          vue3Listeners: {},
-          vue2Listeners: {},
-          relay: {
-            Component: relayMod.ContextRelay,
-            outerKey: relayMod.OUTER,
-            innerKey: relayMod.INNER,
-          },
-        });
-        try {
-          assert.equal(tree.relayHandle.relayed, 'v1:on:s0/r0');
-          assert.equal(tree.consumerHandle.current, 'v1:on:s0/r0');
-          assert.equal(tree.host.textContent, 'v1:on:s0/r0');
-
-          assert.equal(tree.providerHandle.advance('s1', false).status, 'committed');
-          assert.equal(tree.relayHandle.rename('r1').status, 'committed');
-          tree.setProps({ active: false, label: 'v2' });
-          await flush(Vue);
-          assert.equal(tree.relayHandle.relayed, 'v2:off:s1/r1');
-          assert.equal(tree.consumerHandle.current, 'v2:off:s1/r1');
-          assert.equal(tree.host.textContent, 'v2:off:s1/r1');
-
-          tree.hide();
-          await flush(Vue);
-          assert.equal(tree.providerHandle.advance('late', true).status, 'disposed');
-          assert.equal(tree.relayHandle.rename('late').status, 'disposed');
-          assert.throws(() => tree.providerHandle.summary, {
-            name: 'DisposedInstanceError',
-            code: 'disposed',
+      await t.test(
+        'owned Context relay chain stays readable during descendant unmount',
+        async () => {
+          const tree = mountProviderTree({
+            window,
+            target,
+            Vue,
+            Provider: fixedMod.FixedProvider,
+            providerKey: fixedMod.CTX,
+            Consumer: consumerMod.ContextTeardownConsumer,
+            consumerKey: consumerMod.CTX,
+            initialProps: { active: true, label: 'v1' },
+            vue3Listeners: {},
+            vue2Listeners: {},
+            relay: {
+              Component: relayMod.ContextRelay,
+              outerKey: relayMod.OUTER,
+              innerKey: relayMod.INNER,
+            },
           });
-          assert.throws(() => tree.relayHandle.relayed, {
-            name: 'DisposedInstanceError',
-            code: 'disposed',
-          });
-          assert.deepEqual(tree.closed, ['v2:off:s1/r1']);
-          assert.deepEqual(tree.errors, []);
-        } finally {
-          tree.cleanup();
-        }
+          try {
+            assert.equal(tree.relayHandle.relayed, 'v1:on:s0/r0');
+            assert.equal(tree.consumerHandle.current, 'v1:on:s0/r0');
+            assert.equal(tree.host.textContent, 'v1:on:s0/r0');
 
-        // Negative control on the relay itself while the outer provider stays fixed.
-        const negative = mountProviderTree({
-          window,
-          target,
-          Vue,
-          Provider: fixedMod.FixedProvider,
-          providerKey: fixedMod.CTX,
-          Consumer: consumerMod.ContextTeardownConsumer,
-          consumerKey: consumerMod.CTX,
-          initialProps: { active: true, label: 'v1' },
-          vue3Listeners: {},
-          vue2Listeners: {},
-          relay: {
-            Component: relayMutatedMod.ContextRelay,
-            outerKey: relayMutatedMod.OUTER,
-            innerKey: relayMutatedMod.INNER,
-          },
-        });
-        try {
-          assert.equal(negative.consumerHandle.current, 'v1:on:s0/r0');
-          negative.hide();
-          await flush(Vue);
-          assert.deepEqual(negative.closed, []);
-          assert.equal(negative.errors.length, 1);
-          assert.equal(negative.errors[0].name, 'DisposedInstanceError');
-          assert.equal(negative.errors[0].code, 'disposed');
-        } finally {
-          negative.cleanup();
+            assert.equal(tree.providerHandle.advance('s1', false).status, 'committed');
+            assert.equal(tree.relayHandle.rename('r1').status, 'committed');
+            tree.setProps({ active: false, label: 'v2' });
+            await flush(Vue);
+            assert.equal(tree.relayHandle.relayed, 'v2:off:s1/r1');
+            assert.equal(tree.consumerHandle.current, 'v2:off:s1/r1');
+            assert.equal(tree.host.textContent, 'v2:off:s1/r1');
+
+            tree.hide();
+            await flush(Vue);
+            assert.equal(tree.providerHandle.advance('late', true).status, 'disposed');
+            assert.equal(tree.relayHandle.rename('late').status, 'disposed');
+            assert.throws(() => tree.providerHandle.summary, {
+              name: 'DisposedInstanceError',
+              code: 'disposed',
+            });
+            assert.throws(() => tree.relayHandle.relayed, {
+              name: 'DisposedInstanceError',
+              code: 'disposed',
+            });
+            assert.deepEqual(tree.closed, ['v2:off:s1/r1']);
+            assert.deepEqual(tree.errors, []);
+          } finally {
+            tree.cleanup();
+          }
+
+          // Negative control on the relay itself while the outer provider stays fixed.
+          const negative = mountProviderTree({
+            window,
+            target,
+            Vue,
+            Provider: fixedMod.FixedProvider,
+            providerKey: fixedMod.CTX,
+            Consumer: consumerMod.ContextTeardownConsumer,
+            consumerKey: consumerMod.CTX,
+            initialProps: { active: true, label: 'v1' },
+            vue3Listeners: {},
+            vue2Listeners: {},
+            relay: {
+              Component: relayMutatedMod.ContextRelay,
+              outerKey: relayMutatedMod.OUTER,
+              innerKey: relayMutatedMod.INNER,
+            },
+          });
+          try {
+            assert.equal(negative.consumerHandle.current, 'v1:on:s0/r0');
+            negative.hide();
+            await flush(Vue);
+            assert.deepEqual(negative.closed, []);
+            assert.equal(negative.errors.length, 1);
+            assert.equal(negative.errors[0].name, 'DisposedInstanceError');
+            assert.equal(negative.errors[0].code, 'disposed');
+          } finally {
+            negative.cleanup();
+          }
         }
-      });
+      );
     });
   }
 });
