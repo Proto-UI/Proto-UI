@@ -6,7 +6,6 @@ import {
   capabilityOf,
   hasSlot,
   lookupDataType,
-  viewNodes,
   type Behavior,
   type CapabilityKind,
   type CapabilityUse,
@@ -185,9 +184,7 @@ function emitComponent(
   const traitProps = collectTraitPropTypes(analysis.reservedProps, sup);
   const hasInputs = body.props.length > 0 || body.projections.length > 0 || traitProps.length > 0;
   const readIn = hasInputs ? '$inputs = $owner.read(); ' : '';
-  let hasActivate = false;
-  for (const n of viewNodes(body.view)) if (n.kind === 'element' && n.activate) hasActivate = true;
-  if (loneBtn) hasActivate = true;
+  const hasActivate = Boolean(loneBtn);
   const needsInputView =
     hasPres ||
     Boolean(nativeCap) ||
@@ -1103,8 +1100,7 @@ function emitComponent(
           const en = guards.length
             ? `() => { ${guards.some((g) => analysis.behaviors.get(g)?.readsInputs) ? readIn : ''}return !(${guards.map((g) => `${fnName(g)}()`).join(' || ')}); }`
             : '';
-          const rAct = body.view.kind === 'element' ? body.view.activate : undefined;
-          for (const id of new Set([acc?.callback, ...(trigCap ? [rAct] : [])])) {
+          for (const id of new Set([acc?.callback])) {
             if (id && !body.connections?.some((c) => c.event === 'press.commit' && c.fn === id))
               (presses.get('commit') ?? presses.set('commit', []).get('commit')!).push(
                 `() => { ${obs}(${fnName(id)}()); }`
@@ -1234,7 +1230,6 @@ function emitComponent(
         .join(', ');
     const viewBindings: ViewBindings = {
       read: (id) => `${fnName(id)}()`,
-      action: fnName,
       renderText: (expr) => expr,
       renderSlot: () => (isVue3 ? '($slots.default?.() ?? [])' : '($vm.$slots.default ?? [])'),
       renderChild: (node, key, props) => {
@@ -1278,12 +1273,7 @@ function emitComponent(
           if (!isVue3 && cap('overlay')) refAttr = '"overlaySurface"';
         }
         const cls = rootStyleCls(node);
-        const clickFn =
-          attrs.activate && (!isRoot || !cap('trigger'))
-            ? attrs.activate
-            : isRoot && loneBtn
-              ? fnName(loneBtn.fn)
-              : undefined;
+        const clickFn = isRoot && loneBtn ? fnName(loneBtn.fn) : undefined;
         if (clickFn) {
           const gs = ['if (!$viewActive || !$owner.active()) return;'];
           if (node.disabled) {

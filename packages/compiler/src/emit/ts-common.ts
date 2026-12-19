@@ -544,10 +544,9 @@ export const emitStmts = (
 ) => emitStmtList(ctx, writer, stmts, scope, {});
 
 /** A Web host's view construction, independent of behavior/storage hooks. */
-type ViewAttributes = { style?: string; disabled?: string; tabIndex?: string; activate?: string };
+type ViewAttributes = { style?: string; disabled?: string; tabIndex?: string };
 export interface ViewBindings {
   read(id: string): string;
-  action(id: string): string;
   renderText(expr: string): string;
   renderSlot(node: SlotView): string;
   renderChild(
@@ -580,7 +579,6 @@ export function emitView(node: ViewNode, binding: ViewBindings): string {
           ...(node.style ? { style: read(node.style) } : {}),
           ...(node.disabled ? { disabled: read(node.disabled) } : {}),
           ...(node.tabIndex ? { tabIndex: read(node.tabIndex) } : {}),
-          ...(node.activate ? { activate: binding.action(node.activate) } : {}),
         }),
         () => node.children.map(render)
       );
