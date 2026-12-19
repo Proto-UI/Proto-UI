@@ -29,6 +29,7 @@ import {
 } from './typescript-ast.ts';
 import {
   controlledInputs,
+  fixedInputCheck,
   controlledValue,
   inputCell,
   inputShape,
@@ -198,6 +199,7 @@ function emitComponent(
     labelCap = cap('control-label'),
     trigCap = cap('trigger');
   const prefItems = prefCap?.meta?.items?.map((item) => item.key) ?? [];
+  const fixedProps = body.props.filter((p) => p.controlMode === 'fixed-instance');
   const hasActions = body.behaviors.some(
     (b) => b.phase === 'action' && analysis.reachedBehaviors.has(b.binding.id)
   );
@@ -208,7 +210,8 @@ function emitComponent(
     body.tasks.length > 0 ||
     Boolean(body.observers?.length) ||
     Boolean(body.unmounted?.length) ||
-    needsInputView;
+    needsInputView ||
+    fixedProps.length > 0;
 
   const projType = ctx.names.take(`${compName}Projection`);
   const handleType = ctx.names.take(`${compName}Handle`);
@@ -530,7 +533,9 @@ function emitComponent(
         ...app,
       ].join(', ');
       w.line(`const $read = (): ${inputsType} => ({ ${rec} });`);
-      const admit = '$read';
+      const admit = fixedProps.length
+        ? `${sup('values', 'acceptedInputs')}($read, ${printExpression(fixedInputCheck(fixedProps, compName, identifier(sup('values', 'HostValueError'))))})`
+        : '$read';
       if (frameCell) {
         w.line(`const $admit = ${admit}; let $inputs = $admit();`);
         w.line(`const $published = (): ${inputsType} => ${mem(frameCell, inputKey)};`);
@@ -956,7 +961,7 @@ function emitComponent(
             const deps = analysis.observers.inputDependencies;
             const srcs = joined
               ? []
-              : [...new Set(deps)].map((id) =>
+              : [...new Set([...deps, ...fixedProps.map((p) => p.id)])].map((id) =>
                   ctx.propsById.has(id)
                     ? mem(propsSrc, vueProp(ctx.propsById.get(id)!.name))
                     : readCtx(id)
