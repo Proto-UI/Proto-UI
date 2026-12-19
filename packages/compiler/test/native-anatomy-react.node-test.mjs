@@ -553,7 +553,11 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     const before = reactTrap.calls;
     assert.throws(
       () => emitReact(ir),
-      /no legacy fallback/,
+      (error) =>
+        error?.name === 'ComponentIRDiagnostic' &&
+        error.code === 'host-lowering' &&
+        error.category === 'backend-missing' &&
+        /no legacy fallback/.test(error.message),
       `${label} must be rejected without a legacy fallback`
     );
     assert.equal(reactTrap.calls, before);
