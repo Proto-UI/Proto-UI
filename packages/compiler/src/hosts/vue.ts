@@ -916,7 +916,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
               ]
             : [];
         const mount = [
-          ...bindRoot(true),
+          ...(publishMountedNative ? [] : bindRoot(true)),
           ...created,
           ...mountedGeometry,
           ...(publishMountedNative
@@ -1097,10 +1097,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           hook('onUpdated', updated);
           hook('onActivated', [
             ...activityStep(true),
-            ...bindRoot(true),
             ...(publishMountedNative
               ? [publishMountedNative(member(id(bind!.name), 'value'), member(portalOwnerRef!, 'value'))]
-              : []),
+              : bindRoot(true)),
             ...activatedGeometry,
           ]);
           hook('onDeactivated', [
