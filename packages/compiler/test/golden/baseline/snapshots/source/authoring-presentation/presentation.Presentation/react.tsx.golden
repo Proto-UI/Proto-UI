@@ -1,12 +1,51 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindAxis } from "@proto.ui/compiler/support/axis-gesture";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-import { type ActionDispatch, committed, deferAction, dispatchAction, disposed, missingInput, observeNativeAction, ownMember, readBool, readCallback, readNumber, readObject, readText, readTextList, sendSignals } from "@proto.ui/compiler/support/react";
-import { usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
+import { missingInput, ownMember, readBool, readCallback, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { WindowCoordinator, bindScroll } from "@proto.ui/compiler/support/viewport";
 import { type ReactNode, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
-
+export interface PresentationProps {
+    readonly renderItem: (key: string) => ReactNode;
+    readonly items: Data0;
+}
+export interface ExactProps {
+    readonly onSampled?: (value: Data1) => void;
+    readonly ref?: Ref<ExactHandle>;
+}
+export interface LaterProps {
+    readonly onSampled?: (value: Data1) => void;
+    readonly ref?: Ref<LaterHandle>;
+}
+export interface AxisProps {
+    readonly reverse?: boolean;
+    readonly disabled?: boolean;
+    readonly onDragged?: (value: Data2) => void;
+}
+export interface RowsProps {
+    readonly renderItem: (key: string) => ReactNode;
+    readonly items: Data0;
+    readonly extent?: number;
+    readonly position?: number;
+    readonly onWindowed?: (value: Data3) => void;
+    readonly onScrolled?: (value: Data4) => void;
+}
+export interface AnchoredProps {
+    readonly children?: ReactNode;
+}
+export interface FadeProps {
+    readonly shown?: boolean;
+    readonly ms?: number;
+    readonly noise?: number;
+    readonly onChanged?: (value: Data5) => void;
+    readonly children?: ReactNode;
+}
+export interface QuietProps {
+    readonly shown?: boolean;
+    readonly ms?: number;
+}
 type Data0 = readonly string[];
 type Data1 = {
     readonly generation: number;
@@ -65,361 +104,378 @@ type Data5 = {
 function readData5($v: unknown, $o: string): Data5 {
     return (o => Object.freeze({ generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), phase: readText(ownMember(o, "phase", $o), $o + ".phase"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision") }))(readObject($v, $o));
 }
-
-export interface PresentationProps {
-  readonly items: Data0;
-  readonly renderItem: (key: string) => ReactNode;
-}
-function readPresentationInputs($props: PresentationProps) {
-  return { items: (Object.hasOwn($props, "items") ? readTextList($props.items, "Presentation.items") : missingInput("Presentation.items")) };
-}
-type PresentationInputs = ReturnType<typeof readPresentationInputs>;
-function Presentation($props: PresentationProps) {
-  const $inputs = readPresentationInputs($props);
-  return createElement("div", null, createElement(Exact, { key: "e" }), createElement(Later, { key: "l" }), createElement(Axis, { key: "a" }), createElement(Rows, { key: "r", items: $inputs.items, renderItem: $props.renderItem }), createElement(Anchored, { key: "s" }), createElement(Fade, { key: "f" }), createElement(Quiet, { key: "q" }));
+function Presentation(props: PresentationProps) {
+    const items = Object.hasOwn(props, "items") ? readTextList(props.items, "Presentation.items") : missingInput("Presentation.items");
+    return createElement("div", null, createElement(Exact, { key: "e" }), createElement(Later, { key: "l" }), createElement(Axis, { key: "a" }), createElement(Rows, { key: "r", items: items, renderItem: props.renderItem }), createElement(Anchored, { key: "s" }), createElement(Fade, { key: "f" }), createElement(Quiet, { key: "q" }));
 }
 export { Presentation };
-
-export interface ExactProps {
-  readonly onSampled?: (value: Data1) => void;
-  readonly ref?: Ref<ExactHandle>;
+function text(revision_2: number): string {
+    return revision_2 === 1 ? "one" : "other";
 }
-export interface ExactHandle {
-  readonly advance: () => ActionDispatch;
+export interface ExactProjection {
 }
-function readExactInputs($props: ExactProps) {
-  return { onSampled: readCallback($props.onSampled, "Exact.onSampled") };
+export interface ExactHandle extends ExactProjection {
+    advance(): ActionDispatch<void>;
 }
-type ExactInputs = ReturnType<typeof readExactInputs>;
-function text(revision: number): string {
-  return revision === 1 ? "one" : "other";
-}
-const Exact = forwardRef<ExactHandle, ExactProps>(function Exact($props, $ref) {
-  const [$geometry] = useState(() => new (ViewGeometry)("exact"));
-  const $inputs = readExactInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $geometry.attach($root, $signal, ($f) => { observeNativeAction(measure($f)); });
-    const $inputs = $owner.read();
-    $geometry.publish(revisionRef.current);
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = useRetainedInputs($inputs);
-  const [revision, setRevision] = useState<number>(() => 0);
-  const revisionRef = useRef(revision);
-  const [measured, setMeasured] = useState<number>(() => 0);
-  const measuredRef = useRef(measured);
-  function $publishView(): void {
-    const $inputs = $owner.read();
-    $geometry.publish(revisionRef.current);
-  }
-  function advance(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      const next = revisionRef.current + 1;
-      revisionRef.current = next;
-      setRevision(next);
-      $publishView();
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  function measure(sample: Data1): ActionDispatch {
-    if ($owner.active()) {
-      sample = readData1(sample, "Exact.measure.sample");
-    }
-    return dispatchAction($owner, ($inputs) => {
-      let w_measured = measuredRef.current;
-      w_measured = w_measured + 1;
-      const operand = sample;
-      measuredRef.current = w_measured;
-      setMeasured(w_measured);
-      $publishView();
-      return sendSignals($owner, ($i: ExactInputs) => {
-          $i.onSampled?.(operand);
-      });
+const Exact = forwardRef<ExactHandle, ExactProps>((_props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root_2, $signal_2) => {
+        $geometry.attach(_root_2, $signal_2, $sample => {
+            observeNativeAction(measure($sample));
+        });
+        $geometry.publish(revisionRef.current);
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const $owner_2 = useRetainedInputs({
+        $signal_sampled: readCallback(_props.onSampled, "Exact.onSampled")
     });
-  }
-  const $revision = revision;
-  useInsertionEffect(() => { $geometry.publish(revision); });
-  useLayoutEffect(() => { $geometry.commit($revision); });
-  const $view = createElement("section", { ref: $bindInputs }, text(revision));
-  const $handle = useRef<ExactHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    advance() { return advance(); },
-  })), [$owner], $view);
+    const [revision, set_revision] = useState<number>(() => 0);
+    const revisionRef = useRef(revision);
+    const [measured, set_measured] = useState<number>(() => 0);
+    const measuredRef = useRef(measured);
+    const [$geometry] = useState(() => new ViewGeometry("exact"));
+    function $publishView(): void {
+        $geometry.publish(revisionRef.current);
+    }
+    function measure(sample: Data1): ActionDispatch<void> {
+        if (!$owner_2.active())
+            return disposed;
+        sample = readData1(sample, "Exact.measure.sample");
+        return dispatchAction($owner_2, () => {
+            let measured_2: number = measuredRef.current;
+            measured_2 = measured_2 + 1;
+            const operand = sample;
+            set_measured(measuredRef.current = measured_2);
+            $publishView();
+            return sendSignals($owner_2, $inputs_2 => {
+                $inputs_2.$signal_sampled?.(operand);
+            });
+        });
+    }
+    function advance(): ActionDispatch<void> {
+        if (!$owner_2.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_revision(revisionRef.current = revisionRef.current + 1);
+            $publishView();
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner_2, $run);
+        return $run();
+    }
+    const $revision = revision;
+    useInsertionEffect(() => {
+        $geometry.publish(revision);
+    });
+    useLayoutEffect(() => {
+        $geometry.commit($revision);
+    });
+    const $handle = useRef<ExactHandle | null>(null);
+    return useRetainedHandle($owner_2, ref, () => $handle.current ??= Object.freeze({
+        advance: advance
+    }), [$owner_2], createElement("section", {
+        ref: $bindView
+    }, text(revision)));
 });
 export { Exact };
-
-export interface LaterProps {
-  readonly onSampled?: (value: Data1) => void;
-  readonly ref?: Ref<LaterHandle>;
+function text_2(revision_3: number): string {
+    return revision_3 === 1 ? "one" : "other";
 }
-export interface LaterHandle {
-  readonly advance: () => ActionDispatch;
+export interface LaterProjection {
 }
-function readLaterInputs($props: LaterProps) {
-  return { onSampled: readCallback($props.onSampled, "Later.onSampled") };
+export interface LaterHandle extends LaterProjection {
+    advance(): ActionDispatch<void>;
 }
-type LaterInputs = ReturnType<typeof readLaterInputs>;
-function text_2(revision: number): string {
-  return revision === 1 ? "one" : "other";
-}
-const Later = forwardRef<LaterHandle, LaterProps>(function Later($props, $ref) {
-  const [$geometry] = useState(() => new (ViewGeometry)("at-least"));
-  const $inputs = readLaterInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $geometry.attach($root, $signal, ($f) => { observeNativeAction(measure($f)); });
-    const $inputs = $owner.read();
-    $geometry.publish(revisionRef.current);
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = useRetainedInputs($inputs);
-  const [revision, setRevision] = useState<number>(() => 0);
-  const revisionRef = useRef(revision);
-  const [measured, setMeasured] = useState<number>(() => 0);
-  const measuredRef = useRef(measured);
-  function $publishView(): void {
-    const $inputs = $owner.read();
-    $geometry.publish(revisionRef.current);
-  }
-  function advance(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      const next = revisionRef.current + 1;
-      revisionRef.current = next;
-      setRevision(next);
-      $publishView();
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  function measure(sample: Data1): ActionDispatch {
-    if ($owner.active()) {
-      sample = readData1(sample, "Later.measure.sample");
-    }
-    return dispatchAction($owner, ($inputs) => {
-      let w_measured = measuredRef.current;
-      w_measured = w_measured + 1;
-      const operand = sample;
-      measuredRef.current = w_measured;
-      setMeasured(w_measured);
-      $publishView();
-      return sendSignals($owner, ($i: LaterInputs) => {
-          $i.onSampled?.(operand);
-      });
+const Later = forwardRef<LaterHandle, LaterProps>((_props_2, ref_2) => {
+    const [$bindView_2] = useState(() => bindViewEpoch((_root_3, $signal_3) => {
+        $geometry_2.attach(_root_3, $signal_3, $sample => {
+            observeNativeAction(measure_2($sample));
+        });
+        $geometry_2.publish(revisionRef_2.current);
+    }));
+    useInsertionEffect(() => () => $bindView_2(null), [$bindView_2]);
+    const $owner_3 = useRetainedInputs({
+        $signal_sampled_2: readCallback(_props_2.onSampled, "Later.onSampled")
     });
-  }
-  const $revision = revision;
-  useInsertionEffect(() => { $geometry.publish(revision); });
-  useLayoutEffect(() => { $geometry.commit($revision); });
-  const $view = createElement("section", { ref: $bindInputs }, text_2(revision));
-  const $handle = useRef<LaterHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    advance() { return advance(); },
-  })), [$owner], $view);
+    const [revision_2, set_revision_2] = useState<number>(() => 0);
+    const revisionRef_2 = useRef(revision_2);
+    const [measured_2, set_measured_2] = useState<number>(() => 0);
+    const measuredRef_2 = useRef(measured_2);
+    const [$geometry_2] = useState(() => new ViewGeometry("at-least"));
+    function $publishView_2(): void {
+        $geometry_2.publish(revisionRef_2.current);
+    }
+    function measure_2(sample: Data1): ActionDispatch<void> {
+        if (!$owner_3.active())
+            return disposed;
+        sample = readData1(sample, "Later.measure.sample");
+        return dispatchAction($owner_3, () => {
+            let measured_3: number = measuredRef_2.current;
+            measured_3 = measured_3 + 1;
+            const operand = sample;
+            set_measured_2(measuredRef_2.current = measured_3);
+            $publishView_2();
+            return sendSignals($owner_3, $inputs_3 => {
+                $inputs_3.$signal_sampled_2?.(operand);
+            });
+        });
+    }
+    function advance_2(): ActionDispatch<void> {
+        if (!$owner_3.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_revision_2(revisionRef_2.current = revisionRef_2.current + 1);
+            $publishView_2();
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner_3, $run);
+        return $run();
+    }
+    const $revision_2 = revision_2;
+    useInsertionEffect(() => {
+        $geometry_2.publish(revision_2);
+    });
+    useLayoutEffect(() => {
+        $geometry_2.commit($revision_2);
+    });
+    const $handle_2 = useRef<LaterHandle | null>(null);
+    return useRetainedHandle($owner_3, ref_2, () => $handle_2.current ??= Object.freeze({
+        advance: advance_2
+    }), [$owner_3], createElement("section", {
+        ref: $bindView_2
+    }, text_2(revision_2)));
 });
 export { Later };
-
-export interface AxisProps {
-  readonly reverse?: boolean;
-  readonly disabled?: boolean;
-  readonly onDragged?: (value: Data2) => void;
-}
-function readAxisInputs($props: AxisProps) {
-  return { reverse: (Object.hasOwn($props, "reverse") ? readBool($props.reverse, "Axis.reverse") : false), disabled: (Object.hasOwn($props, "disabled") ? readBool($props.disabled, "Axis.disabled") : false), onDragged: readCallback($props.onDragged, "Axis.onDragged") };
-}
-type AxisInputs = ReturnType<typeof readAxisInputs>;
-function Axis($props: AxisProps) {
-  const [$geometry] = useState(() => new (ViewGeometry)());
-  const $inputs = readAxisInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $geometry.attach($root, $signal, undefined);
-    const $inputs = $owner.read();
-    $geometry.publishInputs($inputs.reverse, $inputs.disabled);
-    bindAxis($geometry, $root, $signal, "both", () => { const $inputs = $owner.read(); return { reverse: $inputs.reverse, disabled: $inputs.disabled }; }, ($f) => { observeNativeAction(drag($f)); });
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = usePublishedInputs($inputs);
-  function $publishView(): void {
-    const $inputs = $owner.read();
-    $geometry.publishInputs($inputs.reverse, $inputs.disabled);
-  }
-  function drag(s: Data2): ActionDispatch {
-    if ($owner.active()) {
-      s = readData2(s, "Axis.drag.s");
-    }
-    return dispatchAction($owner, ($inputs) => {
-      const operand = s;
-      return sendSignals($owner, ($i: AxisInputs) => {
-          $i.onDragged?.(operand);
-      });
+function Axis(props_2: AxisProps) {
+    const [$bindView_3] = useState(() => bindViewEpoch((_root_4, $signal_4) => {
+        $geometry_3.attach(_root_4, $signal_4, undefined);
+        const $inputs_4 = $owner_4.read();
+        $geometry_3.publishInputs($inputs_4.reverse, $inputs_4.disabled);
+        bindAxis($geometry_3, _root_4, $signal_4, "both", () => {
+            const $inputs_4 = $owner_4.read();
+            return { reverse: $inputs_4.reverse, disabled: $inputs_4.disabled };
+        }, $sample => {
+            observeNativeAction(drag($sample));
+        });
+    }));
+    useInsertionEffect(() => () => $bindView_3(null), [$bindView_3]);
+    const reverse = Object.hasOwn(props_2, "reverse") ? readBool(props_2.reverse, "Axis.reverse") : false;
+    const disabled = Object.hasOwn(props_2, "disabled") ? readBool(props_2.disabled, "Axis.disabled") : false;
+    const $owner_4 = useRetainedInputs({
+        reverse: reverse,
+        disabled: disabled,
+        $signal_dragged: readCallback(props_2.onDragged, "Axis.onDragged")
     });
-  }
-  const $revision = $geometry.revisionFor($inputs.reverse, $inputs.disabled);
-  useInsertionEffect(() => { $geometry.publishInputs($inputs.reverse, $inputs.disabled); });
-  useLayoutEffect(() => { $geometry.commit($revision); });
-  return createElement("section", { ref: $bindInputs });
+    const [$geometry_3] = useState(() => new ViewGeometry());
+    function drag(s: Data2): ActionDispatch<void> {
+        if (!$owner_4.active())
+            return disposed;
+        s = readData2(s, "Axis.drag.s");
+        return dispatchAction($owner_4, () => {
+            const operand = s;
+            return sendSignals($owner_4, $inputs_4 => {
+                $inputs_4.$signal_dragged?.(operand);
+            });
+        });
+    }
+    const $revision_3 = $geometry_3.revisionFor(reverse, disabled);
+    useInsertionEffect(() => {
+        $geometry_3.publishInputs(reverse, disabled);
+    });
+    useLayoutEffect(() => {
+        $geometry_3.commit($revision_3);
+    });
+    return createElement("section", {
+        ref: $bindView_3
+    });
 }
 export { Axis };
-
-export interface RowsProps {
-  readonly items: Data0;
-  readonly extent?: number;
-  readonly position?: number;
-  readonly onWindowed?: (value: Data3) => void;
-  readonly onScrolled?: (value: Data4) => void;
-  readonly renderItem: (key: string) => ReactNode;
-}
-function readRowsInputs($props: RowsProps) {
-  return { items: (Object.hasOwn($props, "items") ? readTextList($props.items, "Rows.items") : missingInput("Rows.items")), extent: (Object.hasOwn($props, "extent") ? readNumber($props.extent, "Rows.extent") : 20), position: (Object.hasOwn($props, "position") ? readNumber($props.position, "Rows.position") : 0), onWindowed: readCallback($props.onWindowed, "Rows.onWindowed"), onScrolled: readCallback($props.onScrolled, "Rows.onScrolled") };
-}
-type RowsInputs = ReturnType<typeof readRowsInputs>;
-function Rows($props: RowsProps) {
-  const [$geometry] = useState(() => new (ViewGeometry)());
-  const [$window] = useState(() => new (WindowCoordinator)());
-  const [, $refresh] = useReducer((v: number) => v + 1, 0);
-  const $inputs = readRowsInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $geometry.attach($root, $signal, undefined);
-    const $inputs = $owner.read();
-    $geometry.publishInputs(true, $inputs.position, $inputs.items, $inputs.extent, 1, 12);
-    bindScroll($geometry, $root, $signal, "vertical", () => { const $inputs = $owner.read(); return { preserveAnchor: true, position: $inputs.position }; }, ($f) => { observeNativeAction(scroll($f)); }, true);
-    $window.attach($geometry, $root, $signal, "vertical", () => { const $inputs = $owner.read(); return { keys: $inputs.items, itemExtent: $inputs.extent, overscan: 1, limit: 12, preserveAnchor: true }; }, $refresh, ($f) => { observeNativeAction(window($f)); });
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = usePublishedInputs($inputs);
-  function $publishView(): void {
-    const $inputs = $owner.read();
-    $geometry.publishInputs(true, $inputs.position, $inputs.items, $inputs.extent, 1, 12);
-  }
-  function scroll(s: Data4): ActionDispatch {
-    if ($owner.active()) {
-      s = readData4(s, "Rows.scroll.s");
-    }
-    return dispatchAction($owner, ($inputs) => {
-      const operand = s;
-      return sendSignals($owner, ($i: RowsInputs) => {
-          $i.onScrolled?.(operand);
-      });
+function Rows(props_3: RowsProps) {
+    const [$bindView_4] = useState(() => bindViewEpoch((_root_5, $signal_5) => {
+        $geometry_4.attach(_root_5, $signal_5, undefined);
+        const $inputs_5 = $owner_5.read();
+        $geometry_4.publishInputs(true, $inputs_5.position);
+        bindScroll($geometry_4, _root_5, $signal_5, "vertical", () => {
+            const $inputs_5 = $owner_5.read();
+            return {
+                preserveAnchor: true,
+                position: $inputs_5.position
+            };
+        }, $facts => {
+            observeNativeAction(scroll($facts));
+        }, true);
+        $window.attach($geometry_4, _root_5, $signal_5, "vertical", () => {
+            const $inputs_5 = $owner_5.read();
+            return {
+                keys: $inputs_5.items,
+                itemExtent: $inputs_5.extent,
+                overscan: 1,
+                limit: 12,
+                preserveAnchor: true
+            };
+        }, $refresh, $facts => {
+            observeNativeAction(window($facts));
+        });
+    }));
+    useInsertionEffect(() => () => $bindView_4(null), [$bindView_4]);
+    const items_2 = Object.hasOwn(props_3, "items") ? readTextList(props_3.items, "Rows.items") : missingInput("Rows.items");
+    const extent = Object.hasOwn(props_3, "extent") ? readNumber(props_3.extent, "Rows.extent") : 20;
+    const position = Object.hasOwn(props_3, "position") ? readNumber(props_3.position, "Rows.position") : 0;
+    const $owner_5 = useRetainedInputs({
+        items: items_2,
+        extent: extent,
+        position: position,
+        $signal_windowed: readCallback(props_3.onWindowed, "Rows.onWindowed"),
+        $signal_scrolled: readCallback(props_3.onScrolled, "Rows.onScrolled")
     });
-  }
-  function window(s: Data3): ActionDispatch {
-    if ($owner.active()) {
-      s = readData3(s, "Rows.window.s");
+    const [$geometry_4] = useState(() => new ViewGeometry());
+    const [$window] = useState(() => new WindowCoordinator());
+    const $refresh = useReducer((v: number) => v + 1, 0)[1];
+    function scroll(s: Data4): ActionDispatch<void> {
+        if (!$owner_5.active())
+            return disposed;
+        s = readData4(s, "Rows.scroll.s");
+        return dispatchAction($owner_5, () => {
+            const operand = s;
+            return sendSignals($owner_5, $inputs_5 => {
+                $inputs_5.$signal_scrolled?.(operand);
+            });
+        });
     }
-    return dispatchAction($owner, ($inputs) => {
-      const operand = s;
-      return sendSignals($owner, ($i: RowsInputs) => {
-          $i.onWindowed?.(operand);
-      });
+    function window(s: Data3): ActionDispatch<void> {
+        if (!$owner_5.active())
+            return disposed;
+        s = readData3(s, "Rows.window.s");
+        return dispatchAction($owner_5, () => {
+            const operand = s;
+            return sendSignals($owner_5, $inputs_5 => {
+                $inputs_5.$signal_windowed?.(operand);
+            });
+        });
+    }
+    const $revision_4 = $geometry_4.revisionFor(true, position);
+    useInsertionEffect(() => {
+        $geometry_4.publishInputs(true, position);
     });
-  }
-  const $revision = $geometry.revisionFor(true, $inputs.position, $inputs.items, $inputs.extent, 1, 12);
-  const $windowRequest = $window.request;
-  useInsertionEffect(() => { $geometry.publishInputs(true, $inputs.position, $inputs.items, $inputs.extent, 1, 12); });
-  useLayoutEffect(() => { $geometry.commit($revision); $window.commitDOM($windowRequest, Boolean($props.renderItem)); });
-  return createElement("section", { ref: $bindInputs }, createElement("div", { style: $window.trackStyle }, $windowRequest ? $windowRequest.keys.map(($k, $i) => createElement("div", { key: $k, "data-window-key": $k, style: $window.rowStyle($windowRequest.start + $i) }, $props.renderItem?.($k))) : []));
+    useLayoutEffect(() => {
+        $geometry_4.commit($revision_4);
+        $window.commitDOM($windowRequest, Boolean(props_3.renderItem));
+    });
+    const $windowRequest = $window.request;
+    return createElement("section", {
+        ref: $bindView_4
+    }, createElement("div", {
+        style: $window.trackStyle
+    }, $windowRequest ? $windowRequest.keys.map(($k, $i) => createElement("div", {
+        key: $k,
+        "data-window-key": $k,
+        style: $window.rowStyle($windowRequest.start + $i)
+    }, props_3.renderItem?.($k))) : []));
 }
 export { Rows };
-
-export interface AnchoredProps {
-  readonly children?: ReactNode;
-}
-function Anchored($props: AnchoredProps) {
-  const [$geometry] = useState(() => new (ViewGeometry)());
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $geometry.attach($root, $signal, undefined);
-    $geometry.publishInputs(true);
-    bindScroll($geometry, $root, $signal, "vertical", () => { return { preserveAnchor: true }; }, undefined);
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = usePublishedInputs(undefined);
-  function $publishView(): void {
-    $geometry.publishInputs(true);
-  }
-  const $revision = $geometry.revisionFor(true);
-  useInsertionEffect(() => { $geometry.publishInputs(true); });
-  useLayoutEffect(() => { $geometry.commit($revision); });
-  return createElement("section", { ref: $bindInputs }, $props.children);
+function Anchored(props_4: AnchoredProps) {
+    const [$bindView_5] = useState(() => bindViewEpoch((_root_6, $signal_6) => {
+        $geometry_5.attach(_root_6, $signal_6, undefined);
+        $geometry_5.publishInputs(true);
+        bindScroll($geometry_5, _root_6, $signal_6, "vertical", () => {
+            return {
+                preserveAnchor: true
+            };
+        }, undefined);
+    }));
+    useInsertionEffect(() => () => $bindView_5(null), [$bindView_5]);
+    const $owner_6 = useRetainedInputs(undefined);
+    const [$geometry_5] = useState(() => new ViewGeometry());
+    const $revision_5 = $geometry_5.revisionFor(true);
+    useInsertionEffect(() => {
+        $geometry_5.publishInputs(true);
+    });
+    useLayoutEffect(() => {
+        $geometry_5.commit($revision_5);
+    });
+    return createElement("section", {
+        ref: $bindView_5
+    }, props_4.children);
 }
 export { Anchored };
-
-export interface FadeProps {
-  readonly shown?: boolean;
-  readonly ms?: number;
-  readonly noise?: number;
-  readonly onChanged?: (value: Data5) => void;
-  readonly children?: ReactNode;
-}
-function readFadeInputs($props: FadeProps) {
-  return { shown: (Object.hasOwn($props, "shown") ? readBool($props.shown, "Fade.shown") : true), ms: (Object.hasOwn($props, "ms") ? readNumber($props.ms, "Fade.ms") : 80), noise: (Object.hasOwn($props, "noise") ? readNumber($props.noise, "Fade.noise") : 0), onChanged: readCallback($props.onChanged, "Fade.onChanged") };
-}
-type FadeInputs = ReturnType<typeof readFadeInputs>;
-function Fade($props: FadeProps) {
-  const [$geometry] = useState(() => new (ViewGeometry)());
-  const [$presence] = useState(() => new (StructuralPresence)());
-  const [, $refresh] = useReducer((v: number) => v + 1, 0);
-  const $inputs = readFadeInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $geometry.attach($root, $signal, undefined);
-    const $inputs = $owner.read();
-    $geometry.publish($inputs.noise);
-    $presence.attach($geometry, $signal, "transition", () => { const $inputs = $owner.read(); return { present: $inputs.shown, duration: $inputs.ms }; }, $refresh, ($f) => { observeNativeAction(change($f)); });
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = usePublishedInputs($inputs);
-  function $publishView(): void {
-    const $inputs = $owner.read();
-    $geometry.publish($inputs.noise);
-  }
-  function change(s: Data5): ActionDispatch {
-    if ($owner.active()) {
-      s = readData5(s, "Fade.change.s");
-    }
-    return dispatchAction($owner, ($inputs) => {
-      const operand = s;
-      return sendSignals($owner, ($i: FadeInputs) => {
-          $i.onChanged?.(operand);
-      });
+function Fade(props_5: FadeProps) {
+    const [$bindView_6] = useState(() => bindViewEpoch((_root_7, $signal_7) => {
+        $geometry_6.attach(_root_7, $signal_7, undefined);
+        const $inputs_7 = $owner_7.read();
+        $geometry_6.publish($inputs_7.noise);
+        $presence.attach($geometry_6, $signal_7, "transition", () => {
+            const $inputs_7 = $owner_7.read();
+            return { present: $inputs_7.shown, duration: $inputs_7.ms };
+        }, $refresh_2, $sample => {
+            observeNativeAction(change($sample));
+        });
+    }));
+    useInsertionEffect(() => () => $bindView_6(null), [$bindView_6]);
+    const shown = Object.hasOwn(props_5, "shown") ? readBool(props_5.shown, "Fade.shown") : true;
+    const ms = Object.hasOwn(props_5, "ms") ? readNumber(props_5.ms, "Fade.ms") : 80;
+    const noise = Object.hasOwn(props_5, "noise") ? readNumber(props_5.noise, "Fade.noise") : 0;
+    const $owner_7 = useRetainedInputs({
+        shown: shown,
+        ms: ms,
+        noise: noise,
+        $signal_changed: readCallback(props_5.onChanged, "Fade.onChanged")
     });
-  }
-  const $revision = $inputs.noise;
-  useInsertionEffect(() => { $geometry.publish($inputs.noise); });
-  useLayoutEffect(() => { $geometry.commit($revision); });
-  return createElement("section", { ref: $bindInputs }, ...($presence.keepsContent($inputs.shown) ? [createElement("span", null, $props.children)] : []));
+    const [$geometry_6] = useState(() => new ViewGeometry());
+    const [$presence] = useState(() => new StructuralPresence());
+    const $refresh_2 = useReducer((v: number) => v + 1, 0)[1];
+    function change(s: Data5): ActionDispatch<void> {
+        if (!$owner_7.active())
+            return disposed;
+        s = readData5(s, "Fade.change.s");
+        return dispatchAction($owner_7, () => {
+            const operand = s;
+            return sendSignals($owner_7, $inputs_7 => {
+                $inputs_7.$signal_changed?.(operand);
+            });
+        });
+    }
+    const $revision_6 = noise;
+    useInsertionEffect(() => {
+        $geometry_6.publish(noise);
+    });
+    useLayoutEffect(() => {
+        $geometry_6.commit($revision_6);
+    });
+    return createElement("section", {
+        ref: $bindView_6
+    }, ...($presence.keepsContent(shown) ? [createElement("span", null, props_5.children)] : []));
 }
 export { Fade };
-
-export interface QuietProps {
-  readonly shown?: boolean;
-  readonly ms?: number;
-}
-function readQuietInputs($props: QuietProps) {
-  return { shown: (Object.hasOwn($props, "shown") ? readBool($props.shown, "Quiet.shown") : true), ms: (Object.hasOwn($props, "ms") ? readNumber($props.ms, "Quiet.ms") : 80) };
-}
-type QuietInputs = ReturnType<typeof readQuietInputs>;
-function Quiet($props: QuietProps) {
-  const [$geometry] = useState(() => new (ViewGeometry)());
-  const [$presence] = useState(() => new (StructuralPresence)());
-  const [, $refresh] = useReducer((v: number) => v + 1, 0);
-  const $inputs = readQuietInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $geometry.attach($root, $signal, undefined);
-    const $inputs = $owner.read();
-    $geometry.publishInputs($inputs.shown, $inputs.ms);
-    $presence.attach($geometry, $signal, "transition", () => { const $inputs = $owner.read(); return { present: $inputs.shown, duration: $inputs.ms }; }, $refresh, undefined);
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = usePublishedInputs($inputs);
-  function $publishView(): void {
-    const $inputs = $owner.read();
-    $geometry.publishInputs($inputs.shown, $inputs.ms);
-  }
-  const $revision = $geometry.revisionFor($inputs.shown, $inputs.ms);
-  useInsertionEffect(() => { $geometry.publishInputs($inputs.shown, $inputs.ms); });
-  useLayoutEffect(() => { $geometry.commit($revision); });
-  return createElement("section", { ref: $bindInputs }, ...($presence.keepsContent($inputs.shown) ? [createElement("i", null)] : []));
+function Quiet(props_6: QuietProps) {
+    const [$bindView_7] = useState(() => bindViewEpoch((_root_8, $signal_8) => {
+        $geometry_7.attach(_root_8, $signal_8, undefined);
+        const $inputs_8 = $owner_8.read();
+        $geometry_7.publishInputs($inputs_8.shown, $inputs_8.ms);
+        $presence_2.attach($geometry_7, $signal_8, "transition", () => {
+            const $inputs_8 = $owner_8.read();
+            return { present: $inputs_8.shown, duration: $inputs_8.ms };
+        }, $refresh_3, undefined);
+    }));
+    useInsertionEffect(() => () => $bindView_7(null), [$bindView_7]);
+    const shown_2 = Object.hasOwn(props_6, "shown") ? readBool(props_6.shown, "Quiet.shown") : true;
+    const ms_2 = Object.hasOwn(props_6, "ms") ? readNumber(props_6.ms, "Quiet.ms") : 80;
+    const $owner_8 = useRetainedInputs({
+        shown: shown_2,
+        ms: ms_2
+    });
+    const [$geometry_7] = useState(() => new ViewGeometry());
+    const [$presence_2] = useState(() => new StructuralPresence());
+    const $refresh_3 = useReducer((v: number) => v + 1, 0)[1];
+    const $revision_7 = $geometry_7.revisionFor(shown_2, ms_2);
+    useInsertionEffect(() => {
+        $geometry_7.publishInputs(shown_2, ms_2);
+    });
+    useLayoutEffect(() => {
+        $geometry_7.commit($revision_7);
+    });
+    return createElement("section", {
+        ref: $bindView_7
+    }, ...($presence_2.keepsContent(shown_2) ? [createElement("i", null)] : []));
 }
 export { Quiet };

@@ -12,12 +12,6 @@
       "kinds": ["anatomy", "boundary", "focusScope", "overlay", "positioning", "presence"],
       "category": "composition",
       "reason": "composed overlay panel combines overlay, presence and positioning/focusScope capabilities"
-    },
-    {
-      "id": "source/authoring-presentation/presentation.Presentation",
-      "kinds": ["axis", "geometry", "presence", "scroll", "window"],
-      "category": "composition",
-      "reason": "composed presentation fixture combines scroll/window/axis/presence/geometry capabilities"
     }
   ]
 }

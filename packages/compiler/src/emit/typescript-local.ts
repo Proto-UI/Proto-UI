@@ -675,7 +675,11 @@ function supportsNativeAxis(
   capabilities: ReadonlySet<CapabilityKind>
 ): boolean {
   if (!capabilities.has('axis')) return false;
-  if (unit.ir.components.length) return false;
+  if (
+    unit.ir.components.length &&
+    !unit.ir.components.some((child) => child.id === ir.id)
+  )
+    return false;
   if (!info.realizations.has('axis')) return false;
   const realization = unit.description.realizations.axis;
   if (realization.role === 'unsupported') return false;
@@ -789,7 +793,12 @@ function supportsNativeWindow(
   if (!capabilities.has('window')) return false;
   if (!info.realizations.has('window')) return false;
   if (unit.description.realizations.window.role === 'unsupported') return false;
-  if (unit.ir.components.length || body.view.kind !== 'element' || body.view.tag === 'native-control')
+  if (
+    (unit.ir.components.length &&
+      !unit.ir.components.some((child) => child.id === body.id)) ||
+    body.view.kind !== 'element' ||
+    body.view.tag === 'native-control'
+  )
     return false;
   const kinds = body.capabilities.map((cap) => cap.kind);
   if (!kinds.includes('scroll') || kinds.some((kind) => kind !== 'scroll' && kind !== 'window'))
@@ -1151,7 +1160,7 @@ export function supportsLocalModule(
           (staticKey === undefined && !dynamicKey) ||
           !child ||
           (node.props.length ? hasSlot(child.view) : false) ||
-          unit.bodies.get(child.id)!.rendersWindow
+          (unit.bodies.get(child.id)!.rendersWindow && !capabilities.has('window'))
         )
           return false;
         if (node.props.length) {
@@ -1737,13 +1746,13 @@ function lowerLocalBody({
   const windowName = windowCap ? names.take('$window') : undefined;
   const windowRequestName = windowCap ? names.take('$windowRequest') : undefined;
   const windowRenderItem =
-    windowCap && host.windowRenderItem
+    info.rendersWindow && host.windowRenderItem
       ? host.windowRenderItem()
       : undefined;
-  if (windowCap && !windowRenderItem)
+  if (info.rendersWindow && !windowRenderItem)
     reject(
       'host-lowering',
-      windowCap.source,
+      windowCap?.source ?? ir.source,
       `${unit.description.name} host binding has no window materializer input.`,
       [ir.id]
     );
@@ -4663,6 +4672,11 @@ function lowerLocalBody({
             : value,
         ];
       });
+      if (unit.bodies.get(node.component)?.rendersWindow) {
+        if (!windowRenderItem)
+          throw new TypeError('Expected an admitted window renderer prop.');
+        props.push(['renderItem', windowRenderItem]);
+      }
       if (
         hasTrigger &&
         triggerRoute &&

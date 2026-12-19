@@ -158,6 +158,7 @@
       "source/authoring-presentation/presentation.Axis",
       "source/authoring-presentation/presentation.Exact",
       "source/authoring-presentation/presentation.Fade",
+      "source/authoring-presentation/presentation.Presentation",
       "source/authoring-presentation/presentation.Quiet",
       "source/authoring-presentation/presentation.Rows",
       "source/authoring-sync-retirement/owner.SyncTree",
@@ -319,8 +320,7 @@
     ],
     "legacy": [
       "source/authoring-overlay/overlay.Layers",
-      "source/authoring-overlay/overlay.Panel",
-      "source/authoring-presentation/presentation.Presentation"
+      "source/authoring-overlay/overlay.Panel"
     ],
     "diagnostic": [
       {
