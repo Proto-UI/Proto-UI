@@ -1064,21 +1064,7 @@ function emitComponent(
     if (isVue3 && cap('overlay'))
       w.line(`const $portalOwner = ${vue('shallowRef')}<HTMLElement>();`);
     if (isVue3 && needsInputView) {
-      // A rootless slot view owns no element. Keep its view epoch attached to the
-      // component's activation with a stable token when attachment only binds
-      // view-owned tasks; element-root capabilities still require an owned root.
-      const rootlessSlot =
-        body.view.kind === 'slot' &&
-        !hasPres &&
-        !nativeCap &&
-        !conns.length &&
-        !body.capabilities.length &&
-        !claims.length;
-      w.line(
-        rootlessSlot
-          ? `const $inputRoot = ${vue('shallowRef')}<HTMLElement | null>({} as unknown as HTMLElement);`
-          : `const $inputRoot = ${vue('shallowRef')}<HTMLElement | null>(null);`
-      );
+      w.line(`const $inputRoot = ${vue('shallowRef')}<HTMLElement | null>(null);`);
     }
 
     const syncPres = () => {
@@ -1389,8 +1375,6 @@ function emitComponent(
           v = isVue3
             ? `${vue('h')}("span", { ref: $portalOwner, style: { display: "contents" } }, $portalOwner.value ? [${vue('h')}(${vue('Teleport')}, { to: $overlay.target($portalOwner.value) }, [${v}])] : [])`
             : `h("span", { style: { display: "contents" } }, [${v}])`;
-        } else if (!isVue3 && body.view.kind === 'slot') {
-          v = `(($s) => $s.length === 1 ? $s[0]! : h("span", { style: { display: "contents" } }, $s))(${v})`;
         }
         w.line(`return ${v};`);
       },

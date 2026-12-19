@@ -278,7 +278,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       fixedProps.length > 0 ||
       analysis.observers.observers.length > 0 ||
       claims.length > 0;
-    const trackRetired = !needsLease && (fields.length > 0 || projections.length > 0);
 
     // Allocate private field & method identifiers inside the Custom Element class.
     const priv = new NameAllocator();
@@ -797,7 +796,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       }
       out.line(
         `#_stale = false; #_ver = 0;${fields.length ? ' #_created = false;' : ''}` +
-          `${hasCreated ? ' #_act = false;' : ''}${trackRetired ? ' #_ret = false;' : ''}`
+          `${hasCreated ? ' #_act = false;' : ''}`
       );
       if (needsLease) {
         const reader = hasSnap
@@ -1100,10 +1099,8 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       const projMap = new Map(projections.map((p) => [p.name, p.fn]));
       const emitProjectionBody = (fnId: string) => {
         const needIn = hasSnap && readsInputs(fnId);
-        if ((needsLease && !needIn) || trackRetired) {
-          out.line(
-            `if (${needsLease ? '!this.#_owner.active()' : 'this.#_ret'}) throw new ${useActions('DisposedInstanceError')}();`
-          );
+        if (needsLease && !needIn) {
+          out.line(`if (!this.#_owner.active()) throw new ${useActions('DisposedInstanceError')}();`);
         }
         emitClaimRebind();
         if (fields.length) out.line('this.#_create();');
@@ -1370,9 +1367,9 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       const renderCall = hasPres ? 'this.#_inv();' : 'this.#_render();';
       out.block('connectedCallback(): void {', () => {
         out.line('if (!this.isConnected) return;');
-        if (needsLease || trackRetired) {
-          out.block(`if (${needsLease ? '!this.#_owner.active()' : 'this.#_ret'}) {`, () => {
-            out.line(needsLease ? 'this.#_owner = this.#_newOwner();' : 'this.#_ret = false;');
+        if (needsLease) {
+          out.block('if (!this.#_owner.active()) {', () => {
+            out.line('this.#_owner = this.#_newOwner();');
             if (fields.length) out.line('this.#_created = false;');
             if (hasTasks) out.line('this.#_tasks = this.#_newTasks();');
             if (hasCreated) out.line('this.#_act = false;');
@@ -1486,7 +1483,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
               out.line('this.#_bind(null); if (this.isConnected) return;');
             if (hasTasks) out.line('const $t = this.#_tasks;');
             if (needsLease) out.line('this.#_owner.release();');
-            else if (trackRetired) out.line('this.#_ret = true;');
             if (consumes.length || claims.some((c) => c.role !== 'root')) {
               out.line(
                 `${unsubAll} ${consumes.map((c) => `this.#u_${idOf(c.binding.id, 'c')} = undefined;`).join(' ')} ${claims
