@@ -1266,6 +1266,7 @@
       "source/authoring-presentation/presentation.Presentation",
       "source/authoring-presentation/presentation.Quiet",
       "source/authoring-presentation/presentation.Rows",
+      "source/authoring-shelf/shelf.Shelf",
       "source/authoring-target-symbols/owner.StateNames",
       "source/authoring-target-symbols/rust-strings.RustStrings",
       "source/authoring-task-branches/branches.TaskBranches",
@@ -1412,12 +1413,7 @@
       "virtual/wave9-probes-regressions/default-8bc3152b",
       "virtual/wave9-probes-regressions/default-dcb92a65"
     ],
-    "legacy": [
-      "source/authoring-keyed-tasks/owner.KeyedTaskOwner",
-      "source/authoring-shelf/shelf.Shelf",
-      "source/authoring-sync-retirement/owner.SyncTree",
-      "source/authoring-sync-retirement/owner.default~packages/compiler"
-    ],
+    "legacy": [],
     "diagnostic": [
       {
         "id": "ir/backend-programs/controlledSelection",
@@ -1476,12 +1472,24 @@
         "code": "extern-unbound"
       },
       {
+        "id": "source/authoring-keyed-tasks/owner.KeyedTaskOwner",
+        "code": "host-name"
+      },
+      {
         "id": "source/authoring-pair/owner.PairReader",
         "code": "extern-unbound"
       },
       {
         "id": "source/authoring-pointer/panel.Panel",
         "code": "host-lowering"
+      },
+      {
+        "id": "source/authoring-sync-retirement/owner.default~packages/compiler",
+        "code": "host-name"
+      },
+      {
+        "id": "source/authoring-sync-retirement/owner.SyncTree",
+        "code": "host-name"
       },
       {
         "id": "source/authoring-target-symbols/owner.TaskNames",

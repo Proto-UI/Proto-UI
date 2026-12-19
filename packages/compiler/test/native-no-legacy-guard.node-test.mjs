@@ -162,8 +162,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
       id: 'web-components',
       legacyUrl: new URL('../src/emit/web-components.ts', import.meta.url).href,
       targetUrl: new URL('../src/targets/web-components.ts', import.meta.url).href,
-      emitExport: 'emitWebComponentsModule',
-      errorMessage: 'unexpected legacy web-components emission',
+      errorMessage: 'no legacy fallback',
     },
   };
   const wired = { react: false, vue: false, 'web-components': false };
@@ -196,25 +195,15 @@ test('admitted web targets never fall back to the legacy string emitters', async
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
-  assert.deepEqual(wired, { react: true, vue: false, 'web-components': true });
+  assert.deepEqual(wired, { react: true, vue: false, 'web-components': false });
 
   const realReact = await import(emitterSpecs.react.realUrl);
-  const realWc = await import(emitterSpecs['web-components'].realUrl);
   assert.equal(typeof realReact.supportsEarlierReact, 'function');
   assert.equal(
     supportsEarlierReact,
     realReact.supportsEarlierReact,
     'react target should re-export supportsEarlierReact from the real emitter'
   );
-  for (const [spec, trap, real] of [[emitterSpecs['web-components'], wcTrap, realWc]]) {
-    assert.equal(typeof real[spec.emitExport], 'function', `${spec.id} real emit export`);
-    assert.equal(typeof trap[spec.emitExport], 'function', `${spec.id} trap emit export`);
-    assert.notEqual(
-      trap[spec.emitExport],
-      real[spec.emitExport],
-      `${spec.id} trap must override only the legacy emit export`
-    );
-  }
 
   const { MANIFEST } = await import('./golden/manifest.mjs');
   const { externBindings, loadProgram, normalize } = await import('./golden/harness.mjs');
@@ -245,7 +234,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
       file: 'web-components.ts.golden',
       emit: emitWebComponents,
       trap: wcTrap,
-      re: /unexpected legacy web-components emission/,
+      re: /no legacy fallback/,
     },
   ];
 
@@ -299,10 +288,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
           continue;
         }
         if (!target.re.test(message)) throw error;
-        if (target.id !== 'web-components') throw error;
-        assert.equal(target.trap.calls, before + 1, entry.id);
-        record({ kind: 'legacy' });
-        continue;
+        throw error;
       }
       assert.equal(target.trap.calls, before, `${entry.id} ${target.id} reached a legacy emitter`);
       const goldenUrl = new URL(
@@ -368,10 +354,6 @@ test('admitted web targets never fall back to the legacy string emitters', async
     assert.equal(target.trap.calls, beforeNative, `${target.id} NativeLocal count`);
     const beforeDrop = target.trap.calls;
     assert.throws(() => target.emit(dropped), target.re, `${target.id} admission drop`);
-    assert.equal(
-      target.trap.calls,
-      target.id === 'web-components' ? beforeDrop + 1 : beforeDrop,
-      `${target.id} admission drop count`
-    );
+    assert.equal(target.trap.calls, beforeDrop, `${target.id} admission drop count`);
   }
 });

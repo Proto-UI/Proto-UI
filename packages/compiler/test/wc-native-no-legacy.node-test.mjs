@@ -29,7 +29,7 @@ test('the local counter compiles for Web Components without the old emitter or C
   t.after(() => hooks.deregister());
   const trap = await import(legacy);
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
-  assert.ok(targetWired, 'guard intercepts the actual Web Components target import');
+  assert.equal(targetWired, false, 'Web Components target has no runtime legacy import');
   const { CodeWriter } = await import('../src/emit/code-writer.ts');
   for (const method of ['line', 'raw', 'capture', 'toString'])
     t.mock.method(CodeWriter.prototype, method, () => {
@@ -177,10 +177,7 @@ test('the local counter compiles for Web Components without the old emitter or C
     } catch (error) {
       // A public name an element cannot expose, or a reached extern without a Web Components
       // binding, is rejected by the native lowering itself.
-      assert.ok(
-        ['host-name', 'extern-unbound'].includes(error.code),
-        `${file}: ${error.message}`
-      );
+      assert.ok(['host-name', 'extern-unbound'].includes(error.code), `${file}: ${error.message}`);
       admitted.rejected++;
       continue;
     }
@@ -217,7 +214,7 @@ test('the local counter compiles for Web Components without the old emitter or C
   assert.match(divOutput, /_root\.disabled = disabled_2\(count\);/);
   visit(lowerLocalModule(divUnit, webComponentsLocalBinding));
 
-  // Control: the trap is live, and a capability still selects the old emitter.
+  // Control: unsupported capability shapes fail closed without legacy fallback.
   const withCapability = {
     ...ir,
     capabilities: [{ kind: 'preferences', inputs: [], source: ir.source }],
@@ -228,7 +225,7 @@ test('the local counter compiles for Web Components without the old emitter or C
   );
   assert.throws(
     () => emitWebComponents(withCapability),
-    /unexpected legacy Web Components emission/
+    (error) => error?.code === 'host-lowering' && /no legacy fallback/.test(error.message)
   );
-  assert.equal(trap.calls, 1);
+  assert.equal(trap.calls, 0);
 });
