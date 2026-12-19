@@ -223,8 +223,8 @@ test('admitted web targets lower orthogonally with no legacy emitters or CodeWri
         `./golden/baseline/snapshots/${entry.id}/${target.file}`,
         import.meta.url
       );
-      if (entry.id === 'source/authoring-overlay/overlay.Panel' && target.id === 'vue3') {
-        console.log(`__PUI_PANEL_VUE3_GOLDEN__\n${output}\n__PUI_PANEL_VUE3_GOLDEN_END__`);
+      if (entry.id === 'source/authoring-overlay/overlay.Layers' && target.id === 'vue3') {
+        console.log(`__PUI_LAYERS_VUE3_GOLDEN__\n${output}\n__PUI_LAYERS_VUE3_GOLDEN_END__`);
       }
       assert.equal(
         normalize(output),
