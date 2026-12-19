@@ -518,7 +518,20 @@ test('multi-body keyed child composition lowers natively without legacy emitter 
     body: [],
   });
   withCreated.created.push('created_fn');
-  assert.equal(supportsRustModule(analyzeComponent(withCreated, 'gpui')), false);
-  assert.throws(() => emitGpui(withCreated), /unexpected legacy GPUI emission/);
+  assert.equal(supportsRustModule(analyzeComponent(withCreated, 'gpui')), true);
+  assert.match(emitGpui(withCreated), /weak\.upgrade\(\)/);
+  assert.equal(old.calls, 1);
+
+  const withUnmounted = keyedPairUnit();
+  withUnmounted.behaviors.push({
+    binding: { id: 'unmounted_fn', name: 'onUnmounted', type: 'unit', source },
+    phase: 'action',
+    params: [],
+    dependencies: [],
+    body: [],
+  });
+  withUnmounted.unmounted = ['unmounted_fn'];
+  assert.equal(supportsRustModule(analyzeComponent(withUnmounted, 'gpui')), false);
+  assert.throws(() => emitGpui(withUnmounted), /unexpected legacy GPUI emission/);
   assert.equal(old.calls, 2);
 });

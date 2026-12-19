@@ -1,454 +1,1275 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-#[derive(Clone, Debug, PartialEq)] pub struct AuthoringTabsData0 { pub value: String }
-fn __pui_changed_0(l: &AuthoringTabsData0, r: &AuthoringTabsData0) -> bool { (l.value != r.value) }
-#[derive(Clone, Debug, PartialEq)] pub struct AuthoringTabsData1 {  }
-fn __pui_changed_1(l: &AuthoringTabsData1, r: &AuthoringTabsData1) -> bool { false }
-#[derive(Clone, Debug, PartialEq)] pub struct AuthoringTabsData2 { pub requested: String }
-fn __pui_changed_2(l: &AuthoringTabsData2, r: &AuthoringTabsData2) -> bool { (l.requested != r.requested) }
-#[derive(Clone, Debug, PartialEq)] pub struct AuthoringTabsData3 { pub selected: String, pub text: String }
-fn __pui_changed_3(l: &AuthoringTabsData3, r: &AuthoringTabsData3) -> bool { (l.selected != r.selected) || (l.text != r.text) }
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)] pub struct AuthoringTabsData4 { _p: () }
-impl AuthoringTabsData4 { pub const fn as_str(&self) -> &'static str { "unavailable" } }
-fn __pui_changed_4(l: &AuthoringTabsData4, r: &AuthoringTabsData4) -> bool { false }
-#[derive(Clone, Debug, PartialEq)] pub struct AuthoringTabsData5 { pub kind: AuthoringTabsData4, pub message: String }
-fn __pui_changed_5(l: &AuthoringTabsData5, r: &AuthoringTabsData5) -> bool { __pui_changed_4(&(l.kind), &(r.kind)) || (l.message != r.message) }
-#[derive(Clone, Debug, PartialEq)] pub struct AuthoringTabsData6 { pub failure: AuthoringTabsData5, pub selected: String }
-fn __pui_changed_6(l: &AuthoringTabsData6, r: &AuthoringTabsData6) -> bool { __pui_changed_5(&(l.failure), &(r.failure)) || (l.selected != r.selected) }
-#[derive(Clone, Debug, PartialEq)] pub struct AuthoringTabsData7 { pub current: String, pub requested: String }
-fn __pui_changed_7(l: &AuthoringTabsData7, r: &AuthoringTabsData7) -> bool { (l.current != r.current) || (l.requested != r.requested) }
-#[derive(Clone, Debug, PartialEq)] pub enum AuthoringTabsData8 { Case0(AuthoringTabsData1), Case1(AuthoringTabsData6), Case2(AuthoringTabsData1), Case3(AuthoringTabsData2), Case4(AuthoringTabsData3), Case5(AuthoringTabsData7) }
-impl AuthoringTabsData8 {
-  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "cancelled", Self::Case1(_) => "failed", Self::Case2(_) => "idle", Self::Case3(_) => "loading", Self::Case4(_) => "ready", Self::Case5(_) => "stale" } }
-  pub fn cancelled() -> Self { Self::Case0(AuthoringTabsData1 {  }) }
-  pub fn as_cancelled(&self) -> Option<&AuthoringTabsData1> { match self { Self::Case0(p) => Some(p), _ => None } }
-  pub fn failed(a0: AuthoringTabsData5, a1: String) -> Self { Self::Case1(AuthoringTabsData6 { failure: a0, selected: a1 }) }
-  pub fn as_failed(&self) -> Option<&AuthoringTabsData6> { match self { Self::Case1(p) => Some(p), _ => None } }
-  pub fn idle() -> Self { Self::Case2(AuthoringTabsData1 {  }) }
-  pub fn as_idle(&self) -> Option<&AuthoringTabsData1> { match self { Self::Case2(p) => Some(p), _ => None } }
-  pub fn loading(a0: String) -> Self { Self::Case3(AuthoringTabsData2 { requested: a0 }) }
-  pub fn as_loading(&self) -> Option<&AuthoringTabsData2> { match self { Self::Case3(p) => Some(p), _ => None } }
-  pub fn ready(a0: String, a1: String) -> Self { Self::Case4(AuthoringTabsData3 { selected: a0, text: a1 }) }
-  pub fn as_ready(&self) -> Option<&AuthoringTabsData3> { match self { Self::Case4(p) => Some(p), _ => None } }
-  pub fn stale(a0: String, a1: String) -> Self { Self::Case5(AuthoringTabsData7 { current: a0, requested: a1 }) }
-  pub fn as_stale(&self) -> Option<&AuthoringTabsData7> { match self { Self::Case5(p) => Some(p), _ => None } }
-}
-fn __pui_changed_8(l: &AuthoringTabsData8, r: &AuthoringTabsData8) -> bool { match (l, r) { (AuthoringTabsData8::Case0(a), AuthoringTabsData8::Case0(b)) => __pui_changed_1(a, b), (AuthoringTabsData8::Case1(a), AuthoringTabsData8::Case1(b)) => __pui_changed_6(a, b), (AuthoringTabsData8::Case2(a), AuthoringTabsData8::Case2(b)) => __pui_changed_1(a, b), (AuthoringTabsData8::Case3(a), AuthoringTabsData8::Case3(b)) => __pui_changed_2(a, b), (AuthoringTabsData8::Case4(a), AuthoringTabsData8::Case4(b)) => __pui_changed_3(a, b), (AuthoringTabsData8::Case5(a), AuthoringTabsData8::Case5(b)) => __pui_changed_7(a, b), _ => true } }
-#[derive(Clone, Debug, PartialEq)] pub struct AuthoringTabsData9 { pub error: AuthoringTabsData5 }
-fn __pui_changed_9(l: &AuthoringTabsData9, r: &AuthoringTabsData9) -> bool { __pui_changed_5(&(l.error), &(r.error)) }
-#[derive(Clone, Debug, PartialEq)] pub enum AuthoringTabsData10 { Case0(AuthoringTabsData9), Case1(AuthoringTabsData0) }
-impl AuthoringTabsData10 {
-  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "err", Self::Case1(_) => "ok" } }
-  pub fn err(a0: AuthoringTabsData5) -> Self { Self::Case0(AuthoringTabsData9 { error: a0 }) }
-  pub fn as_err(&self) -> Option<&AuthoringTabsData9> { match self { Self::Case0(p) => Some(p), _ => None } }
-  pub fn ok(a0: String) -> Self { Self::Case1(AuthoringTabsData0 { value: a0 }) }
-  pub fn as_ok(&self) -> Option<&AuthoringTabsData0> { match self { Self::Case1(p) => Some(p), _ => None } }
-}
-fn __pui_changed_10(l: &AuthoringTabsData10, r: &AuthoringTabsData10) -> bool { match (l, r) { (AuthoringTabsData10::Case0(a), AuthoringTabsData10::Case0(b)) => __pui_changed_9(a, b), (AuthoringTabsData10::Case1(a), AuthoringTabsData10::Case1(b)) => __pui_changed_0(a, b), _ => true } }
-pub type TabSelectionValue = AuthoringTabsData0;
-pub type LoadTabResult = AuthoringTabsData10;
-pub type LoadTabResultErr = AuthoringTabsData9;
-pub type LoadTabResultErrError = AuthoringTabsData5;
-pub type LoadTabResultOk = AuthoringTabsData0;
-#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
-impl MissingContext { pub const GPUI_STYLE_RESOLVER: &'static str = "gpui:host/style-resolver"; }
-#[derive(Clone, Copy)] pub struct __PuiContextKey0(());
-impl pc::NominalKey for __PuiContextKey0 { type Value = AuthoringTabsData0; fn changed(a: &AuthoringTabsData0, b: &AuthoringTabsData0) -> bool { __pui_changed_0(a, b) } }
-impl __PuiContextKey0 {
-  pub(super) const KEY: Self = Self(());
-  pub const fn binding_id(self) -> &'static str { "ctxk:0" }
-  pub fn provider(self, v: AuthoringTabsData0) -> pc::Provider<Self> { pc::Provider::new(v) }
-}
-impl ScopeKey for __PuiContextKey0 { fn bind(self, s: &mut ContextScope, v: Prov<Self>) { s.provider_0 = Some(v); } }
-#[derive(Clone)] pub struct ContextScope { provider_0: Option<Prov<__PuiContextKey0>>, resolve_token: Option<Res> }
-impl ContextScope { pub fn new(r: impl Fn(&str, &mut Sty) + 'static) -> Self { Self { provider_0: None, resolve_token: Some(::std::rc::Rc::new(r)) } } }
-pub trait ScopeKey: pc::NominalKey { fn bind(self, s: &mut ContextScope, v: Prov<Self>); }
-impl ContextScope { pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self { let mut s = self.clone(); k.bind(&mut s, e); s } }
-impl ContextScope {
-  fn same(&self, o: &Self) -> bool { self.provider_0 == o.provider_0 && self.resolve_token.as_ref().zip(o.resolve_token.as_ref()).map_or(self.resolve_token.is_none() && o.resolve_token.is_none(), |(a, b)| ::std::rc::Rc::ptr_eq(a, b)) }
-  fn withdraw(&mut self, cx: &mut g::App) { self.provider_0.take(); if let Some(r) = self.resolve_token.take() { if ::std::rc::Rc::strong_count(&r) == 1 { p::release_after_update(cx, r); } } }
-}
-const __pui_ext_0: fn(String, &mut g::AsyncApp) -> ot::TaskOperation<AuthoringTabsData10> = proto_externs::authoring_load_tab;
-#[derive(Clone, Debug)] pub struct AuthoringTabsProps { pub defaultValue: String }
-impl AuthoringTabsProps { pub fn new() -> Self { Self { defaultValue: String::from("alpha") } } }
-impl Default for AuthoringTabsProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct AuthoringTabsProjection { value: String }
-impl AuthoringTabsProjection { pub fn value(&self) -> &str { self.value.as_str() } }
-pub struct AuthoringTabs { props: AuthoringTabsProps, appearance: Option<Box<dyn Fn(&AuthoringTabsProjection, &mut Sty)>>, field_0: String, publication: p::PublicationQueue<AuthoringTabsCommand>, scope: ContextScope, retired: bool, provider_0: Option<Prov<__PuiContextKey0>>, child_0: Option<(Str, g::Entity<AsyncTabPanel>)> }
-pub struct AuthoringTabsActions<'a, 'app> { owner: &'a mut AuthoringTabs, cx: &'a mut Cx<'app, AuthoringTabs> }
-impl AuthoringTabsActions<'_, '_> {
-  pub fn select(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(AuthoringTabsCommand::Action1(arg_0), __pui_c), |_, _| {}) }
-}
-enum AuthoringTabsCommand { Sync(Option<ContextScope>, Option<AuthoringTabsProps>), Action1(String) }
-impl AuthoringTabs {
-fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
-fn __pui_release(&mut self, app: &mut g::App) {
-  if ::core::mem::replace(&mut self.retired, true) { return; }
-  self.publication.retire(app);
-  self.provider_0.take();
-  if let Some((_, ch)) = self.child_0.take() { ch.update(app, |o, c| o.__pui_retire(c)); }
-  self.scope.withdraw(app);
-  p::replace_opt(app, &mut self.appearance, None);
-}
-fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
-pub fn mount(props: AuthoringTabsProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
-  if scope.resolve_token.is_none() { return Err(MissingContext { key: MissingContext::GPUI_STYLE_RESOLVER, file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt", start: 4171, end: 4191 }); }
-  Ok(Self::__pui_mount(props, scope, app))
-}
-fn __pui_mount(props: AuthoringTabsProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
-  use g::AppContext as _;
-  app.new(|cx| {
-    let field_0 = Self::__pui_fn_0((&props.defaultValue).as_str());
-    let provider_0 = { let v = Self::__pui_fn_2((&field_0).as_str()); cx.new(|_| __PuiContextKey0::KEY.provider(v)) };
-    Self::__pui_observe_release(cx);
-    let mut owner = Self { props, appearance: None, field_0, publication: p::PublicationQueue::new(), scope: scope.clone(), retired: false, provider_0: Some(provider_0), child_0: None };
-    owner.__pui_children(cx);
-    owner
-  })
-}
-pub fn set_appearance(&mut self, style: impl Fn(&AuthoringTabsProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
-  if self.retired { p::release_after_update(cx, style); return; }
-  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
-  cx.notify();
-}
-pub fn child_scope(&self) -> ContextScope { ContextScope { provider_0: self.provider_0.clone(), resolve_token: self.scope.resolve_token.clone() } }
-pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
-  if scope.resolve_token.is_none() { return Err(MissingContext { key: MissingContext::GPUI_STYLE_RESOLVER, file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt", start: 4171, end: 4191 }); }
-  if !(self.retired) { self.__pui_submit(AuthoringTabsCommand::Sync(Some(scope.clone()), None), cx); }
-  Ok(())
-}
-fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<AuthoringTabsProps>, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else {  self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
-  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
-  if changed {
-    p::begin_delivery(cx);
-    self.__pui_refresh(moved, cx); cx.notify();
-    self.publication.mark(cx, true, Self::__pui_resume);
-  }
-}
-fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  { let v = Self::__pui_fn_2((&self.field_0).as_str()); self.provider_0.as_ref().unwrap().update(cx, |p, cx| p.publish(v, cx)); }
-  if moved { self.__pui_children(cx); }
-}
-fn __pui_children(&mut self, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  let key_0 = Str::from(Self::__pui_fn_5());
-  let scope = self.child_scope();
-  let mut prev_1 = [self.child_0.take()];
-  {
-    let props = AsyncTabPanelProps {  };
-    let ret = prev_1.iter_mut().find(|e| e.as_ref().is_some_and(|(k, _)| *k == key_0)).and_then(Option::take);
-    let ch = if let Some((_, c)) = ret { c.update(cx, |v, c| v.__pui_link(props, &scope, c)); c } else { AsyncTabPanel::__pui_mount(props, &scope, cx) };
-    self.child_0 = Some((key_0, ch));
-  }
-  for (_, ch) in prev_1.into_iter().flatten() { ch.update(cx, |o, c| o.__pui_retire(c)); }
-}
-fn __pui_link(&mut self, props: AuthoringTabsProps, scope: &ContextScope, cx: &mut Cx<Self>) {
-  self.__pui_submit(AuthoringTabsCommand::Sync(Some(scope.clone()), Some(props)), cx);
-}
-pub fn projection(&self) -> AuthoringTabsProjection { AuthoringTabsProjection { value: Self::__pui_fn_3((&self.field_0).as_str()) } }
-pub fn set_props(&mut self, props: AuthoringTabsProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(AuthoringTabsCommand::Sync(None, Some(props)), cx) }
-pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> AuthoringTabsActions<'a, 'app> { AuthoringTabsActions { owner: self, cx } }
-fn __pui_submit(&mut self, cmd: AuthoringTabsCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  if self.retired { return Disposed; }
-  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
-  self.__pui_run(cmd, cx)
-}
-fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  self.publication.publishing = false;
-  while !self.publication.publishing {
-    let Some(cmd) = self.publication.q.pop_front() else { break; };
-    self.__pui_run(cmd, cx);
-  }
-}
-fn __pui_run(&mut self, cmd: AuthoringTabsCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  match cmd {
-    AuthoringTabsCommand::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }
-    AuthoringTabsCommand::Action1(arg_0) => {
-      let __prev_0 = self.field_0.clone();
-      self.field_0 = arg_0;
-      let mut changed = false;
-      changed |= (__prev_0 != self.field_0);
-      if changed {
-        p::begin_delivery(cx);
-        if changed { self.__pui_refresh(false, cx); cx.notify(); }
-        self.publication.mark(cx, true, Self::__pui_resume);
-      }
-      return Committed;
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, context as pc, owned_tasks as ot, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Prov<K> = g::Entity<pc::Provider<K>>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+    type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct AuthoringTabsData0 {
+        pub value: String,
     }
-  }
-}
-fn __pui_fn_0(p0: &str) -> String {
-  return String::from(p0);
-}
-fn __pui_fn_2(f0: &str) -> AuthoringTabsData0 {
-  return AuthoringTabsData0 { value: String::from(f0) };
-}
-fn __pui_fn_3(f0: &str) -> String {
-  return String::from(f0);
-}
-fn __pui_fn_4(f0: &str) -> String {
-  return String::from(f0);
-}
-fn __pui_fn_5() -> String {
-  return String::from("panel");
-}
-fn __pui_fn_6() -> g::ArcCow<'static, [Str]> {
-  return { static T: &[Str] = &[Str::new_static("authoring-tabs")]; g::ArcCow::Borrowed(T) };
-}
-}
-impl g::Render for AuthoringTabs {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    let text_1 = Str::from(Self::__pui_fn_4((&self.field_0).as_str()));
-    {
-      let mut node = g::div();
-      if let Some(r) = &self.scope.resolve_token { for t in (Self::__pui_fn_6()).iter() { r(t.as_str(), node.style()); } }
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node = node.child(g::Text::new(("AuthoringTabs/1", cx.entity_id()).into(), text_1));
-      node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));
-      node
+
+    fn __pui_changed_0(l: &AuthoringTabsData0, r: &AuthoringTabsData0) -> bool {
+        l.value != r.value
     }
-  }
-}
-#[derive(Clone, Debug)] pub struct AsyncTabPanelProps {  }
-impl AsyncTabPanelProps { pub fn new() -> Self { Self {  } } }
-impl Default for AsyncTabPanelProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct AsyncTabPanelProjection { panel: AuthoringTabsData8, label: String }
-impl AsyncTabPanelProjection { pub fn panel(&self) -> &AuthoringTabsData8 { &self.panel } pub fn label(&self) -> &str { self.label.as_str() } }
-pub struct AsyncTabPanelTasks<'a> { owner: &'a AsyncTabPanel }
-impl AsyncTabPanelTasks<'_> { pub fn load(&self) -> Option<ot::TaskHandle<AsyncTabPanel, (), p::SegmentFailure>> { self.owner.owned_task_0.latest() } }
-pub struct AsyncTabPanel { props: AsyncTabPanelProps, appearance: Option<Box<dyn Fn(&AsyncTabPanelProjection, &mut Sty)>>, field_0: AuthoringTabsData8, publication: p::PublicationQueue<AsyncTabPanelCommand>, owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, scope: ContextScope, retired: bool, context_0: pc::BoundContext<__PuiContextKey0> }
-pub struct AsyncTabPanelActions<'a, 'app> { owner: &'a mut AsyncTabPanel, cx: &'a mut Cx<'app, AsyncTabPanel> }
-impl AsyncTabPanelActions<'_, '_> {
-  pub fn reload(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(AsyncTabPanelCommand::Action4(), __pui_c), |_, _| {}) }
-  pub fn cancel(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(AsyncTabPanelCommand::Action5(), __pui_c), |_, _| {}) }
-}
-enum AsyncTabPanelCommand { Sync(Option<ContextScope>, Option<AsyncTabPanelProps>), Provider0(Prov<__PuiContextKey0>), Action4(), Action5() }
-impl AsyncTabPanel {
-pub fn tasks(&self) -> AsyncTabPanelTasks<'_> { AsyncTabPanelTasks { owner: self } }
-fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
-fn __pui_release(&mut self, app: &mut g::App) {
-  if ::core::mem::replace(&mut self.retired, true) { return; }
-  self.publication.retire(app);
-  self.owned_task_0.retire(app);
-  self.context_0.retire();
-  self.scope.withdraw(app);
-  p::replace_opt(app, &mut self.appearance, None);
-}
-fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
-pub fn mount(props: AsyncTabPanelProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
-  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt", start: 1692, end: 1726 }); }
-  if scope.resolve_token.is_none() { return Err(MissingContext { key: MissingContext::GPUI_STYLE_RESOLVER, file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt", start: 3485, end: 3510 }); }
-  Ok(Self::__pui_mount(props, scope, app))
-}
-fn __pui_mount(props: AsyncTabPanelProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
-  use g::AppContext as _;
-  app.new(|cx| {
-    let context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_submit(AsyncTabPanelCommand::Provider0(pv), c); });
-    let field_0 = Self::__pui_fn_0();
-    Self::__pui_observe_release(cx);
-    let mut owner = Self { props, appearance: None, field_0, publication: p::PublicationQueue::new(), owned_task_0: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest), scope: scope.clone(), retired: false, context_0 };
-    let weak = cx.weak_entity();
-    cx.defer(move |a| if let Some(o) = weak.upgrade() { o.update(a, |o, cx| { p::dispatch_action(!o.retired && !o.publication.publishing, o, cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(AsyncTabPanelCommand::Action4(), __pui_c), |_, _| {}); }); });
-    owner
-  })
-}
-pub fn set_appearance(&mut self, style: impl Fn(&AsyncTabPanelProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
-  if self.retired { p::release_after_update(cx, style); return; }
-  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
-  cx.notify();
-}
-pub fn child_scope(&self) -> ContextScope { ContextScope { provider_0: self.scope.provider_0.clone(), resolve_token: self.scope.resolve_token.clone() } }
-pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
-  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt", start: 1692, end: 1726 }); }
-  if scope.resolve_token.is_none() { return Err(MissingContext { key: MissingContext::GPUI_STYLE_RESOLVER, file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt", start: 3485, end: 3510 }); }
-  if !(self.retired) { self.__pui_submit(AsyncTabPanelCommand::Sync(Some(scope.clone()), None), cx); }
-  Ok(())
-}
-fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<AsyncTabPanelProps>, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else { if self.context_0.provider() != scope.provider_0.as_ref() { self.context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_submit(AsyncTabPanelCommand::Provider0(pv), c); }); } self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
-  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
-  if changed {
-    p::begin_delivery(cx);
-    self.__pui_refresh(moved, cx); cx.notify();
-    self.publication.mark(cx, true, Self::__pui_resume);
-  }
-}
-fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-}
-fn __pui_link(&mut self, props: AsyncTabPanelProps, scope: &ContextScope, cx: &mut Cx<Self>) {
-  self.__pui_submit(AsyncTabPanelCommand::Sync(Some(scope.clone()), Some(props)), cx);
-}
-pub fn projection(&self) -> AsyncTabPanelProjection { AsyncTabPanelProjection { panel: Self::__pui_fn_6(&self.field_0), label: Self::__pui_fn_2(&self.field_0) } }
-pub fn set_props(&mut self, props: AsyncTabPanelProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(AsyncTabPanelCommand::Sync(None, Some(props)), cx) }
-pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> AsyncTabPanelActions<'a, 'app> { AsyncTabPanelActions { owner: self, cx } }
-fn __pui_submit(&mut self, cmd: AsyncTabPanelCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  if self.retired { return Disposed; }
-  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
-  self.__pui_run(cmd, cx)
-}
-fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  self.publication.publishing = false;
-  while !self.publication.publishing {
-    let Some(cmd) = self.publication.q.pop_front() else { break; };
-    self.__pui_run(cmd, cx);
-  }
-}
-fn __pui_run(&mut self, cmd: AsyncTabPanelCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  match cmd {
-    AsyncTabPanelCommand::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }
-    AsyncTabPanelCommand::Provider0(pv) => { if self.context_0.provider() == Some(&pv) { self.__pui_sync(None, None, cx); } Committed }
-    AsyncTabPanelCommand::Action4() => {
-      p::begin_delivery(cx);
-      self.owned_task_0.defer(cx, move |owner, cx| owner.__pui_task_3_entry(cx));
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct AuthoringTabsData1 {}
+
+    fn __pui_changed_1(l: &AuthoringTabsData1, r: &AuthoringTabsData1) -> bool {
+        false
     }
-    AsyncTabPanelCommand::Action5() => {
-      let mut pending_0 = p::PendingWrite::new(&self.field_0);
-      pending_0.write(AuthoringTabsData8::Case0(AuthoringTabsData1 {  }));
-      let mut changed = false;
-      if let Some(next) = pending_0.finish() {
-        changed |= __pui_changed_8(&(self.field_0), &(next));
-        self.field_0 = next;
-      }
-      p::begin_delivery(cx);
-      if changed { self.__pui_refresh(false, cx); cx.notify(); }
-      self.owned_task_0.defer_cancel(cx);
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct AuthoringTabsData2 {
+        pub requested: String,
     }
-  }
-}
-fn __pui_fn_0() -> AuthoringTabsData8 {
-  return AuthoringTabsData8::Case2(AuthoringTabsData1 {  });
-}
-fn __pui_fn_1(arg_0: &AuthoringTabsData8) -> String {
-  match arg_0 {
-    AuthoringTabsData8::Case0(arm_1) => {
-      return String::from("Cancelled");
+
+    fn __pui_changed_2(l: &AuthoringTabsData2, r: &AuthoringTabsData2) -> bool {
+        l.requested != r.requested
     }
-    AuthoringTabsData8::Case1(arm_2) => {
-      return String::from((&(arm_2).failure).message.as_str());
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct AuthoringTabsData3 {
+        pub selected: String,
+        pub text: String,
     }
-    AuthoringTabsData8::Case2(arm_3) => {
-      return String::from("Idle");
+
+    fn __pui_changed_3(l: &AuthoringTabsData3, r: &AuthoringTabsData3) -> bool {
+        l.selected != r.selected || l.text != r.text
     }
-    AuthoringTabsData8::Case3(arm_4) => {
-      return String::from("Loading");
+
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct AuthoringTabsData4 {
+        _p: (),
     }
-    AuthoringTabsData8::Case4(arm_5) => {
-      return String::from((arm_5).text.as_str());
+
+    impl AuthoringTabsData4 {
+        pub const fn as_str(&self) -> &'static str {
+            "unavailable"
+        }
     }
-    AuthoringTabsData8::Case5(arm_6) => {
-      return String::from("Selection changed; reload requested content");
+
+    fn __pui_changed_4(l: &AuthoringTabsData4, r: &AuthoringTabsData4) -> bool {
+        false
     }
-  }
-}
-fn __pui_fn_2(f0: &AuthoringTabsData8) -> String {
-  return Self::__pui_fn_1(f0);
-}
-fn __pui_fn_6(f0: &AuthoringTabsData8) -> AuthoringTabsData8 {
-  return (f0).clone();
-}
-fn __pui_fn_7(f0: &AuthoringTabsData8) -> String {
-  return Self::__pui_fn_2(f0);
-}
-fn __pui_fn_8() -> g::ArcCow<'static, [Str]> {
-  return { static T: &[Str] = &[Str::new_static("authoring-tab-panel")]; g::ArcCow::Borrowed(T) };
-}
-fn __pui_task_3_seg_1(&mut self, cx: &mut Cx<Self>, cap_0: String, aw_1: AuthoringTabsData10) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  let local_1: String = String::from((&*self.context_0.read()).value.as_str());
-  if (local_1.as_str() != cap_0.as_str()) {
-    pending_0.write(AuthoringTabsData8::Case5(AuthoringTabsData7 { requested: cap_0, current: String::from(local_1.as_str()) }));
-    let mut changed = false;
-    if let Some(next) = pending_0.finish() {
-      changed |= __pui_changed_8(&(self.field_0), &(next));
-      self.field_0 = next;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct AuthoringTabsData5 {
+        pub kind: AuthoringTabsData4,
+        pub message: String,
     }
-    if changed {
-      p::begin_delivery(cx);
-      if changed { self.__pui_refresh(false, cx); cx.notify(); }
-      self.publication.mark(cx, true, Self::__pui_resume);
+
+    fn __pui_changed_5(l: &AuthoringTabsData5, r: &AuthoringTabsData5) -> bool {
+        __pui_changed_4(&l.kind, &r.kind) || l.message != r.message
     }
-    return Ok(ot::TaskStep::complete(()));
-  }
-  match &aw_1 {
-    AuthoringTabsData10::Case0(arm_2) => {
-      pending_0.write(AuthoringTabsData8::Case1(AuthoringTabsData6 { selected: String::from(local_1.as_str()), failure: (&(arm_2).error).clone() }));
-      let mut changed = false;
-      if let Some(next) = pending_0.finish() {
-        changed |= __pui_changed_8(&(self.field_0), &(next));
-        self.field_0 = next;
-      }
-      if changed {
-        p::begin_delivery(cx);
-        if changed { self.__pui_refresh(false, cx); cx.notify(); }
-        self.publication.mark(cx, true, Self::__pui_resume);
-      }
-      return Ok(ot::TaskStep::complete(()));
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct AuthoringTabsData6 {
+        pub failure: AuthoringTabsData5,
+        pub selected: String,
     }
-    AuthoringTabsData10::Case1(arm_3) => {
+
+    fn __pui_changed_6(l: &AuthoringTabsData6, r: &AuthoringTabsData6) -> bool {
+        __pui_changed_5(&l.failure, &r.failure) || l.selected != r.selected
     }
-  }
-  pending_0.write(AuthoringTabsData8::Case4(AuthoringTabsData3 { selected: local_1, text: String::from(((&aw_1).as_ok().unwrap()).value.as_str()) }));
-  let mut changed = false;
-  if let Some(next) = pending_0.finish() {
-    changed |= __pui_changed_8(&(self.field_0), &(next));
-    self.field_0 = next;
-  }
-  if changed {
-    p::begin_delivery(cx);
-    if changed { self.__pui_refresh(false, cx); cx.notify(); }
-    self.publication.mark(cx, true, Self::__pui_resume);
-  }
-  return Ok(ot::TaskStep::complete(()));
-}
-fn __pui_task_3_entry(&mut self, cx: &mut Cx<Self>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  let local_1: String = String::from((&*self.context_0.read()).value.as_str());
-  pending_0.write(AuthoringTabsData8::Case3(AuthoringTabsData2 { requested: String::from(local_1.as_str()) }));
-  let local_2: String = String::from(local_1.as_str());
-  let mut changed = false;
-  if let Some(next) = pending_0.finish() {
-    changed |= __pui_changed_8(&(self.field_0), &(next));
-    self.field_0 = next;
-  }
-  if changed {
-    p::begin_delivery(cx);
-    if changed { self.__pui_refresh(false, cx); cx.notify(); }
-    self.publication.mark(cx, true, Self::__pui_resume);
-  }
-  let ext_arg_3_0 = local_2;
-  let carry_4: String = local_1;
-  return Ok(ot::TaskStep::awaiting(move |cx| __pui_ext_0(ext_arg_3_0, cx), move |owner: &mut Self, cx, aw_1| owner.__pui_task_3_seg_1(cx, carry_4, aw_1)));
-}
-}
-impl g::Render for AsyncTabPanel {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    let text_1 = Str::from(Self::__pui_fn_7(&self.field_0));
-    {
-      let mut node = g::div().id(("AsyncTabPanel", cx.entity_id())).role(g::Role::Section);
-      if let Some(r) = &self.scope.resolve_token { for t in (Self::__pui_fn_8()).iter() { r(t.as_str(), node.style()); } }
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node = node.child(g::Text::new(("AsyncTabPanel/1", cx.entity_id()).into(), text_1));
-      node
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct AuthoringTabsData7 {
+        pub current: String,
+        pub requested: String,
     }
-  }
+
+    fn __pui_changed_7(l: &AuthoringTabsData7, r: &AuthoringTabsData7) -> bool {
+        l.current != r.current || l.requested != r.requested
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum AuthoringTabsData8 {
+        Case0(AuthoringTabsData1),
+        Case1(AuthoringTabsData6),
+        Case2(AuthoringTabsData1),
+        Case3(AuthoringTabsData2),
+        Case4(AuthoringTabsData3),
+        Case5(AuthoringTabsData7),
+    }
+
+    impl AuthoringTabsData8 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "cancelled",
+                Self::Case1(_) => "failed",
+                Self::Case2(_) => "idle",
+                Self::Case3(_) => "loading",
+                Self::Case4(_) => "ready",
+                Self::Case5(_) => "stale",
+            }
+        }
+
+        pub fn cancelled() -> Self {
+            Self::Case0(AuthoringTabsData1 {})
+        }
+
+        pub fn as_cancelled(&self) -> Option<&AuthoringTabsData1> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn failed(a0: AuthoringTabsData5, a1: String) -> Self {
+            Self::Case1(AuthoringTabsData6 {
+                failure: a0,
+                selected: a1,
+            })
+        }
+
+        pub fn as_failed(&self) -> Option<&AuthoringTabsData6> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn idle() -> Self {
+            Self::Case2(AuthoringTabsData1 {})
+        }
+
+        pub fn as_idle(&self) -> Option<&AuthoringTabsData1> {
+            match self {
+                Self::Case2(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn loading(a0: String) -> Self {
+            Self::Case3(AuthoringTabsData2 { requested: a0 })
+        }
+
+        pub fn as_loading(&self) -> Option<&AuthoringTabsData2> {
+            match self {
+                Self::Case3(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn ready(a0: String, a1: String) -> Self {
+            Self::Case4(AuthoringTabsData3 {
+                selected: a0,
+                text: a1,
+            })
+        }
+
+        pub fn as_ready(&self) -> Option<&AuthoringTabsData3> {
+            match self {
+                Self::Case4(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn stale(a0: String, a1: String) -> Self {
+            Self::Case5(AuthoringTabsData7 {
+                current: a0,
+                requested: a1,
+            })
+        }
+
+        pub fn as_stale(&self) -> Option<&AuthoringTabsData7> {
+            match self {
+                Self::Case5(p) => Some(p),
+                _ => None,
+            }
+        }
+    }
+
+    fn __pui_changed_8(l: &AuthoringTabsData8, r: &AuthoringTabsData8) -> bool {
+        match (l, r) {
+            (AuthoringTabsData8::Case0(a), AuthoringTabsData8::Case0(b)) => __pui_changed_1(a, b),
+            (AuthoringTabsData8::Case1(a), AuthoringTabsData8::Case1(b)) => __pui_changed_6(a, b),
+            (AuthoringTabsData8::Case2(a), AuthoringTabsData8::Case2(b)) => __pui_changed_1(a, b),
+            (AuthoringTabsData8::Case3(a), AuthoringTabsData8::Case3(b)) => __pui_changed_2(a, b),
+            (AuthoringTabsData8::Case4(a), AuthoringTabsData8::Case4(b)) => __pui_changed_3(a, b),
+            (AuthoringTabsData8::Case5(a), AuthoringTabsData8::Case5(b)) => __pui_changed_7(a, b),
+            _ => true,
+        }
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct AuthoringTabsData9 {
+        pub error: AuthoringTabsData5,
+    }
+
+    fn __pui_changed_9(l: &AuthoringTabsData9, r: &AuthoringTabsData9) -> bool {
+        __pui_changed_5(&l.error, &r.error)
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum AuthoringTabsData10 {
+        Case0(AuthoringTabsData9),
+        Case1(AuthoringTabsData0),
+    }
+
+    impl AuthoringTabsData10 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "err",
+                Self::Case1(_) => "ok",
+            }
+        }
+
+        pub fn err(a0: AuthoringTabsData5) -> Self {
+            Self::Case0(AuthoringTabsData9 { error: a0 })
+        }
+
+        pub fn as_err(&self) -> Option<&AuthoringTabsData9> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn ok(a0: String) -> Self {
+            Self::Case1(AuthoringTabsData0 { value: a0 })
+        }
+
+        pub fn as_ok(&self) -> Option<&AuthoringTabsData0> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
+    }
+
+    fn __pui_changed_10(l: &AuthoringTabsData10, r: &AuthoringTabsData10) -> bool {
+        match (l, r) {
+            (AuthoringTabsData10::Case0(a), AuthoringTabsData10::Case0(b)) => __pui_changed_9(a, b),
+            (AuthoringTabsData10::Case1(a), AuthoringTabsData10::Case1(b)) => __pui_changed_0(a, b),
+            _ => true,
+        }
+    }
+
+    pub type TabSelectionValue = AuthoringTabsData0;
+    pub type LoadTabResult = AuthoringTabsData10;
+    pub type LoadTabResultErr = AuthoringTabsData9;
+    pub type LoadTabResultErrError = AuthoringTabsData5;
+    pub type LoadTabResultOk = AuthoringTabsData0;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    impl MissingContext {
+        pub const GPUI_STYLE_RESOLVER: &'static str = "gpui:host/style-resolver";
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct __PuiContextKey0(());
+
+    impl pc::NominalKey for __PuiContextKey0 {
+        type Value = AuthoringTabsData0;
+
+        fn changed(a: &AuthoringTabsData0, b: &AuthoringTabsData0) -> bool {
+            __pui_changed_0(&*a, &*b)
+        }
+    }
+
+    impl __PuiContextKey0 {
+        pub(super) const KEY: Self = Self(());
+
+        pub const fn binding_id(self) -> &'static str {
+            "ctxk:0"
+        }
+
+        pub fn provider(self, v: AuthoringTabsData0) -> pc::Provider<Self> {
+            pc::Provider::new(v)
+        }
+    }
+
+    impl ScopeKey for __PuiContextKey0 {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
+            s.provider_0 = Some(v);
+        }
+    }
+
+    #[derive(Clone)]
+    pub struct ContextScope {
+        provider_0: Option<Prov<__PuiContextKey0>>,
+        resolve_token: Option<Res>,
+    }
+
+    pub trait ScopeKey: pc::NominalKey {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
+    }
+
+    impl ContextScope {
+        pub fn new(r: impl Fn(&str, &mut Sty) + 'static) -> Self {
+            Self {
+                provider_0: None,
+                resolve_token: Some(::std::rc::Rc::new(r)),
+            }
+        }
+
+        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
+            let mut s = self.clone();
+            k.bind(&mut s, e);
+            s
+        }
+
+        fn same(&self, o: &Self) -> bool {
+            self.provider_0 == o.provider_0
+                && match (&self.resolve_token, &o.resolve_token) {
+                    (Some(a), Some(b)) => ::std::rc::Rc::ptr_eq(a, b),
+                    (None, None) => true,
+                    _ => false,
+                }
+        }
+
+        fn withdraw(&mut self, cx: &mut g::App) {
+            self.provider_0.take();
+            if let Some(r) = self.resolve_token.take() {
+                if ::std::rc::Rc::strong_count(&r) == 1 {
+                    p::release_after_update(cx, r);
+                }
+            }
+        }
+    }
+
+    const __pui_ext_0: fn(String, &mut g::AsyncApp) -> ot::TaskOperation<AuthoringTabsData10> =
+        proto_externs::authoring_load_tab;
+
+    #[derive(Clone, Debug)]
+    pub struct AuthoringTabsProps {
+        pub defaultValue: String,
+    }
+
+    impl AuthoringTabsProps {
+        pub fn new() -> Self {
+            Self {
+                defaultValue: String::from("alpha"),
+            }
+        }
+    }
+
+    impl Default for AuthoringTabsProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct AuthoringTabsProjection {
+        value: String,
+    }
+
+    impl AuthoringTabsProjection {
+        pub fn value(&self) -> &str {
+            self.value.as_str()
+        }
+    }
+
+    pub struct AuthoringTabs {
+        props: AuthoringTabsProps,
+        appearance: Option<Box<dyn Fn(&AuthoringTabsProjection, &mut Sty)>>,
+        field_0: String,
+        publication: p::PublicationQueue<AuthoringTabsCommand>,
+        scope: ContextScope,
+        retired: bool,
+        provider_0: Option<Prov<__PuiContextKey0>>,
+        child_0: Option<(Str, g::Entity<AsyncTabPanel>)>,
+    }
+
+    pub struct AuthoringTabsActions<'a, 'app> {
+        owner: &'a mut AuthoringTabs,
+        cx: &'a mut Cx<'app, AuthoringTabs>,
+    }
+
+    impl AuthoringTabsActions<'_, '_> {
+        pub fn select(&mut self, arg_0: String) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(AuthoringTabsCommand::Action1(arg_0), __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+    }
+
+    enum AuthoringTabsCommand {
+        Sync(Option<ContextScope>, Option<AuthoringTabsProps>),
+        Action1(String),
+    }
+
+    impl AuthoringTabs {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.provider_0.take();
+            if let Some((_, ch)) = self.child_0.take() {
+                ch.update(app, |o, c| o.__pui_retire(c));
+            }
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.appearance, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: AuthoringTabsProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            if scope.resolve_token.is_none() {
+                return Err(MissingContext {
+                    key: MissingContext::GPUI_STYLE_RESOLVER,
+                    file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                    start: 4171,
+                    end: 4191,
+                });
+            }
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: AuthoringTabsProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let field_0 = String::from(props.defaultValue.as_str());
+                let provider_0 = {
+                    let value = Self::__pui_fn_2(field_0.as_str());
+                    cx.new(|_| __PuiContextKey0::KEY.provider(value))
+                };
+                Self::__pui_observe_release(cx);
+                let mut owner = Self {
+                    props,
+                    appearance: None,
+                    field_0,
+                    publication: p::PublicationQueue::new(),
+                    scope: scope.clone(),
+                    retired: false,
+                    provider_0: Some(provider_0),
+                    child_0: None,
+                };
+                owner.__pui_children(cx);
+                owner
+            })
+        }
+
+        pub fn set_appearance(
+            &mut self,
+            style: impl Fn(&AuthoringTabsProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                provider_0: self.provider_0.clone(),
+                resolve_token: self.scope.resolve_token.clone(),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if scope.resolve_token.is_none() {
+                return Err(MissingContext {
+                    key: MissingContext::GPUI_STYLE_RESOLVER,
+                    file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                    start: 4171,
+                    end: 4191,
+                });
+            }
+            if !self.retired {
+                self.__pui_submit(AuthoringTabsCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<AuthoringTabsProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            {
+                let value = Self::__pui_fn_2(self.field_0.as_str());
+                if let Some(provider) = &self.provider_0 {
+                    provider.update(cx, |p, cx| p.publish(value, cx));
+                }
+            }
+            if moved {
+                self.__pui_children(cx);
+            }
+        }
+
+        fn __pui_children(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            let key_0 = Str::from("panel");
+            let scope = self.child_scope();
+            let mut prev_1 = [self.child_0.take()];
+            {
+                let props = AsyncTabPanelProps {};
+                let mut ret = None;
+                for slot in &mut prev_1 {
+                    if slot.as_ref().is_some_and(|(k, _)| *k == key_0) {
+                        ret = slot.take();
+                        break;
+                    }
+                }
+                let ch = if let Some((_, c)) = ret {
+                    c.update(cx, |v, c| v.__pui_link(props, &scope, c));
+                    c
+                } else {
+                    AsyncTabPanel::__pui_mount(props, &scope, cx)
+                };
+                self.child_0 = Some((key_0, ch));
+            }
+            for (_, ch) in prev_1.into_iter().flatten() {
+                ch.update(cx, |o, c| o.__pui_retire(c));
+            }
+        }
+
+        fn __pui_link(
+            &mut self,
+            props: AuthoringTabsProps,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) {
+            self.__pui_submit(
+                AuthoringTabsCommand::Sync(Some(scope.clone()), Some(props)),
+                cx,
+            );
+        }
+
+        pub fn projection(&self) -> AuthoringTabsProjection {
+            AuthoringTabsProjection {
+                value: String::from(self.field_0.as_str()),
+            }
+        }
+
+        pub fn set_props(&mut self, props: AuthoringTabsProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(AuthoringTabsCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> AuthoringTabsActions<'a, 'app> {
+            AuthoringTabsActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: AuthoringTabsCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: AuthoringTabsCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                AuthoringTabsCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                AuthoringTabsCommand::Action1(arg_0) => self.__pui_action_1(cx, arg_0),
+            }
+        }
+
+        fn __pui_action_1(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let __prev_0 = self.field_0.clone();
+            self.field_0 = arg_0;
+            if __prev_0 != self.field_0 {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_fn_2(f0: &str) -> AuthoringTabsData0 {
+            AuthoringTabsData0 {
+                value: String::from(f0),
+            }
+        }
+    }
+
+    impl g::Render for AuthoringTabs {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(self.field_0.as_str());
+            let mut node = g::div();
+            if let Some(r) = &self.scope.resolve_token {
+                let tokens = {
+                    static T: &[Str] = &[Str::new_static("authoring-tabs")];
+                    g::ArcCow::Borrowed(T)
+                };
+                for t in tokens.iter() {
+                    r(t.as_str(), node.style());
+                }
+            }
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(
+                ("AuthoringTabs/1", cx.entity_id()).into(),
+                text_1,
+            ));
+            node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));
+            node
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct AsyncTabPanelProps {}
+
+    impl AsyncTabPanelProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for AsyncTabPanelProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct AsyncTabPanelProjection {
+        panel: AuthoringTabsData8,
+        label: String,
+    }
+
+    impl AsyncTabPanelProjection {
+        pub fn panel(&self) -> &AuthoringTabsData8 {
+            &self.panel
+        }
+
+        pub fn label(&self) -> &str {
+            self.label.as_str()
+        }
+    }
+
+    pub struct AsyncTabPanel {
+        props: AsyncTabPanelProps,
+        appearance: Option<Box<dyn Fn(&AsyncTabPanelProjection, &mut Sty)>>,
+        field_0: AuthoringTabsData8,
+        publication: p::PublicationQueue<AsyncTabPanelCommand>,
+        scope: ContextScope,
+        retired: bool,
+        context_0: pc::BoundContext<__PuiContextKey0>,
+        owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>,
+    }
+
+    pub struct AsyncTabPanelTasks<'a> {
+        owner: &'a AsyncTabPanel,
+    }
+
+    impl AsyncTabPanelTasks<'_> {
+        pub fn load(&self) -> Option<ot::TaskHandle<AsyncTabPanel, (), p::SegmentFailure>> {
+            self.owner.owned_task_0.latest()
+        }
+    }
+
+    pub struct AsyncTabPanelActions<'a, 'app> {
+        owner: &'a mut AsyncTabPanel,
+        cx: &'a mut Cx<'app, AsyncTabPanel>,
+    }
+
+    impl AsyncTabPanelActions<'_, '_> {
+        pub fn reload(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(AsyncTabPanelCommand::Action4, __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn cancel(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(AsyncTabPanelCommand::Action5, __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+    }
+
+    enum AsyncTabPanelCommand {
+        Sync(Option<ContextScope>, Option<AsyncTabPanelProps>),
+        Provider0(Prov<__PuiContextKey0>),
+        Action4,
+        Action5,
+    }
+
+    impl AsyncTabPanel {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.owned_task_0.retire(app);
+            self.context_0.retire();
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.appearance, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: AsyncTabPanelProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            if scope.provider_0.is_none() {
+                return Err(MissingContext {
+                    key: "ctxk:0",
+                    file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                    start: 1692,
+                    end: 1726,
+                });
+            }
+            if scope.resolve_token.is_none() {
+                return Err(MissingContext {
+                    key: MissingContext::GPUI_STYLE_RESOLVER,
+                    file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                    start: 3485,
+                    end: 3510,
+                });
+            }
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: AsyncTabPanelProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let context_0 = Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                let field_0 = Self::__pui_fn_0();
+                Self::__pui_observe_release(cx);
+                let owner = Self {
+                    props,
+                    appearance: None,
+                    field_0,
+                    publication: p::PublicationQueue::new(),
+                    scope: scope.clone(),
+                    retired: false,
+                    context_0,
+                    owned_task_0: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest),
+                };
+                let weak = cx.weak_entity();
+                cx.defer(move |a| {
+                    if let Some(o) = weak.upgrade() {
+                        o.update(a, |o, cx| {
+                            p::dispatch_action(
+                                !o.retired && !o.publication.publishing,
+                                o,
+                                cx,
+                                move |__pui_v, __pui_c| {
+                                    __pui_v.__pui_submit(AsyncTabPanelCommand::Action4, __pui_c)
+                                },
+                                |_, _| {},
+                            );
+                        });
+                    }
+                });
+                owner
+            })
+        }
+
+        pub fn set_appearance(
+            &mut self,
+            style: impl Fn(&AsyncTabPanelProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                provider_0: self.scope.provider_0.clone(),
+                resolve_token: self.scope.resolve_token.clone(),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if scope.provider_0.is_none() {
+                return Err(MissingContext {
+                    key: "ctxk:0",
+                    file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                    start: 1692,
+                    end: 1726,
+                });
+            }
+            if scope.resolve_token.is_none() {
+                return Err(MissingContext {
+                    key: MissingContext::GPUI_STYLE_RESOLVER,
+                    file: "internal/compiler/examples/context-owned-async-tabs.proto.ts.txt",
+                    start: 3485,
+                    end: 3510,
+                });
+            }
+            if !self.retired {
+                self.__pui_submit(AsyncTabPanelCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<AsyncTabPanelProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    if self.context_0.provider() != scope.provider_0.as_ref() {
+                        self.context_0 =
+                            Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                    }
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        fn __pui_bind_0(
+            provider: &Prov<__PuiContextKey0>,
+            cx: &mut Cx<Self>,
+        ) -> pc::BoundContext<__PuiContextKey0> {
+            pc::BoundContext::bind(provider, cx, |owner: &mut Self, provider, cx| {
+                if owner.context_0.provider() == Some(&provider) {
+                    owner.__pui_submit(AsyncTabPanelCommand::Provider0(provider), cx);
+                }
+            })
+        }
+
+        fn __pui_link(
+            &mut self,
+            props: AsyncTabPanelProps,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) {
+            self.__pui_submit(
+                AsyncTabPanelCommand::Sync(Some(scope.clone()), Some(props)),
+                cx,
+            );
+        }
+
+        pub fn projection(&self) -> AsyncTabPanelProjection {
+            AsyncTabPanelProjection {
+                panel: (&self.field_0).clone(),
+                label: Self::__pui_fn_2(&self.field_0),
+            }
+        }
+
+        pub fn set_props(&mut self, props: AsyncTabPanelProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(AsyncTabPanelCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn tasks(&self) -> AsyncTabPanelTasks<'_> {
+            AsyncTabPanelTasks { owner: self }
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> AsyncTabPanelActions<'a, 'app> {
+            AsyncTabPanelActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: AsyncTabPanelCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: AsyncTabPanelCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                AsyncTabPanelCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                AsyncTabPanelCommand::Provider0(provider) => {
+                    if self.context_0.provider() == Some(&provider) {
+                        self.__pui_sync(None, None, cx);
+                    }
+                    ActionOutcome::Committed
+                }
+                AsyncTabPanelCommand::Action4 => self.__pui_action_4(cx),
+                AsyncTabPanelCommand::Action5 => self.__pui_action_5(cx),
+            }
+        }
+
+        fn __pui_action_4(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            p::begin_delivery(cx);
+            {
+                let start = move |owner: &mut Self, cx: &mut Cx<Self>| owner.__pui_task_3_entry(cx);
+                self.owned_task_0.defer(cx, start);
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_5(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            pending_0.write(AuthoringTabsData8::Case0(AuthoringTabsData1 {}));
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= __pui_changed_8(&self.field_0, &next);
+                self.field_0 = next;
+            }
+            p::begin_delivery(cx);
+            if changed {
+                self.__pui_refresh(false, cx);
+                cx.notify();
+            }
+            self.owned_task_0.defer_cancel(cx);
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_task_3_seg_1(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: String,
+            aw_1: AuthoringTabsData10,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let local_1: String = String::from((*self.context_0.read()).value.as_str());
+            if local_1.as_str() != cap_0.as_str() {
+                pending_0.write(AuthoringTabsData8::Case5(AuthoringTabsData7 {
+                    requested: cap_0,
+                    current: String::from(local_1.as_str()),
+                }));
+                let mut changed = false;
+                if let Some(next) = pending_0.finish() {
+                    changed |= __pui_changed_8(&self.field_0, &next);
+                    self.field_0 = next;
+                }
+                if changed {
+                    p::begin_delivery(cx);
+                    self.__pui_refresh(false, cx);
+                    cx.notify();
+                    self.publication.mark(cx, true, Self::__pui_resume);
+                }
+                return Ok(ot::TaskStep::complete(()));
+            }
+            match &aw_1 {
+                AuthoringTabsData10::Case0(arm_2) => {
+                    pending_0.write(AuthoringTabsData8::Case1(AuthoringTabsData6 {
+                        selected: String::from(local_1.as_str()),
+                        failure: (&arm_2.error).clone(),
+                    }));
+                    let mut changed = false;
+                    if let Some(next) = pending_0.finish() {
+                        changed |= __pui_changed_8(&self.field_0, &next);
+                        self.field_0 = next;
+                    }
+                    if changed {
+                        p::begin_delivery(cx);
+                        self.__pui_refresh(false, cx);
+                        cx.notify();
+                        self.publication.mark(cx, true, Self::__pui_resume);
+                    }
+                    return Ok(ot::TaskStep::complete(()));
+                }
+                AuthoringTabsData10::Case1(arm_3) => {}
+            }
+            pending_0.write(AuthoringTabsData8::Case4(AuthoringTabsData3 {
+                selected: local_1,
+                text: String::from((&aw_1).as_ok().unwrap().value.as_str()),
+            }));
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= __pui_changed_8(&self.field_0, &next);
+                self.field_0 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            Ok(ot::TaskStep::complete(()))
+        }
+
+        fn __pui_task_3_entry(
+            &mut self,
+            cx: &mut Cx<Self>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let local_1: String = String::from((*self.context_0.read()).value.as_str());
+            pending_0.write(AuthoringTabsData8::Case3(AuthoringTabsData2 {
+                requested: String::from(local_1.as_str()),
+            }));
+            let local_2: String = String::from(local_1.as_str());
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= __pui_changed_8(&self.field_0, &next);
+                self.field_0 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            let ext_arg_3_0 = local_2;
+            let carry_4: String = local_1;
+            Ok(ot::TaskStep::awaiting(
+                move |cx| __pui_ext_0(ext_arg_3_0, cx),
+                move |owner: &mut Self, cx, aw_1| owner.__pui_task_3_seg_1(cx, carry_4, aw_1),
+            ))
+        }
+
+        fn __pui_fn_0() -> AuthoringTabsData8 {
+            AuthoringTabsData8::Case2(AuthoringTabsData1 {})
+        }
+
+        fn __pui_fn_1(arg_0: &AuthoringTabsData8) -> String {
+            match arg_0 {
+                AuthoringTabsData8::Case0(arm_1) => {
+                    return String::from("Cancelled");
+                }
+                AuthoringTabsData8::Case1(arm_2) => {
+                    return String::from(arm_2.failure.message.as_str());
+                }
+                AuthoringTabsData8::Case2(arm_3) => {
+                    return String::from("Idle");
+                }
+                AuthoringTabsData8::Case3(arm_4) => {
+                    return String::from("Loading");
+                }
+                AuthoringTabsData8::Case4(arm_5) => {
+                    return String::from(arm_5.text.as_str());
+                }
+                AuthoringTabsData8::Case5(arm_6) => {
+                    return String::from("Selection changed; reload requested content");
+                }
+            }
+        }
+
+        fn __pui_fn_2(f0: &AuthoringTabsData8) -> String {
+            Self::__pui_fn_1(f0)
+        }
+
+        fn __pui_fn_7(f0: &AuthoringTabsData8) -> String {
+            Self::__pui_fn_2(f0)
+        }
+    }
+
+    impl g::Render for AsyncTabPanel {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(Self::__pui_fn_7(&self.field_0));
+            let mut node = g::div()
+                .id(("AsyncTabPanel", cx.entity_id()))
+                .role(g::Role::Section);
+            if let Some(r) = &self.scope.resolve_token {
+                let tokens = {
+                    static T: &[Str] = &[Str::new_static("authoring-tab-panel")];
+                    g::ArcCow::Borrowed(T)
+                };
+                for t in tokens.iter() {
+                    r(t.as_str(), node.style());
+                }
+            }
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(
+                ("AsyncTabPanel/1", cx.entity_id()).into(),
+                text_1,
+            ));
+            node
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;
-#[allow(non_upper_case_globals)] pub const TAB_SELECTION: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;
+
+#[allow(non_upper_case_globals)]
+pub const TAB_SELECTION: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;

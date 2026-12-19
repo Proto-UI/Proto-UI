@@ -84,19 +84,22 @@ test('programs with compiled GPUI consumers print without the old emitter or Cod
     ['EqualsParity', equals.component],
     // Staged writes, signal effects, re-entry and element activation.
     ['Ledger', mixedLedger()],
-    // Scoped mounts: a context reader, and created and unmounted hooks.
+    // Scoped mounts: a context reader, created/unmounted hooks, and owned async tasks.
     ['ContextReader', contextReader()],
     ['LifecycleCounter', lifecycleCounter()],
+    ['NativeTaskCounter', nativeTaskCounter()],
   ]) {
     assert.ok(emitGpui(program).includes(`pub struct ${name} {`), name);
     assert.equal(old.calls, 0, `${name} reached the old emitter`);
   }
-  // Control: a program outside the cohort still takes the old emitter, so the trap is live.
-  assert.throws(() => emitGpui(nativeTaskCounter()), /unexpected legacy GPUI emission/);
+  // Control: a program outside the cohort (task + unmounted hook) still takes the old emitter, so the trap is live.
+  const taskWithUnmounted = structuredClone(nativeTaskCounter());
+  taskWithUnmounted.unmounted = [taskWithUnmounted.actions[0].fn];
+  assert.throws(() => emitGpui(taskWithUnmounted), /unexpected legacy GPUI emission/);
   assert.equal(old.calls, 1);
 });
 
-test('every native GPUI golden is rustfmt-stable and a legacy golden is not', (t) => {
+test('every GPUI golden lowers natively and is rustfmt-stable', (t) => {
   const tools = resolveRustTools(
     t,
     ['rustfmt'],
@@ -106,8 +109,13 @@ test('every native GPUI golden is rustfmt-stable and a legacy golden is not', (t
   const goldens = [...readBaseline()].filter(([name]) => name.endsWith('/gpui.rs.golden'));
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   const native = goldens.filter(([, text]) => text.startsWith('#[allow(\n'));
-  const legacy = goldens.find(([, text]) => !text.startsWith('#[allow(\n'));
-  assert.ok(native.length > 0 && legacy);
+  const legacy = goldens.filter(([, text]) => !text.startsWith('#[allow(\n'));
+  assert.ok(native.length > 0);
+  assert.equal(
+    legacy.length,
+    0,
+    `unexpected legacy GPUI goldens: ${legacy.map(([n]) => n).join(', ')}`
+  );
   const dir = mkdtempSync(path.join(os.tmpdir(), 'gpui-native-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const check = (text, i) => {
@@ -119,6 +127,5 @@ test('every native GPUI golden is rustfmt-stable and a legacy golden is not', (t
     const r = check(text, i);
     assert.equal(r.status, 0, `${name}\n${r.stdout}${r.stderr}`);
   });
-  assert.notEqual(check(legacy[1], 'legacy').status, 0, `${legacy[0]} unexpectedly formatted`);
-  t.diagnostic(`${native.length} native GPUI goldens are rustfmt --check clean`);
+  t.diagnostic(`${native.length} native GPUI goldens are rustfmt --check clean (0 legacy)`);
 });

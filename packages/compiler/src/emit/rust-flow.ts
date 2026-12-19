@@ -4,12 +4,48 @@
  */
 import type { CommitEffect, Stmt as IrStmt, ValueType } from '../ir.ts';
 import type { BehaviorFacts } from '../middle.ts';
-import { path, type Arm, type Block, type Expr, type Stmt } from './rust-ast.ts';
-import { emitFlow } from './flow.ts';
+import { path, type Arm, type Block, type Expr, type Stmt, type Type } from './rust-ast.ts';
+import { emitFlow, type FlowBranch } from './flow.ts';
 import type { NarrowedTags, RustEnv, RustExprs, RustPath, Val } from './rust-expr.ts';
-import { rCall, rIdent, rPath, type RustTypes } from './rust-data.ts';
+import { rCall, rIdent, rMethod, rPath, type RustTypes } from './rust-data.ts';
 
-export type FlowMode = 'pure' | 'direct' | 'value';
+export type FlowMode = 'pure' | 'direct' | 'value' | 'task';
+
+export type RustTaskCapture =
+  | { kind: 'local'; id: string; type: ValueType }
+  | { kind: 'slot'; id: string; operands: readonly ValueType[] };
+
+export interface RustTaskSegment {
+  name: string;
+  fnIndex: number;
+  captures: readonly RustTaskCapture[];
+  awaited?: { id: string; name: string; type: ValueType };
+  carryState: boolean;
+  body: Block;
+}
+
+export interface RustFlowTaskHost {
+  fnIndex: number;
+  writtenFields: readonly { index: number; type: ValueType }[];
+  nextSegId(): number;
+  complete(value?: Expr): Expr;
+  fail(failure: Expr): Expr;
+  awaiting(
+    externId: string,
+    args: readonly Expr[],
+    segmentMethod: string,
+    carryVars: readonly string[],
+    awaitedVar?: string
+  ): Expr;
+  callJoin(joinMethod: string, args: readonly Expr[]): Expr;
+  initPending(fieldIndex: number): Stmt;
+  addSegment(segment: RustTaskSegment): void;
+}
+
+interface RustTaskJoin {
+  name: string;
+  captures: readonly RustTaskCapture[];
+}
 
 export interface RustFlowContext extends RustEnv {
   mode: FlowMode;
@@ -27,11 +63,17 @@ export interface RustFlowHost {
   commit(fields: readonly string[], effects: Stmt[]): Stmt[];
   /** Delivery of a signal with its owned value. */
   emit(signal: string, value: Expr): Stmt;
+  /** Start an owned task after commit with owned argument expressions. */
+  startTask?(taskFn: string, args: readonly Expr[]): Stmt;
+  /** Cancel an owned task after commit. */
+  cancelTask?(taskFn: string): Stmt;
   /** Terminal outcome for a directly committed action that completes successfully. */
   committed(): Expr;
   /** Terminal outcome for a directly committed action that reports a failure. */
   failed(reason: Expr): Expr;
   failure(reason: string, source: IrStmt['source']): Expr;
+  /** Host bindings for CPS task segments when lowering a task behavior. */
+  task?: RustFlowTaskHost;
 }
 
 const exprStmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
@@ -54,12 +96,20 @@ export function rustFlow(
 ) {
   const outcome = (mode: FlowMode, value: Expr | undefined, failed = false): Expr => {
     if (mode === 'pure') return value ?? { kind: 'tuple', items: [] };
+    if (mode === 'task') return failed ? host.task!.fail(value!) : host.task!.complete(value);
     if (mode === 'value')
       return rCall(`p::ValueCompletion::${failed ? 'Failed' : 'Committed'}`, [
         value ?? { kind: 'tuple', items: [] },
       ]);
     return failed ? host.failed(value!) : host.committed();
   };
+  const captureType = (cap: RustTaskCapture): Type =>
+    cap.kind === 'local'
+      ? types.type(cap.type)
+      : {
+          kind: 'path',
+          path: path('Option', [{ kind: 'tuple', items: cap.operands.map((t) => types.type(t)) }]),
+        };
   const declaredTags = (type: ValueType): readonly string[] => {
     const dt = types.data(type);
     return dt?.kind === 'presence'
@@ -79,6 +129,7 @@ export function rustFlow(
     narrowed: new Map(ctx.narrowed),
     tags: new Map<string, NarrowedTags>(ctx.tags),
     discriminants: new Map<string, RustPath>(ctx.discriminants),
+    slots: new Map(ctx.slots),
     ...extra,
   });
   const setPathTags = (
@@ -131,27 +182,180 @@ export function rustFlow(
   const scopeExits = new Map<string, RustFlowContext[]>();
 
   /** One committed effect, after its publication; a guarded one only when its slot was filled. */
-  const effect = (e: CommitEffect, ctx: RustFlowContext): Stmt => {
-    if (e.kind !== 'emit') throw new Error(`${e.effect} effects are not admitted to Rust lowering`);
-    if (!e.guard) return host.emit(e.target, x.own(x.expr(e.value, ctx, true)));
+  const effect = (e: CommitEffect, ctx: RustFlowContext): Stmt[] => {
+    const deliver = (effectCtx: RustFlowContext): Stmt[] => {
+      if (e.kind === 'emit') return [host.emit(e.target, x.own(x.expr(e.value, effectCtx, true)))];
+      if (e.effect === 'start' && host.startTask) {
+        const argStmts: Stmt[] = [];
+        const argPaths: Expr[] = e.args.map((arg) => {
+          const name = `start_arg_${++ctx.seq.n}`;
+          argStmts.push({
+            kind: 'let',
+            pat: rIdent(name),
+            init: x.own(x.expr(arg, effectCtx, true)),
+          });
+          return rPath(name);
+        });
+        return [...argStmts, host.startTask(e.fn, argPaths)];
+      }
+      if (e.effect === 'cancel' && host.cancelTask) return [host.cancelTask(e.fn)];
+      throw new Error(`${e.effect} effects are not admitted to Rust lowering`);
+    };
+    if (!e.guard) return deliver(ctx);
     const slot = ctx.slots.get(e.guard)!;
     const held = `prepared_${++ctx.seq.n}`;
     const prepared = new Map(ctx.prepared).set(e.guard, {
       e: rPath(held),
       operands: slot.operands,
     });
-    return exprStmt({
-      kind: 'if',
-      cond: {
-        kind: 'let',
-        pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent(held)] },
-        expr: { kind: 'method', on: rPath(slot.name), name: 'take', args: [] },
-      },
-      then: { stmts: [host.emit(e.target, x.own(x.expr(e.value, { ...ctx, prepared }, true)))] },
+    return [
+      exprStmt({
+        kind: 'if',
+        cond: {
+          kind: 'let',
+          pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent(held)] },
+          expr: { kind: 'method', on: rPath(slot.name), name: 'take', args: [] },
+        },
+        then: { stmts: deliver({ ...ctx, prepared }) },
+      }),
+    ];
+  };
+  const stmtTerminates = (
+    stmts: readonly IrStmt[],
+    locals: ReadonlyMap<string, Val>,
+    innerScopes: ReadonlySet<string> = new Set()
+  ): boolean => {
+    for (const s of stmts) {
+      if (s.kind === 'return' || s.kind === 'fail') return true;
+      if (s.kind === 'exit') return !innerScopes.has(s.label);
+      if (s.kind === 'scope') {
+        if (stmtTerminates(s.body, locals, new Set(innerScopes).add(s.label))) return true;
+      } else if (s.kind === 'if') {
+        if (
+          stmtTerminates(s.then, locals, innerScopes) &&
+          stmtTerminates(s.else, locals, innerScopes)
+        )
+          return true;
+      } else if (s.kind === 'match') {
+        const localType = s.value.kind === 'ref' ? locals.get(s.value.id)?.t : undefined;
+        const dt = localType ? types.data(localType) : undefined;
+        const total =
+          s.mode === 'presence' ? 2 : dt?.kind === 'tagged' ? dt.cases.length : undefined;
+        if (
+          total !== undefined &&
+          s.cases.length === total &&
+          s.cases.every((arm) => stmtTerminates(arm.body, locals, innerScopes))
+        )
+          return true;
+      }
+    }
+    return false;
+  };
+  const narrowAfterBranch = (
+    s: FlowBranch,
+    ctx: RustFlowContext
+  ): { narrowed: RustEnv['narrowed']; tags?: RustEnv['tags'] } => {
+    if (s.kind === 'if') {
+      const leftEnds = stmtTerminates(s.then, ctx.locals);
+      const rightEnds = stmtTerminates(s.else, ctx.locals);
+      if (leftEnds && !rightEnds) return x.narrow(s.test, false, ctx);
+      if (!leftEnds && rightEnds) return x.narrow(s.test, true, ctx);
+      return { narrowed: ctx.narrowed, tags: ctx.tags };
+    }
+    if (s.mode === 'tagged') {
+      const target = x.pathOf(s.value, ctx);
+      const dt = target ? types.data(target.type) : undefined;
+      if (target && dt?.kind === 'tagged') {
+        const ended = new Set(
+          s.cases.filter((arm) => stmtTerminates(arm.body, ctx.locals)).map((arm) => arm.tag)
+        );
+        const surviving = dt.cases.map((c) => c.tag).filter((tag) => !ended.has(tag));
+        if (surviving.length === 1) {
+          const tags = new Map<string, NarrowedTags>(ctx.tags);
+          tags.set(target.key, { path: target, tags: new Set(surviving) });
+          const narrowed = new Map(ctx.narrowed);
+          narrowed.set(target.key, [surviving[0]!]);
+          return { narrowed, tags };
+        }
+      }
+    }
+    return { narrowed: ctx.narrowed, tags: ctx.tags };
+  };
+  const emitTaskSeg = (
+    name: string,
+    captures: readonly RustTaskCapture[],
+    awaited: RustTaskSegment['awaited'],
+    carryState: boolean,
+    inherited: {
+      read: RustEnv['read'];
+      narrowed: RustEnv['narrowed'];
+      tags?: RustEnv['tags'];
+    },
+    emitSegment: (ctx: RustFlowContext) => void
+  ): void => {
+    const task = host.task!;
+    const out: Stmt[] = [];
+    for (const w of task.writtenFields) {
+      out.push(task.initPending(w.index));
+      if (carryState) {
+        out.push(
+          exprStmt({
+            kind: 'if',
+            cond: {
+              kind: 'let',
+              pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('value')] },
+              expr: rPath(`write_${w.index}`),
+            },
+            then: {
+              stmts: [exprStmt(rMethod(rPath(`pending_${w.index}`), 'write', [rPath('value')]))],
+            },
+          })
+        );
+      }
+    }
+    const locals = new Map<string, Val>();
+    const slots = new Map<string, { name: string; operands: readonly ValueType[] }>();
+    captures.forEach((cap, i) => {
+      if (cap.kind === 'local')
+        locals.set(cap.id, { e: rPath(`cap_${i}`), t: cap.type, owned: true });
+      else slots.set(cap.id, { name: `cap_${i}`, operands: cap.operands });
+    });
+    if (awaited) locals.set(awaited.id, { e: rPath(awaited.name), t: awaited.type, owned: true });
+    // Pattern bindings do not cross method boundaries; keep only the narrowed tags for carried roots.
+    const tags = new Map<string, NarrowedTags>();
+    for (const [key, entry] of inherited.tags ?? []) {
+      if (locals.has(entry.path.root)) tags.set(key, entry);
+    }
+    const narrowed = new Map<string, readonly [string, Expr?]>();
+    for (const [key, [tag]] of inherited.narrowed) {
+      const root = key.split('.')[0]!;
+      if (locals.has(root)) narrowed.set(key, [tag]);
+    }
+    const segCtx: RustFlowContext = {
+      locals,
+      narrowed,
+      tags,
+      discriminants: new Map(),
+      read: inherited.read,
+      lastUse: facts.lastUse,
+      mode: 'task',
+      out,
+      seq: { n: 0 },
+      labels: new Map(),
+      slots,
+    };
+    emitSegment(segCtx);
+    task.addSegment({
+      name,
+      fnIndex: task.fnIndex,
+      captures,
+      awaited,
+      carryState,
+      body: finishBlock(segCtx.out),
     });
   };
   const run = (stmts: readonly IrStmt[], initial: RustFlowContext): boolean =>
-    emitFlow<RustFlowContext, never>(stmts, initial, {
+    emitFlow<RustFlowContext, RustTaskJoin>(stmts, initial, {
       leaf: (s, ctx) => {
         const locals = ctx.locals as Map<string, Val>;
         if (s.kind === 'let') {
@@ -206,7 +410,7 @@ export function rustFlow(
           ctx.out.push(
             ...host.commit(
               s.fields,
-              s.effects.map((e) => effect(e, ctx))
+              s.effects.flatMap((e) => effect(e, ctx))
             )
           );
         } else if (s.kind === 'fail') {
@@ -235,7 +439,7 @@ export function rustFlow(
         if (live.length) mergeLive(ctx, live);
         return !live.length;
       },
-      branch: (s, ctx, _split, _join, arm) => {
+      branch: (s, ctx, split, _join, arm) => {
         if (s.kind === 'if') {
           const thenNarrow = x.narrow(s.test, true, ctx);
           const elseNarrow = x.narrow(s.test, false, ctx);
@@ -254,7 +458,7 @@ export function rustFlow(
               kind: 'if',
               cond: x.expr(s.test, ctx).e,
               then: { stmts: thenCtx.out },
-              ...(s.else.length ? { else: { stmts: elseCtx.out } } : {}),
+              ...(split || s.else.length ? { else: { stmts: elseCtx.out } } : {}),
             })
           );
           const live = [...(left ? [] : [thenCtx]), ...(right ? [] : [elseCtx])];
@@ -362,10 +566,156 @@ export function rustFlow(
         if (live.length) mergeLive(ctx, live);
         return !live.length;
       },
+      ...(initial.mode === 'task' && host.task
+        ? {
+            task: {
+              plan: facts.task!,
+              join: (next, ctx, _outer, emitJoin, branch) => {
+                const task = host.task!;
+                const name = `__pui_task_${task.fnIndex}_join_${task.nextSegId()}`;
+                const captures: RustTaskCapture[] = next.locals.flatMap((id): RustTaskCapture[] => {
+                  const local = ctx.locals.get(id);
+                  if (local) return [{ kind: 'local', id, type: local.t }];
+                  const slot = ctx.slots.get(id);
+                  if (slot) return [{ kind: 'slot', id, operands: slot.operands }];
+                  return [];
+                });
+                const after = narrowAfterBranch(branch, ctx);
+                emitTaskSeg(
+                  name,
+                  captures,
+                  undefined,
+                  true,
+                  { read: ctx.read, narrowed: after.narrowed, tags: after.tags },
+                  emitJoin
+                );
+                return { name, captures };
+              },
+              suspend: (s, next, ctx, _join, resume) => {
+                const task = host.task!;
+                const argPaths = s.args.map((a, k) => {
+                  const name = `ext_arg_${++ctx.seq.n}_${k}`;
+                  ctx.out.push({
+                    kind: 'let',
+                    pat: rIdent(name),
+                    init: x.own(x.expr(a, ctx, true)),
+                  });
+                  return rPath(name);
+                });
+                type CarryItem = {
+                  cap: RustTaskCapture;
+                  varName: string;
+                  borrowed: boolean;
+                  init: Expr;
+                };
+                const carries: CarryItem[] = next.locals.flatMap((id): CarryItem[] => {
+                  const local = ctx.locals.get(id);
+                  if (local) {
+                    return [
+                      {
+                        cap: { kind: 'local', id, type: local.t },
+                        varName: `carry_${++ctx.seq.n}`,
+                        borrowed: !local.owned,
+                        init: x.own(local),
+                      },
+                    ];
+                  }
+                  const slot = ctx.slots.get(id);
+                  if (slot) {
+                    return [
+                      {
+                        cap: { kind: 'slot', id, operands: slot.operands },
+                        varName: `carry_${++ctx.seq.n}`,
+                        borrowed: false,
+                        init: rPath(slot.name),
+                      },
+                    ];
+                  }
+                  return [];
+                });
+                // Clone borrowed pattern bindings before moving any owned local they borrow from (Rust E0505).
+                for (const item of carries) {
+                  if (item.borrowed)
+                    ctx.out.push({
+                      kind: 'let',
+                      pat: rIdent(item.varName),
+                      type: captureType(item.cap),
+                      init: item.init,
+                    });
+                }
+                for (const item of carries) {
+                  if (!item.borrowed)
+                    ctx.out.push({
+                      kind: 'let',
+                      pat: rIdent(item.varName),
+                      type: captureType(item.cap),
+                      init: item.init,
+                    });
+                }
+                const sid = task.nextSegId();
+                const sm = `__pui_task_${task.fnIndex}_seg_${sid}`;
+                const awaited = s.binding
+                  ? { id: s.binding.id, name: `aw_${sid}`, type: s.binding.type }
+                  : undefined;
+                ctx.out.push(
+                  returnStmt(
+                    task.awaiting(
+                      s.extern,
+                      argPaths,
+                      sm,
+                      carries.map((c) => c.varName),
+                      awaited?.name
+                    )
+                  )
+                );
+                emitTaskSeg(
+                  sm,
+                  carries.map((c) => c.cap),
+                  awaited,
+                  false,
+                  { read: ctx.read, narrowed: ctx.narrowed, tags: ctx.tags },
+                  resume
+                );
+              },
+              finish: (ctx, join) => {
+                const task = host.task!;
+                if (!join) {
+                  ctx.out.push(returnStmt(task.complete()));
+                  return;
+                }
+                // Clone borrowed pattern bindings before moving any owned local they borrow from (Rust E0505).
+                const resolved = join.captures.map((cap): Expr => {
+                  if (cap.kind === 'slot') return rPath(ctx.slots.get(cap.id)!.name);
+                  const local = ctx.locals.get(cap.id)!;
+                  if (local.owned) return x.own(local);
+                  const name = `join_arg_${++ctx.seq.n}`;
+                  ctx.out.push({
+                    kind: 'let',
+                    pat: rIdent(name),
+                    type: captureType(cap),
+                    init: x.own(local),
+                  });
+                  return rPath(name);
+                });
+                // Detach pending values before borrowing self for the join call.
+                for (const w of task.writtenFields) {
+                  const name = `join_write_${++ctx.seq.n}`;
+                  ctx.out.push({
+                    kind: 'let',
+                    pat: rIdent(name),
+                    init: rMethod(rPath(`pending_${w.index}`), 'finish'),
+                  });
+                  resolved.push(rPath(name));
+                }
+                ctx.out.push(returnStmt(task.callJoin(join.name, resolved)));
+              },
+            },
+          }
+        : {}),
     });
 
   /** Statements of a behavior body and whether every path ends it. */
-  return (
+  const lower = (
     body: readonly IrStmt[],
     mode: FlowMode,
     env: Omit<RustEnv, 'lastUse'>
@@ -386,4 +736,15 @@ export function rustFlow(
     });
     return { stmts: out, terminal };
   };
+  lower.taskEntry = (
+    name: string,
+    captures: readonly RustTaskCapture[],
+    body: readonly IrStmt[],
+    read: RustEnv['read']
+  ): void => {
+    emitTaskSeg(name, captures, undefined, false, { read, narrowed: new Map() }, (segCtx) => {
+      run(body, segCtx);
+    });
+  };
+  return lower;
 }
