@@ -1,305 +1,714 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-#[derive(Clone, Debug, PartialEq)] pub struct TaskBranchesData0 { pub value: f64 }
-fn __pui_changed_0(l: &TaskBranchesData0, r: &TaskBranchesData0) -> bool { p::diff_f64(l.value, r.value) }
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)] pub struct TaskBranchesData1 { _p: () }
-impl TaskBranchesData1 { pub const fn as_str(&self) -> &'static str { "invalid-duration" } }
-fn __pui_changed_1(l: &TaskBranchesData1, r: &TaskBranchesData1) -> bool { false }
-#[derive(Clone, Debug, PartialEq)] pub struct TaskBranchesData2 { pub error: TaskBranchesData1 }
-fn __pui_changed_2(l: &TaskBranchesData2, r: &TaskBranchesData2) -> bool { __pui_changed_1(&(l.error), &(r.error)) }
-#[derive(Clone, Debug, PartialEq)] pub enum TaskBranchesData3 { Case0(TaskBranchesData2), Case1(TaskBranchesData0) }
-impl TaskBranchesData3 {
-  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "err", Self::Case1(_) => "ok" } }
-  pub fn err(a0: TaskBranchesData1) -> Self { Self::Case0(TaskBranchesData2 { error: a0 }) }
-  pub fn as_err(&self) -> Option<&TaskBranchesData2> { match self { Self::Case0(p) => Some(p), _ => None } }
-  pub fn ok(a0: f64) -> Self { Self::Case1(TaskBranchesData0 { value: a0 }) }
-  pub fn as_ok(&self) -> Option<&TaskBranchesData0> { match self { Self::Case1(p) => Some(p), _ => None } }
-}
-fn __pui_changed_3(l: &TaskBranchesData3, r: &TaskBranchesData3) -> bool { match (l, r) { (TaskBranchesData3::Case0(a), TaskBranchesData3::Case0(b)) => __pui_changed_2(a, b), (TaskBranchesData3::Case1(a), TaskBranchesData3::Case1(b)) => __pui_changed_0(a, b), _ => true } }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
-#[derive(Clone)] pub struct ContextScope {  }
-impl Default for ContextScope { fn default() -> Self { Self {  } } }
-impl ContextScope {
-  fn same(&self, o: &Self) -> bool { true }
-  fn withdraw(&mut self, cx: &mut g::App) {  }
-}
-#[derive(Clone, Debug)] pub struct TaskBranchesProps {  }
-impl TaskBranchesProps { pub fn new() -> Self { Self {  } } }
-impl Default for TaskBranchesProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct TaskBranchesProjection { status: String }
-impl TaskBranchesProjection { pub fn status(&self) -> &str { self.status.as_str() } }
-pub struct TaskBranchesTasks<'a> { owner: &'a TaskBranches }
-impl TaskBranchesTasks<'_> { pub fn guarded(&self) -> Option<ot::TaskHandle<TaskBranches, (), p::SegmentFailure>> { self.owner.owned_task_0.latest() } pub fn retried(&self) -> Option<ot::TaskHandle<TaskBranches, (), p::SegmentFailure>> { self.owner.owned_task_1.latest() } pub fn nested(&self) -> Option<ot::TaskHandle<TaskBranches, (), p::SegmentFailure>> { self.owner.owned_task_2.latest() } }
-pub struct TaskBranches { props: TaskBranchesProps, appearance: Option<Box<dyn Fn(&TaskBranchesProjection, &mut Sty)>>, field_0: String, field_1: f64, publication: p::PublicationQueue<TaskBranchesCommand>, owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, owned_task_1: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, owned_task_2: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, scope: ContextScope, retired: bool }
-pub struct TaskBranchesActions<'a, 'app> { owner: &'a mut TaskBranches, cx: &'a mut Cx<'app, TaskBranches> }
-impl TaskBranchesActions<'_, '_> {
-  pub fn go(&mut self, arg_0: f64) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(TaskBranchesCommand::Action5(arg_0), __pui_c), |_, _| {}) }
-}
-enum TaskBranchesCommand { Sync(Option<ContextScope>, Option<TaskBranchesProps>), Action5(f64) }
-impl TaskBranches {
-pub fn tasks(&self) -> TaskBranchesTasks<'_> { TaskBranchesTasks { owner: self } }
-fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
-fn __pui_release(&mut self, app: &mut g::App) {
-  if ::core::mem::replace(&mut self.retired, true) { return; }
-  self.publication.retire(app);
-  self.owned_task_0.retire(app);
-  self.owned_task_1.retire(app);
-  self.owned_task_2.retire(app);
-  self.scope.withdraw(app);
-  p::replace_opt(app, &mut self.appearance, None);
-}
-fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
-pub fn mount(props: TaskBranchesProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
-  Ok(Self::__pui_mount(props, scope, app))
-}
-fn __pui_mount(props: TaskBranchesProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
-  use g::AppContext as _;
-  app.new(|cx| {
-    let field_0 = Self::__pui_fn_0();
-    let field_1 = Self::__pui_fn_1();
-    Self::__pui_observe_release(cx);
-    let mut owner = Self { props, appearance: None, field_0, field_1, publication: p::PublicationQueue::new(), owned_task_0: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest), owned_task_1: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest), owned_task_2: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest), scope: scope.clone(), retired: false };
-    owner
-  })
-}
-pub fn set_appearance(&mut self, style: impl Fn(&TaskBranchesProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
-  if self.retired { p::release_after_update(cx, style); return; }
-  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
-  cx.notify();
-}
-pub fn child_scope(&self) -> ContextScope { ContextScope {  } }
-pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
-  if !(self.retired) { self.__pui_submit(TaskBranchesCommand::Sync(Some(scope.clone()), None), cx); }
-  Ok(())
-}
-fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<TaskBranchesProps>, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else {  self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
-  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
-  if changed {
-    p::begin_delivery(cx);
-    self.__pui_refresh(moved, cx); cx.notify();
-    self.publication.mark(cx, true, Self::__pui_resume);
-  }
-}
-fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-}
-fn __pui_link(&mut self, props: TaskBranchesProps, scope: &ContextScope, cx: &mut Cx<Self>) {
-  self.__pui_submit(TaskBranchesCommand::Sync(Some(scope.clone()), Some(props)), cx);
-}
-pub fn projection(&self) -> TaskBranchesProjection { TaskBranchesProjection { status: Self::__pui_fn_6((&self.field_0).as_str()) } }
-pub fn set_props(&mut self, props: TaskBranchesProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(TaskBranchesCommand::Sync(None, Some(props)), cx) }
-pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> TaskBranchesActions<'a, 'app> { TaskBranchesActions { owner: self, cx } }
-fn __pui_submit(&mut self, cmd: TaskBranchesCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  if self.retired { return Disposed; }
-  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
-  self.__pui_run(cmd, cx)
-}
-fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  self.publication.publishing = false;
-  while !self.publication.publishing {
-    let Some(cmd) = self.publication.q.pop_front() else { break; };
-    self.__pui_run(cmd, cx);
-  }
-}
-fn __pui_run(&mut self, cmd: TaskBranchesCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  match cmd {
-    TaskBranchesCommand::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }
-    TaskBranchesCommand::Action5(arg_0) => {
-      let local_1: f64 = arg_0;
-      let local_2: f64 = arg_0;
-      let local_3: f64 = arg_0;
-      p::begin_delivery(cx);
-      let start_arg_4 = local_1;
-      self.owned_task_0.defer(cx, move |owner, cx| owner.__pui_task_2_entry(cx, start_arg_4));
-      let start_arg_5 = local_2;
-      self.owned_task_1.defer(cx, move |owner, cx| owner.__pui_task_3_entry(cx, start_arg_5));
-      let start_arg_6 = local_3;
-      self.owned_task_2.defer(cx, move |owner, cx| owner.__pui_task_4_entry(cx, start_arg_6));
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, owned_tasks as ot, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct TaskBranchesData0 {
+        pub value: f64,
     }
-  }
-}
-fn __pui_fn_0() -> String {
-  return String::from("idle");
-}
-fn __pui_fn_1() -> f64 {
-  return f64::from_bits(0x0000000000000000_u64);
-}
-fn __pui_fn_6(f0: &str) -> String {
-  return String::from(f0);
-}
-fn __pui_fn_7(f0: &str) -> String {
-  return String::from(f0);
-}
-fn __pui_task_2_join_1(&mut self, cx: &mut Cx<Self>, write_0: Option<String>, write_1: Option<f64>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  if let Some(value) = write_0 { pending_0.write(value); }
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  if let Some(value) = write_1 { pending_1.write(value); }
-  pending_0.write(String::from("after"));
-  let mut changed = false;
-  if let Some(next) = pending_1.finish() {
-    self.field_1 = next;
-  }
-  if let Some(next) = pending_0.finish() {
-    changed |= (self.field_0 != next);
-    self.field_0 = next;
-  }
-  if changed {
-    p::begin_delivery(cx);
-    if changed { self.__pui_refresh(false, cx); cx.notify(); }
-    self.publication.mark(cx, true, Self::__pui_resume);
-  }
-  return Ok(ot::TaskStep::complete(()));
-}
-fn __pui_task_2_seg_2(&mut self, cx: &mut Cx<Self>, aw_2: TaskBranchesData3) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  match &aw_2 {
-    TaskBranchesData3::Case0(arm_1) => {
+
+    fn __pui_changed_0(l: &TaskBranchesData0, r: &TaskBranchesData0) -> bool {
+        p::diff_f64(l.value, r.value)
     }
-    TaskBranchesData3::Case1(arm_2) => {
-      pending_1.write((arm_2).value);
+
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct TaskBranchesData1 {
+        _p: (),
     }
-  }
-  let join_write_3 = pending_0.finish();
-  let join_write_4 = pending_1.finish();
-  return self.__pui_task_2_join_1(cx, join_write_3, join_write_4);
-}
-fn __pui_task_2_entry(&mut self, cx: &mut Cx<Self>, cap_0: f64) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  pending_0.write(String::from("start"));
-  if ((cap_0) > (f64::from_bits(0x0000000000000000_u64))) {
-    let local_1: f64 = cap_0;
-    let mut changed = false;
-    if let Some(next) = pending_0.finish() {
-      changed |= (self.field_0 != next);
-      self.field_0 = next;
+
+    impl TaskBranchesData1 {
+        pub const fn as_str(&self) -> &'static str {
+            "invalid-duration"
+        }
     }
-    if changed {
-      p::begin_delivery(cx);
-      if changed { self.__pui_refresh(false, cx); cx.notify(); }
-      self.publication.mark(cx, true, Self::__pui_resume);
+
+    fn __pui_changed_1(l: &TaskBranchesData1, r: &TaskBranchesData1) -> bool {
+        false
     }
-    let ext_arg_2_0 = local_1;
-    return Ok(ot::TaskStep::awaiting(move |cx| { let ms = ext_arg_2_0; ot::TaskOperation::cancellable(cx.background_executor().spawn(async move { cx.background_executor().timer(::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0)).await; TaskBranchesData3::ok(ms) })) }, move |owner: &mut Self, cx, aw_2| owner.__pui_task_2_seg_2(cx, aw_2)));
-  } else {
-    let join_write_3 = pending_0.finish();
-    let join_write_4 = pending_1.finish();
-    return self.__pui_task_2_join_1(cx, join_write_3, join_write_4);
-  }
-}
-fn __pui_task_3_join_4(&mut self, cx: &mut Cx<Self>, write_0: Option<String>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  if let Some(value) = write_0 { pending_0.write(value); }
-  pending_0.write(String::from("done"));
-  let mut changed = false;
-  if let Some(next) = pending_0.finish() {
-    changed |= (self.field_0 != next);
-    self.field_0 = next;
-  }
-  if changed {
-    p::begin_delivery(cx);
-    if changed { self.__pui_refresh(false, cx); cx.notify(); }
-    self.publication.mark(cx, true, Self::__pui_resume);
-  }
-  return Ok(ot::TaskStep::complete(()));
-}
-fn __pui_task_3_seg_5(&mut self, cx: &mut Cx<Self>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  let join_write_1 = pending_0.finish();
-  return self.__pui_task_3_join_4(cx, join_write_1);
-}
-fn __pui_task_3_seg_3(&mut self, cx: &mut Cx<Self>, cap_0: f64, aw_3: TaskBranchesData3) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  match &aw_3 {
-    TaskBranchesData3::Case0(arm_1) => {
-      pending_0.write((arm_1).error);
-      let local_2: f64 = cap_0;
-      let mut changed = false;
-      if let Some(next) = pending_0.finish() {
-        changed |= (self.field_0 != next);
-        self.field_0 = next;
-      }
-      if changed {
-        p::begin_delivery(cx);
-        if changed { self.__pui_refresh(false, cx); cx.notify(); }
-        self.publication.mark(cx, true, Self::__pui_resume);
-      }
-      let ext_arg_3_0 = local_2;
-      return Ok(ot::TaskStep::awaiting(move |cx| { let ms = ext_arg_3_0; ot::TaskOperation::cancellable(cx.background_executor().spawn(async move { cx.background_executor().timer(::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0)).await; TaskBranchesData3::ok(ms) })) }, move |owner: &mut Self, cx, _| owner.__pui_task_3_seg_5(cx)));
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct TaskBranchesData2 {
+        pub error: TaskBranchesData1,
     }
-    TaskBranchesData3::Case1(arm_4) => {
-      let join_write_5 = pending_0.finish();
-      return self.__pui_task_3_join_4(cx, join_write_5);
+
+    fn __pui_changed_2(l: &TaskBranchesData2, r: &TaskBranchesData2) -> bool {
+        __pui_changed_1(&l.error, &r.error)
     }
-  }
-}
-fn __pui_task_3_entry(&mut self, cx: &mut Cx<Self>, cap_0: f64) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  let local_1: f64 = cap_0;
-  let ext_arg_2_0 = local_1;
-  let carry_3: f64 = cap_0;
-  return Ok(ot::TaskStep::awaiting(move |cx| { let ms = ext_arg_2_0; ot::TaskOperation::cancellable(cx.background_executor().spawn(async move { cx.background_executor().timer(::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0)).await; TaskBranchesData3::ok(ms) })) }, move |owner: &mut Self, cx, aw_3| owner.__pui_task_3_seg_3(cx, carry_3, aw_3)));
-}
-fn __pui_task_4_join_6(&mut self, cx: &mut Cx<Self>, write_0: Option<String>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  if let Some(value) = write_0 { pending_0.write(value); }
-  pending_0.write(String::from("nested"));
-  let mut changed = false;
-  if let Some(next) = pending_0.finish() {
-    changed |= (self.field_0 != next);
-    self.field_0 = next;
-  }
-  if changed {
-    p::begin_delivery(cx);
-    if changed { self.__pui_refresh(false, cx); cx.notify(); }
-    self.publication.mark(cx, true, Self::__pui_resume);
-  }
-  return Ok(ot::TaskStep::complete(()));
-}
-fn __pui_task_4_seg_7(&mut self, cx: &mut Cx<Self>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  let join_write_1 = pending_0.finish();
-  return self.__pui_task_4_join_6(cx, join_write_1);
-}
-fn __pui_task_4_entry(&mut self, cx: &mut Cx<Self>, cap_0: f64) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  if ((cap_0) > (f64::from_bits(0x0000000000000000_u64))) {
-    if ((cap_0) > (f64::from_bits(0x4024000000000000_u64))) {
-      let local_1: f64 = cap_0;
-      let ext_arg_2_0 = local_1;
-      return Ok(ot::TaskStep::awaiting(move |cx| { let ms = ext_arg_2_0; ot::TaskOperation::cancellable(cx.background_executor().spawn(async move { cx.background_executor().timer(::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0)).await; TaskBranchesData3::ok(ms) })) }, move |owner: &mut Self, cx, _| owner.__pui_task_4_seg_7(cx)));
-    } else {
-      let join_write_3 = pending_0.finish();
-      return self.__pui_task_4_join_6(cx, join_write_3);
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum TaskBranchesData3 {
+        Case0(TaskBranchesData2),
+        Case1(TaskBranchesData0),
     }
-  } else {
-    let join_write_4 = pending_0.finish();
-    return self.__pui_task_4_join_6(cx, join_write_4);
-  }
-}
-}
-impl g::Render for TaskBranches {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    let text_1 = Str::from(Self::__pui_fn_7((&self.field_0).as_str()));
-    {
-      let mut node = g::div().flex().flex_row();
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node = node.child(g::Text::new(("TaskBranches/1", cx.entity_id()).into(), text_1));
-      node
+
+    impl TaskBranchesData3 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "err",
+                Self::Case1(_) => "ok",
+            }
+        }
+
+        pub fn err(a0: TaskBranchesData1) -> Self {
+            Self::Case0(TaskBranchesData2 { error: a0 })
+        }
+
+        pub fn as_err(&self) -> Option<&TaskBranchesData2> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn ok(a0: f64) -> Self {
+            Self::Case1(TaskBranchesData0 { value: a0 })
+        }
+
+        pub fn as_ok(&self) -> Option<&TaskBranchesData0> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
     }
-  }
+
+    fn __pui_changed_3(l: &TaskBranchesData3, r: &TaskBranchesData3) -> bool {
+        match (l, r) {
+            (TaskBranchesData3::Case0(a), TaskBranchesData3::Case0(b)) => __pui_changed_2(a, b),
+            (TaskBranchesData3::Case1(a), TaskBranchesData3::Case1(b)) => __pui_changed_0(a, b),
+            _ => true,
+        }
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    #[derive(Clone)]
+    pub struct ContextScope {}
+
+    impl Default for ContextScope {
+        fn default() -> Self {
+            Self {}
+        }
+    }
+
+    impl ContextScope {
+        fn same(&self, o: &Self) -> bool {
+            true
+        }
+
+        fn withdraw(&mut self, cx: &mut g::App) {}
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct TaskBranchesProps {}
+
+    impl TaskBranchesProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for TaskBranchesProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct TaskBranchesProjection {
+        status: String,
+    }
+
+    impl TaskBranchesProjection {
+        pub fn status(&self) -> &str {
+            self.status.as_str()
+        }
+    }
+
+    pub struct TaskBranches {
+        props: TaskBranchesProps,
+        appearance: Option<Box<dyn Fn(&TaskBranchesProjection, &mut Sty)>>,
+        field_0: String,
+        field_1: f64,
+        publication: p::PublicationQueue<TaskBranchesCommand>,
+        scope: ContextScope,
+        retired: bool,
+        owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>,
+        owned_task_1: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>,
+        owned_task_2: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>,
+    }
+
+    pub struct TaskBranchesTasks<'a> {
+        owner: &'a TaskBranches,
+    }
+
+    impl TaskBranchesTasks<'_> {
+        pub fn guarded(&self) -> Option<ot::TaskHandle<TaskBranches, (), p::SegmentFailure>> {
+            self.owner.owned_task_0.latest()
+        }
+
+        pub fn retried(&self) -> Option<ot::TaskHandle<TaskBranches, (), p::SegmentFailure>> {
+            self.owner.owned_task_1.latest()
+        }
+
+        pub fn nested(&self) -> Option<ot::TaskHandle<TaskBranches, (), p::SegmentFailure>> {
+            self.owner.owned_task_2.latest()
+        }
+    }
+
+    pub struct TaskBranchesActions<'a, 'app> {
+        owner: &'a mut TaskBranches,
+        cx: &'a mut Cx<'app, TaskBranches>,
+    }
+
+    impl TaskBranchesActions<'_, '_> {
+        pub fn go(&mut self, arg_0: f64) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(TaskBranchesCommand::Action5(arg_0), __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+    }
+
+    enum TaskBranchesCommand {
+        Sync(Option<ContextScope>, Option<TaskBranchesProps>),
+        Action5(f64),
+    }
+
+    impl TaskBranches {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.owned_task_0.retire(app);
+            self.owned_task_1.retire(app);
+            self.owned_task_2.retire(app);
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.appearance, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: TaskBranchesProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: TaskBranchesProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let field_0 = String::from("idle");
+                let field_1 = 0.0;
+                Self::__pui_observe_release(cx);
+                let owner = Self {
+                    props,
+                    appearance: None,
+                    field_0,
+                    field_1,
+                    publication: p::PublicationQueue::new(),
+                    scope: scope.clone(),
+                    retired: false,
+                    owned_task_0: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest),
+                    owned_task_1: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest),
+                    owned_task_2: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest),
+                };
+                owner
+            })
+        }
+
+        pub fn set_appearance(
+            &mut self,
+            style: impl Fn(&TaskBranchesProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {}
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_submit(TaskBranchesCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<TaskBranchesProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        fn __pui_link(
+            &mut self,
+            props: TaskBranchesProps,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) {
+            self.__pui_submit(
+                TaskBranchesCommand::Sync(Some(scope.clone()), Some(props)),
+                cx,
+            );
+        }
+
+        pub fn projection(&self) -> TaskBranchesProjection {
+            TaskBranchesProjection {
+                status: String::from(self.field_0.as_str()),
+            }
+        }
+
+        pub fn set_props(&mut self, props: TaskBranchesProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(TaskBranchesCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn tasks(&self) -> TaskBranchesTasks<'_> {
+            TaskBranchesTasks { owner: self }
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> TaskBranchesActions<'a, 'app> {
+            TaskBranchesActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: TaskBranchesCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: TaskBranchesCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                TaskBranchesCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                TaskBranchesCommand::Action5(arg_0) => self.__pui_action_5(cx, arg_0),
+            }
+        }
+
+        fn __pui_action_5(&mut self, cx: &mut Cx<Self>, arg_0: f64) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let local_1: f64 = arg_0;
+            let local_2: f64 = arg_0;
+            let local_3: f64 = arg_0;
+            p::begin_delivery(cx);
+            let start_arg_4 = local_1;
+            {
+                let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
+                    owner.__pui_task_2_entry(cx, start_arg_4)
+                };
+                self.owned_task_0.defer(cx, start);
+            }
+            let start_arg_5 = local_2;
+            {
+                let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
+                    owner.__pui_task_3_entry(cx, start_arg_5)
+                };
+                self.owned_task_1.defer(cx, start);
+            }
+            let start_arg_6 = local_3;
+            {
+                let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
+                    owner.__pui_task_4_entry(cx, start_arg_6)
+                };
+                self.owned_task_2.defer(cx, start);
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_task_2_join_1(
+            &mut self,
+            cx: &mut Cx<Self>,
+            write_0: Option<String>,
+            write_1: Option<f64>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            if let Some(value) = write_0 {
+                pending_0.write(value);
+            }
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            if let Some(value) = write_1 {
+                pending_1.write(value);
+            }
+            pending_0.write(String::from("after"));
+            let mut changed = false;
+            if let Some(next) = pending_1.finish() {
+                self.field_1 = next;
+            }
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            Ok(ot::TaskStep::complete(()))
+        }
+
+        fn __pui_task_2_seg_2(
+            &mut self,
+            cx: &mut Cx<Self>,
+            aw_2: TaskBranchesData3,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            match &aw_2 {
+                TaskBranchesData3::Case0(arm_1) => {}
+                TaskBranchesData3::Case1(arm_2) => {
+                    pending_1.write(arm_2.value);
+                }
+            }
+            let join_write_3 = pending_0.finish();
+            let join_write_4 = pending_1.finish();
+            self.__pui_task_2_join_1(cx, join_write_3, join_write_4)
+        }
+
+        fn __pui_task_2_entry(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: f64,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            pending_0.write(String::from("start"));
+            if cap_0 > 0.0 {
+                let local_1: f64 = cap_0;
+                let mut changed = false;
+                if let Some(next) = pending_0.finish() {
+                    changed |= self.field_0 != next;
+                    self.field_0 = next;
+                }
+                if changed {
+                    p::begin_delivery(cx);
+                    self.__pui_refresh(false, cx);
+                    cx.notify();
+                    self.publication.mark(cx, true, Self::__pui_resume);
+                }
+                let ext_arg_2_0 = local_1;
+                return Ok(ot::TaskStep::awaiting(
+                    move |cx| {
+                        let ms = ext_arg_2_0;
+                        let bg = cx.background_executor();
+                        let dur = ::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0);
+                        let timer = bg.timer(dur);
+                        let task = bg.spawn(async move {
+                            timer.await;
+                            TaskBranchesData3::ok(ms)
+                        });
+                        ot::TaskOperation::cancellable(task)
+                    },
+                    move |owner: &mut Self, cx, aw_2| owner.__pui_task_2_seg_2(cx, aw_2),
+                ));
+            } else {
+                let join_write_3 = pending_0.finish();
+                let join_write_4 = pending_1.finish();
+                return self.__pui_task_2_join_1(cx, join_write_3, join_write_4);
+            }
+        }
+
+        fn __pui_task_3_join_4(
+            &mut self,
+            cx: &mut Cx<Self>,
+            write_0: Option<String>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            if let Some(value) = write_0 {
+                pending_0.write(value);
+            }
+            pending_0.write(String::from("done"));
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            Ok(ot::TaskStep::complete(()))
+        }
+
+        fn __pui_task_3_seg_5(
+            &mut self,
+            cx: &mut Cx<Self>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let join_write_1 = pending_0.finish();
+            self.__pui_task_3_join_4(cx, join_write_1)
+        }
+
+        fn __pui_task_3_seg_3(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: f64,
+            aw_3: TaskBranchesData3,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            match &aw_3 {
+                TaskBranchesData3::Case0(arm_1) => {
+                    pending_0.write(arm_1.error);
+                    let local_2: f64 = cap_0;
+                    let mut changed = false;
+                    if let Some(next) = pending_0.finish() {
+                        changed |= self.field_0 != next;
+                        self.field_0 = next;
+                    }
+                    if changed {
+                        p::begin_delivery(cx);
+                        self.__pui_refresh(false, cx);
+                        cx.notify();
+                        self.publication.mark(cx, true, Self::__pui_resume);
+                    }
+                    let ext_arg_3_0 = local_2;
+                    return Ok(ot::TaskStep::awaiting(
+                        move |cx| {
+                            let ms = ext_arg_3_0;
+                            let bg = cx.background_executor();
+                            let dur = ::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0);
+                            let timer = bg.timer(dur);
+                            let task = bg.spawn(async move {
+                                timer.await;
+                                TaskBranchesData3::ok(ms)
+                            });
+                            ot::TaskOperation::cancellable(task)
+                        },
+                        move |owner: &mut Self, cx, _| owner.__pui_task_3_seg_5(cx),
+                    ));
+                }
+                TaskBranchesData3::Case1(arm_4) => {
+                    let join_write_5 = pending_0.finish();
+                    return self.__pui_task_3_join_4(cx, join_write_5);
+                }
+            }
+        }
+
+        fn __pui_task_3_entry(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: f64,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let local_1: f64 = cap_0;
+            let ext_arg_2_0 = local_1;
+            let carry_3: f64 = cap_0;
+            Ok(ot::TaskStep::awaiting(
+                move |cx| {
+                    let ms = ext_arg_2_0;
+                    let bg = cx.background_executor();
+                    let dur = ::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0);
+                    let timer = bg.timer(dur);
+                    let task = bg.spawn(async move {
+                        timer.await;
+                        TaskBranchesData3::ok(ms)
+                    });
+                    ot::TaskOperation::cancellable(task)
+                },
+                move |owner: &mut Self, cx, aw_3| owner.__pui_task_3_seg_3(cx, carry_3, aw_3),
+            ))
+        }
+
+        fn __pui_task_4_join_6(
+            &mut self,
+            cx: &mut Cx<Self>,
+            write_0: Option<String>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            if let Some(value) = write_0 {
+                pending_0.write(value);
+            }
+            pending_0.write(String::from("nested"));
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            Ok(ot::TaskStep::complete(()))
+        }
+
+        fn __pui_task_4_seg_7(
+            &mut self,
+            cx: &mut Cx<Self>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let join_write_1 = pending_0.finish();
+            self.__pui_task_4_join_6(cx, join_write_1)
+        }
+
+        fn __pui_task_4_entry(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: f64,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            if cap_0 > 0.0 {
+                if cap_0 > 10.0 {
+                    let local_1: f64 = cap_0;
+                    let ext_arg_2_0 = local_1;
+                    return Ok(ot::TaskStep::awaiting(
+                        move |cx| {
+                            let ms = ext_arg_2_0;
+                            let bg = cx.background_executor();
+                            let dur = ::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0);
+                            let timer = bg.timer(dur);
+                            let task = bg.spawn(async move {
+                                timer.await;
+                                TaskBranchesData3::ok(ms)
+                            });
+                            ot::TaskOperation::cancellable(task)
+                        },
+                        move |owner: &mut Self, cx, _| owner.__pui_task_4_seg_7(cx),
+                    ));
+                } else {
+                    let join_write_3 = pending_0.finish();
+                    return self.__pui_task_4_join_6(cx, join_write_3);
+                }
+            } else {
+                let join_write_4 = pending_0.finish();
+                return self.__pui_task_4_join_6(cx, join_write_4);
+            }
+        }
+    }
+
+    impl g::Render for TaskBranches {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(self.field_0.as_str());
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(
+                ("TaskBranches/1", cx.entity_id()).into(),
+                text_1,
+            ));
+            node
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;

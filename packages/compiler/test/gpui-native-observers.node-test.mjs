@@ -429,30 +429,31 @@ test('generated native observer modules pass rustfmt --edition 2021 --check', (t
   }
 });
 
-test('Context-keyed observerProbe lowers natively and out-of-cohort observer shapes stay legacy', () => {
-  const beforeProbe = old.calls;
-  assert.match(emitGpui(observerProbe()), /observer_value_0/);
-  assert.equal(old.calls, beforeProbe, 'Context-keyed observerProbe must lower natively');
+test('Context-keyed observerProbe and task observers lower natively while value-returning observers stay legacy', () => {
+  for (const [label, ir, options, pattern] of [
+    ['Context-keyed observerProbe', observerProbe(), undefined, /observer_value_0/],
+    [
+      'task + observer observedTask',
+      observedTask(),
+      { bindings: { 'fixture.capture-step': { path: 'crate::keyed_loader::load_next_item' } } },
+      /owned_task_0/,
+    ],
+    ['task control', nativeTaskCounter(), undefined, /owned_task_0/],
+  ]) {
+    const before = old.calls;
+    assert.match(emitGpui(ir, options), pattern, label);
+    assert.equal(old.calls, before, `${label} must lower natively`);
+  }
 
   const valueReturning = propOnlyObserver();
   const callback = valueReturning.behaviors.find((fn) => fn.binding.id === 'obs:seen');
   callback.binding.type = 'number';
   callback.body.push(ret(num('3ff0000000000000')));
-  for (const [label, ir, options] of [
-    ['value-returning observer callback', valueReturning, undefined],
-    [
-      'task + observer observedTask',
-      observedTask(),
-      { bindings: { 'fixture.capture-step': { path: 'crate::keyed_loader::load_next_item' } } },
-    ],
-    ['task control', nativeTaskCounter(), undefined],
-  ]) {
-    const before = old.calls;
-    assert.throws(
-      () => emitGpui(ir, options),
-      /unexpected legacy GPUI emission/,
-      `${label} must stay on legacy fallback`
-    );
-    assert.equal(old.calls, before + 1, label);
-  }
+  const before = old.calls;
+  assert.throws(
+    () => emitGpui(valueReturning),
+    /unexpected legacy GPUI emission/,
+    'value-returning observer callback must stay on legacy fallback'
+  );
+  assert.equal(old.calls, before + 1);
 });

@@ -1,235 +1,650 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-pub type PolicyZoneValue = String;
-pub type LoadItemResult = String;
-#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
-#[derive(Clone, Copy)] pub struct __PuiContextKey0(());
-impl pc::NominalKey for __PuiContextKey0 { type Value = String; fn changed(a: &String, b: &String) -> bool { (*a != *b) } }
-impl __PuiContextKey0 {
-  pub(super) const KEY: Self = Self(());
-  pub const fn binding_id(self) -> &'static str { "ctxk:0" }
-  pub fn provider(self, v: String) -> pc::Provider<Self> { pc::Provider::new(v) }
-}
-impl ScopeKey for __PuiContextKey0 { fn bind(self, s: &mut ContextScope, v: Prov<Self>) { s.provider_0 = Some(v); } }
-#[derive(Clone)] pub struct ContextScope { provider_0: Option<Prov<__PuiContextKey0>> }
-impl Default for ContextScope { fn default() -> Self { Self { provider_0: None } } }
-pub trait ScopeKey: pc::NominalKey { fn bind(self, s: &mut ContextScope, v: Prov<Self>); }
-impl ContextScope { pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self { let mut s = self.clone(); k.bind(&mut s, e); s } }
-impl ContextScope {
-  fn same(&self, o: &Self) -> bool { self.provider_0 == o.provider_0 }
-  fn withdraw(&mut self, cx: &mut g::App) { self.provider_0.take(); }
-}
-const __pui_ext_0: fn(String, &mut g::AsyncApp) -> ot::TaskOperation<String> = proto_externs::fixture_load_keyed_item;
-#[derive(Clone, Debug)] pub struct PolicyReaderProps {  }
-impl PolicyReaderProps { pub fn new() -> Self { Self {  } } }
-impl Default for PolicyReaderProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct PolicyReaderProjection { orderedLog: String, parallelLog: String }
-impl PolicyReaderProjection { pub fn orderedLog(&self) -> &str { self.orderedLog.as_str() } pub fn parallelLog(&self) -> &str { self.parallelLog.as_str() } }
-pub struct PolicyReaderTasks<'a> { owner: &'a PolicyReader }
-impl PolicyReaderTasks<'_> { pub fn ordered(&self) -> Option<ot::TaskHandle<PolicyReader, (), p::SegmentFailure>> { self.owner.owned_task_0.latest() } pub fn concurrent(&self) -> Option<ot::TaskHandle<PolicyReader, (), p::SegmentFailure>> { self.owner.owned_task_1.latest() } }
-pub struct PolicyReader { props: PolicyReaderProps, appearance: Option<Box<dyn Fn(&PolicyReaderProjection, &mut Sty)>>, field_0: String, field_1: String, publication: p::PublicationQueue<PolicyReaderCommand>, owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, owned_task_1: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, scope: ContextScope, retired: bool, context_0: pc::BoundContext<__PuiContextKey0> }
-pub struct PolicyReaderActions<'a, 'app> { owner: &'a mut PolicyReader, cx: &'a mut Cx<'app, PolicyReader> }
-impl PolicyReaderActions<'_, '_> {
-  pub fn queue(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(PolicyReaderCommand::Action5(arg_0), __pui_c), |_, _| {}) }
-  pub fn cancelOrdered(&mut self) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(PolicyReaderCommand::Action6(), __pui_c), |_, _| {}) }
-  pub fn restartOrdered(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(PolicyReaderCommand::Action7(arg_0), __pui_c), |_, _| {}) }
-  pub fn submit(&mut self, arg_0: String) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(PolicyReaderCommand::Action8(arg_0), __pui_c), |_, _| {}) }
-}
-enum PolicyReaderCommand { Sync(Option<ContextScope>, Option<PolicyReaderProps>), Provider0(Prov<__PuiContextKey0>), Action5(String), Action6(), Action7(String), Action8(String) }
-impl PolicyReader {
-pub fn tasks(&self) -> PolicyReaderTasks<'_> { PolicyReaderTasks { owner: self } }
-fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
-fn __pui_release(&mut self, app: &mut g::App) {
-  if ::core::mem::replace(&mut self.retired, true) { return; }
-  self.publication.retire(app);
-  self.owned_task_0.retire(app);
-  self.owned_task_1.retire(app);
-  self.context_0.retire();
-  self.scope.withdraw(app);
-  p::replace_opt(app, &mut self.appearance, None);
-}
-fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
-pub fn mount(props: PolicyReaderProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
-  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt", start: 605, end: 637 }); }
-  Ok(Self::__pui_mount(props, scope, app))
-}
-fn __pui_mount(props: PolicyReaderProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
-  use g::AppContext as _;
-  app.new(|cx| {
-    let context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_submit(PolicyReaderCommand::Provider0(pv), c); });
-    let field_0 = Self::__pui_fn_0();
-    let field_1 = Self::__pui_fn_1();
-    Self::__pui_observe_release(cx);
-    let mut owner = Self { props, appearance: None, field_0, field_1, publication: p::PublicationQueue::new(), owned_task_0: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Serial), owned_task_1: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Parallel), scope: scope.clone(), retired: false, context_0 };
-    owner
-  })
-}
-pub fn set_appearance(&mut self, style: impl Fn(&PolicyReaderProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
-  if self.retired { p::release_after_update(cx, style); return; }
-  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
-  cx.notify();
-}
-pub fn child_scope(&self) -> ContextScope { ContextScope { provider_0: self.scope.provider_0.clone() } }
-pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
-  if scope.provider_0.is_none() { return Err(MissingContext { key: "ctxk:0", file: "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt", start: 605, end: 637 }); }
-  if !(self.retired) { self.__pui_submit(PolicyReaderCommand::Sync(Some(scope.clone()), None), cx); }
-  Ok(())
-}
-fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<PolicyReaderProps>, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else { if self.context_0.provider() != scope.provider_0.as_ref() { self.context_0 = pc::BoundContext::bind(scope.provider_0.as_ref().expect("Context"), cx, |o: &mut Self, pv, c| if o.context_0.provider() == Some(&pv) { o.__pui_submit(PolicyReaderCommand::Provider0(pv), c); }); } self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
-  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
-  if changed {
-    p::begin_delivery(cx);
-    self.__pui_refresh(moved, cx); cx.notify();
-    self.publication.mark(cx, true, Self::__pui_resume);
-  }
-}
-fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-}
-fn __pui_link(&mut self, props: PolicyReaderProps, scope: &ContextScope, cx: &mut Cx<Self>) {
-  self.__pui_submit(PolicyReaderCommand::Sync(Some(scope.clone()), Some(props)), cx);
-}
-pub fn projection(&self) -> PolicyReaderProjection { PolicyReaderProjection { orderedLog: Self::__pui_fn_9((&self.field_0).as_str()), parallelLog: Self::__pui_fn_10((&self.field_1).as_str()) } }
-pub fn set_props(&mut self, props: PolicyReaderProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(PolicyReaderCommand::Sync(None, Some(props)), cx) }
-pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> PolicyReaderActions<'a, 'app> { PolicyReaderActions { owner: self, cx } }
-fn __pui_submit(&mut self, cmd: PolicyReaderCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  if self.retired { return Disposed; }
-  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
-  self.__pui_run(cmd, cx)
-}
-fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  self.publication.publishing = false;
-  while !self.publication.publishing {
-    let Some(cmd) = self.publication.q.pop_front() else { break; };
-    self.__pui_run(cmd, cx);
-  }
-}
-fn __pui_run(&mut self, cmd: PolicyReaderCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  match cmd {
-    PolicyReaderCommand::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }
-    PolicyReaderCommand::Provider0(pv) => { if self.context_0.provider() == Some(&pv) { self.__pui_sync(None, None, cx); } Committed }
-    PolicyReaderCommand::Action5(arg_0) => {
-      let local_1: String = arg_0;
-      p::begin_delivery(cx);
-      let start_arg_2 = local_1;
-      self.owned_task_0.defer(cx, move |owner, cx| owner.__pui_task_3_entry(cx, start_arg_2));
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, context as pc, owned_tasks as ot, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Prov<K> = g::Entity<pc::Provider<K>>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+    pub type PolicyZoneValue = String;
+    pub type LoadItemResult = String;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
     }
-    PolicyReaderCommand::Action6() => {
-      p::begin_delivery(cx);
-      self.owned_task_0.defer_cancel(cx);
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+
+    #[derive(Clone, Copy)]
+    pub struct __PuiContextKey0(());
+
+    impl pc::NominalKey for __PuiContextKey0 {
+        type Value = String;
+
+        fn changed(a: &String, b: &String) -> bool {
+            *a != *b
+        }
     }
-    PolicyReaderCommand::Action7(arg_0) => {
-      let local_1: String = arg_0;
-      p::begin_delivery(cx);
-      self.owned_task_0.defer_cancel(cx);
-      let start_arg_2 = local_1;
-      self.owned_task_0.defer(cx, move |owner, cx| owner.__pui_task_3_entry(cx, start_arg_2));
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+
+    impl __PuiContextKey0 {
+        pub(super) const KEY: Self = Self(());
+
+        pub const fn binding_id(self) -> &'static str {
+            "ctxk:0"
+        }
+
+        pub fn provider(self, v: String) -> pc::Provider<Self> {
+            pc::Provider::new(v)
+        }
     }
-    PolicyReaderCommand::Action8(arg_0) => {
-      let local_1: String = arg_0;
-      p::begin_delivery(cx);
-      let start_arg_2 = local_1;
-      self.owned_task_1.defer(cx, move |owner, cx| owner.__pui_task_4_entry(cx, start_arg_2));
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+
+    impl ScopeKey for __PuiContextKey0 {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
+            s.provider_0 = Some(v);
+        }
     }
-  }
-}
-fn __pui_fn_0() -> String {
-  return String::from("");
-}
-fn __pui_fn_1() -> String {
-  return String::from("");
-}
-fn __pui_fn_2(arg_0: &str, arg_1: &str, arg_2: &str, arg_3: &str, arg_4: &str) -> String {
-  return (((((((((((((([arg_0, arg_1].concat()) + "@")) + arg_2)) + ">")) + arg_3)) + "=")) + arg_4)) + ";");
-}
-fn __pui_fn_9(f0: &str) -> String {
-  return String::from(f0);
-}
-fn __pui_fn_10(f1: &str) -> String {
-  return String::from(f1);
-}
-fn __pui_fn_11(f0: &str, f1: &str) -> String {
-  return (([f0, " | "].concat()) + f1);
-}
-fn __pui_fn_12(f0: &str, f1: &str) -> String {
-  return Self::__pui_fn_11(f0, f1);
-}
-fn __pui_task_3_seg_1(&mut self, cx: &mut Cx<Self>, cap_0: String, cap_1: String, aw_1: String) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  pending_0.write(Self::__pui_fn_2((pending_0.read()).as_str(), cap_0.as_str(), cap_1.as_str(), (&*self.context_0.read()).as_str(), aw_1.as_str()));
-  let mut changed = false;
-  if let Some(next) = pending_0.finish() {
-    changed |= (self.field_0 != next);
-    self.field_0 = next;
-  }
-  if changed {
-    p::begin_delivery(cx);
-    if changed { self.__pui_refresh(false, cx); cx.notify(); }
-    self.publication.mark(cx, true, Self::__pui_resume);
-  }
-  return Ok(ot::TaskStep::complete(()));
-}
-fn __pui_task_3_entry(&mut self, cx: &mut Cx<Self>, cap_0: String) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  let local_1: String = String::from((&*self.context_0.read()).as_str());
-  let local_2: String = String::from(cap_0.as_str());
-  let ext_arg_3_0 = local_2;
-  let carry_4: String = cap_0;
-  let carry_5: String = local_1;
-  return Ok(ot::TaskStep::awaiting(move |cx| __pui_ext_0(ext_arg_3_0, cx), move |owner: &mut Self, cx, aw_1| owner.__pui_task_3_seg_1(cx, carry_4, carry_5, aw_1)));
-}
-fn __pui_task_4_seg_2(&mut self, cx: &mut Cx<Self>, cap_0: String, cap_1: String, aw_2: String) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  pending_1.write(Self::__pui_fn_2((pending_1.read()).as_str(), cap_0.as_str(), cap_1.as_str(), (&*self.context_0.read()).as_str(), aw_2.as_str()));
-  let mut changed = false;
-  if let Some(next) = pending_1.finish() {
-    changed |= (self.field_1 != next);
-    self.field_1 = next;
-  }
-  if changed {
-    p::begin_delivery(cx);
-    if changed { self.__pui_refresh(false, cx); cx.notify(); }
-    self.publication.mark(cx, true, Self::__pui_resume);
-  }
-  return Ok(ot::TaskStep::complete(()));
-}
-fn __pui_task_4_entry(&mut self, cx: &mut Cx<Self>, cap_0: String) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  let local_1: String = String::from((&*self.context_0.read()).as_str());
-  let local_2: String = String::from(cap_0.as_str());
-  let ext_arg_3_0 = local_2;
-  let carry_4: String = cap_0;
-  let carry_5: String = local_1;
-  return Ok(ot::TaskStep::awaiting(move |cx| __pui_ext_0(ext_arg_3_0, cx), move |owner: &mut Self, cx, aw_2| owner.__pui_task_4_seg_2(cx, carry_4, carry_5, aw_2)));
-}
-}
-impl g::Render for PolicyReader {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    let text_1 = Str::from(Self::__pui_fn_12((&self.field_0).as_str(), (&self.field_1).as_str()));
-    {
-      let mut node = g::div().flex().flex_row();
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node = node.child(g::Text::new(("PolicyReader/1", cx.entity_id()).into(), text_1));
-      node
+
+    #[derive(Clone)]
+    pub struct ContextScope {
+        provider_0: Option<Prov<__PuiContextKey0>>,
     }
-  }
+
+    impl Default for ContextScope {
+        fn default() -> Self {
+            Self { provider_0: None }
+        }
+    }
+
+    pub trait ScopeKey: pc::NominalKey {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
+    }
+
+    impl ContextScope {
+        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
+            let mut s = self.clone();
+            k.bind(&mut s, e);
+            s
+        }
+
+        fn same(&self, o: &Self) -> bool {
+            self.provider_0 == o.provider_0
+        }
+
+        fn withdraw(&mut self, cx: &mut g::App) {
+            self.provider_0.take();
+        }
+    }
+
+    const __pui_ext_0: fn(String, &mut g::AsyncApp) -> ot::TaskOperation<String> =
+        proto_externs::fixture_load_keyed_item;
+
+    #[derive(Clone, Debug)]
+    pub struct PolicyReaderProps {}
+
+    impl PolicyReaderProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for PolicyReaderProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct PolicyReaderProjection {
+        orderedLog: String,
+        parallelLog: String,
+    }
+
+    impl PolicyReaderProjection {
+        pub fn orderedLog(&self) -> &str {
+            self.orderedLog.as_str()
+        }
+
+        pub fn parallelLog(&self) -> &str {
+            self.parallelLog.as_str()
+        }
+    }
+
+    pub struct PolicyReader {
+        props: PolicyReaderProps,
+        appearance: Option<Box<dyn Fn(&PolicyReaderProjection, &mut Sty)>>,
+        field_0: String,
+        field_1: String,
+        publication: p::PublicationQueue<PolicyReaderCommand>,
+        scope: ContextScope,
+        retired: bool,
+        context_0: pc::BoundContext<__PuiContextKey0>,
+        owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>,
+        owned_task_1: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>,
+    }
+
+    pub struct PolicyReaderTasks<'a> {
+        owner: &'a PolicyReader,
+    }
+
+    impl PolicyReaderTasks<'_> {
+        pub fn ordered(&self) -> Option<ot::TaskHandle<PolicyReader, (), p::SegmentFailure>> {
+            self.owner.owned_task_0.latest()
+        }
+
+        pub fn concurrent(&self) -> Option<ot::TaskHandle<PolicyReader, (), p::SegmentFailure>> {
+            self.owner.owned_task_1.latest()
+        }
+    }
+
+    pub struct PolicyReaderActions<'a, 'app> {
+        owner: &'a mut PolicyReader,
+        cx: &'a mut Cx<'app, PolicyReader>,
+    }
+
+    impl PolicyReaderActions<'_, '_> {
+        pub fn queue(&mut self, arg_0: String) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(PolicyReaderCommand::Action5(arg_0), __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn cancelOrdered(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(PolicyReaderCommand::Action6, __pui_c),
+                |_, _| {},
+            )
+        }
+
+        pub fn restartOrdered(&mut self, arg_0: String) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(PolicyReaderCommand::Action7(arg_0), __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn submit(&mut self, arg_0: String) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(PolicyReaderCommand::Action8(arg_0), __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+    }
+
+    enum PolicyReaderCommand {
+        Sync(Option<ContextScope>, Option<PolicyReaderProps>),
+        Provider0(Prov<__PuiContextKey0>),
+        Action5(String),
+        Action6,
+        Action7(String),
+        Action8(String),
+    }
+
+    impl PolicyReader {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.owned_task_0.retire(app);
+            self.owned_task_1.retire(app);
+            self.context_0.retire();
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.appearance, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: PolicyReaderProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            if scope.provider_0.is_none() {
+                return Err(MissingContext {
+                    key: "ctxk:0",
+                    file:
+                        "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+                    start: 605,
+                    end: 637,
+                });
+            }
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: PolicyReaderProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let context_0 = Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                let field_0 = String::from("");
+                let field_1 = String::from("");
+                Self::__pui_observe_release(cx);
+                let owner = Self {
+                    props,
+                    appearance: None,
+                    field_0,
+                    field_1,
+                    publication: p::PublicationQueue::new(),
+                    scope: scope.clone(),
+                    retired: false,
+                    context_0,
+                    owned_task_0: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Serial),
+                    owned_task_1: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Parallel),
+                };
+                owner
+            })
+        }
+
+        pub fn set_appearance(
+            &mut self,
+            style: impl Fn(&PolicyReaderProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {
+                provider_0: self.scope.provider_0.clone(),
+            }
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if scope.provider_0.is_none() {
+                return Err(MissingContext {
+                    key: "ctxk:0",
+                    file:
+                        "packages/compiler/test/fixtures/authoring-task-policies/owner.proto.ts.txt",
+                    start: 605,
+                    end: 637,
+                });
+            }
+            if !self.retired {
+                self.__pui_submit(PolicyReaderCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<PolicyReaderProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    if self.context_0.provider() != scope.provider_0.as_ref() {
+                        self.context_0 =
+                            Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                    }
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        fn __pui_bind_0(
+            provider: &Prov<__PuiContextKey0>,
+            cx: &mut Cx<Self>,
+        ) -> pc::BoundContext<__PuiContextKey0> {
+            pc::BoundContext::bind(provider, cx, |owner: &mut Self, provider, cx| {
+                if owner.context_0.provider() == Some(&provider) {
+                    owner.__pui_submit(PolicyReaderCommand::Provider0(provider), cx);
+                }
+            })
+        }
+
+        fn __pui_link(
+            &mut self,
+            props: PolicyReaderProps,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) {
+            self.__pui_submit(
+                PolicyReaderCommand::Sync(Some(scope.clone()), Some(props)),
+                cx,
+            );
+        }
+
+        pub fn projection(&self) -> PolicyReaderProjection {
+            PolicyReaderProjection {
+                orderedLog: String::from(self.field_0.as_str()),
+                parallelLog: String::from(self.field_1.as_str()),
+            }
+        }
+
+        pub fn set_props(&mut self, props: PolicyReaderProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(PolicyReaderCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn tasks(&self) -> PolicyReaderTasks<'_> {
+            PolicyReaderTasks { owner: self }
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> PolicyReaderActions<'a, 'app> {
+            PolicyReaderActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: PolicyReaderCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: PolicyReaderCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                PolicyReaderCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                PolicyReaderCommand::Provider0(provider) => {
+                    if self.context_0.provider() == Some(&provider) {
+                        self.__pui_sync(None, None, cx);
+                    }
+                    ActionOutcome::Committed
+                }
+                PolicyReaderCommand::Action5(arg_0) => self.__pui_action_5(cx, arg_0),
+                PolicyReaderCommand::Action6 => self.__pui_action_6(cx),
+                PolicyReaderCommand::Action7(arg_0) => self.__pui_action_7(cx, arg_0),
+                PolicyReaderCommand::Action8(arg_0) => self.__pui_action_8(cx, arg_0),
+            }
+        }
+
+        fn __pui_action_5(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let local_1: String = arg_0;
+            p::begin_delivery(cx);
+            let start_arg_2 = local_1;
+            {
+                let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
+                    owner.__pui_task_3_entry(cx, start_arg_2)
+                };
+                self.owned_task_0.defer(cx, start);
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_6(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            p::begin_delivery(cx);
+            self.owned_task_0.defer_cancel(cx);
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_7(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let local_1: String = arg_0;
+            p::begin_delivery(cx);
+            self.owned_task_0.defer_cancel(cx);
+            let start_arg_2 = local_1;
+            {
+                let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
+                    owner.__pui_task_3_entry(cx, start_arg_2)
+                };
+                self.owned_task_0.defer(cx, start);
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_8(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let local_1: String = arg_0;
+            p::begin_delivery(cx);
+            let start_arg_2 = local_1;
+            {
+                let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
+                    owner.__pui_task_4_entry(cx, start_arg_2)
+                };
+                self.owned_task_1.defer(cx, start);
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_task_3_seg_1(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: String,
+            cap_1: String,
+            aw_1: String,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            pending_0.write(Self::__pui_fn_2(
+                pending_0.read().as_str(),
+                cap_0.as_str(),
+                cap_1.as_str(),
+                (*self.context_0.read()).as_str(),
+                aw_1.as_str(),
+            ));
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            Ok(ot::TaskStep::complete(()))
+        }
+
+        fn __pui_task_3_entry(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: String,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let local_1: String = String::from((*self.context_0.read()).as_str());
+            let local_2: String = String::from(cap_0.as_str());
+            let ext_arg_3_0 = local_2;
+            let carry_4: String = cap_0;
+            let carry_5: String = local_1;
+            Ok(ot::TaskStep::awaiting(
+                move |cx| __pui_ext_0(ext_arg_3_0, cx),
+                move |owner: &mut Self, cx, aw_1| {
+                    owner.__pui_task_3_seg_1(cx, carry_4, carry_5, aw_1)
+                },
+            ))
+        }
+
+        fn __pui_task_4_seg_2(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: String,
+            cap_1: String,
+            aw_2: String,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            pending_1.write(Self::__pui_fn_2(
+                pending_1.read().as_str(),
+                cap_0.as_str(),
+                cap_1.as_str(),
+                (*self.context_0.read()).as_str(),
+                aw_2.as_str(),
+            ));
+            let mut changed = false;
+            if let Some(next) = pending_1.finish() {
+                changed |= self.field_1 != next;
+                self.field_1 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            Ok(ot::TaskStep::complete(()))
+        }
+
+        fn __pui_task_4_entry(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: String,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            let local_1: String = String::from((*self.context_0.read()).as_str());
+            let local_2: String = String::from(cap_0.as_str());
+            let ext_arg_3_0 = local_2;
+            let carry_4: String = cap_0;
+            let carry_5: String = local_1;
+            Ok(ot::TaskStep::awaiting(
+                move |cx| __pui_ext_0(ext_arg_3_0, cx),
+                move |owner: &mut Self, cx, aw_2| {
+                    owner.__pui_task_4_seg_2(cx, carry_4, carry_5, aw_2)
+                },
+            ))
+        }
+
+        fn __pui_fn_2(arg_0: &str, arg_1: &str, arg_2: &str, arg_3: &str, arg_4: &str) -> String {
+            [arg_0, arg_1].concat() + "@" + arg_2 + ">" + arg_3 + "=" + arg_4 + ";"
+        }
+
+        fn __pui_fn_11(f0: &str, f1: &str) -> String {
+            [f0, " | "].concat() + f1
+        }
+
+        fn __pui_fn_12(f0: &str, f1: &str) -> String {
+            Self::__pui_fn_11(f0, f1)
+        }
+    }
+
+    impl g::Render for PolicyReader {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(Self::__pui_fn_12(
+                self.field_0.as_str(),
+                self.field_1.as_str(),
+            ));
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(
+                ("PolicyReader/1", cx.entity_id()).into(),
+                text_1,
+            ));
+            node
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;
-#[allow(non_upper_case_globals)] pub const POLICY_ZONE: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;
+
+#[allow(non_upper_case_globals)]
+pub const POLICY_ZONE: __pui_generated::__PuiContextKey0 = __pui_generated::__PuiContextKey0::KEY;

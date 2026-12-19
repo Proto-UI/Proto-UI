@@ -233,9 +233,11 @@ function buildContinuationHarness(emitted, name, mainBody) {
     /#\[derive\(Clone, Copy, Debug, PartialEq, Eq\)\]\npub struct SegmentFailure[\s\S]*?\n\}/
   )?.[0];
   assert.ok(pendingWrite && segmentFailure);
-  const dataStart = emitted.indexOf(`#[derive(Clone, Debug, PartialEq)] pub struct ${name}Data0`);
-  const dataEnd = emitted.indexOf(
-    '#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext'
+  const dataStart = emitted.search(
+    new RegExp(`#\\[derive\\(Clone, Debug, PartialEq\\)\\]\\s+pub struct ${name}Data0`)
+  );
+  const dataEnd = emitted.search(
+    /#\[derive\(Clone, Copy, Debug, PartialEq, Eq\)\]\s+pub struct MissingContext/
   );
   assert.ok(dataStart !== -1 && dataEnd > dataStart);
   return `#![allow(non_snake_case, non_camel_case_types, unused_variables, unused_mut, dead_code, unreachable_code, unreachable_patterns, unused_parens)]
@@ -358,7 +360,7 @@ test('GPUI task continuations preserve post-branch tag narrowing, borrowed match
 
   // Negative control 3: moving the matched subject before cloning its arm binding fails rustc (E0505).
   const swappedCarry = borrowedCode.replace(
-    /(let carry_\d+: BorrowedCarryData0 = \(arm_\d+\)\.clone\(\);)\n(\s*)(let carry_\d+: BorrowedCarryData1 = local_\d+;)/,
+    /(let carry_\d+: BorrowedCarryData0 = \(?arm_\d+\)?\.clone\(\);)\n(\s*)(let carry_\d+: BorrowedCarryData1 = local_\d+;)/,
     '$3\n$2$1'
   );
   assert.notEqual(swappedCarry, borrowedCode);

@@ -1,444 +1,1178 @@
-#[allow(non_snake_case, non_camel_case_types, non_upper_case_globals, unused_variables, unused_mut, unused_imports, unused_parens, dead_code, unreachable_code, unreachable_patterns)]
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
 mod __pui_generated {
-use ::gpui as g;
-use ::proto_ui_gpui_support::{self as p, ActionOutcome::{self, *}, context as pc, owned_tasks as ot};
-type Sty = g::StyleRefinement; type Str = g::SharedString; type Cx<'a, T> = g::Context<'a, T>;
-type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>; type Prov<K> = g::Entity<pc::Provider<K>>;
-#[derive(Clone, Debug, PartialEq)] pub struct ConditionalTaskFlowData0 { pub label: String }
-fn __pui_changed_0(l: &ConditionalTaskFlowData0, r: &ConditionalTaskFlowData0) -> bool { (l.label != r.label) }
-#[derive(Clone, Debug, PartialEq)] pub enum ConditionalTaskFlowData1 { Case0(ConditionalTaskFlowData0), Case1(ConditionalTaskFlowData0) }
-impl ConditionalTaskFlowData1 {
-  pub fn kind(&self) -> &'static str { match self { Self::Case0(_) => "other", Self::Case1(_) => "ready" } }
-  pub fn other(a0: String) -> Self { Self::Case0(ConditionalTaskFlowData0 { label: a0 }) }
-  pub fn as_other(&self) -> Option<&ConditionalTaskFlowData0> { match self { Self::Case0(p) => Some(p), _ => None } }
-  pub fn ready(a0: String) -> Self { Self::Case1(ConditionalTaskFlowData0 { label: a0 }) }
-  pub fn as_ready(&self) -> Option<&ConditionalTaskFlowData0> { match self { Self::Case1(p) => Some(p), _ => None } }
-}
-fn __pui_changed_1(l: &ConditionalTaskFlowData1, r: &ConditionalTaskFlowData1) -> bool { match (l, r) { (ConditionalTaskFlowData1::Case0(a), ConditionalTaskFlowData1::Case0(b)) => __pui_changed_0(a, b), (ConditionalTaskFlowData1::Case1(a), ConditionalTaskFlowData1::Case1(b)) => __pui_changed_0(a, b), _ => true } }
-pub type LoadResult = String;
-#[derive(Clone, Copy, Debug, PartialEq, Eq)] pub struct MissingContext { pub key: &'static str, pub file: &'static str, pub start: u64, pub end: u64 }
-#[derive(Clone)] pub struct ContextScope {  }
-impl Default for ContextScope { fn default() -> Self { Self {  } } }
-impl ContextScope {
-  fn same(&self, o: &Self) -> bool { true }
-  fn withdraw(&mut self, cx: &mut g::App) {  }
-}
-const __pui_ext_0: fn(&mut g::AsyncApp) -> ot::TaskOperation<String> = proto_externs::fixture_capture_step;
-#[derive(Clone, Debug)] pub struct ConditionalTaskFlowProps {  }
-impl ConditionalTaskFlowProps { pub fn new() -> Self { Self {  } } }
-impl Default for ConditionalTaskFlowProps { fn default() -> Self { Self::new() } }
-#[derive(Clone, Debug)] pub struct ConditionalTaskFlowProjection { first: String, second: String }
-impl ConditionalTaskFlowProjection { pub fn first(&self) -> &str { self.first.as_str() } pub fn second(&self) -> &str { self.second.as_str() } }
-#[derive(Clone, Debug)] pub enum ConditionalTaskFlowSignal { snapshot(String) }
-impl g::EventEmitter<ConditionalTaskFlowSignal> for ConditionalTaskFlow {}
-impl g::EventEmitter<p::SegmentFailure> for ConditionalTaskFlow {}
-pub struct ConditionalTaskFlowTasks<'a> { owner: &'a ConditionalTaskFlow }
-impl ConditionalTaskFlowTasks<'_> { pub fn capture(&self) -> Option<ot::TaskHandle<ConditionalTaskFlow, (), p::SegmentFailure>> { self.owner.owned_task_0.latest() } }
-pub struct ConditionalTaskFlow { props: ConditionalTaskFlowProps, appearance: Option<Box<dyn Fn(&ConditionalTaskFlowProjection, &mut Sty)>>, field_0: String, field_1: String, publication: p::PublicationQueue<ConditionalTaskFlowCommand>, owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>, scope: ContextScope, retired: bool }
-pub struct ConditionalTaskFlowActions<'a, 'app> { owner: &'a mut ConditionalTaskFlow, cx: &'a mut Cx<'app, ConditionalTaskFlow> }
-impl ConditionalTaskFlowActions<'_, '_> {
-  pub fn begin(&mut self, arg_0: String, arg_1: String, arg_2: bool, arg_3: bool, arg_4: bool) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(ConditionalTaskFlowCommand::Action3(arg_0, arg_1, arg_2, arg_3, arg_4), __pui_c), |_, _| {}) }
-  pub fn cancel(&mut self, arg_0: bool, arg_1: bool) -> ActionOutcome { p::dispatch_action(!self.owner.retired && !self.owner.publication.publishing, self.owner, self.cx, move |__pui_v, __pui_c| __pui_v.__pui_submit(ConditionalTaskFlowCommand::Action5(arg_0, arg_1), __pui_c), |f, c| c.emit(f)) }
-}
-enum ConditionalTaskFlowCommand { Sync(Option<ContextScope>, Option<ConditionalTaskFlowProps>), Action3(String, String, bool, bool, bool), Action5(bool, bool) }
-impl ConditionalTaskFlow {
-pub fn tasks(&self) -> ConditionalTaskFlowTasks<'_> { ConditionalTaskFlowTasks { owner: self } }
-fn __pui_observe_release(cx: &Cx<Self>) { cx.on_release(|o: &mut Self, a| o.__pui_release(a)).detach(); }
-fn __pui_release(&mut self, app: &mut g::App) {
-  if ::core::mem::replace(&mut self.retired, true) { return; }
-  self.publication.retire(app);
-  self.owned_task_0.retire(app);
-  self.scope.withdraw(app);
-  p::replace_opt(app, &mut self.appearance, None);
-}
-fn __pui_retire(&mut self, cx: &mut Cx<Self>) { self.__pui_release(cx); }
-pub fn mount(props: ConditionalTaskFlowProps, scope: &ContextScope, app: &mut g::App) -> Result<g::Entity<Self>, MissingContext> {
-  Ok(Self::__pui_mount(props, scope, app))
-}
-fn __pui_mount(props: ConditionalTaskFlowProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
-  use g::AppContext as _;
-  app.new(|cx| {
-    let field_0 = Self::__pui_fn_0();
-    let field_1 = Self::__pui_fn_0();
-    Self::__pui_observe_release(cx);
-    let mut owner = Self { props, appearance: None, field_0, field_1, publication: p::PublicationQueue::new(), owned_task_0: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest), scope: scope.clone(), retired: false };
-    owner
-  })
-}
-pub fn set_appearance(&mut self, style: impl Fn(&ConditionalTaskFlowProjection, &mut Sty) + 'static, cx: &mut Cx<Self>) {
-  if self.retired { p::release_after_update(cx, style); return; }
-  p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
-  cx.notify();
-}
-pub fn child_scope(&self) -> ContextScope { ContextScope {  } }
-pub fn rebind(&mut self, scope: &ContextScope, cx: &mut Cx<Self>) -> Result<(), MissingContext> {
-  if !(self.retired) { self.__pui_submit(ConditionalTaskFlowCommand::Sync(Some(scope.clone()), None), cx); }
-  Ok(())
-}
-fn __pui_sync(&mut self, sc: Option<&ContextScope>, pr: Option<ConditionalTaskFlowProps>, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  let moved = if let Some(scope) = sc { if self.scope.same(scope) { false } else {  self.scope.withdraw(cx); self.scope = scope.clone(); true } } else { false };
-  let changed = if let Some(props) = pr { let c = false; self.props = props; moved || c } else { sc.is_none() || moved };
-  if changed {
-    p::begin_delivery(cx);
-    self.__pui_refresh(moved, cx); cx.notify();
-    self.publication.mark(cx, true, Self::__pui_resume);
-  }
-}
-fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-}
-fn __pui_link(&mut self, props: ConditionalTaskFlowProps, scope: &ContextScope, cx: &mut Cx<Self>) {
-  self.__pui_submit(ConditionalTaskFlowCommand::Sync(Some(scope.clone()), Some(props)), cx);
-}
-pub fn projection(&self) -> ConditionalTaskFlowProjection { ConditionalTaskFlowProjection { first: Self::__pui_fn_1((&self.field_0).as_str()), second: Self::__pui_fn_2((&self.field_1).as_str()) } }
-pub fn set_props(&mut self, props: ConditionalTaskFlowProps, cx: &mut Cx<Self>) -> ActionOutcome {  self.__pui_submit(ConditionalTaskFlowCommand::Sync(None, Some(props)), cx) }
-pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> ConditionalTaskFlowActions<'a, 'app> { ConditionalTaskFlowActions { owner: self, cx } }
-fn __pui_submit(&mut self, cmd: ConditionalTaskFlowCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  if self.retired { return Disposed; }
-  if self.publication.publishing { self.publication.q.push_back(cmd); return Queued; }
-  self.__pui_run(cmd, cx)
-}
-fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
-  if self.retired { return; }
-  self.publication.publishing = false;
-  while !self.publication.publishing {
-    let Some(cmd) = self.publication.q.pop_front() else { break; };
-    if let ActionOutcome::Failed(f) = self.__pui_run(cmd, cx) { cx.emit(f); self.publication.mark(cx, false, Self::__pui_resume); }
-  }
-}
-fn __pui_run(&mut self, cmd: ConditionalTaskFlowCommand, cx: &mut Cx<Self>) -> ActionOutcome {
-  match cmd {
-    ConditionalTaskFlowCommand::Sync(s, p) => { self.__pui_sync(s.as_ref(), p, cx); Committed }
-    ConditionalTaskFlowCommand::Action3(arg_0, arg_1, arg_2, arg_3, arg_4) => {
-      let local_1: String = arg_0;
-      let local_2: String = arg_1;
-      let local_3: bool = arg_2;
-      let local_4: bool = arg_3;
-      let local_5: bool = arg_4;
-      p::begin_delivery(cx);
-      let start_arg_6 = local_1;
-      let start_arg_7 = local_2;
-      let start_arg_8 = local_3;
-      let start_arg_9 = local_4;
-      let start_arg_10 = local_5;
-      self.owned_task_0.defer(cx, move |owner, cx| owner.__pui_task_4_entry(cx, start_arg_6, start_arg_7, start_arg_8, start_arg_9, start_arg_10));
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, owned_tasks as ot, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ConditionalTaskFlowData0 {
+        pub label: String,
     }
-    ConditionalTaskFlowCommand::Action5(arg_0, arg_1) => {
-      let mut effect_1: Option<()> = None;
-      if arg_0 {
-        effect_1 = Some(());
-      }
-      if arg_1 {
-        return ActionOutcome::Failed(p::SegmentFailure { reason: "rejected-flow", file: "native-semantics.proto.ts", start: 0, end: 1 });
-      }
-      p::begin_delivery(cx);
-      if let Some(prepared_2) = effect_1.take() {
-        self.owned_task_0.defer_cancel(cx);
-      }
-      self.publication.mark(cx, true, Self::__pui_resume);
-      return Committed;
+
+    fn __pui_changed_0(l: &ConditionalTaskFlowData0, r: &ConditionalTaskFlowData0) -> bool {
+        l.label != r.label
     }
-  }
-}
-fn __pui_fn_0() -> String {
-  return String::from("");
-}
-fn __pui_fn_1(f0: &str) -> String {
-  return String::from(f0);
-}
-fn __pui_fn_2(f1: &str) -> String {
-  return String::from(f1);
-}
-fn __pui_task_4_join_4(&mut self, cx: &mut Cx<Self>, cap_0: bool, mut cap_1: Option<(String,)>, mut cap_2: Option<(String,)>, write_0: Option<String>, write_1: Option<String>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  if let Some(value) = write_0 { pending_0.write(value); }
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  if let Some(value) = write_1 { pending_1.write(value); }
-  pending_1.write(String::from((pending_0.read()).as_str()));
-  if cap_0 {
-    return Err(p::SegmentFailure { reason: "rejected-flow", file: "native-semantics.proto.ts", start: 0, end: 1 });
-  }
-  cap_1 = Some((String::from((pending_1.read()).as_str()),));
-  let mut changed = false;
-  if let Some(next) = pending_0.finish() {
-    changed |= (self.field_0 != next);
-    self.field_0 = next;
-  }
-  if let Some(next) = pending_1.finish() {
-    changed |= (self.field_1 != next);
-    self.field_1 = next;
-  }
-  p::begin_delivery(cx);
-  if changed { self.__pui_refresh(false, cx); cx.notify(); }
-  if let Some(prepared_1) = cap_2.take() {
-    cx.emit(ConditionalTaskFlowSignal::snapshot(String::from((prepared_1).0.as_str())));
-  }
-  if let Some(prepared_2) = cap_1.take() {
-    cx.emit(ConditionalTaskFlowSignal::snapshot(String::from((prepared_2).0.as_str())));
-  }
-  self.publication.mark(cx, true, Self::__pui_resume);
-  return Ok(ot::TaskStep::complete(()));
-}
-fn __pui_task_4_join_5(&mut self, cx: &mut Cx<Self>, cap_0: ConditionalTaskFlowData1, cap_1: bool, mut cap_2: Option<(String,)>, mut cap_3: Option<(String,)>, write_0: Option<String>, write_1: Option<String>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  if let Some(value) = write_0 { pending_0.write(value); }
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  if let Some(value) = write_1 { pending_1.write(value); }
-  pending_0.write([(pending_0.read()).as_str(), ([":", ((&cap_0).as_ready().unwrap()).label.as_str()].concat()).as_str()].concat());
-  let join_write_1 = pending_0.finish();
-  let join_write_2 = pending_1.finish();
-  return self.__pui_task_4_join_4(cx, cap_1, cap_2, cap_3, join_write_1, join_write_2);
-}
-fn __pui_task_4_seg_6(&mut self, cx: &mut Cx<Self>, cap_0: ConditionalTaskFlowData1, cap_1: bool, mut cap_2: Option<(String,)>, mut cap_3: Option<(String,)>, aw_6: String) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  pending_0.write(((aw_6) + ":3"));
-  let join_write_1 = pending_0.finish();
-  let join_write_2 = pending_1.finish();
-  return self.__pui_task_4_join_5(cx, cap_0, cap_1, cap_2, cap_3, join_write_1, join_write_2);
-}
-fn __pui_task_4_join_3(&mut self, cx: &mut Cx<Self>, cap_0: bool, cap_1: bool, mut cap_2: Option<(String,)>, cap_3: ConditionalTaskFlowData1, cap_4: bool, mut cap_5: Option<(String,)>, write_0: Option<String>, write_1: Option<String>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  if let Some(value) = write_0 { pending_0.write(value); }
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  if let Some(value) = write_1 { pending_1.write(value); }
-  pending_1.write(String::from((pending_0.read()).as_str()));
-  if cap_0 {
-    if cap_1 {
-      let mut changed = false;
-      if let Some(next) = pending_0.finish() {
-        changed |= (self.field_0 != next);
-        self.field_0 = next;
-      }
-      if let Some(next) = pending_1.finish() {
-        changed |= (self.field_1 != next);
-        self.field_1 = next;
-      }
-      p::begin_delivery(cx);
-      if changed { self.__pui_refresh(false, cx); cx.notify(); }
-      if let Some(prepared_1) = cap_2.take() {
-        cx.emit(ConditionalTaskFlowSignal::snapshot(String::from((prepared_1).0.as_str())));
-      }
-      self.publication.mark(cx, true, Self::__pui_resume);
-      let carry_2: ConditionalTaskFlowData1 = cap_3;
-      let carry_3: bool = cap_4;
-      let carry_4: Option<(String,)> = cap_5;
-      let carry_5: Option<(String,)> = cap_2;
-      return Ok(ot::TaskStep::awaiting(move |cx| __pui_ext_0(cx), move |owner: &mut Self, cx, aw_6| owner.__pui_task_4_seg_6(cx, carry_2, carry_3, carry_4, carry_5, aw_6)));
-    } else {
-      pending_0.write([(pending_0.read()).as_str(), ":3"].concat());
-      let join_write_6 = pending_0.finish();
-      let join_write_7 = pending_1.finish();
-      return self.__pui_task_4_join_5(cx, cap_3, cap_4, cap_5, cap_2, join_write_6, join_write_7);
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum ConditionalTaskFlowData1 {
+        Case0(ConditionalTaskFlowData0),
+        Case1(ConditionalTaskFlowData0),
     }
-  } else {
-    pending_0.write([(pending_0.read()).as_str(), ":3"].concat());
-    let join_write_8 = pending_0.finish();
-    let join_write_9 = pending_1.finish();
-    return self.__pui_task_4_join_4(cx, cap_4, cap_5, cap_2, join_write_8, join_write_9);
-  }
-}
-fn __pui_task_4_join_7(&mut self, cx: &mut Cx<Self>, cap_0: ConditionalTaskFlowData1, cap_1: bool, cap_2: bool, mut cap_3: Option<(String,)>, cap_4: bool, mut cap_5: Option<(String,)>, write_0: Option<String>, write_1: Option<String>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  if let Some(value) = write_0 { pending_0.write(value); }
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  if let Some(value) = write_1 { pending_1.write(value); }
-  pending_0.write([(pending_0.read()).as_str(), ([":", ((&cap_0).as_ready().unwrap()).label.as_str()].concat()).as_str()].concat());
-  let join_write_1 = pending_0.finish();
-  let join_write_2 = pending_1.finish();
-  return self.__pui_task_4_join_3(cx, cap_1, cap_2, cap_3, cap_0, cap_4, cap_5, join_write_1, join_write_2);
-}
-fn __pui_task_4_seg_8(&mut self, cx: &mut Cx<Self>, cap_0: ConditionalTaskFlowData1, cap_1: bool, cap_2: bool, mut cap_3: Option<(String,)>, cap_4: bool, mut cap_5: Option<(String,)>, aw_8: String) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  pending_0.write(((aw_8) + ":2"));
-  let join_write_1 = pending_0.finish();
-  let join_write_2 = pending_1.finish();
-  return self.__pui_task_4_join_7(cx, cap_0, cap_1, cap_2, cap_3, cap_4, cap_5, join_write_1, join_write_2);
-}
-fn __pui_task_4_join_2(&mut self, cx: &mut Cx<Self>, cap_0: bool, cap_1: bool, mut cap_2: Option<(String,)>, cap_3: ConditionalTaskFlowData1, cap_4: bool, mut cap_5: Option<(String,)>, write_0: Option<String>, write_1: Option<String>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  if let Some(value) = write_0 { pending_0.write(value); }
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  if let Some(value) = write_1 { pending_1.write(value); }
-  pending_1.write(String::from((pending_0.read()).as_str()));
-  if cap_0 {
-    if cap_1 {
-      let mut changed = false;
-      if let Some(next) = pending_0.finish() {
-        changed |= (self.field_0 != next);
-        self.field_0 = next;
-      }
-      if let Some(next) = pending_1.finish() {
-        changed |= (self.field_1 != next);
-        self.field_1 = next;
-      }
-      p::begin_delivery(cx);
-      if changed { self.__pui_refresh(false, cx); cx.notify(); }
-      if let Some(prepared_1) = cap_2.take() {
-        cx.emit(ConditionalTaskFlowSignal::snapshot(String::from((prepared_1).0.as_str())));
-      }
-      self.publication.mark(cx, true, Self::__pui_resume);
-      let carry_2: ConditionalTaskFlowData1 = cap_3;
-      let carry_3: bool = cap_0;
-      let carry_4: bool = cap_1;
-      let carry_5: Option<(String,)> = cap_2;
-      let carry_6: bool = cap_4;
-      let carry_7: Option<(String,)> = cap_5;
-      return Ok(ot::TaskStep::awaiting(move |cx| __pui_ext_0(cx), move |owner: &mut Self, cx, aw_8| owner.__pui_task_4_seg_8(cx, carry_2, carry_3, carry_4, carry_5, carry_6, carry_7, aw_8)));
-    } else {
-      pending_0.write([(pending_0.read()).as_str(), ":2"].concat());
-      let join_write_8 = pending_0.finish();
-      let join_write_9 = pending_1.finish();
-      return self.__pui_task_4_join_7(cx, cap_3, cap_0, cap_1, cap_2, cap_4, cap_5, join_write_8, join_write_9);
-    }
-  } else {
-    pending_0.write([(pending_0.read()).as_str(), ":2"].concat());
-    let join_write_10 = pending_0.finish();
-    let join_write_11 = pending_1.finish();
-    return self.__pui_task_4_join_3(cx, cap_0, cap_1, cap_2, cap_3, cap_4, cap_5, join_write_10, join_write_11);
-  }
-}
-fn __pui_task_4_join_9(&mut self, cx: &mut Cx<Self>, cap_0: ConditionalTaskFlowData1, cap_1: bool, cap_2: bool, mut cap_3: Option<(String,)>, cap_4: bool, mut cap_5: Option<(String,)>, write_0: Option<String>, write_1: Option<String>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  if let Some(value) = write_0 { pending_0.write(value); }
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  if let Some(value) = write_1 { pending_1.write(value); }
-  pending_0.write([(pending_0.read()).as_str(), ([":", ((&cap_0).as_ready().unwrap()).label.as_str()].concat()).as_str()].concat());
-  let join_write_1 = pending_0.finish();
-  let join_write_2 = pending_1.finish();
-  return self.__pui_task_4_join_2(cx, cap_1, cap_2, cap_3, cap_0, cap_4, cap_5, join_write_1, join_write_2);
-}
-fn __pui_task_4_seg_10(&mut self, cx: &mut Cx<Self>, cap_0: ConditionalTaskFlowData1, cap_1: bool, cap_2: bool, mut cap_3: Option<(String,)>, cap_4: bool, mut cap_5: Option<(String,)>, aw_10: String) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  pending_0.write(((aw_10) + ":1"));
-  let join_write_1 = pending_0.finish();
-  let join_write_2 = pending_1.finish();
-  return self.__pui_task_4_join_9(cx, cap_0, cap_1, cap_2, cap_3, cap_4, cap_5, join_write_1, join_write_2);
-}
-fn __pui_task_4_join_1(&mut self, cx: &mut Cx<Self>, cap_0: bool, cap_1: bool, mut cap_2: Option<(String,)>, cap_3: ConditionalTaskFlowData1, cap_4: bool, mut cap_5: Option<(String,)>, write_0: Option<String>, write_1: Option<String>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  if let Some(value) = write_0 { pending_0.write(value); }
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  if let Some(value) = write_1 { pending_1.write(value); }
-  pending_1.write(String::from((pending_0.read()).as_str()));
-  if cap_0 {
-    if cap_1 {
-      let mut changed = false;
-      if let Some(next) = pending_0.finish() {
-        changed |= (self.field_0 != next);
-        self.field_0 = next;
-      }
-      if let Some(next) = pending_1.finish() {
-        changed |= (self.field_1 != next);
-        self.field_1 = next;
-      }
-      p::begin_delivery(cx);
-      if changed { self.__pui_refresh(false, cx); cx.notify(); }
-      if let Some(prepared_1) = cap_2.take() {
-        cx.emit(ConditionalTaskFlowSignal::snapshot(String::from((prepared_1).0.as_str())));
-      }
-      self.publication.mark(cx, true, Self::__pui_resume);
-      let carry_2: ConditionalTaskFlowData1 = cap_3;
-      let carry_3: bool = cap_0;
-      let carry_4: bool = cap_1;
-      let carry_5: Option<(String,)> = cap_2;
-      let carry_6: bool = cap_4;
-      let carry_7: Option<(String,)> = cap_5;
-      return Ok(ot::TaskStep::awaiting(move |cx| __pui_ext_0(cx), move |owner: &mut Self, cx, aw_10| owner.__pui_task_4_seg_10(cx, carry_2, carry_3, carry_4, carry_5, carry_6, carry_7, aw_10)));
-    } else {
-      pending_0.write([(pending_0.read()).as_str(), ":1"].concat());
-      let join_write_8 = pending_0.finish();
-      let join_write_9 = pending_1.finish();
-      return self.__pui_task_4_join_9(cx, cap_3, cap_0, cap_1, cap_2, cap_4, cap_5, join_write_8, join_write_9);
-    }
-  } else {
-    pending_0.write([(pending_0.read()).as_str(), ":1"].concat());
-    let join_write_10 = pending_0.finish();
-    let join_write_11 = pending_1.finish();
-    return self.__pui_task_4_join_2(cx, cap_0, cap_1, cap_2, cap_3, cap_4, cap_5, join_write_10, join_write_11);
-  }
-}
-fn __pui_task_4_join_11(&mut self, cx: &mut Cx<Self>, cap_0: ConditionalTaskFlowData1, cap_1: bool, cap_2: bool, mut cap_3: Option<(String,)>, cap_4: bool, mut cap_5: Option<(String,)>, write_0: Option<String>, write_1: Option<String>) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  if let Some(value) = write_0 { pending_0.write(value); }
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  if let Some(value) = write_1 { pending_1.write(value); }
-  pending_0.write([(pending_0.read()).as_str(), ([":", ((&cap_0).as_ready().unwrap()).label.as_str()].concat()).as_str()].concat());
-  let join_write_1 = pending_0.finish();
-  let join_write_2 = pending_1.finish();
-  return self.__pui_task_4_join_1(cx, cap_1, cap_2, cap_3, cap_0, cap_4, cap_5, join_write_1, join_write_2);
-}
-fn __pui_task_4_seg_12(&mut self, cx: &mut Cx<Self>, cap_0: ConditionalTaskFlowData1, cap_1: bool, cap_2: bool, mut cap_3: Option<(String,)>, cap_4: bool, mut cap_5: Option<(String,)>, aw_12: String) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  pending_0.write(((aw_12) + ":0"));
-  let join_write_1 = pending_0.finish();
-  let join_write_2 = pending_1.finish();
-  return self.__pui_task_4_join_11(cx, cap_0, cap_1, cap_2, cap_3, cap_4, cap_5, join_write_1, join_write_2);
-}
-fn __pui_task_4_entry(&mut self, cx: &mut Cx<Self>, cap_0: String, cap_1: String, cap_2: bool, cap_3: bool, cap_4: bool) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
-  let mut pending_0 = p::PendingWrite::new(&self.field_0);
-  let mut pending_1 = p::PendingWrite::new(&self.field_1);
-  let mut effect_1: Option<(String,)> = None;
-  let mut effect_2: Option<(String,)> = None;
-  let local_3: ConditionalTaskFlowData1 = ConditionalTaskFlowData1::Case1(ConditionalTaskFlowData0 { label: String::from("inner") });
-  match &local_3 {
-    ConditionalTaskFlowData1::Case0(arm_4) => {
-      return Ok(ot::TaskStep::complete(()));
-    }
-    ConditionalTaskFlowData1::Case1(arm_5) => {
-      pending_0.write(cap_0);
-      effect_1 = Some((String::from((pending_0.read()).as_str()),));
-      if cap_2 {
-        if cap_4 {
-          let mut changed = false;
-          if let Some(next) = pending_0.finish() {
-            changed |= (self.field_0 != next);
-            self.field_0 = next;
-          }
-          p::begin_delivery(cx);
-          if changed { self.__pui_refresh(false, cx); cx.notify(); }
-          if let Some(prepared_6) = effect_1.take() {
-            cx.emit(ConditionalTaskFlowSignal::snapshot(String::from((prepared_6).0.as_str())));
-          }
-          self.publication.mark(cx, true, Self::__pui_resume);
-          let carry_7: ConditionalTaskFlowData1 = local_3;
-          let carry_8: bool = cap_2;
-          let carry_9: bool = cap_4;
-          let carry_10: Option<(String,)> = effect_1;
-          let carry_11: bool = cap_3;
-          let carry_12: Option<(String,)> = effect_2;
-          return Ok(ot::TaskStep::awaiting(move |cx| __pui_ext_0(cx), move |owner: &mut Self, cx, aw_12| owner.__pui_task_4_seg_12(cx, carry_7, carry_8, carry_9, carry_10, carry_11, carry_12, aw_12)));
-        } else {
-          pending_0.write([(pending_0.read()).as_str(), ":0"].concat());
-          let join_write_13 = pending_0.finish();
-          let join_write_14 = pending_1.finish();
-          return self.__pui_task_4_join_11(cx, local_3, cap_2, cap_4, effect_1, cap_3, effect_2, join_write_13, join_write_14);
+
+    impl ConditionalTaskFlowData1 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "other",
+                Self::Case1(_) => "ready",
+            }
         }
-      } else {
-        pending_0.write([(pending_0.read()).as_str(), ":0"].concat());
-        let join_write_15 = pending_0.finish();
-        let join_write_16 = pending_1.finish();
-        return self.__pui_task_4_join_1(cx, cap_2, cap_4, effect_1, local_3, cap_3, effect_2, join_write_15, join_write_16);
-      }
+
+        pub fn other(a0: String) -> Self {
+            Self::Case0(ConditionalTaskFlowData0 { label: a0 })
+        }
+
+        pub fn as_other(&self) -> Option<&ConditionalTaskFlowData0> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn ready(a0: String) -> Self {
+            Self::Case1(ConditionalTaskFlowData0 { label: a0 })
+        }
+
+        pub fn as_ready(&self) -> Option<&ConditionalTaskFlowData0> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
     }
-  }
-}
-}
-impl g::Render for ConditionalTaskFlow {
-  fn render(&mut self, _w: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
-    use g::{ParentElement as _, Styled as _, InteractiveElement as _, StatefulInteractiveElement as _, IntoElement as _};
-    {
-      let mut node = g::div();
-      if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }
-      node
+
+    fn __pui_changed_1(l: &ConditionalTaskFlowData1, r: &ConditionalTaskFlowData1) -> bool {
+        match (l, r) {
+            (ConditionalTaskFlowData1::Case0(a), ConditionalTaskFlowData1::Case0(b)) => {
+                __pui_changed_0(a, b)
+            }
+            (ConditionalTaskFlowData1::Case1(a), ConditionalTaskFlowData1::Case1(b)) => {
+                __pui_changed_0(a, b)
+            }
+            _ => true,
+        }
     }
-  }
+
+    pub type LoadResult = String;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct MissingContext {
+        pub key: &'static str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    #[derive(Clone)]
+    pub struct ContextScope {}
+
+    impl Default for ContextScope {
+        fn default() -> Self {
+            Self {}
+        }
+    }
+
+    impl ContextScope {
+        fn same(&self, o: &Self) -> bool {
+            true
+        }
+
+        fn withdraw(&mut self, cx: &mut g::App) {}
+    }
+
+    const __pui_ext_0: fn(&mut g::AsyncApp) -> ot::TaskOperation<String> =
+        proto_externs::fixture_capture_step;
+
+    #[derive(Clone, Debug)]
+    pub struct ConditionalTaskFlowProps {}
+
+    impl ConditionalTaskFlowProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for ConditionalTaskFlowProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ConditionalTaskFlowProjection {
+        first: String,
+        second: String,
+    }
+
+    impl ConditionalTaskFlowProjection {
+        pub fn first(&self) -> &str {
+            self.first.as_str()
+        }
+
+        pub fn second(&self) -> &str {
+            self.second.as_str()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub enum ConditionalTaskFlowSignal {
+        snapshot(String),
+    }
+
+    impl g::EventEmitter<ConditionalTaskFlowSignal> for ConditionalTaskFlow {}
+    impl g::EventEmitter<p::SegmentFailure> for ConditionalTaskFlow {}
+
+    pub struct ConditionalTaskFlow {
+        props: ConditionalTaskFlowProps,
+        appearance: Option<Box<dyn Fn(&ConditionalTaskFlowProjection, &mut Sty)>>,
+        field_0: String,
+        field_1: String,
+        publication: p::PublicationQueue<ConditionalTaskFlowCommand>,
+        scope: ContextScope,
+        retired: bool,
+        owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>,
+    }
+
+    pub struct ConditionalTaskFlowTasks<'a> {
+        owner: &'a ConditionalTaskFlow,
+    }
+
+    impl ConditionalTaskFlowTasks<'_> {
+        pub fn capture(
+            &self,
+        ) -> Option<ot::TaskHandle<ConditionalTaskFlow, (), p::SegmentFailure>> {
+            self.owner.owned_task_0.latest()
+        }
+    }
+
+    pub struct ConditionalTaskFlowActions<'a, 'app> {
+        owner: &'a mut ConditionalTaskFlow,
+        cx: &'a mut Cx<'app, ConditionalTaskFlow>,
+    }
+
+    impl ConditionalTaskFlowActions<'_, '_> {
+        pub fn begin(
+            &mut self,
+            arg_0: String,
+            arg_1: String,
+            arg_2: bool,
+            arg_3: bool,
+            arg_4: bool,
+        ) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(
+                        ConditionalTaskFlowCommand::Action3(arg_0, arg_1, arg_2, arg_3, arg_4),
+                        __pui_c,
+                    )
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn cancel(&mut self, arg_0: bool, arg_1: bool) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(ConditionalTaskFlowCommand::Action5(arg_0, arg_1), __pui_c)
+                },
+                |f, c| c.emit(f),
+            )
+        }
+    }
+
+    enum ConditionalTaskFlowCommand {
+        Sync(Option<ContextScope>, Option<ConditionalTaskFlowProps>),
+        Action3(String, String, bool, bool, bool),
+        Action5(bool, bool),
+    }
+
+    impl ConditionalTaskFlow {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.owned_task_0.retire(app);
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.appearance, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: ConditionalTaskFlowProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: ConditionalTaskFlowProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let field_0 = String::from("");
+                let field_1 = String::from("");
+                Self::__pui_observe_release(cx);
+                let owner = Self {
+                    props,
+                    appearance: None,
+                    field_0,
+                    field_1,
+                    publication: p::PublicationQueue::new(),
+                    scope: scope.clone(),
+                    retired: false,
+                    owned_task_0: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest),
+                };
+                owner
+            })
+        }
+
+        pub fn set_appearance(
+            &mut self,
+            style: impl Fn(&ConditionalTaskFlowProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.appearance, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            ContextScope {}
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_submit(
+                    ConditionalTaskFlowCommand::Sync(Some(scope.clone()), None),
+                    cx,
+                );
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<ConditionalTaskFlowProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        fn __pui_link(
+            &mut self,
+            props: ConditionalTaskFlowProps,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) {
+            self.__pui_submit(
+                ConditionalTaskFlowCommand::Sync(Some(scope.clone()), Some(props)),
+                cx,
+            );
+        }
+
+        pub fn projection(&self) -> ConditionalTaskFlowProjection {
+            ConditionalTaskFlowProjection {
+                first: String::from(self.field_0.as_str()),
+                second: String::from(self.field_1.as_str()),
+            }
+        }
+
+        pub fn set_props(
+            &mut self,
+            props: ConditionalTaskFlowProps,
+            cx: &mut Cx<Self>,
+        ) -> ActionOutcome {
+            self.__pui_submit(ConditionalTaskFlowCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn tasks(&self) -> ConditionalTaskFlowTasks<'_> {
+            ConditionalTaskFlowTasks { owner: self }
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> ConditionalTaskFlowActions<'a, 'app> {
+            ConditionalTaskFlowActions { owner: self, cx }
+        }
+
+        fn __pui_submit(
+            &mut self,
+            cmd: ConditionalTaskFlowCommand,
+            cx: &mut Cx<Self>,
+        ) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                if let ActionOutcome::Failed(f) = self.__pui_run(cmd, cx) {
+                    cx.emit(f);
+                    self.publication.mark(cx, false, Self::__pui_resume);
+                }
+            }
+        }
+
+        fn __pui_run(
+            &mut self,
+            cmd: ConditionalTaskFlowCommand,
+            cx: &mut Cx<Self>,
+        ) -> ActionOutcome {
+            match cmd {
+                ConditionalTaskFlowCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                ConditionalTaskFlowCommand::Action3(arg_0, arg_1, arg_2, arg_3, arg_4) => {
+                    self.__pui_action_3(cx, arg_0, arg_1, arg_2, arg_3, arg_4)
+                }
+                ConditionalTaskFlowCommand::Action5(arg_0, arg_1) => {
+                    self.__pui_action_5(cx, arg_0, arg_1)
+                }
+            }
+        }
+
+        fn __pui_action_3(
+            &mut self,
+            cx: &mut Cx<Self>,
+            arg_0: String,
+            arg_1: String,
+            arg_2: bool,
+            arg_3: bool,
+            arg_4: bool,
+        ) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let local_1: String = arg_0;
+            let local_2: String = arg_1;
+            let local_3: bool = arg_2;
+            let local_4: bool = arg_3;
+            let local_5: bool = arg_4;
+            p::begin_delivery(cx);
+            let start_arg_6 = local_1;
+            let start_arg_7 = local_2;
+            let start_arg_8 = local_3;
+            let start_arg_9 = local_4;
+            let start_arg_10 = local_5;
+            {
+                let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
+                    owner.__pui_task_4_entry(
+                        cx,
+                        start_arg_6,
+                        start_arg_7,
+                        start_arg_8,
+                        start_arg_9,
+                        start_arg_10,
+                    )
+                };
+                self.owned_task_0.defer(cx, start);
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_5(&mut self, cx: &mut Cx<Self>, arg_0: bool, arg_1: bool) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut effect_1: Option<()> = None;
+            if arg_0 {
+                effect_1 = Some(());
+            }
+            if arg_1 {
+                return ActionOutcome::Failed(p::SegmentFailure {
+                    reason: "rejected-flow",
+                    file: "native-semantics.proto.ts",
+                    start: 0,
+                    end: 1,
+                });
+            }
+            p::begin_delivery(cx);
+            if let Some(prepared_2) = effect_1.take() {
+                self.owned_task_0.defer_cancel(cx);
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_task_4_join_4(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: bool,
+            mut cap_1: Option<(String,)>,
+            mut cap_2: Option<(String,)>,
+            write_0: Option<String>,
+            write_1: Option<String>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            if let Some(value) = write_0 {
+                pending_0.write(value);
+            }
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            if let Some(value) = write_1 {
+                pending_1.write(value);
+            }
+            pending_1.write(String::from(pending_0.read().as_str()));
+            if cap_0 {
+                return Err(p::SegmentFailure {
+                    reason: "rejected-flow",
+                    file: "native-semantics.proto.ts",
+                    start: 0,
+                    end: 1,
+                });
+            }
+            cap_1 = Some((String::from(pending_1.read().as_str()),));
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            if let Some(next) = pending_1.finish() {
+                changed |= self.field_1 != next;
+                self.field_1 = next;
+            }
+            p::begin_delivery(cx);
+            if changed {
+                self.__pui_refresh(false, cx);
+                cx.notify();
+            }
+            if let Some(prepared_1) = cap_2.take() {
+                cx.emit(ConditionalTaskFlowSignal::snapshot(prepared_1.0));
+            }
+            if let Some(prepared_2) = cap_1.take() {
+                cx.emit(ConditionalTaskFlowSignal::snapshot(prepared_2.0));
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            Ok(ot::TaskStep::complete(()))
+        }
+
+        fn __pui_task_4_join_5(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: ConditionalTaskFlowData1,
+            cap_1: bool,
+            mut cap_2: Option<(String,)>,
+            mut cap_3: Option<(String,)>,
+            write_0: Option<String>,
+            write_1: Option<String>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            if let Some(value) = write_0 {
+                pending_0.write(value);
+            }
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            if let Some(value) = write_1 {
+                pending_1.write(value);
+            }
+            pending_0.write(
+                [
+                    pending_0.read().as_str(),
+                    [":", (&cap_0).as_ready().unwrap().label.as_str()]
+                        .concat()
+                        .as_str(),
+                ]
+                .concat(),
+            );
+            let join_write_1 = pending_0.finish();
+            let join_write_2 = pending_1.finish();
+            self.__pui_task_4_join_4(cx, cap_1, cap_2, cap_3, join_write_1, join_write_2)
+        }
+
+        fn __pui_task_4_seg_6(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: ConditionalTaskFlowData1,
+            cap_1: bool,
+            mut cap_2: Option<(String,)>,
+            mut cap_3: Option<(String,)>,
+            aw_6: String,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            pending_0.write(aw_6 + ":3");
+            let join_write_1 = pending_0.finish();
+            let join_write_2 = pending_1.finish();
+            self.__pui_task_4_join_5(cx, cap_0, cap_1, cap_2, cap_3, join_write_1, join_write_2)
+        }
+
+        fn __pui_task_4_join_3(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: bool,
+            cap_1: bool,
+            mut cap_2: Option<(String,)>,
+            cap_3: ConditionalTaskFlowData1,
+            cap_4: bool,
+            mut cap_5: Option<(String,)>,
+            write_0: Option<String>,
+            write_1: Option<String>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            if let Some(value) = write_0 {
+                pending_0.write(value);
+            }
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            if let Some(value) = write_1 {
+                pending_1.write(value);
+            }
+            pending_1.write(String::from(pending_0.read().as_str()));
+            if cap_0 {
+                if cap_1 {
+                    let mut changed = false;
+                    if let Some(next) = pending_0.finish() {
+                        changed |= self.field_0 != next;
+                        self.field_0 = next;
+                    }
+                    if let Some(next) = pending_1.finish() {
+                        changed |= self.field_1 != next;
+                        self.field_1 = next;
+                    }
+                    p::begin_delivery(cx);
+                    if changed {
+                        self.__pui_refresh(false, cx);
+                        cx.notify();
+                    }
+                    if let Some(prepared_1) = cap_2.take() {
+                        cx.emit(ConditionalTaskFlowSignal::snapshot(prepared_1.0));
+                    }
+                    self.publication.mark(cx, true, Self::__pui_resume);
+                    let carry_2: ConditionalTaskFlowData1 = cap_3;
+                    let carry_3: bool = cap_4;
+                    let carry_4: Option<(String,)> = cap_5;
+                    let carry_5: Option<(String,)> = cap_2;
+                    return Ok(ot::TaskStep::awaiting(
+                        move |cx| __pui_ext_0(cx),
+                        move |owner: &mut Self, cx, aw_6| {
+                            owner.__pui_task_4_seg_6(cx, carry_2, carry_3, carry_4, carry_5, aw_6)
+                        },
+                    ));
+                } else {
+                    pending_0.write([pending_0.read().as_str(), ":3"].concat());
+                    let join_write_6 = pending_0.finish();
+                    let join_write_7 = pending_1.finish();
+                    return self.__pui_task_4_join_5(
+                        cx,
+                        cap_3,
+                        cap_4,
+                        cap_5,
+                        cap_2,
+                        join_write_6,
+                        join_write_7,
+                    );
+                }
+            } else {
+                pending_0.write([pending_0.read().as_str(), ":3"].concat());
+                let join_write_8 = pending_0.finish();
+                let join_write_9 = pending_1.finish();
+                return self.__pui_task_4_join_4(
+                    cx,
+                    cap_4,
+                    cap_5,
+                    cap_2,
+                    join_write_8,
+                    join_write_9,
+                );
+            }
+        }
+
+        fn __pui_task_4_join_7(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: ConditionalTaskFlowData1,
+            cap_1: bool,
+            cap_2: bool,
+            mut cap_3: Option<(String,)>,
+            cap_4: bool,
+            mut cap_5: Option<(String,)>,
+            write_0: Option<String>,
+            write_1: Option<String>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            if let Some(value) = write_0 {
+                pending_0.write(value);
+            }
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            if let Some(value) = write_1 {
+                pending_1.write(value);
+            }
+            pending_0.write(
+                [
+                    pending_0.read().as_str(),
+                    [":", (&cap_0).as_ready().unwrap().label.as_str()]
+                        .concat()
+                        .as_str(),
+                ]
+                .concat(),
+            );
+            let join_write_1 = pending_0.finish();
+            let join_write_2 = pending_1.finish();
+            self.__pui_task_4_join_3(
+                cx,
+                cap_1,
+                cap_2,
+                cap_3,
+                cap_0,
+                cap_4,
+                cap_5,
+                join_write_1,
+                join_write_2,
+            )
+        }
+
+        fn __pui_task_4_seg_8(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: ConditionalTaskFlowData1,
+            cap_1: bool,
+            cap_2: bool,
+            mut cap_3: Option<(String,)>,
+            cap_4: bool,
+            mut cap_5: Option<(String,)>,
+            aw_8: String,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            pending_0.write(aw_8 + ":2");
+            let join_write_1 = pending_0.finish();
+            let join_write_2 = pending_1.finish();
+            self.__pui_task_4_join_7(
+                cx,
+                cap_0,
+                cap_1,
+                cap_2,
+                cap_3,
+                cap_4,
+                cap_5,
+                join_write_1,
+                join_write_2,
+            )
+        }
+
+        fn __pui_task_4_join_2(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: bool,
+            cap_1: bool,
+            mut cap_2: Option<(String,)>,
+            cap_3: ConditionalTaskFlowData1,
+            cap_4: bool,
+            mut cap_5: Option<(String,)>,
+            write_0: Option<String>,
+            write_1: Option<String>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            if let Some(value) = write_0 {
+                pending_0.write(value);
+            }
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            if let Some(value) = write_1 {
+                pending_1.write(value);
+            }
+            pending_1.write(String::from(pending_0.read().as_str()));
+            if cap_0 {
+                if cap_1 {
+                    let mut changed = false;
+                    if let Some(next) = pending_0.finish() {
+                        changed |= self.field_0 != next;
+                        self.field_0 = next;
+                    }
+                    if let Some(next) = pending_1.finish() {
+                        changed |= self.field_1 != next;
+                        self.field_1 = next;
+                    }
+                    p::begin_delivery(cx);
+                    if changed {
+                        self.__pui_refresh(false, cx);
+                        cx.notify();
+                    }
+                    if let Some(prepared_1) = cap_2.take() {
+                        cx.emit(ConditionalTaskFlowSignal::snapshot(prepared_1.0));
+                    }
+                    self.publication.mark(cx, true, Self::__pui_resume);
+                    let carry_2: ConditionalTaskFlowData1 = cap_3;
+                    let carry_3: bool = cap_0;
+                    let carry_4: bool = cap_1;
+                    let carry_5: Option<(String,)> = cap_2;
+                    let carry_6: bool = cap_4;
+                    let carry_7: Option<(String,)> = cap_5;
+                    return Ok(ot::TaskStep::awaiting(
+                        move |cx| __pui_ext_0(cx),
+                        move |owner: &mut Self, cx, aw_8| {
+                            owner.__pui_task_4_seg_8(
+                                cx, carry_2, carry_3, carry_4, carry_5, carry_6, carry_7, aw_8,
+                            )
+                        },
+                    ));
+                } else {
+                    pending_0.write([pending_0.read().as_str(), ":2"].concat());
+                    let join_write_8 = pending_0.finish();
+                    let join_write_9 = pending_1.finish();
+                    return self.__pui_task_4_join_7(
+                        cx,
+                        cap_3,
+                        cap_0,
+                        cap_1,
+                        cap_2,
+                        cap_4,
+                        cap_5,
+                        join_write_8,
+                        join_write_9,
+                    );
+                }
+            } else {
+                pending_0.write([pending_0.read().as_str(), ":2"].concat());
+                let join_write_10 = pending_0.finish();
+                let join_write_11 = pending_1.finish();
+                return self.__pui_task_4_join_3(
+                    cx,
+                    cap_0,
+                    cap_1,
+                    cap_2,
+                    cap_3,
+                    cap_4,
+                    cap_5,
+                    join_write_10,
+                    join_write_11,
+                );
+            }
+        }
+
+        fn __pui_task_4_join_9(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: ConditionalTaskFlowData1,
+            cap_1: bool,
+            cap_2: bool,
+            mut cap_3: Option<(String,)>,
+            cap_4: bool,
+            mut cap_5: Option<(String,)>,
+            write_0: Option<String>,
+            write_1: Option<String>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            if let Some(value) = write_0 {
+                pending_0.write(value);
+            }
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            if let Some(value) = write_1 {
+                pending_1.write(value);
+            }
+            pending_0.write(
+                [
+                    pending_0.read().as_str(),
+                    [":", (&cap_0).as_ready().unwrap().label.as_str()]
+                        .concat()
+                        .as_str(),
+                ]
+                .concat(),
+            );
+            let join_write_1 = pending_0.finish();
+            let join_write_2 = pending_1.finish();
+            self.__pui_task_4_join_2(
+                cx,
+                cap_1,
+                cap_2,
+                cap_3,
+                cap_0,
+                cap_4,
+                cap_5,
+                join_write_1,
+                join_write_2,
+            )
+        }
+
+        fn __pui_task_4_seg_10(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: ConditionalTaskFlowData1,
+            cap_1: bool,
+            cap_2: bool,
+            mut cap_3: Option<(String,)>,
+            cap_4: bool,
+            mut cap_5: Option<(String,)>,
+            aw_10: String,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            pending_0.write(aw_10 + ":1");
+            let join_write_1 = pending_0.finish();
+            let join_write_2 = pending_1.finish();
+            self.__pui_task_4_join_9(
+                cx,
+                cap_0,
+                cap_1,
+                cap_2,
+                cap_3,
+                cap_4,
+                cap_5,
+                join_write_1,
+                join_write_2,
+            )
+        }
+
+        fn __pui_task_4_join_1(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: bool,
+            cap_1: bool,
+            mut cap_2: Option<(String,)>,
+            cap_3: ConditionalTaskFlowData1,
+            cap_4: bool,
+            mut cap_5: Option<(String,)>,
+            write_0: Option<String>,
+            write_1: Option<String>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            if let Some(value) = write_0 {
+                pending_0.write(value);
+            }
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            if let Some(value) = write_1 {
+                pending_1.write(value);
+            }
+            pending_1.write(String::from(pending_0.read().as_str()));
+            if cap_0 {
+                if cap_1 {
+                    let mut changed = false;
+                    if let Some(next) = pending_0.finish() {
+                        changed |= self.field_0 != next;
+                        self.field_0 = next;
+                    }
+                    if let Some(next) = pending_1.finish() {
+                        changed |= self.field_1 != next;
+                        self.field_1 = next;
+                    }
+                    p::begin_delivery(cx);
+                    if changed {
+                        self.__pui_refresh(false, cx);
+                        cx.notify();
+                    }
+                    if let Some(prepared_1) = cap_2.take() {
+                        cx.emit(ConditionalTaskFlowSignal::snapshot(prepared_1.0));
+                    }
+                    self.publication.mark(cx, true, Self::__pui_resume);
+                    let carry_2: ConditionalTaskFlowData1 = cap_3;
+                    let carry_3: bool = cap_0;
+                    let carry_4: bool = cap_1;
+                    let carry_5: Option<(String,)> = cap_2;
+                    let carry_6: bool = cap_4;
+                    let carry_7: Option<(String,)> = cap_5;
+                    return Ok(ot::TaskStep::awaiting(
+                        move |cx| __pui_ext_0(cx),
+                        move |owner: &mut Self, cx, aw_10| {
+                            owner.__pui_task_4_seg_10(
+                                cx, carry_2, carry_3, carry_4, carry_5, carry_6, carry_7, aw_10,
+                            )
+                        },
+                    ));
+                } else {
+                    pending_0.write([pending_0.read().as_str(), ":1"].concat());
+                    let join_write_8 = pending_0.finish();
+                    let join_write_9 = pending_1.finish();
+                    return self.__pui_task_4_join_9(
+                        cx,
+                        cap_3,
+                        cap_0,
+                        cap_1,
+                        cap_2,
+                        cap_4,
+                        cap_5,
+                        join_write_8,
+                        join_write_9,
+                    );
+                }
+            } else {
+                pending_0.write([pending_0.read().as_str(), ":1"].concat());
+                let join_write_10 = pending_0.finish();
+                let join_write_11 = pending_1.finish();
+                return self.__pui_task_4_join_2(
+                    cx,
+                    cap_0,
+                    cap_1,
+                    cap_2,
+                    cap_3,
+                    cap_4,
+                    cap_5,
+                    join_write_10,
+                    join_write_11,
+                );
+            }
+        }
+
+        fn __pui_task_4_join_11(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: ConditionalTaskFlowData1,
+            cap_1: bool,
+            cap_2: bool,
+            mut cap_3: Option<(String,)>,
+            cap_4: bool,
+            mut cap_5: Option<(String,)>,
+            write_0: Option<String>,
+            write_1: Option<String>,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            if let Some(value) = write_0 {
+                pending_0.write(value);
+            }
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            if let Some(value) = write_1 {
+                pending_1.write(value);
+            }
+            pending_0.write(
+                [
+                    pending_0.read().as_str(),
+                    [":", (&cap_0).as_ready().unwrap().label.as_str()]
+                        .concat()
+                        .as_str(),
+                ]
+                .concat(),
+            );
+            let join_write_1 = pending_0.finish();
+            let join_write_2 = pending_1.finish();
+            self.__pui_task_4_join_1(
+                cx,
+                cap_1,
+                cap_2,
+                cap_3,
+                cap_0,
+                cap_4,
+                cap_5,
+                join_write_1,
+                join_write_2,
+            )
+        }
+
+        fn __pui_task_4_seg_12(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: ConditionalTaskFlowData1,
+            cap_1: bool,
+            cap_2: bool,
+            mut cap_3: Option<(String,)>,
+            cap_4: bool,
+            mut cap_5: Option<(String,)>,
+            aw_12: String,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            pending_0.write(aw_12 + ":0");
+            let join_write_1 = pending_0.finish();
+            let join_write_2 = pending_1.finish();
+            self.__pui_task_4_join_11(
+                cx,
+                cap_0,
+                cap_1,
+                cap_2,
+                cap_3,
+                cap_4,
+                cap_5,
+                join_write_1,
+                join_write_2,
+            )
+        }
+
+        fn __pui_task_4_entry(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: String,
+            cap_1: String,
+            cap_2: bool,
+            cap_3: bool,
+            cap_4: bool,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            let mut effect_1: Option<(String,)> = None;
+            let mut effect_2: Option<(String,)> = None;
+            let local_3: ConditionalTaskFlowData1 =
+                ConditionalTaskFlowData1::Case1(ConditionalTaskFlowData0 {
+                    label: String::from("inner"),
+                });
+            match &local_3 {
+                ConditionalTaskFlowData1::Case0(arm_4) => {
+                    return Ok(ot::TaskStep::complete(()));
+                }
+                ConditionalTaskFlowData1::Case1(arm_5) => {
+                    pending_0.write(cap_0);
+                    effect_1 = Some((String::from(pending_0.read().as_str()),));
+                    if cap_2 {
+                        if cap_4 {
+                            let mut changed = false;
+                            if let Some(next) = pending_0.finish() {
+                                changed |= self.field_0 != next;
+                                self.field_0 = next;
+                            }
+                            p::begin_delivery(cx);
+                            if changed {
+                                self.__pui_refresh(false, cx);
+                                cx.notify();
+                            }
+                            if let Some(prepared_6) = effect_1.take() {
+                                cx.emit(ConditionalTaskFlowSignal::snapshot(prepared_6.0));
+                            }
+                            self.publication.mark(cx, true, Self::__pui_resume);
+                            let carry_7: ConditionalTaskFlowData1 = local_3;
+                            let carry_8: bool = cap_2;
+                            let carry_9: bool = cap_4;
+                            let carry_10: Option<(String,)> = effect_1;
+                            let carry_11: bool = cap_3;
+                            let carry_12: Option<(String,)> = effect_2;
+                            return Ok(ot::TaskStep::awaiting(
+                                move |cx| __pui_ext_0(cx),
+                                move |owner: &mut Self, cx, aw_12| {
+                                    owner.__pui_task_4_seg_12(
+                                        cx, carry_7, carry_8, carry_9, carry_10, carry_11,
+                                        carry_12, aw_12,
+                                    )
+                                },
+                            ));
+                        } else {
+                            pending_0.write([pending_0.read().as_str(), ":0"].concat());
+                            let join_write_13 = pending_0.finish();
+                            let join_write_14 = pending_1.finish();
+                            return self.__pui_task_4_join_11(
+                                cx,
+                                local_3,
+                                cap_2,
+                                cap_4,
+                                effect_1,
+                                cap_3,
+                                effect_2,
+                                join_write_13,
+                                join_write_14,
+                            );
+                        }
+                    } else {
+                        pending_0.write([pending_0.read().as_str(), ":0"].concat());
+                        let join_write_15 = pending_0.finish();
+                        let join_write_16 = pending_1.finish();
+                        return self.__pui_task_4_join_1(
+                            cx,
+                            cap_2,
+                            cap_4,
+                            effect_1,
+                            local_3,
+                            cap_3,
+                            effect_2,
+                            join_write_15,
+                            join_write_16,
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    impl g::Render for ConditionalTaskFlow {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div();
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node
+        }
+    }
 }
-}
+
 pub use self::__pui_generated::*;

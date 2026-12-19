@@ -52,8 +52,10 @@ export class RustTypes {
   readonly members: readonly (readonly string[])[];
   readonly getters: readonly (readonly string[])[];
   readonly ir: ComponentIR;
-  constructor(ir: ComponentIR, root: string) {
+  readonly reachedExterns: readonly number[];
+  constructor(ir: ComponentIR, root: string, reachedExterns: readonly number[] = []) {
     this.ir = ir;
+    this.reachedExterns = reachedExterns;
     const stem = rawStem(root);
     this.names = ir.types.map((_, i) => `${stem}Data${i}`);
     this.members = ir.types.map((dt) =>
@@ -296,9 +298,10 @@ export class RustTypes {
         body: { stmts: [], tail: changed },
       });
     });
-    // Public boundary aliases of exported context keys; admission rejected colliding names.
+    // Public boundary aliases of exported context keys and reached externs; admission rejected colliding names.
     const aliases = new Map<string, ValueType>();
-    for (const { alias, type } of boundaryAliases(this.ir, [])) aliases.set(rustName(alias), type);
+    for (const { alias, type } of boundaryAliases(this.ir, this.reachedExterns))
+      aliases.set(rustName(alias), type);
     for (const [name, type] of aliases)
       out.push({ kind: 'type', vis: 'pub', name, type: this.type(type) });
     return out;

@@ -282,6 +282,25 @@ function scopeItems(mod: RustModule): Item[] {
     fn('withdraw', [selfRef(true), param('cx', appType)], undefined, { stmts: withdrawStmts }),
   ];
   items.push({ kind: 'impl', self: rType('ContextScope'), items: scopeMethods });
+  for (const idx of mod.reachedExterns) {
+    const ext = mod.unit.ir.externs[idx]!;
+    if (ext.intrinsic) continue;
+    const extPath = mod.externPaths.get(ext.name);
+    if (!extPath) continue;
+    items.push({
+      kind: 'const',
+      name: `__pui_ext_${idx}`,
+      type: {
+        kind: 'fn',
+        params: [
+          ...ext.params.map((p) => mod.types.type(p.type)),
+          { kind: 'ref', mut: true, to: rType('g::AsyncApp') },
+        ],
+        ret: rType('ot::TaskOperation', [mod.types.type(ext.binding.type)]),
+      },
+      value: rPath(extPath),
+    });
+  }
   return items;
 }
 
@@ -481,6 +500,14 @@ function component(b: RustBody, mod: RustModule): Item[] {
           name: `provider_${pr.key}`,
           type: rType('Option', [provType(pr.key)]),
         })),
+        ...b.tasks.map((t) => ({
+          name: `owned_task_${t.index}`,
+          type: rType('ot::OwnedTaskGroup', [
+            rType('Self'),
+            ty(t.retType),
+            rType('p::SegmentFailure'),
+          ]),
+        })),
         ...sites.map((s, si) => ({
           name: `child_${si}`,
           type: rType('Option', [
@@ -495,6 +522,37 @@ function component(b: RustBody, mod: RustModule): Item[] {
   items.push({ kind: 'struct', vis: 'pub', name: N, fields: { kind: 'named', fields } });
 
   // Actions facade.
+  if (b.tasks.length > 0) {
+    items.push(
+      {
+        kind: 'struct',
+        vis: 'pub',
+        name: `${N}Tasks`,
+        generics: [lt('a')],
+        fields: {
+          kind: 'named',
+          fields: [{ name: 'owner', type: { kind: 'ref', lifetime: 'a', to: rType(N) } }],
+        },
+      },
+      {
+        kind: 'impl',
+        self: rType(`${N}Tasks`, [lt('_')]),
+        items: b.tasks.map((t) =>
+          pubFn(
+            t.name,
+            [selfRef()],
+            rType('Option', [
+              rType('ot::TaskHandle', [rType(N), ty(t.retType), rType('p::SegmentFailure')]),
+            ]),
+            {
+              stmts: [],
+              tail: rMethod(rField(rField(self, 'owner'), `owned_task_${t.index}`), 'latest'),
+            }
+          )
+        ),
+      }
+    );
+  }
   const methods: Item[] = [];
   if (b.actions.length) {
     const owner = rField(self, 'owner'),
@@ -1086,7 +1144,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         ]
       : [assign(rField(self, 'props'), rPath('props'))];
   if (scoped) {
-    const obsRel = sites.length > 0 || mod.unitStyled;
+    const obsRel = sites.length > 0 || mod.unitStyled || b.tasks.length > 0;
     const preflight = (span: SourceSpan | undefined): Stmt[] => [
       ...b.requirements.map((req) =>
         stmt({
@@ -1163,6 +1221,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         then: { stmts: [returnStmt()] },
       }),
       ...(queued ? [stmt(rMethod(rField(self, 'publication'), 'retire', [app]))] : []),
+      ...b.tasks.map((t) => stmt(rMethod(rField(self, `owned_task_${t.index}`), 'retire', [app]))),
       ...b.contexts.map((k) => stmt(rMethod(rField(self, `context_${k}`), 'retire'))),
       ...b.provides.map((pr) => stmt(rMethod(rField(self, `provider_${pr.key}`), 'take'))),
       ...sites.map((_, si) =>
@@ -1254,11 +1313,99 @@ function component(b: RustBody, mod: RustModule): Item[] {
                     name: `provider_${pr.key}`,
                     value: rCall('Some', [rPath(`provider_${pr.key}`)]),
                   })),
+                  ...b.tasks.map((t) => ({
+                    name: `owned_task_${t.index}`,
+                    value: rCall('ot::OwnedTaskGroup::new', [
+                      cx,
+                      rPath(
+                        `ot::TaskPolicy::${t.policy === 'latest' ? 'Latest' : t.policy === 'serial' ? 'Serial' : 'Parallel'}`
+                      ),
+                    ]),
+                  })),
                   ...sites.map((_, si) => ({ name: `child_${si}`, value: rPath('None') })),
                 ],
               },
             },
             ...(sites.length > 0 ? [stmt(rMethod(rPath('owner'), '__pui_children', [cx]))] : []),
+            ...(b.created.length > 0
+              ? [
+                  { kind: 'let' as const, pat: rIdent('weak'), init: rMethod(cx, 'weak_entity') },
+                  stmt(
+                    rMethod(cx, 'defer', [
+                      {
+                        kind: 'closure',
+                        move: true,
+                        params: [{ pat: rIdent('a') }],
+                        body: {
+                          kind: 'if',
+                          cond: {
+                            kind: 'let',
+                            pat: somePat(rIdent('o')),
+                            expr: rMethod(rPath('weak'), 'upgrade'),
+                          },
+                          then: {
+                            stmts: [
+                              stmt(
+                                rMethod(rPath('o'), 'update', [
+                                  rPath('a'),
+                                  closure(['o', 'cx'], {
+                                    kind: 'block',
+                                    block: {
+                                      stmts: b.created.map((e) => {
+                                        const v = rPath('__pui_v'),
+                                          c = rPath('__pui_c');
+                                        const run = queued
+                                          ? enqueue(v, variant(`Action${e.index}`, []), c)
+                                          : rMethod(v, `__pui_action_${e.index}`, [c]);
+                                        const call = rCall('p::dispatch_action', [
+                                          {
+                                            kind: 'binary',
+                                            op: '&&',
+                                            left: {
+                                              kind: 'unary',
+                                              op: '!',
+                                              expr: rField(rPath('o'), 'retired'),
+                                            },
+                                            right: idle(rPath('o')),
+                                          },
+                                          rPath('o'),
+                                          cx,
+                                          closure(['__pui_v', '__pui_c'], run, true),
+                                          report(e.mayFail),
+                                        ]);
+                                        return e.mayFail
+                                          ? stmt({
+                                              kind: 'if',
+                                              cond: {
+                                                kind: 'let',
+                                                pat: {
+                                                  kind: 'tupleStruct',
+                                                  path: path('ActionOutcome::Failed'),
+                                                  items: [rIdent('f')],
+                                                },
+                                                expr: call,
+                                              },
+                                              then: {
+                                                stmts: [
+                                                  stmt(rMethod(cx, 'emit', [rPath('f')])),
+                                                  ...(queued ? [mark(rPath('o'), false)] : []),
+                                                ],
+                                              },
+                                            })
+                                          : stmt(call);
+                                      }),
+                                    },
+                                  }),
+                                ])
+                              ),
+                            ],
+                          },
+                        },
+                      },
+                    ])
+                  ),
+                ]
+              : []),
           ],
           tail: rPath('owner'),
         },
@@ -1984,6 +2131,13 @@ function component(b: RustBody, mod: RustModule): Item[] {
       )
     );
   }
+  if (b.tasks.length > 0)
+    methods.push(
+      pubFn('tasks', [selfRef()], rType(`${N}Tasks`, [lt('_')]), {
+        stmts: [],
+        tail: { kind: 'struct', path: path(`${N}Tasks`), fields: [{ name: 'owner', value: self }] },
+      })
+    );
   if (b.actions.length)
     methods.push(
       pubFn(
@@ -2598,7 +2752,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
       const inputs: Stmt[] = [];
       if (button && !el.tabIndex)
         inputs.push(setNode(rMethod(node, 'tab_index', [{ kind: 'int', value: 0 }])));
-      if (presses.length) {
+      const clicks = [...presses.map((c) => c.fn), ...(el.activate ? [el.activate] : [])];
+      if (clicks.length) {
         const unavailable: Expr[] = [
           ...(scoped ? [rField(rPath('view'), 'retired')] : []),
           ...(el.disabled ? [b.value(el.disabled, 'view').e] : []),
@@ -2627,7 +2782,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           ],
           body: {
             kind: 'block',
-            block: { stmts: [...guard, ...presses.map((c) => dispatchEntry(c.fn))] },
+            block: { stmts: [...guard, ...clicks.map((fnId) => dispatchEntry(fnId))] },
           },
         };
         inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
@@ -2795,6 +2950,33 @@ function component(b: RustBody, mod: RustModule): Item[] {
       ),
     ],
   };
+  for (const t of b.tasks) {
+    const ret = rType('Result', [
+      rType('ot::TaskStep', [rType('Self'), ty(t.retType), rType('p::SegmentFailure')]),
+      rType('p::SegmentFailure'),
+    ]);
+    for (const seg of t.segments) {
+      const params: Param[] = [
+        selfRef(true),
+        param('cx', cxType),
+        ...seg.captures.map(
+          (cap, i): Param => ({
+            kind: 'param',
+            pat: rIdent(`cap_${i}`, cap.kind === 'slot'),
+            type:
+              cap.kind === 'local'
+                ? ty(cap.type)
+                : rType('Option', [{ kind: 'tuple', items: cap.operands.map(ty) }]),
+          })
+        ),
+        ...(seg.awaited ? [param(seg.awaited.name, ty(seg.awaited.type))] : []),
+        ...(seg.carryState
+          ? t.writtenFields.map((w) => param(`write_${w.index}`, rType('Option', [ty(w.type)])))
+          : []),
+      ];
+      methods.push(fn(seg.name, params, ret, seg.body));
+    }
+  }
   items.push({ kind: 'impl', self: rType(N), items: [...methods, ...b.helpers()] }, render);
   return items;
 }
@@ -3070,6 +3252,138 @@ export const gpuiHost: RustHost = {
       { name: 'end', value: { kind: 'int', value: end } },
     ],
   }),
+  startTask: (taskIndex, entryMethod, args) =>
+    stmt({
+      kind: 'block',
+      block: {
+        stmts: [
+          {
+            kind: 'let',
+            pat: rIdent('start'),
+            init: {
+              kind: 'closure',
+              move: true,
+              params: [
+                { pat: rIdent('owner'), type: { kind: 'ref', mut: true, to: rType('Self') } },
+                { pat: rIdent('cx'), type: cxType },
+              ],
+              body: rMethod(rPath('owner'), entryMethod, [cx, ...args]),
+            },
+          },
+          stmt(
+            rMethod(rField(rPath('self'), `owned_task_${taskIndex}`), 'defer', [cx, rPath('start')])
+          ),
+        ],
+      },
+    }),
+  cancelTask: (taskIndex) =>
+    stmt(rMethod(rField(rPath('self'), `owned_task_${taskIndex}`), 'defer_cancel', [cx])),
+  taskComplete: (value) =>
+    rCall('Ok', [rCall('ot::TaskStep::complete', [value ?? { kind: 'tuple', items: [] }])]),
+  taskFail: (failure) => rCall('Err', [failure]),
+  taskAwait: (
+    externIndex,
+    externIntrinsic,
+    externRetType,
+    args,
+    segmentMethod,
+    carryVars,
+    awaitedVar
+  ) => {
+    const start: Expr =
+      externIntrinsic === 'delay'
+        ? {
+            kind: 'closure',
+            move: true,
+            params: [{ pat: rIdent('cx') }],
+            body: {
+              kind: 'block',
+              block: {
+                stmts: [
+                  { kind: 'let', pat: rIdent('ms'), init: args[0]! },
+                  {
+                    kind: 'let',
+                    pat: rIdent('bg'),
+                    init: rMethod(cx, 'background_executor'),
+                  },
+                  {
+                    kind: 'let',
+                    pat: rIdent('dur'),
+                    init: rCall('::std::time::Duration::from_secs_f64', [
+                      {
+                        kind: 'binary',
+                        op: '/',
+                        left: rMethod(rPath('ms'), 'max', [{ kind: 'float', value: 0 }]),
+                        right: { kind: 'float', value: 1000 },
+                      },
+                    ]),
+                  },
+                  {
+                    kind: 'let',
+                    pat: rIdent('timer'),
+                    init: rMethod(rPath('bg'), 'timer', [rPath('dur')]),
+                  },
+                  {
+                    kind: 'let',
+                    pat: rIdent('task'),
+                    init: rMethod(rPath('bg'), 'spawn', [
+                      {
+                        kind: 'block',
+                        async: true,
+                        move: true,
+                        block: {
+                          stmts: [stmt({ kind: 'await', expr: rPath('timer') })],
+                          tail: {
+                            kind: 'call',
+                            fn: {
+                              kind: 'path',
+                              path: {
+                                segments: [
+                                  ...(externRetType as Extract<Type, { kind: 'path' }>).path
+                                    .segments,
+                                  { name: 'ok' },
+                                ],
+                              },
+                            },
+                            args: [rPath('ms')],
+                          },
+                        },
+                      },
+                    ]),
+                  },
+                ],
+                tail: rCall('ot::TaskOperation::cancellable', [rPath('task')]),
+              },
+            },
+          }
+        : {
+            kind: 'closure',
+            move: true,
+            params: [{ pat: rIdent('cx') }],
+            body: rCall(`__pui_ext_${externIndex}`, [...args, cx]),
+          };
+    const resume: Expr = {
+      kind: 'closure',
+      move: true,
+      params: [
+        { pat: rIdent('owner'), type: { kind: 'ref', mut: true, to: rType('Self') } },
+        { pat: rIdent('cx') },
+        { pat: awaitedVar ? rIdent(awaitedVar) : { kind: 'wild' } },
+      ],
+      body: rMethod(rPath('owner'), segmentMethod, [
+        cx,
+        ...carryVars.map(rPath),
+        ...(awaitedVar ? [rPath(awaitedVar)] : []),
+      ]),
+    };
+    return rCall('Ok', [rCall('ot::TaskStep::awaiting', [start, resume])]);
+  },
+  taskCallJoin: (joinMethod, args) => rMethod(rPath('self'), joinMethod, [cx, ...args]),
+  taskInitPending: (fieldIndex) => ({
+    kind: 'let',
+    pat: rIdent(`pending_${fieldIndex}`, true),
+    init: rCall('p::PendingWrite::new', [rBorrow(rField(rPath('self'), `field_${fieldIndex}`))]),
+  }),
   scope: (mod) => [...scopeItems(mod), ...rootScopeItems(mod)],
   component,
   module: (name, items, mod) => [
@@ -3088,6 +3402,7 @@ export const gpuiHost: RustHost = {
             group: [
               { path: ['self'], alias: 'p' },
               ...(mod.unit.ir.keys.length ? [{ path: ['context'], alias: 'pc' }] : []),
+              ...(mod.hasTasks ? [{ path: ['owned_tasks'], alias: 'ot' }] : []),
               { path: ['ActionOutcome'] },
             ],
           },

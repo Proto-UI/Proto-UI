@@ -30,9 +30,16 @@ import {
   type Type,
 } from './rust-ast.ts';
 import { rustExprs, type RustEnv, type RustExprs, type Val } from './rust-expr.ts';
-import { finishBlock, rustFlow, type FlowMode, type RustFlowHost } from './rust-flow.ts';
+import {
+  finishBlock,
+  rustFlow,
+  type FlowMode,
+  type RustFlowHost,
+  type RustFlowTaskHost,
+  type RustTaskSegment,
+} from './rust-flow.ts';
 import { rBorrow, rCall, rField, rIdent, rMethod, rPath, RustTypes } from './rust-data.ts';
-import { argument, rustName } from './rust-names.ts';
+import { argument, memberName, rustName } from './rust-names.ts';
 
 /** Capability realizations a body may use here; every other kind stays with its old printer. */
 const CAPABILITIES = new Set([
@@ -114,11 +121,13 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     // A committed entry the host dispatches: no arguments, and a value only when it can return
     // it directly.
     const plainEntry = (id: string) => !paramsOf(id) && !(info.serialized && valueEntry(id));
-    // A single scoped body mounts as a root into a context scope; its scope carries no style
-    // resolver and its mount takes no focus handle or fixed-instance inputs yet.
-    const rooted = Boolean(ir.keys.length || ir.created.length || ir.unmounted?.length);
+    // A single non-task scoped body mounts as a root into a context scope; its scope carries no
+    // style resolver and its mount takes no focus handle. Task-bearing single bodies use the full
+    // scoped lifecycle (without unmounted hooks yet).
+    const rooted =
+      !ir.tasks.length && Boolean(ir.keys.length || ir.created.length || ir.unmounted?.length);
     if (
-      ir.tasks.length ||
+      (ir.tasks.length && ir.unmounted?.length) ||
       ir.observers?.some((o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)) ||
       ![...ir.created, ...(ir.unmounted ?? [])].every(plainEntry) ||
       (rooted &&
@@ -148,9 +157,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       if (fn.phase === 'pure' || fn.phase === 'init') return true;
       const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
       return (
-        fn.phase === 'action' &&
-        !facts.starts.size &&
-        !facts.cancels.size &&
+        (fn.phase === 'action' || fn.phase === 'task') &&
         [...facts.capOps].every((op) => sites.has(op))
       );
     });
@@ -161,11 +168,15 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     if (!info) return false;
     const valueEntry = (id: string) =>
       body.behaviors.some((fn) => fn.binding.id === id && fn.binding.type !== 'unit');
+    const paramsOf = (id: string) =>
+      body.behaviors.some((fn) => fn.binding.id === id && fn.params.length);
+    const plainEntry = (id: string) => !paramsOf(id) && !(info.serialized && valueEntry(id));
     if (
-      body.tasks.length ||
-      body.created.length ||
       body.unmounted?.length ||
-      body.observers?.length ||
+      !body.created.every(plainEntry) ||
+      body.observers?.some(
+        (o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)
+      ) ||
       body.connections?.some(
         (c) => !supportsRustConnection(ir, body, c) || (info.serialized && valueEntry(c.fn))
       ) ||
@@ -189,7 +200,8 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
         }
         continue;
       }
-      if (node.kind !== 'element' || node.activate) return false;
+      if (node.kind !== 'element') return false;
+      if (node.activate && !plainEntry(node.activate)) return false;
     }
     return body.behaviors.every((fn) => {
       const facts = info.behaviors.get(fn.binding.id);
@@ -198,9 +210,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       if (fn.phase === 'pure' || fn.phase === 'init') return true;
       const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
       return (
-        fn.phase === 'action' &&
-        !facts.starts.size &&
-        !facts.cancels.size &&
+        (fn.phase === 'action' || fn.phase === 'task') &&
         [...facts.capOps].every((op) => sites.has(op))
       );
     });
@@ -223,6 +233,17 @@ export interface RustAction extends RustEntry {
   name: string;
 }
 
+export interface RustTaskInfo {
+  readonly index: number;
+  readonly fnIndex: number;
+  readonly name: string;
+  readonly policy: 'latest' | 'serial' | 'parallel';
+  readonly retType: ValueType;
+  readonly entryMethod: string;
+  readonly writtenFields: readonly { index: number; type: ValueType }[];
+  readonly segments: readonly RustTaskSegment[];
+}
+
 /** Where storage is read: the instance, a listener's view, or the new props at construction. */
 export type Receiver = 'self' | 'view' | 'new';
 
@@ -242,6 +263,7 @@ export interface RustBody {
   /** Every private entry, once per behavior: public actions first, then input connections,
    * activations and lifecycle hooks. */
   readonly entries: readonly RustEntry[];
+  readonly tasks: readonly RustTaskInfo[];
   readonly observerFields: readonly { name: string; type: Type }[];
   /** Hooks run once after mount, in declaration order; a repeated hook runs again. */
   readonly created: readonly RustEntry[];
@@ -302,6 +324,9 @@ export interface RustModule {
   readonly rooted: boolean;
   readonly unitStyled: boolean;
   readonly hasMultiChild: boolean;
+  readonly hasTasks: boolean;
+  readonly reachedExterns: readonly number[];
+  readonly externPaths: ReadonlyMap<string, string>;
   readonly bodies: readonly RustBody[];
   body(id: string): RustBody;
 }
@@ -322,6 +347,22 @@ export interface RustHost {
   /** Terminal outcome expression of a directly committed action failure. */
   failed(reason: Expr): Expr;
   failure(reason: Expr, file: Expr, start: number, end: number): Expr;
+  /** Optional host bindings for owned async tasks. */
+  startTask?(taskIndex: number, entryMethod: string, args: readonly Expr[]): Stmt;
+  cancelTask?(taskIndex: number): Stmt;
+  taskComplete?(value?: Expr): Expr;
+  taskFail?(failure: Expr): Expr;
+  taskAwait?(
+    externIndex: number,
+    externIntrinsic: string | undefined,
+    externRetType: Type,
+    args: readonly Expr[],
+    segmentMethod: string,
+    carryVars: readonly string[],
+    awaitedVar?: string
+  ): Expr;
+  taskCallJoin?(joinMethod: string, args: readonly Expr[]): Expr;
+  taskInitPending?(fieldIndex: number): Stmt;
   scope?(mod: RustModule): Item[];
   component(body: RustBody, mod: RustModule): Item[];
   module(name: string, items: Item[], mod: RustModule): Item[];
@@ -479,10 +520,13 @@ function lowerBody(
     return { checks, schedule, flags };
   };
 
+  const extIdx = new Map(unit.ir.externs.map((e, i) => [e.binding.id, i]));
+  const taskIdx = new Map(body.tasks.map((t, i) => [t.fn, i]));
   const [open, close] = info.serialized ? host.delivery() : [[], []];
   const flowHost = (
     observed: ReadonlySet<string>,
-    staged: ReadonlySet<string> = new Set()
+    staged: ReadonlySet<string> = new Set(),
+    taskHost?: RustFlowTaskHost
   ): RustFlowHost => ({
     write: (field, v) =>
       staged.has(field)
@@ -565,10 +609,16 @@ function lowerBody(
       host.emit(
         rCall(`${name}Signal::${signalIds[body.signals.findIndex((s) => s.id === signal)]!}`, [v])
       ),
+    startTask: host.startTask
+      ? (fnId, args) =>
+          host.startTask!(taskIdx.get(fnId)!, `__pui_task_${behIdx.get(fnId)!}_entry`, args)
+      : undefined,
+    cancelTask: host.cancelTask ? (fnId) => host.cancelTask!(taskIdx.get(fnId)!) : undefined,
     committed: () => host.committed(),
     failed: (reason) => host.failed(reason),
     failure: (reason, source) =>
       host.failure(x.text(reason), x.text(source.file), source.start, source.end),
+    task: taskHost,
   });
   const fnInfo = (id: string) => ({ phase: beh(id).phase, type: beh(id).binding.type });
   const lowerFlow = (
@@ -639,6 +689,63 @@ function lowerBody(
   const unmounted = (body.unmounted ?? []).map(entry);
   const entries = [...lowered.values()];
 
+  let segSeq = 0;
+  const usedTaskNames = new Set<string>();
+  const tasks: RustTaskInfo[] = body.tasks.map((t, ti) => {
+    const fnIndex = behIdx.get(t.fn)!;
+    const fn = body.behaviors[fnIndex]!;
+    const f = facts(t.fn);
+    const written = [...f.writes].filter((w) => places.get(w)?.kind === 'f');
+    const writtenFields = written.map((w) => {
+      const p = places.get(w)!;
+      return { index: p.index, type: p.type };
+    });
+    const staged = new Set(written);
+    const observed = new Set([...f.writes].filter((w) => info.viewReads.has(w)));
+    const segments: RustTaskSegment[] = [];
+    const taskHost: RustFlowTaskHost = {
+      fnIndex,
+      writtenFields,
+      nextSegId: () => ++segSeq,
+      complete: (value) => host.taskComplete!(value),
+      fail: (failure) => host.taskFail!(failure),
+      awaiting: (externId, args, segmentMethod, carryVars, awaitedVar) => {
+        const ei = extIdx.get(externId)!;
+        const ext = unit.ir.externs[ei]!;
+        return host.taskAwait!(
+          ei,
+          ext.intrinsic,
+          ty(ext.binding.type),
+          args,
+          segmentMethod,
+          carryVars,
+          awaitedVar
+        );
+      },
+      callJoin: (joinMethod, args) => host.taskCallJoin!(joinMethod, args),
+      initPending: (fieldIndex) => host.taskInitPending!(fieldIndex),
+      addSegment: (seg) => segments.push(seg),
+    };
+    const entryMethod = `__pui_task_${fnIndex}_entry`;
+    const base = env('self', f.lastUse, staged);
+    rustFlow(types, x, flowHost(observed, staged, taskHost), f, fnInfo).taskEntry(
+      entryMethod,
+      fn.params.map((p) => ({ kind: 'local', id: p.id, type: p.type })),
+      fn.body,
+      base.read
+    );
+    return {
+      index: ti,
+      fnIndex,
+      name: memberName(usedTaskNames, fn.binding.name, `__pui_task_${ti}`),
+      policy: t.policy,
+      retType: fn.binding.type,
+      entryMethod,
+      writtenFields,
+      segments,
+    };
+  });
+
   const helper = (i: number): Item => {
     const fn = body.behaviors[i]!;
     const id = fn.binding.id;
@@ -697,6 +804,7 @@ function lowerBody(
     signalIds,
     actions,
     entries,
+    tasks,
     observerFields: watched.map((id, i) => ({
       name: `observer_value_${i}`,
       type: ty(beh(id).binding.type),
@@ -792,11 +900,24 @@ function lowerBody(
 }
 
 /** The unit as Rust items; every body shares one RustTypes table and host scope. */
-export function lowerRustModule(unit: LoweredUnit, host: RustHost): Item[] {
+export function lowerRustModule(
+  unit: LoweredUnit,
+  host: RustHost,
+  externPaths: ReadonlyMap<string, string> = new Map()
+): Item[] {
   const rawBodies = componentBodies(unit.ir);
-  const scoped = rawBodies.length > 1;
+  const hasTasks = rawBodies.some((b) => b.tasks.length > 0);
+  const scoped = rawBodies.length > 1 || hasTasks;
   const rootName = rustName(unit.ir.name);
-  const types = new RustTypes(unit.ir, rootName);
+  const extIdx = new Map(unit.ir.externs.map((e, i) => [e.binding.id, i]));
+  const reachedExterns = [
+    ...new Set(
+      unit.reachedExterns
+        .map((r) => extIdx.get(r.extern.binding.id)!)
+        .filter((i) => i !== undefined)
+    ),
+  ];
+  const types = new RustTypes(unit.ir, rootName, reachedExterns);
   const sitesByBody = rawBodies.map((body) =>
     [...viewNodes(body.view)].filter((n): n is ChildView => n.kind === 'child')
   );
@@ -848,6 +969,9 @@ export function lowerRustModule(unit: LoweredUnit, host: RustHost): Item[] {
       Boolean(unit.ir.keys.length || unit.ir.created.length || unit.ir.unmounted?.length),
     unitStyled: styleSpans.some(Boolean),
     hasMultiChild: sitesByBody.some((sites) => sites.length > 1),
+    hasTasks,
+    reachedExterns,
+    externPaths,
     bodies: loweredBodies,
     body: (id) => {
       const found = byId.get(id);

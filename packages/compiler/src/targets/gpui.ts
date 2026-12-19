@@ -32,6 +32,6 @@ export function emitGpui(authored: ComponentIR, options: EmitGpuiOptions = {}): 
   }
   admitGpui(unit);
   return supportsRustModule(unit)
-    ? printItems(lowerRustModule(unit, gpuiHost))
+    ? printItems(lowerRustModule(unit, gpuiHost, paths))
     : emitGpuiModule(unit, paths);
 }
