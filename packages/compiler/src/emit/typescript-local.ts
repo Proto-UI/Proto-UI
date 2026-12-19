@@ -223,6 +223,8 @@ export interface LocalHost {
    * changed what it reads. A host without it notifies on its own. */
   publishProvider?(index: number): ts.Statement;
   slot(): ts.Expression;
+  /** Window root materializer input; React exposes a keyed renderer prop. */
+  windowRenderItem?(): ts.Expression;
   keyedChild?(
     component: ts.Expression,
     key: string | ts.Expression,
@@ -332,6 +334,7 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
         cap.kind === 'material' ||
         cap.kind === 'trigger' ||
         cap.kind === 'scroll' ||
+        cap.kind === 'window' ||
         ((cap.kind === 'accessible' || cap.kind === 'control-label') && Boolean(cap.callback)) ||
         isNativeControl(cap)
     ) ||
@@ -731,7 +734,16 @@ function supportsNativeScroll(
   info: BodyAnalysis,
   admitted: ReadonlySet<CapabilityKind>
 ): boolean {
-  if (!admitted.has('scroll') || ir.capabilities.length !== 1) return false;
+  if (!admitted.has('scroll')) return false;
+  if (
+    ir.capabilities.length !== 1 &&
+    !(
+      ir.capabilities.length === 2 &&
+      ir.capabilities.some((cap) => cap.kind === 'scroll') &&
+      ir.capabilities.some((cap) => cap.kind === 'window')
+    )
+  )
+    return false;
   if (ir.view.kind !== 'element' || ir.view.tag === 'native-control') return false;
   const scroll = capabilityOf(ir.capabilities, 'scroll');
   if (!scroll) return false;
@@ -765,6 +777,43 @@ function supportsNativeScroll(
     )
       return false;
   }
+  return true;
+}
+
+function supportsNativeWindow(
+  unit: LoweredUnit,
+  body: ComponentBody,
+  info: BodyAnalysis,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!capabilities.has('window')) return false;
+  if (!info.realizations.has('window')) return false;
+  if (unit.description.realizations.window.role === 'unsupported') return false;
+  if (unit.ir.components.length || body.view.kind !== 'element' || body.view.tag === 'native-control')
+    return false;
+  const kinds = body.capabilities.map((cap) => cap.kind);
+  if (!kinds.includes('scroll') || kinds.some((kind) => kind !== 'scroll' && kind !== 'window'))
+    return false;
+  const win = capabilityOf(body.capabilities, 'window');
+  if (!win) return false;
+  if (win.mode !== undefined || win.policies || win.meta !== undefined) return false;
+  if (win.callback) {
+    const callback = body.behaviors.find((fn) => fn.binding.id === win.callback);
+    if (
+      !callback ||
+      callback.phase !== 'action' ||
+      callback.params.length > 1 ||
+      callback.binding.type !== 'unit'
+    )
+      return false;
+  }
+  const spec = CAPABILITY_REGISTRY.window;
+  const seen = new Set<string>();
+  for (const input of win.inputs) {
+    if (!Object.hasOwn(spec.inputs, input.name) || seen.has(input.name)) return false;
+    seen.add(input.name);
+  }
+  if (!seen.has('keys') || !seen.has('itemExtent')) return false;
   return true;
 }
 
@@ -1224,6 +1273,8 @@ function supportsLocalBody(
                     ? supportsNativePresence(ir, info, capabilities)
                   : use.kind === 'scroll'
                     ? supportsNativeScroll(unit, ir, info, capabilities)
+                  : use.kind === 'window'
+                    ? supportsNativeWindow(unit, ir, info, capabilities)
                   : use.kind === 'overlay'
                     ? supportsNativeOverlay(unit, ir, info, capabilities)
                     : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
@@ -1682,6 +1733,21 @@ function lowerLocalBody({
   const scroll = capabilityOf(ir.capabilities, 'scroll');
   const scrollGeometryName = scroll ? names.take('$geometry') : undefined;
   const scrollRevisionName = scroll ? names.take('$revision') : undefined;
+  const windowCap = capabilityOf(ir.capabilities, 'window');
+  const windowName = windowCap ? names.take('$window') : undefined;
+  const windowRequestName = windowCap ? names.take('$windowRequest') : undefined;
+  const windowRenderItem =
+    windowCap && host.windowRenderItem
+      ? host.windowRenderItem()
+      : undefined;
+  if (windowCap && !windowRenderItem)
+    reject(
+      'host-lowering',
+      windowCap.source,
+      `${unit.description.name} host binding has no window materializer input.`,
+      [ir.id]
+    );
+  let windowRefresh: { trigger: ts.Expression } | undefined;
   const typeOf = (type: ValueType) => tsTypeNode(data, type);
   const support = (name: string) =>
     id(imports.add('@proto.ui/compiler/support/values', name, name));
@@ -2418,6 +2484,28 @@ function lowerLocalBody({
           )
         )
       );
+    }
+    if (windowCap && windowName) {
+      if (!host.viewCommit?.refresh)
+        reject(
+          'host-lowering',
+          windowCap.source,
+          `${unit.description.name} host binding has no view refresh for window.`,
+          [ir.id]
+        );
+      const refresh = host.viewCommit.refresh();
+      body.push(
+        host.stable(
+          windowName,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/viewport', 'WindowCoordinator')),
+            undefined,
+            []
+          )
+        ),
+        ...refresh.setup
+      );
+      windowRefresh = refresh;
     }
     if (focus) {
       focusTarget = id(names.take('$focusTarget'));
@@ -3198,9 +3286,65 @@ function lowerLocalBody({
             f.createStringLiteral(scroll.mode ?? ''),
             readScrollInputs,
             report,
+            ...(windowCap ? [f.createTrue()] : []),
           ])
         )
       );
+      if (windowCap && windowName && windowRequestName && windowRefresh && windowRenderItem) {
+        const windowId = id(windowName);
+        const callback = windowCap.callback;
+        const callbackSample = callback ? functions.get(callback)?.params.length === 1 : false;
+        const reportScope = names.scope();
+        const facts = reportScope.take('$facts');
+        const reportWindow = callback
+          ? functionArrow(
+              [param(facts)],
+              block([
+                exprStmt(
+                  call(actions('observeNativeAction'), [
+                    invoke(callback, callbackSample ? [id(facts)] : [], snapshot),
+                  ])
+                ),
+              ])
+            )
+          : id('undefined');
+        const readEnv = new Map(live);
+        for (const input of ir.props)
+          readEnv.set(input.id, member(id(current), input.name));
+        const preserveAnchor = capInputFn(scroll, 'preserveAnchor');
+        const readWindowInputs = functionArrow(
+          [],
+          block([
+            variable(id(current), readOwner()),
+            f.createReturnStatement(
+              f.createObjectLiteralExpression(
+                [
+                  ...windowCap.inputs.map((input) =>
+                    property(input.name, invoke(input.fn, [], readEnv))
+                  ),
+                  ...(preserveAnchor
+                    ? [property('preserveAnchor', invoke(preserveAnchor, [], readEnv))]
+                    : []),
+                ],
+                true
+              )
+            ),
+          ])
+        );
+        viewGroups.push(
+          exprStmt(
+            call(member(windowId, 'attach'), [
+              geometry,
+              id(root),
+              id(signal),
+              f.createStringLiteral(scroll.mode ?? 'vertical'),
+              readWindowInputs,
+              windowRefresh.trigger,
+              reportWindow,
+            ])
+          )
+        );
+      }
     }
     const viewPublisher = publishView;
     // Capture live values, never the segment draft. Reserve every changed observer
@@ -4480,7 +4624,19 @@ function lowerLocalBody({
           ...(dynamicRevision ? [exprStmt(f.createAssignment(revision, revisionValue()))] : []),
           exprStmt(call(member(geometry, 'publishInputs'), renderedValues())),
         ],
-        afterLayout: [exprStmt(call(member(geometry, 'commit'), [revision]))],
+        afterLayout: [
+          exprStmt(call(member(geometry, 'commit'), [revision])),
+          ...(windowCap && windowName && windowRequestName && windowRenderItem
+            ? [
+                exprStmt(
+                  call(member(id(windowName), 'commitDOM'), [
+                    id(windowRequestName),
+                    call(id('Boolean'), [windowRenderItem]),
+                  ])
+                ),
+              ]
+            : []),
+        ],
       })
     );
   }
@@ -4697,11 +4853,59 @@ function lowerLocalBody({
         attributes.push(['onClick', arrow(block(steps))]);
       }
     }
-    const children = node.children.map((child) =>
+    let children = node.children.map((child) =>
       child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
         ? f.createSpreadElement(view(child))
         : view(child)
     );
+    if (node === ir.view && windowCap && windowName && windowRequestName && windowRenderItem) {
+      const k = names.scope().take('$k');
+      const i = names.scope().take('$i');
+      const request = id(windowRequestName);
+      const row = host.element(
+        'div',
+        false,
+        [
+          ['key', id(k)],
+          ['data-window-key', id(k)],
+          [
+            'style',
+            call(member(id(windowName), 'rowStyle'), [
+              f.createBinaryExpression(
+                member(request, 'start'),
+                ts.SyntaxKind.PlusToken,
+                id(i)
+              ),
+            ]),
+          ],
+        ],
+        [
+          f.createCallChain(
+            windowRenderItem,
+            f.createToken(ts.SyntaxKind.QuestionDotToken),
+            undefined,
+            [id(k)]
+          ),
+        ]
+      );
+      const track = host.element(
+        'div',
+        false,
+        [['style', member(id(windowName), 'trackStyle')]],
+        [
+          f.createConditionalExpression(
+            request,
+            undefined,
+            call(member(member(request, 'keys'), 'map'), [
+              functionArrow([param(k), param(i)], row),
+            ]),
+            undefined,
+            f.createArrayLiteralExpression([])
+          ),
+        ]
+      );
+      children = [track];
+    }
     return host.element(
       node === ir.view && nativeControlTag ? nativeControlTag : node.tag,
       node.kind === 'svg',
@@ -4795,6 +4999,8 @@ function lowerLocalBody({
       ? [exprStmt(publicAppearance)]
       : []),
   ];
+  if (windowCap && windowName && windowRequestName)
+    body.push(variable(windowRequestName, member(id(windowName), 'request')));
   const result = !renderSetup.length
     ? wrappedView
     : (host.render?.(renderSetup, wrappedView) ??

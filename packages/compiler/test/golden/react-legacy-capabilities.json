@@ -18,12 +18,6 @@
       "kinds": ["axis", "geometry", "presence", "scroll", "window"],
       "category": "composition",
       "reason": "composed presentation fixture combines scroll/window/axis/presence/geometry capabilities"
-    },
-    {
-      "id": "source/authoring-presentation/presentation.Rows",
-      "kinds": ["scroll", "window"],
-      "category": "native-kind-missing",
-      "reason": "window has a web target realization but no native TypeScript lowering admission"
     }
   ]
 }

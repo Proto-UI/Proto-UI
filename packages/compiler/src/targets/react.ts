@@ -46,6 +46,7 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
       'presence',
       'overlay',
       'scroll',
+      'window',
       'preferences',
       'material',
       'material-rule',

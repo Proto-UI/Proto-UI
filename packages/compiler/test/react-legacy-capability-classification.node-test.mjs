@@ -28,6 +28,7 @@ const NATIVE_LOWERED = new Set([
   'text-control',
   'preferences',
   'anatomy',
+  'window',
 ]);
 const CATEGORIES = new Set([
   'native-kind-missing',
