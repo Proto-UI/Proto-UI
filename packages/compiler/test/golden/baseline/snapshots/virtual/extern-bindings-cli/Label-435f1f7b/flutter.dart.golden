@@ -1,29 +1,36 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 import 'proto_externs.dart' as extern0;
 
 class Label extends StatefulWidget {
   const Label({super.key});
-  @override State<Label> createState() => LabelState();
+
+  @override
+  State<Label> createState() => LabelState();
 }
 
 class LabelState extends State<Label> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  late final _actions = ProtoActionDispatcher(() => mounted);
   bool _viewRetiring = false;
-  late final OwnedTaskGroup<void> _tasks = OwnedTaskGroup(_actions, TaskPolicy.latest);
+  late final OwnedTaskGroup<void> _tasks = OwnedTaskGroup(
+    _actions,
+    TaskPolicy.latest,
+  );
   bool _created = false;
-  late String _label;
-
-  @override
-  void initState() {
-    super.initState();
-    _label = _init_label();
-  }
+  String _label = '';
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_created) { _created = true; WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) { _refresh(); } }); }
+    if (!_created) {
+      _created = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _refresh();
+        }
+      });
+    }
   }
 
   @override
@@ -31,64 +38,83 @@ class LabelState extends State<Label> {
     final errors = <FlutterErrorDetails>[];
     try {
       _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _tasks.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     for (final error in errors) {
       FlutterError.reportError(error);
     }
   }
 
-  String _init_label() {
-    return '';
-  }
-
   ProtoTaskInvocation<void> _load() {
     return _tasks.start((task) {
-      task.wait<String>(() => extern0.labelsBrowser('main'), (value) {
-        var pending_label = _label;
-        pending_label = value;
-        _label = pending_label;
-        if (!_viewRetiring) setState(() {});
-        task.complete();
-        return;
-      });
+      task.wait<String>(
+        () => extern0.labelsBrowser('main'),
+        (value) {
+          var pending_label = _label;
+          pending_label = value;
+          _label = pending_label;
+          if (!_viewRetiring) {
+            setState(() {});
+          }
+          task.complete();
+          return;
+        },
+      );
       return;
     });
   }
 
   ProtoActionDispatch<void> _refresh() {
     return _actions.run<void>(() {
-      _actions.effect(() { _load(); });
+      _actions.effect(() {
+        _load();
+      });
       return;
     });
   }
 
-  String _text() {
-    return _label;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_label);
   }
 }

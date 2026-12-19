@@ -73,11 +73,22 @@ export class DartData {
     return t ? lookupDataType(this.#ir.types, t) : undefined;
   }
 
+  /** Whether `t` is a required or optional string list (`tokens` or `text-list`). */
+  listKind(t: ValueType | undefined): 'req' | 'opt' | null {
+    if (!t) return null;
+    if (t === 'tokens') return 'req';
+    const dt = this.data(t);
+    if (dt?.kind === 'text-list') return 'req';
+    if (dt?.kind === 'presence' && this.listKind(dt.value) === 'req') return 'opt';
+    return null;
+  }
+
   /** The Dart type of `t`; naming a record or tagged type declares its class. */
   type(t: ValueType): Type {
     const dt = this.data(t);
     if (!dt) return this.#scalar(t);
     if (dt.kind === 'presence') return { ...this.type(dt.value), nullable: true };
+    if (dt.kind === 'text-list') return { name: 'List', args: [{ name: 'String' }] };
     if (dt.kind !== 'record' && dt.kind !== 'tagged') return { name: 'String' };
     this.#use(t);
     return { name: this.#names.get(index(t))! };
@@ -100,10 +111,12 @@ export class DartData {
     if (t === 'tokens') return this.#support('sameTokens');
     const dt = this.data(t);
     if (!dt || dt.kind === 'text-literal') return this.#support('sameValue');
+    if (dt.kind === 'text-list') return this.#support('sameTokens');
     if (dt.kind === 'presence') {
       if (dt.value === 'number') return this.#support('sameOptNumber');
-      if (dt.value === 'tokens') return this.#support('sameTokens');
       const innerDt = this.data(dt.value);
+      if (dt.value === 'tokens' || innerDt?.kind === 'text-list')
+        return this.#support('sameTokens');
       if (dt.value === 'bool' || dt.value === 'text' || innerDt?.kind === 'text-literal')
         return this.#support('sameValue');
       return this.#sameHelper(t, dt);
@@ -148,10 +161,7 @@ export class DartData {
             { kind: 'is', expr: left, type: { name: variant } },
             { kind: 'is', expr: right, type: { name: variant } }
           ),
-          call(name(this.same(arm.payload)), [
-            member(left, payload),
-            member(right, payload),
-          ])
+          call(name(this.same(arm.payload)), [member(left, payload), member(right, payload)])
         );
       });
       body = checks.length
@@ -191,7 +201,7 @@ export class DartData {
     const self = (field: string) => (field === 'other' ? member(name('this'), field) : name(field));
     // A list field compares and hashes its items.
     const equal = (field: string, t: ValueType): Expr =>
-      t === 'tokens'
+      this.listKind(t)
         ? {
             kind: 'call',
             fn: name(this.#support('sameTokens')),
@@ -207,9 +217,20 @@ export class DartData {
             then: { kind: 'double', value: 0 },
             else: name(field),
           }
-        : t === 'tokens'
+        : this.listKind(t) === 'req'
           ? { kind: 'call', fn: member(name('Object'), 'hashAll'), args: [name(field)] }
-          : name(field);
+          : this.listKind(t) === 'opt'
+            ? {
+                kind: 'cond',
+                test: eq(name(field), { kind: 'null' }),
+                then: { kind: 'null' },
+                else: {
+                  kind: 'call',
+                  fn: member(name('Object'), 'hashAll'),
+                  args: [{ kind: 'postfix', op: '!', expr: name(field) }],
+                },
+              }
+            : name(field);
     // `Object.hash` takes two to twenty values.
     const hash = (cls: string, parts: Expr[]): Expr =>
       parts.length && parts.length < 20
@@ -266,27 +287,40 @@ export class DartData {
           // A list field keeps an unmodifiable copy of the caller's list.
           value(cls, [...dt.fields], {
             kind: 'ctor',
-            const: !dt.fields.some((f) => f.type === 'tokens'),
+            const: !dt.fields.some((f) => this.listKind(f.type)),
             name: cls,
             params: [],
             named: dt.fields.map((f) => ({
               name: f.name,
-              ...(f.type === 'tokens' ? { type: this.type(f.type) } : { formal: 'this' as const }),
+              ...(this.listKind(f.type)
+                ? { type: this.type(f.type) }
+                : { formal: 'this' as const }),
               required: this.data(f.type)?.kind !== 'presence',
             })),
             inits: dt.fields
-              .filter((f) => f.type === 'tokens')
-              .map((f) => ({
-                field: f.name,
-                value: {
+              .filter((f) => this.listKind(f.type))
+              .map((f) => {
+                const copy: Expr = {
                   kind: 'call',
                   fn: member(
                     { kind: 'name', name: 'List', types: [{ name: 'String' }] },
                     'unmodifiable'
                   ),
                   args: [name(f.name)],
-                },
-              })),
+                };
+                return {
+                  field: f.name,
+                  value:
+                    this.listKind(f.type) === 'opt'
+                      ? {
+                          kind: 'cond',
+                          test: eq(name(f.name), { kind: 'null' }),
+                          then: { kind: 'null' },
+                          else: copy,
+                        }
+                      : copy,
+                };
+              }),
           })
         );
       } else if (dt.kind === 'tagged') {

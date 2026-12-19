@@ -1,73 +1,86 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 import 'proto_externs.dart' as extern0;
 
 class StructuredTaskFlow extends StatefulWidget {
   const StructuredTaskFlow({super.key, this.onSnapshot});
+
   final ValueChanged<String>? onSnapshot;
-  @override State<StructuredTaskFlow> createState() => StructuredTaskFlowState();
+
+  @override
+  State<StructuredTaskFlow> createState() => StructuredTaskFlowState();
 }
 
 class StructuredTaskFlowState extends State<StructuredTaskFlow> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  late final _actions = ProtoActionDispatcher(() => mounted);
   bool _viewRetiring = false;
-  late final OwnedTaskGroup<void> _tasks = OwnedTaskGroup(_actions, TaskPolicy.latest);
+  late final OwnedTaskGroup<void> _tasks = OwnedTaskGroup(
+    _actions,
+    TaskPolicy.latest,
+  );
   late final StructuredTaskFlowHandle handle = StructuredTaskFlowHandle._(this);
-  late String _first;
-  late String _second;
-
-  @override
-  void initState() {
-    super.initState();
-    _first = _empty();
-    _second = _empty();
-  }
+  String _first = '';
+  String _second = '';
 
   @override
   void dispose() {
     final errors = <FlutterErrorDetails>[];
     try {
       _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _tasks.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     for (final error in errors) {
       FlutterError.reportError(error);
     }
   }
 
-  String _empty() {
-    return '';
-  }
-
-  String _readFirst() {
-    return _first;
-  }
-
-  String _readSecond() {
-    return _second;
-  }
-
-  ProtoActionDispatch<void> _begin(String left, String right, bool shouldWait, bool shouldFail) {
+  ProtoActionDispatch<void> _begin(
+    String left,
+    String right,
+    bool shouldWait,
+    bool shouldFail,
+  ) {
     return _actions.run<void>(() {
       (String, String, bool, bool)? pendingEffect;
       (String, String, bool, bool)? pendingEffect_2;
@@ -76,21 +89,36 @@ class StructuredTaskFlowState extends State<StructuredTaskFlow> {
       } else {
         pendingEffect_2 = (left, right, shouldWait, shouldFail);
       }
-      final effectSnapshot = pendingEffect;
-      pendingEffect = null;
-      if (effectSnapshot case final (String, String, bool, bool) preparedEffect) {
-        _actions.effect(() { _capture(preparedEffect.$1, preparedEffect.$2, preparedEffect.$3, preparedEffect.$4); });
+      if (pendingEffect case (
+        final prepared,
+        final prepared_2,
+        final prepared_3,
+        final prepared_4,
+      )) {
+        _actions.effect(() {
+          _capture(prepared, prepared_2, prepared_3, prepared_4);
+        });
       }
-      final effectSnapshot_2 = pendingEffect_2;
-      pendingEffect_2 = null;
-      if (effectSnapshot_2 case final (String, String, bool, bool) preparedEffect_2) {
-        _actions.effect(() { _capture(preparedEffect_2.$1, preparedEffect_2.$2, preparedEffect_2.$3, preparedEffect_2.$4); });
+      if (pendingEffect_2 case (
+        final prepared_5,
+        final prepared_6,
+        final prepared_7,
+        final prepared_8,
+      )) {
+        _actions.effect(() {
+          _capture(prepared_5, prepared_6, prepared_7, prepared_8);
+        });
       }
       return;
     });
   }
 
-  ProtoTaskInvocation<void> _capture(String a, String b, bool waitFirst, bool rejectLater) {
+  ProtoTaskInvocation<void> _capture(
+    String a,
+    String b,
+    bool waitFirst,
+    bool rejectLater,
+  ) {
     return _tasks.start((task) {
       var pending_first = _first;
       var pending_second = _second;
@@ -107,50 +135,65 @@ class StructuredTaskFlowState extends State<StructuredTaskFlow> {
         _first = pending_first_2;
         final effectSnapshot = pendingEffect;
         pendingEffect = null;
-        if (effectSnapshot case final (String,) preparedEffect) {
-          _actions.effect(() { widget.onSnapshot?.call(preparedEffect.$1); });
+        if (effectSnapshot case (final prepared,)) {
+          _actions.effect(() {
+            widget.onSnapshot?.call(prepared);
+          });
         }
         final effectSnapshot_2 = pendingEffect_2;
         pendingEffect_2 = null;
-        if (effectSnapshot_2 case final (String,) preparedEffect_2) {
-          _actions.effect(() { widget.onSnapshot?.call(preparedEffect_2.$1); });
+        if (effectSnapshot_2 case (final prepared_2,)) {
+          _actions.effect(() {
+            widget.onSnapshot?.call(prepared_2);
+          });
         }
         _actions.checkpoint<void>();
-        task.wait<String>(() => extern0.fixtureCaptureStep(), (_) {
-          var pending_first_3 = _first;
-          var pending_second_3 = _second;
-          pending_first_3 = a;
-          pending_second_3 = b;
-          pendingEffect_3 = (((pending_first_3 + '/') + pending_second_3),);
-          _first = pending_first_3;
-          _second = pending_second_3;
-          final effectSnapshot_3 = pendingEffect_3;
-          pendingEffect_3 = null;
-          if (effectSnapshot_3 case final (String,) preparedEffect_3) {
-            _actions.effect(() { widget.onSnapshot?.call(preparedEffect_3.$1); });
-          }
-          _actions.checkpoint<void>();
-          task.complete();
-          return;
-        });
+        task.wait<String>(
+          () => extern0.fixtureCaptureStep(),
+          (_) {
+            var pending_first_3 = _first;
+            var pending_second_3 = _second;
+            pending_first_3 = a;
+            pending_second_3 = b;
+            pendingEffect_3 = (pending_first_3 + '/' + pending_second_3,);
+            _first = pending_first_3;
+            _second = pending_second_3;
+            final effectSnapshot_3 = pendingEffect_3;
+            pendingEffect_3 = null;
+            if (effectSnapshot_3 case (final prepared_3,)) {
+              _actions.effect(() {
+                widget.onSnapshot?.call(prepared_3);
+              });
+            }
+            _actions.checkpoint<void>();
+            task.complete();
+            return;
+          },
+        );
         return;
       }
+
       if (waitFirst) {
         _first = pending_first;
         final effectSnapshot = pendingEffect;
         pendingEffect = null;
-        if (effectSnapshot case final (String,) preparedEffect) {
-          _actions.effect(() { widget.onSnapshot?.call(preparedEffect.$1); });
+        if (effectSnapshot case (final prepared,)) {
+          _actions.effect(() {
+            widget.onSnapshot?.call(prepared);
+          });
         }
         _actions.checkpoint<void>();
-        task.wait<String>(() => extern0.fixtureCaptureStep(), (_) {
-          var pending_second_2 = _second;
-          var pending_first_2 = _first;
-          pending_second_2 = 'branch';
-          pendingEffect_2 = (pending_second_2,);
-          continueTask(pending_first_2, pending_second_2);
-          return;
-        });
+        task.wait<String>(
+          () => extern0.fixtureCaptureStep(),
+          (_) {
+            var pending_second_2 = _second;
+            var pending_first_2 = _first;
+            pending_second_2 = 'branch';
+            pendingEffect_2 = (pending_second_2,);
+            continueTask(pending_first_2, pending_second_2);
+            return;
+          },
+        );
         return;
       } else {
         continueTask(pending_first, pending_second);
@@ -168,10 +211,10 @@ class StructuredTaskFlowState extends State<StructuredTaskFlow> {
       if (cancelFails) {
         throw const ProtoActionFailure('rejected-flow');
       }
-      final effectSnapshot = pendingEffect;
-      pendingEffect = null;
-      if (effectSnapshot case ()) {
-        _actions.effect(() { _tasks.cancel(); });
+      if (pendingEffect case ()) {
+        _actions.effect(() {
+          _tasks.cancel();
+        });
       }
       return;
     });
@@ -185,9 +228,39 @@ class StructuredTaskFlowState extends State<StructuredTaskFlow> {
 
 class StructuredTaskFlowHandle {
   StructuredTaskFlowHandle._(this._state);
+
   final StructuredTaskFlowState _state;
-  String get first { if (!_state.mounted) throw StateError('Disposed.'); return _state._readFirst(); }
-  String get second { if (!_state.mounted) throw StateError('Disposed.'); return _state._readSecond(); }
-  ProtoActionDispatch<void> begin(String left, String right, bool shouldWait, bool shouldFail) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._begin(left, right, shouldWait, shouldFail); }
-  ProtoActionDispatch<void> cancel(bool cancelNow, bool cancelFails) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._cancel(cancelNow, cancelFails); }
+
+  String get first {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._first;
+  }
+
+  String get second {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._second;
+  }
+
+  ProtoActionDispatch<void> begin(
+    String left,
+    String right,
+    bool shouldWait,
+    bool shouldFail,
+  ) {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._begin(left, right, shouldWait, shouldFail);
+  }
+
+  ProtoActionDispatch<void> cancel(bool cancelNow, bool cancelFails) {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._cancel(cancelNow, cancelFails);
+  }
 }

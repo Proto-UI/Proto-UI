@@ -1,145 +1,214 @@
 import 'package:flutter/widgets.dart';
-import 'proto_support.dart';
 
-final class TaskBranchesData2 {
-  const TaskBranchesData2({required this.error});
-  final String error;
-  @override bool operator ==(Object other) => other is TaskBranchesData2 && error == other.error;
-  @override int get hashCode => Object.hashAll([TaskBranchesData2, error]);
-}
+import 'proto_support.dart';
 
 final class TaskBranchesData0 {
   const TaskBranchesData0({required this.value});
+
   final double value;
-  @override bool operator ==(Object other) => other is TaskBranchesData0 && value == other.value;
-  @override int get hashCode => Object.hashAll([TaskBranchesData0, (value == 0.0 ? 0.0 : value)]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is TaskBranchesData0 && value == other.value;
+
+  @override
+  int get hashCode =>
+      Object.hash(TaskBranchesData0, value == 0.0 ? 0.0 : value);
 }
 
-sealed class TaskBranchesData3 { const TaskBranchesData3(); String get kind; }
+final class TaskBranchesData2 {
+  const TaskBranchesData2({required this.error});
+
+  final String error;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TaskBranchesData2 && error == other.error;
+
+  @override
+  int get hashCode => Object.hash(TaskBranchesData2, error);
+}
+
+sealed class TaskBranchesData3 {
+  const TaskBranchesData3();
+
+  String get kind;
+}
 
 final class TaskBranchesData3_err extends TaskBranchesData3 {
   const TaskBranchesData3_err(this.payload);
+
   final TaskBranchesData2 payload;
-  @override String get kind => 'err';
-  @override bool operator ==(Object other) => other is TaskBranchesData3_err && payload == other.payload;
-  @override int get hashCode => Object.hash(TaskBranchesData3_err, payload);
+
+  @override
+  String get kind => 'err';
+
+  @override
+  bool operator ==(Object other) =>
+      other is TaskBranchesData3_err && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(TaskBranchesData3_err, payload);
 }
 
 final class TaskBranchesData3_ok extends TaskBranchesData3 {
   const TaskBranchesData3_ok(this.payload);
+
   final TaskBranchesData0 payload;
-  @override String get kind => 'ok';
-  @override bool operator ==(Object other) => other is TaskBranchesData3_ok && payload == other.payload;
-  @override int get hashCode => Object.hash(TaskBranchesData3_ok, payload);
+
+  @override
+  String get kind => 'ok';
+
+  @override
+  bool operator ==(Object other) =>
+      other is TaskBranchesData3_ok && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(TaskBranchesData3_ok, payload);
 }
 
 class TaskBranches extends StatefulWidget {
   const TaskBranches({super.key});
-  @override State<TaskBranches> createState() => TaskBranchesState();
+
+  @override
+  State<TaskBranches> createState() => TaskBranchesState();
 }
 
 class TaskBranchesState extends State<TaskBranches> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  late final _actions = ProtoActionDispatcher(() => mounted);
   bool _viewRetiring = false;
-  late final OwnedTaskGroup<void> _tasks = OwnedTaskGroup(_actions, TaskPolicy.latest);
-  late final OwnedTaskGroup<void> _tasks_2 = OwnedTaskGroup(_actions, TaskPolicy.latest);
-  late final OwnedTaskGroup<void> _tasks_3 = OwnedTaskGroup(_actions, TaskPolicy.latest);
+  late final OwnedTaskGroup<void> _tasks = OwnedTaskGroup(
+    _actions,
+    TaskPolicy.latest,
+  );
+  late final OwnedTaskGroup<void> _tasks_2 = OwnedTaskGroup(
+    _actions,
+    TaskPolicy.latest,
+  );
+  late final OwnedTaskGroup<void> _tasks_3 = OwnedTaskGroup(
+    _actions,
+    TaskPolicy.latest,
+  );
   late final TaskBranchesHandle handle = TaskBranchesHandle._(this);
-  late String _status;
-  late double _fired;
-
-  @override
-  void initState() {
-    super.initState();
-    _status = _init_status();
-    _fired = _init_fired();
-  }
+  String _status = 'idle';
 
   @override
   void dispose() {
     final errors = <FlutterErrorDetails>[];
     try {
       _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _tasks.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _tasks_2.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _tasks_3.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     for (final error in errors) {
       FlutterError.reportError(error);
     }
   }
 
-  String _init_status() {
-    return 'idle';
-  }
-
-  double _init_fired() {
-    return 0.0;
-  }
-
   ProtoTaskInvocation<void> _guarded(double duration) {
     return _tasks.start((task) {
       var pending_status = _status;
-      var pending_fired = _fired;
       pending_status = 'start';
-      void continueTask(String pending_status_2, double pending_fired_2) {
+      void continueTask(String pending_status_2) {
         pending_status_2 = 'after';
-        _fired = pending_fired_2;
         _status = pending_status_2;
-        if (!_viewRetiring) setState(() {});
+        if (!_viewRetiring) {
+          setState(() {});
+        }
         task.complete();
         return;
       }
-      if ((duration > 0.0)) {
+
+      if (duration > 0.0) {
         final operand = duration;
         _status = pending_status;
-        if (!_viewRetiring) setState(() {});
-        task.wait<TaskBranchesData3>(() => protoDelay(operand).map<TaskBranchesData3>((time) => time == null ? TaskBranchesData3_err(TaskBranchesData2(error: 'invalid-duration')) : TaskBranchesData3_ok(TaskBranchesData0(value: time))), (result) {
-          var pending_status_2 = _status;
-          var pending_fired_2 = _fired;
-          switch (result) {
-            case TaskBranchesData3_err():
-              break;
-            case TaskBranchesData3_ok():
-              pending_fired_2 = result.payload.value;
-              break;
-          }
-          continueTask(pending_status_2, pending_fired_2);
-          return;
-        });
+        if (!_viewRetiring) {
+          setState(() {});
+        }
+        task.wait<TaskBranchesData3>(
+          () => protoDelay(operand).map<TaskBranchesData3>(
+            (time) => time == null
+                ? TaskBranchesData3_err(
+                    TaskBranchesData2(error: 'invalid-duration'),
+                  )
+                : TaskBranchesData3_ok(TaskBranchesData0(value: time)),
+          ),
+          (result) {
+            var pending_status_2 = _status;
+            switch (result) {
+              case TaskBranchesData3_err():
+                break;
+              case TaskBranchesData3_ok():
+                break;
+            }
+            continueTask(pending_status_2);
+            return;
+          },
+        );
         return;
       } else {
-        continueTask(pending_status, pending_fired);
+        continueTask(pending_status);
         return;
       }
     });
@@ -148,31 +217,54 @@ class TaskBranchesState extends State<TaskBranches> {
   ProtoTaskInvocation<void> _retried(double duration) {
     return _tasks_2.start((task) {
       final operand = duration;
-      task.wait<TaskBranchesData3>(() => protoDelay(operand).map<TaskBranchesData3>((time) => time == null ? TaskBranchesData3_err(TaskBranchesData2(error: 'invalid-duration')) : TaskBranchesData3_ok(TaskBranchesData0(value: time))), (first) {
-        var pending_status = _status;
-        void continueTask(String pending_status_2) {
-          pending_status_2 = 'done';
-          _status = pending_status_2;
-          if (!_viewRetiring) setState(() {});
-          task.complete();
-          return;
-        }
-        switch (first) {
-          case TaskBranchesData3_err():
-            pending_status = first.payload.error;
-            final operand_2 = duration;
-            _status = pending_status;
-            if (!_viewRetiring) setState(() {});
-            task.wait<TaskBranchesData3>(() => protoDelay(operand_2).map<TaskBranchesData3>((time) => time == null ? TaskBranchesData3_err(TaskBranchesData2(error: 'invalid-duration')) : TaskBranchesData3_ok(TaskBranchesData0(value: time))), (_) {
-              continueTask(_status);
+      task.wait<TaskBranchesData3>(
+        () => protoDelay(operand).map<TaskBranchesData3>(
+          (time) => time == null
+              ? TaskBranchesData3_err(
+                  TaskBranchesData2(error: 'invalid-duration'),
+                )
+              : TaskBranchesData3_ok(TaskBranchesData0(value: time)),
+        ),
+        (first) {
+          var pending_status = _status;
+          void continueTask(String pending_status_2) {
+            pending_status_2 = 'done';
+            _status = pending_status_2;
+            if (!_viewRetiring) {
+              setState(() {});
+            }
+            task.complete();
+            return;
+          }
+
+          switch (first) {
+            case TaskBranchesData3_err():
+              pending_status = first.payload.error;
+              final operand_2 = duration;
+              _status = pending_status;
+              if (!_viewRetiring) {
+                setState(() {});
+              }
+              task.wait<TaskBranchesData3>(
+                () => protoDelay(operand_2).map<TaskBranchesData3>(
+                  (time_2) => time_2 == null
+                      ? TaskBranchesData3_err(
+                          TaskBranchesData2(error: 'invalid-duration'),
+                        )
+                      : TaskBranchesData3_ok(TaskBranchesData0(value: time_2)),
+                ),
+                (_) {
+                  continueTask(_status);
+                  return;
+                },
+              );
               return;
-            });
-            return;
-          case TaskBranchesData3_ok():
-            continueTask(pending_status);
-            return;
-        }
-      });
+            case TaskBranchesData3_ok():
+              continueTask(pending_status);
+              return;
+          }
+        },
+      );
       return;
     });
   }
@@ -183,17 +275,29 @@ class TaskBranchesState extends State<TaskBranches> {
       void continueTask(String pending_status_2) {
         pending_status_2 = 'nested';
         _status = pending_status_2;
-        if (!_viewRetiring) setState(() {});
+        if (!_viewRetiring) {
+          setState(() {});
+        }
         task.complete();
         return;
       }
-      if ((duration > 0.0)) {
-        if ((duration > 10.0)) {
+
+      if (duration > 0.0) {
+        if (duration > 10.0) {
           final operand = duration;
-          task.wait<TaskBranchesData3>(() => protoDelay(operand).map<TaskBranchesData3>((time) => time == null ? TaskBranchesData3_err(TaskBranchesData2(error: 'invalid-duration')) : TaskBranchesData3_ok(TaskBranchesData0(value: time))), (_) {
-            continueTask(_status);
-            return;
-          });
+          task.wait<TaskBranchesData3>(
+            () => protoDelay(operand).map<TaskBranchesData3>(
+              (time) => time == null
+                  ? TaskBranchesData3_err(
+                      TaskBranchesData2(error: 'invalid-duration'),
+                    )
+                  : TaskBranchesData3_ok(TaskBranchesData0(value: time)),
+            ),
+            (_) {
+              continueTask(_status);
+              return;
+            },
+          );
           return;
         } else {
           continueTask(pending_status);
@@ -211,30 +315,41 @@ class TaskBranchesState extends State<TaskBranches> {
       final operand = d;
       final operand_2 = d;
       final operand_3 = d;
-      _actions.effect(() { _guarded(operand); });
-      _actions.effect(() { _retried(operand_2); });
-      _actions.effect(() { _nested(operand_3); });
+      _actions.effect(() {
+        _guarded(operand);
+      });
+      _actions.effect(() {
+        _retried(operand_2);
+      });
+      _actions.effect(() {
+        _nested(operand_3);
+      });
       return;
     });
   }
 
-  String _proj_status() {
-    return _status;
-  }
-
-  String _text() {
-    return _status;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_status);
   }
 }
 
 class TaskBranchesHandle {
   TaskBranchesHandle._(this._state);
+
   final TaskBranchesState _state;
-  String get status { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_status(); }
-  ProtoActionDispatch<void> go(double d) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._go(d); }
+
+  String get status {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._status;
+  }
+
+  ProtoActionDispatch<void> go(double d) {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._go(d);
+  }
 }

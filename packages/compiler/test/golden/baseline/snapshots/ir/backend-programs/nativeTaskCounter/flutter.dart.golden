@@ -1,91 +1,151 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 final class NativeTaskCounterData1 {
   const NativeTaskCounterData1({required this.value});
+
   final double value;
-  @override bool operator ==(Object other) => other is NativeTaskCounterData1 && value == other.value;
-  @override int get hashCode => Object.hashAll([NativeTaskCounterData1, (value == 0.0 ? 0.0 : value)]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is NativeTaskCounterData1 && value == other.value;
+
+  @override
+  int get hashCode =>
+      Object.hash(NativeTaskCounterData1, value == 0.0 ? 0.0 : value);
 }
 
 final class NativeTaskCounterData2 {
   const NativeTaskCounterData2({required this.error});
+
   final String error;
-  @override bool operator ==(Object other) => other is NativeTaskCounterData2 && error == other.error;
-  @override int get hashCode => Object.hashAll([NativeTaskCounterData2, error]);
+
+  @override
+  bool operator ==(Object other) =>
+      other is NativeTaskCounterData2 && error == other.error;
+
+  @override
+  int get hashCode => Object.hash(NativeTaskCounterData2, error);
 }
 
-sealed class NativeTaskCounterData3 { const NativeTaskCounterData3(); String get kind; }
+sealed class NativeTaskCounterData3 {
+  const NativeTaskCounterData3();
+
+  String get kind;
+}
 
 final class NativeTaskCounterData3_ok extends NativeTaskCounterData3 {
   const NativeTaskCounterData3_ok(this.payload);
+
   final NativeTaskCounterData1 payload;
-  @override String get kind => 'ok';
-  @override bool operator ==(Object other) => other is NativeTaskCounterData3_ok && payload == other.payload;
-  @override int get hashCode => Object.hash(NativeTaskCounterData3_ok, payload);
+
+  @override
+  String get kind => 'ok';
+
+  @override
+  bool operator ==(Object other) =>
+      other is NativeTaskCounterData3_ok && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(NativeTaskCounterData3_ok, payload);
 }
 
 final class NativeTaskCounterData3_err extends NativeTaskCounterData3 {
   const NativeTaskCounterData3_err(this.payload);
+
   final NativeTaskCounterData2 payload;
-  @override String get kind => 'err';
-  @override bool operator ==(Object other) => other is NativeTaskCounterData3_err && payload == other.payload;
-  @override int get hashCode => Object.hash(NativeTaskCounterData3_err, payload);
+
+  @override
+  String get kind => 'err';
+
+  @override
+  bool operator ==(Object other) =>
+      other is NativeTaskCounterData3_err && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(NativeTaskCounterData3_err, payload);
 }
 
 class NativeTaskCounter extends StatefulWidget {
   const NativeTaskCounter({super.key, this.onFinished});
+
   final ValueChanged<String>? onFinished;
-  @override State<NativeTaskCounter> createState() => NativeTaskCounterState();
+
+  @override
+  State<NativeTaskCounter> createState() => NativeTaskCounterState();
 }
 
 class NativeTaskCounterState extends State<NativeTaskCounter> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  late final _actions = ProtoActionDispatcher(() => mounted);
   bool _viewRetiring = false;
-  late final OwnedTaskGroup<void> _tasks = OwnedTaskGroup(_actions, TaskPolicy.latest, ownerActive: false);
+  late final OwnedTaskGroup<void> _tasks = OwnedTaskGroup(
+    _actions,
+    TaskPolicy.latest,
+    ownerActive: false,
+  );
   late final NativeTaskCounterHandle handle = NativeTaskCounterHandle._(this);
-  late String _status;
+  String _status = 'idle';
   final GlobalKey _viewKey = GlobalKey();
   bool _viewMounted = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _status = _initialStatus();
-  }
 
   @override
   void dispose() {
     final errors = <FlutterErrorDetails>[];
     try {
       _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _tasks.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _endView(errors);
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     for (final error in errors) {
       FlutterError.reportError(error);
@@ -93,21 +153,32 @@ class NativeTaskCounterState extends State<NativeTaskCounter> {
   }
 
   void _beginView() {
-    if (!mounted || _viewRetiring) return;
-    if (_viewMounted) return;
+    if (!mounted || _viewRetiring) {
+      return;
+    }
+    if (_viewMounted) {
+      return;
+    }
     _viewMounted = true;
     _tasks.beginView();
   }
 
   void _endView([List<FlutterErrorDetails>? parentErrors]) {
-    if (!_viewMounted) return;
+    if (!_viewMounted) {
+      return;
+    }
     _viewMounted = false;
     final errors = parentErrors ?? <FlutterErrorDetails>[];
     try {
       _tasks.endView();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     if (parentErrors == null) {
       for (final error in errors) {
@@ -116,46 +187,78 @@ class NativeTaskCounterState extends State<NativeTaskCounter> {
     }
   }
 
-  String _initialStatus() {
-    return 'idle';
-  }
-
-  String _currentStatus() {
-    return _status;
-  }
-
   ProtoActionDispatch<void> _begin() {
     return _actions.run<void>(() {
-      _actions.effect(() { _load(); });
+      _actions.effect(() {
+        _load();
+      });
       return;
     });
   }
 
   ProtoTaskInvocation<void> _load() {
     return _tasks.start((task) {
-      task.wait<NativeTaskCounterData3>(() => protoDelay(0.0).map<NativeTaskCounterData3>((time) => time == null ? NativeTaskCounterData3_err(NativeTaskCounterData2(error: 'invalid-duration')) : NativeTaskCounterData3_ok(NativeTaskCounterData1(value: time))), (_) {
-        var pending_status = _status;
-        pending_status = 'done';
-        _status = pending_status;
-        if (!_viewRetiring) setState(() {});
-        _actions.effect(() { widget.onFinished?.call('done'); });
-        _actions.checkpoint<void>();
-        task.complete();
-        return;
-      });
+      task.wait<NativeTaskCounterData3>(
+        () => protoDelay(0.0).map<NativeTaskCounterData3>(
+          (time) => time == null
+              ? NativeTaskCounterData3_err(
+                  NativeTaskCounterData2(error: 'invalid-duration'),
+                )
+              : NativeTaskCounterData3_ok(NativeTaskCounterData1(value: time)),
+        ),
+        (_) {
+          var pending_status = _status;
+          pending_status = 'done';
+          _status = pending_status;
+          if (!_viewRetiring) {
+            setState(() {});
+          }
+          _actions.effect(() {
+            widget.onFinished?.call('done');
+          });
+          _actions.checkpoint<void>();
+          task.complete();
+          return;
+        },
+      );
       return;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return ProtoViewEpoch(key: _viewKey, onMounted: _beginView, onUnmounted: _endView, child: Semantics(button: true, child: GestureDetector(onTap: () => _begin(), behavior: HitTestBehavior.opaque, child: Text(_currentStatus()))));
+    return ProtoViewEpoch(
+      key: _viewKey,
+      onMounted: _beginView,
+      onUnmounted: _endView,
+      child: Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _begin,
+          child: Text(_status),
+        ),
+      ),
+    );
   }
 }
 
 class NativeTaskCounterHandle {
   NativeTaskCounterHandle._(this._state);
+
   final NativeTaskCounterState _state;
-  String get status { if (!_state.mounted) throw StateError('Disposed.'); return _state._currentStatus(); }
-  ProtoActionDispatch<void> begin() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._begin(); }
+
+  String get status {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._status;
+  }
+
+  ProtoActionDispatch<void> begin() {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._begin();
+  }
 }

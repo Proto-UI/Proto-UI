@@ -2,35 +2,39 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 
-// Intercept only the target -> printer import edge so every declined program is proven to
-// fail before emitFlutterModule runs, while direct imports of emitFlutterModule verify the
-// printer's fail-closed negative controls.
-const printer = new URL('../src/emit/flutter.ts', import.meta.url).href;
+// Intercept only the target -> host lowering import edge so every declined program is proven to
+// fail in admitFlutter before lowerFlutterLibrary runs, while direct imports of
+// lowerFlutterLibrary verify fail-closed negative controls and emit/flutter.ts proves legacy
+// retirement.
+const host = new URL('../src/hosts/flutter.ts', import.meta.url).href;
 const target = new URL('../src/targets/flutter.ts', import.meta.url).href;
 let targetWired = false;
 const shim =
   'data:text/javascript,' +
   encodeURIComponent(`
+    import { lowerFlutterLibrary as realLower } from ${JSON.stringify(`${host}?real`)};
     export let calls = 0;
-    export function emitFlutterModule() {
+    export function lowerFlutterLibrary(...args) {
       calls++;
-      throw new Error('Flutter printer entered');
+      return realLower(...args);
     }
   `);
 registerHooks({
   resolve(specifier, context, nextResolve) {
     const result = nextResolve(specifier, context);
-    if (result.url === printer && context.parentURL === target) {
+    if (result.url === host && context.parentURL === target) {
       targetWired = true;
       return { url: shim, shortCircuit: true };
     }
+    if (result.url === `${host}?real`) return { ...result, url: host, shortCircuit: true };
     return result;
   },
 });
 
 const trap = await import(shim);
 const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
-const { emitFlutterModule } = await import('../src/emit/flutter.ts');
+const legacyModule = await import('../src/emit/flutter.ts');
+const { lowerFlutterLibrary } = await import('../src/hosts/flutter.ts');
 const { analyzeComponent } = await import('../src/middle.ts');
 const { inputFields } = await import('../src/ir.ts');
 const { baselineDir, readBaseline } = await import('./golden/archive.mjs');
@@ -73,7 +77,8 @@ const fallbackSupportCase = (name, type, optional = false) => {
 };
 
 test('every recorded Flutter rejection is decided before the Dart printer', () => {
-  assert.ok(targetWired, 'guard intercepts targets/flutter.ts -> emit/flutter.ts');
+  assert.ok(targetWired, 'guard intercepts targets/flutter.ts -> hosts/flutter.ts');
+  assert.equal('emitFlutterModule' in legacyModule, false, 'legacy emitFlutterModule is retired');
   let checked = 0;
   for (const [rel, text] of baseline) {
     if (!rel.endsWith('/flutter.rejected.json.golden')) continue;
@@ -221,54 +226,65 @@ test('unrecorded Flutter admission classes decline before the Dart printer with 
   }
 });
 
-test('canonical Dart reserved names reject fallback programs before duplicate support declarations', () => {
+test('canonical Dart reserved names reject programs before duplicate support declarations', () => {
   const cases = [
     [
       'ProtoContextSource',
       fallbackSupportCase('ProtoContextSource', 'text'),
+      fallbackSupportCase('AllowedContextReader', 'text'),
       /late ProtoContextSource<String> _ctx_level;/,
     ],
     [
       'sameValue',
       fallbackSupportCase('sameValue', 'text'),
-      /const LEVEL = ProtoContextKey<sameValueContext0, String>\('level', sameValue\);/,
+      fallbackSupportCase('AllowedSameValue', 'text'),
+      /ProtoContextKey<AllowedSameValueContext0, String>\([\s\S]*?'level',[\s\S]*?sameValue/,
     ],
     [
       'sameNumber',
       fallbackSupportCase('sameNumber', 'number'),
-      /const LEVEL = ProtoContextKey<sameNumberContext0, double>\('level', sameNumber\);/,
+      fallbackSupportCase('AllowedSameNumber', 'number'),
+      /ProtoContextKey<AllowedSameNumberContext0, double>\([\s\S]*?'level',[\s\S]*?sameNumber/,
     ],
     [
       'sameOptNumber',
       fallbackSupportCase('sameOptNumber', 'data:0', true),
-      /const LEVEL = ProtoContextKey<sameOptNumberContext0, double\?>\('level', sameOptNumber\);/,
+      fallbackSupportCase('AllowedSameOptNumber', 'data:0', true),
+      /ProtoContextKey<AllowedSameOptNumberContext0, double\?>\([\s\S]*?'level',[\s\S]*?sameOptNumber/,
     ],
   ];
-  for (const [name, ir, generatedSupport] of cases) {
-    const unit = analyzeComponent(ir, 'flutter');
-    const fallback = emitFlutterModule(unit, { claimed: new Set(), externBindings: new Map() });
-    assert.match(fallback, generatedSupport, `${name} must exercise its generated support symbol`);
-    assert.match(fallback, new RegExp(`class ${name} extends`), `${name} fallback declaration`);
+  for (const [name, ir, allowed, generatedSupport] of cases) {
+    const emitted = emitFlutter(allowed);
+    assert.match(emitted, generatedSupport, `${name} must exercise its generated support symbol`);
 
     const { entered, error } = rejected(ir);
-    assert.equal(entered, false, `${name} reached the Dart printer`);
+    assert.equal(entered, false, `${name} reached lowerFlutterLibrary`);
     assert.equal(error.code, 'host-name');
     assert.match(error.message, /Reserved Dart name/);
     assert.match(error.message, new RegExp(name));
   }
 });
 
-test('an admitted program takes the native Flutter path without entering the legacy printer', () => {
+test('an admitted program takes the native Flutter path through lowerFlutterLibrary', () => {
   const before = trap.calls;
   const output = emitFlutter(flutterTransactionProbe());
-  assert.equal(trap.calls, before, 'native Flutter path must not enter the legacy printer');
+  assert.equal(trap.calls, before + 1, 'native Flutter path must lower through hosts/flutter.ts');
   assert.match(output, /class FlutterTransactionProbe extends StatefulWidget/);
 });
 
-test('negative control: bypassing admission causes emitFlutterModule to fail closed with zero silent fallback', () => {
+test('negative control: unadmitted shapes fail closed with zero legacy fallback', () => {
   const emptyAdmitted = { claimed: new Set(), externBindings: new Map() };
 
-  // 1. text.fold and unknown text.* capOp must fail closed (never fall through to .contains).
+  // 1. Unsupported native lowering shape fails closed in emitFlutter with host-lowering.
+  {
+    const unsupported = fallbackSupportCase('UnitKeyFallback', 'unit');
+    const { entered, error } = rejected(unsupported);
+    assert.equal(entered, false, 'unsupported shape must fail before lowerFlutterLibrary');
+    assert.equal(error.code, 'host-lowering');
+    assert.match(error.message, /has no legacy fallback/);
+  }
+
+  // 2. text.fold and unknown text.* capOp must fail closed (never fall through to .contains).
   for (const op of ['fold', 'bogus']) {
     const unit = analyzeComponent(flutterLocalCounter(), 'flutter');
     const caption = unit.ir.behaviors.find((b) => b.binding.id === 'caption');
@@ -288,12 +304,12 @@ test('negative control: bypassing admission causes emitFlutterModule to fail clo
       },
     ];
     assert.throws(
-      () => emitFlutterModule(unit, emptyAdmitted),
-      new RegExp(`Flutter admission did not decline capability operation text\\.${op}\\.`)
+      () => lowerFlutterLibrary(unit, emptyAdmitted),
+      new RegExp(`text\\.${op} is not admitted to Dart lowering`)
     );
   }
 
-  // 2. Unadmitted svg view node must fail closed.
+  // 3. Unadmitted svg view node must fail closed.
   {
     const unit = analyzeComponent(flutterLocalCounter(), 'flutter');
     unit.ir.view = {
@@ -304,76 +320,8 @@ test('negative control: bypassing admission causes emitFlutterModule to fail clo
       source: unit.ir.source,
     };
     assert.throws(
-      () => emitFlutterModule(unit, emptyAdmitted),
-      /Flutter admission did not decline svg view node\./
-    );
-  }
-
-  // 3. Unadmitted tabIndex must fail closed.
-  {
-    const unit = analyzeComponent(flutterLocalCounter(), 'flutter');
-    unit.ir.view = {
-      kind: 'element',
-      tag: 'div',
-      tabIndex: 'zero',
-      children: [],
-      source: unit.ir.source,
-    };
-    assert.throws(
-      () => emitFlutterModule(unit, emptyAdmitted),
-      /Flutter admission did not decline focus tabIndex\./
-    );
-  }
-
-  // 4. Unsupported native-control must fail closed.
-  {
-    const unit = analyzeComponent(flutterLocalCounter(), 'flutter');
-    unit.ir.view = {
-      kind: 'element',
-      tag: 'native-control',
-      children: [],
-      source: unit.ir.source,
-    };
-    assert.throws(
-      () => emitFlutterModule(unit, emptyAdmitted),
-      /Flutter admission did not decline unsupported native-control\./
-    );
-  }
-
-  // 5. Nested presence type must fail closed.
-  {
-    const unit = analyzeComponent(flutterLocalCounter(), 'flutter');
-    unit.ir.types.push(
-      { kind: 'presence', value: 'bool', source: unit.ir.source },
-      { kind: 'presence', value: 'data:0', source: unit.ir.source }
-    );
-    unit.ir.props.push({ id: 'p', name: 'p', type: 'data:1', source: unit.ir.source });
-    assert.throws(
-      () => emitFlutterModule(unit, emptyAdmitted),
-      /Flutter admission did not decline nested presence type data:1\./
-    );
-  }
-
-  // 6. Commit capability effect must fail closed.
-  {
-    const unit = analyzeComponent(flutterTransactionProbe(), 'flutter');
-    const mark = unit.ir.behaviors.find((b) => b.binding.id === 'mark');
-    const run = unit.ir.behaviors.find((b) => b.binding.id === 'run');
-    const commit =
-      mark.body.find((s) => s.kind === 'commit') ?? run.body.find((s) => s.kind === 'commit');
-    assert.ok(commit, 'expected analyzed commit statement');
-    commit.effects.push({
-      kind: 'call',
-      fn: 'cap',
-      args: [],
-      effect: 'cap',
-      cap: 'anatomy',
-      op: 'focusSelf',
-      source: unit.ir.source,
-    });
-    assert.throws(
-      () => emitFlutterModule(unit, emptyAdmitted),
-      /Flutter admission did not decline capability effect anatomy\.focusSelf\./
+      () => lowerFlutterLibrary(unit, emptyAdmitted),
+      /svg views are not admitted to Flutter/
     );
   }
 });

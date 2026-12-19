@@ -38,8 +38,13 @@ import {
   WIDGET_MEMBERS,
 } from '../emit/dart-names.ts';
 import { eventPropName } from '../emit/ts-common.ts';
-import { checkFlutterTopology } from '../targets/flutter-admission.ts';
+import { checkFlutterTopology, type FlutterAdmission } from '../targets/flutter-admission.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
+
+const EMPTY_ADMISSION: FlutterAdmission = {
+  claimed: new Set(),
+  externBindings: new Map(),
+};
 
 const name = (n: string): Expr => ({ kind: 'name', name: n });
 const member = (on: Expr, n: string, nullAware = false): Expr => ({
@@ -65,7 +70,11 @@ const bin = (op: Extract<Expr, { kind: 'binary' }>['op'], left: Expr, right: Exp
 const UNRESERVED = new Set(['Text', 'Row', 'Column', 'SizedBox', 'MainAxisSize', 'WidgetsBinding']);
 
 /** The unit as one Dart library; `support` is the import path of the Flutter support library. */
-export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.dart'): Library {
+export function lowerFlutterLibrary(
+  unit: LoweredUnit,
+  admitted: FlutterAdmission = EMPTY_ADMISSION,
+  support = 'proto_support.dart'
+): Library {
   const ir = unit.ir;
   const allBodies = componentBodies(ir);
   const bodiesById = new Map(allBodies.map((body) => [body.id, body]));
@@ -134,6 +143,18 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     args: [],
   };
 
+  // Allocate extern import prefixes on topNames so locals and data classes cannot shadow them.
+  const externNames = new Map<string, Expr>();
+  const externImports = new Map<string, string>();
+  for (const [id, binding] of admitted.externBindings) {
+    let extPrefix = externImports.get(binding.import);
+    if (!extPrefix) {
+      extPrefix = topNames.take(`extern${externImports.size}`);
+      externImports.set(binding.import, extPrefix);
+    }
+    externNames.set(id, member(name(extPrefix), binding.name));
+  }
+
   let usesSupport = false;
   let usesMaterial = false;
   let usesServices = false;
@@ -144,6 +165,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     ...claimed.keys(),
     ...(prefix ? [prefix] : []),
     ...contextKeys.flatMap((k) => [k.marker, k.constName]),
+    ...externImports.values(),
   ];
   const sharedData = createDartData(ir, topReserved, useSupport);
 
@@ -182,18 +204,25 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     const inputObservers = affectedObservers(info.observers, info.inputPublication.bindings);
     const watchedInputs = [...new Set(inputObservers.flatMap((observer) => observer.watched))];
     const dynamicControlled = info.inputPublication.controlled;
+    const reachedTasks = body.tasks.filter((task) => info.reachedBehaviors.has(task.fn));
+    const viewTasks = reachedTasks.filter((task) => task.lifetime === 'view');
     const hasCreated = body.created.length > 0;
-    const hasViewEpoch = (body.unmounted?.length ?? 0) > 0 || globalConnections.length > 0;
+    const hasViewEpoch =
+      (body.unmounted?.length ?? 0) > 0 || globalConnections.length > 0 || viewTasks.length > 0;
     const featureDispatcher =
-      watchedInputs.length > 0 || info.observers.observers.length > 0 || hasViewEpoch;
+      watchedInputs.length > 0 ||
+      info.observers.observers.length > 0 ||
+      hasViewEpoch ||
+      reachedTasks.length > 0;
     const hasDispatcher =
-      info.serialized &&
-      (body.actions.length > 0 ||
-        info.emittedSignals.size > 0 ||
-        featureDispatcher ||
-        hasViewEpoch ||
-        Boolean(focusPublish) ||
-        Boolean(prefPublish));
+      reachedTasks.length > 0 ||
+      (info.serialized &&
+        (body.actions.length > 0 ||
+          info.emittedSignals.size > 0 ||
+          featureDispatcher ||
+          hasViewEpoch ||
+          Boolean(focusPublish) ||
+          Boolean(prefPublish)));
     const featureFormatting = featureDispatcher || (dynamicControlled.length > 0 && hasDispatcher);
     const hasRenderedCommit = [...info.behaviors.values()].some((facts) =>
       [...facts.publishedFields].some((id) => info.renderReads.has(id))
@@ -237,6 +266,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     const focusNode = focusCap ? takePriv('focusNode') : '';
     const syncFocus = focusPublish ? takePriv('syncFocus') : '';
     const highlightChanged = syncFocus ? takePriv('highlightChanged') : '';
+    const taskGroups = new Map(reachedTasks.map((task) => [task.fn, takePriv('tasks')]));
 
     const fixed = body.props.filter((p) => p.controlMode === 'fixed-instance');
     const inputs = fixed.length ? '_inputs' : 'widget';
@@ -292,6 +322,24 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
           ]),
         };
       },
+      scheduleEffect: (callExpr) => {
+        if (!dispatcher) throw new Error('committed effect requires a Flutter action dispatcher');
+        return {
+          kind: 'expr',
+          expr: call(member(name(dispatcher), 'effect'), [
+            { kind: 'closure', body: [{ kind: 'expr', expr: callExpr }] },
+          ]),
+        };
+      },
+      checkpoint: () => {
+        if (!dispatcher) throw new Error('task checkpoint requires a Flutter action dispatcher');
+        return {
+          kind: 'expr',
+          expr: call(member(name(dispatcher), 'checkpoint'), [], [{ name: 'void' }]),
+        };
+      },
+      taskGroup: (fnId) => taskGroups.get(fnId)!,
+      extern: (id) => externNames.get(id)!,
       observerBaseline: (watched, value) => {
         const cache = observerCache.get(watched);
         return cache ? { kind: 'expr', expr: bin('=', name(cache), value) } : undefined;
@@ -323,7 +371,6 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       sharedData
     );
     const { type } = lowered;
-    const isTokens = (t: string) => t === 'tokens';
 
     // Widget: inputs and listeners in declaration order.
     const widgetFields = new Set<string>();
@@ -334,22 +381,31 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       checkDartName(p.name, WIDGET_MEMBERS, 'Reserved Widget member.', p.source, [p.id]);
       widgetFields.add(p.name);
       const t = type(p.type);
+      const listKind = sharedData.listKind(p.type);
       const optional = t.nullable || p.default;
-      const param: Param = isTokens(p.type)
-        ? { name: p.name, type: t }
-        : { name: p.name, formal: 'this' };
+      const param: Param = listKind ? { name: p.name, type: t } : { name: p.name, formal: 'this' };
       if (p.default) param.default = lowered.literal(p.default);
       if (!optional) param.required = true;
       ctor.push(param);
-      if (isTokens(p.type))
+      if (listKind) {
+        const copy: Expr = {
+          kind: 'call',
+          fn: member({ kind: 'name', name: 'List', types: [{ name: 'String' }] }, 'unmodifiable'),
+          args: [name(p.name)],
+        };
         inits.push({
           field: p.name,
-          value: {
-            kind: 'call',
-            fn: member({ kind: 'name', name: 'List', types: [{ name: 'String' }] }, 'unmodifiable'),
-            args: [name(p.name)],
-          },
+          value:
+            listKind === 'opt'
+              ? {
+                  kind: 'cond',
+                  test: bin('==', name(p.name), { kind: 'null' }),
+                  then: { kind: 'null' },
+                  else: copy,
+                }
+              : copy,
         });
+      }
       fields.push({ kind: 'field', mods: 'final', type: t, name: p.name });
     }
     for (const s of body.signals) {
@@ -1148,6 +1204,10 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
                   ...(globalPointer
                     ? [{ kind: 'expr' as const, expr: call(name(detachInputs)) }]
                     : []),
+                  ...viewTasks.map((task) => ({
+                    kind: 'expr' as const,
+                    expr: call(member(name(taskGroups.get(task.fn)!), 'endView')),
+                  })),
                   ...(body.unmounted ?? []).map((fnId) => ({
                     kind: 'expr' as const,
                     expr: lowered.actionCall(fnId),
@@ -1433,6 +1493,22 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         }
       );
     }
+    for (const task of reachedTasks) {
+      const resultType = type(body.behaviors.find((b) => b.binding.id === task.fn)!.binding.type);
+      stateMembers.push({
+        kind: 'field',
+        mods: 'late final',
+        type: { name: host.support('OwnedTaskGroup'), args: [resultType] },
+        name: taskGroups.get(task.fn)!,
+        init: call(name(host.support('OwnedTaskGroup')), [
+          name(dispatcher),
+          member(name(host.support('TaskPolicy')), task.policy),
+          ...(task.lifetime === 'view'
+            ? [named('ownerActive', { kind: 'bool', value: false })]
+            : []),
+        ]),
+      });
+    }
     if (observersReady) {
       stateMembers.push({
         kind: 'field',
@@ -1620,6 +1696,10 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
             : []),
           { kind: 'if', cond: name(viewMounted), then: [{ kind: 'return' }] },
           { kind: 'expr', expr: bin('=', name(viewMounted), { kind: 'bool', value: true }) },
+          ...viewTasks.map((task) => ({
+            kind: 'expr' as const,
+            expr: call(member(name(taskGroups.get(task.fn)!), 'beginView')),
+          })),
         ],
       });
       hostMethods.push(endViewMethod!);
@@ -1630,7 +1710,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     const disposeErrors = disposeNames.take('errors');
     const disposeError = disposeNames.take('error');
     const disposeStack = disposeNames.take('stack');
-    if (retiring || hasViewEpoch || globalPointer || textCtrl || focusNode) {
+    if (retiring || hasViewEpoch || globalPointer || textCtrl || focusNode || reachedTasks.length) {
       const disposeOps: Stmt[] = [
         ...(retiring
           ? [
@@ -1641,6 +1721,10 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
             ]
           : []),
         ...(globalPointer ? [{ kind: 'expr' as const, expr: call(name(detachInputs)) }] : []),
+        ...reachedTasks.map((task) => ({
+          kind: 'expr' as const,
+          expr: call(member(name(taskGroups.get(task.fn)!), 'dispose')),
+        })),
         ...(textCtrl
           ? [{ kind: 'expr' as const, expr: call(member(name(textCtrl), 'dispose')) }]
           : []),
@@ -1775,6 +1859,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         ? [{ uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) }]
         : []),
       ...(usesSupport ? [{ uri: support }] : []),
+      ...[...externImports].map(([uri, as]) => ({ uri, as })),
     ],
     decls: [...sharedData.decls(), ...contextDecls, ...bodyDecls],
   };

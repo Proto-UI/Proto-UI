@@ -99,10 +99,8 @@ class PanelState extends State<Panel> {
   }
 
   String _describe(PanelData2 first, PanelData2 second) {
-    first.kind;
     switch (first) {
       case PanelData2_err():
-        second.kind;
         switch (second) {
           case PanelData2_err():
             return first.payload.error + second.payload.error;
