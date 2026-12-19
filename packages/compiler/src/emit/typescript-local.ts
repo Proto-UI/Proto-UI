@@ -263,7 +263,8 @@ export interface LocalHost {
     key: ts.Expression,
     type: ts.TypeNode,
     debugName: string,
-    origin: string
+    origin: string,
+    optional?: boolean
   ): NativeContextRead;
   contextProvide(
     key: ts.Expression,
@@ -2233,9 +2234,10 @@ function lowerLocalBody({
     while (ir.props.some((p) => p.name === name)) name = names.take(name);
     const read = host.contextRead(
         key,
-        typeOf(context.binding.type),
+        typeOf(context.optional ? keyInfo.binding.type : context.binding.type),
         keyInfo.debugName,
-        `${publicName}.${context.binding.name}`
+        `${publicName}.${context.binding.name}`,
+        Boolean(context.optional)
       ),
       reference = id(name);
     contextReads.push(variable(name, read.initialize));

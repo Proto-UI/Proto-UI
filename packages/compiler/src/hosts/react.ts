@@ -139,9 +139,17 @@ export function reactLocalBinding(
         );
       return id(local);
     },
-    contextRead(key, _type, _debugName, origin): NativeContextRead {
-      const required = id(imports.add('@proto.ui/compiler/support/react', 'useRequiredContext')),
-        snapshot = id(imports.add('@proto.ui/compiler/support/react', 'useContextSnapshot'));
+    contextRead(key, _type, _debugName, origin, optional): NativeContextRead {
+      const snapshot = id(imports.add('@proto.ui/compiler/support/react', 'useContextSnapshot'));
+      if (optional) {
+        const opt = id(imports.add('@proto.ui/compiler/support/react', 'useOptionalContext'));
+        return {
+          initialize: call(opt, [key]),
+          rendered: (source) => call(snapshot, [source]),
+          value: (source) => call(member(source, 'getSnapshot')),
+        };
+      }
+      const required = id(imports.add('@proto.ui/compiler/support/react', 'useRequiredContext'));
       return {
         initialize: call(required, [key, f.createStringLiteral(origin)]),
         rendered: (source) => call(snapshot, [source]),

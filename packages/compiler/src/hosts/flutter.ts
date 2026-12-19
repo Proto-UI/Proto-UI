@@ -1474,6 +1474,29 @@ export function lowerFlutterLibrary(
     const contextDeps: Stmt[] = [];
     for (const c of lowered.contexts()) {
       const keyConst = contextKeyName.get(c.key)!;
+      if (c.optional) {
+        const readOnce = call(member(name(keyConst), 'tryReadOnce'), [name('context')]);
+        const depend = call(member(name(keyConst), 'tryDepend'), [name('context')]);
+        if (c.read) {
+          contextFields.push({
+            kind: 'field',
+            mods: '',
+            type: { name: host.support('ProtoContextSource'), args: [c.type], nullable: true },
+            name: c.member,
+          });
+          contextInits.push({
+            kind: 'expr',
+            expr: { kind: 'binary', op: '=', left: name(c.member), right: readOnce },
+          });
+          contextDeps.push({
+            kind: 'expr',
+            expr: { kind: 'binary', op: '=', left: name(c.member), right: depend },
+          });
+        } else {
+          contextDeps.push({ kind: 'expr', expr: depend });
+        }
+        continue;
+      }
       const origin: Expr = { kind: 'string', value: `${widget}.${c.name}` };
       const readOnce = call(member(name(keyConst), 'readOnce'), [name('context'), origin]);
       const depend = call(member(name(keyConst), 'depend'), [name('context'), origin]);

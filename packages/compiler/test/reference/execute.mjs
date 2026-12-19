@@ -419,6 +419,10 @@ export function createReferenceFactory(root) {
             }
             continue;
           }
+          if (kind === 'context' && value === undefined) {
+            next.delete(id);
+            continue;
+          }
           if (value == null) throw new TypeError(`Invalid reference ${kind} value ${id}`);
           next.set(id, value);
         }

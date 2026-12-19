@@ -155,7 +155,8 @@ function contextRequirements(ir: ComponentIR): Map<string, readonly ContextRequi
   const needs = new Map(
     bodies.map((b) => {
       const own = new Map<string, SourceSpan>();
-      for (const c of b.consumes) if (!own.has(c.key)) own.set(c.key, c.binding.source);
+      for (const c of b.consumes)
+        if (!c.optional && !own.has(c.key)) own.set(c.key, c.binding.source);
       return [b.id, own];
     })
   );

@@ -71,6 +71,8 @@ export const gpuiStorage: RustStorageBinding = {
         'read'
       )
     ),
+  optionalContext: (index, at) =>
+    at === 'new' ? rPath(`context_${index}`) : rField(rPath(at), `context_${index}`),
   writeField: (index, value) => ({
     kind: 'binary',
     op: '=',

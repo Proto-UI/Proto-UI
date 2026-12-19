@@ -492,13 +492,23 @@ function component(b: RustBody, mod: RustModule): Item[] {
     if (scoped) items.push(emitter(inputError, N));
   }
 
+  const contextFieldType = (k: number): Type =>
+    b.optionalContexts.has(k)
+      ? rType('Option', [rType('pc::BoundContext', [keyType(k)])])
+      : rType('pc::BoundContext', [keyType(k)]);
+  const boundProvider = (receiver: Expr, k: number): Expr =>
+    b.optionalContexts.has(k)
+      ? rMethod(rMethod(rField(receiver, `context_${k}`), 'as_ref'), 'and_then', [
+          closure(['c'], rMethod(rPath('c'), 'provider')),
+        ])
+      : rMethod(rField(receiver, `context_${k}`), 'provider');
   // Scoped state: the view epoch, the forwarded scope, bound contexts and own providers.
   const scopeFields = [
     ...(cleanup ? [{ name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') }] : []),
     ...(keyed ? [{ name: 'scope', type: rType('ContextScope') }] : []),
     ...b.contexts.map((k) => ({
       name: `context_${k}`,
-      type: rType('pc::BoundContext', [keyType(k)]),
+      type: contextFieldType(k),
     })),
     ...b.provides.map((pr) => ({ name: `provider_${pr.key}`, type: provType(pr.key) })),
   ];
@@ -527,7 +537,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         { name: 'retired', type: rType('bool') },
         ...b.contexts.map((k) => ({
           name: `context_${k}`,
-          type: rType('pc::BoundContext', [keyType(k)]),
+          type: contextFieldType(k),
         })),
         ...b.provides.map((pr) => ({
           name: `provider_${pr.key}`,
@@ -689,7 +699,9 @@ function component(b: RustBody, mod: RustModule): Item[] {
   // Scoped mount: the scope supplies every required provider before the entity exists, and
   // the mounted body keeps its scope only when the unit has context keys to forward.
   function rootConstruction(): Item[] {
-    const missing = b.contexts.filter((k) => !b.requirements.some((r) => r.index === k));
+    const missing = b.contexts.filter(
+      (k) => !b.optionalContexts.has(k) && !b.requirements.some((r) => r.index === k)
+    );
     if (missing.length)
       throw new Error(`GPUI internal error: ${N} reads context keys it does not require.`);
     const scopeRef = rPath('scope');
@@ -793,7 +805,11 @@ function component(b: RustBody, mod: RustModule): Item[] {
           (k): Stmt => ({
             kind: 'let',
             pat: rIdent(`context_${k}`),
-            init: rCall(`Self::__pui_bind_${k}`, [upstream(k), cx]),
+            init: b.optionalContexts.has(k)
+              ? rMethod(rMethod(rField(scopeRef, `provider_${k}`), 'as_ref'), 'map', [
+                  closure(['p'], rCall(`Self::__pui_bind_${k}`, [rPath('p'), cx])),
+                ])
+              : rCall(`Self::__pui_bind_${k}`, [upstream(k), cx]),
           })
         ),
         ...b.fieldInits(),
@@ -978,35 +994,55 @@ function component(b: RustBody, mod: RustModule): Item[] {
     if (keyed) {
       // A different scope rebinds each consumed context whose provider changed, then publishes.
       const rebinds = b.contexts.map((k) =>
-        stmt({
-          kind: 'if',
-          cond: {
-            kind: 'let',
-            pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('provider')] },
-            expr: rBorrow(rField(scopeRef, `provider_${k}`)),
-          },
-          then: {
-            stmts: [
-              stmt({
-                kind: 'if',
-                cond: {
-                  kind: 'binary',
-                  op: '!=',
-                  left: rMethod(rField(self, `context_${k}`), 'provider'),
-                  right: rCall('Some', [rPath('provider')]),
-                },
-                then: {
-                  stmts: [
-                    assign(
-                      rField(self, `context_${k}`),
-                      rCall(`Self::__pui_bind_${k}`, [rPath('provider'), cx])
-                    ),
-                  ],
-                },
-              }),
-            ],
-          },
-        })
+        b.optionalContexts.has(k)
+          ? stmt({
+              kind: 'if',
+              cond: {
+                kind: 'binary',
+                op: '!=',
+                left: boundProvider(self, k),
+                right: rMethod(rField(scopeRef, `provider_${k}`), 'as_ref'),
+              },
+              then: {
+                stmts: [
+                  assign(
+                    rField(self, `context_${k}`),
+                    rMethod(rMethod(rField(scopeRef, `provider_${k}`), 'as_ref'), 'map', [
+                      closure(['p'], rCall(`Self::__pui_bind_${k}`, [rPath('p'), cx])),
+                    ])
+                  ),
+                ],
+              },
+            })
+          : stmt({
+              kind: 'if',
+              cond: {
+                kind: 'let',
+                pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('provider')] },
+                expr: rBorrow(rField(scopeRef, `provider_${k}`)),
+              },
+              then: {
+                stmts: [
+                  stmt({
+                    kind: 'if',
+                    cond: {
+                      kind: 'binary',
+                      op: '!=',
+                      left: rMethod(rField(self, `context_${k}`), 'provider'),
+                      right: rCall('Some', [rPath('provider')]),
+                    },
+                    then: {
+                      stmts: [
+                        assign(
+                          rField(self, `context_${k}`),
+                          rCall(`Self::__pui_bind_${k}`, [rPath('provider'), cx])
+                        ),
+                      ],
+                    },
+                  }),
+                ],
+              },
+            })
       );
       out.push(
         fn(
@@ -1038,7 +1074,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       const current: Expr = {
         kind: 'binary',
         op: '==',
-        left: rMethod(rField(owner, `context_${k}`), 'provider'),
+        left: boundProvider(owner, k),
         right: rCall('Some', [rBorrow(provider)]),
       };
       out.push(
@@ -1275,7 +1311,19 @@ function component(b: RustBody, mod: RustModule): Item[] {
       }),
       ...(queued ? [stmt(rMethod(rField(self, 'publication'), 'retire', [app]))] : []),
       ...b.tasks.map((t) => stmt(rMethod(rField(self, `owned_task_${t.index}`), 'retire', [app]))),
-      ...b.contexts.map((k) => stmt(rMethod(rField(self, `context_${k}`), 'retire'))),
+      ...b.contexts.map((k) =>
+        b.optionalContexts.has(k)
+          ? stmt({
+              kind: 'if',
+              cond: {
+                kind: 'let',
+                pat: somePat(rIdent('c')),
+                expr: mutBorrow(rField(self, `context_${k}`)),
+              },
+              then: { stmts: [stmt(rMethod(rPath('c'), 'retire'))] },
+            })
+          : stmt(rMethod(rField(self, `context_${k}`), 'retire'))
+      ),
       ...b.provides.map((pr) => stmt(rMethod(rField(self, `provider_${pr.key}`), 'take'))),
       ...sites.map((_, si) =>
         stmt({
@@ -1311,12 +1359,18 @@ function component(b: RustBody, mod: RustModule): Item[] {
               (k): Stmt => ({
                 kind: 'let',
                 pat: rIdent(`context_${k}`),
-                init: rCall(`Self::__pui_bind_${k}`, [
-                  rMethod(rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'), 'expect', [
-                    x.text('Context'),
-                  ]),
-                  cx,
-                ]),
+                init: b.optionalContexts.has(k)
+                  ? rMethod(rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'), 'map', [
+                      closure(['p'], rCall(`Self::__pui_bind_${k}`, [rPath('p'), cx])),
+                    ])
+                  : rCall(`Self::__pui_bind_${k}`, [
+                      rMethod(
+                        rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'),
+                        'expect',
+                        [x.text('Context')]
+                      ),
+                      cx,
+                    ]),
               })
             ),
             ...b.fieldInits(),
@@ -1881,30 +1935,60 @@ function component(b: RustBody, mod: RustModule): Item[] {
                     else: {
                       stmts: [
                         ...b.contexts.map((k) =>
-                          stmt({
-                            kind: 'if',
-                            cond: {
-                              kind: 'binary',
-                              op: '!=',
-                              left: rMethod(rField(self, `context_${k}`), 'provider'),
-                              right: rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'),
-                            },
-                            then: {
-                              stmts: [
-                                assign(
-                                  rField(self, `context_${k}`),
-                                  rCall(`Self::__pui_bind_${k}`, [
-                                    rMethod(
-                                      rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'),
-                                      'expect',
-                                      [x.text('Context')]
+                          b.optionalContexts.has(k)
+                            ? stmt({
+                                kind: 'if',
+                                cond: {
+                                  kind: 'binary',
+                                  op: '!=',
+                                  left: boundProvider(self, k),
+                                  right: rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'),
+                                },
+                                then: {
+                                  stmts: [
+                                    assign(
+                                      rField(self, `context_${k}`),
+                                      rMethod(
+                                        rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'),
+                                        'map',
+                                        [
+                                          closure(
+                                            ['p'],
+                                            rCall(`Self::__pui_bind_${k}`, [rPath('p'), cx])
+                                          ),
+                                        ]
+                                      )
                                     ),
-                                    cx,
-                                  ])
-                                ),
-                              ],
-                            },
-                          })
+                                  ],
+                                },
+                              })
+                            : stmt({
+                                kind: 'if',
+                                cond: {
+                                  kind: 'binary',
+                                  op: '!=',
+                                  left: rMethod(rField(self, `context_${k}`), 'provider'),
+                                  right: rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'),
+                                },
+                                then: {
+                                  stmts: [
+                                    assign(
+                                      rField(self, `context_${k}`),
+                                      rCall(`Self::__pui_bind_${k}`, [
+                                        rMethod(
+                                          rMethod(
+                                            rField(rPath('scope'), `provider_${k}`),
+                                            'as_ref'
+                                          ),
+                                          'expect',
+                                          [x.text('Context')]
+                                        ),
+                                        cx,
+                                      ])
+                                    ),
+                                  ],
+                                },
+                              })
                         ),
                         stmt(rMethod(rField(self, 'scope'), 'withdraw', [cx])),
                         assign(rField(self, 'scope'), rMethod(rPath('scope'), 'clone')),
@@ -2054,7 +2138,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                         cond: {
                           kind: 'binary',
                           op: '==',
-                          left: rMethod(rField(owner, `context_${k}`), 'provider'),
+                          left: boundProvider(owner, k),
                           right: rCall('Some', [rBorrow(provider)]),
                         },
                         then: {
@@ -2618,7 +2702,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                       cond: {
                         kind: 'binary',
                         op: '==',
-                        left: rMethod(rField(self, `context_${k}`), 'provider'),
+                        left: boundProvider(self, k),
                         right: rCall('Some', [rBorrow(rPath('provider'))]),
                       },
                       then: {

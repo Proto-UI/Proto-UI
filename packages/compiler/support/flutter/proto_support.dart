@@ -148,6 +148,10 @@ final class ProtoContextKey<K, T> {
     c.dependOnInheritedWidgetOfExactType<ProtoContextProvider<K, T>>(),
     o,
   );
+  ProtoContextSource<T>? tryReadOnce(BuildContext c) =>
+      c.getInheritedWidgetOfExactType<ProtoContextProvider<K, T>>()?.source;
+  ProtoContextSource<T>? tryDepend(BuildContext c) =>
+      c.dependOnInheritedWidgetOfExactType<ProtoContextProvider<K, T>>()?.source;
 }
 
 final class ProtoContextProvider<K, T> extends InheritedWidget {

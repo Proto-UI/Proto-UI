@@ -196,6 +196,16 @@ export function createNativeContext<T, Id extends symbol>(
   });
 }
 
+const OPTION_NONE = Object.freeze({ kind: 'none' as const });
+
+export type OptionalContextSource<T> = {
+  readonly [SN]: () => { readonly kind: 'none' } | { readonly kind: 'some'; readonly value: T };
+  readonly getSnapshot: () =>
+    | { readonly kind: 'none' }
+    | { readonly kind: 'some'; readonly value: T };
+  readonly subscribe?: Sub;
+};
+
 export function useRequiredContext<T, Id extends symbol>(
   key: NativeContext<T, Id>,
   origin: string
@@ -205,8 +215,58 @@ export function useRequiredContext<T, Id extends symbol>(
   return src;
 }
 
+export function useOptionalContext<T, Id extends symbol>(
+  key: NativeContext<T, Id>
+): OptionalContextSource<T> {
+  const src = useContext(key);
+  const matched = src?.[CH] === key[CH] ? src : undefined;
+  const held = useRef<{
+    src: CV<T, Id> | undefined;
+    val: T | undefined;
+    hasVal: boolean;
+    snap: { readonly kind: 'none' } | { readonly kind: 'some'; readonly value: T };
+    wrapper: OptionalContextSource<T>;
+  } | null>(null);
+  if (!held.current || held.current.src !== matched) {
+    const readSnap = (raw: () => T) => {
+      const next = raw();
+      if (held.current && held.current.hasVal && key.same(held.current.val as T, next)) {
+        return held.current.snap;
+      }
+      const wrapped = Object.freeze({ kind: 'some' as const, value: next });
+      if (held.current) {
+        held.current.val = next;
+        held.current.hasVal = true;
+        held.current.snap = wrapped;
+      }
+      return wrapped;
+    };
+    const wrapper: OptionalContextSource<T> = matched
+      ? {
+          [SN]: () => readSnap(matched[SN]),
+          getSnapshot: () => Object.freeze({ kind: 'some' as const, value: matched.getSnapshot() }),
+          subscribe: matched.subscribe,
+        }
+      : {
+          [SN]: () => OPTION_NONE,
+          getSnapshot: () => OPTION_NONE,
+        };
+    held.current = {
+      src: matched,
+      val: undefined,
+      hasVal: false,
+      snap: OPTION_NONE,
+      wrapper,
+    };
+  }
+  return held.current.wrapper;
+}
+
 /** Subscribe to a context source and swap subscriptions synchronously during insertion effects. */
-export function useContextSnapshot<T>(src: CV<T>): T {
+export function useContextSnapshot<T>(src: {
+  readonly [SN]: () => T;
+  readonly subscribe?: Sub;
+}): T {
   const [bridge] = useState(() => {
     let sub: Sub | undefined, cb: (() => void) | undefined, off: (() => void) | undefined;
     return {

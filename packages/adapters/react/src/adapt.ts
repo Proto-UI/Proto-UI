@@ -573,6 +573,14 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       if (!ownerDisposalRef.current) {
         ownerDisposalRef.current = createDeferredOwnerDisposal(() => ownerRef.current?.dispose());
       }
+      const prevParentTokenRef = runtime.useRef(parentToken);
+      runtime.useLayoutEffect(() => {
+        if (prevParentTokenRef.current === parentToken) return;
+        prevParentTokenRef.current = parentToken;
+        if (controllerRef.current && ownerRef.current?.session) {
+          controllerRef.current.update();
+        }
+      }, [parentToken]);
       const boundRootRef = runtime.useRef<HTMLElement | null>(null);
 
       if (!rawPropsSourceRef.current) {

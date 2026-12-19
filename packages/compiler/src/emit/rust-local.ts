@@ -9,6 +9,7 @@ import {
   type ChildView,
   type ComponentBody,
   type ComponentIR,
+  type DataType,
   type EventConnection,
   type SourceSpan,
   type ValueType,
@@ -38,7 +39,7 @@ import {
   type RustFlowTaskHost,
   type RustTaskSegment,
 } from './rust-flow.ts';
-import { rBorrow, rCall, rField, rIdent, rMethod, rPath, RustTypes } from './rust-data.ts';
+import { rBorrow, rCall, rDeref, rField, rIdent, rMethod, rPath, RustTypes } from './rust-data.ts';
 import { argument, memberName, rustName } from './rust-names.ts';
 
 /** Capability realizations a body may use here; every other kind stays with its old printer. */
@@ -286,8 +287,10 @@ export interface RustBody {
   /** Hooks run when the rendered view leaves its window, in declaration order. */
   readonly unmounted: readonly RustEntry[];
   /** Consumed context keys (indices into the unit's keys), each once, in read order. Storage
-   * reads them from a host cell `context_<key>` whose `read()` dereferences to the value. */
+   * reads required keys from `context_<key>` and optional keys from `Option<BoundContext>`. */
   readonly contexts: readonly number[];
+  /** Consumed context key indices that are optional on this body (not in `requirements`). */
+  readonly optionalContexts: ReadonlySet<number>;
   /** Provided context keys and the value each publishes; `fixed` values read no storage. */
   readonly provides: readonly { key: number; fn: string; fixed: boolean }[];
   /** Keys the mount must find in its scope, in first-need order (middle-end fact). */
@@ -323,6 +326,8 @@ export interface RustStorageBinding {
   field(index: number, at: Receiver): Expr;
   /** Place expression reading the current value of the consumed context key `index` on `at`. */
   context(index: number, at: Receiver): Expr;
+  /** Place expression referencing the `Option<BoundContext>` cell of an optional context key. */
+  optionalContext(index: number, at: Receiver): Expr;
   /** Assignment expression writing an owned value into an instance state field on `self`. */
   writeField(index: number, value: Expr): Expr;
 }
@@ -384,7 +389,7 @@ export interface RustHost {
   module(name: string, items: Item[], mod: RustModule): Item[];
 }
 
-type Place = { kind: 'p' | 'f' | 'c'; index: number; type: ValueType };
+type Place = { kind: 'p' | 'f' | 'c'; index: number; type: ValueType; optional?: boolean };
 const orChanged = (changed: Expr, test: Expr): Stmt => ({
   kind: 'expr',
   expr: { kind: 'binary', op: '|=', left: changed, right: test },
@@ -416,12 +421,23 @@ function lowerBody(
     places.set(f.binding.id, { kind: 'f', index, type: f.binding.type })
   );
   const keyIdx = new Map(unit.ir.keys.map((k, i) => [k.binding.id, i]));
+  const requirements = (unit.contextRequirements.get(body.id) ?? []).map((r) => ({
+    ...r,
+    index: keyIdx.get(r.key)!,
+  }));
+  const requiredContextIdx = new Set(requirements.map((r) => r.index));
   const contexts: number[] = [];
   for (const c of body.consumes) {
     const index = keyIdx.get(c.key)!;
     if (!contexts.includes(index)) contexts.push(index);
-    places.set(c.binding.id, { kind: 'c', index, type: c.binding.type });
+    places.set(c.binding.id, {
+      kind: 'c',
+      index,
+      type: c.binding.type,
+      optional: Boolean(c.optional),
+    });
   }
+  const optionalContexts = new Set<number>(contexts.filter((k) => !requiredContextIdx.has(k)));
   const reads = (id: string) => [...facts(id).reads].filter((r) => places.has(r));
   const ty = (t: ValueType) => types.type(t);
   const copy = (t: ValueType) => types.copy(t);
@@ -461,6 +477,48 @@ function lowerBody(
     if (p.kind === 'c') return host.storage.context(p.index, at);
     return host.storage.field(p.index, at);
   };
+  const readOptionalContext = (p: Place, at: Receiver): Val => {
+    const i = types.index(p.type);
+    const dt = types.ir.types[i] as Extract<DataType, { kind: 'tagged' }>;
+    const noneIdx = dt.cases.findIndex((c) => c.tag === 'none');
+    const someIdx = dt.cases.findIndex((c) => c.tag === 'some');
+    const nonePi = types.index(dt.cases[noneIdx]!.payload);
+    const somePi = types.index(dt.cases[someIdx]!.payload);
+    const valField = types.members[somePi]![0]!;
+    const someCtor = (valExpr: Expr): Expr =>
+      rCall(`${types.names[i]!}::Case${someIdx}`, [
+        {
+          kind: 'struct',
+          path: path(types.names[somePi]!),
+          fields: [{ name: valField, value: valExpr }],
+        },
+      ]);
+    const noneCtor: Expr = rCall(`${types.names[i]!}::Case${noneIdx}`, [
+      { kind: 'struct', path: path(types.names[nonePi]!), fields: [] },
+    ]);
+    if (!optionalContexts.has(p.index)) {
+      return {
+        e: someCtor(rMethod(host.storage.context(p.index, at), 'clone')),
+        t: p.type,
+        owned: true,
+      };
+    }
+    return {
+      e: {
+        kind: 'match',
+        on: rBorrow(host.storage.optionalContext(p.index, at)),
+        arms: [
+          {
+            pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('c')] },
+            body: someCtor(rMethod(rDeref(rMethod(rPath('c'), 'read')), 'clone')),
+          },
+          { pat: { kind: 'path', path: path('None') }, body: noneCtor },
+        ],
+      },
+      t: p.type,
+      owned: true,
+    };
+  };
   const pending = (id: string) => rPath(`pending_${places.get(id)!.index}`);
   /** Storage reads; a staged field reads its pending value. */
   const env = (
@@ -471,8 +529,12 @@ function lowerBody(
     locals: new Map(),
     narrowed: new Map(),
     read: (id) => {
-      const t = places.get(id)!.type;
-      if (!staged.has(id)) return asInput(storage(id, at), t);
+      const p = places.get(id)!;
+      const t = p.type;
+      if (!staged.has(id)) {
+        if (p.kind === 'c' && p.optional) return readOptionalContext(p, at);
+        return asInput(storage(id, at), t);
+      }
       const e = rMethod(pending(id), 'read');
       return copy(t)
         ? { e: { kind: 'unary', op: '*', expr: e }, t, owned: true }
@@ -828,15 +890,13 @@ function lowerBody(
     created,
     unmounted,
     contexts,
+    optionalContexts,
     provides: body.provides.map((p) => ({
       key: keyIdx.get(p.key)!,
       fn: p.fn,
       fixed: reads(p.fn).length === 0,
     })),
-    requirements: (unit.contextRequirements.get(body.id) ?? []).map((r) => ({
-      ...r,
-      index: keyIdx.get(r.key)!,
-    })),
+    requirements,
     childSites,
     reactiveChildren,
     styled,

@@ -94,9 +94,9 @@ function lowerBody(ir, types, keys, component, root) {
   if (types.some((type) => type.kind === 'part' || type.kind === 'parts'))
     unsupported('host handle values');
   const consumes = new Map();
-  for (const { binding, key } of ir.consumes) {
+  for (const { binding, key, optional: opt } of ir.consumes) {
     if (!keys.has(key)) unsupported(`unknown Context key ${key}`);
-    consumes.set(binding.id, key);
+    consumes.set(binding.id, { key, optional: Boolean(opt) });
   }
   const definitions = new Map(ir.behaviors.map((fn) => [fn.binding.id, fn]));
   const signalNames = new Map(ir.signals.map((signal) => [signal.id, signal.name]));
@@ -141,8 +141,13 @@ function lowerBody(ir, types, keys, component, root) {
         return (frame) => frame.runtime.props.get(node.id);
       case 'context': {
         if (!consumes.has(node.id)) unsupported(`unknown Context read ${node.id}`);
-        const key = consumes.get(node.id);
-        return (frame) => frame.runtime.context.get(key);
+        const { key, optional: opt } = consumes.get(node.id);
+        return opt
+          ? (frame) =>
+              frame.runtime.context.has(key) && frame.runtime.context.get(key) !== undefined
+                ? Object.freeze({ kind: 'some', value: frame.runtime.context.get(key) })
+                : Object.freeze({ kind: 'none' })
+          : (frame) => frame.runtime.context.get(key);
       }
       case 'derived': {
         const fn = pure(node.id);
@@ -486,11 +491,13 @@ function lowerBody(ir, types, keys, component, root) {
     unmounted: (ir.unmounted ?? []).map(action),
     present,
     provides,
-    required: ir.consumes.map(({ key, binding }) => ({
-      key,
-      debugName: keys.get(key),
-      origin: `${ir.name}.${binding.name}`,
-    })),
+    required: ir.consumes
+      .filter((c) => !c.optional)
+      .map(({ key, binding }) => ({
+        key,
+        debugName: keys.get(key),
+        origin: `${ir.name}.${binding.name}`,
+      })),
     dynamic,
     optional,
     props: ir.props.map((prop) => ({

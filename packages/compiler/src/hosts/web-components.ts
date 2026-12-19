@@ -637,6 +637,7 @@ export function webComponentsLocalBinding({
       key: ts.Expression;
       type: ts.TypeNode;
       missing: ts.Expression;
+      optional: boolean;
       providers: number[];
     }[] = [],
     providers: {
@@ -810,13 +811,29 @@ export function webComponentsLocalBinding({
       contextKeyTypes.set(handle, type);
       return handle;
     },
-    contextRead(key, type, debugName, origin) {
+    contextRead(key, type, debugName, origin, optional) {
       const index = readers.length,
-        missing = call(id(imports.add('@proto.ui/compiler/support/context', 'missingProvider')), [
-          f.createStringLiteral(debugName),
-          f.createStringLiteral(origin),
-        ]);
-      readers.push({ key, type, missing, providers: [] });
+        isOptional = Boolean(optional),
+        missing = isOptional
+          ? id(imports.add('@proto.ui/compiler/support/context', 'absentContext'))
+          : call(id(imports.add('@proto.ui/compiler/support/context', 'missingProvider')), [
+              f.createStringLiteral(debugName),
+              f.createStringLiteral(origin),
+            ]),
+        readerType = isOptional
+          ? f.createTypeReferenceNode(
+              id(
+                imports.add(
+                  '@proto.ui/compiler/support/context',
+                  'ContextOption',
+                  'ContextOption',
+                  true
+                )
+              ),
+              [type]
+            )
+          : type;
+      readers.push({ key, type: readerType, missing, optional: isOptional, providers: [] });
       // A stable source: logical reads and renders reach the current provider.
       return {
         initialize: arrow([f.createReturnStatement(call(priv(`#context${index}`)))]),
@@ -1783,11 +1800,82 @@ export function webComponentsLocalBinding({
       const subscribe: ts.Statement[] = readers.length
         ? [variable(version, f.createPrefixIncrement(epoch))]
         : [];
-      readers.forEach(({ key, missing, providers: dependents }, index) => {
+      readers.forEach(({ key, missing, optional: isOptional, providers: dependents }, index) => {
         const off = priv(`#off${index}`),
           previous = names.take('$previous'),
           release = names.take('$off'),
-          obs = inputObserver?.captureName ? names.take('$obs') : undefined;
+          obs = inputObserver?.captureName ? names.take('$obs') : undefined,
+          wrapRead = (nextRead: ts.Expression) =>
+            isOptional
+              ? call(id(imports.add('@proto.ui/compiler/support/context', 'someContext')), [
+                  nextRead,
+                ])
+              : nextRead,
+          notifyUpdate = (nextValue: ts.Expression, obsVar?: string): ts.Statement[] => [
+            leave(superseded()),
+            assign(priv(`#context${index}`), nextValue),
+            ...(obsVar
+              ? [
+                  variable(
+                    obsVar,
+                    f.createCallChain(
+                      f.createPropertyAccessChain(
+                        opened,
+                        f.createToken(ts.SyntaxKind.QuestionDotToken),
+                        'captureObserved'
+                      ),
+                      undefined,
+                      undefined,
+                      []
+                    )
+                  ),
+                  leave(superseded()),
+                ]
+              : []),
+            ...(liveViewPublishes.length
+              ? [
+                  stmt(
+                    f.createCallChain(
+                      f.createPropertyAccessChain(
+                        opened,
+                        f.createToken(ts.SyntaxKind.QuestionDotToken),
+                        'publishView'
+                      ),
+                      undefined,
+                      undefined,
+                      []
+                    )
+                  ),
+                  leave(superseded()),
+                ]
+              : []),
+            ...(schedules
+              ? [
+                  stmt(
+                    f.createCallChain(
+                      scheduler,
+                      f.createToken(ts.SyntaxKind.QuestionDotToken),
+                      undefined,
+                      []
+                    )
+                  ),
+                ]
+              : []),
+            ...dependents.flatMap((at) => [publish(at), leave(superseded())]),
+            ...(obsVar
+              ? [
+                  stmt(
+                    f.createCallChain(
+                      id(obsVar),
+                      f.createToken(ts.SyntaxKind.QuestionDotToken),
+                      undefined,
+                      []
+                    )
+                  ),
+                  leave(superseded()),
+                ]
+              : []),
+          ];
         subscribe.push(
           block([
             variable(previous, off),
@@ -1813,71 +1901,7 @@ export function webComponentsLocalBinding({
                 [param('read')],
                 undefined,
                 undefined,
-                block([
-                  leave(superseded()),
-                  assign(priv(`#context${index}`), id('read')),
-                  ...(obs
-                    ? [
-                        variable(
-                          obs,
-                          f.createCallChain(
-                            f.createPropertyAccessChain(
-                              opened,
-                              f.createToken(ts.SyntaxKind.QuestionDotToken),
-                              'captureObserved'
-                            ),
-                            undefined,
-                            undefined,
-                            []
-                          )
-                        ),
-                        leave(superseded()),
-                      ]
-                    : []),
-                  ...(liveViewPublishes.length
-                    ? [
-                        stmt(
-                          f.createCallChain(
-                            f.createPropertyAccessChain(
-                              opened,
-                              f.createToken(ts.SyntaxKind.QuestionDotToken),
-                              'publishView'
-                            ),
-                            undefined,
-                            undefined,
-                            []
-                          )
-                        ),
-                        leave(superseded()),
-                      ]
-                    : []),
-                  ...(schedules
-                    ? [
-                        stmt(
-                          f.createCallChain(
-                            scheduler,
-                            f.createToken(ts.SyntaxKind.QuestionDotToken),
-                            undefined,
-                            []
-                          )
-                        ),
-                      ]
-                    : []),
-                  ...dependents.flatMap((at) => [publish(at), leave(superseded())]),
-                  ...(obs
-                    ? [
-                        stmt(
-                          f.createCallChain(
-                            id(obs),
-                            f.createToken(ts.SyntaxKind.QuestionDotToken),
-                            undefined,
-                            []
-                          )
-                        ),
-                        leave(superseded()),
-                      ]
-                    : []),
-                ])
+                block(notifyUpdate(wrapRead(id('read')), obs))
               ),
             ])
           ),
@@ -1898,23 +1922,25 @@ export function webComponentsLocalBinding({
           assign(off, id(release)),
           f.createIfStatement(
             f.createStrictEquality(id(release), id('undefined')),
-            inputObserver?.resetName
-              ? block([
-                  assign(priv(`#context${index}`), missing),
-                  stmt(
-                    f.createCallChain(
-                      f.createPropertyAccessChain(
-                        opened,
-                        f.createToken(ts.SyntaxKind.QuestionDotToken),
-                        'resetObserved'
-                      ),
-                      undefined,
-                      undefined,
-                      []
-                    )
-                  ),
-                ])
-              : assign(priv(`#context${index}`), missing)
+            isOptional
+              ? block(notifyUpdate(missing, obs ? names.take('$obs') : undefined))
+              : inputObserver?.resetName
+                ? block([
+                    assign(priv(`#context${index}`), missing),
+                    stmt(
+                      f.createCallChain(
+                        f.createPropertyAccessChain(
+                          opened,
+                          f.createToken(ts.SyntaxKind.QuestionDotToken),
+                          'resetObserved'
+                        ),
+                        undefined,
+                        undefined,
+                        []
+                      )
+                    ),
+                  ])
+                : assign(priv(`#context${index}`), missing)
           )
         );
       });
