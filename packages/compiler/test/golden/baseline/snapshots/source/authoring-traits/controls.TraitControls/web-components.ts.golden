@@ -1,711 +1,774 @@
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { KeyedChildren, bindInputView, bindViewEpoch, createChild, placeChildren } from "@proto.ui/compiler/support/elements";
+import { bindViewEpoch, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
-
+interface ToggleEvents {
+    readonly request: globalThis.CustomEvent<boolean>;
+}
+type ToggleKey = keyof ToggleEvents | keyof globalThis.HTMLElementEventMap;
+interface Toggle {
+    addEventListener<K extends ToggleKey>(type: K, listener: ((this: Toggle, event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends ToggleKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends ToggleKey>(type: K, listener: ((this: Toggle, event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends ToggleKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 type Data0 = {
     readonly kind: "omitted";
 } | {
     readonly kind: "present";
     readonly value: boolean;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
+class TraitControls extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root = this.ownerDocument.createElement("section");
+        const child_3 = createChild(Button, "button");
+        _root.append(child_3);
+        const child_4 = createChild(Label, "label");
+        _root.append(child_4);
+        this.#root = _root;
+        this.append(_root);
     }
-  }
-}
-
-export interface ToggleProjection {
-  readonly focused: boolean;
-  readonly focusVisible: boolean;
-  readonly ended: number;
-  readonly active: boolean;
-  readonly pressed: boolean;
-}
-interface ToggleInputs {
-  readonly disabled: boolean;
-  readonly focusDisabled: boolean;
-  readonly active: Data0;
-  readonly instanceAssociations?: InstanceAssociations;
-  readonly puiTriggerParent?: TriggerRoute;
-  readonly appearance?: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>);
-}
-export class Toggle extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["disabled", "focusDisabled", "active", "instanceAssociations", "puiTriggerParent", "appearance"]); }
-  #p: boolean | undefined;
-  #p_2: boolean | undefined;
-  #p_3: boolean | undefined;
-  #_app: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #_t_instanceAssociations: InstanceAssociations | undefined;
-  #_t_puiTriggerParent: TriggerRoute | undefined;
-  #s!: boolean;
-  #s_2!: boolean;
-  #s_3!: boolean;
-  #s_4!: boolean;
-  #s_5!: number;
-  #_in: ToggleInputs | undefined;
-  #_with<T>(v: ToggleInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ToggleInputs>(() => this.#_read()); }
-  #_foc = createFocusTarget();
-  #_trig = new TriggerRoute();
-  #_lbl = createLabelParticipant();
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #_bind = bindViewEpoch((root, signal) => {
-    this.#_trig.attach(root, signal, this.#_t_puiTriggerParent, true, { start: [() => {
-    observeNativeAction(this.#a_2());
-}], end: [() => {
-    try {
-        observeNativeAction(this.#a());
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
     }
-    catch (error) {
-        globalThis.reportError(error);
-    }
-    if (signal.aborted)
-        return;
-    observeNativeAction(this.#a_3());
-}], commit: [() => {
-    observeNativeAction(this.#a_4());
-}] }, () => this.#_with(this.#_owner.read(), () => !(this.#m_21() || this.#m_6())));
-    this.#_foc.attach(root, signal, (f, v) => { observeNativeAction(this.#a_5(f, v)); }, () => this.#_with(this.#_owner.read(), () => !(this.#m_21() || this.#m_6() || this.#m())), this.#_trig);
-    this.#_lbl.attach(root, signal, { naming: false, activation: false }, (cur, src) => { if ((cur() && (() => this.#_with(this.#_owner.read(), () => !(this.#m_21() || this.#m_6())))())) this.#_foc.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" }); if ((cur() && (() => this.#_with(this.#_owner.read(), () => !(this.#m_21() || this.#m_6())))())) observeNativeAction(this.#a_4()); }, this.#_trig);
-  }, () => { observeCallback(this.#a()); });
-  #m(): boolean {
-    return this.#_in!.focusDisabled;
-  }
-  #m_2(): boolean {
-    return this.#s;
-  }
-  #m_3(): boolean {
-    return this.#s_2;
-  }
-  #m_4(): boolean {
-    return this.#s;
-  }
-  #m_5(): readonly string[] {
-    return Object.freeze(["bg-blue-500", "focused"]);
-  }
-  #m_6(): boolean {
-    return this.#_in!.disabled;
-  }
-  #m_7(): boolean {
-    return this.#s_2;
-  }
-  #m_8(): readonly string[] {
-    return Object.freeze(["bg-green-500", "visible"]);
-  }
-  #m_9(): boolean {
-    return false;
-  }
-  #m_10(): boolean {
-    return false;
-  }
-  #m_11(): number {
-    return 0;
-  }
-  #m_12(): number {
-    return this.#s_5;
-  }
-  #m_13(): boolean {
-    return this.#_in!.disabled;
-  }
-  #m_14(): boolean {
-    return this.#s_3;
-  }
-  #m_15(): boolean {
-    return this.#s_4;
-  }
-  #m_16(): boolean {
-    return this.#s_3;
-  }
-  #m_17(): boolean {
-    return this.#s_3;
-  }
-  #m_18(): readonly string[] {
-    return Object.freeze(["bg-red-500", "active"]);
-  }
-  #m_19(): string {
-    return this.#s_3 ? "On" : "Off";
-  }
-  #m_20(): readonly string[] {
-    return Object.freeze(["bg-gray-500", "base"]);
-  }
-  #m_21(): boolean {
-    return this.#_in!.disabled;
-  }
-  #m_22(): boolean {
-    return false;
-  }
-  #m_23(): boolean {
-    return false;
-  }
-  #m_24(): boolean {
-    const matched = this.#_in!.active;
+}
+export { TraitControls };
+function text(active_3: boolean): string {
+    return active_3 ? "On" : "Off";
+}
+function initialize_active(active_3: Data0): boolean {
+    const matched = active_3;
     if (matched.kind === "present") {
         const accepted = matched.value;
         return accepted;
     }
     else {
-        return this.#m_9();
+        return false;
     }
-  }
-  get disabled(): boolean | undefined { return this.#p; }
-  set disabled(value: boolean | undefined) {
-    if (!this.#_created || !this.#_owner.active()) { this.#p = value; this.#_inv(); return; }
-    const $before = this.#_owner.read();
-    this.#p = value; this.#_inv();
-    const $after = this.#_owner.read();
-    if (this.#_owner.active()) observeCallback(dispatchAction(this.#_owner, () => {
-      const $prev = this.#_with($before, () => [this.#m_13()] as const);
-      const $next = this.#_with($after, () => [this.#m_13()] as const);
-      const $ch0 = !($prev[0] === $next[0]);
-      if ($ch0) observeCallback(this.#a());
-    }));
-  }
-  get focusDisabled(): boolean | undefined { return this.#p_2; }
-  set focusDisabled(value: boolean | undefined) { this.#p_2 = value; this.#_inv(); }
-  get active(): boolean {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_14();
-  }
-  set active(value: boolean | undefined) {
-    if (!this.#_created || !this.#_owner.active()) { this.#p_3 = value; this.#_inv(); return; }
-    const $before = this.#_owner.read();
-    this.#p_3 = value; this.#_inv();
-    const $after = this.#_owner.read();
-    if (this.#_owner.active()) observeCallback(dispatchAction(this.#_owner, () => {
-      if ($after.active.kind === "present") {
-        const $p0 = this.#s_3; this.#s_3 = $after.active.value;
-        const $c0 = !($p0 === this.#s_3);
-        if ($c0) this.#_inv();
-      }
-    }));
-  }
-  get appearance(): ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get instanceAssociations(): InstanceAssociations | undefined { return this.#_t_instanceAssociations; }
-  set instanceAssociations(value: InstanceAssociations | undefined) { this.#_t_instanceAssociations = value; this.#_lbl.update(value); }
-  get puiTriggerParent(): TriggerRoute | undefined { return this.#_t_puiTriggerParent; }
-  set puiTriggerParent(value: TriggerRoute | undefined) { this.#_t_puiTriggerParent = value; }
-  get focused(): boolean {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_2();
-  }
-  get focusVisible(): boolean {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_3();
-  }
-  get ended(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_12();
-  }
-  get pressed(): boolean {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_15();
-  }
-  #a(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchViewCleanup(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_4;
-        let pending = before;
-        pending = false;
-        const $previous0 = before;
-        this.#s_4 = pending;
-        const $c0 = !($previous0 === this.#s_4);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    });
-  }
-  #a_2(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_4;
-        let pending = before;
-        pending = true;
-        const $previous0 = before;
-        this.#s_4 = pending;
-        const $c0 = !($previous0 === this.#s_4);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    });
-  }
-  #a_3(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_5;
-        let pending = before;
-        pending = pending + 1;
-        const $previous0 = before;
-        this.#s_5 = pending;
-        const $c0 = !Object.is($previous0, this.#s_5);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    });
-  }
-  #a_4(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_3;
-        let pending = before;
-        let pendingEffect: [
-            boolean
-        ] | undefined;
-        if (this.#_in!.disabled) {
-            return committed;
-        }
-        const next = !pending;
-        if (this.#_in!.active.kind === "omitted") {
-            pending = next;
-        }
-        pendingEffect = [next];
-        const $previous0 = before;
-        this.#s_3 = pending;
-        const $c0 = !($previous0 === this.#s_3);
-        if ($c0)
-            this.#_inv();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+}
+export interface ToggleProjection {
+    readonly focused: boolean;
+    readonly focusVisible: boolean;
+    readonly ended: number;
+    readonly active: boolean;
+    readonly pressed: boolean;
+}
+export interface ToggleHandle extends ToggleProjection {
+    focusSelf(options?: FocusRequestOptions): void;
+}
+type ToggleView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+    readonly observe: () => void;
+    readonly handle: ToggleHandle;
+};
+class Toggle extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["disabled", "focusDisabled", "active", "puiTriggerParent", "appearance", "instanceAssociations"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_disabled: boolean | undefined;
+    get disabled(): boolean | undefined {
+        return this.#in_disabled;
+    }
+    set disabled(value: boolean | undefined) {
+        this.#in_disabled = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
+    #in_focusDisabled: boolean | undefined;
+    get focusDisabled(): boolean | undefined {
+        return this.#in_focusDisabled;
+    }
+    set focusDisabled(value: boolean | undefined) {
+        this.#in_focusDisabled = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
+    #in_active: boolean | undefined;
+    set active(value: boolean | undefined) {
+        this.#in_active = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
+    #in_puiTriggerParent: TriggerRoute | undefined;
+    get puiTriggerParent(): TriggerRoute | undefined {
+        return this.#in_puiTriggerParent;
+    }
+    set puiTriggerParent(value: TriggerRoute | undefined) {
+        this.#in_puiTriggerParent = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: ToggleProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #in_instanceAssociations: InstanceAssociations | undefined;
+    get instanceAssociations(): InstanceAssociations | undefined {
+        return this.#in_instanceAssociations;
+    }
+    set instanceAssociations(value: InstanceAssociations | undefined) {
+        this.#in_instanceAssociations = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: ToggleView | undefined;
+    #open(): ToggleView {
+        const $host_2 = this;
+        const $readInputs = () => ({
+            disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "Toggle.disabled"),
+            focusDisabled: this.#in_focusDisabled as unknown === undefined ? false : readBool(this.#in_focusDisabled, "Toggle.focusDisabled"),
+            active: this.#in_active as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_active, "Toggle.active")),
+            puiTriggerParent: this.#in_puiTriggerParent
         });
-      });
-    });
-  }
-  #a_5(value0: boolean, value1: boolean): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const value0V = readBool(value0, "Toggle.publishFocus.value0");
-    const value1V = readBool(value1, "Toggle.publishFocus.value1");
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        const before_2 = this.#s_2;
-        let pending_2 = before_2;
-        pending = value0V;
-        pending_2 = value1V;
-        const $previous0 = before;
-        const $previous1 = before_2;
-        this.#s = pending;
-        this.#s_2 = pending_2;
-        const $c0 = !($previous0 === this.#s);
-        const $c1 = !($previous1 === this.#s_2);
-        if ($c0 || $c1)
-            this.#_inv();
-        return committed;
-      });
-    });
-  }
-  focusSelf(options?: FocusRequestOptions): void { this.#_foc.focusSelf(options); }
-  #_read(): ToggleInputs {
-    return {
-      disabled: this.#p === undefined ? false : readBool(this.#p, "Toggle.disabled"),
-      focusDisabled: this.#p_2 === undefined ? false : readBool(this.#p_2, "Toggle.focusDisabled"),
-      active: this.#p_3 === undefined ? omittedInput : presentInput(readBool(this.#p_3, "Toggle.active")),
-      instanceAssociations: this.#_t_instanceAssociations,
-      puiTriggerParent: this.#_t_puiTriggerParent,
-      appearance: readCallback(this.#_app, "Toggle.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#s = this.#m_22();
-      this.#s_2 = this.#m_23();
-      this.#s_3 = this.#m_24();
-      this.#s_4 = this.#m_10();
-      this.#s_5 = this.#m_11();
-      this.#_created = true;
-    });
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-    }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("button");
-      _root.type = "button";
-      _root.setAttribute("role", "button");
-      _root.setAttribute("data-pui-a11y-actions", "activate");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_bind(null); if (this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.className = mergeTwTokensV0([...this.#m_20(), ...(this.#m_4() ? this.#m_5() : []), ...(this.#m_7() ? this.#m_8() : []), ...(this.#m_17() ? this.#m_18() : [])]).tokens.join(" ");
-      (this.#_root! as HTMLButtonElement).disabled = this.#m_21();
-      this.#_root!.setAttribute("tabindex", this.#m() ? "-1" : "0");
-      this.#_root!.setAttribute("aria-pressed", this.#m_16() ? "true" : "false");
-      this.#_root!.setAttribute("aria-disabled", this.#m_6() ? "true" : "false");
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ focused: this.#m_2(), focusVisible: this.#m_3(), ended: this.#m_12(), active: this.#m_14(), pressed: this.#m_15() })));
-      this.#t!.data = this.#m_19();
-    });
-  }
-}
-interface ToggleEvents {
-  readonly request: globalThis.CustomEvent<boolean>;
-}
-type ToggleKey = keyof ToggleEvents | keyof globalThis.HTMLElementEventMap;
-export interface Toggle {
-  addEventListener<K extends ToggleKey>(type: K, listener: ((this: Toggle, event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends ToggleKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends ToggleKey>(type: K, listener: ((this: Toggle, event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ToggleEvents ? ToggleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends ToggleKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
-
-export interface ButtonProjection {
-  readonly focused: boolean;
-  readonly focusVisible: boolean;
-  readonly activationCount: number;
-}
-interface ButtonInputs {
-  readonly disabled: boolean;
-  readonly focusDisabled: boolean;
-  readonly instanceAssociations?: InstanceAssociations;
-  readonly puiTriggerParent?: TriggerRoute;
-  readonly appearance?: ((projection: ButtonProjection) => Partial<CSSStyleDeclaration>);
-}
-export class Button extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["disabled", "focusDisabled", "instanceAssociations", "puiTriggerParent", "appearance"]); }
-  #p: boolean | undefined;
-  #p_2: boolean | undefined;
-  #_app: ((projection: ButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #_t_instanceAssociations: InstanceAssociations | undefined;
-  #_t_puiTriggerParent: TriggerRoute | undefined;
-  #s!: boolean;
-  #s_2!: boolean;
-  #s_3!: number;
-  #_in: ButtonInputs | undefined;
-  #_with<T>(v: ButtonInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ButtonInputs>(() => this.#_read()); }
-  #_foc = createFocusTarget();
-  #_trig = new TriggerRoute();
-  #_lbl = createLabelParticipant();
-  #_root: HTMLElement | undefined;
-  #k: KeyedChildren<Toggle> | undefined;
-  #_bind = bindInputView((root, signal) => {
-    this.#_trig.attach(root, signal, this.#_t_puiTriggerParent, false, { commit: [() => {
-    observeNativeAction(this.#a());
-}] }, () => this.#_with(this.#_owner.read(), () => !(this.#m_6())));
-    this.#_foc.attach(root, signal, (f, v) => { observeNativeAction(this.#a_2(f, v)); }, () => this.#_with(this.#_owner.read(), () => !(this.#m_6() || this.#m())), this.#_trig);
-    this.#_lbl.attach(root, signal, { naming: false, activation: false }, (cur, src) => { if ((cur() && (() => this.#_with(this.#_owner.read(), () => !(this.#m_6())))())) this.#_foc.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" }); if ((cur() && (() => this.#_with(this.#_owner.read(), () => !(this.#m_6())))())) observeNativeAction(this.#a()); }, this.#_trig);
-  });
-  #m(): boolean {
-    return this.#_in!.focusDisabled;
-  }
-  #m_2(): boolean {
-    return this.#s;
-  }
-  #m_3(): boolean {
-    return this.#s_2;
-  }
-  #m_4(): boolean {
-    return this.#s;
-  }
-  #m_5(): readonly string[] {
-    return Object.freeze(["bg-blue-500", "focused"]);
-  }
-  #m_6(): boolean {
-    return this.#_in!.disabled;
-  }
-  #m_7(): number {
-    return 0;
-  }
-  #m_8(): number {
-    return this.#s_3;
-  }
-  #m_9(): string {
-    return "surface";
-  }
-  #m_10(): boolean {
-    return this.#_in!.disabled;
-  }
-  #m_11(): readonly string[] {
-    return Object.freeze(["anchor"]);
-  }
-  #m_12(): boolean {
-    return false;
-  }
-  #m_13(): boolean {
-    return false;
-  }
-  get disabled(): boolean | undefined { return this.#p; }
-  set disabled(value: boolean | undefined) { this.#p = value; this.#_inv(); }
-  get focusDisabled(): boolean | undefined { return this.#p_2; }
-  set focusDisabled(value: boolean | undefined) { this.#p_2 = value; this.#_inv(); }
-  get appearance(): ((projection: ButtonProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: ButtonProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get instanceAssociations(): InstanceAssociations | undefined { return this.#_t_instanceAssociations; }
-  set instanceAssociations(value: InstanceAssociations | undefined) { this.#_t_instanceAssociations = value; this.#_lbl.update(value); }
-  get puiTriggerParent(): TriggerRoute | undefined { return this.#_t_puiTriggerParent; }
-  set puiTriggerParent(value: TriggerRoute | undefined) { this.#_t_puiTriggerParent = value; }
-  get focused(): boolean {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_2();
-  }
-  get focusVisible(): boolean {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_3();
-  }
-  get activationCount(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_8();
-  }
-  #a(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_3;
-        if (this.#_in!.disabled) {
-            return committed;
+        const $owner_2 = new LiveInputs($readInputs);
+        let $renderInputs_2 = $owner_2.read();
+        const $initialInputs = $readInputs();
+        let focused: boolean = false;
+        let focusVisible: boolean = false;
+        let active: boolean = initialize_active($initialInputs.active);
+        let pressed: boolean = false;
+        let ended: number = 0;
+        const $triggerRoute = new TriggerRoute();
+        const $focusTarget = createFocusTarget();
+        let $lastInputs = $readInputs();
+        const $observeInputs = () => {
+            if (!$owner_2.active())
+                return;
+            const $before_2 = $lastInputs;
+            const $after_2 = $readInputs();
+            $lastInputs = $after_2;
+            (($after, $before) => observeCallback(dispatchAction($owner_2, () => {
+                const previous = $before.disabled;
+                if (!Object.is(active, active = $after.active.kind === "present" && ($before.active.kind === "omitted" || !($before.active.value === $after.active.value)) ? $after.active.value : active))
+                    $invalidate_2();
+                const changed = !(previous === $after.disabled);
+                if (changed)
+                    observeCallback(clear());
+            })))($after_2, $before_2);
+        };
+        function activate(): ActionDispatch<void> {
+            return dispatchAction($owner_2, $inputs_2 => {
+                let active_3: boolean = active;
+                let pendingEffect: [
+                    boolean
+                ] | undefined;
+                if ($inputs_2.disabled) {
+                    return;
+                }
+                const next = !active_3;
+                if ($inputs_2.active.kind === "omitted") {
+                    active_3 = next;
+                }
+                pendingEffect = [next];
+                if (!Object.is(active, active = active_3))
+                    $invalidate_2();
+                return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
+                    $host_2.dispatchEvent(new ($host_2.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                });
+            });
         }
-        this.#s_3 = this.#s_3 + 1;
-        const $previous0 = before;
-        const $c0 = !Object.is($previous0, this.#s_3);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    });
-  }
-  #a_2(value0: boolean, value1: boolean): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const value0V = readBool(value0, "Button.publishFocus.value0");
-    const value1V = readBool(value1, "Button.publishFocus.value1");
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        const before_2 = this.#s_2;
-        this.#s = value0V;
-        this.#s_2 = value1V;
-        const $previous0 = before;
-        const $previous1 = before_2;
-        const $c0 = !($previous0 === this.#s);
-        const $c1 = !($previous1 === this.#s_2);
-        if ($c0 || $c1)
-            this.#_inv();
-        return committed;
-      });
-    });
-  }
-  focusSelf(options?: FocusRequestOptions): void { this.#_foc.focusSelf(options); }
-  #_read(): ButtonInputs {
-    return {
-      disabled: this.#p === undefined ? false : readBool(this.#p, "Button.disabled"),
-      focusDisabled: this.#p_2 === undefined ? false : readBool(this.#p_2, "Button.focusDisabled"),
-      instanceAssociations: this.#_t_instanceAssociations,
-      puiTriggerParent: this.#_t_puiTriggerParent,
-      appearance: readCallback(this.#_app, "Button.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m_12();
-    this.#s_2 = this.#m_13();
-    this.#s_3 = this.#m_7();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
+        function clear($dispatch = dispatchAction): ActionDispatch<void> {
+            return $dispatch($owner_2, () => {
+                let pressed_2: boolean = pressed;
+                pressed_2 = false;
+                if (!Object.is(pressed, pressed = pressed_2))
+                    $invalidate_2();
+                return;
+            });
+        }
+        function press(): ActionDispatch<void> {
+            return dispatchAction($owner_2, () => {
+                let pressed_2: boolean = pressed;
+                pressed_2 = true;
+                if (!Object.is(pressed, pressed = pressed_2))
+                    $invalidate_2();
+                return;
+            });
+        }
+        function recordEnd(): ActionDispatch<void> {
+            return dispatchAction($owner_2, () => {
+                let ended_2: number = ended;
+                ended_2 = ended_2 + 1;
+                if (!Object.is(ended, ended = ended_2))
+                    $invalidate_2();
+                return;
+            });
+        }
+        function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+            if (!$owner_2.active())
+                return disposed;
+            readBool(value0, "Toggle.publishFocus.value0");
+            readBool(value1, "Toggle.publishFocus.value1");
+            return dispatchAction($owner_2, () => {
+                let focused_2: boolean = focused;
+                let focusVisible_2: boolean = focusVisible;
+                focused_2 = value0;
+                focusVisible_2 = value1;
+                if (!Object.is(focused, focused = focused_2))
+                    $invalidate_2();
+                if (!Object.is(focusVisible, focusVisible = focusVisible_2))
+                    $invalidate_2();
+                return;
+            });
+        }
+        const $labelParticipant = createLabelParticipant();
+        const $syncDeps = () => [this.#in_instanceAssociations, this.#in_instanceAssociations?.controlLabel];
+        const $syncEffect = () => $labelParticipant.update(this.#in_instanceAssociations);
+        let $prevDeps = $syncDeps();
+        $syncEffect();
+        const $sync = () => {
+            const $nextDeps = $syncDeps();
+            if (Object.is($prevDeps[0], $nextDeps[0]) && Object.is($prevDeps[1], $nextDeps[1]))
+                return;
+            $prevDeps = $nextDeps;
+            $syncEffect();
+        };
+        this.#sync = () => {
+            $renderInputs_2 = $owner_2.read();
+            $sync();
+        };
+        const $bindView = bindViewEpoch((_root_6, $signal_2) => {
+            $focusTarget.attach(_root_6, $signal_2, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
+                const $inputs_2 = $owner_2.read();
+                return !($inputs_2.disabled || $inputs_2.disabled || $inputs_2.focusDisabled);
+            }, $triggerRoute);
+            $triggerRoute.attach(_root_6, $signal_2, $owner_2.read().puiTriggerParent, true, { start: [() => {
+                        observeNativeAction(press());
+                    }], end: [() => {
+                        try {
+                            observeNativeAction(clear());
+                        }
+                        catch (error) {
+                            globalThis.reportError(error);
+                        }
+                        if ($signal_2.aborted)
+                            return;
+                        observeNativeAction(recordEnd());
+                    }], commit: [() => {
+                        observeNativeAction(activate());
+                    }] }, () => {
+                const $inputs_2 = $owner_2.read();
+                return !($inputs_2.disabled || $inputs_2.disabled);
+            });
+            $labelParticipant.attach(_root_6, $signal_2, { naming: false, activation: false }, (cur, src) => {
+                if (!cur() || !$owner_2.active())
+                    return;
+                let $inputs_2 = $owner_2.read();
+                if ($inputs_2.disabled || $inputs_2.disabled)
+                    return;
+                $focusTarget.focusSelf({
+                    reason: src === "pointer" ? "pointer" : "programmatic"
+                });
+                if (!cur() || !$owner_2.active())
+                    return;
+                $inputs_2 = $owner_2.read();
+                if ($inputs_2.disabled || $inputs_2.disabled)
+                    return;
+                observeNativeAction(activate());
+            }, $triggerRoute);
+        }, () => observeCallback(clear(dispatchViewCleanup)));
+        const _root_2 = this.ownerDocument.createElement("button");
+        _root_2.type = "button";
+        _root_2.setAttribute("role", "button");
+        _root_2.setAttribute("data-pui-a11y-actions", "activate");
+        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_2 = false;
+        const $invalidate_2 = () => {
+            if ($stale_2 || this.#root !== _root_2)
+                return;
+            $stale_2 = true;
+            queueMicrotask(() => {
+                $stale_2 = false;
+                if (this.#root === _root_2)
+                    $render_2();
+            });
+        };
+        this.#invalidate = $invalidate_2;
+        const $render_2 = () => {
+            $renderInputs_2 = $owner_2.read();
+            this.#sync?.();
+            _root_2.className = mergeTwTokensV0([...Object.freeze(["bg-gray-500", "base"]), ...(focused ? Object.freeze(["bg-blue-500", "focused"]) : []), ...(focusVisible ? Object.freeze(["bg-green-500", "visible"]) : []), ...(active ? Object.freeze(["bg-red-500", "active"]) : [])]).tokens.join(" ");
+            _root_2.removeAttribute("style");
+            Object.assign(_root_2.style, readCallback(this.#in_appearance, "Toggle.appearance")?.(Object.freeze({
+                focused: focused,
+                focusVisible: focusVisible,
+                ended: ended,
+                active: active,
+                pressed: pressed
+            })));
+            _root_2.disabled = $renderInputs_2.disabled;
+            _root_2.setAttribute("tabindex", String($renderInputs_2.focusDisabled ? -1 : 0));
+            _root_2.setAttribute("aria-pressed", active ? "true" : "false");
+            _root_2.setAttribute("aria-disabled", $renderInputs_2.disabled ? "true" : "false");
+            text_2.data = text(active);
+        };
+        return this.#view = {
+            root: _root_2,
+            owner: $owner_2,
+            render: $render_2,
+            bind: $bindView,
+            retire: () => {
+                $owner_2.release();
+            },
+            observe: $observeInputs,
+            handle: Object.freeze({
+                get focused(): boolean {
+                    $owner_2.read();
+                    return focused;
+                },
+                get focusVisible(): boolean {
+                    $owner_2.read();
+                    return focusVisible;
+                },
+                get ended(): number {
+                    $owner_2.read();
+                    return ended;
+                },
+                get active(): boolean {
+                    $owner_2.read();
+                    return active;
+                },
+                get pressed(): boolean {
+                    $owner_2.read();
+                    return pressed;
+                },
+                focusSelf(options?: FocusRequestOptions): void {
+                    $focusTarget.focusSelf(options);
+                }
+            })
+        };
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.#k = new KeyedChildren(() => createChild(Toggle, "Toggle"));
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    get focused() {
+        return (this.#view ?? this.#open()).handle.focused;
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_bind(null); if (this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#k = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.className = mergeTwTokensV0([...this.#m_11(), ...(this.#m_4() ? this.#m_5() : [])]).tokens.join(" ");
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ focused: this.#m_2(), focusVisible: this.#m_3(), activationCount: this.#m_8() })));
-      const c = this.#k!.claim(this.#m_9());
-      c.puiTriggerParent = this.#_trig;
-      c.disabled = this.#m_10();
-      this.#k!.settle();
-      placeChildren(this.#_root!, null, [c]);
-    });
-  }
-}
-
-interface LabelInputs {
-  readonly instanceAssociations?: InstanceAssociations;
-}
-export class Label extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["instanceAssociations"]); }
-  #_t_instanceAssociations: InstanceAssociations | undefined;
-  #_in: LabelInputs | undefined;
-  #_with<T>(v: LabelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_lbl = createLabelParticipant();
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #_bind = bindInputView((root, signal) => {
-    this.#_lbl.attach(root, signal, { naming: true, activation: true });
-  });
-  #m(): string {
-    return "Enable alerts";
-  }
-  get instanceAssociations(): InstanceAssociations | undefined { return this.#_t_instanceAssociations; }
-  set instanceAssociations(value: InstanceAssociations | undefined) { this.#_t_instanceAssociations = value; this.#_lbl.update(value); }
-  #_read(): LabelInputs {
-    return {
-      instanceAssociations: this.#_t_instanceAssociations,
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    get focusVisible() {
+        return (this.#view ?? this.#open()).handle.focusVisible;
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    this.#_bind(null);
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#t!.data = this.#m();
-  }
-}
-
-export class TraitControls extends HTMLElement {
-  #_stale = false; #_ver = 0;
-  #_root: HTMLElement | undefined;
-  #k: KeyedChildren<Button> | undefined;
-  #k_2: KeyedChildren<Label> | undefined;
-  #m(): string {
-    return "button";
-  }
-  #m_2(): string {
-    return "label";
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("section");
-      this.#_root = _root;
-      this.#k = new KeyedChildren(() => createChild(Button, "Button"));
-      this.#k_2 = new KeyedChildren(() => createChild(Label, "Label"));
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    get ended() {
+        return (this.#view ?? this.#open()).handle.ended;
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#k = undefined;
-      this.#k_2 = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    const c = this.#k!.claim(this.#m());
-    const c_2 = this.#k_2!.claim(this.#m_2());
-    this.#k!.settle();
-    this.#k_2!.settle();
-    placeChildren(this.#_root!, null, [c, c_2]);
-  }
+    get active(): ToggleHandle["active"] {
+        return (this.#view ?? this.#open()).handle.active;
+    }
+    get pressed() {
+        return (this.#view ?? this.#open()).handle.pressed;
+    }
+    focusSelf(...args: Parameters<ToggleHandle["focusSelf"]>) {
+        return (this.#view ?? this.#open()).handle.focusSelf(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.bind(view.root);
+    }
+    disconnectedCallback(): void {
+        const _root_2 = this.#root;
+        if (!_root_2)
+            return;
+        const $epoch_3 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_3 !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    _root_2.remove();
+                    view.retire();
+                }
+            }
+        });
+    }
 }
+export { Toggle };
+export interface ButtonProjection {
+    readonly focused: boolean;
+    readonly focusVisible: boolean;
+    readonly activationCount: number;
+}
+export interface ButtonHandle extends ButtonProjection {
+    focusSelf(options?: FocusRequestOptions): void;
+}
+type ButtonView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly rerender: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+    readonly handle: ButtonHandle;
+};
+class Button extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["disabled", "focusDisabled", "puiTriggerParent", "appearance", "instanceAssociations"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_disabled: boolean | undefined;
+    get disabled(): boolean | undefined {
+        return this.#in_disabled;
+    }
+    set disabled(value: boolean | undefined) {
+        this.#in_disabled = value;
+        this.#invalidate?.();
+    }
+    #in_focusDisabled: boolean | undefined;
+    get focusDisabled(): boolean | undefined {
+        return this.#in_focusDisabled;
+    }
+    set focusDisabled(value: boolean | undefined) {
+        this.#in_focusDisabled = value;
+        this.#invalidate?.();
+    }
+    #in_puiTriggerParent: TriggerRoute | undefined;
+    get puiTriggerParent(): TriggerRoute | undefined {
+        return this.#in_puiTriggerParent;
+    }
+    set puiTriggerParent(value: TriggerRoute | undefined) {
+        this.#in_puiTriggerParent = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: ButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: ButtonProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: ButtonProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #in_instanceAssociations: InstanceAssociations | undefined;
+    get instanceAssociations(): InstanceAssociations | undefined {
+        return this.#in_instanceAssociations;
+    }
+    set instanceAssociations(value: InstanceAssociations | undefined) {
+        this.#in_instanceAssociations = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: ButtonView | undefined;
+    #open(): ButtonView {
+        const $owner_3 = new LiveInputs(() => ({
+            disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "Button.disabled"),
+            focusDisabled: this.#in_focusDisabled as unknown === undefined ? false : readBool(this.#in_focusDisabled, "Button.focusDisabled"),
+            puiTriggerParent: this.#in_puiTriggerParent
+        }));
+        let $renderInputs_3 = $owner_3.read();
+        const $initialInputs_2 = $owner_3.read();
+        let focused_2: boolean = false;
+        let focusVisible_2: boolean = false;
+        let count: number = 0;
+        const $triggerRoute_2 = new TriggerRoute();
+        const $focusTarget_2 = createFocusTarget();
+        function activateMember(): ActionDispatch<void> {
+            return dispatchAction($owner_3, $inputs_3 => {
+                if ($inputs_3.disabled) {
+                    return;
+                }
+                if (!Object.is(count, count = count + 1))
+                    $invalidate_3();
+                return;
+            });
+        }
+        function publishFocus_2(value0: boolean, value1: boolean): ActionDispatch<void> {
+            if (!$owner_3.active())
+                return disposed;
+            readBool(value0, "Button.publishFocus.value0");
+            readBool(value1, "Button.publishFocus.value1");
+            return dispatchAction($owner_3, () => {
+                if (!Object.is(focused_2, focused_2 = value0))
+                    $invalidate_3();
+                if (!Object.is(focusVisible_2, focusVisible_2 = value1))
+                    $invalidate_3();
+                return;
+            });
+        }
+        const $labelParticipant_2 = createLabelParticipant();
+        const $syncDeps_2 = () => [this.#in_instanceAssociations, this.#in_instanceAssociations?.controlLabel];
+        const $syncEffect_2 = () => $labelParticipant_2.update(this.#in_instanceAssociations);
+        let $prevDeps_2 = $syncDeps_2();
+        $syncEffect_2();
+        const $sync_2 = () => {
+            const $nextDeps_2 = $syncDeps_2();
+            if (Object.is($prevDeps_2[0], $nextDeps_2[0]) && Object.is($prevDeps_2[1], $nextDeps_2[1]))
+                return;
+            $prevDeps_2 = $nextDeps_2;
+            $syncEffect_2();
+        };
+        this.#sync = () => {
+            $renderInputs_3 = $owner_3.read();
+            $sync_2();
+        };
+        const $bindView_2 = bindViewEpoch((_root_7, $signal_3) => {
+            $focusTarget_2.attach(_root_7, $signal_3, (focused_3, visible) => observeNativeAction(publishFocus_2(focused_3, visible)), () => {
+                const $inputs_3 = $owner_3.read();
+                return !($inputs_3.disabled || $inputs_3.focusDisabled);
+            }, $triggerRoute_2);
+            $triggerRoute_2.attach(_root_7, $signal_3, $owner_3.read().puiTriggerParent, false, { commit: [() => {
+                        observeNativeAction(activateMember());
+                    }] }, () => {
+                const $inputs_3 = $owner_3.read();
+                return !$inputs_3.disabled;
+            });
+            $labelParticipant_2.attach(_root_7, $signal_3, { naming: false, activation: false }, (cur, src) => {
+                if (!cur() || !$owner_3.active())
+                    return;
+                let $inputs_3 = $owner_3.read();
+                if ($inputs_3.disabled)
+                    return;
+                $focusTarget_2.focusSelf({
+                    reason: src === "pointer" ? "pointer" : "programmatic"
+                });
+                if (!cur() || !$owner_3.active())
+                    return;
+                $inputs_3 = $owner_3.read();
+                if ($inputs_3.disabled)
+                    return;
+                observeNativeAction(activateMember());
+            }, $triggerRoute_2);
+        });
+        const _root_3 = this.ownerDocument.createElement("div");
+        let child_6: Toggle | undefined;
+        let $stale_3 = false;
+        const $invalidate_3 = () => {
+            if ($stale_3 || this.#root !== _root_3)
+                return;
+            $stale_3 = true;
+            queueMicrotask(() => {
+                $stale_3 = false;
+                if (this.#root === _root_3)
+                    $render_3();
+            });
+        };
+        this.#invalidate = $invalidate_3;
+        const $render_3 = () => {
+            $renderInputs_3 = $owner_3.read();
+            this.#sync?.();
+            _root_3.className = mergeTwTokensV0([...Object.freeze(["anchor"]), ...(focused_2 ? Object.freeze(["bg-blue-500", "focused"]) : [])]).tokens.join(" ");
+            _root_3.removeAttribute("style");
+            Object.assign(_root_3.style, readCallback(this.#in_appearance, "Button.appearance")?.(Object.freeze({
+                focused: focused_2,
+                focusVisible: focusVisible_2,
+                activationCount: count
+            })));
+            const $mountChild = child_6 === undefined;
+            const $child = child_6 ?? (child_6 = createChild(Toggle, "surface"));
+            $child.disabled = $renderInputs_3.disabled;
+            $child.puiTriggerParent = $triggerRoute_2;
+            if ($mountChild)
+                _root_3.append($child);
+        };
+        return this.#view = {
+            root: _root_3,
+            owner: $owner_3,
+            render: $render_3,
+            rerender: () => {
+                if (!$stale_3)
+                    $render_3();
+            },
+            bind: $bindView_2,
+            retire: () => {
+                $owner_3.release();
+            },
+            handle: Object.freeze({
+                get focused(): boolean {
+                    $owner_3.read();
+                    return focused_2;
+                },
+                get focusVisible(): boolean {
+                    $owner_3.read();
+                    return focusVisible_2;
+                },
+                get activationCount(): number {
+                    $owner_3.read();
+                    return count;
+                },
+                focusSelf(options?: FocusRequestOptions): void {
+                    $focusTarget_2.focusSelf(options);
+                }
+            })
+        };
+    }
+    get focused() {
+        return (this.#view ?? this.#open()).handle.focused;
+    }
+    get focusVisible() {
+        return (this.#view ?? this.#open()).handle.focusVisible;
+    }
+    get activationCount() {
+        return (this.#view ?? this.#open()).handle.activationCount;
+    }
+    focusSelf(...args: Parameters<ButtonHandle["focusSelf"]>) {
+        return (this.#view ?? this.#open()).handle.focusSelf(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view_2 = this.#view;
+        if (this.#root) {
+            view_2!.bind(this.#root);
+            return;
+        }
+        if (!view_2?.owner.active())
+            view_2 = this.#open();
+        this.#root = view_2.root;
+        this.append(view_2.root);
+        view_2.rerender();
+        view_2.bind(view_2.root);
+    }
+    disconnectedCallback(): void {
+        const _root_3 = this.#root;
+        if (!_root_3)
+            return;
+        const $epoch_5 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_5 !== this.#epoch || this.isConnected)
+                return;
+            const view_2 = this.#view!;
+            try {
+                view_2.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    _root_3.remove();
+                    view_2.retire();
+                }
+            }
+        });
+    }
+}
+export { Button };
+class Label extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["instanceAssociations"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_instanceAssociations: InstanceAssociations | undefined;
+    get instanceAssociations(): InstanceAssociations | undefined {
+        return this.#in_instanceAssociations;
+    }
+    set instanceAssociations(value: InstanceAssociations | undefined) {
+        this.#in_instanceAssociations = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #bind: ((root: Element | null) => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        if (this.#root) {
+            this.#bind?.(this.#root);
+            return;
+        }
+        const $labelParticipant_3 = createLabelParticipant();
+        const $syncDeps_3 = () => [this.#in_instanceAssociations, this.#in_instanceAssociations?.controlLabel];
+        const $syncEffect_3 = () => $labelParticipant_3.update(this.#in_instanceAssociations);
+        let $prevDeps_3 = $syncDeps_3();
+        $syncEffect_3();
+        const $sync_3 = () => {
+            const $nextDeps_3 = $syncDeps_3();
+            if (Object.is($prevDeps_3[0], $nextDeps_3[0]) && Object.is($prevDeps_3[1], $nextDeps_3[1]))
+                return;
+            $prevDeps_3 = $nextDeps_3;
+            $syncEffect_3();
+        };
+        this.#sync = $sync_3;
+        const $bindView_3 = bindViewEpoch((_root_8, $signal_4) => {
+            $labelParticipant_3.attach(_root_8, $signal_4, { naming: true, activation: true });
+        });
+        this.#bind = $bindView_3;
+        const _root_4 = this.ownerDocument.createElement("span");
+        const text_4 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_4 = false;
+        const $invalidate_4 = () => {
+            if ($stale_4 || this.#root !== _root_4)
+                return;
+            $stale_4 = true;
+            queueMicrotask(() => {
+                $stale_4 = false;
+                if (this.#root === _root_4)
+                    $render_4();
+            });
+        };
+        this.#invalidate = $invalidate_4;
+        const $render_4 = () => {
+            text_4.data = "Enable alerts";
+        };
+        this.#root = _root_4;
+        this.append(_root_4);
+        $render_4();
+        $bindView_3(_root_4);
+    }
+    disconnectedCallback(): void {
+        this.#bind?.(null);
+        const _root_4 = this.#root;
+        if (!_root_4)
+            return;
+        const $epoch_7 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_7 !== this.#epoch || this.isConnected)
+                return;
+            this.#sync = undefined;
+            this.#bind = undefined;
+            this.#root = undefined;
+            _root_4.remove();
+        });
+    }
+}
+export { Label };

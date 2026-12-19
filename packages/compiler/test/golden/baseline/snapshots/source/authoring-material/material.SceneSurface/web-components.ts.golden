@@ -1,10 +1,29 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { ownMember, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
-
+interface SceneSurfaceEvents {
+    readonly sample: globalThis.CustomEvent<Data4>;
+}
+type SceneSurfaceKey = keyof SceneSurfaceEvents | keyof globalThis.HTMLElementEventMap;
+interface SceneSurface {
+    addEventListener<K extends SceneSurfaceKey>(type: K, listener: ((this: SceneSurface, event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends SceneSurfaceKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends SceneSurfaceKey>(type: K, listener: ((this: SceneSurface, event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends SceneSurfaceKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 type Data0 = readonly string[];
 type Data1 = {};
 type Data2 = {
@@ -16,6 +35,14 @@ type Data3 = {
     readonly kind: "some";
     readonly value: string;
 };
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["none", "some"], $o)) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
 type Data4 = {
     readonly decision: string;
     readonly diagnostics: Data0;
@@ -26,142 +53,164 @@ type Data4 = {
     readonly selectedBackend: Data3;
     readonly selectedProfile: Data3;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
+function readData4($v: unknown, $o: string): Data4 {
+    return (o => Object.freeze({ decision: readText(ownMember(o, "decision", $o), $o + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", $o), $o + ".diagnostics"), effectiveMotion: readData3(ownMember(o, "effectiveMotion", $o), $o + ".effectiveMotion"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), requestedIntent: readData3(ownMember(o, "requestedIntent", $o), $o + ".requestedIntent"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), selectedBackend: readData3(ownMember(o, "selectedBackend", $o), $o + ".selectedBackend"), selectedProfile: readData3(ownMember(o, "selectedProfile", $o), $o + ".selectedProfile") }))(readObject($v, $o));
+}
+type SceneSurfaceView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+};
+class SceneSurface extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["preferenceSource", "materialProvider"]);
     }
-  }
-}
-
-interface SceneSurfaceInputs {
-  readonly preferenceSource?: WebPreferenceSource;
-  readonly materialProvider?: MaterialHostProvider;
-}
-export class SceneSurface extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["preferenceSource", "materialProvider"]); }
-  #_t_preferenceSource: WebPreferenceSource | undefined;
-  #_t_materialProvider: MaterialHostProvider | undefined;
-  #_in: SceneSurfaceInputs | undefined;
-  #_with<T>(v: SceneSurfaceInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<SceneSurfaceInputs>(() => this.#_read()); }
-  #_mat = new MaterialSurface();
-  #_geo = new ViewGeometry();
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #_bind = bindInputView((root, signal) => {
-    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
-    this.#_mat.attach($g, root, signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => this.#_with(this.#_owner.read(), () => { const $c: MaterialCandidate[] = []; if (this.#m()) $c.push({ intent: "liquid-glass", variant: "regular" }); return $c; }), (f) => { observeNativeAction(this.#a(f)); }, this.#_t_preferenceSource, this.#_t_materialProvider);
-  });
-  #m(): boolean {
-    return true;
-  }
-  #m_2(): string {
-    return "Scene";
-  }
-  #m_3(): readonly string[] {
-    return Object.freeze(["surface-regular"]);
-  }
-  get preferenceSource(): WebPreferenceSource | undefined { return this.#_t_preferenceSource; }
-  set preferenceSource(value: WebPreferenceSource | undefined) { this.#_t_preferenceSource = value; this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
-  get materialProvider(): MaterialHostProvider | undefined { return this.#_t_materialProvider; }
-  set materialProvider(value: MaterialHostProvider | undefined) { this.#_t_materialProvider = value; this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
-  #a(value: Data4): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const valueV = (o => Object.freeze({ decision: readText(ownMember(o, "decision", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".diagnostics"), effectiveMotion: (o => {
-        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".effectiveMotion"), ["none", "some"], "SceneSurface.recordScene.value" + ".effectiveMotion")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".effectiveMotion"), "SceneSurface.recordScene.value" + ".effectiveMotion" + ".value") });
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_preferenceSource: WebPreferenceSource | undefined;
+    get preferenceSource(): WebPreferenceSource | undefined {
+        return this.#in_preferenceSource;
+    }
+    set preferenceSource(value: WebPreferenceSource | undefined) {
+        this.#in_preferenceSource = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
+    #in_materialProvider: MaterialHostProvider | undefined;
+    get materialProvider(): MaterialHostProvider | undefined {
+        return this.#in_materialProvider;
+    }
+    set materialProvider(value: MaterialHostProvider | undefined) {
+        this.#in_materialProvider = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: SceneSurfaceView | undefined;
+    #open(): SceneSurfaceView {
+        const $host = this;
+        const $owner = new LiveInputs(() => ({
+            preferenceSource: this.#in_preferenceSource,
+            materialProvider: this.#in_materialProvider
+        }));
+        const $geometry = new ViewGeometry();
+        const $material = new MaterialSurface();
+        const $syncDeps = () => [this.#in_preferenceSource, this.#in_materialProvider];
+        const $syncEffect = () => {
+            $material.update(this.#in_preferenceSource, this.#in_materialProvider);
+        };
+        let $prevDeps = $syncDeps();
+        $syncEffect();
+        const $sync = () => {
+            const $nextDeps = $syncDeps();
+            if (Object.is($prevDeps[0], $nextDeps[0]) && Object.is($prevDeps[1], $nextDeps[1]))
+                return;
+            $prevDeps = $nextDeps;
+            $syncEffect();
+        };
+        const $pubView = (): number => {
+            const $inputs = $owner.read();
+            const $rev_2 = $geometry.revisionFor(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
+            return $rev_2;
+        };
+        function recordScene(value: Data4): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            value = readData4(value, "SceneSurface.recordScene.value");
+            return dispatchAction($owner, () => {
+                const operand = value;
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
         }
-    })(readObject(ownMember(o, "effectiveMotion", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".effectiveMotion")), generation: readNumber(ownMember(o, "generation", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".generation"), requestedIntent: (o => {
-        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".requestedIntent"), ["none", "some"], "SceneSurface.recordScene.value" + ".requestedIntent")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".requestedIntent"), "SceneSurface.recordScene.value" + ".requestedIntent" + ".value") });
-        }
-    })(readObject(ownMember(o, "requestedIntent", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".requestedIntent")), revision: readNumber(ownMember(o, "revision", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".revision"), selectedBackend: (o => {
-        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".selectedBackend"), ["none", "some"], "SceneSurface.recordScene.value" + ".selectedBackend")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".selectedBackend"), "SceneSurface.recordScene.value" + ".selectedBackend" + ".value") });
-        }
-    })(readObject(ownMember(o, "selectedBackend", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".selectedBackend")), selectedProfile: (o => {
-        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".selectedProfile"), ["none", "some"], "SceneSurface.recordScene.value" + ".selectedProfile")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".selectedProfile"), "SceneSurface.recordScene.value" + ".selectedProfile" + ".value") });
-        }
-    })(readObject(ownMember(o, "selectedProfile", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".selectedProfile")) }))(readObject(value, "SceneSurface.recordScene.value"));
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        const operand = valueV;
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true }));
+        this.#sync = $sync;
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $geometry.attach(_root_2, $signal, undefined);
+            const $inputs = $owner.read();
+            $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
+            $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => {
+                const $candidates: MaterialCandidate[] = [];
+                if (true) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
+                }
+                return $candidates;
+            }, $sample => {
+                observeNativeAction(recordScene($sample));
+            }, $inputs.preferenceSource, $inputs.materialProvider);
         });
-      });
-    });
-  }
-  #_read(): SceneSurfaceInputs {
-    return {
-      preferenceSource: this.#_t_preferenceSource,
-      materialProvider: this.#_t_materialProvider,
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
+        const _root = this.ownerDocument.createElement("section");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $rev = $pubView();
+            _root.className = "surface-regular";
+            text_2.data = "Scene";
+            $geometry.commit($rev);
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+            }
+        };
     }
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("section");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_inv();
-    } else if (!(this.#_stale)) {
-      this.#_inv();
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            view!.render();
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.bind(view.root);
+        view.render();
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_bind(null); if (this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_pubView(): void {
-    if (!this.#_root) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#_geo.publishInputs(this.#m(), this.#m_3().join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
-    });
-  }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      const $rev = this.#_geo.revisionFor(this.#m(), this.#m_3().join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
-      this.#_root!.className = this.#m_3().join(" ");
-      this.#t!.data = this.#m_2();
-      this.#_geo.commit($rev);
-    });
-  }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    _root.remove();
+                    view.retire();
+                }
+            }
+        });
+    }
 }
-interface SceneSurfaceEvents {
-  readonly sample: globalThis.CustomEvent<Data4>;
-}
-type SceneSurfaceKey = keyof SceneSurfaceEvents | keyof globalThis.HTMLElementEventMap;
-export interface SceneSurface {
-  addEventListener<K extends SceneSurfaceKey>(type: K, listener: ((this: SceneSurface, event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends SceneSurfaceKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends SceneSurfaceKey>(type: K, listener: ((this: SceneSurface, event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends SceneSurfaceKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
+export { SceneSurface };

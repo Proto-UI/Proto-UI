@@ -1,190 +1,210 @@
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { omittedInput, presentInput, readCallback, readNumber } from "@proto.ui/compiler/support/values";
-
+interface ControlledNumberEvents {
+    readonly request: globalThis.CustomEvent<number>;
+    readonly observed: globalThis.CustomEvent<number>;
+}
+type ControlledNumberKey = keyof ControlledNumberEvents | keyof globalThis.HTMLElementEventMap;
+interface ControlledNumber {
+    addEventListener<K extends ControlledNumberKey>(type: K, listener: ((this: ControlledNumber, event: (K extends keyof ControlledNumberEvents ? ControlledNumberEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof ControlledNumberEvents ? ControlledNumberEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends ControlledNumberKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends ControlledNumberKey>(type: K, listener: ((this: ControlledNumber, event: (K extends keyof ControlledNumberEvents ? ControlledNumberEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof ControlledNumberEvents ? ControlledNumberEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends ControlledNumberKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 type Data0 = {
     readonly kind: "omitted";
 } | {
     readonly kind: "present";
     readonly value: number;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
+function text(local_2: number): string {
+    return local_2 === 0 ? "zero" : "nonzero";
 }
-
-export interface ControlledNumberProjection {
-  readonly local: number;
-}
-interface ControlledNumberInputs {
-  readonly value: Data0;
-  readonly appearance?: ((projection: ControlledNumberProjection) => Partial<CSSStyleDeclaration>);
-}
-export class ControlledNumber extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["value", "appearance"]); }
-  #p: number | undefined;
-  #_app: ((projection: ControlledNumberProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: number;
-  #_in: ControlledNumberInputs | undefined;
-  #_with<T>(v: ControlledNumberInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ControlledNumberInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #m(): number {
-    return 0;
-  }
-  #m_2(): number {
-    return this.#s;
-  }
-  #m_3(): number {
-    return this.#s;
-  }
-  #m_4(): string {
-    return this.#s === 0 ? "zero" : "nonzero";
-  }
-  #m_5(): number {
-    const matched = this.#_in!.value;
+function initialize_local(value_2: Data0): number {
+    const matched = value_2;
     if (matched.kind === "present") {
         const accepted = matched.value;
         return accepted;
     }
     else {
-        return this.#m();
+        return 0;
     }
-  }
-  get value(): number | undefined { return this.#p; }
-  set value(value: number | undefined) {
-    if (!this.#_created || !this.#_owner.active()) { this.#p = value; this.#_inv(); return; }
-    const $before = this.#_owner.read();
-    this.#p = value; this.#_inv();
-    const $after = this.#_owner.read();
-    if (this.#_owner.active()) observeCallback(dispatchAction(this.#_owner, () => {
-      const $prev = this.#_with($before, () => [this.#m_2()] as const);
-      if ($after.value.kind === "present") {
-        const $p0 = this.#s; this.#s = $after.value.value;
-        const $c0 = !Object.is($p0, this.#s);
-        if ($c0) this.#_inv();
-      }
-      const $next = this.#_with($after, () => [this.#m_2()] as const);
-      const $ch0 = !Object.is($prev[0], $next[0]);
-      if ($ch0) observeCallback(this.#a());
-    }));
-  }
-  get appearance(): ((projection: ControlledNumberProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: ControlledNumberProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get local(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_3();
-  }
-  change(next: number): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const nextV = readNumber(next, "ControlledNumber.change.next");
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        let pendingEffect: [
-            number
-        ] | undefined;
-        if (this.#_in!.value.kind === "omitted") {
-            pending = nextV;
+}
+export interface ControlledNumberProjection {
+    readonly local: number;
+}
+export interface ControlledNumberHandle extends ControlledNumberProjection {
+    change(next: number): ActionDispatch<void>;
+}
+type ControlledNumberView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly observe: () => void;
+    readonly handle: ControlledNumberHandle;
+};
+class ControlledNumber extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["value", "appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_value: number | undefined;
+    get value(): number | undefined {
+        return this.#in_value;
+    }
+    set value(value: number | undefined) {
+        this.#in_value = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
+    #in_appearance: ((projection: ControlledNumberProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: ControlledNumberProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: ControlledNumberProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: ControlledNumberView | undefined;
+    #open(): ControlledNumberView {
+        const $host = this;
+        const $readInputs = () => ({
+            value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readNumber(this.#in_value, "ControlledNumber.value"))
+        });
+        const $owner = new LiveInputs($readInputs);
+        const $initialInputs = $readInputs();
+        let local: number = initialize_local($initialInputs.value);
+        let $lastInputs = $readInputs();
+        const $observeInputs = () => {
+            if (!$owner.active())
+                return;
+            const $before_2 = $lastInputs;
+            const $after_2 = $readInputs();
+            $lastInputs = $after_2;
+            (($after, $before) => observeCallback(dispatchAction($owner, () => {
+                const previous = local;
+                if (!Object.is(local, local = $after.value.kind === "present" && ($before.value.kind === "omitted" || !Object.is($before.value.value, $after.value.value)) ? $after.value.value : local))
+                    $invalidate();
+                const changed_2 = !Object.is(previous, local);
+                if (changed_2)
+                    observeCallback(changed());
+            })))($after_2, $before_2);
+        };
+        function changed(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                const operand = local;
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("observed", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
         }
-        pendingEffect = [nextV];
-        const $o0 = this.#m_2();
-        const $previous0 = before;
-        this.#s = pending;
-        const $c0 = !Object.is($previous0, this.#s);
-        if ($c0)
-            this.#_inv();
-        const $n0 = this.#m_2(), $oc0 = !Object.is($o0, $n0);
-        if ($oc0)
-            observeCallback(this.#a());
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #a(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const operand = this.#s;
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("observed", { detail: operand, bubbles: true, cancelable: true }));
-        });
-      });
-    });
-  }
-  #_read(): ControlledNumberInputs {
-    return {
-      value: this.#p === undefined ? omittedInput : presentInput(readNumber(this.#p, "ControlledNumber.value")),
-      appearance: readCallback(this.#_app, "ControlledNumber.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#s = this.#m_5();
-      this.#_created = true;
-    });
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
+        function change(next: number): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readNumber(next, "ControlledNumber.change.next");
+            return dispatchAction($owner, $inputs => {
+                let local_2: number = local;
+                let pendingEffect: [
+                    number
+                ] | undefined;
+                if ($inputs.value.kind === "omitted") {
+                    local_2 = next;
+                }
+                pendingEffect = [next];
+                const previous = local;
+                if (!Object.is(local, local = local_2))
+                    $invalidate();
+                const changed_2 = !Object.is(previous, local);
+                if (changed_2)
+                    observeCallback(changed());
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("request", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        const _root = this.ownerDocument.createElement("span");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_appearance, "ControlledNumber.appearance")?.(Object.freeze({
+                local: local
+            })));
+            text_2.data = text(local);
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            observe: $observeInputs,
+            handle: Object.freeze({
+                get local(): number {
+                    $owner.read();
+                    return local;
+                },
+                change: change
+            })
+        };
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    get local() {
+        return (this.#view ?? this.#open()).handle.local;
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ local: this.#m_3() })));
-      this.#t!.data = this.#m_4();
-    });
-  }
+    change(...args: Parameters<ControlledNumberHandle["change"]>) {
+        return (this.#view ?? this.#open()).handle.change(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
 }
-interface ControlledNumberEvents {
-  readonly request: globalThis.CustomEvent<number>;
-  readonly observed: globalThis.CustomEvent<number>;
-}
-type ControlledNumberKey = keyof ControlledNumberEvents | keyof globalThis.HTMLElementEventMap;
-export interface ControlledNumber {
-  addEventListener<K extends ControlledNumberKey>(type: K, listener: ((this: ControlledNumber, event: (K extends keyof ControlledNumberEvents ? ControlledNumberEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ControlledNumberEvents ? ControlledNumberEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends ControlledNumberKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends ControlledNumberKey>(type: K, listener: ((this: ControlledNumber, event: (K extends keyof ControlledNumberEvents ? ControlledNumberEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof ControlledNumberEvents ? ControlledNumberEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends ControlledNumberKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
+export { ControlledNumber };

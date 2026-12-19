@@ -420,8 +420,13 @@ test('bounded root material and material-rule native lowering', async (t) => {
       }
 
       const wcUnit = analyzeComponent(blurIr, 'web-components');
-      assert.equal(supportsWebComponentsLocal(wcUnit), false);
-      assert.equal(lowerLocalModule(wcUnit, webComponentsLocalBinding), undefined);
+      assert.equal(supportsWebComponentsLocal(wcUnit), true);
+      assert.ok(lowerLocalModule(wcUnit, webComponentsLocalBinding));
+      const withoutCommitView = (ctx) => ({
+        ...webComponentsLocalBinding(ctx),
+        commitView: undefined,
+      });
+      assert.equal(lowerLocalModule(wcUnit, withoutCommitView), undefined);
 
       // Admission responds to TargetDescription realizations and reservedProps, never target name.
       const reactUnit = analyzeComponent(blurIr, 'react');
@@ -494,7 +499,11 @@ test('bounded root material and material-rule native lowering', async (t) => {
       const sampleCallback = malformedSample.behaviors.find(
         (fn) => fn.binding.id === sampleCap.callback
       );
-      sampleCallback.params.push({ ...sampleCallback.params[0], id: 'extra_sample', name: 'extra' });
+      sampleCallback.params.push({
+        ...sampleCallback.params[0],
+        id: 'extra_sample',
+        name: 'extra',
+      });
       assert.equal(
         supportsLocalModule(analyzeComponent(malformedSample, 'react')),
         false,
