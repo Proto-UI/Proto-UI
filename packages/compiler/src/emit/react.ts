@@ -1484,11 +1484,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           `})), [$owner], $view${body.tasks.length ? ', true' : ''});`
         );
       } else
-        w.line(
-          body.tasks.length
-            ? `return ${useSup('useRetainedView')}($owner, ${wrapped});`
-            : `return ${wrapped};`
-        );
+        w.line(`return ${wrapped};`);
     };
 
     if (hasHandle)
