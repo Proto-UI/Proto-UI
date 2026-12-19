@@ -92,6 +92,11 @@
       "file": "packages/compiler/test/authoring-contract-parity.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard: machine-checkable parity between @proto.ui/core/authoring runtime/public .d.ts, shared contract metadata, and compiler prelude/producer."
+    },
+    {
+      "file": "packages/compiler/test/task-adapter-compiler-parity.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR test: BF-3 shared trajectory parity across unlowered React Adapter, authoringTasks-lowered React Adapter, compiler reference, and emitted React."
     }
   ],
   "prGates": [
