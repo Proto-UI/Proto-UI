@@ -362,7 +362,8 @@ function supportsNativeFocus(unit: LoweredUnit, body: ComponentBody): boolean {
         cap.kind !== 'control-label' &&
         cap.kind !== 'style-rule' &&
         cap.kind !== 'text-control' &&
-        cap.kind !== 'trigger'
+        cap.kind !== 'trigger' &&
+        cap.kind !== 'anatomy'
     )
   )
     return false;
@@ -401,6 +402,7 @@ const ANATOMY_OPS = new Set([
   'anatomy.where',
   'anatomy.indexOfState',
   'anatomy.call',
+  'anatomy.focusSelf',
 ]);
 
 function isSupportedOperation(op: string, anatomy: boolean): boolean {
@@ -408,9 +410,11 @@ function isSupportedOperation(op: string, anatomy: boolean): boolean {
 }
 
 function supportsAnatomyCapabilities(unit: LoweredUnit, body: ComponentBody): boolean {
-  if (!body.capabilities.length) return true;
+  const anatomyCaps = body.capabilities.filter((cap) => cap.kind === 'anatomy');
+  if (!anatomyCaps.length) return true;
+  if (body.capabilities.some((cap) => cap.kind !== 'anatomy' && cap.kind !== 'focus')) return false;
   const families = new Map((unit.ir.families ?? []).map((fam) => [fam.id, fam]));
-  return body.capabilities.every((cap) => {
+  return anatomyCaps.every((cap) => {
     if (
       cap.kind !== 'anatomy' ||
       cap.inputs.length ||
@@ -423,7 +427,7 @@ function supportsAnatomyCapabilities(unit: LoweredUnit, body: ComponentBody): bo
     const role = families
       .get(cap.meta.family)
       ?.roles.find((entry) => entry.name === cap.meta!.role);
-    return Boolean(role && !role.focusSelf);
+    return Boolean(role);
   });
 }
 
@@ -3639,7 +3643,35 @@ function lowerLocalBody({
     if (attachAxis) viewGroups.push(...attachAxis(root, signal));
     if (attachPresence) viewGroups.push(...attachPresence(root, signal));
     for (const claim of claims) {
+      const focusOptions =
+        claim.roleSpec.focusSelf && focusTarget ? names.scope().take('$options') : undefined;
       const surfaceMembers: ts.ObjectLiteralElementLike[] = [
+        ...(focusOptions && focusTarget
+          ? [
+              property(
+                'focusSelf',
+                functionArrow(
+                  [
+                    f.createParameterDeclaration(
+                      undefined,
+                      undefined,
+                      focusOptions,
+                      f.createToken(ts.SyntaxKind.QuestionToken),
+                      f.createTypeReferenceNode(
+                        imports.add(
+                          '@proto.ui/compiler/support/traits',
+                          'FocusRequestOptions',
+                          'FocusRequestOptions',
+                          true
+                        )
+                      )
+                    ),
+                  ],
+                  call(member(focusTarget, 'focusSelf'), [id(focusOptions)])
+                )
+              ),
+            ]
+          : []),
         ...claim.roleSpec.states.map((state) => {
           const projFn = ir.projections.find((item) => item.name === state.name)!.fn;
           const value = read(projFn, accepted);

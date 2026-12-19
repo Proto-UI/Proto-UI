@@ -276,6 +276,33 @@ async function traceToggle({ target, name }) {
   return { steps, requests };
 }
 
+async function traceProbe({ target, name }) {
+  const { createElement, createRoot, flushSync } = window.consumer;
+  const Probe = window.consumer[name];
+  const host = document.body.appendChild(document.createElement('main'));
+  const current = { current: null };
+  const root = createRoot(host);
+  const settle = async () => {
+    flushSync(() => {});
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  };
+  flushSync(() => root.render(createElement(Probe, { ref: current })));
+  await settle();
+  const button = host.querySelector('button');
+  const steps = [document.activeElement === button];
+  current.current.exercise();
+  await settle();
+  steps.push(document.activeElement === button);
+  button.blur();
+  await settle();
+  current.current.focusSelf({ preventScroll: true });
+  await settle();
+  steps.push(document.activeElement === button);
+  flushSync(() => root.unmount());
+  host.remove();
+  return steps;
+}
+
 test('focus composes with callback-free accessible and label siblings on every native Web host', async (t) => {
   const ir = component();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
@@ -392,4 +419,23 @@ test('native trigger composes with focus, style-rule, accessibility and label on
     ['On', 'true', true, true, false, false],
     ['On', 'true', true, true, false, false],
   ]);
+});
+
+test('anatomy focusSelf role calls focus the native root in Chromium', async (t) => {
+  const { MANIFEST } = await import('./golden/manifest.mjs');
+  const { loadProgram } = await import('./golden/harness.mjs');
+  const ir = (
+    await loadProgram(
+      MANIFEST.find((entry) => entry.id === 'override/producer-evaluation-provenance/Probe-05447789')
+    )
+  ).component;
+  const authored = emitters.react(ir);
+  typecheckNativeModule([authored], 'react');
+  assert.match(authored, /focusSelf: \(\$options\?: FocusRequestOptions\)/);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  assert.deepEqual(
+    await inputTraces(browser, 'react', 'Probe', { authored }, traceProbe),
+    { authored: [false, true, true] }
+  );
 });

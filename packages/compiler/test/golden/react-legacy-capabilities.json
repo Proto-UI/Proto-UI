@@ -2,42 +2,6 @@
   "target": "react",
   "entries": [
     {
-      "id": "override/producer-evaluation-provenance/Probe-05447789",
-      "kinds": ["anatomy", "focus"],
-      "category": "part-type-anatomy",
-      "reason": "anatomy part types raised from producer provenance probes stay on the fallback path"
-    },
-    {
-      "id": "override/producer-evaluation-provenance/Probe-223f6c63",
-      "kinds": ["anatomy", "focus"],
-      "category": "part-type-anatomy",
-      "reason": "anatomy part types raised from producer provenance probes stay on the fallback path"
-    },
-    {
-      "id": "override/producer-evaluation-provenance/Probe-2d52d80d",
-      "kinds": ["anatomy", "focus"],
-      "category": "part-type-anatomy",
-      "reason": "anatomy part types raised from producer provenance probes stay on the fallback path"
-    },
-    {
-      "id": "override/producer-evaluation-provenance/Probe-6591c0f8",
-      "kinds": ["anatomy", "focus"],
-      "category": "part-type-anatomy",
-      "reason": "anatomy part types raised from producer provenance probes stay on the fallback path"
-    },
-    {
-      "id": "override/producer-evaluation-provenance/Probe-8002a1ac",
-      "kinds": ["anatomy", "focus"],
-      "category": "part-type-anatomy",
-      "reason": "anatomy part types raised from producer provenance probes stay on the fallback path"
-    },
-    {
-      "id": "override/producer-evaluation-provenance/Probe-86100ccd",
-      "kinds": ["anatomy", "focus"],
-      "category": "part-type-anatomy",
-      "reason": "anatomy part types raised from producer provenance probes stay on the fallback path"
-    },
-    {
       "id": "source/authoring-anatomy/selector.Selector",
       "kinds": ["anatomy", "focus"],
       "category": "composition",

@@ -1,81 +1,85 @@
+import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, dispatchAction, disposed, observeNativeAction, readBool, sendSignals } from "@proto.ui/compiler/support/react";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { readBool } from "@proto.ui/compiler/support/values";
 import { type Ref, createContext, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
-
+interface Focus_evaluationParts {
+    readonly root: {
+        readonly focusSelf: (options?: FocusRequestOptions) => void;
+    };
+}
+const Focus_evaluationDomain = createContext<PartDomain<Focus_evaluationParts> | undefined>(undefined);
+export interface ProbeProps {
+    readonly ref?: Ref<ProbeHandle>;
+}
 type Data0 = "keyboard";
 type Data1 = {
     readonly preventScroll: boolean;
     readonly reason: Data0;
 };
 type Data3 = () => Focus_evaluationParts["root"];
-
-interface Focus_evaluationParts {
-  readonly root: { readonly focusSelf: (options?: FocusRequestOptions) => void };
-}
-const Focus_evaluationDomain = createContext<PartDomain<Focus_evaluationParts> | undefined>(undefined);
-
-export interface ProbeProps {
-  readonly ref?: Ref<ProbeHandle>;
-}
-export interface ProbeHandle {
-  readonly exercise: () => ActionDispatch<number>;
-  readonly focusSelf: (options?: FocusRequestOptions) => void;
-}
-function readProbeInputs($props: ProbeProps, $part_fam_0: PartParticipant<Focus_evaluationParts, "root">) {
-  return { part_fam_0: $part_fam_0 };
-}
-type ProbeInputs = ReturnType<typeof readProbeInputs>;
 function reason(value: number): Data0 {
-  return "keyboard";
+    return "keyboard";
 }
 function focusValue(value_0: Data3, value_1: Data1): Data3 {
-  return value_0;
+    return value_0;
 }
-const Probe = forwardRef<ProbeHandle, ProbeProps>(function Probe($props, $ref) {
-  const [$part_fam_0] = useState(() => new (PartParticipant)<Focus_evaluationParts, "root">("root", true));
-  const [$focusTarget] = useState(() => createFocusTarget());
-  const $inputs = readProbeInputs($props, $part_fam_0);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(publishFocus(f, v)); }, undefined);
-    $part_fam_0.attach($root, $signal, { focusSelf: (o) => $focusTarget.focusSelf(o) });
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = useRetainedInputs($inputs);
-  const [focused] = useState<boolean>(() => false);
-  const [focusVisible] = useState<boolean>(() => false);
-  const [$self] = useState(() => ({ focused, focusVisible }));
-  function exercise(): ActionDispatch<number> {
-    return dispatchAction($owner, ($inputs): ActionResult<number> => {
-      const options = Object.freeze({ reason: reason(performance.now()), preventScroll: false });
-      const operand = focusValue($part_fam_0.partsOf("root")[0]!, options);
-      const operand_2 = performance.now();
-      return actionValue(sendSignals($owner, () => {
-          operand().focusSelf({ reason: "keyboard", preventScroll: false });
-      }), operand_2);
-    });
-  }
-  function publishFocus(value0: boolean, value1: boolean): ActionDispatch {
-    if ($owner.active()) {
-      readBool(value0, "Probe.publishFocus.value0");
-      readBool(value1, "Probe.publishFocus.value1");
+export interface ProbeProjection {
+}
+export interface ProbeHandle extends ProbeProjection {
+    exercise(): ActionDispatch<number>;
+    focusSelf(options?: FocusRequestOptions): void;
+}
+const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), undefined);
+        $part_fam_0.attach(_root, $signal, { focusSelf: ($options?: FocusRequestOptions) => $focusTarget.focusSelf($options) });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<Focus_evaluationParts, "root">("root", true));
+    const $owner = useRetainedInputs(undefined);
+    const [focused, set_focused] = useState<boolean>(() => false);
+    const focusedRef = useRef(focused);
+    const [focusVisible, set_focusVisible] = useState<boolean>(() => false);
+    const focusVisibleRef = useRef(focusVisible);
+    const [$focusTarget] = useState(() => createFocusTarget());
+    function exercise(): ActionDispatch<number> {
+        return dispatchAction($owner, ($inputs): ActionResult<number> => {
+            const options = Object.freeze({ reason: reason(performance.now()), preventScroll: false });
+            const operand = focusValue($part_fam_0.partsOf("root")[0]!, options);
+            const operand_2 = performance.now();
+            return actionValue(sendSignals($owner, () => {
+                operand().focusSelf({ reason: "keyboard", preventScroll: false });
+            }), operand_2);
+        });
     }
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      $self.focused = value0;
-      $self.focusVisible = value1;
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  const $view = createElement(Focus_evaluationDomain.Provider, { value: $part_fam_0.domain }, createElement("button", { type: "button", ref: $bindInputs }));
-  const $handle = useRef<ProbeHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    exercise() { return exercise(); },
-    focusSelf(options?: FocusRequestOptions) { $focusTarget.focusSelf(options); },
-  })), [$owner], $view);
+    function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readBool(value0, "Probe.publishFocus.value0");
+        readBool(value1, "Probe.publishFocus.value1");
+        const $run = (): ActionResult<void> => {
+            set_focused(focusedRef.current = value0);
+            set_focusVisible(focusVisibleRef.current = value1);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<ProbeHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        exercise: exercise,
+        focusSelf(options?: FocusRequestOptions): void {
+            $focusTarget.focusSelf(options);
+        }
+    }), [$owner], createElement(Focus_evaluationDomain.Provider, {
+        value: $part_fam_0.domain
+    }, createElement("button", {
+        ref: $bindView,
+        type: "button"
+    })));
 });
 export { Probe };
