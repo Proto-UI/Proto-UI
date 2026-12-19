@@ -1,50 +1,82 @@
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
-
-export class Panel extends HTMLElement {
-  #_stale = false; #_ver = 0;
-  #_geo = new ViewGeometry();
-  #_root: HTMLElement | undefined;
-  #_bind = bindInputView((root, signal) => {
-    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
-  });
-  #m(): number {
-    return 1;
-  }
-  #m_2(): number {
-    return 2;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.append(_root);
-      this.#_inv();
-    } else if (!(this.#_stale)) {
-      this.#_inv();
+type PanelView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+    readonly publishView: () => void;
+};
+class Panel extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: PanelView | undefined;
+    #open(): PanelView {
+        const $owner = new LiveInputs(() => undefined);
+        const $geometry = new ViewGeometry();
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $geometry.attach(_root_2, $signal, undefined);
+            $geometry.publishInputs(1, 2);
+        });
+        const _root = this.ownerDocument.createElement("div");
+        const $render = () => {
+            const $revision = $geometry.revisionFor(1, 2);
+            $geometry.publishInputs(1, 2);
+            $geometry.commit($revision);
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+            },
+            publishView: () => {
+                if (!this.#root)
+                    return;
+                $geometry.publishInputs(1, 2);
+            }
+        };
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_bind(null); if (this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_pubView(): void {
-    if (!this.#_root) return;
-    this.#_geo.publishInputs(this.#m(), this.#m_2());
-  }
-  #_render(): void {
-    const $rev = this.#_geo.revisionFor(this.#m(), this.#m_2());
-    this.#_geo.commit($rev);
-  }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            view!.render();
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.bind(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#root = undefined;
+                    _root.remove();
+                    view.retire();
+                }
+            }
+        });
+    }
 }
+export { Panel };

@@ -1,142 +1,211 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindContentSlot, bindInputView } from "@proto.ui/compiler/support/elements";
+import { bindContentSlot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
-
+interface FadeEvents {
+    readonly changed: globalThis.CustomEvent<Data0>;
+}
+type FadeKey = keyof FadeEvents | keyof globalThis.HTMLElementEventMap;
+interface Fade {
+    addEventListener<K extends FadeKey>(type: K, listener: ((this: Fade, event: (K extends keyof FadeEvents ? FadeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof FadeEvents ? FadeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends FadeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends FadeKey>(type: K, listener: ((this: Fade, event: (K extends keyof FadeEvents ? FadeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof FadeEvents ? FadeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends FadeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 type Data0 = {
     readonly generation: number;
     readonly phase: string;
     readonly revision: number;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), phase: readText(ownMember(o, "phase", $o), $o + ".phase"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision") }))(readObject($v, $o));
+}
+type FadeView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
+    readonly retire: () => void;
+    readonly publishView: () => void;
+};
+class Fade extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["shown", "ms", "noise"]);
     }
-  }
-}
-
-interface FadeInputs {
-  readonly shown: boolean;
-  readonly ms: number;
-  readonly noise: number;
-}
-export class Fade extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["shown", "ms", "noise"]); }
-  #p: boolean | undefined;
-  #p_2: number | undefined;
-  #p_3: number | undefined;
-  #_in: FadeInputs | undefined;
-  #_with<T>(v: FadeInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<FadeInputs>(() => this.#_read()); }
-  #_pres = new StructuralPresence();
-  #_geo = new ViewGeometry();
-  #_root: HTMLElement | undefined;
-  #u: (() => void) | undefined;
-  #_park: DocumentFragment | undefined;
-  #_bind = bindInputView((root, signal) => {
-    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
-    this.#_pres.attach($g, signal, "transition", () => this.#_with(this.#_owner.read(), () => ({ present: this.#m_2(), duration: this.#m_3() })), () => this.#_inv(), (f) => { observeNativeAction(this.#a(f)); });
-  });
-  #m(): number {
-    return this.#_in!.noise;
-  }
-  #m_2(): boolean {
-    return this.#_in!.shown;
-  }
-  #m_3(): number {
-    return this.#_in!.ms;
-  }
-  get shown(): boolean | undefined { return this.#p; }
-  set shown(value: boolean | undefined) { this.#p = value; this.#_pubView(); this.#_inv(); }
-  get ms(): number | undefined { return this.#p_2; }
-  set ms(value: number | undefined) { this.#p_2 = value; this.#_pubView(); this.#_inv(); }
-  get noise(): number | undefined { return this.#p_3; }
-  set noise(value: number | undefined) { this.#p_3 = value; this.#_pubView(); this.#_inv(); }
-  #a(s: Data0): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const sV = (o => Object.freeze({ generation: readNumber(ownMember(o, "generation", "Fade.change.s"), "Fade.change.s" + ".generation"), phase: readText(ownMember(o, "phase", "Fade.change.s"), "Fade.change.s" + ".phase"), revision: readNumber(ownMember(o, "revision", "Fade.change.s"), "Fade.change.s" + ".revision") }))(readObject(s, "Fade.change.s"));
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        const operand = sV;
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: operand, bubbles: true, cancelable: true }));
+    #invalidate: (() => void) | undefined;
+    #in_shown: boolean | undefined;
+    get shown(): boolean | undefined {
+        return this.#in_shown;
+    }
+    set shown(value: boolean | undefined) {
+        this.#in_shown = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_ms: number | undefined;
+    get ms(): number | undefined {
+        return this.#in_ms;
+    }
+    set ms(value: number | undefined) {
+        this.#in_ms = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_noise: number | undefined;
+    get noise(): number | undefined {
+        return this.#in_noise;
+    }
+    set noise(value: number | undefined) {
+        this.#in_noise = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: FadeView | undefined;
+    #open(): FadeView {
+        const $host = this;
+        const $owner = new LiveInputs(() => ({
+            shown: this.#in_shown as unknown === undefined ? true : readBool(this.#in_shown, "Fade.shown"),
+            ms: this.#in_ms as unknown === undefined ? 80 : readNumber(this.#in_ms, "Fade.ms"),
+            noise: this.#in_noise as unknown === undefined ? 0 : readNumber(this.#in_noise, "Fade.noise")
+        }));
+        const $initialInputs = $owner.read();
+        const $geometry = new ViewGeometry();
+        const $presence = new StructuralPresence();
+        function change(s: Data0): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            s = readData0(s, "Fade.change.s");
+            return dispatchAction($owner, () => {
+                const operand = s;
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $geometry.attach(_root_2, $signal, undefined);
+            const $inputs = $owner.read();
+            $geometry.publish($inputs.noise);
+            $presence.attach($geometry, $signal, "transition", () => {
+                const $inputs = $owner.read();
+                return { present: $inputs.shown, duration: $inputs.ms };
+            }, $invalidate, $sample => {
+                observeNativeAction(change($sample));
+            });
         });
-      });
-    });
-  }
-  #_read(): FadeInputs {
-    return {
-      shown: this.#p === undefined ? true : readBool(this.#p, "Fade.shown"),
-      ms: this.#p_2 === undefined ? 80 : readNumber(this.#p_2, "Fade.ms"),
-      noise: this.#p_3 === undefined ? 0 : readNumber(this.#p_3, "Fade.noise"),
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
+        let $unslot: (() => void) | undefined;
+        const _root = this.ownerDocument.createElement("section");
+        let $park: globalThis.DocumentFragment | undefined;
+        const node = this.ownerDocument.createElement("span");
+        const slotStart = node.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd = node.appendChild(this.ownerDocument.createTextNode(""));
+        _root.append(node);
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            const $revision = $renderInputs.noise;
+            $geometry.publish($renderInputs.noise);
+            if ($presence.keepsContent($renderInputs.shown)) {
+                if ($park) {
+                    _root.append($park);
+                    $park = undefined;
+                }
+            }
+            else if (!$park) {
+                $park = this.ownerDocument.createDocumentFragment();
+                $park.append(..._root.childNodes);
+            }
+            $geometry.commit($revision);
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
+            retire: () => {
+                $owner.release();
+                $park?.replaceChildren();
+                $park = undefined;
+            },
+            publishView: () => {
+                if (!this.#root)
+                    return;
+                $geometry.publish($initialInputs.noise);
+            }
+        };
     }
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("section");
-      this.#_root = _root;
-      const n = this.ownerDocument.createElement("span");
-      const t = this.ownerDocument.createTextNode(""); n.append(t);
-      const t_2 = this.ownerDocument.createTextNode(""); n.append(t_2);
-      _root.append(n);
-      this.append(_root);
-      this.#u = bindContentSlot(this, _root, t, t_2);
-      this.#_inv();
-    } else if (!(this.#_stale)) {
-      this.#_inv();
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            view!.render();
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.slot();
+        view.bind(view.root);
+        view.render();
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_bind(null); if (this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#u?.();
-      this.#_root = undefined;
-      this.#u = undefined;
-      this.#_park?.replaceChildren();
-      this.#_park = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_pubView(): void {
-    if (!this.#_root) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#_geo.publish(this.#m());
-    });
-  }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      const $rev = this.#m();
-      { if (this.#_pres.keepsContent(this.#m_2())) { if (this.#_park) { this.#_root!.append(this.#_park); this.#_park = undefined; }  } else if (!this.#_park) { this.#_park = this.ownerDocument.createDocumentFragment(); this.#_park.append(...this.#_root!.childNodes); } }
-      this.#_geo.commit($rev);
-    });
-  }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    view.unslot();
+                    this.#root = undefined;
+                    _root.remove();
+                    view.retire();
+                }
+            }
+        });
+    }
 }
-interface FadeEvents {
-  readonly changed: globalThis.CustomEvent<Data0>;
-}
-type FadeKey = keyof FadeEvents | keyof globalThis.HTMLElementEventMap;
-export interface Fade {
-  addEventListener<K extends FadeKey>(type: K, listener: ((this: Fade, event: (K extends keyof FadeEvents ? FadeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof FadeEvents ? FadeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends FadeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends FadeKey>(type: K, listener: ((this: Fade, event: (K extends keyof FadeEvents ? FadeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof FadeEvents ? FadeEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends FadeKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
+export { Fade };

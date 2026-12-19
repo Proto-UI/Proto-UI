@@ -167,6 +167,12 @@ export interface NativePortalView {
   readonly setup: readonly ts.Statement[];
   /** Owner anchor for hosts whose portal target is not created by `target()`. */
   owner?(overlay: ts.Expression): ts.Expression;
+  /** Optional statements executed inside view-attach before `overlay.attach(...)`. */
+  beforeAttach?(
+    root: ts.Expression,
+    owner: ts.Expression,
+    signal: ts.Expression
+  ): readonly ts.Statement[];
   wrap(
     view: ts.Expression,
     overlay: ts.Expression,
@@ -232,6 +238,8 @@ export interface LocalHost {
   windowRenderItem?(): ts.Expression;
   /** Invoke the window item renderer for a row key (defaults to `renderer?.(key)`). */
   windowItem?(renderer: ts.Expression, key: ts.Expression): ts.Expression;
+  /** Imperative DOM window track for hosts that manage rows without VNodes. */
+  windowTrack?(window: ts.Expression, renderer: ts.Expression): ts.Expression;
   keyedChild?(
     component: ts.Expression,
     key: string | ts.Expression,
@@ -3846,6 +3854,7 @@ function lowerLocalBody({
           );
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
+        ...(portal.beforeAttach ? portal.beforeAttach(id(root), overlayOwner, id(signal)) : []),
         exprStmt(
           call(member(overlayController, 'attach'), [
             geometry,
@@ -4055,6 +4064,7 @@ function lowerLocalBody({
       }
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
+        ...(portal.beforeAttach ? portal.beforeAttach(id(root), overlayOwner, id(signal)) : []),
         exprStmt(
           call(member(overlayController, 'attach'), [
             geometry,
@@ -5059,7 +5069,21 @@ function lowerLocalBody({
       ir.unmounted?.map((key) => call(id(fnNames.get(key)!), [actions('dispatchViewCleanup')])) ??
       [];
     const deferDetach = Boolean(
-      cleanup.length || focus || capabilityOf(ir.capabilities, 'preferences') || scroll || material
+      cleanup.length ||
+      focus ||
+      scroll ||
+      material ||
+      overlay ||
+      windowCap ||
+      ir.capabilities.some(
+        (cap) =>
+          cap.kind === 'preferences' ||
+          cap.kind === 'geometry' ||
+          cap.kind === 'presence' ||
+          cap.kind === 'positioning' ||
+          cap.kind === 'focusScope' ||
+          cap.kind === 'axis'
+      )
     );
     const bind =
       viewGroups.length || cleanup.length
@@ -5379,46 +5403,50 @@ function lowerLocalBody({
       windowRenderRequestName &&
       windowRenderItem
     ) {
-      const k = names.scope().take('$k');
-      const i = names.scope().take('$i');
-      const request = id(windowRenderRequestName);
-      const itemView = host.windowItem
-        ? host.windowItem(windowRenderItem, id(k))
-        : f.createCallChain(
-            windowRenderItem,
-            f.createToken(ts.SyntaxKind.QuestionDotToken),
-            undefined,
-            [id(k)]
-          );
-      const row = host.element(
-        'div',
-        false,
-        [
-          ['key', id(k)],
-          ['data-window-key', id(k)],
+      if (host.windowTrack) {
+        children = [host.windowTrack(id(windowName), windowRenderItem)];
+      } else {
+        const k = names.scope().take('$k');
+        const i = names.scope().take('$i');
+        const request = id(windowRenderRequestName);
+        const itemView = host.windowItem
+          ? host.windowItem(windowRenderItem, id(k))
+          : f.createCallChain(
+              windowRenderItem,
+              f.createToken(ts.SyntaxKind.QuestionDotToken),
+              undefined,
+              [id(k)]
+            );
+        const row = host.element(
+          'div',
+          false,
           [
-            'style',
-            call(member(id(windowName), 'rowStyle'), [
-              f.createBinaryExpression(member(request, 'start'), ts.SyntaxKind.PlusToken, id(i)),
-            ]),
+            ['key', id(k)],
+            ['data-window-key', id(k)],
+            [
+              'style',
+              call(member(id(windowName), 'rowStyle'), [
+                f.createBinaryExpression(member(request, 'start'), ts.SyntaxKind.PlusToken, id(i)),
+              ]),
+            ],
           ],
-        ],
-        [host.flattenSlots ? f.createSpreadElement(itemView) : itemView]
-      );
-      const trackChildren = f.createConditionalExpression(
-        request,
-        undefined,
-        call(member(member(request, 'keys'), 'map'), [functionArrow([param(k), param(i)], row)]),
-        undefined,
-        f.createArrayLiteralExpression([])
-      );
-      const track = host.element(
-        'div',
-        false,
-        [['style', member(id(windowName), 'trackStyle')]],
-        [host.flattenSlots ? f.createSpreadElement(trackChildren) : trackChildren]
-      );
-      children = [track];
+          [host.flattenSlots ? f.createSpreadElement(itemView) : itemView]
+        );
+        const trackChildren = f.createConditionalExpression(
+          request,
+          undefined,
+          call(member(member(request, 'keys'), 'map'), [functionArrow([param(k), param(i)], row)]),
+          undefined,
+          f.createArrayLiteralExpression([])
+        );
+        const track = host.element(
+          'div',
+          false,
+          [['style', member(id(windowName), 'trackStyle')]],
+          [host.flattenSlots ? f.createSpreadElement(trackChildren) : trackChildren]
+        );
+        children = [track];
+      }
     }
     return host.element(
       node === ir.view && nativeControlTag ? nativeControlTag : node.tag,
@@ -5533,10 +5561,12 @@ function lowerLocalBody({
     windowRenderRequestName &&
     host.dynamicGeometryRevision
       ? [
-          variable(
-            windowRenderRequestName,
-            f.createAssignment(id(windowRequestName), member(id(windowName), 'request'))
-          ),
+          host.windowTrack
+            ? exprStmt(f.createAssignment(id(windowRequestName), member(id(windowName), 'request')))
+            : variable(
+                windowRenderRequestName,
+                f.createAssignment(id(windowRequestName), member(id(windowName), 'request'))
+              ),
         ]
       : []),
     ...(ir.view.kind === 'slot' && publicAppearance && !fixed.length && !trustedHostTypes

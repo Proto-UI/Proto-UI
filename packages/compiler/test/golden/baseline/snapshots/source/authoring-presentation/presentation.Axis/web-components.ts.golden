@@ -1,9 +1,28 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindAxis } from "@proto.ui/compiler/support/axis-gesture";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
-
+interface AxisEvents {
+    readonly dragged: globalThis.CustomEvent<Data0>;
+}
+type AxisKey = keyof AxisEvents | keyof globalThis.HTMLElementEventMap;
+interface Axis {
+    addEventListener<K extends AxisKey>(type: K, listener: ((this: Axis, event: (K extends keyof AxisEvents ? AxisEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof AxisEvents ? AxisEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends AxisKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends AxisKey>(type: K, listener: ((this: Axis, event: (K extends keyof AxisEvents ? AxisEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof AxisEvents ? AxisEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends AxisKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 type Data0 = {
     readonly deltaX: number;
     readonly deltaY: number;
@@ -16,113 +35,144 @@ type Data0 = {
     readonly totalX: number;
     readonly totalY: number;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ deltaX: readNumber(ownMember(o, "deltaX", $o), $o + ".deltaX"), deltaY: readNumber(ownMember(o, "deltaY", $o), $o + ".deltaY"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), phase: readText(ownMember(o, "phase", $o), $o + ".phase"), ratioX: readNumber(ownMember(o, "ratioX", $o), $o + ".ratioX"), ratioY: readNumber(ownMember(o, "ratioY", $o), $o + ".ratioY"), reason: readText(ownMember(o, "reason", $o), $o + ".reason"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), totalX: readNumber(ownMember(o, "totalX", $o), $o + ".totalX"), totalY: readNumber(ownMember(o, "totalY", $o), $o + ".totalY") }))(readObject($v, $o));
+}
+type AxisView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+    readonly publishView: () => void;
+};
+class Axis extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["reverse", "disabled"]);
     }
-  }
-}
-
-interface AxisInputs {
-  readonly reverse: boolean;
-  readonly disabled: boolean;
-}
-export class Axis extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["reverse", "disabled"]); }
-  #p: boolean | undefined;
-  #p_2: boolean | undefined;
-  #_in: AxisInputs | undefined;
-  #_with<T>(v: AxisInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<AxisInputs>(() => this.#_read()); }
-  #_geo = new ViewGeometry();
-  #_root: HTMLElement | undefined;
-  #_bind = bindInputView((root, signal) => {
-    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
-    bindAxis($g, root, signal, "both", () => this.#_with(this.#_owner.read(), () => ({ reverse: this.#m(), disabled: this.#m_2() })), (f) => { observeNativeAction(this.#a(f)); });
-  });
-  #m(): boolean {
-    return this.#_in!.reverse;
-  }
-  #m_2(): boolean {
-    return this.#_in!.disabled;
-  }
-  get reverse(): boolean | undefined { return this.#p; }
-  set reverse(value: boolean | undefined) { this.#p = value; this.#_pubView(); this.#_inv(); }
-  get disabled(): boolean | undefined { return this.#p_2; }
-  set disabled(value: boolean | undefined) { this.#p_2 = value; this.#_pubView(); this.#_inv(); }
-  #a(s: Data0): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const sV = (o => Object.freeze({ deltaX: readNumber(ownMember(o, "deltaX", "Axis.drag.s"), "Axis.drag.s" + ".deltaX"), deltaY: readNumber(ownMember(o, "deltaY", "Axis.drag.s"), "Axis.drag.s" + ".deltaY"), generation: readNumber(ownMember(o, "generation", "Axis.drag.s"), "Axis.drag.s" + ".generation"), phase: readText(ownMember(o, "phase", "Axis.drag.s"), "Axis.drag.s" + ".phase"), ratioX: readNumber(ownMember(o, "ratioX", "Axis.drag.s"), "Axis.drag.s" + ".ratioX"), ratioY: readNumber(ownMember(o, "ratioY", "Axis.drag.s"), "Axis.drag.s" + ".ratioY"), reason: readText(ownMember(o, "reason", "Axis.drag.s"), "Axis.drag.s" + ".reason"), revision: readNumber(ownMember(o, "revision", "Axis.drag.s"), "Axis.drag.s" + ".revision"), totalX: readNumber(ownMember(o, "totalX", "Axis.drag.s"), "Axis.drag.s" + ".totalX"), totalY: readNumber(ownMember(o, "totalY", "Axis.drag.s"), "Axis.drag.s" + ".totalY") }))(readObject(s, "Axis.drag.s"));
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        const operand = sV;
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("dragged", { detail: operand, bubbles: true, cancelable: true }));
+    #invalidate: (() => void) | undefined;
+    #in_reverse: boolean | undefined;
+    get reverse(): boolean | undefined {
+        return this.#in_reverse;
+    }
+    set reverse(value: boolean | undefined) {
+        this.#in_reverse = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_disabled: boolean | undefined;
+    get disabled(): boolean | undefined {
+        return this.#in_disabled;
+    }
+    set disabled(value: boolean | undefined) {
+        this.#in_disabled = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: AxisView | undefined;
+    #open(): AxisView {
+        const $host = this;
+        const $owner = new LiveInputs(() => ({
+            reverse: this.#in_reverse as unknown === undefined ? false : readBool(this.#in_reverse, "Axis.reverse"),
+            disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "Axis.disabled")
+        }));
+        const $initialInputs = $owner.read();
+        const $geometry = new ViewGeometry();
+        function drag(s: Data0): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            s = readData0(s, "Axis.drag.s");
+            return dispatchAction($owner, () => {
+                const operand = s;
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("dragged", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $geometry.attach(_root_2, $signal, undefined);
+            const $inputs = $owner.read();
+            $geometry.publishInputs($inputs.reverse, $inputs.disabled);
+            bindAxis($geometry, _root_2, $signal, "both", () => {
+                const $inputs = $owner.read();
+                return { reverse: $inputs.reverse, disabled: $inputs.disabled };
+            }, $sample => {
+                observeNativeAction(drag($sample));
+            });
         });
-      });
-    });
-  }
-  #_read(): AxisInputs {
-    return {
-      reverse: this.#p === undefined ? false : readBool(this.#p, "Axis.reverse"),
-      disabled: this.#p_2 === undefined ? false : readBool(this.#p_2, "Axis.disabled"),
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
+        const _root = this.ownerDocument.createElement("section");
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            const $revision = $geometry.revisionFor($renderInputs.reverse, $renderInputs.disabled);
+            $geometry.publishInputs($renderInputs.reverse, $renderInputs.disabled);
+            $geometry.commit($revision);
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+            },
+            publishView: () => {
+                if (!this.#root)
+                    return;
+                $geometry.publishInputs($initialInputs.reverse, $initialInputs.disabled);
+            }
+        };
     }
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("section");
-      this.#_root = _root;
-      this.append(_root);
-      this.#_inv();
-    } else if (!(this.#_stale)) {
-      this.#_inv();
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            view!.render();
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.bind(view.root);
+        view.render();
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_bind(null); if (this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_pubView(): void {
-    if (!this.#_root) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#_geo.publishInputs(this.#m(), this.#m_2());
-    });
-  }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      const $rev = this.#_geo.revisionFor(this.#m(), this.#m_2());
-      this.#_geo.commit($rev);
-    });
-  }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#root = undefined;
+                    _root.remove();
+                    view.retire();
+                }
+            }
+        });
+    }
 }
-interface AxisEvents {
-  readonly dragged: globalThis.CustomEvent<Data0>;
-}
-type AxisKey = keyof AxisEvents | keyof globalThis.HTMLElementEventMap;
-export interface Axis {
-  addEventListener<K extends AxisKey>(type: K, listener: ((this: Axis, event: (K extends keyof AxisEvents ? AxisEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof AxisEvents ? AxisEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends AxisKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends AxisKey>(type: K, listener: ((this: Axis, event: (K extends keyof AxisEvents ? AxisEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof AxisEvents ? AxisEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends AxisKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
+export { Axis };
