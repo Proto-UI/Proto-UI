@@ -40,6 +40,7 @@ export const WEB_COMPONENTS_ADMITTED_CAPABILITIES = [
 ] as const;
 let cachedDomMembers: Set<string> | undefined;
 const contextKeyTypes = new WeakMap<ts.Expression, ts.TypeNode>();
+const anatomyDomainTypes = new WeakMap<ts.Expression, ts.TypeNode>();
 
 function htmlElementMembers(): ReadonlySet<string> {
   if (cachedDomMembers) return cachedDomMembers;
@@ -348,8 +349,6 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
   const { ir } = unit;
   const bodies = [ir, ...ir.components];
   return (
-    // Anatomy and unrealized capabilities stay off this host, whatever the shared backend lowers.
-    !ir.families?.length &&
     bodies.every((body) => {
       const info = unit.bodies.get(body.id)!,
         inputIds = new Set(body.props.map((input) => input.id)),
@@ -363,6 +362,7 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
         body.capabilities.every(
           (use) =>
             use.kind === 'accessible' ||
+            use.kind === 'anatomy' ||
             use.kind === 'control-label' ||
             use.kind === 'focus' ||
             use.kind === 'material' ||
@@ -400,6 +400,7 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
     }) &&
     supportsLocalModule(unit, {
       keyedChildren: true,
+      anatomy: true,
       capabilities: WEB_COMPONENTS_ADMITTED_CAPABILITIES,
     })
   );
@@ -607,6 +608,17 @@ export function webComponentsLocalBinding({
       type: ts.TypeNode;
       read: ts.Expression | undefined;
     }[] = [],
+    anatomyBindings: {
+      channel: ts.Expression;
+      participant: ts.Expression;
+      offField: string;
+    }[] = [],
+    anatomyProviders: {
+      index: number;
+      channel: ts.Expression;
+      type: ts.TypeNode;
+      domain: ts.Expression;
+    }[] = [],
     inputProviders = new Map<string, number[]>(),
     // Controlled inputs: the view member that publishes each write into local state.
     publishers = new Map<string, [string, ts.Expression]>(),
@@ -807,6 +819,42 @@ export function webComponentsLocalBinding({
       const handle = f.createIdentifier('slot');
       slotNodes.add(handle);
       return handle;
+    },
+    anatomy: {
+      family(table, channel) {
+        const domainType = f.createTypeReferenceNode(
+          id(imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)),
+          [typeRef(table)]
+        );
+        keyDeclarations.push(
+          variable(
+            channel,
+            f.createCallExpression(
+              elements_('createElementContext'),
+              [domainType],
+              [f.createStringLiteral(channel)]
+            )
+          )
+        );
+        const handle = id(channel);
+        anatomyDomainTypes.set(handle, domainType);
+        return handle;
+      },
+      bind(channel, participant, _hint) {
+        const offField = `#anatomyOff${anatomyBindings.length}`;
+        anatomyBindings.push({ channel, participant, offField });
+        return [];
+      },
+      provide(channel, domain, view) {
+        const index = anatomyProviders.length;
+        anatomyProviders.push({
+          index,
+          channel,
+          type: anatomyDomainTypes.get(channel) ?? refuse('a foreign anatomy channel'),
+          domain: f.createNonNullExpression(domain),
+        });
+        return view;
+      },
     },
     stable: (name, initializer) => variable(name, initializer),
     geometryEffects({ beforePaint, afterLayout }) {
@@ -1417,6 +1465,18 @@ export function webComponentsLocalBinding({
           ),
           ...(clear ? [assign(priv(`#off${index}`), id('undefined'))] : []),
         ]);
+      const unsubscribeAnatomy = (clear: boolean) =>
+        anatomyBindings.flatMap(({ offField }) => [
+          stmt(
+            f.createCallChain(
+              priv(offField),
+              f.createToken(ts.SyntaxKind.QuestionDotToken),
+              undefined,
+              []
+            )
+          ),
+          ...(clear ? [assign(priv(offField), id('undefined'))] : []),
+        ]);
       const subscribe: ts.Statement[] = readers.length
         ? [variable(version, f.createPrefixIncrement(epoch))]
         : [];
@@ -1559,7 +1619,13 @@ export function webComponentsLocalBinding({
         // unless detaching runs authored cleanup, which waits for retirement.
         // Authored creation runs once per view, after a render that leaves the element
         // connected. A connection that a render undid retries on the next connection.
-        const release = [stmt(call(member(id(owner), 'release'))), ...retire],
+        const release = [
+            stmt(call(member(id(owner), 'release'))),
+            ...anatomyBindings.map(({ participant }) =>
+              stmt(call(member(participant, 'bind'), [id('undefined')]))
+            ),
+            ...retire,
+          ],
           done = names.take('$created'),
           draw = names.take('$draw'),
           unslot = slotMarkers ? names.take('$unslot') : undefined,
@@ -1659,6 +1725,52 @@ export function webComponentsLocalBinding({
                 ['unslot', thunk(), arrow(clearSlot(id(unslot)))],
               ] as const)
             : []),
+          ...(anatomyBindings.length
+            ? ([
+                [
+                  'rebindAnatomy',
+                  thunk(),
+                  arrow(
+                    anatomyBindings.flatMap(({ channel, participant, offField }) => {
+                      const previous = names.take('$previous');
+                      return [
+                        block([
+                          variable(previous, priv(offField)),
+                          assign(priv(offField), id('undefined')),
+                          stmt(
+                            f.createCallChain(
+                              id(previous),
+                              f.createToken(ts.SyntaxKind.QuestionDotToken),
+                              undefined,
+                              []
+                            )
+                          ),
+                        ]),
+                        assign(
+                          priv(offField),
+                          call(elements_('requestContext'), [
+                            f.createThis(),
+                            channel,
+                            f.createArrowFunction(
+                              undefined,
+                              undefined,
+                              [param('read')],
+                              undefined,
+                              undefined,
+                              block([stmt(call(member(participant, 'bind'), [call(id('read'))]))])
+                            ),
+                          ])
+                        ),
+                        f.createIfStatement(
+                          f.createStrictEquality(priv(offField), id('undefined')),
+                          stmt(call(member(participant, 'bind'), [id('undefined')]))
+                        ),
+                      ];
+                    })
+                  ),
+                ],
+              ] as const)
+            : []),
           ['retire', thunk(), arrow(release)],
           ...(inputObserver ? ([['observe', thunk(), id(inputObserver.name)]] as const) : []),
           ...(inputObserver?.captureName
@@ -1724,6 +1836,9 @@ export function webComponentsLocalBinding({
             block([
               ...(capturesHost ? [variable(self, f.createThis())] : []),
               ...scopedBody,
+              ...anatomyProviders.map(({ index, domain }) =>
+                assign(priv(`#anatomyProvide${index}`), arrow([f.createReturnStatement(domain)]))
+              ),
               ...assignSync,
               ...(bind ? [variable(bind.name, bind.initializer)] : []),
               ...(mount.length ? [variable(done, f.createFalse(), undefined, true)] : []),
@@ -1800,11 +1915,21 @@ export function webComponentsLocalBinding({
         const renderMethod = ownerRerender ? 'rerender' : 'render';
         connect = [
           variable(current, opened, undefined, true),
-          ...(bind || mount.length
+          ...(bind || mount.length || anatomyBindings.length
             ? [
                 f.createIfStatement(
                   mounted,
                   block([
+                    ...(anatomyBindings.length
+                      ? [
+                          stmt(
+                            call(
+                              member(f.createNonNullExpression(id(current)), 'rebindAnatomy'),
+                              []
+                            )
+                          ),
+                        ]
+                      : []),
                     ...(bind
                       ? [
                           stmt(
@@ -1852,6 +1977,7 @@ export function webComponentsLocalBinding({
             ),
             assign(id(current), call(priv('#open')))
           ),
+          ...(anatomyBindings.length ? [stmt(call(member(id(current), 'rebindAnatomy')))] : []),
           ...(inputObserver?.resetName ? [stmt(call(member(id(current), 'observe')))] : []),
           assign(mounted, member(id(current), 'root')),
           stmt(call(member(f.createThis(), 'append'), [member(id(current), 'root')])),
@@ -1887,6 +2013,7 @@ export function webComponentsLocalBinding({
         // Failing authored cleanup must still remove the view and release its owner.
         const finish = [
           ...unsubscribe(true),
+          ...unsubscribeAnatomy(true),
           ...(slotMarkers ? [stmt(call(member(id(current), 'unslot')))] : []),
           ...clearSync,
           assign(mounted, id('undefined')),
@@ -1911,7 +2038,14 @@ export function webComponentsLocalBinding({
             : finish),
         ];
       } else {
-        if (handle || created.length || retire.length || bind?.cleanup)
+        if (
+          handle ||
+          created.length ||
+          retire.length ||
+          bind?.cleanup ||
+          anatomyBindings.length ||
+          anatomyProviders.length
+        )
           refuse('a lifecycle without a public owner');
         const unslot = slotMarkers ? priv('#unslot') : undefined;
         if (unslot) shell.push(field('#unslot', optional(f.createParenthesizedType(thunk()))));
@@ -2021,6 +2155,31 @@ export function webComponentsLocalBinding({
                     call(f.createNonNullExpression(priv(`#provide${index}`)))
                   ),
                 ]),
+            ])
+          ),
+        ]),
+        ...anatomyBindings.map(({ offField }) =>
+          field(offField, optional(f.createParenthesizedType(thunk())))
+        ),
+        ...anatomyProviders.flatMap(({ index, channel, type }) => [
+          field(
+            `#anatomyProvide${index}`,
+            optional(f.createParenthesizedType(f.createFunctionTypeNode(undefined, [], type)))
+          ),
+          f.createPropertyDeclaration(
+            readonly,
+            f.createPrivateIdentifier(`#anatomyProvider${index}`),
+            undefined,
+            undefined,
+            f.createNewExpression(elements_('ElementProvider'), undefined, [
+              f.createThis(),
+              channel,
+              arrow([
+                f.createIfStatement(f.createLogicalNot(opened), stmt(call(priv('#open')))),
+                f.createReturnStatement(
+                  call(f.createNonNullExpression(priv(`#anatomyProvide${index}`)))
+                ),
+              ]),
             ])
           ),
         ]),
@@ -2163,6 +2322,7 @@ export function webComponentsLocalBinding({
               // Every connection, a move included, asks its current providers again. A
               // view that binds a root, or an owner that runs creation, settles its own reentry.
               ...(bind ||
+              anatomyBindings.length ||
               (hasOwner && (created.length || ownerChildren.length || ownerRerender)) ||
               reconnectRender
                 ? [leave(f.createLogicalNot(member(f.createThis(), 'isConnected'))), ...subscribe]
@@ -2188,10 +2348,14 @@ export function webComponentsLocalBinding({
             method('disconnectedCallback', [
               ...detach,
               variable(root, mounted),
-              readers.length
+              readers.length || anatomyBindings.length
                 ? f.createIfStatement(
                     f.createLogicalNot(id(root)),
-                    block([...unsubscribe(false), f.createReturnStatement()])
+                    block([
+                      ...unsubscribe(false),
+                      ...unsubscribeAnatomy(false),
+                      f.createReturnStatement(),
+                    ])
                   )
                 : leave(f.createLogicalNot(id(root))),
               variable(pending, f.createPrefixIncrement(epoch)),

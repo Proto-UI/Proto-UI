@@ -1,62 +1,102 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { ElementProvider, bindInputView, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
-
+import { ElementProvider, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 interface SameParts {
-  readonly root: {  };
-  readonly member: {  };
+    readonly root: {};
+    readonly member: {};
 }
 interface SameParts_2 {
-  readonly root: {  };
-  readonly member: {  };
+    readonly root: {};
+    readonly member: {};
 }
-const SameDomain = createElementContext<PartDomain<SameParts>>("same");
-const SameDomain_2 = createElementContext<PartDomain<SameParts_2>>("same");
-
-export class Selector extends HTMLElement {
-  #part_fam_0 = new (PartParticipant)<SameParts, "root">("root", true);
-  readonly #_dom_part_fam_0 = new ElementProvider(this, SameDomain, () => this.#part_fam_0.domain!);
-  #part_fam_1 = new (PartParticipant)<SameParts_2, "member">("member", false);
-  #u_part_fam_1: (() => void) | undefined;
-  #_stale = false; #_ver = 0;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
-  #_root: HTMLElement | undefined;
-  #_bind = bindInputView((root, signal) => {
-    this.#part_fam_0.attach(root, signal, {  });
-    this.#part_fam_1.attach(root, signal, {  });
-  });
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
+const SameDomain = createElementContext<PartDomain<SameParts>>("SameDomain");
+const SameDomain_2 = createElementContext<PartDomain<SameParts_2>>("SameDomain_2");
+type SelectorView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly bind: (root: Element | null) => void;
+    readonly rebindAnatomy: () => void;
+    readonly retire: () => void;
+};
+class Selector extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: SelectorView | undefined;
+    #open(): SelectorView {
+        const $part_fam_0 = new PartParticipant<SameParts, "root">("root", true);
+        const $part_fam_1 = new PartParticipant<SameParts_2, "member">("member", false);
+        const $owner = new LiveInputs(() => undefined);
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0.domain!;
+        };
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $part_fam_0.attach(_root_2, $signal, {});
+            $part_fam_1.attach(_root_2, $signal, {});
+        });
+        const _root = this.ownerDocument.createElement("div");
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            bind: $bindView,
+            rebindAnatomy: () => {
+                {
+                    const $previous = this.#anatomyOff0;
+                    this.#anatomyOff0 = undefined;
+                    $previous?.();
+                }
+                this.#anatomyOff0 = requestContext(this, SameDomain_2, read => {
+                    $part_fam_1.bind(read());
+                });
+                if (this.#anatomyOff0 === undefined)
+                    $part_fam_1.bind(undefined);
+            },
+            retire: () => {
+                $owner.release();
+                $part_fam_1.bind(undefined);
+            }
+        };
     }
-    this.#u_part_fam_1?.();
-    this.#u_part_fam_1 = requestContext(this, SameDomain_2, (read) => { this.#part_fam_1.bind(read()); });
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    this.#_bind(null);
-    if (!this.#_root) { this.#u_part_fam_1?.(); return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      this.#u_part_fam_1?.();  this.#u_part_fam_1 = undefined; this.#part_fam_1.bind(undefined);
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#_stale = false;
-      root?.remove();
+    #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartDomain<SameParts>) | undefined;
+    readonly #anatomyProvider0 = new ElementProvider(this, SameDomain, () => {
+        if (!this.#view)
+            this.#open();
+        return this.#anatomyProvide0!();
     });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-  }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.rebindAnatomy();
+            view!.bind(this.#root);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        view.rebindAnatomy();
+        this.#root = view.root;
+        this.append(view.root);
+        view.bind(view.root);
+    }
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root = this.#root;
+        if (!_root) {
+            this.#anatomyOff0?.();
+            return;
+        }
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#anatomyOff0?.();
+            this.#anatomyOff0 = undefined;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
 }
+export { Selector };
