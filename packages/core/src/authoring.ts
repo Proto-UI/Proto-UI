@@ -254,6 +254,18 @@ export const text: TextOperations = Object.freeze({
   contains: (value: string, query: string) => value.includes(query),
 });
 
+const OPTION_NONE = Object.freeze({ kind: 'none' as const });
+
+function assertContextKey(key: unknown, op: string): asserts key is HostKey {
+  if (
+    !key ||
+    typeof key !== 'object' ||
+    (key as { __brand?: unknown }).__brand !== 'ContextKey' ||
+    typeof (key as { debugName?: unknown }).debugName !== 'string'
+  )
+    throw new TypeError(`[Authoring] ${op} requires a key from createContextKey`);
+}
+
 export function createContextKey<T>(debugName: string): ContextKey<T> {
   return createHandle({ __brand: 'ContextKey' as const, debugName }) as ContextKey<T>;
 }
@@ -445,7 +457,7 @@ function installOwner(
   const projections: Projection[] = [];
   const providers: Provider[] = [];
   const syncs: ReactiveSync[] = [];
-  const consumed = new Map<object, HostKey>();
+  const consumed = new Map<object, { key: HostKey; optional: boolean }>();
   const controlled = new Map<object, { request: object; local?: object }>();
   const observers: { keys: readonly AnyRead[]; signal: Signal; last?: readonly unknown[] }[] = [];
   const created: ActionHandle<any, any>[] = [];
@@ -734,11 +746,27 @@ function installOwner(
     }
     return writes;
   }
-  function consume(key: HostKey, run: RunHandle<PropsBaseType>) {
+  function consumeRequired(key: HostKey, run: RunHandle<PropsBaseType>) {
     const next = run.context.tryReadAncestor(key);
     if (!next || !Object.hasOwn(next, 'value'))
       throw new Error(`[Authoring] required Context unavailable: ${key.debugName}`);
     return snapshot(next.value);
+  }
+  function consumeOptionalValue(key: HostKey, run: RunHandle<PropsBaseType>) {
+    const next = run.context.tryReadAncestor(key);
+    if (!next || !Object.hasOwn(next, 'value')) return OPTION_NONE;
+    return Object.freeze({ kind: 'some' as const, value: snapshot(next.value) });
+  }
+  function syncConsumed(run: RunHandle<PropsBaseType>) {
+    if (!alive || !consumed.size) return;
+    const writes: Changes = new Map();
+    for (const [field, entry] of consumed) {
+      writes.set(
+        field,
+        entry.optional ? consumeOptionalValue(entry.key, run) : consumeRequired(entry.key, run)
+      );
+    }
+    observeDelivery(dispatch(() => publish(writes, [])));
   }
   function listen(
     eventType: string,
@@ -1320,17 +1348,34 @@ function installOwner(
     context: {
       provide(key, compute) {
         ensureSetup('context.provide');
+        assertContextKey(key, 'context.provide');
         def.context.provide(key, {});
         providers.push({ key, compute });
       },
       consume<T>(key: ContextKey<T>) {
+        ensureSetup('context.consume');
+        assertContextKey(key, 'context.consume');
         const field = make<ConsumedContext<T>>();
-        consumed.set(field, key);
-        def.context.trySubscribeAncestor(key, (run) => {
+        consumed.set(field, { key, optional: false });
+        const off = def.context.trySubscribeAncestor(key, (run) => {
           if (!alive) return;
-          const next = consume(key, run);
+          const next = consumeRequired(key, run);
           observeDelivery(dispatch(() => publish(new Map([[field, next]]), [])));
         });
+        if (typeof off === 'function') disposers.push(off);
+        return field;
+      },
+      consumeOptional<T>(key: ContextKey<T>) {
+        ensureSetup('context.consumeOptional');
+        assertContextKey(key, 'context.consumeOptional');
+        const field = make<ConsumedContext<Option<T>>>();
+        consumed.set(field, { key, optional: true });
+        const off = def.context.trySubscribeAncestor(key, (run) => {
+          if (!alive) return;
+          const next = consumeOptionalValue(key, run);
+          observeDelivery(dispatch(() => publish(new Map([[field, next]]), [])));
+        });
+        if (typeof off === 'function') disposers.push(off);
         return field;
       },
     },
@@ -1470,7 +1515,11 @@ function installOwner(
   def.lifecycle.onCreated((run) => {
     runtime = run;
     const writes = inputChanges(run.props.getRaw());
-    for (const [field, key] of consumed) writes.set(field, consume(key, run));
+    for (const [field, entry] of consumed)
+      writes.set(
+        field,
+        entry.optional ? consumeOptionalValue(entry.key, run) : consumeRequired(entry.key, run)
+      );
     const ruleMeta = facades['rule-meta'] as RuleMetaRuntimeFacade | undefined;
     for (const [key, handle] of preferences) {
       const raw = run.meta?.get(key) ?? ruleMeta?.get(key);
@@ -1494,6 +1543,10 @@ function installOwner(
       epoch = new AbortController();
       for (const task of tasks.values()) task.bindView(epoch.signal);
     });
+  if (consumed.size) {
+    def.lifecycle.onMounted?.((run) => syncConsumed(run));
+    def.lifecycle.onUpdated?.((run) => syncConsumed(run));
+  }
   def.lifecycle.onUnmounted(() => {
     epoch?.abort();
     epoch = undefined;

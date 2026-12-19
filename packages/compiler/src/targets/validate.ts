@@ -207,6 +207,8 @@ function validateBodyShape(value: unknown, fallback: SourceSpan | undefined): vo
       requireBinding(read.binding, at, 'Context read');
       if (typeof read.key !== 'string' || !read.key)
         reject('ir-shape', at, 'Context read key must be a nonempty string.');
+      if (read.optional !== undefined && read.optional !== true)
+        reject('ir-shape', at, 'Context read optional must be true when present.');
     }
   const behaviors = requireArrayField(value, 'behaviors', 'object', source);
   for (const behavior of behaviors)
@@ -722,12 +724,40 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       const key =
         keyMap.get(context.key) ??
         fail('unknown-binding', context.binding.source, `Unknown context key ${context.key}.`);
-      if (key.type !== context.binding.type)
+      if (context.optional) {
+        const opt = lookupDataType(ir.types, context.binding.type);
+        const noneArm =
+          opt?.kind === 'tagged' && opt.discriminant === 'kind'
+            ? opt.cases.find((c) => c.tag === 'none')
+            : undefined;
+        const someArm =
+          opt?.kind === 'tagged' && opt.discriminant === 'kind'
+            ? opt.cases.find((c) => c.tag === 'some')
+            : undefined;
+        const noneRec = noneArm && lookupDataType(ir.types, noneArm.payload);
+        const someRec = someArm && lookupDataType(ir.types, someArm.payload);
+        const validOption =
+          opt?.kind === 'tagged' &&
+          opt.cases.length === 2 &&
+          noneRec?.kind === 'record' &&
+          noneRec.fields.length === 0 &&
+          someRec?.kind === 'record' &&
+          someRec.fields.length === 1 &&
+          someRec.fields[0]!.name === 'value' &&
+          someRec.fields[0]!.type === key.type;
+        if (!validOption)
+          fail(
+            'type-mismatch',
+            context.binding.source,
+            `Optional context ${context.binding.id} must have Option<${key.type}> type.`
+          );
+      } else if (key.type !== context.binding.type) {
         fail(
           'type-mismatch',
           context.binding.source,
           `Context ${context.binding.id} type mismatch.`
         );
+      }
     }
     for (const provided of body.provides) {
       const key =

@@ -93,7 +93,7 @@ export const AUTHORING_NAMESPACE_MEMBERS = Object.freeze({
   expose: ['method', 'state', 'action', 'event', 'controlled'] as const,
   event: ['on', 'onGlobal'] as const,
   lifecycle: ['onUnmounted', 'onCreated'] as const,
-  context: ['provide', 'consume'] as const,
+  context: ['provide', 'consume', 'consumeOptional'] as const,
   meta: ['preference'] as const,
 });
 

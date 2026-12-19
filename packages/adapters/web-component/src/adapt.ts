@@ -511,7 +511,8 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
         }
         this._hostDisplay?.sync();
         this._pendingOwnedTokens = null;
-        if (!relocationIsCurrent()) this._controller?.update();
+        if (!relocationIsCurrent() || getLogicalParent(this._instanceToken) !== previousParent)
+          this._controller?.update();
         const token = this._instanceToken;
         schedule(() => {
           if (this._instanceToken === token && !this._terminalDisposing)

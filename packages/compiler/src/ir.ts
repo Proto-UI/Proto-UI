@@ -185,6 +185,7 @@ export interface ContextKeyIR {
 export interface ContextRead {
   key: string;
   binding: Binding;
+  optional?: true;
 }
 export interface ContextProvide extends WithSource {
   key: string;

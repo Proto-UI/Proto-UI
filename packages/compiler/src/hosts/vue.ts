@@ -363,7 +363,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         contextChecks.set(reference, check);
         return reference;
       },
-      contextRead(key, type, debugName, origin): NativeContextRead {
+      contextRead(key, type, debugName, origin, optional): NativeContextRead {
         const check = contextChecks.get(key);
         if (!check) throw new TypeError(`Missing Vue context check for ${debugName}.`);
         if (legacy) {
@@ -376,6 +376,15 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             key,
             type: f.createFunctionTypeNode(undefined, [], type),
           });
+          if (optional) {
+            const optionalReader = id(
+              imports.add('@proto.ui/compiler/support/context', 'optionalContextReader')
+            );
+            return {
+              initialize: call(optionalReader, [member(vm, name), check]),
+              value: (reference) => call(reference, []),
+            };
+          }
           const requireReader = id(
             imports.add('@proto.ui/compiler/support/context', 'requireContextReader')
           );
@@ -389,8 +398,17 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             value: (reference) => call(reference, []),
           };
         }
-        const inject = vue('inject'),
-          requireReader = id(
+        const inject = vue('inject');
+        if (optional) {
+          const optionalReader = id(
+            imports.add('@proto.ui/compiler/support/context', 'optionalContextReader')
+          );
+          return {
+            initialize: call(optionalReader, [call(inject, [key, id('undefined')]), check]),
+            value: (reference) => call(reference),
+          };
+        }
+        const requireReader = id(
             imports.add('@proto.ui/compiler/support/context', 'requireContextReader')
           ),
           provider = call(requireReader, [

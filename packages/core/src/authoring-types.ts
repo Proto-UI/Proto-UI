@@ -49,7 +49,7 @@ export type ReadHandle<T> = TypedHandle<
   T
 >;
 export type WatchedHandle = TypedHandle<
-  'prop' | 'state' | 'derived' | 'focus-fact' | 'preference-fact',
+  'prop' | 'state' | 'context' | 'derived' | 'focus-fact' | 'preference-fact',
   unknown
 >;
 
@@ -505,6 +505,7 @@ export interface LifecycleDefinition {
 export interface ContextDefinition {
   provide<T>(key: ContextKey<T>, compute: (read: ReadContext) => T): void;
   consume<T>(key: ContextKey<T>): ConsumedContext<T>;
+  consumeOptional<T>(key: ContextKey<T>): ConsumedContext<Option<T>>;
 }
 
 export interface MetaDefinition {

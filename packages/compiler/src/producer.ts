@@ -3479,7 +3479,7 @@ class ModuleProducer {
       return;
     }
     if (ns === 'context') {
-      if (method !== 'consume' && method !== 'provide')
+      if (method !== 'consume' && method !== 'consumeOptional' && method !== 'provide')
         rejectSource('PUI_CONTEXT_METHOD', 'context', site, `Unknown context operation ${method}.`);
       const key = this.ctxKeyOf(a[0], site.arguments[0] ?? site);
       if (method === 'consume') {
@@ -3505,6 +3505,30 @@ class ModuleProducer {
           type: key.binding.type,
           ...(keyLiterals ? { literals: keyLiterals } : {}),
         });
+      }
+      if (method === 'consumeOptional') {
+        const id = comp.nextId(`ctx_${key.debugName}`);
+        const source = this.spanOf(site);
+        const nonePayload = this.internRecord([], source);
+        const somePayload = this.internRecord(
+          [{ name: 'value', type: key.binding.type, source }],
+          source
+        );
+        const optType = this.internType(`tag:kind:none=${nonePayload}|some=${somePayload}`, () => ({
+          kind: 'tagged',
+          discriminant: 'kind',
+          cases: [
+            { tag: 'none', payload: nonePayload, source },
+            { tag: 'some', payload: somePayload, source },
+          ],
+          source,
+        }));
+        comp.consumes.push({
+          key: key.binding.id,
+          binding: { id, name: key.debugName, type: optType, source },
+          optional: true,
+        });
+        return this.handle({ kind: 'context', id, type: optType });
       }
       const pf = need(a[1], 'producer/context', 'provide needs a function.');
       const id = comp.nextId(`prov_${key.debugName}`);

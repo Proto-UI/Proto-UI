@@ -207,6 +207,7 @@ export interface DartContext {
   member: string;
   type: Type;
   read: boolean;
+  optional: boolean;
 }
 
 /** One lowered component, read by its host. */
@@ -565,9 +566,31 @@ export function lowerDartBody(
       case 'state':
       case 'capture':
         return storage(e.kind, e.id, env);
-      case 'context':
+      case 'context': {
         readContexts.add(e.id);
-        return call(member(on(memberName.get(e.id)!), 'read'));
+        const consumed = body.consumes.find((item) => item.binding.id === e.id);
+        const src = on(memberName.get(e.id)!);
+        if (!consumed?.optional) return call(member(src, 'read'));
+        const optDt = dataOf(consumed.binding.type);
+        if (optDt?.kind !== 'tagged')
+          throw new Error(`optional context ${e.id} must be a tagged Option type`);
+        type(consumed.binding.type);
+        const noneCase = optDt.cases.find((item) => item.tag === 'none')!;
+        const someCase = optDt.cases.find((item) => item.tag === 'some')!;
+        const noneExpr = call(name(data.variant(consumed.binding.type, 'none').name), [
+          call(name(type(noneCase.payload).name)),
+        ]);
+        const someExpr = call(name(data.variant(consumed.binding.type, 'some').name), [
+          call(name(type(someCase.payload).name), [
+            {
+              kind: 'named',
+              name: 'value',
+              value: call(member({ kind: 'postfix', op: '!', expr: src }, 'read')),
+            },
+          ]),
+        ]);
+        return { kind: 'cond', test: isNull(src, false), then: noneExpr, else: someExpr };
+      }
       case 'derived':
         return invoke(e.id, [], env);
       case 'call':
@@ -1337,14 +1360,18 @@ export function lowerDartBody(
           init: invoke(f.init, [], undefined),
         })),
     contexts: () =>
-      body.consumes.map((c) => ({
-        id: c.binding.id,
-        key: c.key,
-        name: c.binding.name,
-        member: memberName.get(c.binding.id)!,
-        type: type(c.binding.type),
-        read: readContexts.has(c.binding.id),
-      })),
+      body.consumes.map((c) => {
+        const keyType = unit.ir.keys.find((k) => k.binding.id === c.key)?.binding.type;
+        return {
+          id: c.binding.id,
+          key: c.key,
+          name: c.binding.name,
+          member: memberName.get(c.binding.id)!,
+          type: type(c.optional && keyType ? keyType : c.binding.type),
+          read: readContexts.has(c.binding.id),
+          optional: Boolean(c.optional),
+        };
+      }),
     methods: () => {
       const out = new Map<string, Member>();
       for (

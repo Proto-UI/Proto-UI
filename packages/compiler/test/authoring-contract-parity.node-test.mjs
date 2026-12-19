@@ -286,7 +286,11 @@ export const ParitySurface = definePrototype({
 
     def.context.provide(ctxKey, (read) => text.fold(read.get(props.label)));
     const consumed = def.context.consume(ctxKey);
-    const same = def.derive('same', (read) => equals(read.get(consumed), 'ok'));
+    const optConsumed = def.context.consumeOptional(ctxKey);
+    const same = def.derive('same', (read) => {
+      const opt = read.get(optConsumed);
+      return equals(read.get(consumed), 'ok') && (opt.kind === 'some' ? opt.value === 'ok' : true);
+    });
 
     const work = def.task('work', { policy: 'latest', lifetime: 'view' }, async (task) => {
       await task.await(delay, 10);
@@ -294,7 +298,7 @@ export const ParitySurface = definePrototype({
     });
     const runWork = def.action('runWork', (run) => run.start(work));
     def.lifecycle.onCreated(runWork);
-    def.observe([focus.focused, motion, same], activate);
+    def.observe([focus.focused, motion, optConsumed, same], activate);
 
     def.expose.state('selected', selected);
     def.expose.action('choose', def.action<[string], void>('choose', () => undefined));
@@ -399,6 +403,32 @@ const NEGATIVE_TYPE_CASES = [
         def.action('go', (run) => {
           run.anatomy.order.partsOf(fam, 'plain').at(0).focusSelf();
         });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects writing to an optional consumed context handle',
+    source: `
+      import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
+      const key = createContextKey<string>('opt');
+      export default definePrototype({ name: 'bad-opt-write', setup(def) {
+        const opt = def.context.consumeOptional(key);
+        def.action('bad', (run) => {
+          run.set(opt, { kind: 'none' });
+        });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects accessing .value on optional context without narrowing Option<T>',
+    source: `
+      import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
+      const key = createContextKey<string>('opt');
+      export default definePrototype({ name: 'bad-opt-narrow', setup(def) {
+        const opt = def.context.consumeOptional(key);
+        def.derive('bad', (read) => read.get(opt).value);
         return (r) => r.el('div');
       } });
     `,
