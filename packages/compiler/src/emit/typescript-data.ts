@@ -1,5 +1,6 @@
 /** Native TypeScript data declarations and value comparison, independent of the host. */
 import ts from 'typescript';
+import type { NumberConstraints, NumberListConstraints } from '@proto.ui/core/internal';
 import {
   lookupDataType,
   type ComponentIR,
@@ -19,6 +20,7 @@ import {
   identifier,
   member,
   printNode,
+  readonlyArray,
   readonlyField,
   scalarType,
   textType,
@@ -155,6 +157,8 @@ function dataTypeNode(ctx: DataContext, data: DataType): ts.TypeNode | undefined
       return undefined;
     case 'text-list':
       return scalarType('tokens');
+    case 'number-list':
+      return readonlyArray(scalarType('number'));
     case 'text-literal':
       return textType(data.value);
     case 'record':
@@ -215,13 +219,34 @@ export function moduleValueReader(ctx: DataContext, support: (name: string) => t
     raw: ts.Expression,
     origin: ts.Expression,
     options?: readonly string[],
-    trusted = false
+    trusted = false,
+    constraints?: NumberConstraints | NumberListConstraints
   ): ts.Expression {
     if (options || isScalar(type))
-      return lowerReadValue(ctx.ir, support, type, raw, origin, options, trusted);
+      return lowerReadValue(
+        ctx.ir,
+        support,
+        type,
+        raw,
+        origin,
+        options,
+        trusted,
+        undefined,
+        constraints
+      );
     const data = lookupDataType(ctx.ir.types, type)!;
     if (data.kind !== 'record' && data.kind !== 'presence' && data.kind !== 'tagged')
-      return lowerReadValue(ctx.ir, support, type, raw, origin, options, trusted);
+      return lowerReadValue(
+        ctx.ir,
+        support,
+        type,
+        raw,
+        origin,
+        options,
+        trusted,
+        undefined,
+        constraints
+      );
     const usage = ctx.dataUsage.get(type)!;
     usage.reader ??= fn(
       usage.readName,
@@ -294,7 +319,24 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
           fields.map((field) => cmp(field.type, member(a, field.name), member(right, field.name)))
         );
       let body: ts.Statement[];
-      if (dataType.kind === 'record') body = [ret(compareFields(dataType.fields))];
+      if (dataType.kind === 'number-list') {
+        const every = call(member(a, 'every'), [
+          f.createArrowFunction(
+            undefined,
+            undefined,
+            [tsParam('v'), tsParam('i')],
+            undefined,
+            undefined,
+            same
+              ? call(member(id('Object'), 'is'), [
+                  id('v'),
+                  f.createElementAccessExpression(b, id('i')),
+                ])
+              : eq(id('v'), f.createElementAccessExpression(b, id('i')))
+          ),
+        ]);
+        body = [ret(conjunction([eq(member(a, 'length'), member(b, 'length')), every]))];
+      } else if (dataType.kind === 'record') body = [ret(compareFields(dataType.fields))];
       else if (dataType.kind === 'presence')
         body = [
           ret(

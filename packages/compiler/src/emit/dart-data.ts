@@ -73,14 +73,21 @@ export class DartData {
     return t ? lookupDataType(this.#ir.types, t) : undefined;
   }
 
-  /** Whether `t` is a required or optional string list (`tokens` or `text-list`). */
+  /** Whether `t` is a required or optional list (`tokens`, `text-list`, or `number-list`). */
   listKind(t: ValueType | undefined): 'req' | 'opt' | null {
     if (!t) return null;
     if (t === 'tokens') return 'req';
     const dt = this.data(t);
-    if (dt?.kind === 'text-list') return 'req';
+    if (dt?.kind === 'text-list' || dt?.kind === 'number-list') return 'req';
     if (dt?.kind === 'presence' && this.listKind(dt.value) === 'req') return 'opt';
     return null;
+  }
+
+  /** Dart element type for a list type (`String` or `double`). */
+  listElementType(t: ValueType | undefined): Type {
+    const dt = this.data(t);
+    const inner = dt?.kind === 'presence' ? this.data(dt.value) : dt;
+    return { name: inner?.kind === 'number-list' ? 'double' : 'String' };
   }
 
   /** The Dart type of `t`; naming a record or tagged type declares its class. */
@@ -89,6 +96,7 @@ export class DartData {
     if (!dt) return this.#scalar(t);
     if (dt.kind === 'presence') return { ...this.type(dt.value), nullable: true };
     if (dt.kind === 'text-list') return { name: 'List', args: [{ name: 'String' }] };
+    if (dt.kind === 'number-list') return { name: 'List', args: [{ name: 'double' }] };
     if (dt.kind !== 'record' && dt.kind !== 'tagged') return { name: 'String' };
     this.#use(t);
     return { name: this.#names.get(index(t))! };
@@ -112,17 +120,60 @@ export class DartData {
     const dt = this.data(t);
     if (!dt || dt.kind === 'text-literal') return this.#support('sameValue');
     if (dt.kind === 'text-list') return this.#support('sameTokens');
+    if (dt.kind === 'number-list') return this.#sameNumberListHelper(t);
     if (dt.kind === 'presence') {
       if (dt.value === 'number') return this.#support('sameOptNumber');
       const innerDt = this.data(dt.value);
       if (dt.value === 'tokens' || innerDt?.kind === 'text-list')
         return this.#support('sameTokens');
+      if (innerDt?.kind === 'number-list') return this.#sameHelper(t, dt);
       if (dt.value === 'bool' || dt.value === 'text' || innerDt?.kind === 'text-literal')
         return this.#support('sameValue');
       return this.#sameHelper(t, dt);
     }
     if (dt.kind === 'record' || dt.kind === 'tagged') return this.#sameHelper(t, dt);
     return this.#support('sameValue');
+  }
+
+  #sameNumberListHelper(t: ValueType): string {
+    const existing = this.#same.get(t);
+    if (existing) return existing;
+    const helper = this.#top.take(`same${this.#root}Data${index(t)}`);
+    this.#same.set(t, helper);
+    const left = name('left');
+    const right = name('right');
+    const body: Expr = and(
+      eq(member(left, 'length'), member(right, 'length')),
+      call(
+        member(
+          call(member({ kind: 'name', name: 'Iterable', types: [{ name: 'int' }] }, 'generate'), [
+            member(left, 'length'),
+          ]),
+          'every'
+        ),
+        [
+          {
+            kind: 'closure',
+            params: [{ name: 'i' }],
+            body: [
+              {
+                kind: 'return',
+                value: call(name(this.#support('sameNumber')), [
+                  call(member(left, 'elementAt'), [name('i')]),
+                  call(member(right, 'elementAt'), [name('i')]),
+                ]),
+              },
+            ],
+          },
+        ]
+      )
+    );
+    const params: Param[] = [
+      { name: 'left', type: this.type(t) },
+      { name: 'right', type: this.type(t) },
+    ];
+    this.#sameDecls.push({ kind: 'fn', ret: { name: 'bool' }, name: helper, params, body });
+    return helper;
   }
 
   #sameHelper(t: ValueType, dt: Presence | RecordType | Tagged): string {

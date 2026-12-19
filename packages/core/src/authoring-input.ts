@@ -1,4 +1,8 @@
 import type { Field, Presence } from './authoring-types.ts';
+import {
+  numberConstraintViolation,
+  numberListConstraintViolation,
+} from './authoring-constraints.ts';
 
 export class InputRejection extends TypeError {
   readonly code = 'invalid-host-value';
@@ -42,6 +46,21 @@ export function inputValue(
     }
     return Object.freeze(captured);
   }
+  if (spec.type === 'number-list') {
+    if (!Array.isArray(data)) throw new InputRejection(key, 'expected a number list');
+    const captured: number[] = [];
+    for (let i = 0, len = data.length; i < len; i++) {
+      const item: unknown = Object.hasOwn(data, i) ? data[i] : undefined;
+      if (typeof item !== 'number') throw new InputRejection(key, 'expected a number list');
+      captured.push(item);
+    }
+    if (spec.constraints) {
+      const violation = numberListConstraintViolation(captured, spec.constraints);
+      if (violation) throw new InputRejection(key, violation);
+    }
+    const frozen = Object.freeze(captured);
+    return optional ? Object.freeze({ kind: 'present', value: frozen }) : frozen;
+  }
   const valid =
     spec.type === 'enum'
       ? validText(data) && spec.options.includes(data)
@@ -49,5 +68,9 @@ export function inputValue(
         ? validText(data)
         : typeof data === spec.type;
   if (!valid) throw new InputRejection(key, `expected ${spec.type}`);
+  if (spec.type === 'number' && spec.constraints) {
+    const violation = numberConstraintViolation(data, spec.constraints);
+    if (violation) throw new InputRejection(key, violation);
+  }
   return optional ? Object.freeze({ kind: 'present', value: data }) : data;
 }

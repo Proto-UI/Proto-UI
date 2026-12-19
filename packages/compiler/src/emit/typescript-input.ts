@@ -2,8 +2,10 @@
 import ts from 'typescript';
 import type { NameAllocator } from './names.ts';
 import type { BodyAnalysis } from '../middle.ts';
+import type { NumberConstraints, NumberListConstraints } from '@proto.ui/core/internal';
 import {
   lookupDataType,
+  numberBits,
   type Behavior,
   type ComponentBody,
   type EventConnection,
@@ -41,6 +43,39 @@ const record = (fields: readonly ts.ObjectLiteralElementLike[]) =>
   f.createObjectLiteralExpression(fields);
 const cond = (test: ts.Expression, yes: ts.Expression, no: ts.Expression) =>
   f.createConditionalExpression(test, undefined, yes, undefined, no);
+
+export function constraintLiteral(
+  constraints: NumberConstraints | NumberListConstraints
+): ts.ObjectLiteralExpression {
+  const entries: ts.PropertyAssignment[] = [];
+  if (constraints.integer !== undefined)
+    entries.push(property('integer', constraints.integer ? f.createTrue() : f.createFalse()));
+  if (constraints.min !== undefined)
+    entries.push(
+      property('min', literalNode({ kind: 'number', bits: numberBits(constraints.min) }))
+    );
+  if (constraints.max !== undefined)
+    entries.push(
+      property('max', literalNode({ kind: 'number', bits: numberBits(constraints.max) }))
+    );
+  if (constraints.step !== undefined)
+    entries.push(
+      property('step', literalNode({ kind: 'number', bits: numberBits(constraints.step) }))
+    );
+  if (constraints.stepBase !== undefined)
+    entries.push(
+      property('stepBase', literalNode({ kind: 'number', bits: numberBits(constraints.stepBase) }))
+    );
+  if ('sorted' in constraints && constraints.sorted !== undefined)
+    entries.push(property('sorted', str(constraints.sorted)));
+  if ('unique' in constraints && constraints.unique !== undefined)
+    entries.push(property('unique', constraints.unique ? f.createTrue() : f.createFalse()));
+  if ('minLength' in constraints && constraints.minLength !== undefined)
+    entries.push(property('minLength', f.createNumericLiteral(constraints.minLength)));
+  if ('maxLength' in constraints && constraints.maxLength !== undefined)
+    entries.push(property('maxLength', f.createNumericLiteral(constraints.maxLength)));
+  return record(entries);
+}
 
 /** Synchronous projection and Context consumers must not see a partially patched host prop set. */
 export function projectsInputs(body: ComponentBody, facts: BodyAnalysis): boolean {
@@ -96,12 +131,15 @@ export function lowerReadValue(
   origin: ts.Expression,
   options?: readonly string[],
   trusted = false,
-  readNested?: ReadNested
+  readNested?: ReadNested,
+  constraints?: NumberConstraints | NumberListConstraints
 ): ts.Expression {
   const invoke = (name: string, args: readonly ts.Expression[]) => call(support(name), args);
   const readEnum = (value: ts.Expression, choices: readonly string[]) =>
     invoke('readEnum', [value, array(choices), origin]);
   if (options) return readEnum(raw, options);
+  if (type === 'number' && constraints)
+    return invoke('readConstrainedNumber', [raw, constraintLiteral(constraints), origin]);
   if (SCALAR_READ[type])
     return trusted && (type === 'bool' || type === 'number')
       ? raw
@@ -109,6 +147,10 @@ export function lowerReadValue(
   const data = lookupDataType(ir.types, type);
   if (!data) return raw;
   if (data.kind === 'text-list') return invoke('readTextList', [raw, origin]);
+  if (data.kind === 'number-list')
+    return constraints
+      ? invoke('readConstrainedNumberList', [raw, constraintLiteral(constraints), origin])
+      : invoke('readNumberList', [raw, origin]);
   if (data.kind === 'text-literal') return trusted ? raw : readEnum(raw, [data.value]);
   const own = (name: string) => invoke('ownMember', [id('o'), str(name), origin]);
   const wrap = (body: ts.Expression | ts.Block) =>
@@ -233,23 +275,26 @@ export function lowerInputRead(
     value: ts.Expression,
     origin: ts.Expression,
     options: readonly string[] | undefined,
-    trusted: boolean
-  ) => ts.Expression = (type, value, label, options, trust) =>
-    lowerReadValue(ir, support, type, value, label, options, trust)
+    trusted: boolean,
+    constraints?: NumberConstraints | NumberListConstraints
+  ) => ts.Expression = (type, value, label, options, trust, constraints) =>
+    lowerReadValue(ir, support, type, value, label, options, trust, undefined, constraints)
 ): ts.Expression {
   if (input.controlMode === 'dynamic') own = undefined;
   const { inner, presence } = inputShape(ir, input);
   const trustScalar =
     trusted &&
+    !input.constraints &&
     (inner === 'bool' ||
       inner === 'number' ||
       lookupDataType(ir.types, inner)?.kind === 'text-literal');
   const valid = trustScalar && !input.options;
-  const value = readInner(inner, raw, origin, input.options, valid);
+  const value = readInner(inner, raw, origin, input.options, valid, input.constraints);
   // Own-property hosts keep their existing trusted ABI; defined-value hosts only
   // bypass scalar validation when a trusted scalar was actually declared.
   if (
     !presence &&
+    !input.constraints &&
     (absence === 'own-property' ? trusted && (!own || input.default === undefined) : valid)
   )
     return value;

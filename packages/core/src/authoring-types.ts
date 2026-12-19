@@ -1,6 +1,11 @@
 import type { ContextKey as HostKey, JsonObject } from '@proto.ui/types';
 import type { AnatomyFamily as CoreAnatomyFamily } from './anatomy';
 import type { AuthoringPreferenceKey } from './authoring-contract';
+import type {
+  NumberConstraints,
+  NumberListConstraints,
+  NumberListSortOrder,
+} from './authoring-constraints';
 import type { TaskContext, TaskHandle } from './authoring-task.ts';
 import type { Prototype } from './prototype';
 import type { StyleHandle } from './spec/feedback/style';
@@ -123,24 +128,58 @@ export interface AnatomyDefinition {
   ): () => void;
 }
 
+export type { NumberConstraints, NumberListConstraints, NumberListSortOrder };
+
 export type Field =
   | { type: 'string-list' }
+  | {
+      type: 'number-list';
+      default?: readonly number[];
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberListConstraints;
+    }
+  | {
+      type: 'number-list';
+      optional: true;
+      controlMode?: 'fixed-instance' | 'dynamic';
+      default?: never;
+      constraints?: NumberListConstraints;
+    }
   | { type: 'enum'; options: readonly [string, ...string[]]; default?: string }
   | {
-      [K in PartScalar]:
+      type: 'number';
+      default?: number;
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberConstraints;
+    }
+  | {
+      type: 'number';
+      optional: true;
+      controlMode?: 'fixed-instance' | 'dynamic';
+      default?: never;
+      constraints?: NumberConstraints;
+    }
+  | {
+      [K in Exclude<PartScalar, 'number'>]:
         | { type: K; default?: Scalar[K]; optional?: false; controlMode?: never }
         | { type: K; optional: true; controlMode?: 'fixed-instance' | 'dynamic'; default?: never };
-    }[PartScalar];
+    }[Exclude<PartScalar, 'number'>];
 
 type Input<F extends Field> = F extends { type: 'string-list' }
   ? readonly string[]
-  : F extends { type: 'enum'; options: readonly (infer V extends string)[] }
-    ? V
-    : F extends { type: PartScalar; optional: true }
-      ? Presence<Scalar[F['type']]>
-      : F extends { type: PartScalar }
-        ? Scalar[F['type']]
-        : never;
+  : F extends { type: 'number-list'; optional: true }
+    ? Presence<readonly number[]>
+    : F extends { type: 'number-list' }
+      ? readonly number[]
+      : F extends { type: 'enum'; options: readonly (infer V extends string)[] }
+        ? V
+        : F extends { type: PartScalar; optional: true }
+          ? Presence<Scalar[F['type']]>
+          : F extends { type: PartScalar }
+            ? Scalar[F['type']]
+            : never;
 
 type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: never[]) => unknown)
   ? never
@@ -155,12 +194,24 @@ export interface PropsDefinition {
 }
 
 export interface ReadContext {
-  get<V extends Scalar[PartScalar]>(handle: PropHandle<Presence<V>>): Presence<V>;
+  get<V extends Scalar[PartScalar] | readonly number[]>(
+    handle: PropHandle<Presence<V>>
+  ): Presence<V>;
   get<T>(handle: ReadHandle<T>): ReadValue<T>;
 }
 
 export interface StateDefinition {
-  define<T>(name: string, options: { initialize(read: ReadContext): T }): StateHandle<T>;
+  define<T>(
+    name: string,
+    options: {
+      initialize(read: ReadContext): T;
+      constraints?: [T] extends [number]
+        ? NumberConstraints
+        : [T] extends [readonly number[]]
+          ? NumberListConstraints
+          : never;
+    }
+  ): StateHandle<T>;
 }
 
 export interface ActionContext extends ReadContext {

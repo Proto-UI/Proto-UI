@@ -81,6 +81,19 @@ export function getAsHookRuntime(def: object): AsHookRuntime | undefined {
 export { runAllSteps } from './internal/synchronous-steps';
 export { taskOperators, type TaskExecution, type TaskYield } from './internal/task-operators';
 export {
+  hasNumberListOnlyConstraints,
+  NUMBER_CONSTRAINT_KEYS,
+  NUMBER_LIST_CONSTRAINT_KEYS,
+  NUMBER_LIST_ONLY_CONSTRAINT_KEYS,
+  numberConstraintViolation,
+  numberListConstraintViolation,
+  validateNumberConstraintsSpec,
+  validateNumberListConstraintsSpec,
+  type NumberConstraints,
+  type NumberListConstraints,
+  type NumberListSortOrder,
+} from './authoring-constraints';
+export {
   AUTHORING_ACCESSIBLE_STATE_KEYS,
   AUTHORING_ACCESSIBLE_STATE_SPECS,
   AUTHORING_DEF_METHODS,

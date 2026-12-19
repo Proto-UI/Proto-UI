@@ -4,6 +4,12 @@ import { isScalarText } from '../support/value-domain.ts';
 /** Compact structural IR checks and extern reachability validator for HIR v6. */
 import { AUTHORING_ACCESSIBLE_STATE_SPECS } from '@proto.ui/core/internal';
 import {
+  numberConstraintViolation,
+  numberListConstraintViolation,
+  validateNumberConstraintsSpec,
+  validateNumberListConstraintsSpec,
+} from '@proto.ui/core/internal';
+import {
   CAPABILITY_REGISTRY,
   capabilityInputIssue,
   capabilityMetadataIssue,
@@ -15,6 +21,7 @@ import {
   SVG_REQUIRED,
 } from '../capabilities.ts';
 import {
+  bitsToNumber,
   componentBodies,
   HTML_TAGS,
   INPUT_EVENTS,
@@ -452,9 +459,16 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
   };
   ir.types.forEach((dt, i) => {
     if (
-      !['presence', 'record', 'tagged', 'text-literal', 'text-list', 'part', 'parts'].includes(
-        dt.kind
-      )
+      ![
+        'presence',
+        'record',
+        'tagged',
+        'text-literal',
+        'text-list',
+        'number-list',
+        'part',
+        'parts',
+      ].includes(dt.kind)
     )
       reject('ir-shape', dt.source, `Unknown data type ${dt.kind}.`);
     if (dt.kind === 'text-literal' && !isScalarText(dt.value))
@@ -719,6 +733,23 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         fail('wrong-arity', field.binding.source, `Initializer ${field.init} takes no arguments.`);
       if (init.binding.type !== field.binding.type)
         fail('type-mismatch', field.binding.source, `Initializer ${field.init} type mismatch.`);
+      if (field.constraints !== undefined) {
+        const isNum = field.binding.type === 'number';
+        const isNumList = dtOf(field.binding.type)?.kind === 'number-list';
+        if (field.kind !== 'state' || (!isNum && !isNumList)) {
+          fail(
+            'type-mismatch',
+            field.binding.source,
+            `Field ${field.binding.name} constraints require a number or number-list state.`
+          );
+        }
+        try {
+          if (isNum) validateNumberConstraintsSpec(field.constraints, field.binding.name);
+          else validateNumberListConstraintsSpec(field.constraints, field.binding.name);
+        } catch (error) {
+          fail('ir-shape', field.binding.source, (error as Error).message);
+        }
+      }
     }
     for (const context of body.consumes) {
       const key =
@@ -785,18 +816,49 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         (p.type !== 'text' || !validSequence(p.options) || !p.options.length)
       )
         fail('ir-shape', p.source, `Invalid enum options for ${p.name}.`);
+      const unwrappedPropType = unwrapPres(p.type);
+      const isNumProp = unwrappedPropType === 'number';
+      const isNumListProp = dtOf(unwrappedPropType)?.kind === 'number-list';
+      if (p.constraints !== undefined) {
+        if (!isNumProp && !isNumListProp) {
+          fail(
+            'type-mismatch',
+            p.source,
+            `Prop ${p.name} constraints require a number or number-list prop.`
+          );
+        }
+        try {
+          if (isNumProp) validateNumberConstraintsSpec(p.constraints, p.name);
+          else validateNumberListConstraintsSpec(p.constraints, p.name);
+        } catch (error) {
+          fail('ir-shape', p.source, (error as Error).message);
+        }
+      }
       if (p.default !== undefined) {
         const actual = literalType(p.default);
         if (!actual) fail('ir-shape', p.source, `Invalid default literal for ${p.name}.`);
         const type = dtOf(p.type);
-        if (
+        const matchesDefault =
           type?.kind === 'text-literal'
-            ? p.default.kind !== 'text' || type.value !== p.default.value
-            : p.type !== actual
-        )
-          fail('type-mismatch', p.source, 'Default value mismatch.');
+            ? p.default.kind === 'text' && type.value === p.default.value
+            : type?.kind === 'number-list'
+              ? p.default.kind === 'numbers'
+              : p.type === actual;
+        if (!matchesDefault) fail('type-mismatch', p.source, 'Default value mismatch.');
         if (p.options && p.default.kind === 'text' && !p.options.includes(p.default.value))
           fail('ir-shape', p.source, `Invalid enum default ${p.default.value}.`);
+        if (p.constraints !== undefined) {
+          if (p.default.kind === 'number') {
+            const err = numberConstraintViolation(bitsToNumber(p.default.bits), p.constraints);
+            if (err)
+              fail('ir-shape', p.source, `Invalid constrained default for ${p.name}: ${err}.`);
+          } else if (p.default.kind === 'numbers') {
+            const nums = p.default.values.map(bitsToNumber);
+            const err = numberListConstraintViolation(nums, p.constraints);
+            if (err)
+              fail('ir-shape', p.source, `Invalid constrained default for ${p.name}: ${err}.`);
+          }
+        }
       }
     }
     for (const s of body.signals)

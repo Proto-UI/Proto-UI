@@ -127,6 +127,7 @@ import {
 } from './typescript-data.ts';
 import {
   SCALAR_READ,
+  constraintLiteral,
   controlledInputs,
   fixedInputCheck,
   controlledValue,
@@ -2094,7 +2095,7 @@ function lowerLocalBody({
       ...(input.default
         ? {
             defaultValue: literalNode(input.default),
-            defaultFactory: input.default.kind === 'tokens',
+            defaultFactory: input.default.kind === 'tokens' || input.default.kind === 'numbers',
           }
         : {}),
     });
@@ -2435,6 +2436,16 @@ function lowerLocalBody({
         };
       },
     });
+  const checkFieldWrite = (targetId: string, value: ts.Expression): ts.Expression => {
+    const entry = fields.get(targetId);
+    if (!entry?.field.constraints) return value;
+    const isList = lookupDataType(ir.types, entry.field.binding.type)?.kind === 'number-list';
+    return call(support(isList ? 'checkConstrainedNumberList' : 'checkConstrainedNumber'), [
+      value,
+      constraintLiteral(entry.field.constraints),
+      f.createStringLiteral(`${publicName}.${entry.field.binding.name}`),
+    ]);
+  };
   const statements = (
     list: readonly Stmt[],
     environment: Environment,
@@ -2458,10 +2469,12 @@ function lowerLocalBody({
       bind: (binding, name) => locals.set(binding.id, name),
       labelHint: (label) => label,
       leaf: (stmt, inner) => {
-        if (stmt.kind === 'set')
+        if (stmt.kind === 'set') {
+          const checked = checkFieldWrite(stmt.target, ex(stmt.value));
           return extensions.set
-            ? extensions.set(stmt.target, ex(stmt.value), inner)
-            : fields.get(stmt.target)!.storage.write(ex(stmt.value));
+            ? extensions.set(stmt.target, checked, inner)
+            : fields.get(stmt.target)!.storage.write(checked);
+        }
         if (stmt.kind === 'call' && (!stmt.effect || stmt.effect === 'invoke'))
           return [exprStmt(invoke(stmt.fn, stmt.args.map(ex), environment, parts))];
         if (stmt.kind === 'fail' && failure) return failure(stmt);
@@ -2606,7 +2619,11 @@ function lowerLocalBody({
     }
   }
   for (const field of fields.values())
-    body.push(...field.storage.initialize(invoke(field.field.init, [], live)));
+    body.push(
+      ...field.storage.initialize(
+        checkFieldWrite(field.field.binding.id, invoke(field.field.init, [], live))
+      )
+    );
   // Initializers above see only preceding fields. Once they have run, replace
   // co-published places with members of the middle end's atomic storage cells.
   const cells = new Map<string, { storage: LocalStorage; keys: readonly string[] }>();
@@ -2968,13 +2985,14 @@ function lowerLocalBody({
             const props = dynamic.get(key)!;
             const local = live.get(key)!;
             const type = fields.get(key)!.field.binding.type;
-            return fields
-              .get(key)!
-              .storage.write(
+            return fields.get(key)!.storage.write(
+              checkFieldWrite(
+                key,
                 controlledValue(props, before, after, local, (a, b) =>
                   lowerEquality(data, type, a, b, true)
                 )
-              );
+              )
+            );
           }),
           ...provided.notify(keys),
         ];
@@ -3047,7 +3065,7 @@ function lowerLocalBody({
                 f.createStrictEquality(member(value, 'kind'), f.createStringLiteral('present')),
                 block([
                   ...provided.capture,
-                  ...fields.get(key)!.storage.write(member(value, 'value')),
+                  ...fields.get(key)!.storage.write(checkFieldWrite(key, member(value, 'value'))),
                   ...provided.notify([key]),
                 ])
               ),

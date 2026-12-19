@@ -107,6 +107,11 @@
       "file": "packages/compiler/test/optional-context.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for FR-2 optional context: IR/validation, reference interpreter, live React/Vue/Web Components execution, GPUI/Flutter lowering, and required vs optional negative tests."
+    },
+    {
+      "file": "packages/compiler/test/constrained-numeric-collection.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard: FR-3 constrained numeric and collection values across Slider, NumberField, Meter, and RangeSlider on Web, GPUI, and Flutter targets plus atomic rollback and negative diagnostics."
     }
   ],
   "prGates": [

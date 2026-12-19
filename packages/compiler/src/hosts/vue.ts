@@ -54,7 +54,7 @@ const method = (
 export function vuePropConstructor(domain: NativeInput['domain']) {
   if (domain === 'number') return 'Number';
   if (domain === 'text' || domain === 'text-literal') return 'String';
-  if (domain === 'tokens' || domain === 'text-list') return 'Array';
+  if (domain === 'tokens' || domain === 'text-list' || domain === 'number-list') return 'Array';
   return null;
 }
 

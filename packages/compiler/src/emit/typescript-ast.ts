@@ -84,6 +84,12 @@ export function literalNode(value: LiteralValue): ts.Expression {
     return freeze(
       f.createArrayLiteralExpression(value.values.map((v) => f.createStringLiteral(v)))
     );
+  if (value.kind === 'numbers')
+    return freeze(
+      f.createArrayLiteralExpression(
+        value.values.map((bits) => literalNode({ kind: 'number', bits }))
+      )
+    );
   const number = bitsToNumber(value.bits);
   if (Number.isNaN(number)) {
     if (value.bits.toLowerCase() === '7ff8000000000000') return member(identifier('Number'), 'NaN');

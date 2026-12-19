@@ -3,6 +3,7 @@
  * Uses tree-structured statements directly without CFG blocks or TypeScript AST nodes.
  */
 import type { MaterialCandidate, MaterialSlot as PortableMaterialSlot } from '@proto.ui/core';
+import type { NumberConstraints, NumberListConstraints } from '@proto.ui/core/internal';
 import type { CapabilityKind } from './capabilities.ts';
 export type { CapabilityKind } from './capabilities.ts';
 
@@ -34,6 +35,7 @@ export type DataType = WithSource &
   (
     | { kind: 'part' | 'parts'; family: string; role: string }
     | { kind: 'text-list' }
+    | { kind: 'number-list' }
     | { kind: 'presence'; value: ValueType }
     | { kind: 'record'; fields: readonly DataField[] }
     | { kind: 'text-literal'; value: string }
@@ -67,12 +69,14 @@ export type LiteralValue =
   | { kind: 'bool'; value: boolean }
   | { kind: 'number'; bits: string }
   | { kind: 'text'; value: string }
-  | { kind: 'tokens'; values: readonly string[] };
+  | { kind: 'tokens'; values: readonly string[] }
+  | { kind: 'numbers'; values: readonly string[] };
 
 export interface InputBinding extends Binding {
   default?: LiteralValue;
   options?: readonly string[];
   controlMode?: 'fixed-instance' | 'dynamic';
+  constraints?: NumberConstraints | NumberListConstraints;
 }
 
 export type BinOp =
@@ -176,6 +180,7 @@ export interface InitialField {
   kind: 'state' | 'capture';
   binding: Binding;
   init: string;
+  constraints?: NumberConstraints | NumberListConstraints;
 }
 export interface ContextKeyIR {
   binding: Binding;

@@ -158,23 +158,71 @@ export declare function declareExtern<Args extends readonly unknown[], Out>(
   decl: ExternDecl
 ): ExternHandle<Args, Out>;
 
+export type NumberConstraints = Ro<{
+  integer?: boolean;
+  min?: number;
+  max?: number;
+  step?: number;
+  stepBase?: number;
+}>;
+export type NumberListSortOrder = 'asc' | 'desc';
+export type NumberListConstraints = NumberConstraints &
+  Ro<{
+    sorted?: NumberListSortOrder;
+    unique?: boolean;
+    minLength?: number;
+    maxLength?: number;
+  }>;
+
 type PropField =
   | { type: 'string-list' }
   | {
-      [K in PartScalar]:
+      type: 'number-list';
+      default?: readonly number[];
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberListConstraints;
+    }
+  | {
+      type: 'number-list';
+      optional: true;
+      controlMode?: 'fixed-instance' | 'dynamic';
+      default?: never;
+      constraints?: NumberListConstraints;
+    }
+  | {
+      type: 'number';
+      default?: number;
+      optional?: false;
+      controlMode?: never;
+      constraints?: NumberConstraints;
+    }
+  | {
+      type: 'number';
+      optional: true;
+      controlMode?: 'fixed-instance' | 'dynamic';
+      default?: never;
+      constraints?: NumberConstraints;
+    }
+  | {
+      [K in 'boolean' | 'string']:
         | { type: K; default?: PropValues[K]; optional?: false; controlMode?: never }
         | { type: K; optional: true; controlMode?: 'fixed-instance' | 'dynamic'; default?: never };
-    }[PartScalar]
+    }['boolean' | 'string']
   | { type: 'enum'; options: readonly [string, ...string[]]; default?: string };
 type PropRead<F extends PropField> = F extends { type: 'string-list' }
   ? readonly string[]
-  : F extends { type: 'enum'; options: readonly (infer K extends string)[] }
-    ? K
-    : F extends { type: PartScalar; optional: true }
-      ? Presence<PropValues[F['type']]>
-      : F extends { type: PartScalar }
-        ? PropValues[F['type']]
-        : never;
+  : F extends { type: 'number-list'; optional: true }
+    ? Presence<readonly number[]>
+    : F extends { type: 'number-list' }
+      ? readonly number[]
+      : F extends { type: 'enum'; options: readonly (infer K extends string)[] }
+        ? K
+        : F extends { type: PartScalar; optional: true }
+          ? Presence<PropValues[F['type']]>
+          : F extends { type: PartScalar }
+            ? PropValues[F['type']]
+            : never;
 type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: never[]) => unknown)
   ? never
   : T;
@@ -185,11 +233,23 @@ export interface PropsDefinition {
   ): { readonly [F in keyof X]: PropHandle<PropRead<X[F]>> };
 }
 export interface ReadContext {
-  get<V extends PropValues[PartScalar]>(handle: PropHandle<Presence<V>>): Presence<V>;
+  get<V extends PropValues[PartScalar] | readonly number[]>(
+    handle: PropHandle<Presence<V>>
+  ): Presence<V>;
   get<V>(handle: ReadHandle<V>): ReadValue<V>;
 }
 export interface StateDefinition {
-  define<V>(name: string, options: { initialize: (read: ReadContext) => V }): StateHandle<V>;
+  define<V>(
+    name: string,
+    options: {
+      initialize: (read: ReadContext) => V;
+      constraints?: [V] extends [number]
+        ? NumberConstraints
+        : [V] extends [readonly number[]]
+          ? NumberListConstraints
+          : never;
+    }
+  ): StateHandle<V>;
 }
 export interface ActionContext extends ReadContext {
   now(): number;

@@ -19,6 +19,13 @@ import type { StyleHandle } from './spec/feedback/style';
 import type { TemplateChildrenInput } from './spec/template';
 import type { TextControlEvent, TextControlHandle } from './text-control';
 import {
+  hasNumberListOnlyConstraints,
+  numberConstraintViolation,
+  numberListConstraintViolation,
+  validateNumberConstraintsSpec,
+  validateNumberListConstraintsSpec,
+} from './authoring-constraints.ts';
+import {
   AUTHORING_ACCESSIBLE_STATE_SPECS,
   AUTHORING_PREFERENCE_KEYS,
   type AuthoringAccessibleStateKey,
@@ -80,6 +87,9 @@ import type {
   MaterialSourceRequest,
   MetaDefinition,
   NativeDefinition,
+  NumberConstraints,
+  NumberListConstraints,
+  NumberListSortOrder,
   Option,
   OrderedParts,
   OverlayAlign,
@@ -205,6 +215,9 @@ export type {
   MaterialSourceRequest,
   MetaDefinition,
   NativeDefinition,
+  NumberConstraints,
+  NumberListConstraints,
+  NumberListSortOrder,
   Option,
   OrderedParts,
   OverlayAlign,
@@ -451,6 +464,7 @@ function installOwner(
   const inputs = new Map<string, { spec: Field; key: object }>();
   const cells: Changes = new Map();
   const initializers = new Map<object, (read: ReadContext) => unknown>();
+  const stateConstraints = new Map<object, { name: string; spec: NumberListConstraints }>();
   const derivations = new Map<object, (read: ReadContext) => unknown>();
   const actions = bindings('action', new WeakMap<Handle<'action'>, object>());
   const events = new Map<object, string>();
@@ -508,6 +522,28 @@ function installOwner(
       throw new Error('[Authoring] a component may declare at most one native control');
     nativeControlKind = kind;
     declaredCaps.add(kind);
+  }
+  function checkConstrainedStateValue(state: object, value: unknown): void {
+    const entry = stateConstraints.get(state);
+    if (!entry) return;
+    if (Array.isArray(value)) {
+      const err = numberListConstraintViolation(value, entry.spec);
+      if (err) throw new RangeError(`[Authoring] state ${entry.name}: ${err}`);
+      return;
+    }
+    if (typeof value === 'number') {
+      if (hasNumberListOnlyConstraints(entry.spec)) {
+        throw new TypeError(
+          `[Authoring] state ${entry.name}: list constraints require a numeric list`
+        );
+      }
+      const err = numberConstraintViolation(value, entry.spec);
+      if (err) throw new RangeError(`[Authoring] state ${entry.name}: ${err}`);
+      return;
+    }
+    throw new TypeError(
+      `[Authoring] state ${entry.name}: constrained state requires a finite number or numeric list`
+    );
   }
   function addSync(compute: (read: ReadContext) => unknown, apply: (value: unknown) => void): void {
     syncs.push({ compute, apply });
@@ -675,7 +711,9 @@ function installOwner(
       set(state, next) {
         check();
         if (!initializers.has(state)) throw new TypeError('[Authoring] expected an owned state');
-        writes.set(state, snapshot(next));
+        const nextValue = snapshot(next);
+        checkConstrainedStateValue(state, nextValue);
+        writes.set(state, nextValue);
       },
       emit(event, data) {
         check();
@@ -741,7 +779,9 @@ function installOwner(
         (previous as { kind: string }).kind === 'present' &&
         (next as { kind: string }).kind === 'omitted'
       ) {
-        writes.set(pair.local, (previous as { value: unknown }).value);
+        const retained = (previous as { value: unknown }).value;
+        checkConstrainedStateValue(pair.local, retained);
+        writes.set(pair.local, retained);
       }
     }
     return writes;
@@ -1319,14 +1359,58 @@ function installOwner(
         const fields: Record<string, object> = Object.create(null);
         for (const [name, spec] of Object.entries(schema as Record<string, Field>)) {
           if (inputs.has(name)) throw new TypeError(`[Authoring] duplicate input ${name}`);
+          let normalizedSpec: Field = spec;
+          if ('constraints' in spec && spec.constraints !== undefined) {
+            if (spec.type === 'number') {
+              const validated = validateNumberConstraintsSpec(
+                spec.constraints,
+                `prop ${name}.constraints`
+              );
+              normalizedSpec = { ...spec, constraints: validated };
+              if ('default' in spec && spec.default !== undefined) {
+                const err = numberConstraintViolation(spec.default, validated);
+                if (err) throw new RangeError(`[Authoring] prop ${name} default: ${err}`);
+              }
+            } else if (spec.type === 'number-list') {
+              const validated = validateNumberListConstraintsSpec(
+                spec.constraints,
+                `prop ${name}.constraints`
+              );
+              normalizedSpec = { ...spec, constraints: validated };
+              if ('default' in spec && spec.default !== undefined) {
+                const err = numberListConstraintViolation(spec.default, validated);
+                if (err) throw new RangeError(`[Authoring] prop ${name} default: ${err}`);
+              }
+            } else {
+              throw new TypeError(
+                `[Authoring] prop ${name}: constraints are only supported on number and number-list props`
+              );
+            }
+          } else if (
+            spec.type === 'number-list' &&
+            'default' in spec &&
+            spec.default !== undefined
+          ) {
+            if (
+              !Array.isArray(spec.default) ||
+              spec.default.some((item) => typeof item !== 'number')
+            ) {
+              throw new TypeError(`[Authoring] prop ${name} default must be a number list`);
+            }
+          }
           const key = make<object>();
           fields[name] = key;
-          inputs.set(name, { spec, key });
-          const defaults = 'default' in spec ? { default: spec.default } : {};
-          if (spec.type === 'enum') {
-            def.props.define({ [name]: { type: 'enum', options: spec.options, ...defaults } });
+          inputs.set(name, { spec: normalizedSpec, key });
+          const defaults = 'default' in normalizedSpec ? { default: normalizedSpec.default } : {};
+          if (normalizedSpec.type === 'enum') {
+            def.props.define({
+              [name]: { type: 'enum', options: normalizedSpec.options, ...defaults },
+            });
           } else {
-            const type = spec.type === 'string-list' ? 'any' : spec.type;
+            const type =
+              normalizedSpec.type === 'string-list' || normalizedSpec.type === 'number-list'
+                ? 'any'
+                : normalizedSpec.type;
             def.props.define({ [name]: { type, ...defaults } });
           }
         }
@@ -1334,8 +1418,29 @@ function installOwner(
       },
     },
     state: {
-      define<T>(_name: string, options: { initialize(read: ReadContext): T }) {
+      define<T>(
+        name: string,
+        options: {
+          initialize(read: ReadContext): T;
+          constraints?: NumberConstraints | NumberListConstraints;
+        }
+      ) {
         const key = make<StateHandle<T>>();
+        if (!options || typeof options !== 'object' || typeof options.initialize !== 'function') {
+          throw new TypeError(`[Authoring] state ${name} requires an initialize function`);
+        }
+        for (const optKey of Object.keys(options)) {
+          if (optKey !== 'initialize' && optKey !== 'constraints') {
+            throw new TypeError(`[Authoring] unknown state option ${name}.${optKey}`);
+          }
+        }
+        if (options.constraints !== undefined) {
+          const validated = validateNumberListConstraintsSpec(
+            options.constraints,
+            `state ${name}.constraints`
+          );
+          stateConstraints.set(key, { name, spec: validated });
+        }
         initializers.set(key, options.initialize);
         return key;
       },
@@ -1529,7 +1634,11 @@ function installOwner(
     let initializing = true;
     const read = readView(writes, () => initializing);
     try {
-      for (const [key, initialize] of initializers) writes.set(key, snapshot(initialize(read)));
+      for (const [key, initialize] of initializers) {
+        const nextValue = snapshot(initialize(read));
+        checkConstrainedStateValue(key, nextValue);
+        writes.set(key, nextValue);
+      }
     } finally {
       initializing = false;
     }
