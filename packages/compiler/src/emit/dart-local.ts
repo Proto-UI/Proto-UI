@@ -16,6 +16,7 @@ import {
   viewNodes,
   type Behavior,
   type ComponentBody,
+  type ComponentIR,
   type DataType,
   type Expr as IrExpr,
   type LiteralValue,
@@ -72,67 +73,72 @@ const KEY_EVENTS = new Set(['key.down', 'key.up']);
 
 /** Whether a unit is inside the native Dart cohort; decided from structure and facts only. */
 export function supportsDartModule(unit: LoweredUnit): boolean {
-  const ir = unit.ir,
-    info = unit.bodies.get(ir.id)!;
-  const paramCountOf = (id: string) =>
-    ir.behaviors.find((fn) => fn.binding.id === id)?.params.length ?? 0;
-  const paramsOf = (id: string) => paramCountOf(id) > 0;
-  const connectionAdmitted = (c: NonNullable<ComponentBody['connections']>[number]): boolean => {
-    if (c.response) return false;
-    if (c.scope) {
-      if (c.scope !== 'global' || !GLOBAL_POINTER_EVENTS.has(c.event)) return false;
-      return paramCountOf(c.fn) === (c.payload ? 1 : 0);
-    }
-    if (LOCAL_PRESS_EVENTS.has(c.event) || KEY_EVENTS.has(c.event)) {
-      return !c.payload && !paramsOf(c.fn);
-    }
-    if (POINTER_EVENTS.has(c.event)) {
-      return paramCountOf(c.fn) === (c.payload ? 1 : 0);
-    }
-    return false;
-  };
-  const hasNativeControl = Boolean(
-    capabilityOf(ir.capabilities, 'text-control') || capabilityOf(ir.capabilities, 'image-view')
-  );
+  const ir = unit.ir;
   if (
-    componentBodies(ir).length !== 1 ||
     ir.families?.length ||
-    ir.tasks.length ||
-    ir.connections?.some((c) => !connectionAdmitted(c)) ||
-    ir.capabilities.some((c) => !ADMITTED_CAPABILITIES.has(c.kind)) ||
     // A unit context key has no Dart value type for provideValue / ProtoContextSource.
     ir.keys.some((k) => k.binding.type === 'unit') ||
     !ir.types.every((t) => dataAdmitted(ir.types, t))
   )
     return false;
-  for (const node of viewNodes(ir.view)) {
-    if (node.kind === 'text' || node.kind === 'slot') continue;
+  return componentBodies(ir).every((body) => {
+    const info = unit.bodies.get(body.id)!;
+    const paramCountOf = (id: string) =>
+      body.behaviors.find((fn) => fn.binding.id === id)?.params.length ?? 0;
+    const paramsOf = (id: string) => paramCountOf(id) > 0;
+    const connectionAdmitted = (c: NonNullable<ComponentBody['connections']>[number]): boolean => {
+      if (c.response) return false;
+      if (c.scope) {
+        if (c.scope !== 'global' || !GLOBAL_POINTER_EVENTS.has(c.event)) return false;
+        return paramCountOf(c.fn) === (c.payload ? 1 : 0);
+      }
+      if (LOCAL_PRESS_EVENTS.has(c.event) || KEY_EVENTS.has(c.event)) {
+        return !c.payload && !paramsOf(c.fn);
+      }
+      if (POINTER_EVENTS.has(c.event)) {
+        return paramCountOf(c.fn) === (c.payload ? 1 : 0);
+      }
+      return false;
+    };
+    const hasNativeControl = Boolean(
+      capabilityOf(body.capabilities, 'text-control') ||
+      capabilityOf(body.capabilities, 'image-view')
+    );
     if (
-      node.kind !== 'element' ||
-      (node.tag === 'native-control' && !hasNativeControl) ||
-      node.tabIndex
+      body.tasks.length ||
+      body.connections?.some((c) => !connectionAdmitted(c)) ||
+      body.capabilities.some((c) => !ADMITTED_CAPABILITIES.has(c.kind))
     )
       return false;
-    if (node.activate && paramsOf(node.activate)) return false;
-  }
-  return ir.behaviors.every((fn) => {
-    const facts = info.behaviors.get(fn.binding.id);
-    if (!facts) return true;
-    if (![...facts.capOps].every((op) => OPERATIONS.has(op) || op.startsWith('preferences.')))
-      return false;
-    if (fn.phase === 'pure' || fn.phase === 'init') return true;
-    // Every capability operation of an entry is an expression site, never a capability
-    // statement, so a committed effect is a signal: tasks neither start nor cancel.
-    const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
-    return (
-      [...facts.capOps].every((op) => sites.has(op)) &&
-      fn.phase === 'action' &&
-      facts.execution.resolved &&
-      !facts.starts.size &&
-      !facts.cancels.size &&
-      // A list argument would need a snapshot of the caller's list.
-      fn.params.every((p) => p.type !== 'tokens')
-    );
+    for (const node of viewNodes(body.view)) {
+      if (node.kind === 'text' || node.kind === 'slot' || node.kind === 'child') continue;
+      if (
+        node.kind !== 'element' ||
+        (node.tag === 'native-control' && !hasNativeControl) ||
+        node.tabIndex
+      )
+        return false;
+      if (node.activate && paramsOf(node.activate)) return false;
+    }
+    return body.behaviors.every((fn) => {
+      const facts = info.behaviors.get(fn.binding.id);
+      if (!facts) return true;
+      if (![...facts.capOps].every((op) => OPERATIONS.has(op) || op.startsWith('preferences.')))
+        return false;
+      if (fn.phase === 'pure' || fn.phase === 'init') return true;
+      // Every capability operation of an entry is an expression site, never a capability
+      // statement, so a committed effect is a signal: tasks neither start nor cancel.
+      const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
+      return (
+        [...facts.capOps].every((op) => sites.has(op)) &&
+        fn.phase === 'action' &&
+        facts.execution.resolved &&
+        !facts.starts.size &&
+        !facts.cancels.size &&
+        // A list argument would need a snapshot of the caller's list.
+        fn.params.every((p) => p.type !== 'tokens')
+      );
+    });
   });
 }
 
@@ -289,20 +295,15 @@ interface Env {
   queued?: boolean;
 }
 
-/** `privates` are the host's own private state members, named first and exactly. */
-export function lowerDartBody(
-  unit: LoweredUnit,
-  host: DartHost,
-  reserved: string[],
-  privates: readonly string[] = []
-): DartBody {
-  const body: ComponentBody = unit.ir;
-  const info = unit.bodies.get(body.id)!;
-  const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
-  const dataOf = (t: ValueType | undefined) => (t ? lookupDataType(unit.ir.types, t) : undefined);
-  const data = new DartData(
-    unit.ir,
-    body.name,
+/** Shared Dart data-type registry for one compiled library. */
+export function createDartData(
+  ir: ComponentIR,
+  reserved: Iterable<string>,
+  support: (name: string) => string
+): DartData {
+  return new DartData(
+    ir,
+    ir.name,
     reserved,
     (t) => {
       if (t === 'unit') return { name: 'void' };
@@ -311,8 +312,23 @@ export function lowerDartBody(
       if (t === 'number') return { name: 'double' };
       return { name: 'String' };
     },
-    host.support
+    support
   );
+}
+
+/** `privates` are the host's own private state members, named first and exactly. */
+export function lowerDartBody(
+  unit: LoweredUnit,
+  host: DartHost,
+  reserved: string[],
+  privates: readonly string[] = [],
+  body: ComponentBody = unit.ir,
+  sharedData?: DartData
+): DartBody {
+  const info = unit.bodies.get(body.id)!;
+  const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
+  const dataOf = (t: ValueType | undefined) => (t ? lookupDataType(unit.ir.types, t) : undefined);
+  const data = sharedData ?? createDartData(unit.ir, reserved, host.support);
   const type = (t: ValueType, generic = false): Type =>
     t === 'unit' && generic ? { name: 'Null' } : data.type(t);
   let casts = false;

@@ -6,9 +6,11 @@
  */
 import {
   capabilityOf,
+  componentBodies,
   viewNodes,
   type CapabilityKind,
   type CapabilityUse,
+  type ComponentBody,
   type EventConnection,
   type SourceSpan,
   type ValueType,
@@ -27,7 +29,7 @@ import type {
   Stmt,
   Type,
 } from '../emit/dart-ast.ts';
-import { lowerDartBody, type DartHost } from '../emit/dart-local.ts';
+import { createDartData, lowerDartBody, type DartHost } from '../emit/dart-local.ts';
 import {
   checkDartName,
   CLASS_RESERVED,
@@ -36,6 +38,7 @@ import {
   WIDGET_MEMBERS,
 } from '../emit/dart-names.ts';
 import { eventPropName } from '../emit/ts-common.ts';
+import { checkFlutterTopology } from '../targets/flutter-admission.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
 
 const name = (n: string): Expr => ({ kind: 'name', name: n });
@@ -64,10 +67,8 @@ const UNRESERVED = new Set(['Text', 'Row', 'Column', 'SizedBox', 'MainAxisSize',
 /** The unit as one Dart library; `support` is the import path of the Flutter support library. */
 export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.dart'): Library {
   const ir = unit.ir;
-  const info = unit.bodies.get(ir.id)!;
-  const widget = ir.name,
-    stateCls = `${widget}State`,
-    handleCls = `${widget}Handle`;
+  const allBodies = componentBodies(ir);
+  const bodiesById = new Map(allBodies.map((body) => [body.id, body]));
   const claimed = new Map<string, string>();
   const claimTop = (n: string, owner: string, source: SourceSpan, ids: string[]) => {
     checkDartName(n, CLASS_RESERVED, 'Reserved Dart name.', source, ids);
@@ -81,19 +82,24 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       );
     claimed.set(n, owner);
   };
-  claimTop(widget, 'Component', ir.source, [ir.id]);
-  claimTop(stateCls, `State of ${widget}`, ir.source, [ir.id]);
-  claimTop(handleCls, `Handle of ${widget}`, ir.source, [ir.id]);
+  for (const body of allBodies) {
+    claimTop(body.name, 'Component', body.source, [body.id]);
+    claimTop(`${body.name}State`, `State of ${body.name}`, body.source, [body.id]);
+    claimTop(`${body.name}Handle`, `Handle of ${body.name}`, body.source, [body.id]);
+    checkFlutterTopology(body);
+  }
   for (const key of ir.keys)
     if (key.exportName)
       claimTop(key.exportName, 'Context key', key.binding.source, [key.binding.id]);
 
   // Allocate nominal Context marker classes and key constants up front so locals cannot shadow them.
   const topNames = new NameAllocator([...CLASS_RESERVED, ...claimed.keys()]);
-  const referencedKeys = new Set([
-    ...ir.consumes.map((c) => c.key),
-    ...ir.provides.map((p) => p.key),
-  ]);
+  const referencedKeys = new Set(
+    allBodies.flatMap((body) => [
+      ...body.consumes.map((c) => c.key),
+      ...body.provides.map((p) => p.key),
+    ])
+  );
   const contextKeys: {
     id: string;
     marker: string;
@@ -105,7 +111,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   ir.keys.forEach((key, idx) => {
     if (!key.exportName && !referencedKeys.has(key.binding.id)) return;
     const marker = key.exportName
-      ? topNames.take(`${widget}Context${idx}`)
+      ? topNames.take(`${ir.name}Context${idx}`)
       : `_${topNames.take(`ContextMarker${idx}`)}`;
     const constName = key.exportName ?? `_${topNames.take(`contextKey${idx}`)}`;
     contextKeyName.set(key.binding.id, constName);
@@ -128,179 +134,1602 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     args: [],
   };
 
-  const capOf = <K extends CapabilityKind>(kind: K) => capabilityOf(ir.capabilities, kind);
-  const textCap = capOf('text-control');
-  const focusCap = capOf('focus');
-  const overlayCap = capOf('overlay');
-  const prefCap = capOf('preferences');
-  const focusCommand =
-    typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
-  const focusPublish =
-    typeof focusCap?.meta?.publish === 'string' ? focusCap.meta.publish : undefined;
-  const prefPublish =
-    prefCap && typeof prefCap.meta?.publish === 'string' && Array.isArray(prefCap.meta.items)
-      ? {
-          fn: prefCap.meta.publish,
-          keys: (prefCap.meta.items as { key?: string }[])
-            .map((item) => item.key ?? '')
-            .filter(Boolean),
-        }
-      : undefined;
-  const allConnections = ir.connections ?? [];
-  const localConnections = allConnections.filter((conn) => !conn.scope);
-  const globalConnections = allConnections.filter((conn) => conn.scope === 'global');
-  const keyDown = localConnections.filter((conn) => conn.event === 'key.down');
-  const keyUp = localConnections.filter((conn) => conn.event === 'key.up');
-
-  const inputObservers = affectedObservers(info.observers, info.inputPublication.bindings);
-  const watchedInputs = [...new Set(inputObservers.flatMap((observer) => observer.watched))];
-  const dynamicControlled = info.inputPublication.controlled;
-  const hasCreated = ir.created.length > 0;
-  const hasViewEpoch = (ir.unmounted?.length ?? 0) > 0 || globalConnections.length > 0;
-  const featureDispatcher =
-    watchedInputs.length > 0 || info.observers.observers.length > 0 || hasViewEpoch;
-  const hasDispatcher =
-    info.serialized &&
-    (ir.actions.length > 0 ||
-      info.emittedSignals.size > 0 ||
-      featureDispatcher ||
-      hasViewEpoch ||
-      Boolean(focusPublish) ||
-      Boolean(prefPublish));
-  const featureFormatting = featureDispatcher || (dynamicControlled.length > 0 && hasDispatcher);
-  const hasRenderedCommit = [...info.behaviors.values()].some((facts) =>
-    [...facts.publishedFields].some((id) => info.renderReads.has(id))
-  );
-  const needsRetiring =
-    (featureDispatcher ||
-      dynamicControlled.length > 0 ||
-      hasCreated ||
-      hasViewEpoch ||
-      Boolean(focusCommand) ||
-      Boolean(textCap) ||
-      Boolean(focusCap)) &&
-    (ir.actions.length > 0 ||
-      Boolean(focusCommand) ||
-      globalConnections.length > 0 ||
-      hasRenderedCommit);
-
-  const priv = new NameAllocator([]);
-  const hostPriv: string[] = [];
-  const takePriv = (hint: string) => {
-    const value = `_${priv.take(hint)}`;
-    hostPriv.push(value);
-    return value;
-  };
-  const dispatcher = hasDispatcher ? takePriv('actions') : '';
-  const retiring = needsRetiring ? takePriv('viewRetiring') : '';
-  const observersReady = watchedInputs.length ? takePriv('observersReady') : '';
-  const observerCache = new Map(watchedInputs.map((id) => [id, takePriv('observed')]));
-  const observeInputs = watchedInputs.length ? takePriv('observeInputs') : '';
-  const createdFlag = hasCreated ? takePriv('created') : '';
-  const viewKey = hasViewEpoch ? takePriv('viewKey') : '';
-  const viewMounted = hasViewEpoch ? takePriv('viewMounted') : '';
-  const beginView = hasViewEpoch ? takePriv('beginView') : '';
-  const endView = hasViewEpoch ? takePriv('endView') : '';
-  const globalPointer = globalConnections.length ? takePriv('globalPointer') : '';
-  const globalViewId = globalPointer ? takePriv('inputViewId') : '';
-  const globalAttached = globalPointer ? takePriv('inputsAttached') : '';
-  const detachInputs = globalPointer ? takePriv('detachInputs') : '';
-  const overlayCtrl = overlayCap ? takePriv('overlayCtrl') : '';
-  const textCtrl = textCap ? takePriv('textCtrl') : '';
-  const focusNode = focusCap ? takePriv('focusNode') : '';
-  const syncFocus = focusPublish ? takePriv('syncFocus') : '';
-  const highlightChanged = syncFocus ? takePriv('highlightChanged') : '';
-
   let usesSupport = false;
-  const fixed = ir.props.filter((p) => p.controlMode === 'fixed-instance');
-  const inputs = fixed.length ? '_inputs' : 'widget';
-  const host: DartHost = {
-    ...(dispatcher ? { dispatcher } : {}),
-    serialize: hasDispatcher,
-    ...(featureFormatting ? { transactional: true } : {}),
-    prop: (n, self) => member(self ? member(self, inputs) : name(inputs), n),
-    repaint: () => {
-      const setState: Stmt = {
-        kind: 'expr',
-        expr: call(name('setState'), [{ kind: 'closure', body: [] }]),
-      };
-      if (!retiring) return setState;
-      return {
-        kind: 'if',
-        cond: { kind: 'unary', op: '!', expr: name(retiring) },
-        then: [setState],
-      };
-    },
-    failure: (reason) => ({
-      kind: 'call',
-      const: true,
-      fn: name(host.support('ProtoActionFailure')),
-      args: [{ kind: 'string', value: reason }],
-    }),
-    completedType: (t) => ({ name: 'ProtoActionDispatch', args: [t] }),
-    completed: (t, value) =>
-      call(
-        member(
-          { kind: 'name', name: host.support('ProtoActionDispatch'), types: [t] },
-          'completed'
-        ),
-        [value]
-      ),
-    ...(dispatcher
-      ? {
-          dispatch: (ret: Type, body: Stmt[]) =>
-            call(member(name(dispatcher), 'run'), [{ kind: 'closure', body }], [ret]),
-        }
-      : {}),
-    emit: (signal, value) => {
-      if (!dispatcher)
-        throw new Error('committed signal effect requires a Flutter action dispatcher');
-      const invokeSignal = call(
-        member(member(name('widget'), eventPropName(signal)), 'call', true),
-        value ? [value] : []
-      );
-      return {
-        kind: 'expr',
-        expr: call(member(name(dispatcher), 'effect'), [
-          { kind: 'closure', body: [{ kind: 'expr', expr: invokeSignal }] },
-        ]),
-      };
-    },
-    observerBaseline: (watched, value) => {
-      const cache = observerCache.get(watched);
-      return cache ? { kind: 'expr', expr: bin('=', name(cache), value) } : undefined;
-    },
-    support: (n) => ((usesSupport = true), n),
-    alive: () => name('mounted'),
-    signal: (id, value) => {
-      const s = ir.signals.find((x) => x.id === id)!;
-      return call(
-        {
-          kind: 'member',
-          on: member(name('widget'), eventPropName(s.name)),
-          name: 'call',
-          nullAware: true,
-        },
-        value ? [value] : []
-      );
-    },
-  };
-  // `_state` is the Handle's own field, so no action parameter may take it.
+  let usesMaterial = false;
+  let usesServices = false;
+  let usesGestures = false;
+  let emitsCasts = false;
+  const useSupport = (n: string) => ((usesSupport = true), n);
   const topReserved = [
     ...claimed.keys(),
     ...(prefix ? [prefix] : []),
     ...contextKeys.flatMap((k) => [k.marker, k.constName]),
   ];
-  const lowered = lowerDartBody(
-    unit,
-    host,
-    [...topReserved, '_state', ...hostPriv],
-    fixed.length
-      ? [inputs.slice(1), ...hostPriv.map((memberName) => memberName.slice(1))]
-      : hostPriv.map((memberName) => memberName.slice(1))
-  );
-  const { body, type } = lowered;
-  const isTokens = (t: string) => t === 'tokens';
+  const sharedData = createDartData(ir, topReserved, useSupport);
+
+  const lowerBody = (body: ComponentBody): Decl[] => {
+    const info = unit.bodies.get(body.id)!;
+    const widget = body.name,
+      stateCls = `${widget}State`,
+      handleCls = `${widget}Handle`;
+    const capOf = <K extends CapabilityKind>(kind: K) => capabilityOf(body.capabilities, kind);
+    const textCap = capOf('text-control');
+    const focusCap = capOf('focus');
+    const overlayCap = capOf('overlay');
+    const prefCap = capOf('preferences');
+    const focusCommand =
+      typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
+    const focusPublish =
+      typeof focusCap?.meta?.publish === 'string' ? focusCap.meta.publish : undefined;
+    const prefPublish =
+      prefCap && typeof prefCap.meta?.publish === 'string' && Array.isArray(prefCap.meta.items)
+        ? {
+            fn: prefCap.meta.publish,
+            keys: (prefCap.meta.items as { key?: string }[])
+              .map((item) => item.key ?? '')
+              .filter(Boolean),
+          }
+        : undefined;
+    const allConnections = body.connections ?? [];
+    const localConnections = allConnections.filter((conn) => !conn.scope);
+    const globalConnections = allConnections.filter((conn) => conn.scope === 'global');
+    const keyDown = localConnections.filter((conn) => conn.event === 'key.down');
+    const keyUp = localConnections.filter((conn) => conn.event === 'key.up');
+    if (textCap) usesMaterial = true;
+    if (keyDown.length || keyUp.length) usesServices = true;
+    if (globalConnections.length) usesGestures = true;
+
+    const inputObservers = affectedObservers(info.observers, info.inputPublication.bindings);
+    const watchedInputs = [...new Set(inputObservers.flatMap((observer) => observer.watched))];
+    const dynamicControlled = info.inputPublication.controlled;
+    const hasCreated = body.created.length > 0;
+    const hasViewEpoch = (body.unmounted?.length ?? 0) > 0 || globalConnections.length > 0;
+    const featureDispatcher =
+      watchedInputs.length > 0 || info.observers.observers.length > 0 || hasViewEpoch;
+    const hasDispatcher =
+      info.serialized &&
+      (body.actions.length > 0 ||
+        info.emittedSignals.size > 0 ||
+        featureDispatcher ||
+        hasViewEpoch ||
+        Boolean(focusPublish) ||
+        Boolean(prefPublish));
+    const featureFormatting = featureDispatcher || (dynamicControlled.length > 0 && hasDispatcher);
+    const hasRenderedCommit = [...info.behaviors.values()].some((facts) =>
+      [...facts.publishedFields].some((id) => info.renderReads.has(id))
+    );
+    const needsRetiring =
+      (featureDispatcher ||
+        dynamicControlled.length > 0 ||
+        hasCreated ||
+        hasViewEpoch ||
+        Boolean(focusCommand) ||
+        Boolean(textCap) ||
+        Boolean(focusCap)) &&
+      (body.actions.length > 0 ||
+        Boolean(focusCommand) ||
+        globalConnections.length > 0 ||
+        hasRenderedCommit);
+
+    const priv = new NameAllocator([]);
+    const hostPriv: string[] = [];
+    const takePriv = (hint: string) => {
+      const value = `_${priv.take(hint)}`;
+      hostPriv.push(value);
+      return value;
+    };
+    const dispatcher = hasDispatcher ? takePriv('actions') : '';
+    const retiring = needsRetiring ? takePriv('viewRetiring') : '';
+    const observersReady = watchedInputs.length ? takePriv('observersReady') : '';
+    const observerCache = new Map(watchedInputs.map((id) => [id, takePriv('observed')]));
+    const observeInputs = watchedInputs.length ? takePriv('observeInputs') : '';
+    const createdFlag = hasCreated ? takePriv('created') : '';
+    const viewKey = hasViewEpoch ? takePriv('viewKey') : '';
+    const viewMounted = hasViewEpoch ? takePriv('viewMounted') : '';
+    const beginView = hasViewEpoch ? takePriv('beginView') : '';
+    const endView = hasViewEpoch ? takePriv('endView') : '';
+    const globalPointer = globalConnections.length ? takePriv('globalPointer') : '';
+    const globalViewId = globalPointer ? takePriv('inputViewId') : '';
+    const globalAttached = globalPointer ? takePriv('inputsAttached') : '';
+    const detachInputs = globalPointer ? takePriv('detachInputs') : '';
+    const overlayCtrl = overlayCap ? takePriv('overlayCtrl') : '';
+    const textCtrl = textCap ? takePriv('textCtrl') : '';
+    const focusNode = focusCap ? takePriv('focusNode') : '';
+    const syncFocus = focusPublish ? takePriv('syncFocus') : '';
+    const highlightChanged = syncFocus ? takePriv('highlightChanged') : '';
+
+    const fixed = body.props.filter((p) => p.controlMode === 'fixed-instance');
+    const inputs = fixed.length ? '_inputs' : 'widget';
+    const host: DartHost = {
+      ...(dispatcher ? { dispatcher } : {}),
+      serialize: hasDispatcher,
+      ...(featureFormatting ? { transactional: true } : {}),
+      prop: (n, self) => member(self ? member(self, inputs) : name(inputs), n),
+      repaint: () => {
+        const setState: Stmt = {
+          kind: 'expr',
+          expr: call(name('setState'), [{ kind: 'closure', body: [] }]),
+        };
+        if (!retiring) return setState;
+        return {
+          kind: 'if',
+          cond: { kind: 'unary', op: '!', expr: name(retiring) },
+          then: [setState],
+        };
+      },
+      failure: (reason) => ({
+        kind: 'call',
+        const: true,
+        fn: name(host.support('ProtoActionFailure')),
+        args: [{ kind: 'string', value: reason }],
+      }),
+      completedType: (t) => ({ name: 'ProtoActionDispatch', args: [t] }),
+      completed: (t, value) =>
+        call(
+          member(
+            { kind: 'name', name: host.support('ProtoActionDispatch'), types: [t] },
+            'completed'
+          ),
+          [value]
+        ),
+      ...(dispatcher
+        ? {
+            dispatch: (ret: Type, bodyStmts: Stmt[]) =>
+              call(member(name(dispatcher), 'run'), [{ kind: 'closure', body: bodyStmts }], [ret]),
+          }
+        : {}),
+      emit: (signal, value) => {
+        if (!dispatcher)
+          throw new Error('committed signal effect requires a Flutter action dispatcher');
+        const invokeSignal = call(
+          member(member(name('widget'), eventPropName(signal)), 'call', true),
+          value ? [value] : []
+        );
+        return {
+          kind: 'expr',
+          expr: call(member(name(dispatcher), 'effect'), [
+            { kind: 'closure', body: [{ kind: 'expr', expr: invokeSignal }] },
+          ]),
+        };
+      },
+      observerBaseline: (watched, value) => {
+        const cache = observerCache.get(watched);
+        return cache ? { kind: 'expr', expr: bin('=', name(cache), value) } : undefined;
+      },
+      support: useSupport,
+      alive: () => name('mounted'),
+      signal: (id, value) => {
+        const s = body.signals.find((x) => x.id === id)!;
+        return call(
+          {
+            kind: 'member',
+            on: member(name('widget'), eventPropName(s.name)),
+            name: 'call',
+            nullAware: true,
+          },
+          value ? [value] : []
+        );
+      },
+    };
+    // `_state` is the Handle's own field, so no action parameter may take it.
+    const lowered = lowerDartBody(
+      unit,
+      host,
+      [...topReserved, '_state', ...hostPriv],
+      fixed.length
+        ? [inputs.slice(1), ...hostPriv.map((memberName) => memberName.slice(1))]
+        : hostPriv.map((memberName) => memberName.slice(1)),
+      body,
+      sharedData
+    );
+    const { type } = lowered;
+    const isTokens = (t: string) => t === 'tokens';
+
+    // Widget: inputs and listeners in declaration order.
+    const widgetFields = new Set<string>();
+    const ctor: Param[] = [{ name: 'key', formal: 'super' }];
+    const inits: { field: string; value: Expr }[] = [];
+    const fields: Member[] = [];
+    for (const p of body.props) {
+      checkDartName(p.name, WIDGET_MEMBERS, 'Reserved Widget member.', p.source, [p.id]);
+      widgetFields.add(p.name);
+      const t = type(p.type);
+      const optional = t.nullable || p.default;
+      const param: Param = isTokens(p.type)
+        ? { name: p.name, type: t }
+        : { name: p.name, formal: 'this' };
+      if (p.default) param.default = lowered.literal(p.default);
+      if (!optional) param.required = true;
+      ctor.push(param);
+      if (isTokens(p.type))
+        inits.push({
+          field: p.name,
+          value: {
+            kind: 'call',
+            fn: member({ kind: 'name', name: 'List', types: [{ name: 'String' }] }, 'unmodifiable'),
+            args: [name(p.name)],
+          },
+        });
+      fields.push({ kind: 'field', mods: 'final', type: t, name: p.name });
+    }
+    for (const s of body.signals) {
+      const cb = eventPropName(s.name);
+      checkDartName(cb, WIDGET_MEMBERS, 'Reserved Widget member.', s.source, [s.id]);
+      if (widgetFields.has(cb))
+        unsupportedHostName(
+          'Flutter',
+          s.name,
+          s.source,
+          `Listener ${cb} conflicts with Widget member.`,
+          [s.id]
+        );
+      widgetFields.add(cb);
+      ctor.push({ name: cb, formal: 'this' });
+      const t: Type =
+        s.type === 'unit'
+          ? { name: fw('VoidCallback'), nullable: true }
+          : { name: fw('ValueChanged'), args: [type(s.type)], nullable: true };
+      fields.push({ kind: 'field', mods: 'final', type: t, name: cb });
+    }
+    const slotNode = [...viewNodes(body.view)].find((n) => n.kind === 'slot');
+    if (slotNode) {
+      if (widgetFields.has('child'))
+        unsupportedHostName(
+          'Flutter',
+          'child',
+          slotNode.source,
+          'Slot child conflicts with Widget member.',
+          [body.id]
+        );
+      widgetFields.add('child');
+      ctor.push({ name: 'child', formal: 'this' });
+      fields.push({
+        kind: 'field',
+        mods: 'final',
+        type: { name: fw('Widget'), nullable: true },
+        name: 'child',
+      });
+    }
+    const widgetClass: Class = {
+      kind: 'class',
+      name: widget,
+      extends: { name: fw('StatefulWidget') },
+      members: [
+        { kind: 'ctor', const: !inits.length, name: widget, params: [], named: ctor, inits },
+        ...(fields.length ? [undefined, ...fields] : []),
+        undefined,
+        {
+          kind: 'method',
+          override: true,
+          ret: { name: fw('State'), args: [{ name: widget }] },
+          name: 'createState',
+          body: call(name(stateCls)),
+        },
+      ],
+    };
+
+    // Handle: projections, then actions, guarded by the State's lifetime.
+    const seen = new Set<string>();
+    const claim = (n: string, fn: string) => {
+      const source = body.behaviors.find((b) => b.binding.id === fn)?.binding.source ?? body.source;
+      checkDartName(n, OBJECT_MEMBERS, 'Reserved Object member.', source, [fn]);
+      if (seen.has(n)) unsupportedHostName('Flutter', n, source, 'Duplicate Handle member.', [fn]);
+      seen.add(n);
+    };
+    const state = name('_state');
+    const guard: Stmt = {
+      kind: 'if',
+      cond: { kind: 'unary', op: '!', expr: member(state, 'mounted') },
+      then: [
+        {
+          kind: 'expr',
+          expr: {
+            kind: 'throw',
+            expr: call(name('StateError'), [{ kind: 'string', value: 'Disposed.' }]),
+          },
+        },
+      ],
+    };
+    const actionGuard: Stmt = retiring
+      ? {
+          kind: 'if',
+          cond: bin(
+            '||',
+            { kind: 'unary', op: '!', expr: member(state, 'mounted') },
+            member(state, retiring)
+          ),
+          then: [guard.then[0]!],
+        }
+      : guard;
+    const handleMembers: Member[] = [];
+    for (const p of body.projections) {
+      claim(p.name, p.fn);
+      const fn = body.behaviors.find((b) => b.binding.id === p.fn)!;
+      handleMembers.push({
+        kind: 'method',
+        getter: true,
+        ret: type(fn.binding.type),
+        name: p.name,
+        body: [guard, { kind: 'return', value: lowered.value(p.fn, state) }],
+      });
+    }
+    for (const a of lowered.actions) {
+      claim(a.name, body.actions.find((x) => x.name === a.name)!.fn);
+      handleMembers.push({
+        kind: 'method',
+        ret: a.ret,
+        name: a.name,
+        params: a.params,
+        body: [
+          actionGuard,
+          {
+            kind: 'return',
+            value: call(
+              member(state, a.member),
+              a.params.map((p) => name(p.name))
+            ),
+          },
+        ],
+      });
+    }
+    const capInput = (
+      cap: CapabilityUse | undefined,
+      inputName: string,
+      receiver?: Expr
+    ): Expr | undefined => {
+      const found = cap?.inputs.find((inp) => inp.name === inputName);
+      return found ? lowered.value(found.fn, receiver) : undefined;
+    };
+    if (focusCommand) {
+      claim(focusCommand, body.id);
+      const disabled = capInput(focusCap, 'disabled', state);
+      handleMembers.push({
+        kind: 'method',
+        ret: { name: 'void' },
+        name: focusCommand,
+        namedParams: [
+          {
+            name: 'preventScroll',
+            type: { name: 'bool' },
+            default: { kind: 'bool', value: false },
+          },
+        ],
+        body: [
+          actionGuard,
+          ...(disabled
+            ? [{ kind: 'if' as const, cond: disabled, then: [{ kind: 'return' as const }] }]
+            : []),
+          { kind: 'expr', expr: call(member(member(state, focusNode), 'requestFocus')) },
+          ...(syncFocus ? [{ kind: 'expr' as const, expr: call(member(state, syncFocus)) }] : []),
+        ],
+      });
+    }
+    const hasHandle = handleMembers.length > 0;
+
+    // State: storage, behaviors and the widget tree.
+    const render = (node: ViewNode, root = false): Expr => {
+      if (node.kind === 'text') return call(name(fw('Text')), [lowered.value(node.value)]);
+      if (node.kind === 'slot')
+        return { kind: 'binary', op: '??', left: member(name('widget'), 'child'), right: SHRINK };
+      if (node.kind === 'child') {
+        const targetName = bodiesById.get(node.component)?.name ?? node.component;
+        return call(name(targetName), [
+          named(
+            'key',
+            call({ kind: 'name', name: fw('ValueKey'), types: [{ name: 'String' }] }, [
+              lowered.value(node.key),
+            ])
+          ),
+          ...node.props.map((prop) => named(prop.name, lowered.value(prop.fn))),
+        ]);
+      }
+      if (node.kind !== 'element')
+        throw new Error(`${node.kind} views are not admitted to Flutter`);
+      if (node.tag === 'native-control') {
+        if (textCap && textCtrl) {
+          const disabled = capInput(textCap, 'disabled');
+          const readOnly = capInput(textCap, 'readOnly');
+          const placeholder = capInput(textCap, 'placeholder');
+          const maxLength = capInput(textCap, 'maxLength');
+          const args: Arg[] = [
+            named('controller', name(textCtrl)),
+            named(
+              'maxLines',
+              textCap.mode === 'multiline' ? { kind: 'null' } : { kind: 'int', value: 1 }
+            ),
+          ];
+          if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
+          if (readOnly) args.push(named('readOnly', readOnly));
+          if (maxLength) args.push(named('maxLength', call(member(maxLength, 'toInt'))));
+          if (placeholder)
+            args.push(
+              named(
+                'decoration',
+                call(name(fw('InputDecoration')), [named('hintText', placeholder)])
+              )
+            );
+          return call(name(fw('TextField')), args);
+        }
+        const imageCap = capOf('image-view');
+        if (imageCap) {
+          const fit = capInput(imageCap, 'fit');
+          const alt = capInput(imageCap, 'alt');
+          const decorative = capInput(imageCap, 'decorative');
+          const args: Arg[] = [capInput(imageCap, 'src') ?? { kind: 'string', value: '' }];
+          if (fit) args.push(named('fit', call(name(host.support('protoBoxFit')), [fit])));
+          if (alt)
+            args.push(
+              named(
+                'semanticLabel',
+                decorative
+                  ? { kind: 'cond', test: decorative, then: { kind: 'null' }, else: alt }
+                  : alt
+              )
+            );
+          if (decorative) args.push(named('excludeFromSemantics', decorative));
+          return call(member(name(fw('Image')), 'network'), args);
+        }
+        throw new Error('Flutter native-control has no admitted capability');
+      }
+      const kids = node.children.map((child) => render(child));
+      let w: Expr =
+        kids.length === 0
+          ? SHRINK
+          : kids.length === 1
+            ? kids[0]!
+            : {
+                kind: 'call',
+                fn: name(fw(node.tag === 'div' || node.tag === 'section' ? 'Column' : 'Row')),
+                args: [
+                  named('mainAxisSize', member(name(fw('MainAxisSize')), 'min')),
+                  named('children', { kind: 'list', items: kids }),
+                ],
+              };
+      const styleRules = root ? body.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
+      if (node.style || styleRules.length) {
+        const tokens: Expr = !styleRules.length
+          ? lowered.value(node.style!)
+          : {
+              kind: 'list',
+              type: { name: 'String' },
+              items: [
+                ...(node.style
+                  ? [{ kind: 'spread' as const, expr: lowered.value(node.style) }]
+                  : []),
+                ...styleRules.map(
+                  (rule): Expr => ({
+                    kind: 'ifItem',
+                    cond: capInput(rule, 'when') ?? { kind: 'bool', value: false },
+                    item: {
+                      kind: 'spread',
+                      expr: capInput(rule, 'style') ?? {
+                        kind: 'list',
+                        const: true,
+                        type: { name: 'String' },
+                        items: [],
+                      },
+                    },
+                  })
+                ),
+              ],
+            };
+        w = {
+          kind: 'call',
+          fn: name(host.support('TokenStyle')),
+          args: [named('tokens', tokens), named('child', w)],
+        };
+      }
+      // An activated element takes its own taps; the root's press gate announces the root's own
+      // availability.
+      if (node.activate) {
+        const tap = lowered.entry(node.activate);
+        w = call(name(fw('GestureDetector')), [
+          named('behavior', member(name(fw('HitTestBehavior')), 'opaque')),
+          named('onTap', gate(node.disabled, tap)),
+          named('child', w),
+        ]);
+        w = semantics(node.tag === 'button', node.disabled, w);
+      } else if (node.disabled && !root) w = semantics(node.tag === 'button', node.disabled, w);
+      return w;
+    };
+    const gate = (disabled: string | undefined, tap: Expr): Expr =>
+      disabled
+        ? { kind: 'cond', test: lowered.value(disabled), then: { kind: 'null' }, else: tap }
+        : tap;
+    const semantics = (button: boolean, disabled: string | undefined, child: Expr): Expr =>
+      call(name(fw('Semantics')), [
+        named('button', { kind: 'bool', value: button }),
+        ...(disabled
+          ? [named('enabled', { kind: 'unary', op: '!', expr: lowered.value(disabled) } as Expr)]
+          : []),
+        named('child', child),
+      ]);
+    const pointerFact = (payloadType: ValueType, eventExpr: Expr): Expr =>
+      call(name(type(payloadType).name), [
+        named(
+          'pointerType',
+          call(name(host.support('protoPointerType')), [member(eventExpr, 'kind')])
+        ),
+        named('pointerButtons', {
+          kind: 'cond',
+          test: bin('==', member(eventExpr, 'buttons'), { kind: 'int', value: 0 }),
+          then: { kind: 'string', value: 'none' },
+          else: { kind: 'string', value: 'active' },
+        }),
+      ]);
+    const invokeConns = (list: readonly EventConnection[], eventExpr?: Expr): Stmt[] =>
+      list.map((conn) => ({
+        kind: 'expr',
+        expr: call(
+          lowered.entry(conn.fn),
+          conn.payload && eventExpr ? [pointerFact(conn.payload, eventExpr)] : []
+        ),
+      }));
+
+    // Wrap the root widget with local event connections, view epoch, and Flutter capability bindings.
+    let tree = render(body.view, true);
+    const root = body.view.kind === 'element' ? body.view : undefined;
+    const pressPairs = [
+      ['press.commit', 'onTap', false],
+      ['press.start', 'onTapDown', true],
+      ['press.end', 'onTapUp', true],
+      ['press.cancel', 'onTapCancel', false],
+    ] as const;
+    const pressGroups = pressPairs
+      .map(([event, prop, takesArg]) => ({
+        event,
+        prop,
+        takesArg,
+        list: localConnections.filter((conn) => conn.event === event),
+      }))
+      .filter((group) => group.list.length > 0);
+    if (pressGroups.length) {
+      const gestureArgs: Arg[] = [named('behavior', member(name(fw('HitTestBehavior')), 'opaque'))];
+      for (const { event, prop, takesArg, list } of pressGroups) {
+        const handler: Expr =
+          !takesArg && list.length === 1
+            ? lowered.entry(list[0]!.fn)
+            : {
+                kind: 'closure',
+                ...(takesArg ? { params: [{ name: '_' }] } : {}),
+                body: invokeConns(list),
+              };
+        gestureArgs.push(
+          named(prop, event === 'press.commit' ? gate(root?.disabled, handler) : handler)
+        );
+      }
+      gestureArgs.push(named('child', tree));
+      tree = call(name(fw('GestureDetector')), gestureArgs);
+      // An activated root or accessible capability already announces itself.
+      if (root?.tag === 'button' && !root.activate && !capOf('accessible')) {
+        tree = semantics(true, root.disabled, tree);
+      }
+    }
+    const pointerArgs = (pairs: readonly (readonly [event: string, prop: string])[]): Arg[] =>
+      pairs.flatMap(([event, prop]) => {
+        const list = localConnections.filter((conn) => conn.event === event);
+        if (!list.length) return [];
+        const hasPayload = list.some((conn) => conn.payload);
+        const paramName = hasPayload ? 'e' : '_';
+        return [
+          named(prop, {
+            kind: 'closure',
+            params: [{ name: paramName }],
+            body: invokeConns(list, hasPayload ? name(paramName) : undefined),
+          }),
+        ];
+      });
+    const listenerArgs = pointerArgs([
+      ['pointer.down', 'onPointerDown'],
+      ['pointer.move', 'onPointerMove'],
+      ['pointer.up', 'onPointerUp'],
+      ['pointer.cancel', 'onPointerCancel'],
+    ]);
+    if (listenerArgs.length) {
+      tree = call(name(fw('Listener')), [...listenerArgs, named('child', tree)]);
+    }
+    const mouseArgs = pointerArgs([
+      ['pointer.enter', 'onEnter'],
+      ['pointer.leave', 'onExit'],
+      ['pointer.move', 'onHover'],
+    ]);
+    if (mouseArgs.length) {
+      tree = call(name(fw('MouseRegion')), [...mouseArgs, named('child', tree)]);
+    }
+    if (hasViewEpoch) {
+      tree = call(name(host.support('ProtoViewEpoch')), [
+        named('key', name(viewKey)),
+        named('onMounted', name(beginView)),
+        named('onUnmounted', name(endView)),
+        ...(globalPointer ? [named('onDetached', name(detachInputs))] : []),
+        named('child', tree),
+      ]);
+    }
+    for (const cap of body.capabilities) {
+      switch (cap.kind) {
+        case 'scroll':
+          tree = call(name(fw('SingleChildScrollView')), [
+            named(
+              'scrollDirection',
+              member(name(fw('Axis')), cap.mode === 'horizontal' ? 'horizontal' : 'vertical')
+            ),
+            named('child', tree),
+          ]);
+          break;
+        case 'presence':
+          tree = call(name(host.support('ProtoPresenceTransition')), [
+            named('present', capInput(cap, 'present') ?? { kind: 'bool', value: true }),
+            named('milliseconds', capInput(cap, 'duration') ?? { kind: 'double', value: 0 }),
+            named('child', tree),
+          ]);
+          break;
+        case 'accessible': {
+          const args: Arg[] = [];
+          const label = capInput(cap, 'name');
+          const toggled = capInput(cap, 'pressed');
+          const disabled = capInput(cap, 'disabled');
+          if (cap.meta?.role === 'button')
+            args.push(named('button', { kind: 'bool', value: true }));
+          if (label) args.push(named('label', label));
+          if (toggled) args.push(named('toggled', toggled));
+          if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
+          if (cap.callback)
+            args.push(named('onTap', { kind: 'arrow', value: call(lowered.entry(cap.callback)) }));
+          args.push(named('child', tree));
+          tree = call(name(fw('Semantics')), args);
+          break;
+        }
+        case 'focusScope':
+          tree = call(name(fw('FocusScope')), [named('child', tree)]);
+          break;
+        case 'boundary': {
+          const outside = capInput(cap, 'closeOnOutsidePress');
+          const cb = cap.callback
+            ? body.behaviors.find((behavior) => behavior.binding.id === cap.callback)
+            : undefined;
+          const invoke: Expr = cb
+            ? {
+                kind: 'closure',
+                params: [{ name: '_' }],
+                body: call(
+                  lowered.entry(cb.binding.id),
+                  cb.params.length ? [{ kind: 'string', value: 'outside.press' }] : []
+                ),
+              }
+            : { kind: 'closure', params: [{ name: '_' }], body: [] };
+          tree = call(name(fw('TapRegion')), [
+            named(
+              'onTapOutside',
+              outside
+                ? { kind: 'cond', test: outside, then: invoke, else: { kind: 'null' } }
+                : invoke
+            ),
+            named('child', tree),
+          ]);
+          break;
+        }
+      }
+    }
+    if (focusCap || keyDown.length || keyUp.length) {
+      const focusDisabled = capInput(focusCap, 'disabled');
+      const args: Arg[] = [];
+      if (focusDisabled)
+        args.push(named('canRequestFocus', { kind: 'unary', op: '!', expr: focusDisabled }));
+      if (focusNode) args.push(named('focusNode', name(focusNode)));
+      if (keyDown.length || keyUp.length) {
+        const keyBody: Stmt[] = [];
+        if (keyDown.length) {
+          keyBody.push({
+            kind: 'if',
+            cond: bin(
+              '||',
+              { kind: 'is', expr: name('e'), type: { name: 'KeyDownEvent' } },
+              { kind: 'is', expr: name('e'), type: { name: 'KeyRepeatEvent' } }
+            ),
+            then: invokeConns(keyDown),
+          });
+        }
+        if (keyUp.length) {
+          keyBody.push({
+            kind: 'if',
+            cond: { kind: 'is', expr: name('e'), type: { name: 'KeyUpEvent' } },
+            then: invokeConns(keyUp),
+          });
+        }
+        keyBody.push({ kind: 'return', value: member(name(fw('KeyEventResult')), 'ignored') });
+        args.push(
+          named('onKeyEvent', {
+            kind: 'closure',
+            params: [{ name: '_' }, { name: 'e' }],
+            body: keyBody,
+          })
+        );
+      }
+      args.push(named('child', tree));
+      tree = call(name(fw('Focus')), args);
+    }
+    const buildTree: Expr = overlayCtrl
+      ? call(name(fw('OverlayPortal')), [
+          named('controller', name(overlayCtrl)),
+          named('overlayChildBuilder', { kind: 'closure', params: [{ name: '_' }], body: tree }),
+          named('child', SHRINK),
+        ])
+      : tree;
+    // Each provider publishes a build snapshot and reads live while mounted.
+    const buildStmts: Stmt[] = [];
+    const buildNames = new NameAllocator([
+      ...LOCAL_RESERVED,
+      ...CLASS_RESERVED,
+      ...topReserved,
+      ...lowered.memberNames(),
+    ]);
+    const provided = body.provides.map((prov, idx) => {
+      const snap = buildNames.take(`p${idx}`);
+      const value = lowered.value(prov.fn);
+      buildStmts.push({ kind: 'final', name: snap, init: value });
+      return { key: contextKeyName.get(prov.key)!, snap, value };
+    });
+    let providedTree = buildTree;
+    for (const { key, snap, value } of [...provided].reverse()) {
+      providedTree = call(member(name(key), 'provideValue'), [
+        named('sourceToken', name('this')),
+        named('value', name(snap)),
+        named('read', {
+          kind: 'closure',
+          body: { kind: 'cond', test: name('mounted'), then: value, else: name(snap) },
+        }),
+        named('child', providedTree),
+      ]);
+    }
+    buildStmts.push({ kind: 'return', value: providedTree });
+    const build: Member = {
+      kind: 'method',
+      override: true,
+      ret: { name: fw('Widget') },
+      name: 'build',
+      params: [{ name: 'context', type: { name: fw('BuildContext') } }],
+      body: buildStmts,
+    };
+    const storage: Member[] = [];
+    const fieldInits: Stmt[] = [];
+    for (const f of lowered.fields()) {
+      // A literal initial value needs no lifecycle hook.
+      const constant = /^(bool|double|string|list|unary)$/.test(f.init.kind);
+      const mods = `${constant ? '' : 'late '}${f.written ? '' : 'final'}`.trim();
+      storage.push({
+        kind: 'field',
+        mods,
+        type: f.type,
+        name: f.name,
+        ...(constant ? { init: f.init } : {}),
+      });
+      if (!constant)
+        fieldInits.push({
+          kind: 'expr',
+          expr: { kind: 'binary', op: '=', left: name(f.name), right: f.init },
+        });
+    }
+    const hostLocals = () =>
+      new NameAllocator([
+        ...LOCAL_RESERVED,
+        ...CLASS_RESERVED,
+        widget,
+        stateCls,
+        handleCls,
+        ...(prefix ? [prefix] : []),
+        ...topReserved,
+        ...hostPriv,
+        ...lowered.memberNames(),
+      ]);
+    const cleanupStmts = (
+      operations: readonly Stmt[],
+      errorsName: string,
+      errorName: string,
+      stackName: string
+    ): Stmt[] =>
+      operations.map((operation) => ({
+        kind: 'try',
+        body: [operation],
+        error: errorName,
+        stack: stackName,
+        catchBody: [
+          {
+            kind: 'expr',
+            expr: call(member(name(errorsName), 'add'), [
+              call(name(fw('FlutterErrorDetails')), [
+                named('exception', name(errorName)),
+                named('stack', name(stackName)),
+                named('library', { kind: 'string', value: 'proto_ui' }),
+              ]),
+            ]),
+          },
+        ],
+      }));
+    const reportCleanup = (errorsName: string, errorName: string): Stmt => ({
+      kind: 'forIn',
+      name: errorName,
+      iterable: name(errorsName),
+      body: [
+        {
+          kind: 'expr',
+          expr: call(member(name(fw('FlutterError')), 'reportError'), [name(errorName)]),
+        },
+      ],
+    });
+    const nativeInitStmts: Stmt[] = [];
+    const nativeUpdateStmts: Stmt[] = [];
+    if (overlayCtrl) {
+      const syncOverlay = (): Stmt => ({
+        kind: 'expr',
+        expr: call(name(host.support('syncOverlayPortal')), [
+          name('this'),
+          name(overlayCtrl),
+          capInput(overlayCap, 'open') ?? { kind: 'bool', value: false },
+        ]),
+      });
+      nativeInitStmts.push(syncOverlay());
+      nativeUpdateStmts.push(syncOverlay());
+    }
+    if (textCtrl && textCap) {
+      const valInput = textCap.inputs.find((inp) => inp.name === 'value');
+      const val = valInput ? lowered.value(valInput.fn) : undefined;
+      const defVal = capInput(textCap, 'defaultValue');
+      const initialText: Expr =
+        val && defVal ? bin('??', val, defVal) : (val ?? defVal ?? { kind: 'string', value: '' });
+      nativeInitStmts.push({
+        kind: 'expr',
+        expr: bin(
+          '=',
+          name(textCtrl),
+          call(name(fw('TextEditingController')), [named('text', initialText)])
+        ),
+      });
+      if (valInput) {
+        const valBehavior = body.behaviors.find((behavior) => behavior.binding.id === valInput.fn);
+        const valNullable = valBehavior ? type(valBehavior.binding.type).nullable : true;
+        const nextText = hostLocals().take('nextText');
+        nativeUpdateStmts.push(
+          { kind: 'final', name: nextText, init: lowered.value(valInput.fn) },
+          {
+            kind: 'if',
+            cond: valNullable
+              ? bin(
+                  '&&',
+                  bin('!=', name(nextText), { kind: 'null' }),
+                  bin('!=', member(name(textCtrl), 'text'), name(nextText))
+                )
+              : bin('!=', member(name(textCtrl), 'text'), name(nextText)),
+            then: [
+              {
+                kind: 'expr',
+                expr: bin('=', member(name(textCtrl), 'text'), name(nextText)),
+              },
+            ],
+          }
+        );
+      }
+    }
+    if (syncFocus) {
+      nativeInitStmts.push(
+        {
+          kind: 'expr',
+          expr: call(member(member(name(fw('FocusManager')), 'instance'), 'addListener'), [
+            name(syncFocus),
+          ]),
+        },
+        {
+          kind: 'expr',
+          expr: call(
+            member(member(name(fw('FocusManager')), 'instance'), 'addHighlightModeListener'),
+            [name(highlightChanged)]
+          ),
+        }
+      );
+    }
+
+    const depStmts: Stmt[] = [];
+    if (globalPointer) {
+      depStmts.push({
+        kind: 'expr',
+        expr: bin(
+          '=',
+          name(globalViewId),
+          member(call(member(name(fw('View')), 'of'), [name('context')]), 'viewId')
+        ),
+      });
+    }
+    if (prefPublish) {
+      depStmts.push({
+        kind: 'expr',
+        expr: call(
+          lowered.entry(prefPublish.fn),
+          prefPublish.keys.map((key) =>
+            call(name(host.support('protoPreference')), [
+              name('context'),
+              { kind: 'string', value: key },
+            ])
+          )
+        ),
+      });
+    }
+    if (observeInputs) depStmts.push({ kind: 'expr', expr: call(name(observeInputs)) });
+    if (hasCreated)
+      depStmts.push({
+        kind: 'if',
+        cond: { kind: 'unary', op: '!', expr: name(createdFlag) },
+        then: [
+          { kind: 'expr', expr: bin('=', name(createdFlag), { kind: 'bool', value: true }) },
+          {
+            kind: 'expr',
+            expr: call(
+              member(member(name(fw('WidgetsBinding')), 'instance'), 'addPostFrameCallback'),
+              [
+                {
+                  kind: 'closure',
+                  params: [{ name: '_' }],
+                  body: [
+                    {
+                      kind: 'if',
+                      cond: name('mounted'),
+                      then: (body.created ?? []).map((fnId) => ({
+                        kind: 'expr',
+                        expr: lowered.actionCall(fnId),
+                      })),
+                    },
+                  ],
+                },
+              ]
+            ),
+          },
+        ],
+      });
+    const oldWidgetName = widget === 'oldWidget' ? 'previousWidget' : 'oldWidget';
+    const updateStmts: Stmt[] = [];
+    for (const pair of dynamicControlled) {
+      const prop = body.props.find((entry) => entry.id === pair.prop)!;
+      const nextProp = member(name('widget'), prop.name);
+      const previousProp = member(name(oldWidgetName), prop.name);
+      updateStmts.push({
+        kind: 'if',
+        cond: bin('&&', bin('!=', nextProp, { kind: 'null' }), {
+          kind: 'unary',
+          op: '!',
+          expr: call(name(lowered.sameHelper(prop.type)), [nextProp, previousProp]),
+        }),
+        then: [
+          {
+            kind: 'expr',
+            expr: bin('=', name(lowered.fieldName(pair.local)), {
+              kind: 'postfix',
+              op: '!',
+              expr: nextProp,
+            }),
+          },
+        ],
+      });
+    }
+    updateStmts.push(...nativeUpdateStmts);
+    if (observeInputs) updateStmts.push({ kind: 'expr', expr: call(name(observeInputs)) });
+    const endViewMethod: Member | undefined = hasViewEpoch
+      ? (() => {
+          const endNames = hostLocals();
+          const parentErrors = endNames.take('parentErrors');
+          const errors = endNames.take('errors');
+          const error = endNames.take('error');
+          const stack = endNames.take('stack');
+          return {
+            kind: 'method',
+            ret: { name: 'void' },
+            name: endView,
+            optionalParams: [
+              {
+                name: parentErrors,
+                type: { name: 'List', args: [{ name: fw('FlutterErrorDetails') }], nullable: true },
+              },
+            ],
+            body: [
+              {
+                kind: 'if',
+                cond: { kind: 'unary', op: '!', expr: name(viewMounted) },
+                then: [{ kind: 'return' }],
+              },
+              { kind: 'expr', expr: bin('=', name(viewMounted), { kind: 'bool', value: false }) },
+              {
+                kind: 'final',
+                name: errors,
+                init: bin('??', name(parentErrors), {
+                  kind: 'list',
+                  type: { name: fw('FlutterErrorDetails') },
+                  items: [],
+                }),
+              },
+              ...cleanupStmts(
+                [
+                  ...(globalPointer
+                    ? [{ kind: 'expr' as const, expr: call(name(detachInputs)) }]
+                    : []),
+                  ...(body.unmounted ?? []).map((fnId) => ({
+                    kind: 'expr' as const,
+                    expr: lowered.actionCall(fnId),
+                  })),
+                ],
+                errors,
+                error,
+                stack
+              ),
+              {
+                kind: 'if',
+                cond: bin('==', name(parentErrors), { kind: 'null' }),
+                then: [reportCleanup(errors, error)],
+              },
+            ],
+          };
+        })()
+      : undefined;
+    const globalPointerMethods: Member[] = globalPointer
+      ? (() => {
+          const eventParam = 'event';
+          const branches: Stmt[] = [];
+          const eventTests: readonly (readonly [string, Expr])[] = [
+            [
+              'pointer.down',
+              { kind: 'is', expr: name(eventParam), type: { name: 'PointerDownEvent' } },
+            ],
+            [
+              'pointer.move',
+              bin(
+                '||',
+                { kind: 'is', expr: name(eventParam), type: { name: 'PointerMoveEvent' } },
+                { kind: 'is', expr: name(eventParam), type: { name: 'PointerHoverEvent' } }
+              ),
+            ],
+            [
+              'pointer.up',
+              { kind: 'is', expr: name(eventParam), type: { name: 'PointerUpEvent' } },
+            ],
+            [
+              'pointer.cancel',
+              { kind: 'is', expr: name(eventParam), type: { name: 'PointerCancelEvent' } },
+            ],
+          ];
+          for (const [eventName, cond] of eventTests) {
+            const selected = globalConnections.filter((conn) => conn.event === eventName);
+            if (!selected.length) continue;
+            branches.push({
+              kind: 'if',
+              cond,
+              then: invokeConns(selected, name(eventParam)),
+            });
+          }
+          const guardParts: Expr[] = [
+            { kind: 'unary', op: '!', expr: name('mounted') },
+            ...(retiring ? [name(retiring)] : []),
+            { kind: 'unary', op: '!', expr: name(globalAttached) },
+            bin('!=', member(name(eventParam), 'viewId'), name(globalViewId)),
+          ];
+          const guardCond = guardParts
+            .slice(1)
+            .reduce((acc, part) => bin('||', acc, part), guardParts[0]!);
+          return [
+            {
+              kind: 'method',
+              ret: { name: 'void' },
+              name: detachInputs,
+              body: [
+                {
+                  kind: 'if',
+                  cond: { kind: 'unary', op: '!', expr: name(globalAttached) },
+                  then: [{ kind: 'return' }],
+                },
+                {
+                  kind: 'expr',
+                  expr: bin('=', name(globalAttached), { kind: 'bool', value: false }),
+                },
+                {
+                  kind: 'expr',
+                  expr: call(
+                    member(
+                      member(member(name('GestureBinding'), 'instance'), 'pointerRouter'),
+                      'removeGlobalRoute'
+                    ),
+                    [name(globalPointer)]
+                  ),
+                },
+              ],
+            },
+            {
+              kind: 'method',
+              ret: { name: 'void' },
+              name: globalPointer,
+              params: [{ name: eventParam, type: { name: 'PointerEvent' } }],
+              body: [{ kind: 'if', cond: guardCond, then: [{ kind: 'return' }] }, ...branches],
+            },
+          ];
+        })()
+      : [];
+    const focusSyncMethods: Member[] =
+      syncFocus && focusPublish
+        ? (() => {
+            const focused = hostLocals().take('focused');
+            return [
+              {
+                kind: 'method',
+                ret: { name: 'void' },
+                name: syncFocus,
+                body: [
+                  {
+                    kind: 'if',
+                    cond: { kind: 'unary', op: '!', expr: name('mounted') },
+                    then: [{ kind: 'return' }],
+                  },
+                  {
+                    kind: 'final',
+                    name: focused,
+                    init: member(name(focusNode), 'hasPrimaryFocus'),
+                  },
+                  {
+                    kind: 'expr',
+                    expr: call(lowered.entry(focusPublish), [
+                      name(focused),
+                      bin(
+                        '&&',
+                        name(focused),
+                        bin(
+                          '==',
+                          member(member(name(fw('FocusManager')), 'instance'), 'highlightMode'),
+                          member(name(fw('FocusHighlightMode')), 'traditional')
+                        )
+                      ),
+                    ]),
+                  },
+                ],
+              },
+              {
+                kind: 'method',
+                ret: { name: 'void' },
+                name: highlightChanged,
+                params: [{ name: '_', type: { name: fw('FocusHighlightMode') } }],
+                body: call(name(syncFocus)),
+              },
+            ];
+          })()
+        : [];
+    const observerMethod: Member | undefined = observeInputs
+      ? (() => {
+          const observerNames = hostLocals();
+          const nextLocals = new Map<string, string>();
+          const runBody: Stmt[] = [];
+          for (const id of observerCache.keys()) {
+            const local = observerNames.take('next');
+            nextLocals.set(id, local);
+            runBody.push({ kind: 'final', name: local, init: lowered.value(id) });
+          }
+          const checks = inputObservers.map((observer) => {
+            const changed = observerNames.take('changed');
+            const expressions = observer.watched.map((id): Expr => {
+              const watchedType = body.behaviors.find((behavior) => behavior.binding.id === id)!
+                .binding.type;
+              return {
+                kind: 'unary',
+                op: '!',
+                expr: call(name(lowered.sameHelper(watchedType)), [
+                  name(observerCache.get(id)!),
+                  name(nextLocals.get(id)!),
+                ]),
+              };
+            });
+            runBody.push({
+              kind: 'final',
+              name: changed,
+              init: expressions
+                .slice(1)
+                .reduce((acc, expression) => bin('||', acc, expression), expressions[0]!),
+            });
+            return { changed, fn: observer.fn };
+          });
+          for (const [id, cache] of observerCache)
+            runBody.push({ kind: 'expr', expr: bin('=', name(cache), name(nextLocals.get(id)!)) });
+          for (const { changed, fn } of checks)
+            runBody.push({
+              kind: 'if',
+              cond: name(changed),
+              then: [{ kind: 'expr', expr: lowered.actionCall(fn) }],
+            });
+          return {
+            kind: 'method',
+            ret: { name: 'void' },
+            name: observeInputs,
+            body: [
+              {
+                kind: 'if',
+                cond: { kind: 'unary', op: '!', expr: name(observersReady) },
+                then: [
+                  ...[...observerCache].map(
+                    ([id, cache]): Stmt => ({
+                      kind: 'expr',
+                      expr: bin('=', name(cache), lowered.value(id)),
+                    })
+                  ),
+                  {
+                    kind: 'expr',
+                    expr: bin('=', name(observersReady), { kind: 'bool', value: true }),
+                  },
+                  { kind: 'return' },
+                ],
+              },
+              {
+                kind: 'expr',
+                expr: call(
+                  member(name(dispatcher), 'run'),
+                  [{ kind: 'closure', body: runBody }],
+                  [{ name: 'void' }]
+                ),
+              },
+            ],
+          };
+        })()
+      : undefined;
+    // Every created/unmounted/observer action call and context read is lowered above, before
+    // the method list and context read flags are snapshotted.
+    const methods = lowered.methods();
+    const contextFields: Member[] = [];
+    const contextInits: Stmt[] = [];
+    const contextDeps: Stmt[] = [];
+    for (const c of lowered.contexts()) {
+      const keyConst = contextKeyName.get(c.key)!;
+      const origin: Expr = { kind: 'string', value: `${widget}.${c.name}` };
+      const readOnce = call(member(name(keyConst), 'readOnce'), [name('context'), origin]);
+      const depend = call(member(name(keyConst), 'depend'), [name('context'), origin]);
+      if (c.read) {
+        contextFields.push({
+          kind: 'field',
+          mods: 'late',
+          type: { name: host.support('ProtoContextSource'), args: [c.type] },
+          name: c.member,
+        });
+        contextInits.push({
+          kind: 'expr',
+          expr: { kind: 'binary', op: '=', left: name(c.member), right: readOnce },
+        });
+        contextDeps.push({
+          kind: 'expr',
+          expr: { kind: 'binary', op: '=', left: name(c.member), right: depend },
+        });
+      } else {
+        contextInits.push({ kind: 'expr', expr: readOnce });
+        contextDeps.push({ kind: 'expr', expr: depend });
+      }
+    }
+    const initState = [...contextInits, ...fieldInits, ...nativeInitStmts];
+    const stateMembers: (Member | undefined)[] = [];
+    const queue = lowered.queue;
+    if (dispatcher)
+      stateMembers.push({
+        kind: 'field',
+        mods: 'late final',
+        ...(featureFormatting ? {} : { type: { name: host.support('ProtoActionDispatcher') } }),
+        name: dispatcher,
+        init: call(name(host.support('ProtoActionDispatcher')), [
+          { kind: 'arrow', value: name('mounted') },
+        ]),
+      });
+    if (retiring)
+      stateMembers.push({
+        kind: 'field',
+        mods: '',
+        type: { name: 'bool' },
+        name: retiring,
+        init: { kind: 'bool', value: false },
+      });
+    if (globalPointer) {
+      stateMembers.push(
+        { kind: 'field', mods: 'late', type: { name: 'int' }, name: globalViewId },
+        {
+          kind: 'field',
+          mods: '',
+          type: { name: 'bool' },
+          name: globalAttached,
+          init: { kind: 'bool', value: false },
+        }
+      );
+    }
+    if (observersReady) {
+      stateMembers.push({
+        kind: 'field',
+        mods: '',
+        type: { name: 'bool' },
+        name: observersReady,
+        init: { kind: 'bool', value: false },
+      });
+      for (const [id, cache] of observerCache) {
+        const watchedType = body.behaviors.find((behavior) => behavior.binding.id === id)!.binding
+          .type;
+        stateMembers.push({ kind: 'field', mods: 'late', type: type(watchedType), name: cache });
+      }
+    }
+    if (fixed.length)
+      stateMembers.push({ kind: 'field', mods: 'late', type: { name: widget }, name: inputs });
+    if (hasHandle)
+      stateMembers.push({
+        kind: 'field',
+        mods: 'late final',
+        type: { name: handleCls },
+        name: 'handle',
+        init: call(member(name(handleCls), '_'), [name('this')]),
+      });
+    if (createdFlag)
+      stateMembers.push({
+        kind: 'field',
+        mods: '',
+        type: { name: 'bool' },
+        name: createdFlag,
+        init: { kind: 'bool', value: false },
+      });
+    if (overlayCtrl)
+      stateMembers.push({
+        kind: 'field',
+        mods: 'final',
+        type: { name: fw('OverlayPortalController') },
+        name: overlayCtrl,
+        init: call(name(fw('OverlayPortalController'))),
+      });
+    if (textCtrl)
+      stateMembers.push({
+        kind: 'field',
+        mods: 'late final',
+        type: { name: fw('TextEditingController') },
+        name: textCtrl,
+      });
+    if (focusNode)
+      stateMembers.push({
+        kind: 'field',
+        mods: 'final',
+        type: { name: fw('FocusNode') },
+        name: focusNode,
+        init: call(name(fw('FocusNode'))),
+      });
+    stateMembers.push(...contextFields, ...storage);
+    if (hasViewEpoch) {
+      stateMembers.push(
+        {
+          kind: 'field',
+          mods: 'final',
+          type: { name: fw('GlobalKey') },
+          name: viewKey,
+          init: call(name(fw('GlobalKey'))),
+        },
+        {
+          kind: 'field',
+          mods: '',
+          type: { name: 'bool' },
+          name: viewMounted,
+          init: { kind: 'bool', value: false },
+        }
+      );
+    }
+    if (fixed.length)
+      initState.unshift({ kind: 'expr', expr: bin('=', name(inputs), name('widget')) });
+    const lifecycle = (n: string, body: Stmt[], params: Param[] = [], first = true): Member => {
+      const sup: Stmt = {
+        kind: 'expr',
+        expr: call(
+          member(name('super'), n),
+          params.map((p) => name(p.name))
+        ),
+      };
+      return {
+        kind: 'method',
+        override: true,
+        ret: { name: 'void' },
+        name: n,
+        params,
+        body: first ? [sup, ...body] : [...body, sup],
+      };
+    };
+    if (initState.length) {
+      if (stateMembers.length) stateMembers.push(undefined);
+      stateMembers.push(lifecycle('initState', initState));
+    }
+    if (contextDeps.length || depStmts.length) {
+      if (stateMembers.length) stateMembers.push(undefined);
+      stateMembers.push({
+        kind: 'method',
+        override: true,
+        ret: { name: 'void' },
+        name: 'didChangeDependencies',
+        body: [
+          { kind: 'expr', expr: call(member(name('super'), 'didChangeDependencies')) },
+          ...contextDeps,
+          ...depStmts,
+        ],
+      });
+    }
+    // A fixed input keeps the presence it was constructed with; a rejected update keeps the
+    // inputs the State last accepted.
+    if (fixed.length || updateStmts.length) {
+      const old = name(oldWidgetName);
+      const checks: Stmt[] = fixed.flatMap((p) => {
+        if (!type(p.type).nullable) return [];
+        const absent = (on: Expr) => bin('==', member(on, p.name), { kind: 'null' });
+        return [
+          {
+            kind: 'if',
+            cond: bin('!=', absent(old), absent(name('widget'))),
+            then: [
+              {
+                kind: 'expr',
+                expr: {
+                  kind: 'throw',
+                  expr: call(name('ArgumentError'), [
+                    { kind: 'string', value: `Fixed input "${p.name}" cannot switch presence.` },
+                  ]),
+                },
+              },
+            ],
+          },
+        ];
+      });
+      const lifecycleBody: Stmt[] = [...checks];
+      if (fixed.length)
+        lifecycleBody.push({ kind: 'expr', expr: bin('=', name(inputs), name('widget')) });
+      lifecycleBody.push(...updateStmts);
+      stateMembers.push(
+        undefined,
+        lifecycle('didUpdateWidget', lifecycleBody, [
+          { name: oldWidgetName, type: { name: widget }, covariant: true },
+        ])
+      );
+    }
+    const hostMethods: Member[] = [];
+    if (hasViewEpoch) {
+      hostMethods.push({
+        kind: 'method',
+        ret: { name: 'void' },
+        name: beginView,
+        body: [
+          {
+            kind: 'if',
+            cond: retiring
+              ? bin('||', { kind: 'unary', op: '!', expr: name('mounted') }, name(retiring))
+              : { kind: 'unary', op: '!', expr: name('mounted') },
+            then: [{ kind: 'return' }],
+          },
+          ...(globalPointer
+            ? [
+                {
+                  kind: 'if' as const,
+                  cond: { kind: 'unary' as const, op: '!' as const, expr: name(globalAttached) },
+                  then: [
+                    {
+                      kind: 'expr' as const,
+                      expr: bin('=', name(globalAttached), { kind: 'bool', value: true }),
+                    },
+                    {
+                      kind: 'expr' as const,
+                      expr: call(
+                        member(
+                          member(member(name('GestureBinding'), 'instance'), 'pointerRouter'),
+                          'addGlobalRoute'
+                        ),
+                        [name(globalPointer)]
+                      ),
+                    },
+                  ],
+                },
+              ]
+            : []),
+          { kind: 'if', cond: name(viewMounted), then: [{ kind: 'return' }] },
+          { kind: 'expr', expr: bin('=', name(viewMounted), { kind: 'bool', value: true }) },
+        ],
+      });
+      hostMethods.push(endViewMethod!);
+    }
+    hostMethods.push(...globalPointerMethods, ...focusSyncMethods);
+    if (observerMethod) hostMethods.push(observerMethod);
+    const disposeNames = hostLocals();
+    const disposeErrors = disposeNames.take('errors');
+    const disposeError = disposeNames.take('error');
+    const disposeStack = disposeNames.take('stack');
+    if (retiring || hasViewEpoch || globalPointer || textCtrl || focusNode) {
+      const disposeOps: Stmt[] = [
+        ...(retiring
+          ? [
+              {
+                kind: 'expr' as const,
+                expr: bin('=', name(retiring), { kind: 'bool', value: true }),
+              },
+            ]
+          : []),
+        ...(globalPointer ? [{ kind: 'expr' as const, expr: call(name(detachInputs)) }] : []),
+        ...(textCtrl
+          ? [{ kind: 'expr' as const, expr: call(member(name(textCtrl), 'dispose')) }]
+          : []),
+        ...(syncFocus
+          ? [
+              {
+                kind: 'expr' as const,
+                expr: call(member(member(name(fw('FocusManager')), 'instance'), 'removeListener'), [
+                  name(syncFocus),
+                ]),
+              },
+              {
+                kind: 'expr' as const,
+                expr: call(
+                  member(
+                    member(name(fw('FocusManager')), 'instance'),
+                    'removeHighlightModeListener'
+                  ),
+                  [name(highlightChanged)]
+                ),
+              },
+            ]
+          : []),
+        ...(focusNode
+          ? [{ kind: 'expr' as const, expr: call(member(name(focusNode), 'dispose')) }]
+          : []),
+        ...(hasViewEpoch
+          ? [{ kind: 'expr' as const, expr: call(name(endView), [name(disposeErrors)]) }]
+          : []),
+        ...(queue
+          ? [{ kind: 'expr' as const, expr: call(member(name(queue.name), 'dispose')) }]
+          : []),
+        { kind: 'expr', expr: call(member(name('super'), 'dispose')) },
+      ];
+      stateMembers.push(undefined, {
+        kind: 'method',
+        override: true,
+        ret: { name: 'void' },
+        name: 'dispose',
+        body: [
+          {
+            kind: 'final',
+            name: disposeErrors,
+            init: { kind: 'list', type: { name: fw('FlutterErrorDetails') }, items: [] },
+          },
+          ...cleanupStmts(disposeOps, disposeErrors, disposeError, disposeStack),
+          reportCleanup(disposeErrors, disposeError),
+        ],
+      });
+    } else if (queue) {
+      stateMembers.push(
+        undefined,
+        lifecycle(
+          'dispose',
+          [{ kind: 'expr', expr: call(member(name(queue.name), 'dispose')) }],
+          [],
+          false
+        )
+      );
+    }
+    for (const m of [...hostMethods, ...methods, build]) {
+      if (stateMembers.length) stateMembers.push(undefined);
+      stateMembers.push(m);
+    }
+    const bodyDecls: Decl[] = [
+      widgetClass,
+      {
+        kind: 'class',
+        name: stateCls,
+        extends: { name: fw('State'), args: [{ name: widget }] },
+        members: stateMembers,
+      },
+    ];
+    if (hasHandle)
+      bodyDecls.push({
+        kind: 'class',
+        name: handleCls,
+        members: [
+          { kind: 'ctor', name: `${handleCls}._`, params: [{ name: '_state', formal: 'this' }] },
+          undefined,
+          { kind: 'field', mods: 'final', type: { name: stateCls }, name: '_state' },
+          ...handleMembers.flatMap((m) => [undefined, m]),
+        ],
+      });
+    if (lowered.casts) emitsCasts = true;
+    return bodyDecls;
+  };
+
+  const bodyDecls = allBodies.flatMap(lowerBody);
 
   // Nominal Context keys: marker classes and top-level ProtoContextKey constants.
   const contextDecls: Decl[] = [];
@@ -318,1384 +1747,17 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         init: call(
           {
             kind: 'name',
-            name: host.support('ProtoContextKey'),
-            types: [{ name: key.marker }, type(key.type)],
+            name: useSupport('ProtoContextKey'),
+            types: [{ name: key.marker }, sharedData.type(key.type)],
           },
-          [{ kind: 'string', value: key.debugName }, name(lowered.sameHelper(key.type))]
+          [{ kind: 'string', value: key.debugName }, name(sharedData.same(key.type))]
         ),
       }
     );
   }
 
-  // Widget: inputs and listeners in declaration order.
-  const widgetFields = new Set<string>();
-  const ctor: Param[] = [{ name: 'key', formal: 'super' }];
-  const inits: { field: string; value: Expr }[] = [];
-  const fields: Member[] = [];
-  for (const p of body.props) {
-    checkDartName(p.name, WIDGET_MEMBERS, 'Reserved Widget member.', p.source, [p.id]);
-    widgetFields.add(p.name);
-    const t = type(p.type);
-    const optional = t.nullable || p.default;
-    const param: Param = isTokens(p.type)
-      ? { name: p.name, type: t }
-      : { name: p.name, formal: 'this' };
-    if (p.default) param.default = lowered.literal(p.default);
-    if (!optional) param.required = true;
-    ctor.push(param);
-    if (isTokens(p.type))
-      inits.push({
-        field: p.name,
-        value: {
-          kind: 'call',
-          fn: member({ kind: 'name', name: 'List', types: [{ name: 'String' }] }, 'unmodifiable'),
-          args: [name(p.name)],
-        },
-      });
-    fields.push({ kind: 'field', mods: 'final', type: t, name: p.name });
-  }
-  for (const s of body.signals) {
-    const cb = eventPropName(s.name);
-    checkDartName(cb, WIDGET_MEMBERS, 'Reserved Widget member.', s.source, [s.id]);
-    if (widgetFields.has(cb))
-      unsupportedHostName(
-        'Flutter',
-        s.name,
-        s.source,
-        `Listener ${cb} conflicts with Widget member.`,
-        [s.id]
-      );
-    widgetFields.add(cb);
-    ctor.push({ name: cb, formal: 'this' });
-    const t: Type =
-      s.type === 'unit'
-        ? { name: fw('VoidCallback'), nullable: true }
-        : { name: fw('ValueChanged'), args: [type(s.type)], nullable: true };
-    fields.push({ kind: 'field', mods: 'final', type: t, name: cb });
-  }
-  const slotNode = [...viewNodes(body.view)].find((n) => n.kind === 'slot');
-  if (slotNode) {
-    if (widgetFields.has('child'))
-      unsupportedHostName(
-        'Flutter',
-        'child',
-        slotNode.source,
-        'Slot child conflicts with Widget member.',
-        [body.id]
-      );
-    widgetFields.add('child');
-    ctor.push({ name: 'child', formal: 'this' });
-    fields.push({
-      kind: 'field',
-      mods: 'final',
-      type: { name: fw('Widget'), nullable: true },
-      name: 'child',
-    });
-  }
-  const widgetClass: Class = {
-    kind: 'class',
-    name: widget,
-    extends: { name: fw('StatefulWidget') },
-    members: [
-      { kind: 'ctor', const: !inits.length, name: widget, params: [], named: ctor, inits },
-      ...(fields.length ? [undefined, ...fields] : []),
-      undefined,
-      {
-        kind: 'method',
-        override: true,
-        ret: { name: fw('State'), args: [{ name: widget }] },
-        name: 'createState',
-        body: call(name(stateCls)),
-      },
-    ],
-  };
-
-  // Handle: projections, then actions, guarded by the State's lifetime.
-  const seen = new Set<string>();
-  const claim = (n: string, fn: string) => {
-    const source = body.behaviors.find((b) => b.binding.id === fn)?.binding.source ?? body.source;
-    checkDartName(n, OBJECT_MEMBERS, 'Reserved Object member.', source, [fn]);
-    if (seen.has(n)) unsupportedHostName('Flutter', n, source, 'Duplicate Handle member.', [fn]);
-    seen.add(n);
-  };
-  const state = name('_state');
-  const guard: Stmt = {
-    kind: 'if',
-    cond: { kind: 'unary', op: '!', expr: member(state, 'mounted') },
-    then: [
-      {
-        kind: 'expr',
-        expr: {
-          kind: 'throw',
-          expr: call(name('StateError'), [{ kind: 'string', value: 'Disposed.' }]),
-        },
-      },
-    ],
-  };
-  const actionGuard: Stmt = retiring
-    ? {
-        kind: 'if',
-        cond: bin(
-          '||',
-          { kind: 'unary', op: '!', expr: member(state, 'mounted') },
-          member(state, retiring)
-        ),
-        then: [guard.then[0]!],
-      }
-    : guard;
-  const handleMembers: Member[] = [];
-  for (const p of body.projections) {
-    claim(p.name, p.fn);
-    const fn = body.behaviors.find((b) => b.binding.id === p.fn)!;
-    handleMembers.push({
-      kind: 'method',
-      getter: true,
-      ret: type(fn.binding.type),
-      name: p.name,
-      body: [guard, { kind: 'return', value: lowered.value(p.fn, state) }],
-    });
-  }
-  for (const a of lowered.actions) {
-    claim(a.name, body.actions.find((x) => x.name === a.name)!.fn);
-    handleMembers.push({
-      kind: 'method',
-      ret: a.ret,
-      name: a.name,
-      params: a.params,
-      body: [
-        actionGuard,
-        {
-          kind: 'return',
-          value: call(
-            member(state, a.member),
-            a.params.map((p) => name(p.name))
-          ),
-        },
-      ],
-    });
-  }
-  const capInput = (
-    cap: CapabilityUse | undefined,
-    inputName: string,
-    receiver?: Expr
-  ): Expr | undefined => {
-    const found = cap?.inputs.find((inp) => inp.name === inputName);
-    return found ? lowered.value(found.fn, receiver) : undefined;
-  };
-  if (focusCommand) {
-    claim(focusCommand, body.id);
-    const disabled = capInput(focusCap, 'disabled', state);
-    handleMembers.push({
-      kind: 'method',
-      ret: { name: 'void' },
-      name: focusCommand,
-      namedParams: [
-        { name: 'preventScroll', type: { name: 'bool' }, default: { kind: 'bool', value: false } },
-      ],
-      body: [
-        actionGuard,
-        ...(disabled
-          ? [{ kind: 'if' as const, cond: disabled, then: [{ kind: 'return' as const }] }]
-          : []),
-        { kind: 'expr', expr: call(member(member(state, focusNode), 'requestFocus')) },
-        ...(syncFocus ? [{ kind: 'expr' as const, expr: call(member(state, syncFocus)) }] : []),
-      ],
-    });
-  }
-  const hasHandle = handleMembers.length > 0;
-
-  // State: storage, behaviors and the widget tree.
-  const render = (node: ViewNode, root = false): Expr => {
-    if (node.kind === 'text') return call(name(fw('Text')), [lowered.value(node.value)]);
-    if (node.kind === 'slot')
-      return { kind: 'binary', op: '??', left: member(name('widget'), 'child'), right: SHRINK };
-    if (node.kind !== 'element') throw new Error(`${node.kind} views are not admitted to Flutter`);
-    if (node.tag === 'native-control') {
-      if (textCap && textCtrl) {
-        const disabled = capInput(textCap, 'disabled');
-        const readOnly = capInput(textCap, 'readOnly');
-        const placeholder = capInput(textCap, 'placeholder');
-        const maxLength = capInput(textCap, 'maxLength');
-        const args: Arg[] = [
-          named('controller', name(textCtrl)),
-          named(
-            'maxLines',
-            textCap.mode === 'multiline' ? { kind: 'null' } : { kind: 'int', value: 1 }
-          ),
-        ];
-        if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
-        if (readOnly) args.push(named('readOnly', readOnly));
-        if (maxLength) args.push(named('maxLength', call(member(maxLength, 'toInt'))));
-        if (placeholder)
-          args.push(
-            named('decoration', call(name(fw('InputDecoration')), [named('hintText', placeholder)]))
-          );
-        return call(name(fw('TextField')), args);
-      }
-      const imageCap = capOf('image-view');
-      if (imageCap) {
-        const fit = capInput(imageCap, 'fit');
-        const alt = capInput(imageCap, 'alt');
-        const decorative = capInput(imageCap, 'decorative');
-        const args: Arg[] = [capInput(imageCap, 'src') ?? { kind: 'string', value: '' }];
-        if (fit) args.push(named('fit', call(name(host.support('protoBoxFit')), [fit])));
-        if (alt)
-          args.push(
-            named(
-              'semanticLabel',
-              decorative
-                ? { kind: 'cond', test: decorative, then: { kind: 'null' }, else: alt }
-                : alt
-            )
-          );
-        if (decorative) args.push(named('excludeFromSemantics', decorative));
-        return call(member(name(fw('Image')), 'network'), args);
-      }
-      throw new Error('Flutter native-control has no admitted capability');
-    }
-    const kids = node.children.map((child) => render(child));
-    let w: Expr =
-      kids.length === 0
-        ? SHRINK
-        : kids.length === 1
-          ? kids[0]!
-          : {
-              kind: 'call',
-              fn: name(fw(node.tag === 'div' || node.tag === 'section' ? 'Column' : 'Row')),
-              args: [
-                named('mainAxisSize', member(name(fw('MainAxisSize')), 'min')),
-                named('children', { kind: 'list', items: kids }),
-              ],
-            };
-    const styleRules = root ? body.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
-    if (node.style || styleRules.length) {
-      const tokens: Expr = !styleRules.length
-        ? lowered.value(node.style!)
-        : {
-            kind: 'list',
-            type: { name: 'String' },
-            items: [
-              ...(node.style ? [{ kind: 'spread' as const, expr: lowered.value(node.style) }] : []),
-              ...styleRules.map(
-                (rule): Expr => ({
-                  kind: 'ifItem',
-                  cond: capInput(rule, 'when') ?? { kind: 'bool', value: false },
-                  item: {
-                    kind: 'spread',
-                    expr: capInput(rule, 'style') ?? {
-                      kind: 'list',
-                      const: true,
-                      type: { name: 'String' },
-                      items: [],
-                    },
-                  },
-                })
-              ),
-            ],
-          };
-      w = {
-        kind: 'call',
-        fn: name(host.support('TokenStyle')),
-        args: [named('tokens', tokens), named('child', w)],
-      };
-    }
-    // An activated element takes its own taps; the root's press gate announces the root's own
-    // availability.
-    if (node.activate) {
-      const tap = lowered.entry(node.activate);
-      w = call(name(fw('GestureDetector')), [
-        named('behavior', member(name(fw('HitTestBehavior')), 'opaque')),
-        named('onTap', gate(node.disabled, tap)),
-        named('child', w),
-      ]);
-      w = semantics(node.tag === 'button', node.disabled, w);
-    } else if (node.disabled && !root) w = semantics(node.tag === 'button', node.disabled, w);
-    return w;
-  };
-  const gate = (disabled: string | undefined, tap: Expr): Expr =>
-    disabled
-      ? { kind: 'cond', test: lowered.value(disabled), then: { kind: 'null' }, else: tap }
-      : tap;
-  const semantics = (button: boolean, disabled: string | undefined, child: Expr): Expr =>
-    call(name(fw('Semantics')), [
-      named('button', { kind: 'bool', value: button }),
-      ...(disabled
-        ? [named('enabled', { kind: 'unary', op: '!', expr: lowered.value(disabled) } as Expr)]
-        : []),
-      named('child', child),
-    ]);
-  const pointerFact = (payloadType: ValueType, eventExpr: Expr): Expr =>
-    call(name(type(payloadType).name), [
-      named(
-        'pointerType',
-        call(name(host.support('protoPointerType')), [member(eventExpr, 'kind')])
-      ),
-      named('pointerButtons', {
-        kind: 'cond',
-        test: bin('==', member(eventExpr, 'buttons'), { kind: 'int', value: 0 }),
-        then: { kind: 'string', value: 'none' },
-        else: { kind: 'string', value: 'active' },
-      }),
-    ]);
-  const invokeConns = (list: readonly EventConnection[], eventExpr?: Expr): Stmt[] =>
-    list.map((conn) => ({
-      kind: 'expr',
-      expr: call(
-        lowered.entry(conn.fn),
-        conn.payload && eventExpr ? [pointerFact(conn.payload, eventExpr)] : []
-      ),
-    }));
-
-  // Wrap the root widget with local event connections, view epoch, and Flutter capability bindings.
-  let tree = render(ir.view, true);
-  const root = ir.view.kind === 'element' ? ir.view : undefined;
-  const pressPairs = [
-    ['press.commit', 'onTap', false],
-    ['press.start', 'onTapDown', true],
-    ['press.end', 'onTapUp', true],
-    ['press.cancel', 'onTapCancel', false],
-  ] as const;
-  const pressGroups = pressPairs
-    .map(([event, prop, takesArg]) => ({
-      event,
-      prop,
-      takesArg,
-      list: localConnections.filter((conn) => conn.event === event),
-    }))
-    .filter((group) => group.list.length > 0);
-  if (pressGroups.length) {
-    const gestureArgs: Arg[] = [named('behavior', member(name(fw('HitTestBehavior')), 'opaque'))];
-    for (const { event, prop, takesArg, list } of pressGroups) {
-      const handler: Expr =
-        !takesArg && list.length === 1
-          ? lowered.entry(list[0]!.fn)
-          : {
-              kind: 'closure',
-              ...(takesArg ? { params: [{ name: '_' }] } : {}),
-              body: invokeConns(list),
-            };
-      gestureArgs.push(
-        named(prop, event === 'press.commit' ? gate(root?.disabled, handler) : handler)
-      );
-    }
-    gestureArgs.push(named('child', tree));
-    tree = call(name(fw('GestureDetector')), gestureArgs);
-    // An activated root or accessible capability already announces itself.
-    if (root?.tag === 'button' && !root.activate && !capOf('accessible')) {
-      tree = semantics(true, root.disabled, tree);
-    }
-  }
-  const pointerArgs = (pairs: readonly (readonly [event: string, prop: string])[]): Arg[] =>
-    pairs.flatMap(([event, prop]) => {
-      const list = localConnections.filter((conn) => conn.event === event);
-      if (!list.length) return [];
-      const hasPayload = list.some((conn) => conn.payload);
-      const paramName = hasPayload ? 'e' : '_';
-      return [
-        named(prop, {
-          kind: 'closure',
-          params: [{ name: paramName }],
-          body: invokeConns(list, hasPayload ? name(paramName) : undefined),
-        }),
-      ];
-    });
-  const listenerArgs = pointerArgs([
-    ['pointer.down', 'onPointerDown'],
-    ['pointer.move', 'onPointerMove'],
-    ['pointer.up', 'onPointerUp'],
-    ['pointer.cancel', 'onPointerCancel'],
-  ]);
-  if (listenerArgs.length) {
-    tree = call(name(fw('Listener')), [...listenerArgs, named('child', tree)]);
-  }
-  const mouseArgs = pointerArgs([
-    ['pointer.enter', 'onEnter'],
-    ['pointer.leave', 'onExit'],
-    ['pointer.move', 'onHover'],
-  ]);
-  if (mouseArgs.length) {
-    tree = call(name(fw('MouseRegion')), [...mouseArgs, named('child', tree)]);
-  }
-  if (hasViewEpoch) {
-    tree = call(name(host.support('ProtoViewEpoch')), [
-      named('key', name(viewKey)),
-      named('onMounted', name(beginView)),
-      named('onUnmounted', name(endView)),
-      ...(globalPointer ? [named('onDetached', name(detachInputs))] : []),
-      named('child', tree),
-    ]);
-  }
-  for (const cap of body.capabilities) {
-    switch (cap.kind) {
-      case 'scroll':
-        tree = call(name(fw('SingleChildScrollView')), [
-          named(
-            'scrollDirection',
-            member(name(fw('Axis')), cap.mode === 'horizontal' ? 'horizontal' : 'vertical')
-          ),
-          named('child', tree),
-        ]);
-        break;
-      case 'presence':
-        tree = call(name(host.support('ProtoPresenceTransition')), [
-          named('present', capInput(cap, 'present') ?? { kind: 'bool', value: true }),
-          named('milliseconds', capInput(cap, 'duration') ?? { kind: 'double', value: 0 }),
-          named('child', tree),
-        ]);
-        break;
-      case 'accessible': {
-        const args: Arg[] = [];
-        const label = capInput(cap, 'name');
-        const toggled = capInput(cap, 'pressed');
-        const disabled = capInput(cap, 'disabled');
-        if (cap.meta?.role === 'button') args.push(named('button', { kind: 'bool', value: true }));
-        if (label) args.push(named('label', label));
-        if (toggled) args.push(named('toggled', toggled));
-        if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
-        if (cap.callback)
-          args.push(named('onTap', { kind: 'arrow', value: call(lowered.entry(cap.callback)) }));
-        args.push(named('child', tree));
-        tree = call(name(fw('Semantics')), args);
-        break;
-      }
-      case 'focusScope':
-        tree = call(name(fw('FocusScope')), [named('child', tree)]);
-        break;
-      case 'boundary': {
-        const outside = capInput(cap, 'closeOnOutsidePress');
-        const cb = cap.callback
-          ? body.behaviors.find((behavior) => behavior.binding.id === cap.callback)
-          : undefined;
-        const invoke: Expr = cb
-          ? {
-              kind: 'closure',
-              params: [{ name: '_' }],
-              body: call(
-                lowered.entry(cb.binding.id),
-                cb.params.length ? [{ kind: 'string', value: 'outside.press' }] : []
-              ),
-            }
-          : { kind: 'closure', params: [{ name: '_' }], body: [] };
-        tree = call(name(fw('TapRegion')), [
-          named(
-            'onTapOutside',
-            outside ? { kind: 'cond', test: outside, then: invoke, else: { kind: 'null' } } : invoke
-          ),
-          named('child', tree),
-        ]);
-        break;
-      }
-    }
-  }
-  if (focusCap || keyDown.length || keyUp.length) {
-    const focusDisabled = capInput(focusCap, 'disabled');
-    const args: Arg[] = [];
-    if (focusDisabled)
-      args.push(named('canRequestFocus', { kind: 'unary', op: '!', expr: focusDisabled }));
-    if (focusNode) args.push(named('focusNode', name(focusNode)));
-    if (keyDown.length || keyUp.length) {
-      const keyBody: Stmt[] = [];
-      if (keyDown.length) {
-        keyBody.push({
-          kind: 'if',
-          cond: bin(
-            '||',
-            { kind: 'is', expr: name('e'), type: { name: 'KeyDownEvent' } },
-            { kind: 'is', expr: name('e'), type: { name: 'KeyRepeatEvent' } }
-          ),
-          then: invokeConns(keyDown),
-        });
-      }
-      if (keyUp.length) {
-        keyBody.push({
-          kind: 'if',
-          cond: { kind: 'is', expr: name('e'), type: { name: 'KeyUpEvent' } },
-          then: invokeConns(keyUp),
-        });
-      }
-      keyBody.push({ kind: 'return', value: member(name(fw('KeyEventResult')), 'ignored') });
-      args.push(
-        named('onKeyEvent', {
-          kind: 'closure',
-          params: [{ name: '_' }, { name: 'e' }],
-          body: keyBody,
-        })
-      );
-    }
-    args.push(named('child', tree));
-    tree = call(name(fw('Focus')), args);
-  }
-  const buildTree: Expr = overlayCtrl
-    ? call(name(fw('OverlayPortal')), [
-        named('controller', name(overlayCtrl)),
-        named('overlayChildBuilder', { kind: 'closure', params: [{ name: '_' }], body: tree }),
-        named('child', SHRINK),
-      ])
-    : tree;
-  // Each provider publishes a build snapshot and reads live while mounted.
-  const buildStmts: Stmt[] = [];
-  const buildNames = new NameAllocator([
-    ...LOCAL_RESERVED,
-    ...CLASS_RESERVED,
-    ...topReserved,
-    ...lowered.memberNames(),
-  ]);
-  const provided = body.provides.map((prov, idx) => {
-    const snap = buildNames.take(`p${idx}`);
-    const value = lowered.value(prov.fn);
-    buildStmts.push({ kind: 'final', name: snap, init: value });
-    return { key: contextKeyName.get(prov.key)!, snap, value };
-  });
-  let providedTree = buildTree;
-  for (const { key, snap, value } of [...provided].reverse()) {
-    providedTree = call(member(name(key), 'provideValue'), [
-      named('sourceToken', name('this')),
-      named('value', name(snap)),
-      named('read', {
-        kind: 'closure',
-        body: { kind: 'cond', test: name('mounted'), then: value, else: name(snap) },
-      }),
-      named('child', providedTree),
-    ]);
-  }
-  buildStmts.push({ kind: 'return', value: providedTree });
-  const build: Member = {
-    kind: 'method',
-    override: true,
-    ret: { name: fw('Widget') },
-    name: 'build',
-    params: [{ name: 'context', type: { name: fw('BuildContext') } }],
-    body: buildStmts,
-  };
-  const storage: Member[] = [];
-  const fieldInits: Stmt[] = [];
-  for (const f of lowered.fields()) {
-    // A literal initial value needs no lifecycle hook.
-    const constant = /^(bool|double|string|list|unary)$/.test(f.init.kind);
-    const mods = `${constant ? '' : 'late '}${f.written ? '' : 'final'}`.trim();
-    storage.push({
-      kind: 'field',
-      mods,
-      type: f.type,
-      name: f.name,
-      ...(constant ? { init: f.init } : {}),
-    });
-    if (!constant)
-      fieldInits.push({
-        kind: 'expr',
-        expr: { kind: 'binary', op: '=', left: name(f.name), right: f.init },
-      });
-  }
-  const hostLocals = () =>
-    new NameAllocator([
-      ...LOCAL_RESERVED,
-      ...CLASS_RESERVED,
-      widget,
-      stateCls,
-      handleCls,
-      ...(prefix ? [prefix] : []),
-      ...topReserved,
-      ...hostPriv,
-      ...lowered.memberNames(),
-    ]);
-  const cleanupStmts = (
-    operations: readonly Stmt[],
-    errorsName: string,
-    errorName: string,
-    stackName: string
-  ): Stmt[] =>
-    operations.map((operation) => ({
-      kind: 'try',
-      body: [operation],
-      error: errorName,
-      stack: stackName,
-      catchBody: [
-        {
-          kind: 'expr',
-          expr: call(member(name(errorsName), 'add'), [
-            call(name(fw('FlutterErrorDetails')), [
-              named('exception', name(errorName)),
-              named('stack', name(stackName)),
-              named('library', { kind: 'string', value: 'proto_ui' }),
-            ]),
-          ]),
-        },
-      ],
-    }));
-  const reportCleanup = (errorsName: string, errorName: string): Stmt => ({
-    kind: 'forIn',
-    name: errorName,
-    iterable: name(errorsName),
-    body: [
-      {
-        kind: 'expr',
-        expr: call(member(name(fw('FlutterError')), 'reportError'), [name(errorName)]),
-      },
-    ],
-  });
-  const nativeInitStmts: Stmt[] = [];
-  const nativeUpdateStmts: Stmt[] = [];
-  if (overlayCtrl) {
-    const syncOverlay = (): Stmt => ({
-      kind: 'expr',
-      expr: call(name(host.support('syncOverlayPortal')), [
-        name('this'),
-        name(overlayCtrl),
-        capInput(overlayCap, 'open') ?? { kind: 'bool', value: false },
-      ]),
-    });
-    nativeInitStmts.push(syncOverlay());
-    nativeUpdateStmts.push(syncOverlay());
-  }
-  if (textCtrl && textCap) {
-    const valInput = textCap.inputs.find((inp) => inp.name === 'value');
-    const val = valInput ? lowered.value(valInput.fn) : undefined;
-    const defVal = capInput(textCap, 'defaultValue');
-    const initialText: Expr =
-      val && defVal ? bin('??', val, defVal) : (val ?? defVal ?? { kind: 'string', value: '' });
-    nativeInitStmts.push({
-      kind: 'expr',
-      expr: bin(
-        '=',
-        name(textCtrl),
-        call(name(fw('TextEditingController')), [named('text', initialText)])
-      ),
-    });
-    if (valInput) {
-      const valBehavior = body.behaviors.find((behavior) => behavior.binding.id === valInput.fn);
-      const valNullable = valBehavior ? type(valBehavior.binding.type).nullable : true;
-      const nextText = hostLocals().take('nextText');
-      nativeUpdateStmts.push(
-        { kind: 'final', name: nextText, init: lowered.value(valInput.fn) },
-        {
-          kind: 'if',
-          cond: valNullable
-            ? bin(
-                '&&',
-                bin('!=', name(nextText), { kind: 'null' }),
-                bin('!=', member(name(textCtrl), 'text'), name(nextText))
-              )
-            : bin('!=', member(name(textCtrl), 'text'), name(nextText)),
-          then: [
-            {
-              kind: 'expr',
-              expr: bin('=', member(name(textCtrl), 'text'), name(nextText)),
-            },
-          ],
-        }
-      );
-    }
-  }
-  if (syncFocus) {
-    nativeInitStmts.push(
-      {
-        kind: 'expr',
-        expr: call(member(member(name(fw('FocusManager')), 'instance'), 'addListener'), [
-          name(syncFocus),
-        ]),
-      },
-      {
-        kind: 'expr',
-        expr: call(
-          member(member(name(fw('FocusManager')), 'instance'), 'addHighlightModeListener'),
-          [name(highlightChanged)]
-        ),
-      }
-    );
-  }
-
-  const depStmts: Stmt[] = [];
-  if (globalPointer) {
-    depStmts.push({
-      kind: 'expr',
-      expr: bin(
-        '=',
-        name(globalViewId),
-        member(call(member(name(fw('View')), 'of'), [name('context')]), 'viewId')
-      ),
-    });
-  }
-  if (prefPublish) {
-    depStmts.push({
-      kind: 'expr',
-      expr: call(
-        lowered.entry(prefPublish.fn),
-        prefPublish.keys.map((key) =>
-          call(name(host.support('protoPreference')), [
-            name('context'),
-            { kind: 'string', value: key },
-          ])
-        )
-      ),
-    });
-  }
-  if (observeInputs) depStmts.push({ kind: 'expr', expr: call(name(observeInputs)) });
-  if (hasCreated)
-    depStmts.push({
-      kind: 'if',
-      cond: { kind: 'unary', op: '!', expr: name(createdFlag) },
-      then: [
-        { kind: 'expr', expr: bin('=', name(createdFlag), { kind: 'bool', value: true }) },
-        {
-          kind: 'expr',
-          expr: call(
-            member(member(name(fw('WidgetsBinding')), 'instance'), 'addPostFrameCallback'),
-            [
-              {
-                kind: 'closure',
-                params: [{ name: '_' }],
-                body: [
-                  {
-                    kind: 'if',
-                    cond: name('mounted'),
-                    then: (ir.created ?? []).map((fnId) => ({
-                      kind: 'expr',
-                      expr: lowered.actionCall(fnId),
-                    })),
-                  },
-                ],
-              },
-            ]
-          ),
-        },
-      ],
-    });
-  const oldWidgetName = widget === 'oldWidget' ? 'previousWidget' : 'oldWidget';
-  const updateStmts: Stmt[] = [];
-  for (const pair of dynamicControlled) {
-    const prop = body.props.find((entry) => entry.id === pair.prop)!;
-    const nextProp = member(name('widget'), prop.name);
-    const previousProp = member(name(oldWidgetName), prop.name);
-    updateStmts.push({
-      kind: 'if',
-      cond: bin('&&', bin('!=', nextProp, { kind: 'null' }), {
-        kind: 'unary',
-        op: '!',
-        expr: call(name(lowered.sameHelper(prop.type)), [nextProp, previousProp]),
-      }),
-      then: [
-        {
-          kind: 'expr',
-          expr: bin('=', name(lowered.fieldName(pair.local)), {
-            kind: 'postfix',
-            op: '!',
-            expr: nextProp,
-          }),
-        },
-      ],
-    });
-  }
-  updateStmts.push(...nativeUpdateStmts);
-  if (observeInputs) updateStmts.push({ kind: 'expr', expr: call(name(observeInputs)) });
-  const endViewMethod: Member | undefined = hasViewEpoch
-    ? (() => {
-        const endNames = hostLocals();
-        const parentErrors = endNames.take('parentErrors');
-        const errors = endNames.take('errors');
-        const error = endNames.take('error');
-        const stack = endNames.take('stack');
-        return {
-          kind: 'method',
-          ret: { name: 'void' },
-          name: endView,
-          optionalParams: [
-            {
-              name: parentErrors,
-              type: { name: 'List', args: [{ name: fw('FlutterErrorDetails') }], nullable: true },
-            },
-          ],
-          body: [
-            {
-              kind: 'if',
-              cond: { kind: 'unary', op: '!', expr: name(viewMounted) },
-              then: [{ kind: 'return' }],
-            },
-            { kind: 'expr', expr: bin('=', name(viewMounted), { kind: 'bool', value: false }) },
-            {
-              kind: 'final',
-              name: errors,
-              init: bin('??', name(parentErrors), {
-                kind: 'list',
-                type: { name: fw('FlutterErrorDetails') },
-                items: [],
-              }),
-            },
-            ...cleanupStmts(
-              [
-                ...(globalPointer
-                  ? [{ kind: 'expr' as const, expr: call(name(detachInputs)) }]
-                  : []),
-                ...(ir.unmounted ?? []).map((fnId) => ({
-                  kind: 'expr' as const,
-                  expr: lowered.actionCall(fnId),
-                })),
-              ],
-              errors,
-              error,
-              stack
-            ),
-            {
-              kind: 'if',
-              cond: bin('==', name(parentErrors), { kind: 'null' }),
-              then: [reportCleanup(errors, error)],
-            },
-          ],
-        };
-      })()
-    : undefined;
-  const globalPointerMethods: Member[] = globalPointer
-    ? (() => {
-        const eventParam = 'event';
-        const branches: Stmt[] = [];
-        const eventTests: readonly (readonly [string, Expr])[] = [
-          [
-            'pointer.down',
-            { kind: 'is', expr: name(eventParam), type: { name: 'PointerDownEvent' } },
-          ],
-          [
-            'pointer.move',
-            bin(
-              '||',
-              { kind: 'is', expr: name(eventParam), type: { name: 'PointerMoveEvent' } },
-              { kind: 'is', expr: name(eventParam), type: { name: 'PointerHoverEvent' } }
-            ),
-          ],
-          ['pointer.up', { kind: 'is', expr: name(eventParam), type: { name: 'PointerUpEvent' } }],
-          [
-            'pointer.cancel',
-            { kind: 'is', expr: name(eventParam), type: { name: 'PointerCancelEvent' } },
-          ],
-        ];
-        for (const [eventName, cond] of eventTests) {
-          const selected = globalConnections.filter((conn) => conn.event === eventName);
-          if (!selected.length) continue;
-          branches.push({
-            kind: 'if',
-            cond,
-            then: invokeConns(selected, name(eventParam)),
-          });
-        }
-        const guardParts: Expr[] = [
-          { kind: 'unary', op: '!', expr: name('mounted') },
-          ...(retiring ? [name(retiring)] : []),
-          { kind: 'unary', op: '!', expr: name(globalAttached) },
-          bin('!=', member(name(eventParam), 'viewId'), name(globalViewId)),
-        ];
-        const guardCond = guardParts
-          .slice(1)
-          .reduce((acc, part) => bin('||', acc, part), guardParts[0]!);
-        return [
-          {
-            kind: 'method',
-            ret: { name: 'void' },
-            name: detachInputs,
-            body: [
-              {
-                kind: 'if',
-                cond: { kind: 'unary', op: '!', expr: name(globalAttached) },
-                then: [{ kind: 'return' }],
-              },
-              {
-                kind: 'expr',
-                expr: bin('=', name(globalAttached), { kind: 'bool', value: false }),
-              },
-              {
-                kind: 'expr',
-                expr: call(
-                  member(
-                    member(member(name('GestureBinding'), 'instance'), 'pointerRouter'),
-                    'removeGlobalRoute'
-                  ),
-                  [name(globalPointer)]
-                ),
-              },
-            ],
-          },
-          {
-            kind: 'method',
-            ret: { name: 'void' },
-            name: globalPointer,
-            params: [{ name: eventParam, type: { name: 'PointerEvent' } }],
-            body: [{ kind: 'if', cond: guardCond, then: [{ kind: 'return' }] }, ...branches],
-          },
-        ];
-      })()
-    : [];
-  const focusSyncMethods: Member[] =
-    syncFocus && focusPublish
-      ? (() => {
-          const focused = hostLocals().take('focused');
-          return [
-            {
-              kind: 'method',
-              ret: { name: 'void' },
-              name: syncFocus,
-              body: [
-                {
-                  kind: 'if',
-                  cond: { kind: 'unary', op: '!', expr: name('mounted') },
-                  then: [{ kind: 'return' }],
-                },
-                { kind: 'final', name: focused, init: member(name(focusNode), 'hasPrimaryFocus') },
-                {
-                  kind: 'expr',
-                  expr: call(lowered.entry(focusPublish), [
-                    name(focused),
-                    bin(
-                      '&&',
-                      name(focused),
-                      bin(
-                        '==',
-                        member(member(name(fw('FocusManager')), 'instance'), 'highlightMode'),
-                        member(name(fw('FocusHighlightMode')), 'traditional')
-                      )
-                    ),
-                  ]),
-                },
-              ],
-            },
-            {
-              kind: 'method',
-              ret: { name: 'void' },
-              name: highlightChanged,
-              params: [{ name: '_', type: { name: fw('FocusHighlightMode') } }],
-              body: call(name(syncFocus)),
-            },
-          ];
-        })()
-      : [];
-  const observerMethod: Member | undefined = observeInputs
-    ? (() => {
-        const observerNames = hostLocals();
-        const nextLocals = new Map<string, string>();
-        const runBody: Stmt[] = [];
-        for (const id of observerCache.keys()) {
-          const local = observerNames.take('next');
-          nextLocals.set(id, local);
-          runBody.push({ kind: 'final', name: local, init: lowered.value(id) });
-        }
-        const checks = inputObservers.map((observer) => {
-          const changed = observerNames.take('changed');
-          const expressions = observer.watched.map((id): Expr => {
-            const watchedType = body.behaviors.find((behavior) => behavior.binding.id === id)!
-              .binding.type;
-            return {
-              kind: 'unary',
-              op: '!',
-              expr: call(name(lowered.sameHelper(watchedType)), [
-                name(observerCache.get(id)!),
-                name(nextLocals.get(id)!),
-              ]),
-            };
-          });
-          runBody.push({
-            kind: 'final',
-            name: changed,
-            init: expressions
-              .slice(1)
-              .reduce((acc, expression) => bin('||', acc, expression), expressions[0]!),
-          });
-          return { changed, fn: observer.fn };
-        });
-        for (const [id, cache] of observerCache)
-          runBody.push({ kind: 'expr', expr: bin('=', name(cache), name(nextLocals.get(id)!)) });
-        for (const { changed, fn } of checks)
-          runBody.push({
-            kind: 'if',
-            cond: name(changed),
-            then: [{ kind: 'expr', expr: lowered.actionCall(fn) }],
-          });
-        return {
-          kind: 'method',
-          ret: { name: 'void' },
-          name: observeInputs,
-          body: [
-            {
-              kind: 'if',
-              cond: { kind: 'unary', op: '!', expr: name(observersReady) },
-              then: [
-                ...[...observerCache].map(
-                  ([id, cache]): Stmt => ({
-                    kind: 'expr',
-                    expr: bin('=', name(cache), lowered.value(id)),
-                  })
-                ),
-                {
-                  kind: 'expr',
-                  expr: bin('=', name(observersReady), { kind: 'bool', value: true }),
-                },
-                { kind: 'return' },
-              ],
-            },
-            {
-              kind: 'expr',
-              expr: call(
-                member(name(dispatcher), 'run'),
-                [{ kind: 'closure', body: runBody }],
-                [{ name: 'void' }]
-              ),
-            },
-          ],
-        };
-      })()
-    : undefined;
-  // Every created/unmounted/observer action call and context read is lowered above, before
-  // the method list and context read flags are snapshotted.
-  const methods = lowered.methods();
-  const contextFields: Member[] = [];
-  const contextInits: Stmt[] = [];
-  const contextDeps: Stmt[] = [];
-  for (const c of lowered.contexts()) {
-    const keyConst = contextKeyName.get(c.key)!;
-    const origin: Expr = { kind: 'string', value: `${widget}.${c.name}` };
-    const readOnce = call(member(name(keyConst), 'readOnce'), [name('context'), origin]);
-    const depend = call(member(name(keyConst), 'depend'), [name('context'), origin]);
-    if (c.read) {
-      contextFields.push({
-        kind: 'field',
-        mods: 'late',
-        type: { name: host.support('ProtoContextSource'), args: [c.type] },
-        name: c.member,
-      });
-      contextInits.push({
-        kind: 'expr',
-        expr: { kind: 'binary', op: '=', left: name(c.member), right: readOnce },
-      });
-      contextDeps.push({
-        kind: 'expr',
-        expr: { kind: 'binary', op: '=', left: name(c.member), right: depend },
-      });
-    } else {
-      contextInits.push({ kind: 'expr', expr: readOnce });
-      contextDeps.push({ kind: 'expr', expr: depend });
-    }
-  }
-  const initState = [...contextInits, ...fieldInits, ...nativeInitStmts];
-  const stateMembers: (Member | undefined)[] = [];
-  const queue = lowered.queue;
-  if (dispatcher)
-    stateMembers.push({
-      kind: 'field',
-      mods: 'late final',
-      ...(featureFormatting ? {} : { type: { name: host.support('ProtoActionDispatcher') } }),
-      name: dispatcher,
-      init: call(name(host.support('ProtoActionDispatcher')), [
-        { kind: 'arrow', value: name('mounted') },
-      ]),
-    });
-  if (retiring)
-    stateMembers.push({
-      kind: 'field',
-      mods: '',
-      type: { name: 'bool' },
-      name: retiring,
-      init: { kind: 'bool', value: false },
-    });
-  if (globalPointer) {
-    stateMembers.push(
-      { kind: 'field', mods: 'late', type: { name: 'int' }, name: globalViewId },
-      {
-        kind: 'field',
-        mods: '',
-        type: { name: 'bool' },
-        name: globalAttached,
-        init: { kind: 'bool', value: false },
-      }
-    );
-  }
-  if (observersReady) {
-    stateMembers.push({
-      kind: 'field',
-      mods: '',
-      type: { name: 'bool' },
-      name: observersReady,
-      init: { kind: 'bool', value: false },
-    });
-    for (const [id, cache] of observerCache) {
-      const watchedType = body.behaviors.find((behavior) => behavior.binding.id === id)!.binding
-        .type;
-      stateMembers.push({ kind: 'field', mods: 'late', type: type(watchedType), name: cache });
-    }
-  }
-  if (fixed.length)
-    stateMembers.push({ kind: 'field', mods: 'late', type: { name: widget }, name: inputs });
-  if (hasHandle)
-    stateMembers.push({
-      kind: 'field',
-      mods: 'late final',
-      type: { name: handleCls },
-      name: 'handle',
-      init: call(member(name(handleCls), '_'), [name('this')]),
-    });
-  if (createdFlag)
-    stateMembers.push({
-      kind: 'field',
-      mods: '',
-      type: { name: 'bool' },
-      name: createdFlag,
-      init: { kind: 'bool', value: false },
-    });
-  if (overlayCtrl)
-    stateMembers.push({
-      kind: 'field',
-      mods: 'final',
-      type: { name: fw('OverlayPortalController') },
-      name: overlayCtrl,
-      init: call(name(fw('OverlayPortalController'))),
-    });
-  if (textCtrl)
-    stateMembers.push({
-      kind: 'field',
-      mods: 'late final',
-      type: { name: fw('TextEditingController') },
-      name: textCtrl,
-    });
-  if (focusNode)
-    stateMembers.push({
-      kind: 'field',
-      mods: 'final',
-      type: { name: fw('FocusNode') },
-      name: focusNode,
-      init: call(name(fw('FocusNode'))),
-    });
-  stateMembers.push(...contextFields, ...storage);
-  if (hasViewEpoch) {
-    stateMembers.push(
-      {
-        kind: 'field',
-        mods: 'final',
-        type: { name: fw('GlobalKey') },
-        name: viewKey,
-        init: call(name(fw('GlobalKey'))),
-      },
-      {
-        kind: 'field',
-        mods: '',
-        type: { name: 'bool' },
-        name: viewMounted,
-        init: { kind: 'bool', value: false },
-      }
-    );
-  }
-  if (fixed.length)
-    initState.unshift({ kind: 'expr', expr: bin('=', name(inputs), name('widget')) });
-  const lifecycle = (n: string, body: Stmt[], params: Param[] = [], first = true): Member => {
-    const sup: Stmt = {
-      kind: 'expr',
-      expr: call(
-        member(name('super'), n),
-        params.map((p) => name(p.name))
-      ),
-    };
-    return {
-      kind: 'method',
-      override: true,
-      ret: { name: 'void' },
-      name: n,
-      params,
-      body: first ? [sup, ...body] : [...body, sup],
-    };
-  };
-  if (initState.length) {
-    if (stateMembers.length) stateMembers.push(undefined);
-    stateMembers.push(lifecycle('initState', initState));
-  }
-  if (contextDeps.length || depStmts.length) {
-    if (stateMembers.length) stateMembers.push(undefined);
-    stateMembers.push({
-      kind: 'method',
-      override: true,
-      ret: { name: 'void' },
-      name: 'didChangeDependencies',
-      body: [
-        { kind: 'expr', expr: call(member(name('super'), 'didChangeDependencies')) },
-        ...contextDeps,
-        ...depStmts,
-      ],
-    });
-  }
-  // A fixed input keeps the presence it was constructed with; a rejected update keeps the
-  // inputs the State last accepted.
-  if (fixed.length || updateStmts.length) {
-    const old = name(oldWidgetName);
-    const checks: Stmt[] = fixed.flatMap((p) => {
-      if (!type(p.type).nullable) return [];
-      const absent = (on: Expr) => bin('==', member(on, p.name), { kind: 'null' });
-      return [
-        {
-          kind: 'if',
-          cond: bin('!=', absent(old), absent(name('widget'))),
-          then: [
-            {
-              kind: 'expr',
-              expr: {
-                kind: 'throw',
-                expr: call(name('ArgumentError'), [
-                  { kind: 'string', value: `Fixed input "${p.name}" cannot switch presence.` },
-                ]),
-              },
-            },
-          ],
-        },
-      ];
-    });
-    const lifecycleBody: Stmt[] = [...checks];
-    if (fixed.length)
-      lifecycleBody.push({ kind: 'expr', expr: bin('=', name(inputs), name('widget')) });
-    lifecycleBody.push(...updateStmts);
-    stateMembers.push(
-      undefined,
-      lifecycle('didUpdateWidget', lifecycleBody, [
-        { name: oldWidgetName, type: { name: widget }, covariant: true },
-      ])
-    );
-  }
-  const hostMethods: Member[] = [];
-  if (hasViewEpoch) {
-    hostMethods.push({
-      kind: 'method',
-      ret: { name: 'void' },
-      name: beginView,
-      body: [
-        {
-          kind: 'if',
-          cond: retiring
-            ? bin('||', { kind: 'unary', op: '!', expr: name('mounted') }, name(retiring))
-            : { kind: 'unary', op: '!', expr: name('mounted') },
-          then: [{ kind: 'return' }],
-        },
-        ...(globalPointer
-          ? [
-              {
-                kind: 'if' as const,
-                cond: { kind: 'unary' as const, op: '!' as const, expr: name(globalAttached) },
-                then: [
-                  {
-                    kind: 'expr' as const,
-                    expr: bin('=', name(globalAttached), { kind: 'bool', value: true }),
-                  },
-                  {
-                    kind: 'expr' as const,
-                    expr: call(
-                      member(
-                        member(member(name('GestureBinding'), 'instance'), 'pointerRouter'),
-                        'addGlobalRoute'
-                      ),
-                      [name(globalPointer)]
-                    ),
-                  },
-                ],
-              },
-            ]
-          : []),
-        { kind: 'if', cond: name(viewMounted), then: [{ kind: 'return' }] },
-        { kind: 'expr', expr: bin('=', name(viewMounted), { kind: 'bool', value: true }) },
-      ],
-    });
-    hostMethods.push(endViewMethod!);
-  }
-  hostMethods.push(...globalPointerMethods, ...focusSyncMethods);
-  if (observerMethod) hostMethods.push(observerMethod);
-  const disposeNames = hostLocals();
-  const disposeErrors = disposeNames.take('errors');
-  const disposeError = disposeNames.take('error');
-  const disposeStack = disposeNames.take('stack');
-  if (retiring || hasViewEpoch || globalPointer || textCtrl || focusNode) {
-    const disposeOps: Stmt[] = [
-      ...(retiring
-        ? [
-            {
-              kind: 'expr' as const,
-              expr: bin('=', name(retiring), { kind: 'bool', value: true }),
-            },
-          ]
-        : []),
-      ...(globalPointer ? [{ kind: 'expr' as const, expr: call(name(detachInputs)) }] : []),
-      ...(textCtrl
-        ? [{ kind: 'expr' as const, expr: call(member(name(textCtrl), 'dispose')) }]
-        : []),
-      ...(syncFocus
-        ? [
-            {
-              kind: 'expr' as const,
-              expr: call(member(member(name(fw('FocusManager')), 'instance'), 'removeListener'), [
-                name(syncFocus),
-              ]),
-            },
-            {
-              kind: 'expr' as const,
-              expr: call(
-                member(member(name(fw('FocusManager')), 'instance'), 'removeHighlightModeListener'),
-                [name(highlightChanged)]
-              ),
-            },
-          ]
-        : []),
-      ...(focusNode
-        ? [{ kind: 'expr' as const, expr: call(member(name(focusNode), 'dispose')) }]
-        : []),
-      ...(hasViewEpoch
-        ? [{ kind: 'expr' as const, expr: call(name(endView), [name(disposeErrors)]) }]
-        : []),
-      ...(queue
-        ? [{ kind: 'expr' as const, expr: call(member(name(queue.name), 'dispose')) }]
-        : []),
-      { kind: 'expr', expr: call(member(name('super'), 'dispose')) },
-    ];
-    stateMembers.push(undefined, {
-      kind: 'method',
-      override: true,
-      ret: { name: 'void' },
-      name: 'dispose',
-      body: [
-        {
-          kind: 'final',
-          name: disposeErrors,
-          init: { kind: 'list', type: { name: fw('FlutterErrorDetails') }, items: [] },
-        },
-        ...cleanupStmts(disposeOps, disposeErrors, disposeError, disposeStack),
-        reportCleanup(disposeErrors, disposeError),
-      ],
-    });
-  } else if (queue) {
-    stateMembers.push(
-      undefined,
-      lifecycle(
-        'dispose',
-        [{ kind: 'expr', expr: call(member(name(queue.name), 'dispose')) }],
-        [],
-        false
-      )
-    );
-  }
-  for (const m of [...hostMethods, ...methods, build]) {
-    if (stateMembers.length) stateMembers.push(undefined);
-    stateMembers.push(m);
-  }
-  const decls: Decl[] = [
-    ...contextDecls,
-    widgetClass,
-    {
-      kind: 'class',
-      name: stateCls,
-      extends: { name: fw('State'), args: [{ name: widget }] },
-      members: stateMembers,
-    },
-  ];
-  if (hasHandle)
-    decls.push({
-      kind: 'class',
-      name: handleCls,
-      members: [
-        { kind: 'ctor', name: `${handleCls}._`, params: [{ name: '_state', formal: 'this' }] },
-        undefined,
-        { kind: 'field', mods: 'final', type: { name: stateCls }, name: '_state' },
-        ...handleMembers.flatMap((m) => [undefined, m]),
-      ],
-    });
-  decls.unshift(...lowered.data.decls());
   return {
-    ...(lowered.casts
+    ...(emitsCasts
       ? {
           header: [
             'Preserve explicit union casts; Dart can narrow some branches more than the IR.',
@@ -1704,16 +1766,16 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         }
       : {}),
     imports: [
-      ...(globalPointer ? [{ uri: 'package:flutter/gestures.dart' }] : []),
-      ...(textCap
+      ...(usesGestures ? [{ uri: 'package:flutter/gestures.dart' }] : []),
+      ...(usesMaterial
         ? [{ uri: 'package:flutter/material.dart', ...(prefix ? { as: prefix } : {}) }]
         : []),
-      ...(keyDown.length || keyUp.length ? [{ uri: 'package:flutter/services.dart' }] : []),
-      ...(!textCap
+      ...(usesServices ? [{ uri: 'package:flutter/services.dart' }] : []),
+      ...(!usesMaterial
         ? [{ uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) }]
         : []),
       ...(usesSupport ? [{ uri: support }] : []),
     ],
-    decls,
+    decls: [...sharedData.decls(), ...contextDecls, ...bodyDecls],
   };
 }

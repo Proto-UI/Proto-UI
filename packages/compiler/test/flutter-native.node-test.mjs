@@ -135,6 +135,15 @@ test('programs in the native Flutter cohort print without the old emitter or Cod
     'virtual/producer/Panel-20117d5e',
     'override/domain-lowering/DomainPanel-6890aa76',
     'source/authoring-flutter-boundaries/boundaries.StateEditor',
+    'source/authoring-context-commit/owner.SpanOwner',
+    'source/authoring-context-note/owner.NoteOwner',
+    'source/authoring-context-relay/owner.RelayOwner',
+    'source/authoring-context/owner.LevelOwner',
+    'source/authoring-pointer/panel.Panel',
+    'source/authoring-shelf/shelf.Shelf',
+    'source/authoring-sync-retirement/owner.SyncTree',
+    'source/authoring-sync-retirement/owner.default~packages/compiler',
+    'virtual/producer/Panel-8f6f8a7f',
   ]) {
     assert.ok(nativeIds.has(expected), `${expected} should take the native Flutter path`);
   }
