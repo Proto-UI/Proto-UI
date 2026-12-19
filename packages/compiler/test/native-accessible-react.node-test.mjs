@@ -278,7 +278,11 @@ test('native React accessible activation and control-label target lowering', asy
     });
   }
 
-  function produce(source, publicName, { entry = traitsEntry, project = traitsProject, exportName = 'default' } = {}) {
+  function produce(
+    source,
+    publicName,
+    { entry = traitsEntry, project = traitsProject, exportName = 'default' } = {}
+  ) {
     const program = createProtoProgram({
       rootNames: [entry],
       project,
@@ -320,7 +324,10 @@ test('native React accessible activation and control-label target lowering', asy
       assert.equal(reactTrap.calls, before, 'admitted React capabilities reached legacy emitter');
 
       assert.match(targetReact, /readonly instanceAssociations\?: InstanceAssociations;/);
-      assert.match(targetReact, /const \[\$labelParticipant\] = useState\(\(\) => createLabelParticipant\(\)\);/);
+      assert.match(
+        targetReact,
+        /const \[\$labelParticipant\] = useState\(\(\) => createLabelParticipant\(\)\);/
+      );
       assert.match(
         targetReact,
         /useLayoutEffect\(\(\) => \$labelParticipant\.update\(props\.instanceAssociations\), \[props\.instanceAssociations, props\.instanceAssociations\?\.controlLabel\]\);/
@@ -329,7 +336,10 @@ test('native React accessible activation and control-label target lowering', asy
         targetReact,
         /\$labelParticipant\.attach\(_root, \$signal, \{ naming: false, activation: false \}, cur => \{/
       );
-      assert.match(targetReact, /useInsertionEffect\(\(\) => \(\) => \$bindView\(null\), \[\$bindView\]\);/);
+      assert.match(
+        targetReact,
+        /useInsertionEffect\(\(\) => \(\) => \$bindView\(null\), \[\$bindView\]\);/
+      );
       assert.doesNotMatch(targetReact, /\bbindInputView\b|\busePublishedInputs\b/);
 
       assert.match(actionReact, /role: "button"/);
@@ -342,7 +352,11 @@ test('native React accessible activation and control-label target lowering', asy
       assert.doesNotMatch(actionReact, /\bonClick:|\bbindInputView\b/);
 
       const dedupCommits = dedupReact.match(/observeNativeAction\(flip\(\)\)/g) ?? [];
-      assert.equal(dedupCommits.length, 1, 'accessible.activate must deduplicate with press.commit');
+      assert.equal(
+        dedupCommits.length,
+        1,
+        'accessible.activate must deduplicate with press.commit'
+      );
       assert.doesNotMatch(dedupReact, /\bonClick:/);
 
       assert.match(pairedReact, /role: "switch"/);
@@ -542,16 +556,17 @@ test('native React accessible activation and control-label target lowering', asy
         assert.equal(reactTrap.calls, before, `${label} trap count`);
       }
 
-      // Vue 3, Vue 2, and Web Components keep their existing fallback paths.
-      assert.equal(supportsWebComponentsLocal(analyzeComponent(targetIr, 'web-components')), false);
-      for (const [name, emit, trap, re] of [
-        ['vue3', emitVue3, vueTrap, /unexpected legacy vue emission/],
-        ['vue2', emitVue2, vueTrap, /unexpected legacy vue emission/],
-        ['web-components', emitWebComponents, wcTrap, /unexpected legacy web-components emission/],
+      // Vue 3, Vue 2, and Web Components now lower NativeControlTarget natively without legacy fallback.
+      assert.equal(supportsWebComponentsLocal(analyzeComponent(targetIr, 'web-components')), true);
+      for (const [name, emit, trap] of [
+        ['vue3', emitVue3, vueTrap],
+        ['vue2', emitVue2, vueTrap],
+        ['web-components', emitWebComponents, wcTrap],
       ]) {
         const before = trap.calls;
-        assert.throws(() => emit(targetIr), re, name);
-        assert.equal(trap.calls, before + 1, `${name} trap count`);
+        const out = emit(targetIr);
+        assert.doesNotMatch(out, /\bbindInputView\b/, name);
+        assert.equal(trap.calls, before, `${name} trap count`);
       }
     }
   );
@@ -655,12 +670,15 @@ test('native React accessible activation and control-label target lowering', asy
         '<button type="button" role="button" aria-label="Mute" aria-pressed="false" aria-disabled="false" data-pui-a11y-actions="activate">Mute</button>'
       );
       assert.equal(
-        renderToStaticMarkup(createElement(AccessibleActionButton, { disabled: true, label: 'Unmute' })),
+        renderToStaticMarkup(
+          createElement(AccessibleActionButton, { disabled: true, label: 'Unmute' })
+        ),
         '<button type="button" role="button" aria-label="Unmute" aria-pressed="false" aria-disabled="true" data-pui-a11y-actions="activate">Mute</button>'
       );
       for (const badDisabled of ['yes', 1, null]) {
         assert.throws(
-          () => renderToStaticMarkup(createElement(AccessibleActionButton, { disabled: badDisabled })),
+          () =>
+            renderToStaticMarkup(createElement(AccessibleActionButton, { disabled: badDisabled })),
           (error) =>
             error instanceof HostValueError &&
             error.name === 'HostValueError' &&
@@ -788,7 +806,7 @@ test('native React accessible activation and control-label target lowering', asy
             const target = host.firstElementChild;
             const named = () => {
               const by = target.getAttribute('aria-labelledby');
-              return by ? document.getElementById(by)?.textContent ?? null : null;
+              return by ? (document.getElementById(by)?.textContent ?? null) : null;
             };
             const box = label.getBoundingClientRect();
             const at = { clientX: box.x + 2, clientY: box.y + 2, bubbles: true, composed: true };
@@ -922,14 +940,7 @@ test('native React accessible activation and control-label target lowering', asy
         ['Enable alerts', 'switch', 'false', 'true', false, 0],
       ]);
       // Mutant dropping target disabled guard activates while disabled.
-      assert.deepEqual(trace.pairedMutant[2], [
-        'Enable alerts',
-        'switch',
-        'true',
-        'true',
-        true,
-        1,
-      ]);
+      assert.deepEqual(trace.pairedMutant[2], ['Enable alerts', 'switch', 'true', 'true', true, 1]);
       assert.deepEqual(trace.focusOriginal, [
         [0, false, 0],
         [0, true, 0],

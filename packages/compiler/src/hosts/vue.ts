@@ -206,8 +206,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     const tracked = (track: readonly ts.Expression[] | undefined) =>
       track?.length
         ? track.reduce<ts.Expression>(
-            (left, right) =>
-              call(member(id('Object'), 'is'), [left, right]),
+            (left, right) => call(member(id('Object'), 'is'), [left, right]),
             id('undefined')
           )
         : undefined;
@@ -444,15 +443,21 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       slot,
       flattenSlots: true,
       // Vue 2 indexes keyed VNodes on a plain object; prefix keys to avoid prototype collisions.
-      keyedChild(component, key) {
+      keyedChild(component, key, entries = []) {
         if (typeof key !== 'string') {
           throw new TypeError('Vue keyed child keys must be static strings.');
         }
+        const keyProp = property('key', f.createStringLiteral(legacy ? `:${key}` : key));
+        const props = entries.map(([name, value]) => property(vueProp(name), value));
         return call(h, [
           component,
-          f.createObjectLiteralExpression([
-            property('key', f.createStringLiteral(legacy ? `:${key}` : key)),
-          ]),
+          f.createObjectLiteralExpression(
+            props.length
+              ? legacy
+                ? [keyProp, property('props', object(props))]
+                : [keyProp, ...props]
+              : [keyProp]
+          ),
         ]);
       },
       publicOwner: {
@@ -525,17 +530,13 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
               const name = declarations[0]!.name.text;
               const init = declarations[0]!.initializer;
               hoistedRenderVars.push({ name, init });
-              statements.push(
-                stmt(f.createAssignment(id(name), init))
-              );
+              statements.push(stmt(f.createAssignment(id(name), init)));
               continue;
             }
           }
           statements.push(statement);
         }
-        return call(
-          arrow([], block([...statements, f.createReturnStatement(view)]))
-        );
+        return call(arrow([], block([...statements, f.createReturnStatement(view)])));
       },
       portal(): NativePortalView {
         if (legacy) {
@@ -556,9 +557,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                 f.createArrayLiteralExpression([view]),
               ]);
               const reads = tracked(track);
-              return reads
-                ? f.createCommaListExpression([reads, wrapped])
-                : wrapped;
+              return reads ? f.createCommaListExpression([reads, wrapped]) : wrapped;
             },
           };
         }
@@ -613,19 +612,14 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
               f.createStringLiteral('span'),
               object([
                 property('ref', portalOwner),
-                property(
-                  'style',
-                  object([property('display', f.createStringLiteral('contents'))])
-                ),
+                property('style', object([property('display', f.createStringLiteral('contents'))])),
               ]),
               (() => {
                 const reads = tracked(track);
                 return f.createConditionalExpression(
                   portalOwnerValue,
                   undefined,
-                  reads
-                    ? f.createCommaListExpression([reads, children])
-                    : children,
+                  reads ? f.createCommaListExpression([reads, children]) : children,
                   undefined,
                   f.createArrayLiteralExpression([])
                 );
@@ -646,10 +640,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           updated.push(callCommit());
           activatedGeometry.push(callCommit());
           if (legacy) mountedGeometry.push(callCommit());
-          return [
-            variable(commitViewName, arrow([], block(commitSteps))),
-            ...setupPublish,
-          ];
+          return [variable(commitViewName, arrow([], block(commitSteps))), ...setupPublish];
         },
       },
       ...(hasEvents
@@ -826,11 +817,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                     block([
                       f.createIfStatement(
                         f.createBinaryExpression(
-                          f.createBinaryExpression(
-                            el,
-                            ts.SyntaxKind.AmpersandAmpersandToken,
-                            prev
-                          ),
+                          f.createBinaryExpression(el, ts.SyntaxKind.AmpersandAmpersandToken, prev),
                           ts.SyntaxKind.AmpersandAmpersandToken,
                           f.createStrictInequality(el, prev)
                         ),
@@ -875,11 +862,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           hook('onMounted', mount);
           hook('onBeforeUpdate', beforeUpdateGeometry);
           hook('onUpdated', updated);
-          hook('onActivated', [
-            ...activityStep(true),
-            ...bindRoot(true),
-            ...activatedGeometry,
-          ]);
+          hook('onActivated', [...activityStep(true), ...bindRoot(true), ...activatedGeometry]);
           hook('onDeactivated', [...activityStep(false), ...bindRoot(false)]);
           hook('onBeforeUnmount', [...activityStep(false), ...dispose]);
           if (handle) {

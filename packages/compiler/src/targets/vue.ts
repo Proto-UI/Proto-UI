@@ -23,6 +23,8 @@ export function emitVue(authored: ComponentIR, host: VueApi, options: EmitVueOpt
       'file-picker',
       'image-view',
       'text-control',
+      'accessible',
+      'control-label',
     ],
     trustedHostTypes: options.trustedHostTypes,
     keyedChildren: true,
