@@ -252,7 +252,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       hasPres,
       styleRules,
       matRules,
-      loneBtn,
       conns,
       focusCmd,
       hasHandle,
@@ -304,8 +303,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       hasHandle ||
       body.provides.length > 0 ||
       needsInputView ||
-      info.observers.inputDependencies.length > 0 ||
-      Boolean(loneBtn);
+      info.observers.inputDependencies.length > 0;
 
     const obsInputIds = new Set(info.observers.inputDependencies);
     const ctxs = new Map(
@@ -1149,18 +1147,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
             );
           }
           if (node.disabled) a.push(`disabled: ${callPure(node.disabled, rH)}`);
-          const clickFn = isRoot ? loneBtn?.fn : undefined;
-          if (clickFn) {
-            // A descendant can synchronously replace this owner after React collects listeners.
-            const steps = ['if (!$owner.active()) return;'];
-            if (node.disabled) {
-              if (info.behaviors.get(node.disabled)?.readsInputs && hasIn)
-                steps.push('const $inputs = $owner.read();');
-              steps.push(`if (${callPure(node.disabled, lH)}) return;`);
-            }
-            steps.push(`${obsCall(clickFn)};`);
-            a.push(`onClick: () => { ${steps.join(' ')} }`);
-          }
           // StrictMode and Activity detach the root ref without ending the instance;
           // the insertion-effect cleanup ends the epoch and runs unmount cleanup.
           if (isRoot && needsInputView)

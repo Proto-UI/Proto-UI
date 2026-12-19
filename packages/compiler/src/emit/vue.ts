@@ -171,7 +171,6 @@ function emitComponent(
     nativeTag,
     styleRules,
     matRules,
-    loneBtn,
     conns,
     focusCmd,
     resetCmd,
@@ -184,7 +183,6 @@ function emitComponent(
   const traitProps = collectTraitPropTypes(analysis.reservedProps, sup);
   const hasInputs = body.props.length > 0 || body.projections.length > 0 || traitProps.length > 0;
   const readIn = hasInputs ? '$inputs = $owner.read(); ' : '';
-  const hasActivate = Boolean(loneBtn);
   const needsInputView =
     hasPres ||
     Boolean(nativeCap) ||
@@ -213,8 +211,7 @@ function emitComponent(
     Boolean(body.observers?.length) ||
     Boolean(body.unmounted?.length) ||
     needsInputView ||
-    fixedProps.length > 0 ||
-    hasActivate;
+    fixedProps.length > 0;
 
   const projType = ctx.names.take(`${compName}Projection`);
   const handleType = ctx.names.take(`${compName}Handle`);
@@ -280,7 +277,7 @@ function emitComponent(
   const simpleAlive = !needsOwner && hasHandle;
   const watchTraits = !isVue3 && Boolean(prefCap || matCap || labelCap);
   const hasMount = needsInputView || body.created.length > 0;
-  const hasAct = needsInputView || hasActivate;
+  const hasAct = needsInputView;
   const hasDispose = needsOwner || simpleAlive;
   const frame =
     isVue3 && !joined && projectsInputs(body, analysis)
@@ -549,7 +546,6 @@ function emitComponent(
         `const $owner = new (${sup('actions', 'LiveInputs')})(${hasInputs ? '$published' : '() => undefined'});`
       );
     else if (simpleAlive) w.line('let $alive = true;');
-    if (hasActivate) w.line('let $viewActive = true;');
     if (hasPres)
       w.line(
         `const $geometry = new (${sup('view-geometry', 'ViewGeometry')})(${cap('geometry')?.mode ? q(cap('geometry')!.mode!) : ''});`
@@ -1251,7 +1247,7 @@ function emitComponent(
           kids = renderChildren();
         const isRoot = node === body.view,
           at: [string, string][] = [];
-        let sty: string | undefined, click: string | undefined, refAttr: string | undefined;
+        let sty: string | undefined, refAttr: string | undefined;
         if (node.tag === 'button') at.push(['type', '"button"']);
         if (attrs.disabled) at.push(['disabled', attrs.disabled]);
         if (attrs.tabIndex) at.push(['tabindex', `String(${attrs.tabIndex})`]);
@@ -1273,17 +1269,6 @@ function emitComponent(
           if (!isVue3 && cap('overlay')) refAttr = '"overlaySurface"';
         }
         const cls = rootStyleCls(node);
-        const clickFn = isRoot && loneBtn ? fnName(loneBtn.fn) : undefined;
-        if (clickFn) {
-          const gs = ['if (!$viewActive || !$owner.active()) return;'];
-          if (node.disabled) {
-            if (analysis.behaviors.get(node.disabled)?.readsInputs)
-              gs.push('$inputs = $owner.read();');
-            gs.push(`if (${attrs.disabled}) return;`);
-          }
-          gs.push(`${sup('actions', 'observeNativeAction')}(${clickFn}());`);
-          click = `() => { ${gs.join(' ')} }`;
-        }
         const tag = nativeTag ?? node.tag;
         let kidExpr = `[${spread(node.children, kids)}]`;
         if (isRoot && hasPres) {
@@ -1311,14 +1296,12 @@ function emitComponent(
           const ps = [
             ...at.map(([k, v]) => `${pk(k)}: ${v}`),
             ...common,
-            ...(click ? [`onClick: ${click}`] : []),
           ];
           return `${h}(${q(tag)}, ${ps.length ? `{ ${ps.join(', ')} }` : 'null'}, ${kidExpr})`;
         }
         const data = [
           ...common,
           ...(at.length ? [`attrs: { ${at.map(([k, v]) => `${pk(k)}: ${v}`).join(', ')} }`] : []),
-          ...(click ? [`on: { click: ${click} }`] : []),
         ];
         return `${h}(${q(tag)}, { ${data.join(', ')} }, ${kidExpr})`;
       },
@@ -1371,7 +1354,6 @@ function emitComponent(
       .join(' ');
     const actStmts = (on: boolean) =>
       [
-        hasActivate ? `$viewActive = ${on};` : '',
         needsInputView ? `$bindInputs(${on ? rootEl : 'null'});` : '',
       ]
         .filter(Boolean)
