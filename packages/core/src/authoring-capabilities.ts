@@ -18,6 +18,7 @@ import type {
   PartView,
   PointerFacts,
   PreferenceValues,
+  TableCoordinates,
   TextEditFacts,
   TextSelectionFacts,
 } from './authoring-types.ts';
@@ -113,24 +114,228 @@ function eq(left: unknown, right: unknown): boolean {
   return equalValues(left, right, (a, b) => !isOpaqueIdentity(a) && !isOpaqueIdentity(b));
 }
 
+const fallbackPartIds = new WeakMap<object, string>();
+let nextFallbackPartId = 1;
+
+export function partIdOf(part: AnatomyPartView): string {
+  if (typeof part.id === 'string' && part.id.length > 0) return part.id;
+  let id = fallbackPartIds.get(part);
+  if (!id) {
+    id = `pui-part-${nextFallbackPartId++}`;
+    fallbackPartIds.set(part, id);
+  }
+  return id;
+}
+
+export function foldText(value: string): string {
+  return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+export function stepOrderedIndex(
+  length: number,
+  fromIndex: number,
+  delta: number,
+  wrap = false
+): number {
+  if (!Number.isInteger(fromIndex) || !Number.isInteger(delta))
+    throw new RangeError('[Authoring] OrderedParts.step requires integer fromIndex and delta');
+  if (length <= 0) return -1;
+  if (fromIndex < 0 || fromIndex >= length) return delta >= 0 ? 0 : length - 1;
+  if (wrap) return (((fromIndex + delta) % length) + length) % length;
+  return Math.max(0, Math.min(length - 1, fromIndex + delta));
+}
+
+export function matchOrderedPrefix(
+  length: number,
+  readLabel: (index: number) => string,
+  query: string,
+  fromIndex = 0
+): number {
+  if (!Number.isInteger(fromIndex))
+    throw new RangeError('[Authoring] OrderedParts.matchPrefix requires an integer fromIndex');
+  if (length <= 0) return -1;
+  const needle = foldText(query);
+  if (!needle) return -1;
+  const start = ((fromIndex % length) + length) % length;
+  for (let offset = 0; offset < length; offset++) {
+    const idx = (start + offset) % length;
+    const raw = readLabel(idx);
+    if (typeof raw === 'string' && foldText(raw).startsWith(needle)) return idx;
+  }
+  return -1;
+}
+
+type Interval = { start: number; end: number };
+
+function firstAvailableColumn(
+  occupied: ReadonlyMap<number, readonly Interval[]>,
+  row: number,
+  start: number,
+  rowSpan: number,
+  columnSpan: number
+): number | null {
+  let column = start;
+  for (;;) {
+    const end = column + columnSpan;
+    if (!Number.isSafeInteger(end)) return null;
+    let next = column;
+    for (let offset = 0; offset < rowSpan; offset++) {
+      for (const interval of occupied.get(row + offset) ?? []) {
+        if (interval.end <= column) continue;
+        if (interval.start >= end) break;
+        next = Math.max(next, interval.end);
+        break;
+      }
+    }
+    if (next === column) return column;
+    column = next;
+  }
+}
+
+function occupyGrid(
+  occupied: Map<number, Interval[]>,
+  row: number,
+  column: number,
+  rowSpan: number,
+  columnSpan: number
+): void {
+  const end = column + columnSpan;
+  for (let offset = 0; offset < rowSpan; offset++) {
+    const rowIndex = row + offset;
+    const intervals = occupied.get(rowIndex) ?? [];
+    let at = 0;
+    while (at < intervals.length && intervals[at]!.end < column) at++;
+    let start = column;
+    let mergedEnd = end;
+    while (at < intervals.length && intervals[at]!.start <= mergedEnd) {
+      const current = intervals[at]!;
+      start = Math.min(start, current.start);
+      mergedEnd = Math.max(mergedEnd, current.end);
+      intervals.splice(at, 1);
+    }
+    intervals.splice(at, 0, { start, end: mergedEnd });
+    occupied.set(rowIndex, intervals);
+  }
+}
+
+export function computeTableCellCoordinates(
+  rows: readonly { readonly id: string }[],
+  cells: readonly {
+    readonly rowId: string;
+    readonly rowSpan: number;
+    readonly columnSpan: number;
+  }[],
+  cellIndex: number
+): TableCoordinates {
+  if (!Number.isInteger(cellIndex) || cellIndex < 0 || cellIndex >= cells.length)
+    throw new RangeError(`[Authoring] table cell index out of bounds: ${cellIndex}`);
+  const rowCount = rows.length;
+  const invalid = (columnCount = 0): TableCoordinates =>
+    Object.freeze({
+      valid: false,
+      rowCount,
+      columnCount,
+      rowIndex: 0,
+      columnIndex: 0,
+      rowSpan: 0,
+      columnSpan: 0,
+    });
+  if (rowCount === 0) return invalid(0);
+
+  const rowIndexById = new Map<string, number>();
+  for (let i = 0; i < rowCount; i++) rowIndexById.set(rows[i]!.id, i);
+  const cellsByRow: Array<Array<{ index: number; rowSpan: number; columnSpan: number }>> =
+    Array.from({ length: rowCount }, () => []);
+
+  let tableValid = true;
+  for (let i = 0; i < cells.length; i++) {
+    const cell = cells[i]!;
+    const rowIdx = rowIndexById.get(cell.rowId);
+    if (
+      rowIdx === undefined ||
+      !Number.isSafeInteger(cell.rowSpan) ||
+      cell.rowSpan <= 0 ||
+      !Number.isSafeInteger(cell.columnSpan) ||
+      cell.columnSpan <= 0 ||
+      rowIdx + cell.rowSpan > rowCount
+    ) {
+      tableValid = false;
+      continue;
+    }
+    cellsByRow[rowIdx]!.push({ index: i, rowSpan: cell.rowSpan, columnSpan: cell.columnSpan });
+  }
+
+  const occupied = new Map<number, Interval[]>();
+  const placed = new Map<
+    number,
+    { rowIndex: number; columnIndex: number; rowSpan: number; columnSpan: number }
+  >();
+  let columnCount = 0;
+  for (let row = 0; row < rowCount; row++) {
+    const rowCells = cellsByRow[row]!;
+    if (rowCells.length === 0) tableValid = false;
+    let cursor = 0;
+    for (const cell of rowCells) {
+      const col = firstAvailableColumn(occupied, row, cursor, cell.rowSpan, cell.columnSpan);
+      if (col === null) {
+        tableValid = false;
+        continue;
+      }
+      occupyGrid(occupied, row, col, cell.rowSpan, cell.columnSpan);
+      cursor = col + cell.columnSpan;
+      columnCount = Math.max(columnCount, cursor);
+      placed.set(cell.index, {
+        rowIndex: row + 1,
+        columnIndex: col + 1,
+        rowSpan: cell.rowSpan,
+        columnSpan: cell.columnSpan,
+      });
+    }
+  }
+
+  const hit = placed.get(cellIndex);
+  if (!tableValid || !hit) return invalid(columnCount);
+  return Object.freeze({
+    valid: true,
+    rowCount,
+    columnCount,
+    rowIndex: hit.rowIndex,
+    columnIndex: hit.columnIndex,
+    rowSpan: hit.rowSpan,
+    columnSpan: hit.columnSpan,
+  });
+}
+
 export function wrapOrderedParts<R extends PartRole>(
   rawParts: readonly AnatomyPartView[],
   stage: (effect: () => void) => void,
-  snapshot: (value: unknown) => unknown
+  snapshot: (value: unknown) => unknown,
+  check: () => void = () => undefined
 ): OrderedParts<R> {
+  function readExpose(part: AnatomyPartView, name: string): unknown {
+    const exposed = part.getExpose(name);
+    if (
+      exposed &&
+      typeof exposed === 'object' &&
+      typeof (exposed as { get?: unknown }).get === 'function'
+    )
+      return (exposed as { get(): unknown }).get();
+    return exposed;
+  }
+
   function wrapView(part: AnatomyPartView): PartView<R> {
+    const partId = partIdOf(part);
     return Object.freeze({
+      id() {
+        check();
+        return partId;
+      },
       get(name: string) {
-        const exposed = part.getExpose(name);
-        if (
-          exposed &&
-          typeof exposed === 'object' &&
-          typeof (exposed as { get?: unknown }).get === 'function'
-        )
-          return (exposed as { get(): unknown }).get();
-        return exposed;
+        check();
+        return readExpose(part, name);
       },
       call(name: string, ...args: unknown[]) {
+        check();
         const captured = snapshot(args) as unknown[];
         stage(() => {
           const fn = part.getExpose(name);
@@ -138,6 +343,7 @@ export function wrapOrderedParts<R extends PartRole>(
         });
       },
       focusSelf(options?: FocusRequestOptions) {
+        check();
         const captured =
           options === undefined ? undefined : (snapshot(options) as FocusRequestOptions);
         stage(() => {
@@ -152,20 +358,42 @@ export function wrapOrderedParts<R extends PartRole>(
     const views = entries.map(wrapView);
     return Object.freeze({
       get length() {
+        check();
         return views.length;
       },
       at(index: number) {
+        check();
         if (!Number.isInteger(index) || index < 0 || index >= views.length)
           throw new RangeError(`[Authoring] part index out of bounds: ${index}`);
         return views[index]!;
       },
       where(state: string, value: unknown) {
+        check();
         return makeList(
           entries.filter((_entry, idx) => eq(views[idx]!.get(state as never), value))
         );
       },
       indexOfState(state: string, value: unknown) {
+        check();
         return views.findIndex((view) => eq(view.get(state as never), value));
+      },
+      indexOfId(id: string) {
+        check();
+        if (typeof id !== 'string' || !id) return -1;
+        return views.findIndex((view) => view.id() === id);
+      },
+      step(fromIndex: number, delta: number, wrap = false) {
+        check();
+        return stepOrderedIndex(views.length, fromIndex, delta, Boolean(wrap));
+      },
+      matchPrefix(state: string, query: string, fromIndex = 0) {
+        check();
+        return matchOrderedPrefix(
+          views.length,
+          (idx) => String(views[idx]!.get(state as never) ?? ''),
+          query,
+          fromIndex
+        );
       },
     }) as OrderedParts<R>;
   }

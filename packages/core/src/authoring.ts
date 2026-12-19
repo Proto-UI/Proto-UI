@@ -11,6 +11,7 @@ import type { BoundaryHandle } from './boundary';
 import type { ControlLabelFacade } from './control-label';
 import type { FocusableHandle, FocusScopeHandle } from './focus';
 import type { DefHandle, RendererHandle, RunHandle } from './handles';
+import type { HitParticipationHandle } from './hit-participation';
 import type { ImageViewHandle } from './image-view';
 import type { OverlayHandle } from './overlay';
 import type { Prototype } from './prototype';
@@ -27,17 +28,21 @@ import {
 } from './authoring-constraints.ts';
 import {
   AUTHORING_ACCESSIBLE_STATE_SPECS,
+  AUTHORING_HIT_PARTICIPATION_MODES,
   AUTHORING_PREFERENCE_KEYS,
   type AuthoringAccessibleStateKey,
+  type AuthoringHitParticipationMode,
   type AuthoringPreferenceKey,
 } from './authoring-contract.ts';
 import {
+  computeTableCellCoordinates,
   createAnatomyFamily,
   getAnatomyRoles,
   normalizeKeyFacts,
   normalizePointerFacts,
   normalizePreferenceValue,
   normalizeTextEditFacts,
+  partIdOf,
   wrapOrderedParts,
 } from './authoring-capabilities.ts';
 import type {
@@ -72,6 +77,7 @@ import type {
   FocusScopeOptions,
   GeometrySample,
   Handle,
+  HitParticipationMode,
   ImageStatus,
   InputEvent,
   InputReadContext,
@@ -114,6 +120,7 @@ import type {
   StateHandle,
   StyleTokens,
   SvgNode,
+  TableCoordinates,
   TextEditFacts,
   TextOperations,
   TextSelectionFacts,
@@ -201,6 +208,7 @@ export type {
   FocusRequestOptions,
   FocusScopeOptions,
   GeometrySample,
+  HitParticipationMode,
   ImageStatus,
   InputReadContext,
   InputResponse,
@@ -240,6 +248,7 @@ export type {
   StateHandle,
   StyleTokens,
   SvgNode,
+  TableCoordinates,
   TextEditFacts,
   TextOperations,
   TextSelectionFacts,
@@ -430,6 +439,9 @@ type TextControlRuntimeFacade = {
 };
 type ImageViewRuntimeFacade = {
   declare<P extends PropsBaseType = PropsBaseType>(): ImageViewHandle<P>;
+};
+type HitParticipationRuntimeFacade = {
+  getHitParticipation<P extends PropsBaseType = PropsBaseType>(): HitParticipationHandle<P>;
 };
 type RuleMetaRuntimeFacade = { get(key: string): unknown };
 
@@ -685,6 +697,16 @@ function installOwner(
       effects.push(effect);
     };
     const read = readView(writes, () => open && alive);
+    const readPartExpose = (part: AnatomyPartView, name: string): unknown => {
+      const exposed = part.getExpose(name);
+      if (
+        exposed &&
+        typeof exposed === 'object' &&
+        typeof (exposed as { get?: unknown }).get === 'function'
+      )
+        return (exposed as { get(): unknown }).get();
+      return exposed;
+    };
     const anatomyOrder: AnatomyOrder = Object.freeze({
       partsOf<R extends PartRoles, K extends keyof R & string>(family: AnatomyFamily<R>, role: K) {
         check();
@@ -692,13 +714,76 @@ function installOwner(
         if (!roles || !Object.hasOwn(roles, role))
           throw new TypeError(`[Authoring] unknown anatomy role ${String(role)}`);
         const rawParts = runtime?.anatomy?.order?.partsOf(family, role) ?? [];
-        return wrapOrderedParts<R[K]>(rawParts, stage, snapshot);
+        return wrapOrderedParts<R[K]>(rawParts, stage, snapshot, check);
       },
       indexOfSelf<R extends PartRoles>(family: AnatomyFamily<R>) {
         check();
         const role = claimedRoles.get(family);
         if (!role) throw new Error('[Authoring] anatomy.order.indexOfSelf requires a claimed role');
         return runtime?.anatomy?.order?.indexOfSelf(family, role) ?? -1;
+      },
+      idOfSelf<R extends PartRoles>(family: AnatomyFamily<R>) {
+        check();
+        const role = claimedRoles.get(family);
+        if (!role) throw new Error('[Authoring] anatomy.order.idOfSelf requires a claimed role');
+        const idx = runtime?.anatomy?.order?.indexOfSelf(family, role) ?? -1;
+        if (idx < 0) return '';
+        const rawParts = runtime?.anatomy?.order?.partsOf(family, role) ?? [];
+        const selfPart = rawParts[idx];
+        return selfPart ? partIdOf(selfPart) : '';
+      },
+      tableCell<
+        R extends PartRoles,
+        RowRole extends keyof R & string,
+        CellRole extends keyof R & string,
+      >(
+        family: AnatomyFamily<R>,
+        options: {
+          rowRole: RowRole;
+          cellRole: CellRole;
+          rowIdState: string;
+          rowSpanState?: string;
+          columnSpanState?: string;
+        },
+        cellIndex: number
+      ) {
+        check();
+        if (!claimedRoles.has(family))
+          throw new Error('[Authoring] anatomy.order.tableCell requires a claimed family');
+        const roles = getAnatomyRoles(family);
+        if (!roles || !options || !Object.hasOwn(roles, options.rowRole))
+          throw new TypeError(`[Authoring] unknown anatomy rowRole ${String(options?.rowRole)}`);
+        if (!Object.hasOwn(roles, options.cellRole))
+          throw new TypeError(`[Authoring] unknown anatomy cellRole ${String(options?.cellRole)}`);
+        const cellStates = roles[options.cellRole]?.states;
+        if (!cellStates || cellStates[options.rowIdState] !== 'string')
+          throw new TypeError(
+            `[Authoring] anatomy.order.tableCell rowIdState ${String(options.rowIdState)} must be a string state`
+          );
+        if (options.rowSpanState !== undefined && cellStates[options.rowSpanState] !== 'number')
+          throw new TypeError(
+            `[Authoring] anatomy.order.tableCell rowSpanState ${String(options.rowSpanState)} must be a number state`
+          );
+        if (
+          options.columnSpanState !== undefined &&
+          cellStates[options.columnSpanState] !== 'number'
+        )
+          throw new TypeError(
+            `[Authoring] anatomy.order.tableCell columnSpanState ${String(options.columnSpanState)} must be a number state`
+          );
+        const rawRows = runtime?.anatomy?.order?.partsOf(family, options.rowRole) ?? [];
+        const rawCells = runtime?.anatomy?.order?.partsOf(family, options.cellRole) ?? [];
+        return computeTableCellCoordinates(
+          rawRows.map((row) => ({ id: partIdOf(row) })),
+          rawCells.map((cell) => ({
+            rowId: String(readPartExpose(cell, options.rowIdState) ?? ''),
+            rowSpan: options.rowSpanState ? Number(readPartExpose(cell, options.rowSpanState)) : 1,
+            columnSpan: options.columnSpanState
+              ? Number(readPartExpose(cell, options.columnSpanState))
+              : 1,
+          })),
+          cellIndex
+        );
       },
     });
     const run: ActionContext = {
@@ -732,6 +817,7 @@ function installOwner(
     return {
       run,
       stage,
+      check,
       publish(result?: unknown) {
         check();
         open = false;
@@ -1142,6 +1228,41 @@ function installOwner(
         });
         def.feedback?.material?.declare?.(slot);
       },
+      hitParticipation(options) {
+        claimSingletonCap('hitParticipation');
+        if (!options || options.mode === undefined)
+          throw new TypeError('[Authoring] view.hitParticipation requires mode');
+        const validateMode = (value: unknown): AuthoringHitParticipationMode => {
+          if (
+            typeof value !== 'string' ||
+            !(AUTHORING_HIT_PARTICIPATION_MODES as readonly string[]).includes(value)
+          ) {
+            throw new TypeError(`[Authoring] invalid view.hitParticipation mode: ${String(value)}`);
+          }
+          return value as AuthoringHitParticipationMode;
+        };
+        if (typeof options.mode === 'string') validateMode(options.mode);
+        else if (!isCoreHandle(options.mode))
+          throw new TypeError(
+            `[Authoring] invalid view.hitParticipation mode: ${String(options.mode)}`
+          );
+        const hit = (
+          facades['hit-participation'] as HitParticipationRuntimeFacade | undefined
+        )?.getHitParticipation();
+        let releaseRegion: (() => void) | undefined;
+        disposers.push(() => {
+          releaseRegion?.();
+          releaseRegion = undefined;
+        });
+        addSync(
+          (read) => validateMode(resolveInput(read, options.mode)),
+          (mode) => {
+            if (!hit) return;
+            releaseRegion?.();
+            releaseRegion = hit.registerSelfRegion({ mode: mode as AuthoringHitParticipationMode });
+          }
+        );
+      },
     },
     native: {
       textControl(options) {
@@ -1283,7 +1404,10 @@ function installOwner(
                     if (!alive) return { status: 'disposed' };
                     const tx = segment();
                     try {
-                      callback(tx.run, wrapOrderedParts<R[K]>(rawParts, tx.stage, snapshot));
+                      callback(
+                        tx.run,
+                        wrapOrderedParts<R[K]>(rawParts, tx.stage, snapshot, tx.check)
+                      );
                       return tx.publish();
                     } finally {
                       tx.discard();

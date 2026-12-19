@@ -65,6 +65,7 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
       'image-view',
       'text-control',
       'geometry',
+      'hitParticipation',
       'positioning',
       'focusScope',
       'boundary',

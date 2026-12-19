@@ -151,6 +151,11 @@ const CAPABILITY_ROWS = {
     sourceOptions: ['source', 'paintReservation'],
     metadata: { material: 'record' },
   },
+  hitParticipation: {
+    category: 'presentation',
+    inputs: { mode: 'text' },
+    required: ['mode'],
+  },
   'text-control': {
     category: 'native',
     inputs: {

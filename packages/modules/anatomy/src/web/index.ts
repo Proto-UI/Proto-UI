@@ -1,7 +1,8 @@
 import { createDomOrderObserver } from './order-observer';
 export { createDomOrderObserver } from './order-observer';
 
-type Lease<T> = () => T;
+export type Lease<T> = (() => T) & { readonly id: string };
+let nextWebPartId = 1;
 type Entry<T> = {
   readonly node: Element;
   readonly read: Lease<T>;
@@ -118,6 +119,7 @@ export class PartDomain<Roles> {
 export class PartParticipant<Roles, K extends keyof Roles> {
   readonly #role: K;
   readonly #onDisposed: () => Error;
+  readonly #id = `pui-part-${nextWebPartId++}`;
   #domain?: PartDomain<Roles>;
   #read?: Lease<Roles[K]>;
   #install?: () => void;
@@ -149,6 +151,9 @@ export class PartParticipant<Roles, K extends keyof Roles> {
     const parts = this.partsOf(this.#role);
     return this.#read ? parts.indexOf(this.#read) : -1;
   }
+  idOfSelf(): string {
+    return this.indexOfSelf() >= 0 ? this.#id : '';
+  }
   attach(
     node: Element,
     signal: AbortSignal,
@@ -163,10 +168,13 @@ export class PartParticipant<Roles, K extends keyof Roles> {
       const domain = this.#domain;
       if (!domain) return;
       let live: Roles[K] | undefined = surface;
-      const read: Lease<Roles[K]> = () => {
-        if (live === undefined) throw this.#onDisposed();
-        return live;
-      };
+      const read: Lease<Roles[K]> = Object.assign(
+        () => {
+          if (live === undefined) throw this.#onDisposed();
+          return live;
+        },
+        { id: this.#id }
+      );
       this.#read = read;
       const leave = domain.join(this.#role, node, read, target);
       const stops = subscribe?.(domain) ?? [];

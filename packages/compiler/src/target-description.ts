@@ -74,6 +74,7 @@ const web = {
     ...translated('Coordinate preference gates and optical paint reservations.'),
     reservedProps: ['preferenceSource', 'materialProvider'],
   },
+  hitParticipation: translated('Control root pointer hit participation without changing layout.'),
   focus: {
     ...translated('Publish focus and focus-visible from the active surface.'),
     needsSyncRecord: true,
@@ -118,6 +119,7 @@ const gpui = {
   window: missing('There is no keyed viewport materializer.'),
   presence: missing('There is no exit retention binding.'),
   material: missing('There is no optical paint reservation binding.'),
+  hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': missing('There is no native editor binding.'),
   'image-view': missing('There is no owned image request binding.'),
   'file-picker': missing('There is no native file selection binding.'),
@@ -154,6 +156,7 @@ const flutter = {
     callback: 'none',
   },
   material: missing('There is no optical paint reservation binding.'),
+  hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': {
     ...native,
     inputs: ['value', 'defaultValue', 'disabled', 'readOnly', 'placeholder', 'maxLength'],
