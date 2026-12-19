@@ -392,13 +392,7 @@ function supportsNativeTrigger(unit: LoweredUnit, body: ComponentBody): boolean 
   const triggers = body.capabilities.filter((cap) => cap.kind === 'trigger');
   if (triggers.length !== 1) return false;
   const trigger = triggers[0]!;
-  if (
-    trigger.inputs.length ||
-    trigger.mode ||
-    trigger.policies ||
-    trigger.callback ||
-    trigger.meta
-  )
+  if (trigger.inputs.length || trigger.mode || trigger.policies || trigger.callback || trigger.meta)
     return false;
   if (body.view.kind !== 'element' || body.view.activate) return false;
   return true;
@@ -467,13 +461,7 @@ function supportsNativeMaterial(
     return false;
   if (body.view.tag === 'native-control') return false;
   const material = capabilityOf(body.capabilities, 'material');
-  if (
-    !material ||
-    material.inputs.length ||
-    material.mode ||
-    material.policies
-  )
-    return false;
+  if (!material || material.inputs.length || material.mode || material.policies) return false;
   if (material.callback) {
     const callback = body.behaviors.find((fn) => fn.binding.id === material.callback);
     if (!callback || callback.phase !== 'action' || callback.params.length > 1) return false;
@@ -683,10 +671,7 @@ function supportsNativeAxis(
   capabilities: ReadonlySet<CapabilityKind>
 ): boolean {
   if (!capabilities.has('axis')) return false;
-  if (
-    unit.ir.components.length &&
-    !unit.ir.components.some((child) => child.id === ir.id)
-  )
+  if (unit.ir.components.length && !unit.ir.components.some((child) => child.id === ir.id))
     return false;
   if (!info.realizations.has('axis')) return false;
   const realization = unit.description.realizations.axis;
@@ -775,7 +760,10 @@ function supportsNativeScroll(
     if (!Object.hasOwn(spec.inputs, input.name) || seen.has(input.name)) return false;
     seen.add(input.name);
   }
-  if (realization.inputs && scroll.inputs.some((input) => !realization.inputs!.includes(input.name)))
+  if (
+    realization.inputs &&
+    scroll.inputs.some((input) => !realization.inputs!.includes(input.name))
+  )
     return false;
   if (scroll.callback) {
     if (realization.callback === 'none' || realization.callback === 'nullary') return false;
@@ -802,8 +790,7 @@ function supportsNativeWindow(
   if (!info.realizations.has('window')) return false;
   if (unit.description.realizations.window.role === 'unsupported') return false;
   if (
-    (unit.ir.components.length &&
-      !unit.ir.components.some((child) => child.id === body.id)) ||
+    (unit.ir.components.length && !unit.ir.components.some((child) => child.id === body.id)) ||
     body.view.kind !== 'element' ||
     body.view.tag === 'native-control'
   )
@@ -854,9 +841,7 @@ function supportsNativeOverlay(
   if (inputs && overlay.inputs.some((input) => !inputs.includes(input.name))) return false;
   const names = new Set(overlay.inputs.map((input) => input.name));
   if (!names.has('open')) return false;
-  return [...names].every(
-    (name) => name === 'open' || name === 'portal' || name === 'container'
-  );
+  return [...names].every((name) => name === 'open' || name === 'portal' || name === 'container');
 }
 
 /**
@@ -903,11 +888,7 @@ function supportsNativeOverlaySurface(
   if (overlay.meta && Object.keys(overlay.meta).some((key) => key !== 'regions')) return false;
   const overlayNames = new Set<string>();
   for (const input of overlay.inputs) {
-    if (
-      input.name !== 'open' &&
-      input.name !== 'portal' &&
-      input.name !== 'container'
-    )
+    if (input.name !== 'open' && input.name !== 'portal' && input.name !== 'container')
       return false;
     if (overlayNames.has(input.name)) return false;
     overlayNames.add(input.name);
@@ -934,11 +915,7 @@ function supportsNativeOverlaySurface(
         (typeof anchor !== 'string' || !family.roles.some((role) => role.name === anchor)))
     )
       return false;
-    if (
-      !body.capabilities.some(
-        (cap) => cap.kind === 'anatomy' && cap.meta?.family === familyId
-      )
-    )
+    if (!body.capabilities.some((cap) => cap.kind === 'anatomy' && cap.meta?.family === familyId))
       return false;
   }
 
@@ -1145,8 +1122,7 @@ export function localModuleBlocker(unit: LoweredUnit): string | undefined {
   const info = unit.bodies.get(ir.id)!;
   if (unit.description.language !== 'typescript') return 'language';
   if (ir.components.length) return 'components';
-  if (ir.types.some((type) => type.kind === 'part' || type.kind === 'parts'))
-    return 'part-type';
+  if (ir.types.some((type) => type.kind === 'part' || type.kind === 'parts')) return 'part-type';
   if (ir.families?.length) return 'family';
   if (
     [...info.behaviors.values()].some((facts) =>
@@ -1271,7 +1247,8 @@ export function supportsLocalModule(
   const { ir } = unit;
   if (unit.description.language !== 'typescript') return false;
   const keyedChildren = typeof options === 'boolean' ? options : (options.keyedChildren ?? false);
-  const dynamicChildKeys = typeof options === 'boolean' ? options : (options.dynamicChildKeys ?? false);
+  const dynamicChildKeys =
+    typeof options === 'boolean' ? options : (options.dynamicChildKeys ?? false);
   const localOnlyContextKeys =
     typeof options === 'boolean' ? false : (options.localOnlyContextKeys ?? false);
   const capabilities = new Set<CapabilityKind>(
@@ -1445,8 +1422,7 @@ function supportsLocalBody(
     capabilityOf(ir.capabilities, 'material') !== undefined &&
     supportsNativeMaterial(unit, ir, capabilities);
   const accessibilityCallback = ir.capabilities.some(
-    (cap) =>
-      (cap.kind === 'accessible' || cap.kind === 'control-label') && Boolean(cap.callback)
+    (cap) => (cap.kind === 'accessible' || cap.kind === 'control-label') && Boolean(cap.callback)
   );
   const compositeOverlay =
     ir.capabilities.some((cap) => cap.kind === 'overlay') &&
@@ -1460,8 +1436,7 @@ function supportsLocalBody(
   if (compositeOverlay) {
     if (!supportsNativeOverlaySurface(unit, ir, info, anatomy, capabilities)) return false;
   } else if (
-    (ir.capabilities.some((cap) => cap.kind === 'trigger') &&
-      !supportsNativeTrigger(unit, ir)) ||
+    (ir.capabilities.some((cap) => cap.kind === 'trigger') && !supportsNativeTrigger(unit, ir)) ||
     (ir.capabilities.some((cap) => cap.kind === 'focus') &&
       !supportsNativeFocus(unit, ir, composedChild)) ||
     (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
@@ -1477,31 +1452,29 @@ function supportsLocalBody(
           cap.kind !== 'focus'
       )
       .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
-            use.kind === 'material' || use.kind === 'material-rule'
-              ? materialAllowed
-              : use.kind === 'file-picker' ||
-                  use.kind === 'image-view' ||
-                  use.kind === 'text-control'
-                ? supportsNativeCapabilities(unit, ir, info, capabilities, composedChild)
-                : use.kind === 'accessible' || use.kind === 'control-label'
-                  ? accessibilityCallback
-                    ? supportsNativeAccessibility(unit, ir, info, capabilities)
-                    : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
-                : use.kind === 'geometry'
-                  ? supportsNativeGeometry(unit, ir, info, capabilities)
-                  : use.kind === 'positioning' || use.kind === 'focusScope'
-                    ? supportsNativeViewInputs(unit, ir, info, capabilities, use.kind)
+        use.kind === 'material' || use.kind === 'material-rule'
+          ? materialAllowed
+          : use.kind === 'file-picker' || use.kind === 'image-view' || use.kind === 'text-control'
+            ? supportsNativeCapabilities(unit, ir, info, capabilities, composedChild)
+            : use.kind === 'accessible' || use.kind === 'control-label'
+              ? accessibilityCallback
+                ? supportsNativeAccessibility(unit, ir, info, capabilities)
+                : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
+              : use.kind === 'geometry'
+                ? supportsNativeGeometry(unit, ir, info, capabilities)
+                : use.kind === 'positioning' || use.kind === 'focusScope'
+                  ? supportsNativeViewInputs(unit, ir, info, capabilities, use.kind)
                   : use.kind === 'axis'
                     ? supportsNativeAxis(unit, ir, info, capabilities)
-                  : use.kind === 'presence'
-                    ? supportsNativePresence(ir, info, capabilities)
-                  : use.kind === 'scroll'
-                    ? supportsNativeScroll(unit, ir, info, capabilities)
-                  : use.kind === 'window'
-                    ? supportsNativeWindow(unit, ir, info, capabilities)
-                  : use.kind === 'overlay'
-                    ? supportsNativeOverlay(unit, ir, info, capabilities)
-                    : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
+                    : use.kind === 'presence'
+                      ? supportsNativePresence(ir, info, capabilities)
+                      : use.kind === 'scroll'
+                        ? supportsNativeScroll(unit, ir, info, capabilities)
+                        : use.kind === 'window'
+                          ? supportsNativeWindow(unit, ir, info, capabilities)
+                          : use.kind === 'overlay'
+                            ? supportsNativeOverlay(unit, ir, info, capabilities)
+                            : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
       )
   )
     return false;
@@ -1672,7 +1645,9 @@ export function lowerLocalModule(
     // Reserve exported bindings before allocating module keys or private locals.
     const resetCmd = capabilityOf(body.capabilities, 'file-picker')?.meta?.reset;
     const focusCmd = capabilityOf(body.capabilities, 'focus')?.meta?.command;
-    const hasHandle = Boolean(body.projections.length || body.actions.length || resetCmd || focusCmd);
+    const hasHandle = Boolean(
+      body.projections.length || body.actions.length || resetCmd || focusCmd
+    );
     const propsName = names.take(`${publicName}Props`);
     const handleTypeName = hasHandle ? names.take(`${publicName}Handle`) : '';
     const projectionName = hasHandle ? names.take(`${publicName}Projection`) : '';
@@ -1963,9 +1938,7 @@ function lowerLocalBody({
   const windowName = windowCap ? names.take('$window') : undefined;
   const windowRequestName = windowCap ? names.take('$windowRequest') : undefined;
   const windowRenderItem =
-    info.rendersWindow && host.windowRenderItem
-      ? host.windowRenderItem()
-      : undefined;
+    info.rendersWindow && host.windowRenderItem ? host.windowRenderItem() : undefined;
   if (info.rendersWindow && !windowRenderItem)
     reject(
       'host-lowering',
@@ -2073,12 +2046,7 @@ function lowerLocalBody({
     const raw = host.input({
       name: 'puiTriggerParent',
       type: f.createTypeReferenceNode(
-        imports.add(
-          '@proto.ui/compiler/support/traits',
-          'TriggerRoute',
-          'TriggerRoute',
-          true
-        )
+        imports.add('@proto.ui/compiler/support/traits', 'TriggerRoute', 'TriggerRoute', true)
       ),
       optional: true,
     });
@@ -2223,9 +2191,7 @@ function lowerLocalBody({
     f.createObjectLiteralExpression(
       [
         ...ir.props.map((input) => property(input.name, values.get(input.id)!)),
-        ...(triggerParentKey
-          ? [property('puiTriggerParent', values.get(triggerParentKey)!)]
-          : []),
+        ...(triggerParentKey ? [property('puiTriggerParent', values.get(triggerParentKey)!)] : []),
         ...[...reservedProps].map(([name, value]) => property(name, value)),
         ...(materialProviderRaw ? [property('materialProvider', materialProviderRaw)] : []),
         ...listeners,
@@ -3032,22 +2998,38 @@ function lowerLocalBody({
       const nativeFactory = id(
         imports.add('@proto.ui/compiler/support/native-controls', nativeRealization.factory)
       );
-      const dependencies = nativeCap.inputs
-        .filter((input) => info.behaviors.get(input.fn)!.readsInputs)
-        .map((input) => read(input.fn, rendered));
+      const dynamicSync = host.dynamicGeometryRevision === true;
+      const readsInputs = nativeCap.inputs.some(
+        (input) => info.behaviors.get(input.fn)!.readsInputs
+      );
+      const dependencies = dynamicSync
+        ? readsInputs
+          ? [
+              call(member(owner, 'read')),
+              ...ir.consumes
+                .filter((ctx) =>
+                  nativeCap.inputs.some((input) =>
+                    info.behaviors.get(input.fn)!.reads.has(ctx.binding.id)
+                  )
+                )
+                .map((ctx) => rendered.get(ctx.binding.id)!),
+            ]
+          : []
+        : nativeCap.inputs
+            .filter((input) => info.behaviors.get(input.fn)!.readsInputs)
+            .map((input) => read(input.fn, rendered));
+      const syncBody = dynamicSync
+        ? [
+            ...(readsInputs ? [variable(current, call(member(owner, 'read')))] : []),
+            exprStmt(call(member(nativeControlVar, 'update'), [nativeInputsObject(snapshot)])),
+          ]
+        : [exprStmt(call(member(nativeControlVar, 'update'), [nativeInputsObject(rendered)]))];
       body.push(
         host.stable(
           nativeControlVar.text,
           call(nativeFactory, nativeRealization.containEvents ? [f.createTrue()] : [])
         ),
-        ...sync(
-          dependencies,
-          arrow(
-            block([
-              exprStmt(call(member(nativeControlVar, 'update'), [nativeInputsObject(rendered)])),
-            ])
-          )
-        )
+        ...sync(dependencies, arrow(block(syncBody)))
       );
       for (const input of nativeCap.inputs)
         for (const dep of info.behaviors.get(input.fn)!.reads)
@@ -3055,9 +3037,6 @@ function lowerLocalBody({
       if (nativeInputFields.size) {
         const updateName = names.take('$updateNativeControl');
         updateNativeControl = id(updateName);
-        const readsInputs = nativeCap.inputs.some(
-          (input) => info.behaviors.get(input.fn)!.readsInputs
-        );
         body.push(
           f.createFunctionDeclaration(
             undefined,
@@ -3126,9 +3105,7 @@ function lowerLocalBody({
           f.createNewExpression(
             viewGeometry,
             undefined,
-            combinedGeometry && geometryCap.mode
-              ? [f.createStringLiteral(geometryCap.mode)]
-              : []
+            combinedGeometry && geometryCap.mode ? [f.createStringLiteral(geometryCap.mode)] : []
           )
         ),
         host.stable(presenceName, f.createNewExpression(structuralPresence, undefined, [])),
@@ -3333,9 +3310,7 @@ function lowerLocalBody({
       const viewInputs = viewInputsCap.inputs;
       const viewInputsValues = (environment: Environment) =>
         viewInputs.map((input) => read(input.fn, environment));
-      const viewInputsRead = viewInputs.some(
-        (input) => info.behaviors.get(input.fn)!.readsInputs
-      );
+      const viewInputsRead = viewInputs.some((input) => info.behaviors.get(input.fn)!.readsInputs);
       if (info.writtenFields.size > 0) {
         publishView = id(names.take('$publishView'));
         body.push(
@@ -3440,7 +3415,9 @@ function lowerLocalBody({
           ])
         );
         return [
-          exprStmt(call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])),
+          exprStmt(
+            call(member(geometry, 'attach'), [id(rootName), id(signalName), id('undefined')])
+          ),
           ...(axisReadsInputs ? [variable(current, readOwner())] : []),
           exprStmt(call(member(geometry, 'publishInputs'), axisValues(snapshot))),
           exprStmt(
@@ -3539,8 +3516,7 @@ function lowerLocalBody({
             )
           : id('undefined');
         const readEnv = new Map(live);
-        for (const input of ir.props)
-          readEnv.set(input.id, member(id(current), input.name));
+        for (const input of ir.props) readEnv.set(input.id, member(id(current), input.name));
         const preserveAnchor = capInputFn(scroll, 'preserveAnchor');
         const readWindowInputs = functionArrow(
           [],
@@ -3760,8 +3736,7 @@ function lowerLocalBody({
       if (viewOwned) viewGroups.push(exprStmt(call(member(group, 'bindView'), [id(signal)])));
       retire.push(exprStmt(call(member(group, 'dispose'))));
     }
-    const elements = (name: string) =>
-      id(imports.add('@proto.ui/compiler/support/elements', name));
+    const elements = (name: string) => id(imports.add('@proto.ui/compiler/support/elements', name));
     const presses: ts.PropertyAssignment[] = [];
     if (overlay && !compositeOverlay) {
       const portalHost = host.portal,
@@ -3912,7 +3887,12 @@ function lowerLocalBody({
               host.stable(
                 presenceName,
                 f.createNewExpression(
-                  id(imports.add('@proto.ui/compiler/support/structural-presence', 'StructuralPresence')),
+                  id(
+                    imports.add(
+                      '@proto.ui/compiler/support/structural-presence',
+                      'StructuralPresence'
+                    )
+                  ),
                   undefined,
                   []
                 )
@@ -3931,9 +3911,7 @@ function lowerLocalBody({
           cap.kind === 'boundary'
       );
       const inputValues = (environment: Environment) =>
-        presentationCaps.flatMap((cap) =>
-          cap.inputs.map((input) => read(input.fn, environment))
-        );
+        presentationCaps.flatMap((cap) => cap.inputs.map((input) => read(input.fn, environment)));
       const presentationReadsInputs = presentationCaps.some((cap) =>
         cap.inputs.some((input) => info.behaviors.get(input.fn)!.readsInputs)
       );
@@ -3947,9 +3925,7 @@ function lowerLocalBody({
         presence && presentInput
           ? f.createLogicalOr(
               read(openInput.fn, environment),
-              call(member(presence, 'keepsContent'), [
-                read(presentInput.fn, environment),
-              ])
+              call(member(presence, 'keepsContent'), [read(presentInput.fn, environment)])
             )
           : read(openInput.fn, environment);
       const capabilityObject = (cap: CapabilityUse, environment: Environment) =>
@@ -3969,17 +3945,11 @@ function lowerLocalBody({
         if (!fn) return id('undefined');
         const callbackId = id(fnNames.get(callback)!);
         if (fn.params.length === 0)
-          return arrow(
-            block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
-          );
+          return arrow(block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))]));
         const sample = names.scope().take('$sample');
         return functionArrow(
           [param(sample)],
-          block([
-            exprStmt(
-              call(actions('observeNativeAction'), [call(callbackId, [id(sample)])])
-            ),
-          ])
+          block([exprStmt(call(actions('observeNativeAction'), [call(callbackId, [id(sample)])]))])
         );
       };
       const readOverlayInputs = arrow(
@@ -3988,9 +3958,7 @@ function lowerLocalBody({
           f.createReturnStatement(
             f.createObjectLiteralExpression(
               [
-                ...overlay.inputs.map((input) =>
-                  property(input.name, read(input.fn, snapshot))
-                ),
+                ...overlay.inputs.map((input) => property(input.name, read(input.fn, snapshot))),
                 property('shown', keepsExpr(snapshot)),
                 ...(positioningCap
                   ? [property('position', capabilityObject(positioningCap, snapshot))]
@@ -4045,9 +4013,7 @@ function lowerLocalBody({
         }
       }
       viewGroups.push(
-        exprStmt(
-          call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])
-        ),
+        exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         exprStmt(
           call(member(overlayController, 'attach'), [
             geometry,
@@ -4115,8 +4081,7 @@ function lowerLocalBody({
           ],
           {
             name: revisionName,
-            render: () =>
-              call(member(geometry, 'revisionFor'), inputValues(rendered)),
+            render: () => call(member(geometry, 'revisionFor'), inputValues(rendered)),
           },
           [exprStmt(call(member(geometry, 'publishInputs'), inputValues(live)))]
         )
@@ -4229,8 +4194,8 @@ function lowerLocalBody({
     }
     if (
       accessible?.callback &&
-      !ir.connections?.some((connection) =>
-        connection.event === 'press.commit' && connection.fn === accessible.callback
+      !ir.connections?.some(
+        (connection) => connection.event === 'press.commit' && connection.fn === accessible.callback
       )
     )
       presses.push(
@@ -4240,9 +4205,7 @@ function lowerLocalBody({
             arrow(
               block([
                 exprStmt(
-                  call(actions('observeNativeAction'), [
-                    invoke(accessible.callback, [], snapshot),
-                  ])
+                  call(actions('observeNativeAction'), [invoke(accessible.callback, [], snapshot)])
                 ),
               ])
             ),
@@ -4567,9 +4530,7 @@ function lowerLocalBody({
           materialReport = functionArrow(
             [param(sampleParam)],
             block([
-              exprStmt(
-                call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])
-              ),
+              exprStmt(call(actions('observeNativeAction'), [call(callbackId, [id(sampleParam)])])),
             ])
           );
         }
@@ -4891,9 +4852,7 @@ function lowerLocalBody({
             ),
           ],
           f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
-          block([
-            exprStmt(call(member(focusTarget, 'focusSelf'), [id('options')])),
-          ])
+          block([exprStmt(call(member(focusTarget, 'focusSelf'), [id('options')]))])
         )
       );
     }
@@ -4970,20 +4929,17 @@ function lowerLocalBody({
                       call(member(publicOwner.expression, 'active'))
                     )
                   )
-                : f.createPrefixUnaryExpression(
-                    ts.SyntaxKind.ExclamationToken,
-                    call(id(curName))
-                  ),
+                : f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, call(id(curName))),
               f.createReturnStatement()
             );
           const disabledGuard = (): ts.Statement | undefined =>
             rootDisabled.length
               ? f.createIfStatement(
-                rootDisabled
-                  .map((fn) => read(fn, accepted))
-                  .reduce((left, right) => f.createLogicalOr(left, right)),
-                f.createReturnStatement()
-              )
+                  rootDisabled
+                    .map((fn) => read(fn, accepted))
+                    .reduce((left, right) => f.createLogicalOr(left, right)),
+                  f.createReturnStatement()
+                )
               : undefined;
           const needsCurrent = Boolean(
             publicOwner && rootDisabled.some((fn) => info.behaviors.get(fn)!.readsInputs)
@@ -5025,19 +4981,14 @@ function lowerLocalBody({
             if (needsCurrent)
               guards.push(
                 exprStmt(
-                  f.createAssignment(
-                    id(current),
-                    call(member(publicOwner!.expression, 'read'))
-                  )
+                  f.createAssignment(id(current), call(member(publicOwner!.expression, 'read')))
                 )
               );
             const recheckedDisabled = disabledGuard();
             if (recheckedDisabled) guards.push(recheckedDisabled);
           }
           guards.push(
-            exprStmt(
-              call(actions('observeNativeAction'), [invoke(label.callback!, [], accepted)])
-            )
+            exprStmt(call(actions('observeNativeAction'), [invoke(label.callback!, [], accepted)]))
           );
           return functionArrow(
             withFocus ? [param(curName), param(sourceName)] : [param(curName)],
@@ -5056,9 +5007,7 @@ function lowerLocalBody({
     if (activation) attachArgs.push(activation);
     else if (triggerRoute) attachArgs.push(id('undefined'));
     if (triggerRoute) attachArgs.push(triggerRoute);
-    viewGroups.push(
-      exprStmt(call(member(participant, 'attach'), attachArgs))
-    );
+    viewGroups.push(exprStmt(call(member(participant, 'attach'), attachArgs)));
   }
   {
     // Only an instance owner has creation or unmount behaviors.
@@ -5171,8 +5120,7 @@ function lowerLocalBody({
         ];
       });
       if (unit.bodies.get(node.component)?.rendersWindow) {
-        if (!windowRenderItem)
-          throw new TypeError('Expected an admitted window renderer prop.');
+        if (!windowRenderItem) throw new TypeError('Expected an admitted window renderer prop.');
         props.push(['renderItem', windowRenderItem]);
       }
       if (
@@ -5181,8 +5129,7 @@ function lowerLocalBody({
         childBody.capabilities.some((cap) => cap.kind === 'trigger')
       )
         props.push(['puiTriggerParent', triggerRoute]);
-      if (key !== undefined && host.keyedChild)
-        return host.keyedChild(id(name), key, props);
+      if (key !== undefined && host.keyedChild) return host.keyedChild(id(name), key, props);
       if (!node.props.length && host.keyedChild)
         return host.keyedChild(id(name), key ?? read(node.key));
       if (!host.child) throw new TypeError('Expected an admitted native keyed child.');
@@ -5306,14 +5253,16 @@ function lowerLocalBody({
               ? f.createConditionalExpression(
                   disabled.reduce((left, right) => f.createLogicalOr(left, right)),
                   undefined,
-                  f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(1)),
+                  f.createPrefixUnaryExpression(
+                    ts.SyntaxKind.MinusToken,
+                    f.createNumericLiteral(1)
+                  ),
                   undefined,
                   f.createNumericLiteral(0)
                 )
               : f.createNumericLiteral(0),
         ]);
-      }
-      else if (
+      } else if (
         node === ir.view &&
         focus &&
         node.tag === 'button' &&
@@ -5391,11 +5340,7 @@ function lowerLocalBody({
           [
             'style',
             call(member(id(windowName), 'rowStyle'), [
-              f.createBinaryExpression(
-                member(request, 'start'),
-                ts.SyntaxKind.PlusToken,
-                id(i)
-              ),
+              f.createBinaryExpression(member(request, 'start'), ts.SyntaxKind.PlusToken, id(i)),
             ]),
           ],
         ],

@@ -569,14 +569,15 @@ test('native React file-picker and text-control lowering', async (t) => {
         supportsWebComponentsLocal(analyzeComponent(stateEditorIr, 'web-components')),
         true
       );
-      for (const [name, emit, trap, re] of [
-        ['vue3', emitVue3, vueTrap, /unexpected legacy vue emission/],
-        ['vue2', emitVue2, vueTrap, /unexpected legacy vue emission/],
+      for (const [name, emit, trap] of [
+        ['vue3', emitVue3, vueTrap],
+        ['vue2', emitVue2, vueTrap],
       ]) {
-        for (const ir of [pickerIr, stateEditorIr]) {
+        for (const ir of [pickerIr, stateEditorIr, focusEditorIr, composedControlsIr]) {
           const before = trap.calls;
-          assert.throws(() => emit(ir), re, `${name}/${ir.name}`);
-          assert.equal(trap.calls, before + 1, `${name}/${ir.name} trap count`);
+          const out = emit(ir);
+          assert.doesNotMatch(out, /\bbindInputView\b/, `${name}/${ir.name}`);
+          assert.equal(trap.calls, before, `${name}/${ir.name} trap count`);
         }
       }
       {

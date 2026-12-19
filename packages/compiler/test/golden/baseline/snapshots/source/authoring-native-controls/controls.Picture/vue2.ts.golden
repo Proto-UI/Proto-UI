@@ -1,87 +1,113 @@
-import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
 import { readBool, readEnum, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-
 const PictureKey = Symbol();
 const readPictureOwner = (vm: object) => (vm as {
     [PictureKey]: {
         readonly render: (h: CreateElement) => VNode;
+        readonly created: () => void;
         readonly mounted: () => void;
-        readonly updated: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
     };
 })[PictureKey];
-
-interface PictureInputs {
-  readonly uri: string;
-  readonly description: string;
-  readonly decorative: boolean;
-  readonly fit: string;
-}
 const Picture = Vue.extend({
-  name: "Picture",
-  props: {
-    uri: { type: String as unknown as PropType<string>, default: "" },
-    description: { type: String as unknown as PropType<string>, default: "" },
-    decorative: { type: null as unknown as PropType<boolean>, default: false },
-    fit: { type: String as unknown as PropType<"contain" | "cover" | "fill">, default: "contain" },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): PictureInputs => ({ uri: ($vm.uri as unknown === undefined ? "" : readText($vm.uri, "Picture.uri")), description: ($vm.description as unknown === undefined ? "" : readText($vm.description, "Picture.description")), decorative: ($vm.decorative as unknown === undefined ? false : readBool($vm.decorative, "Picture.decorative")), fit: ($vm.fit as unknown === undefined ? "contain" : readEnum($vm.fit, ["contain", "cover", "fill"], "Picture.fit")) });
-    const $published = $read; let $inputs!: PictureInputs;
-    const $owner = new (LiveInputs)($published);
-    const $nativeControl = createImageView();
-    const fn_image_view_src = (): string => $inputs.uri;
-    const fn_image_view_alt = (): string => $inputs.description;
-    const fn_image_view_decorative = (): boolean => $inputs.decorative;
-    const fn_image_view_fit = (): string => $inputs.fit;
-    const $syncNative = (): void => {
-      $inputs = $owner.read();
-      $nativeControl.update({ src: fn_image_view_src(), alt: fn_image_view_alt(), decorative: fn_image_view_decorative(), fit: fn_image_view_fit() });
-    };
-    const act_observe = (status: string): ActionDispatch => {
-      if ($owner.active()) {
-        readText(status, "Picture.observe.status");
-      }
-      return dispatchAction($owner, () => {
-        const operand = status;
-        return sendSignals($owner, () => {
-            $vm.$emit("status", operand);
+    name: "Picture",
+    props: {
+        uri: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        },
+        description: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        },
+        decorative: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        fit: {
+            type: String as unknown as PropType<"contain" | "cover" | "fill">,
+            default: "contain"
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            uri: $vm.uri as unknown === undefined ? "" : readText($vm.uri, "Picture.uri"),
+            description: $vm.description as unknown === undefined ? "" : readText($vm.description, "Picture.description"),
+            decorative: $vm.decorative as unknown === undefined ? false : readBool($vm.decorative, "Picture.decorative"),
+            fit: $vm.fit as unknown === undefined ? "contain" : readEnum($vm.fit, ["contain", "cover", "fill"], "Picture.fit")
+        }));
+        const $initialInputs = $owner.read();
+        const $nativeControl = createImageView();
+        function observe(status: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(status, "Picture.observe.status");
+            return dispatchAction($owner, () => {
+                const operand = status;
+                return sendSignals($owner, () => {
+                    $vm.$emit("status", operand);
+                });
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $nativeControl.attach(_root, $signal, $facts => {
+                observeNativeAction(observe($facts));
+            });
         });
-      });
-    };
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $nativeControl.attach($root, $signal, ($f) => { observeNativeAction(act_observe($f)); }); $syncNative();
-    });
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("img", {  }, []);
-    };
-    Object.defineProperty($vm, PictureKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, updated() { $syncNative(); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readPictureOwner(this).render(h);
-  },
-  mounted() {
-      readPictureOwner(this).mounted();
-  },
-  updated() {
-      readPictureOwner(this).updated();
-  },
-  activated() {
-      readPictureOwner(this).activated();
-  },
-  deactivated() {
-      readPictureOwner(this).deactivated();
-  },
-  beforeDestroy() {
-      readPictureOwner(this).beforeDestroy();
-  },
+        Object.defineProperty($vm, PictureKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("img", {}, []);
+                })(),
+                created() {
+                    $vm.$watch(() => [$owner.read()], () => {
+                        const $inputs = $owner.read();
+                        $nativeControl.update({ src: $inputs.uri, alt: $inputs.description, decorative: $inputs.decorative, fit: $inputs.fit });
+                    }, {
+                        immediate: true
+                    });
+                },
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPictureOwner(this).render(h);
+    },
+    created() {
+        readPictureOwner(this).created();
+    },
+    mounted() {
+        readPictureOwner(this).mounted();
+    },
+    activated() {
+        readPictureOwner(this).activated();
+    },
+    deactivated() {
+        readPictureOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readPictureOwner(this).beforeDestroy();
+    }
 });
 export { Picture };

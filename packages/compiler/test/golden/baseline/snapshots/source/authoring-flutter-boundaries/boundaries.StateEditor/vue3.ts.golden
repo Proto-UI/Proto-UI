@@ -1,68 +1,74 @@
-import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
-
-interface StateEditorProjection {
-  readonly initial: string;
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
+export interface StateEditorProjection {
+    readonly initial: string;
 }
-interface StateEditorHandle extends StateEditorProjection {
-  changeInitial(a0: string): ActionDispatch;
-}
-interface StateEditorInputs {
-  readonly appearance?: (p: StateEditorProjection) => CSSProperties;
+export interface StateEditorHandle extends StateEditorProjection {
+    changeInitial(next: string): ActionDispatch<void>;
 }
 const StateEditor = defineComponent({
-  name: "StateEditor",
-  props: {
-    appearance: { type: Function as PropType<(p: StateEditorProjection) => CSSProperties>, default: undefined },
-  },
-  setup($props, { expose: $expose }) {
-    const $read = (): StateEditorInputs => ({ appearance: readCallback($props.appearance, "StateEditor.appearance") });
-    const $published = $read; let $inputs!: StateEditorInputs;
-    const $owner = new (LiveInputs)($published);
-    const $nativeControl = createTextControl();
-    const init_initial: string = "ready";
-    const st_initial = shallowRef<string>(init_initial);
-    const fn_text_control_defaultValue = (): string => st_initial.value;
-    const fn_proj_initial = (): string => st_initial.value;
-    const $syncNative = (): void => {
-      $inputs = $owner.read();
-      $nativeControl.update({ defaultValue: fn_text_control_defaultValue() });
-    };
-    const act_changeInitial = (next: string): ActionDispatch => {
-      if ($owner.active()) {
-        readText(next, "StateEditor.changeInitial.next");
-      }
-      return dispatchAction($owner, () => {
-        st_initial.value = next;
-        $syncNative();
-        return committed;
-      });
-    };
-    const $inputRoot = shallowRef<HTMLElement | null>(null);
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $nativeControl.attach($root, $signal); $syncNative();
-    });
-    const $handle: StateEditorHandle = {
-      get initial() {
-        $owner.read();
-        return fn_proj_initial();
-      },
-      changeInitial(a0: string) { return act_changeInitial(a0); },
-    };
-    const $render = () => {
-      $inputs = $published();
-      return h("input", { style: $inputs.appearance?.(Object.freeze({ initial: fn_proj_initial() })), ref: $inputRoot }, []);
-    };
-    onMounted(() => { $bindInputs($inputRoot.value); });
-    onUpdated(() => { $syncNative(); });
-    onActivated(() => { $bindInputs($inputRoot.value); });
-    onDeactivated(() => { $bindInputs(null); });
-    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
-    $expose($handle);
-    return $render;
-  },
+    name: "StateEditor",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: StateEditorProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(_props, { expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const initial = shallowRef<string>("ready");
+        const $nativeControl = createTextControl(true);
+        watch(() => [], () => {
+            $nativeControl.update({ defaultValue: initial.value });
+        }, {
+            immediate: true
+        });
+        function $updateNativeControl(): void {
+            $nativeControl.update({ defaultValue: initial.value });
+        }
+        function changeInitial(next: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(next, "StateEditor.changeInitial.next");
+            return dispatchAction($owner, () => {
+                initial.value = next;
+                $updateNativeControl();
+                return;
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $nativeControl.attach(_root, $signal);
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        $expose({
+            get initial(): string {
+                $owner.read();
+                return initial.value;
+            },
+            changeInitial: changeInitial
+        });
+        return () => h("input", {
+            ref: $bindView,
+            style: readCallback(_props.appearance, "StateEditor.appearance")?.(Object.freeze({
+                initial: initial.value
+            }))
+        }, []);
+    }
 });
-export { StateEditor, type StateEditorProjection as StateEditorProjection, type StateEditorHandle as StateEditorHandle };
+export { StateEditor };

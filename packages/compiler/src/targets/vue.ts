@@ -6,12 +6,7 @@ import { lowerLocalModule } from '../emit/typescript-local.ts';
 import { emitVueModule, type EmitVueOptions } from '../emit/vue.ts';
 import { validateVueProps } from './host-props.ts';
 
-const VUE_RESERVED_GLOBALS = [
-  'Error',
-  'RangeError',
-  'Boolean',
-  'globalThis',
-];
+const VUE_RESERVED_GLOBALS = ['Error', 'RangeError', 'Boolean', 'globalThis'];
 
 export function emitVue(authored: ComponentIR, host: VueApi, options: EmitVueOptions): string {
   const unit = analyzeComponent(authored, host.target);
@@ -19,7 +14,16 @@ export function emitVue(authored: ComponentIR, host: VueApi, options: EmitVueOpt
     validate: (body, analysis) => validateVueProps(body, analysis, host),
     localName: options.componentName,
     bindings: options.bindings,
-    capabilities: ['scroll', 'overlay', 'positioning', 'focusScope', 'axis'],
+    capabilities: [
+      'scroll',
+      'overlay',
+      'positioning',
+      'focusScope',
+      'axis',
+      'file-picker',
+      'image-view',
+      'text-control',
+    ],
     trustedHostTypes: options.trustedHostTypes,
     keyedChildren: true,
     slotRoot: true,
