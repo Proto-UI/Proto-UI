@@ -152,7 +152,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
 
   const names = new NameAllocator();
   const reservedNames =
-    'RangeError Object Number Symbol ReturnType HTMLElement $props $ref $inputs $self $owner $handle $tasks $signal $before $after $bindInputs $retireTasks $geometry $overlay $window $presence $material $preferences $nativeControl $focusTarget $triggerRoute $labelParticipant $portalOwner $setPortalOwner $refresh $revision $windowRequest $publishView $updateNativeControl'.split(
+    'RangeError Object Number Symbol ReturnType HTMLElement $props $ref $inputs $self $owner $handle $tasks $signal $before $after $bindInputs $retireTasks $geometry $overlay $window $presence $material $preferences $focusTarget $triggerRoute $labelParticipant $portalOwner $setPortalOwner $refresh $revision $windowRequest $publishView'.split(
       ' '
     );
   for (const r of reservedNames) names.take(r);
@@ -252,15 +252,11 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     const cap = <K extends CapabilityKind>(k: K) => capabilityOf(body.capabilities, k);
     const {
       hasPres,
-      nativeCap,
-      nativeControl,
-      nativeTag,
       styleRules,
       matRules,
       loneBtn,
       conns,
       focusCmd,
-      resetCmd,
       hasHandle,
       composesTrigger,
     } = component;
@@ -289,7 +285,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
 
     const hasAttachSteps =
       hasPres ||
-      Boolean(nativeCap || focusCap || prefCap || trigCap || labelCap || accCap?.callback) ||
+      Boolean(focusCap || prefCap || trigCap || labelCap || accCap?.callback) ||
       body.tasks.some((t) => t.lifetime === 'view') ||
       conns.length > 0 ||
       claims.length > 0;
@@ -559,7 +555,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         },
         focusCmd,
         () => useMod('traits', 'FocusRequestOptions', true),
-        resetCmd,
+        undefined,
         true
       );
     }
@@ -777,8 +773,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           `new (${useMod('preferences', 'PreferenceObserver')})([${items.map(q).join(', ')}])`
         );
       }
-      if (nativeControl)
-        ctrl('$nativeControl', `${useMod('native-controls', nativeControl.factory)}()`);
       for (const c of claims)
         ctrl(
           `$${c.family.slot}`,
@@ -888,9 +882,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         );
       const pubGeoCall = (vals: string[]) =>
         `$geometry.${cap('geometry') ? 'publish' : 'publishInputs'}(${vals.join(', ')});`;
-      const nativeObj = (h: ExprHooks) =>
-        `{ ${nativeCap!.inputs.map((i) => `${pk(i.name)}: ${callPure(i.fn, h)}`).join(', ')} }`;
-
       // 4. Bind view-epoch events and capabilities; end view before releasing $owner.
       const obsCall = (fnId: string, args = '') =>
         `${useSup('observeNativeAction')}(${actNames.get(fnId)!}(${args}))`;
@@ -952,7 +943,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
             prefItems: prefCap?.meta?.items?.map((item) => item.key) ?? PREFERENCE_KEYS,
             prefSource: '$owner.read().preferenceSource',
             labelCap,
-            nativeCap,
             actionCall: obsCall,
           });
           if (hasPres) {
@@ -1056,12 +1046,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           if (hasIn) w.line('const $inputs = $owner.read();');
           w.line(pubGeoCall(presVals(lH, '$inputs')));
         });
-      if (nativeCap)
-        w.block('function $updateNativeControl(): void {', () => {
-          if (hasIn) w.line('const $inputs = $owner.read();');
-          w.line(`$nativeControl.update(${nativeObj(lH)});`);
-        });
-
       const writeNodes = (
         id: string,
         value: ts.Expression,
@@ -1148,7 +1132,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
                         for (const id of published)
                           emitWrite(id, mem('$view', taskFieldKeys.get(id)!), ts, true);
                         if (hasPres) w.line('$publishView();');
-                        if (nativeCap) w.line('$updateNativeControl();');
                       },
                       ts
                     )
@@ -1230,7 +1213,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
               const publish = () => {
                 if (stage) for (const field of fields) emitWrite(field, staged.get(field)!, scope);
                 if (hasPres) w.line('$publishView();');
-                if (nativeCap) w.line('$updateNativeControl();');
               };
               if (stage)
                 emitObserve(affectedObservers(info.observers, fields), pH, pH, publish, scope);
@@ -1318,9 +1300,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         ];
         w.line(`${useR('useLayoutEffect')}(() => { ${lay.join(' ')} });`);
       }
-      if (nativeCap)
-        w.line(`${useR('useLayoutEffect')}(() => { $nativeControl.update(${nativeObj(rH)}); });`);
-
       // 9. Render view tree directly to React.createElement calls.
       const h = useR('createElement');
       const view = emitView(body.view, {
@@ -1360,10 +1339,8 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         renderElement: (node, _attrs, renderChildren) => {
           const isRoot = node === body.view,
             a: string[] = [],
-            tag = nativeTag ?? node.tag;
+            tag = node.tag;
           if (node.tag === 'button') a.push('type: "button"');
-          if (node.tag === 'native-control' && nativeCap?.kind === 'file-picker')
-            a.push('type: "file"');
           if (node.tabIndex) a.push(`tabIndex: Number(${callPure(node.tabIndex, rH)})`);
           else if (
             isRoot &&
@@ -1475,7 +1452,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
                 `${pk(name)}(${b.params.map((x, i) => `${ps[i]!}: ${tsType(x.type)}`).join(', ')}) { return ${actNames.get(fn)!}(${ps.join(', ')}); },`
               );
             }
-            if (resetCmd) w.line(`${pk(resetCmd)}() { $nativeControl.reset(); },`);
             if (focusCmd)
               w.line(
                 `${pk(focusCmd)}(options?: ${useMod('traits', 'FocusRequestOptions', true)}) { $focusTarget.focusSelf(options); },`
