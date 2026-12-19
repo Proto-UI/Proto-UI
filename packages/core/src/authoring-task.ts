@@ -95,7 +95,7 @@ export interface TaskSegment extends ReadContext {
 }
 
 export interface TaskHost {
-  readonly target: ProtoTarget;
+  readonly target?: ProtoTarget;
   /** Reserve a FIFO turn in the action domain. Hold it until release, including native promise jobs. */
   enqueue(enter: (release: () => void) => void): void;
   open(): TaskSegment;
@@ -480,9 +480,13 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
         invoke: (signal: AbortSignal) => {
           if (builtin) return builtin.invoke(host, signal, ...values);
           const invoke =
-            declaration.targets.includes(host.target) && host.bind(command, declaration);
+            host.target !== undefined &&
+            declaration.targets.includes(host.target) &&
+            host.bind(command, declaration);
           if (!invoke)
-            throw new Error(`[Core] extern-unbound: ${declaration.name} on ${host.target}`);
+            throw new Error(
+              `[Core] extern-unbound: ${declaration.name} on ${host.target ?? 'unbound'}`
+            );
           // Resolving a binding may synchronously unmount the view or cancel the job.
           signal.throwIfAborted();
           return invoke(signal, ...values);
@@ -588,6 +592,460 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
   };
 }
 
+interface AsyncRequest {
+  readonly controller: AbortController;
+  readonly internalPromise: Promise<unknown>;
+  readonly publicPromise: Promise<unknown>;
+  readonly resolveInternal: (value: unknown) => void;
+  readonly rejectInternal: (error: unknown) => void;
+  readonly resolvePublic: (value: unknown) => void;
+  readonly rejectPublic: (error: unknown) => void;
+  readonly invoke: (signal: AbortSignal) => unknown | PromiseLike<unknown>;
+  detach?: () => void;
+}
+
+interface AsyncTurn {
+  segment?: TaskSegment;
+  readonly open: () => TaskSegment;
+  readonly release: () => void;
+}
+
+/**
+ * Runs a native async task callback directly without requiring build-time AST
+ * lowering. `task.await` returns a genuine native Promise whose own `.then` /
+ * `.catch` / `.finally` delegate to a separate public Promise settled after
+ * commit: ECMAScript `await` uses internal PerformPromiseThen on the internal
+ * Promise (resuming only the task's own continuation inside the FIFO turn),
+ * while arbitrary observers stay outside the writable segment.
+ */
+function createAsyncTaskGroup<A extends readonly unknown[], R>(
+  host: TaskHost,
+  name: string,
+  { policy }: { policy: TaskPolicy },
+  execute: (task: TaskContext, ...args: A) => Promise<R>,
+  lifetime: 'instance' | 'view'
+): TaskGroup<A, R> {
+  type Job = {
+    epoch: AbortSignal | undefined;
+    begin(): void;
+    end(outcome: TaskOutcome<R>): void;
+  };
+  let jobs = new Set<Job>();
+  let disposed = false;
+  const viewOwned = lifetime === 'view';
+  let view: AbortSignal | undefined;
+  let usesView = viewOwned;
+
+  function eligible(epoch: AbortSignal | undefined): boolean {
+    if (disposed) return false;
+    if (!epoch) return !viewOwned;
+    return !usesView || (epoch === view && !epoch.aborted);
+  }
+
+  function stop(reason: Retirement): void {
+    if (!jobs.size) return;
+    const retired = jobs;
+    jobs = new Set();
+    for (const job of retired) job.end(reason);
+  }
+
+  function retireViews(): void {
+    if (!usesView || !jobs.size) return;
+    const head = jobs.values().next().value;
+    const retired: Job[] = [];
+    for (const job of jobs) {
+      if (eligible(job.epoch)) continue;
+      jobs.delete(job);
+      retired.push(job);
+    }
+    const next =
+      policy === 'serial' && head && !jobs.has(head) ? jobs.values().next().value : undefined;
+    for (const job of retired) job.end(ownerEnded);
+    if (next && jobs.has(next)) next.begin();
+  }
+
+  function endView(): void {
+    view = undefined;
+    retireViews();
+  }
+
+  function admit(
+    epoch: AbortSignal | undefined,
+    args: A,
+    settled?: (o: TaskOutcome<R>) => void
+  ): void {
+    if (!eligible(epoch)) {
+      if (settled) queueMicrotask(() => settled(ownerEnded));
+      return;
+    }
+    let turn: AsyncTurn | undefined;
+    let pendingTurn: AsyncTurn | undefined;
+    let waiting: AsyncRequest | undefined;
+    let bodySettled = false;
+    let bodyRejected = false;
+    let bodyValue: R | undefined;
+    let bodyError: unknown;
+
+    const job: Job = {
+      epoch,
+      begin: () => startInitialSegment(),
+      end(outcome) {
+        const activeTurn = turn;
+        const heldTurn = pendingTurn;
+        turn = undefined;
+        pendingTurn = undefined;
+        const request = waiting;
+        waiting = undefined;
+        request?.detach?.();
+        if (request) {
+          // Settle only the public observer promise; never resume the internal await continuation.
+          request.rejectPublic(outcome.status === 'failed' ? outcome.error : outcome);
+          request.controller.abort(outcome.status === 'failed' ? outcome.error : outcome);
+        }
+        if (settled) queueMicrotask(() => settled(outcome));
+        if (outcome.status === 'failed') queueMicrotask(() => host.report(outcome.error));
+        const closing = heldTurn ?? activeTurn;
+        if (closing) {
+          try {
+            closing.segment?.discard();
+          } finally {
+            closing.release();
+          }
+        }
+      },
+    };
+
+    function finish(outcome: TaskOutcome<R>): void {
+      if (!jobs.delete(job)) return;
+      const next = policy === 'serial' ? jobs.values().next().value : undefined;
+      job.end(outcome);
+      if (next && jobs.has(next)) next.begin();
+    }
+
+    function fail(error: unknown): void {
+      finish({ status: 'failed', error });
+    }
+
+    function active(): AsyncTurn {
+      if (!turn || !jobs.has(job) || !eligible(epoch))
+        throw new Error(`[Core] ${name} has no active task segment`);
+      return turn;
+    }
+
+    function ensureSegment(current: AsyncTurn): TaskSegment {
+      return (current.segment ??= current.open());
+    }
+
+    function issue(request: AsyncRequest): void {
+      let result: unknown;
+      try {
+        result = request.invoke(request.controller.signal);
+      } catch (error) {
+        if (waiting !== request) return;
+        result = Promise.reject(error);
+      }
+      const detach = observe(
+        result,
+        (value) => {
+          if (waiting !== request) return;
+          waiting = undefined;
+          request.detach = undefined;
+          enqueueResumedTurn(request, value, false);
+        },
+        (error) => {
+          if (waiting !== request) return;
+          waiting = undefined;
+          request.detach = undefined;
+          enqueueResumedTurn(request, error, true);
+        }
+      );
+      if (waiting === request) request.detach = detach;
+      else detach();
+    }
+
+    function settleTurn(
+      current: AsyncTurn,
+      resumed?: { request: AsyncRequest; value: unknown; throwing: boolean }
+    ): void {
+      if (pendingTurn !== current) return;
+      pendingTurn = undefined;
+      turn = undefined;
+      const settlePublic = () => {
+        if (!resumed) return;
+        if (resumed.throwing) resumed.request.rejectPublic(resumed.value);
+        else resumed.request.resolvePublic(resumed.value);
+      };
+      if (bodyRejected) {
+        try {
+          current.segment?.discard();
+        } finally {
+          current.release();
+          settlePublic();
+        }
+        fail(bodyError);
+        return;
+      }
+      try {
+        current.segment?.commit();
+      } catch (error) {
+        current.release();
+        settlePublic();
+        fail(error);
+        return;
+      }
+      current.release();
+      settlePublic();
+      if (!jobs.has(job)) return;
+      if (!eligible(epoch)) {
+        finish(ownerEnded);
+        return;
+      }
+      if (waiting) {
+        if (bodySettled) {
+          fail(new Error(`[Core] ${name} returned before its pending task command`));
+          return;
+        }
+        issue(waiting);
+        return;
+      }
+      if (bodySettled) finish({ status: 'completed', value: bodyValue as R });
+    }
+
+    function enqueueResumedTurn(request: AsyncRequest, value: unknown, throwing: boolean): void {
+      try {
+        host.enqueue((release) => {
+          if (!jobs.has(job)) return release();
+          if (!eligible(epoch)) {
+            finish(ownerEnded);
+            return release();
+          }
+          const current: AsyncTurn = {
+            open: () => host.open(),
+            release,
+          };
+          turn = current;
+          pendingTurn = current;
+          if (throwing) request.rejectInternal(value);
+          else request.resolveInternal(value);
+          // Close the writable segment immediately after the async continuation microtask
+          // (before any escaped queueMicrotask), then commit/discard after bodyPromise settles.
+          queueMicrotask(() => {
+            if (turn === current) turn = undefined;
+            queueMicrotask(() => settleTurn(current, { request, value, throwing }));
+          });
+        });
+      } catch (error) {
+        fail(error);
+      }
+    }
+
+    function startInitialSegment(): void {
+      try {
+        host.enqueue((release) => {
+          if (!jobs.has(job)) return release();
+          if (!eligible(epoch)) {
+            finish(ownerEnded);
+            return release();
+          }
+          let segment: TaskSegment;
+          try {
+            segment = host.open();
+          } catch (error) {
+            fail(error);
+            release();
+            return;
+          }
+          const current: AsyncTurn = {
+            segment,
+            open: () => segment,
+            release,
+          };
+          turn = current;
+          pendingTurn = current;
+          let bodyPromise: Promise<R>;
+          try {
+            bodyPromise = execute(context, ...args);
+          } catch (error) {
+            fail(error);
+            return;
+          }
+          void Promise.resolve(bodyPromise).then(
+            (value) => {
+              bodySettled = true;
+              bodyValue = value;
+              if (!jobs.has(job) || pendingTurn) return;
+              if (waiting) {
+                fail(new Error(`[Core] ${name} returned before its pending task command`));
+                return;
+              }
+              finish({ status: 'completed', value });
+            },
+            (error) => {
+              bodySettled = true;
+              bodyRejected = true;
+              bodyError = error;
+              if (!jobs.has(job) || pendingTurn) return;
+              fail(error);
+            }
+          );
+          if (pendingTurn !== current) return;
+          if (waiting) {
+            turn = undefined;
+            pendingTurn = undefined;
+            const request = waiting;
+            try {
+              segment.commit();
+            } catch (error) {
+              release();
+              fail(error);
+              return;
+            }
+            release();
+            if (jobs.has(job) && eligible(epoch)) issue(request);
+            else finish(ownerEnded);
+            return;
+          }
+          // No pending task command: close writable turn immediately and settle commit/discard
+          // once bodyPromise reports synchronous fulfillment or rejection.
+          turn = undefined;
+          queueMicrotask(() => settleTurn(current));
+        });
+      } catch (error) {
+        fail(error);
+      }
+    }
+
+    function makeRequest<B extends readonly unknown[], T>(
+      command: TaskExtern<B, T>,
+      declaration: TaskExternDecl,
+      builtin: Builtin<B, T> | undefined,
+      values: B
+    ): Promise<T> {
+      if (waiting)
+        throw new Error(`[Core] ${name} created a second task command before yielding the first`);
+      const controller = new AbortController();
+      let resolveInternal!: (value: unknown) => void;
+      let rejectInternal!: (error: unknown) => void;
+      const internalPromise = new Promise<T>((accept, refuse) => {
+        resolveInternal = accept as (value: unknown) => void;
+        rejectInternal = refuse;
+      });
+      let resolvePublic!: (value: unknown) => void;
+      let rejectPublic!: (error: unknown) => void;
+      const publicPromise = new Promise<T>((accept, refuse) => {
+        resolvePublic = accept as (value: unknown) => void;
+        rejectPublic = refuse;
+      });
+      // Suppress unhandled rejections on both channels without touching the custom .then override.
+      void Promise.prototype.catch.call(internalPromise, () => undefined);
+      void publicPromise.catch(() => undefined);
+      Object.defineProperties(internalPromise, {
+        then: {
+          configurable: true,
+          value: publicPromise.then.bind(publicPromise),
+        },
+        catch: {
+          configurable: true,
+          value: publicPromise.catch.bind(publicPromise),
+        },
+        finally: {
+          configurable: true,
+          value: publicPromise.finally.bind(publicPromise),
+        },
+      });
+      const request: AsyncRequest = {
+        controller,
+        internalPromise,
+        publicPromise,
+        resolveInternal,
+        rejectInternal,
+        resolvePublic,
+        rejectPublic,
+        invoke: (signal: AbortSignal) => {
+          if (builtin) return builtin.invoke(host, signal, ...values);
+          const invoke =
+            host.target !== undefined &&
+            declaration.targets.includes(host.target) &&
+            host.bind(command, declaration);
+          if (!invoke)
+            throw new Error(
+              `[Core] extern-unbound: ${declaration.name} on ${host.target ?? 'unbound'}`
+            );
+          signal.throwIfAborted();
+          return invoke(signal, ...values);
+        },
+      };
+      waiting = request;
+      if (builtin?.lifetime === 'view') {
+        if (!epoch) {
+          finish(ownerEnded);
+          throw ownerEnded;
+        }
+        if (!usesView) {
+          usesView = true;
+          retireViews();
+          if (!jobs.has(job)) throw ownerEnded;
+        }
+      }
+      return internalPromise;
+    }
+
+    const context = Object.freeze<TaskContext>({
+      get: ((handle: Parameters<ReadContext['get']>[0]) =>
+        ensureSegment(active()).get(handle as never)) as ReadContext['get'],
+      set(state, value) {
+        ensureSegment(active()).set(state, value);
+      },
+      now() {
+        active();
+        return host.now();
+      },
+      await<B extends readonly unknown[], T>(command: TaskExtern<B, T>, ...values: B): Promise<T> {
+        active();
+        const { declaration, builtin } = externs.get(command);
+        if (!isTaskDeclaration(declaration))
+          throw new TypeError(`[Core] ${name} requires a declared asynchronous task command`);
+        return makeRequest(command, declaration, builtin, values);
+      },
+    });
+
+    const previous = jobs.values().next().value;
+    jobs.add(job);
+    if (policy === 'latest' && previous) {
+      jobs.delete(previous);
+      previous.end(superseded);
+    }
+    if (jobs.has(job) && (policy !== 'serial' || !previous)) job.begin();
+  }
+
+  return {
+    handle: createHandle({}) as TaskHandle<A, R>,
+    start(afterCommit, args, settled) {
+      const epoch = view;
+      afterCommit(() => admit(epoch, args, settled));
+    },
+    cancel(afterCommit) {
+      const epoch = view;
+      afterCommit(() => {
+        if (eligible(epoch)) stop(cancelled);
+      });
+    },
+    bindView(signal) {
+      if (disposed || view === signal) return;
+      view?.removeEventListener('abort', endView);
+      view = signal?.aborted ? undefined : signal;
+      view?.addEventListener('abort', endView, { once: true });
+      retireViews();
+    },
+    dispose() {
+      disposed = true;
+      view?.removeEventListener('abort', endView);
+      view = undefined;
+      stop(ownerEnded);
+    },
+  };
+}
+
 /** One declaration in one logical owner. All groups in a domain use the same host queue. */
 export function createTaskGroup<A extends readonly unknown[], R>(
   host: TaskHost,
@@ -602,5 +1060,7 @@ export function createTaskGroup<A extends readonly unknown[], R>(
     throw new TypeError(`[Core] Unsupported task lifetime for ${name}`);
   if (isTaskFactory<IteratorTaskBody<A, R>>(execute))
     return createIteratorTaskGroup(host, name, { policy }, execute, lifetime);
-  throw new TypeError(`[Core] ${name} requires Adapter task lowering before installation`);
+  if (typeof execute === 'function')
+    return createAsyncTaskGroup(host, name, { policy }, execute, lifetime);
+  throw new TypeError(`[Core] ${name} requires a task function`);
 }

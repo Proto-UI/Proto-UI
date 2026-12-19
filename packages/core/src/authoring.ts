@@ -637,14 +637,13 @@ function installOwner(
     };
   }
   function taskHost(): TaskHost {
-    if (!host) throw new Error('[Authoring] tasks require a bound host');
     return {
-      target: host.target,
+      target: host?.target,
       enqueue,
       now: () => performance.now(),
-      bind: host.bind ?? (() => undefined),
+      bind: host?.bind ?? (() => undefined),
       report:
-        host.onTaskError ??
+        host?.onTaskError ??
         ((error) => {
           throw error;
         }),
@@ -1386,6 +1385,7 @@ function installOwner(
   });
   if (tasks.size)
     def.lifecycle.onMounted(() => {
+      epoch?.abort();
       epoch = new AbortController();
       for (const task of tasks.values()) task.bindView(epoch.signal);
     });

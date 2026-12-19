@@ -151,9 +151,8 @@ export function authoringTasks(
             !(ts.isArrowFunction(callback) || ts.isFunctionExpression(callback)) ||
             !callback.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword)
           ) {
-            throw new Error(
-              `${source.fileName}:${callback.getStart(source)}: Adapter lowering requires an inline async task callback`
-            );
+            // Non-inline async callbacks execute through Core's native async task scheduler.
+            return ts.visitEachChild(node, visit, context);
           }
           return f.updateCallExpression(node, node.expression, node.typeArguments, [
             node.arguments[0]!,
