@@ -1,61 +1,73 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { readText } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
-
-interface PanelInputs {
-  readonly preferenceSource?: WebPreferenceSource;
+import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
+function depth(n: number): number {
+    if (n <= 0) {
+        return 0;
+    }
+    const rest = depth(n - 1);
+    return rest + 1;
+}
+function depthOf(n: number): number {
+    return depth(n);
+}
+function text(): string {
+    return depthOf(3) > 2 ? "deep" : "shallow";
 }
 const Panel = defineComponent({
-  name: "Panel",
-  props: {
-    preferenceSource: { type: Object as PropType<WebPreferenceSource>, default: undefined },
-  },
-  setup($props) {
-    const $read = (): PanelInputs => ({ preferenceSource: $props.preferenceSource });
-    const $published = $read; let $inputs!: PanelInputs;
-    const $owner = new (LiveInputs)($published);
-    const $preferences = new (PreferenceObserver)(["preference.contrast"]);
-    watch(() => $props.preferenceSource, (v) => $preferences.update(v), { immediate: true });
-    const init_preference_contrast: string = "unknown";
-    const st_a: number = 1;
-    const st_preference_contrast = shallowRef<string>(init_preference_contrast);
-    const fn_depth = (n: number): number => {
-      if (n <= 0) {
-          return 0;
-      }
-      const rest = fn_depth(n - 1);
-      return rest + 1;
-    };
-    const fn_depthOf = (n: number): number => fn_depth(n);
-    const fn_text = (): string => (fn_depthOf(3) > 2 ? "deep" : "shallow");
-    const act_publishPreferences = (value0: string): ActionDispatch => {
-      if ($owner.active()) {
-        readText(value0, "Panel.publishPreferences.value0");
-      }
-      if (!$owner.active()) return disposed;
-      const $run = () => {
-        st_preference_contrast.value = value0;
-        return committed;
-      };
-      if (deferAction) return deferAction($owner, $run);
-      $owner.read();
-      return $run() ?? committed;
-    };
-    const $inputRoot = shallowRef<HTMLElement | null>(null);
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $preferences.attach($root, $signal, ($v) => { observeNativeAction(act_publishPreferences($v[0])); }, $owner.read().preferenceSource);
-    });
-    const $render = () => {
-      $inputs = $published();
-      return h("i", { ref: $inputRoot }, [fn_text()]);
-    };
-    onMounted(() => { $bindInputs($inputRoot.value); });
-    onActivated(() => { $bindInputs($inputRoot.value); });
-    onDeactivated(() => { $bindInputs(null); });
-    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
-    return $render;
-  },
+    name: "Panel",
+    props: {
+        preferenceSource: {
+            type: null as unknown as PropType<WebPreferenceSource>,
+            default: undefined
+        }
+    },
+    setup(props) {
+        const $owner = new LiveInputs(() => ({
+            preferenceSource: props.preferenceSource
+        }));
+        const preference_contrast = shallowRef<string>("unknown");
+        const a: number = 1;
+        const $preferences = new PreferenceObserver(["preference.contrast"]);
+        watch(() => [props.preferenceSource], () => $preferences.update(props.preferenceSource), {
+            immediate: true
+        });
+        function publishPreferences(value0: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(value0, "Panel.publishPreferences.value0");
+            const $run = (): ActionResult<void> => {
+                preference_contrast.value = value0;
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $preferences.attach(_root, $signal, $preferenceValues => {
+                observeNativeAction(publishPreferences($preferenceValues[0]));
+            }, $owner.read().preferenceSource);
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        return () => h("i", {
+            ref: $bindView
+        }, [text()]);
+    }
 });
 export { Panel };

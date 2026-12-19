@@ -161,6 +161,38 @@ test('a root focus and preference domain pair composes through one native module
   );
 });
 
+test('a view-only preference domain publishes through a native owner on the Web hosts', () => {
+  const ir = produceProgram(
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'preference-view', setup(def) {
+      const contrast = def.meta.preference('preference.contrast');
+      return (view) => view.el('section', {}, [view.get(contrast)]);
+    } });`,
+    'PreferenceView'
+  );
+  const unit = analyzeComponent(ir, 'react');
+  assert.equal(supportsLocalModule(unit), true);
+  const react = emitReact(ir);
+  assert.match(react, /PreferenceObserver/);
+  assert.match(react, /useRetainedInputs/);
+  assert.match(react, /set_preference_contrast\(preference_contrastRef\.current = value0\)/);
+  assert.match(
+    react,
+    /return createElement\("section", \{\s+ref: \$bindView\s+\}, preference_contrast\);/
+  );
+  assert.doesNotMatch(react, /\bbindInputView\b/);
+  for (const [target, emit] of [
+    ['vue2', emitVue2],
+    ['vue3', emitVue3],
+  ]) {
+    assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
+    const generated = emit(ir);
+    assert.match(generated, /PreferenceObserver/, target);
+    assert.match(generated, /preferenceSource/, target);
+    assert.doesNotMatch(generated, /\bbindInputView\b/, target);
+  }
+});
+
 test('preference shapes outside the bounded native slice stay on the earlier emitters', () => {
   const ir = produceProgram(preferenceSource());
   const unit = analyzeComponent(ir, 'react');
@@ -174,19 +206,6 @@ test('preference shapes outside the bounded native slice stay on the earlier emi
   const sibling = structuredClone(ir);
   sibling.capabilities.push({ kind: 'accessible', inputs: [], source: ir.source });
   assert.equal(supportsLocalModule(withIR(sibling)), false);
-
-  const viewOnly = analyzeComponent(
-    produceProgram(
-      `import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'preference-view', setup(def) {
-        const contrast = def.meta.preference('preference.contrast');
-        return (view) => view.el('section', {}, [view.get(contrast)]);
-      } });`,
-      'PreferenceView'
-    ),
-    'react'
-  );
-  assert.equal(supportsLocalModule(viewOnly), false);
 
   const slotRoot = analyzeComponent(
     produceProgram(preferenceSource({ view: 'view.slot()' })),
