@@ -1,122 +1,129 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
-import { bindContentSlot } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
+export interface WrapperProjection {
 }
-
-interface WrapperInputs {
-  readonly label: string;
+export interface WrapperHandle extends WrapperProjection {
+    toggle(): ActionDispatch<void>;
 }
-export class Wrapper extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["label"]); }
-  #p: string | undefined;
-  #s!: boolean;
-  #_in: WrapperInputs | undefined;
-  #_with<T>(v: WrapperInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<WrapperInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #t_4: Text | undefined;
-  #u: (() => void) | undefined;
-  #m(): boolean {
-    return false;
-  }
-  #m_2(): boolean {
-    return this.#s;
-  }
-  #m_3(): readonly string[] {
-    return Object.freeze(["active"]);
-  }
-  #m_4(): string {
-    return this.#_in!.label;
-  }
-  #m_5(): string {
-    return "after";
-  }
-  get label(): string | undefined { return this.#p; }
-  set label(value: string | undefined) { this.#p = value; this.#_inv(); }
-  toggle(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: WrapperInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        this.#s = !this.#s;
-        const $previous0 = before;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #_read(): WrapperInputs {
-    return {
-      label: this.#p === undefined ? "before" : readText(this.#p, "Wrapper.label"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
+type WrapperView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
+    readonly retire: () => void;
+    readonly handle: WrapperHandle;
+};
+class Wrapper extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["label"]);
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("section");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      const n = this.ownerDocument.createElement("div");
-      const t_2 = this.ownerDocument.createTextNode(""); n.append(t_2);
-      const t_3 = this.ownerDocument.createTextNode(""); n.append(t_3);
-      _root.append(n);
-      this.#t_4 = this.ownerDocument.createTextNode(""); _root.append(this.#t_4);
-      this.append(_root);
-      this.#u = bindContentSlot(this, _root, t_2, t_3);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    #invalidate: (() => void) | undefined;
+    #in_label: string | undefined;
+    get label(): string | undefined {
+        return this.#in_label;
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#u?.();
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#t_4 = undefined;
-      this.#u = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.className = mergeTwTokensV0([...(this.#m_2() ? this.#m_3() : [])]).tokens.join(" ");
-      this.#t!.data = this.#m_4();
-      this.#t_4!.data = this.#m_5();
-    });
-  }
+    set label(value: string | undefined) {
+        this.#in_label = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: WrapperView | undefined;
+    #open(): WrapperView {
+        const $owner = new LiveInputs(() => ({
+            label: this.#in_label as unknown === undefined ? "before" : readText(this.#in_label, "Wrapper.label")
+        }));
+        const $initialInputs = $owner.read();
+        let active: boolean = false;
+        function toggle(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(active, active = !active))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        let $unslot: (() => void) | undefined;
+        const _root = this.ownerDocument.createElement("section");
+        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const node = this.ownerDocument.createElement("div");
+        const slotStart = node.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd = node.appendChild(this.ownerDocument.createTextNode(""));
+        _root.append(node);
+        const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.className = mergeTwTokensV0([...(active ? Object.freeze(["active"]) : [])]).tokens.join(" ");
+            text_3.data = $renderInputs.label;
+            text_4.data = "after";
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                toggle: toggle
+            })
+        };
+    }
+    toggle(...args: Parameters<WrapperHandle["toggle"]>) {
+        return (this.#view ?? this.#open()).handle.toggle(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.slot();
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            view.unslot();
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
 }
+export { Wrapper };
