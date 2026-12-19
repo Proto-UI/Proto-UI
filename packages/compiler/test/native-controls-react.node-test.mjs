@@ -535,19 +535,29 @@ test('native React file-picker and text-control lowering', async (t) => {
       // Bounded fallback preserves sibling capabilities, composed modules, and other targets.
       const focusEditorIr = produce(undefined, 'Single', { exportName: 'Single' });
       const composedControlsIr = produce(undefined, 'Controls', { exportName: 'default' });
-      for (const [label, ir] of [
-        ['focus + text-control', focusEditorIr],
-        ['composed Controls', composedControlsIr],
-      ]) {
-        assert.equal(
-          supportsLocalModule(analyzeComponent(ir, 'react'), opts),
-          false,
-          `${label} must remain outside this bounded slice`
-        );
-        const before = reactTrap.calls;
-        assert.throws(() => emitReact(ir), /unexpected legacy react emission/, label);
-        assert.equal(reactTrap.calls, before + 1, `${label} trap count`);
-      }
+      assert.equal(
+        supportsLocalModule(analyzeComponent(focusEditorIr, 'react'), opts),
+        true,
+        'focus + text-control must lower natively'
+      );
+      const focusEditorReact = emitReact(focusEditorIr);
+      assert.match(focusEditorReact, /createFocusTarget\(\)/);
+      assert.match(focusEditorReact, /\$focusTarget\.attach\(_root, \$signal, /);
+      assert.match(focusEditorReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
+      assert.match(focusEditorReact, /focusSelf\(options\?: FocusRequestOptions\): void/);
+      assert.equal(reactTrap.calls, 0, 'focus + text-control reached legacy react emitter');
+      assert.equal(
+        supportsLocalModule(analyzeComponent(composedControlsIr, 'react'), opts),
+        false,
+        'composed Controls must remain outside this bounded slice'
+      );
+      const beforeControls = reactTrap.calls;
+      assert.throws(
+        () => emitReact(composedControlsIr),
+        /unexpected legacy react emission/,
+        'composed Controls'
+      );
+      assert.equal(reactTrap.calls, beforeControls + 1, 'composed Controls trap count');
 
       assert.equal(supportsWebComponentsLocal(analyzeComponent(pickerIr, 'web-components')), true);
       assert.equal(

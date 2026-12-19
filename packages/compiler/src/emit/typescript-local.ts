@@ -360,7 +360,8 @@ function supportsNativeFocus(unit: LoweredUnit, body: ComponentBody): boolean {
         cap.kind !== 'preferences' &&
         cap.kind !== 'accessible' &&
         cap.kind !== 'control-label' &&
-        cap.kind !== 'style-rule'
+        cap.kind !== 'style-rule' &&
+        cap.kind !== 'text-control'
     )
   )
     return false;
@@ -772,21 +773,20 @@ function supportsNativeCapabilities(
   admitted: ReadonlySet<CapabilityKind>
 ): boolean {
   if (!ir.capabilities.length) return true;
+  const controls = ir.capabilities.filter(
+    (cap) => cap.kind === 'file-picker' || cap.kind === 'text-control' || cap.kind === 'image-view'
+  );
   if (
     unit.ir.components.length ||
-    ir.capabilities.length !== 1 ||
+    controls.length !== 1 ||
     ir.view.kind !== 'element' ||
     ir.view.tag !== 'native-control' ||
     ir.view.children.length ||
     ir.view.activate
   )
     return false;
-  const cap = ir.capabilities[0]!;
-  if (
-    (cap.kind !== 'file-picker' && cap.kind !== 'text-control' && cap.kind !== 'image-view') ||
-    !admitted.has(cap.kind)
-  )
-    return false;
+  const cap = controls[0]!;
+  if (!admitted.has(cap.kind)) return false;
   const realization = unit.description.realizations[cap.kind];
   if (realization.role === 'unsupported' || info.realizations.get(cap.kind) !== realization)
     return false;

@@ -6,6 +6,7 @@ import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitters, inputTraces, nativeInputTargets } from './fixtures/input-consumer.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { authoredSource } from './fixtures/authoring-source.mjs';
 
 const entry = fileURLToPath(
   new URL('./fixtures/authoring-traits/controls.proto.ts.txt', import.meta.url)
@@ -185,6 +186,41 @@ async function traceFocusCommand({ target, name }) {
   return steps;
 }
 
+async function traceFocusControl({ target, name }) {
+  const { createElement, createRoot, flushSync } = window.consumer;
+  const FocusControl = window.consumer[name];
+  const host = document.body.appendChild(document.createElement('main'));
+  const current = { current: null };
+  const events = [];
+  const root = createRoot(host);
+  flushSync(() =>
+    root.render(
+      createElement(FocusControl, {
+        ref: current,
+        onEdited: (facts) => events.push(facts),
+      })
+    )
+  );
+  const settle = async () => {
+    flushSync(() => {});
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  };
+  await settle();
+  const input = host.querySelector('input');
+  const steps = [[document.activeElement === input, input.value]];
+  current.current.focusSelf({ preventScroll: true });
+  await settle();
+  steps.push([document.activeElement === input, input.value]);
+  input.value = 'typed';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  await settle();
+  steps.push([document.activeElement === input, input.value, events.length > 0]);
+  flushSync(() => root.unmount());
+  host.remove();
+  return steps;
+}
+
 test('focus composes with callback-free accessible and label siblings on every native Web host', async (t) => {
   const ir = component();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
@@ -248,4 +284,31 @@ test('exposed focus commands work through native handles on every Web host', asy
         }
       );
     });
+});
+
+test('focus composes with a native text-control root on React', async (t) => {
+  const fixture = new URL(
+    './fixtures/authoring-native-controls/controls.proto.ts.txt',
+    import.meta.url
+  );
+  const result = authoredSource(fixture, 'Single', 'Single');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const ir = result.component;
+  const authored = emitters.react(ir);
+  assert.doesNotMatch(authored, /\bbindInputView\b/);
+  assert.match(authored, /\$focusTarget\.attach\(_root, \$signal, /);
+  assert.match(authored, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
+  typecheckNativeModule([authored], 'react');
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  assert.deepEqual(
+    await inputTraces(browser, 'react', 'Single', { authored }, traceFocusControl),
+    {
+      authored: [
+        [false, 'initial'],
+        [true, 'initial'],
+        [true, 'typed', true],
+      ],
+    }
+  );
 });
