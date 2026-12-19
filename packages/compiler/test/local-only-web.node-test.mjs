@@ -292,12 +292,39 @@ test('the shared local-only proof emits framework-native state with numeric and 
         const cdp = await page.context().newCDPSession(page);
         await cdp.send('HeapProfiler.collectGarbage');
         const before = (await cdp.send('Runtime.getHeapUsage')).usedSize;
-        assert.equal(await page.evaluate(() => window.stressNativeLocal(40)), 0);
-        await cdp.send('HeapProfiler.collectGarbage');
-        const after = (await cdp.send('Runtime.getHeapUsage')).usedSize;
+        const domNodesBefore = await page.evaluate(() => document.querySelectorAll('*').length);
+        const batches = [];
+        for (let batch = 0; batch < 8; batch++) {
+          const start = performance.now();
+          assert.equal(await page.evaluate(() => window.stressNativeLocal(25)), 0);
+          const elapsedMs = performance.now() - start;
+          const peakBytes = (await cdp.send('Runtime.getHeapUsage')).usedSize;
+          await cdp.send('HeapProfiler.collectGarbage');
+          const retainedBytes = (await cdp.send('Runtime.getHeapUsage')).usedSize;
+          const domNodes = await page.evaluate(() => document.querySelectorAll('*').length);
+          assert.equal(
+            domNodes,
+            domNodesBefore,
+            `${target} leaked DOM nodes after stress batch ${batch + 1}`
+          );
+          batches.push({ cycles: 25, elapsedMs, peakBytes, retainedBytes, domNodes });
+        }
+        const first = batches[0];
+        const last = batches.at(-1);
         assert.ok(
-          after - before < 16 * 1024 * 1024,
-          `${target} retained ${after - before} bytes after 40 lifecycle cycles`
+          last.retainedBytes - before < 16 * 1024 * 1024,
+          `${target} retained ${last.retainedBytes - before} bytes after 200 lifecycle cycles`
+        );
+        assert.ok(
+          last.retainedBytes - first.retainedBytes < 16 * 1024 * 1024,
+          `${target} retained trend grew by ${last.retainedBytes - first.retainedBytes} bytes across batches`
+        );
+        assert.ok(
+          Math.max(...batches.map((item) => item.peakBytes)) - before < 64 * 1024 * 1024,
+          `${target} peak heap exceeded 64 MiB over the baseline`
+        );
+        t.diagnostic(
+          `${target}: 8x25 cycles; peak=${Math.max(...batches.map((item) => item.peakBytes))} B; retained=${batches.map((item) => item.retainedBytes - before).join('/')} B; batchMs=${batches.map((item) => item.elapsedMs.toFixed(1)).join('/')}`
         );
         assert.deepEqual(errors, []);
       } finally {
