@@ -110,10 +110,13 @@ const siblingFocusSource = `import { asAccessible, asControlLabel, asFocusable, 
 export default definePrototype({
   name: 'focus-and-target',
   setup(def) {
-    asFocusable();
-    const activate = def.action('activate', () => {});
+    const count = def.state.define<number>('count', { initialize: () => 0 });
+    const activate = def.action('activate', (run) => { run.set(count, run.get(count) + 1); });
+    const focus = asFocusable();
     asAccessible().action('activate', activate);
     asControlLabel().target(activate);
+    def.expose.state('count', count);
+    def.expose.state('focused', focus.focused);
     return (view) => view.el('div', {}, ['Focused']);
   },
 });`;
@@ -299,6 +302,7 @@ test('native React accessible activation and control-label target lowering', asy
   const actionButtonIr = produce(accessibleActionSource, 'AccessibleActionButton');
   const dedupButtonIr = produce(deduplicatedPressSource, 'AccessiblePressButton');
   const pairedIr = produce(pairedTargetSource, 'PairedAccessibleTarget');
+  const focusTargetIr = produce(siblingFocusSource, 'FocusAndTarget');
 
   await t.test(
     'lowers NativeControlTarget, accessible activation, and paired target natively on React without legacy fallback',
@@ -311,6 +315,8 @@ test('native React accessible activation and control-label target lowering', asy
       const dedupReact = emitReact(dedupButtonIr);
       const pairedReact = emitReact(pairedIr);
       const pairedReact19 = emitReact(pairedIr, { minimumReact: '19.2' });
+      const focusTargetReact = emitReact(focusTargetIr);
+      const focusTargetReact19 = emitReact(focusTargetIr, { minimumReact: '19.2' });
       assert.equal(reactTrap.calls, before, 'admitted React capabilities reached legacy emitter');
 
       assert.match(targetReact, /readonly instanceAssociations\?: InstanceAssociations;/);
@@ -345,8 +351,13 @@ test('native React accessible activation and control-label target lowering', asy
       assert.match(pairedReact, /if \(!cur\(\) \|\| !\$owner\.active\(\)\)/);
       assert.match(pairedReact, /if \(\$inputs\.disabled\)/);
       assert.match(pairedReact, /bindPress\(_root, \$signal/);
+      assert.match(focusTargetReact, /createFocusTarget/);
+      assert.match(focusTargetReact, /\$focusTarget\.attach\(_root, \$signal/);
+      assert.match(focusTargetReact, /createLabelParticipant/);
+      assert.match(focusTargetReact, /bindPress\(_root, \$signal/);
+      assert.doesNotMatch(focusTargetReact, /\bbindInputView\b/);
 
-      for (const ir of [targetIr, actionButtonIr, dedupButtonIr, pairedIr]) {
+      for (const ir of [targetIr, actionButtonIr, dedupButtonIr, pairedIr, focusTargetIr]) {
         const unit = analyzeComponent(ir, 'react');
         const ast = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, true), {
           keyedChildren: true,
@@ -357,7 +368,17 @@ test('native React accessible activation and control-label target lowering', asy
       }
 
       typecheckNativeModule(
-        [targetReact, targetReact19, actionReact, actionReact19, dedupReact, pairedReact, pairedReact19],
+        [
+          targetReact,
+          targetReact19,
+          actionReact,
+          actionReact19,
+          dedupReact,
+          pairedReact,
+          pairedReact19,
+          focusTargetReact,
+          focusTargetReact19,
+        ],
         'react'
       );
     }
@@ -495,10 +516,17 @@ test('native React accessible activation and control-label target lowering', asy
         assert.equal(reactTrap.calls, before, `${label} trap count`);
       }
 
-      // Sibling capabilities, composed modules, non-element roots and malformed callbacks
-      // remain on the fallback path.
+      assert.equal(
+        supportsLocalModule(analyzeComponent(siblingIr, 'react'), opts),
+        true,
+        'focus composes with accessible activation and control-label targets'
+      );
+      const siblingTrapBefore = reactTrap.calls;
+      assert.match(emitReact(siblingIr), /createFocusTarget/);
+      assert.equal(reactTrap.calls, siblingTrapBefore, 'sibling focus capability trap count');
+
+      // Composed modules, non-element roots and malformed callbacks remain on the fallback path.
       for (const [label, ir] of [
-        ['sibling focus capability', siblingIr],
         ['composed module', composedIr],
         ['svg root', svgIr],
         ['slot root', slotIr],
@@ -668,12 +696,14 @@ test('native React accessible activation and control-label target lowering', asy
       assert.notEqual(pairedMutant, pairedOriginal, 'expected control-label target disabled guard');
 
       const targetOriginal = emitReact(targetIr);
+      const focusOriginal = emitReact(produce(siblingFocusSource, 'FocusAndTarget'));
       const script = await bundleReactHarness({
         actionOriginal,
         actionMutant,
         pairedOriginal,
         pairedMutant,
         targetOriginal,
+        focusOriginal,
       });
 
       const browser = await chromium.launch({
@@ -699,6 +729,7 @@ test('native React accessible activation and control-label target lowering', asy
           pairedOriginal,
           pairedMutant,
           targetOriginal,
+          focusOriginal,
         } = window.harness;
         const settle = () =>
           new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -794,6 +825,34 @@ test('native React accessible activation and control-label target lowering', asy
           return steps;
         };
 
+        const runFocusTarget = async (Comp) => {
+          const host = document.body.appendChild(document.createElement('main'));
+          const root = createRoot(host);
+          const ref = { current: null };
+          flushSync(() => root.render(createElement(Comp, { ref })));
+          await settle();
+          const target = host.firstElementChild;
+          const snap = () => [target.tabIndex, ref.current.focused, ref.current.count];
+          const steps = [snap()];
+          target.focus();
+          await settle();
+          steps.push(snap());
+          target.blur();
+          await settle();
+          steps.push(snap());
+          const box = target.getBoundingClientRect();
+          const at = { clientX: box.x + 2, clientY: box.y + 2, bubbles: true, composed: true };
+          const pointer = { ...at, pointerId: 1, pointerType: 'mouse', isPrimary: true };
+          target.dispatchEvent(new PointerEvent('pointerdown', pointer));
+          target.dispatchEvent(new PointerEvent('pointerup', pointer));
+          target.dispatchEvent(new PointerEvent('click', { ...pointer, detail: 1 }));
+          await settle();
+          steps.push(snap());
+          flushSync(() => root.unmount());
+          host.remove();
+          return steps;
+        };
+
         class Boundary extends Component {
           constructor(props) {
             super(props);
@@ -834,6 +893,7 @@ test('native React accessible activation and control-label target lowering', asy
           actionMutant: await runAction(actionMutant.AccessibleActionButton),
           pairedOriginal: await runPaired(pairedOriginal.PairedAccessibleTarget),
           pairedMutant: await runPaired(pairedMutant.PairedAccessibleTarget),
+          focusOriginal: await runFocusTarget(focusOriginal.FocusAndTarget),
           malformedMessages,
         };
       });
@@ -869,6 +929,12 @@ test('native React accessible activation and control-label target lowering', asy
         'true',
         true,
         1,
+      ]);
+      assert.deepEqual(trace.focusOriginal, [
+        [0, false, 0],
+        [0, true, 0],
+        [0, false, 0],
+        [0, false, 1],
       ]);
 
       assert.equal(trace.malformedMessages.length, 4);

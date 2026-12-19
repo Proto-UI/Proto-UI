@@ -1,10 +1,15 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-
+function same(n_2: number): string {
+    return n_2 === 0 ? "own" : "n";
+}
+function text(n_2: number): string {
+    return same(n_2);
+}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -16,77 +21,100 @@ const readPanelOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[PanelKey];
-
-interface PanelInputs {
-  readonly a: string;
-  readonly instanceAssociations?: InstanceAssociations;
-}
 const Panel = Vue.extend({
-  name: "Panel",
-  props: {
-    a: { type: String as unknown as PropType<string>, default: "x" },
-    instanceAssociations: { type: Object as PropType<InstanceAssociations>, default: undefined },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): PanelInputs => ({ a: ($vm.a as unknown === undefined ? "x" : readText($vm.a, "Panel.a")), instanceAssociations: $vm.instanceAssociations });
-    const $published = $read; let $inputs!: PanelInputs;
-    const $owner = new (LiveInputs)($published);
-    const $labelParticipant = createLabelParticipant();
-    const $focusTarget = createFocusTarget();
-    const init_focused: boolean = false;
-    const init_focusVisible: boolean = false;
-    const st_n: number = 0;
-    const $st: { st_focused: boolean; st_focusVisible: boolean } = Vue.observable({ st_focused: init_focused, st_focusVisible: init_focusVisible });
-    const fn_readN = (): number => st_n;
-    const fn_same = (): string => (fn_readN() === 0 ? "own" : "n");
-    const fn_text = (): string => fn_same();
-    const act_publishFocus = (value0: boolean, value1: boolean): ActionDispatch => {
-      if ($owner.active()) {
-        readBool(value0, "Panel.publishFocus.value0");
-        readBool(value1, "Panel.publishFocus.value1");
-      }
-      if (!$owner.active()) return disposed;
-      const $run = () => {
-        $st.st_focused = value0;
-        $st.st_focusVisible = value1;
-        return committed;
-      };
-      if (deferAction) return deferAction($owner, $run);
-      $owner.read();
-      return $run() ?? committed;
-    };
-    const $init = () => {
-      $vm.$watch('instanceAssociations', (v: any) => $labelParticipant.update(v), { immediate: true });
-    };
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(act_publishFocus(f, v)); }, undefined);
-      $labelParticipant.attach($root, $signal, { naming: false, activation: false });
-    });
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("div", { attrs: { tabindex: "0" } }, [fn_text()]);
-    };
-    Object.defineProperty($vm, PanelKey, { value: { render: $render, created: $init, mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readPanelOwner(this).render(h);
-  },
-  created() {
-      readPanelOwner(this).created();
-  },
-  mounted() {
-      readPanelOwner(this).mounted();
-  },
-  activated() {
-      readPanelOwner(this).activated();
-  },
-  deactivated() {
-      readPanelOwner(this).deactivated();
-  },
-  beforeDestroy() {
-      readPanelOwner(this).beforeDestroy();
-  },
+    name: "Panel",
+    props: {
+        a: {
+            type: String as unknown as PropType<string>,
+            default: "x"
+        },
+        instanceAssociations: {
+            type: null as unknown as PropType<InstanceAssociations>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            a: $vm.a as unknown === undefined ? "x" : readText($vm.a, "Panel.a")
+        }));
+        const $initialInputs = $owner.read();
+        const focused = Vue.observable({
+            value: false as boolean
+        });
+        const focusVisible = Vue.observable({
+            value: false as boolean
+        });
+        const n: number = 0;
+        const $focusTarget = createFocusTarget();
+        function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readBool(value0, "Panel.publishFocus.value0");
+            readBool(value1, "Panel.publishFocus.value1");
+            const $run = (): ActionResult<void> => {
+                focused.value = value0;
+                focusVisible.value = value1;
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const $labelParticipant = createLabelParticipant();
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), undefined);
+            $labelParticipant.attach(_root, $signal, { naming: false, activation: false });
+        });
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("div", {
+                        attrs: {
+                            tabindex: String(0)
+                        }
+                    }, [text(n)]);
+                })(),
+                created() {
+                    $vm.$watch(() => [$vm.instanceAssociations, $vm.instanceAssociations?.controlLabel], () => $labelParticipant.update($vm.instanceAssociations), {
+                        immediate: true
+                    });
+                },
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    created() {
+        readPanelOwner(this).created();
+    },
+    mounted() {
+        readPanelOwner(this).mounted();
+    },
+    activated() {
+        readPanelOwner(this).activated();
+    },
+    deactivated() {
+        readPanelOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
 });
 export { Panel };

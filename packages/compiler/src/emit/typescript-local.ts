@@ -321,6 +321,7 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
       (cap) =>
         cap.kind === 'overlay' ||
         cap.kind === 'preferences' ||
+        cap.kind === 'focus' ||
         cap.kind === 'geometry' ||
         cap.kind === 'positioning' ||
         cap.kind === 'focusScope' ||
@@ -353,18 +354,20 @@ function supportsNativeFocus(unit: LoweredUnit, body: ComponentBody): boolean {
   if (unit.ir.components.length || body.view.kind !== 'element') return false;
   if (body.capabilities.filter((cap) => cap.kind === 'focus').length !== 1) return false;
   if (
-    body.capabilities.some((cap) => cap.kind !== 'focus' && cap.kind !== 'preferences')
+    body.capabilities.some(
+      (cap) =>
+        cap.kind !== 'focus' &&
+        cap.kind !== 'preferences' &&
+        cap.kind !== 'accessible' &&
+        cap.kind !== 'control-label' &&
+        cap.kind !== 'style-rule'
+    )
   )
     return false;
   const focus = capabilityOf(body.capabilities, 'focus');
   if (!focus) return false;
   if (focus.callback || focus.mode || focus.policies) return false;
   if (focus.inputs.length || focus.meta?.command || !focus.meta?.publish) return false;
-  if (
-    capabilityOf(body.capabilities, 'preferences') !== undefined &&
-    !supportsNativePreferences(unit, body)
-  )
-    return false;
   return ownsInstance(body);
 }
 
@@ -486,12 +489,14 @@ function supportsNativeAccessibility(
   info: BodyAnalysis,
   admitted: ReadonlySet<CapabilityKind>
 ): boolean {
-  if (!ir.capabilities.length) return true;
+  const accessibility = ir.capabilities.filter(
+    (cap) => cap.kind === 'accessible' || cap.kind === 'control-label'
+  );
+  if (!accessibility.length) return true;
   if (unit.ir.components.length || ir.view.kind !== 'element' || ir.view.tag === 'native-control')
     return false;
-  if (!ir.capabilities.some((cap) => Boolean(cap.callback))) return false;
-  for (const cap of ir.capabilities) {
-    if (cap.kind !== 'accessible' && cap.kind !== 'control-label') return false;
+  if (!accessibility.some((cap) => Boolean(cap.callback))) return false;
+  for (const cap of accessibility) {
     if (!admitted.has(cap.kind)) return false;
     const realization = unit.description.realizations[cap.kind];
     if (realization.role === 'unsupported' || !info.realizations.has(cap.kind)) return false;
@@ -1125,21 +1130,28 @@ function supportsLocalBody(
     pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length;
   const materialAllowed =
     capabilityOf(ir.capabilities, 'material') !== undefined && supportsNativeMaterial(unit, ir);
+  const accessibilityCallback = ir.capabilities.some(
+    (cap) =>
+      (cap.kind === 'accessible' || cap.kind === 'control-label') && Boolean(cap.callback)
+  );
   if (
     (ir.capabilities.some((cap) => cap.kind === 'trigger') &&
       !supportsNativeTrigger(unit, ir)) ||
-    (ir.capabilities.length &&
-      !supportsNativeFocus(unit, ir) &&
-      ((ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
-        (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
-        (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
-          !supportsNativePreferences(unit, ir)) ||
-        !ir.capabilities
-          .filter(
-            (cap) =>
-              cap.kind !== 'anatomy' && cap.kind !== 'trigger' && cap.kind !== 'preferences'
-          )
-          .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
+    (ir.capabilities.some((cap) => cap.kind === 'focus') &&
+      !supportsNativeFocus(unit, ir)) ||
+    (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
+      (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
+    (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
+      !supportsNativePreferences(unit, ir)) ||
+    !ir.capabilities
+      .filter(
+        (cap) =>
+          cap.kind !== 'anatomy' &&
+          cap.kind !== 'trigger' &&
+          cap.kind !== 'preferences' &&
+          cap.kind !== 'focus'
+      )
+      .every(<K extends CapabilityKind>(use: CapabilityUse<K>) =>
             use.kind === 'material' || use.kind === 'material-rule'
               ? materialAllowed
               : use.kind === 'file-picker' ||
@@ -1147,7 +1159,7 @@ function supportsLocalBody(
                   use.kind === 'text-control'
                 ? supportsNativeCapabilities(unit, ir, info, capabilities)
                 : use.kind === 'accessible' || use.kind === 'control-label'
-                  ? ir.capabilities.some((cap) => Boolean(cap.callback))
+                  ? accessibilityCallback
                     ? supportsNativeAccessibility(unit, ir, info, capabilities)
                     : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
                 : use.kind === 'geometry'
@@ -1163,7 +1175,7 @@ function supportsLocalBody(
                   : use.kind === 'overlay'
                     ? supportsNativeOverlay(unit, ir, info, capabilities)
                     : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
-          ))) ||
+      ) ||
     // Input acceptance can change a watched local even without an action commit.
 
     ir.props.some((input) => input.controlMode && !inputShape(unit.ir, input).presence) ||

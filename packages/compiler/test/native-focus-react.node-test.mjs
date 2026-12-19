@@ -86,7 +86,7 @@ test('the focus slice uses the shared TypeScript web host bindings', () => {
   }
 });
 
-test('focus shapes with an exposed command, eligibility input or sibling capability stay on the earlier emitters', () => {
+test('focus keeps exposed commands and eligibility inputs on the earlier emitters while admitting accessible siblings', () => {
   const command = focusProgram({ extra: `def.expose.method('focusSelf', focus.focusSelf);` });
   assert.equal(supportsLocalModule(analyzeComponent(command, 'react')), false);
   const sibling = structuredClone(command);
@@ -94,7 +94,10 @@ test('focus shapes with an exposed command, eligibility input or sibling capabil
     { kind: 'focus', inputs: [], source: sibling.source },
     { kind: 'accessible', inputs: [], source: sibling.source },
   ];
-  assert.equal(supportsLocalModule(analyzeComponent(sibling, 'react')), false);
+  assert.equal(supportsLocalModule(analyzeComponent(sibling, 'react')), true);
+  const generated = emitReact(sibling);
+  assert.match(generated, /createFocusTarget/);
+  assert.doesNotMatch(generated, /\bbindInputView\b/);
   const disabled = focusProgram({
     setup: `const focusProps = def.props.define({ disabled: { type: 'boolean', default: false } });`,
     extra: `focus.configure({ disabled: focusProps.disabled });`,
