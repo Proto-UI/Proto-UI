@@ -86,7 +86,9 @@ PUI_CHROMIUM_EXECUTABLE=/path/to/chromium \
   node --test packages/compiler/test/handwritten-cost.node-test.mjs
 ```
 
-The compiler reports fresh-Program and shared-Program timing separately. Process-cold and edit-incremental compilation, allocation counts, whole-library costs and equivalent GPUI host costs remain unmeasured by this baseline; the task workload reports task publication/commit cost rather than a separate prop-update sample. This is one authored Toggle scenario, not full Base Toggle acceptance or a zero-overhead result for arbitrary components. The historical handwritten 735-byte constant is no longer used as measurement evidence.
+The compiler reports fresh-Program and shared-Program timing separately. Process-cold and edit-incremental compilation, allocation counts, whole-library costs and equivalent GPUI host costs remain unmeasured by this baseline; the task workload reports task publication/commit cost rather than a separate prop-update sample.
+
+This is one authored Toggle scenario, not full Base Toggle acceptance or a zero-overhead result for arbitrary components. The historical handwritten 735-byte constant is no longer used as measurement evidence.
 
 ## Migration and retained targets
 
