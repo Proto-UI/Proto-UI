@@ -31,6 +31,7 @@ export type SvgSharedProps = {
   fillRule?: SvgScalar;
   clipRule?: SvgScalar;
   opacity?: SvgScalar;
+  transform?: string;
 };
 
 export type SvgRootProps = SvgSharedProps & {

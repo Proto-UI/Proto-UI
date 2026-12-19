@@ -28,6 +28,7 @@ const SVG_SHARED_KEYS = new Set([
   'fillRule',
   'clipRule',
   'opacity',
+  'transform',
 ]);
 
 export function assertSvgProps(tag: SvgTemplateTag, props: unknown): void {

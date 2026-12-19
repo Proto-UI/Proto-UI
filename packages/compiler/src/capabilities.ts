@@ -4,6 +4,7 @@ import {
   snapshotMaterialSlot,
   type MaterialSlot as PortableMaterialSlot,
 } from '@proto.ui/core';
+import { AUTHORING_PREFERENCE_KEYS, type AuthoringPreferenceKey } from '@proto.ui/core/internal';
 import {
   viewNodes,
   type CapabilityUse,
@@ -23,17 +24,8 @@ export type CapabilityInputKind =
   | 'text-list'
   | 'optional-text'
   | 'tokens';
-export type PreferenceKey =
-  | 'preference.reducedMotion'
-  | 'preference.reducedTransparency'
-  | 'preference.contrast'
-  | 'preference.forcedColors';
-export const PREFERENCE_KEYS: readonly PreferenceKey[] = [
-  'preference.reducedMotion',
-  'preference.reducedTransparency',
-  'preference.contrast',
-  'preference.forcedColors',
-];
+export type PreferenceKey = AuthoringPreferenceKey;
+export const PREFERENCE_KEYS: readonly PreferenceKey[] = AUTHORING_PREFERENCE_KEYS;
 
 export interface CapabilityTargetBinding {
   roots?: readonly (RootView['kind'] | 'native-control')[];

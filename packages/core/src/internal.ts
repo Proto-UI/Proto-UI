@@ -54,6 +54,10 @@ export function getActiveAsHookContext(name: string): ActiveAsHookContext {
   return ctx;
 }
 
+export function tryGetActiveAsHookContext(): ActiveAsHookContext | undefined {
+  return activeAsHookContexts.at(-1);
+}
+
 export function enterActiveRuntimeDelayContext(ctx: ActiveRuntimeDelayContext): void {
   activeRuntimeDelayContexts.push(ctx);
 }
@@ -76,3 +80,16 @@ export function getAsHookRuntime(def: object): AsHookRuntime | undefined {
 
 export { runAllSteps } from './internal/synchronous-steps';
 export { taskOperators, type TaskExecution, type TaskYield } from './internal/task-operators';
+export {
+  AUTHORING_DEF_METHODS,
+  AUTHORING_DEF_NAMESPACES,
+  AUTHORING_HOST_ONLY_TYPE_EXPORTS,
+  AUTHORING_HOST_ONLY_VALUE_EXPORTS,
+  AUTHORING_INTERFACE_MEMBERS,
+  AUTHORING_NAMESPACE_MEMBERS,
+  AUTHORING_PORTABLE_TYPE_EXPORTS,
+  AUTHORING_PORTABLE_VALUE_EXPORTS,
+  AUTHORING_PREFERENCE_KEYS,
+  AUTHORING_TRAIT_EXPORTS,
+  type AuthoringPreferenceKey,
+} from './authoring-contract';

@@ -1,23 +1,106 @@
-import type { ContextKey as HostKey, JsonObject, PropsBaseType } from '@proto.ui/types';
-import type { DefHandle, RendererHandle, RunHandle } from './handles';
-import type { Prototype } from './prototype';
-import type { TemplateNode } from './spec/template';
 import type {
+  ContextKey as HostKey,
+  JsonObject,
+  PropsBaseType,
+  SemanticEventType,
+} from '@proto.ui/types';
+import type { AccessibleHandle } from './a11y';
+import type { AnatomyPartView } from './anatomy';
+import type { AxisInputHandle } from './axis-input';
+import type { BoundaryHandle } from './boundary';
+import type { ControlLabelFacade } from './control-label';
+import type { FocusableHandle, FocusScopeHandle } from './focus';
+import type { DefHandle, RendererHandle, RunHandle } from './handles';
+import type { ImageViewHandle } from './image-view';
+import type { OverlayHandle } from './overlay';
+import type { Prototype } from './prototype';
+import type { ScrollSurfaceHandle } from './scroll';
+import type { StyleHandle } from './spec/feedback/style';
+import type { TemplateChildrenInput } from './spec/template';
+import type { TextControlEvent, TextControlHandle } from './text-control';
+import { AUTHORING_PREFERENCE_KEYS, type AuthoringPreferenceKey } from './authoring-contract.ts';
+import {
+  createAnatomyFamily,
+  getAnatomyRoles,
+  normalizeKeyFacts,
+  normalizePointerFacts,
+  normalizePreferenceValue,
+  normalizeTextEditFacts,
+  wrapOrderedParts,
+} from './authoring-capabilities.ts';
+import type {
+  Accessible,
   ActionContext,
   ActionHandle,
+  AnatomyDefinition,
+  AnatomyFamily,
+  AnatomyOrder,
   AsHook,
+  AuthoringTemplateNode,
+  AxisSample,
   ConsumedContext,
+  ContextDefinition,
   ContextKey,
+  ControlLabel,
   Definition,
   DerivedHandle,
+  DismissReason,
+  EventDefinition,
   EventHandle,
+  ExposeDefinition,
   Field,
+  FileSelectionFacts,
+  Focusable,
+  FocusRequestOptions,
+  FocusScopeOptions,
+  GeometrySample,
   Handle,
+  ImageStatus,
+  InputEvent,
+  InputReadContext,
+  InputResponse,
+  KeyFacts,
+  LifecycleDefinition,
+  MaterialBackend,
+  MaterialCandidate,
+  MaterialDecision,
+  MaterialIntent,
+  MaterialMotion,
+  MaterialSample,
+  MaterialSourceRequest,
+  MetaDefinition,
+  NativeDefinition,
+  Option,
+  OrderedParts,
+  OverlayAlign,
+  OverlayPlacement,
+  PartRoles,
+  PartView,
+  PointerFacts,
+  PositionSample,
+  PreferenceHandle,
+  PreferenceKey,
+  PreferenceValues,
+  Presence,
+  PresenceSample,
+  PropHandle,
   Props,
+  PropsDefinition,
   ReadContext,
   ReadHandle,
   Renderer,
+  ScrollSample,
+  StateDefinition,
   StateHandle,
+  StyleTokens,
+  SvgNode,
+  TextEditFacts,
+  TextOperations,
+  TextSelectionFacts,
+  ViewDefinition,
+  ViewStamp,
+  WatchedHandle,
+  WindowSample,
 } from './authoring-types.ts';
 import { bindings } from './authoring-bindings.ts';
 import { createHandle, isCoreHandle } from './handle.ts';
@@ -33,7 +116,9 @@ import {
   type Effect,
   type Outcome,
 } from './authoring-publication.ts';
+import { tryGetActiveAsHookContext } from './internal.ts';
 import { equalValues } from './internal/value-equality.ts';
+import { snapshotMaterialCandidate, snapshotMaterialSlot } from './material.ts';
 
 /**
  * Plain data is an object that Core did not allocate as a handle, whose
@@ -65,23 +150,75 @@ export function equals<Value>(left: Value, right: Value): boolean {
   return equalValues(left, right, (a, b) => !isOpaqueIdentity(a) && !isOpaqueIdentity(b));
 }
 
+export { createAnatomyFamily };
 export type {
+  Accessible,
   ActionContext,
   ActionHandle,
+  AnatomyDefinition,
+  AnatomyFamily,
+  AnatomyOrder,
   AsHook,
+  AuthoringTemplateNode as TemplateNode,
+  AxisSample,
   ConsumedContext,
+  ContextDefinition,
   ContextKey,
+  ControlLabel,
   Definition,
   DerivedHandle,
+  DismissReason,
+  EventDefinition,
   EventHandle,
+  ExposeDefinition,
+  FileSelectionFacts,
+  Focusable,
+  FocusRequestOptions,
+  FocusScopeOptions,
+  GeometrySample,
+  ImageStatus,
+  InputReadContext,
+  InputResponse,
+  KeyFacts,
+  LifecycleDefinition,
+  MaterialBackend,
+  MaterialCandidate,
+  MaterialDecision,
+  MaterialIntent,
+  MaterialMotion,
+  MaterialSample,
+  MaterialSourceRequest,
+  MetaDefinition,
+  NativeDefinition,
   Option,
+  OrderedParts,
+  OverlayAlign,
+  OverlayPlacement,
+  PartView,
+  PointerFacts,
+  PositionSample,
+  PreferenceHandle,
+  PreferenceKey,
+  PreferenceValues,
   Presence,
+  PresenceSample,
   PropHandle,
+  PropsDefinition,
   ReadContext,
   ReadHandle,
   Renderer,
+  ScrollSample,
+  StateDefinition,
   StateHandle,
-} from './authoring-types.ts';
+  StyleTokens,
+  SvgNode,
+  TextEditFacts,
+  TextOperations,
+  TextSelectionFacts,
+  ViewDefinition,
+  ViewStamp,
+  WindowSample,
+};
 export {
   bindTaskExtern,
   declareExtern,
@@ -93,12 +230,11 @@ export {
   type Result,
 } from './authoring-task.ts';
 export { InputRejection } from './authoring-input.ts';
-export { tw, type StyleHandle as StyleTokens } from './spec/feedback/style.ts';
-export type { TemplateNode } from './spec/template';
-export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
+export { tw } from './spec/feedback/style.ts';
+export type { SvgFactories } from './spec/template';
 export type { Prototype } from './prototype';
 
-export const text = Object.freeze({
+export const text: TextOperations = Object.freeze({
   fold: (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase(),
   contains: (value: string, query: string) => value.includes(query),
 });
@@ -111,15 +247,61 @@ interface Installation {
   def: Definition;
   hooks: Map<object, unknown>;
   active: Set<object>;
+  traits: Map<string, unknown>;
+  focusable(): Focusable;
+  accessible(): Accessible;
+  trigger(): void;
+  controlLabel(): ControlLabel;
+  focusScope(options: FocusScopeOptions): void;
 }
 let installation: Installation | undefined;
+
+function requireSetup(name: string): Installation {
+  if (!installation) throw new Error(`[Authoring] ${name} requires setup`);
+  return installation;
+}
+
+export function asFocusable(): Focusable {
+  const owner = requireSetup('asFocusable');
+  if (owner.traits.has('asFocusable')) return owner.traits.get('asFocusable') as Focusable;
+  const facade = owner.focusable();
+  owner.traits.set('asFocusable', facade);
+  return facade;
+}
+
+export function asAccessible(): Accessible {
+  const owner = requireSetup('asAccessible');
+  if (owner.traits.has('asAccessible')) return owner.traits.get('asAccessible') as Accessible;
+  const facade = owner.accessible();
+  owner.traits.set('asAccessible', facade);
+  return facade;
+}
+
+export function asTrigger(): void {
+  const owner = requireSetup('asTrigger');
+  if (owner.traits.has('asTrigger')) return;
+  owner.trigger();
+  owner.traits.set('asTrigger', true);
+}
+
+export function asControlLabel(): ControlLabel {
+  const owner = requireSetup('asControlLabel');
+  if (owner.traits.has('asControlLabel')) return owner.traits.get('asControlLabel') as ControlLabel;
+  const facade = owner.controlLabel();
+  owner.traits.set('asControlLabel', facade);
+  return facade;
+}
+
+export function asFocusScope(options: FocusScopeOptions): void {
+  requireSetup('asFocusScope').focusScope(options);
+}
+
 export function defineAsHook<T>(declaration: {
   name: string;
   setup(def: Definition): T;
 }): AsHook<T> {
   function install(): T {
-    const owner = installation;
-    if (!owner) throw new Error(`[Authoring] ${declaration.name} requires setup`);
+    const owner = requireSetup(declaration.name);
     if (owner.hooks.has(install)) return owner.hooks.get(install) as T;
     if (owner.active.has(install))
       throw new Error(`[Authoring] recursive hook ${declaration.name}`);
@@ -132,7 +314,7 @@ export function defineAsHook<T>(declaration: {
       owner.active.delete(install);
     }
   }
-  return install;
+  return install as AsHook<T>;
 }
 
 export interface AuthoringHost {
@@ -143,7 +325,7 @@ export interface AuthoringHost {
 }
 interface Declaration {
   name: string;
-  setup(def: Definition): (renderer: Renderer) => TemplateNode;
+  setup(def: Definition): (renderer: Renderer) => AuthoringTemplateNode;
 }
 type Bridge = (spec: Prototype) => Prototype;
 const declarations = new WeakMap<Prototype, Declaration>();
@@ -177,11 +359,39 @@ export function definePrototype(decl: Declaration): Prototype {
   return proto;
 }
 
-type AnyRead = ReadHandle<unknown>;
+type AnyRead = WatchedHandle | ReadHandle<unknown>;
 type TaskLifetime = Pick<TaskGroup<[], void>, 'bindView' | 'dispose'>;
 type Signal = ActionHandle<[], void>;
 type Projection = ReturnType<typeof createProjection>;
 type Provider = { key: HostKey; compute: (read: ReadContext) => unknown; current?: unknown };
+type ReactiveSync = {
+  compute: (read: ReadContext) => unknown;
+  apply: (value: unknown) => void;
+  current?: unknown;
+};
+
+type FocusRuntimeFacade = {
+  getFocusable<P extends PropsBaseType = PropsBaseType>(): FocusableHandle<P>;
+  getScope<P extends PropsBaseType = PropsBaseType>(): FocusScopeHandle<P>;
+};
+type TriggerRuntimeFacade = { apply(): void };
+type OverlayRuntimeFacade = {
+  getOverlay<P extends PropsBaseType = PropsBaseType>(): OverlayHandle<P>;
+};
+type BoundaryRuntimeFacade = {
+  getBoundary<P extends PropsBaseType = PropsBaseType>(): BoundaryHandle<P>;
+};
+type AxisRuntimeFacade = { declare<P extends PropsBaseType = PropsBaseType>(): AxisInputHandle<P> };
+type ScrollRuntimeFacade = {
+  getSurface<P extends PropsBaseType = PropsBaseType>(): ScrollSurfaceHandle<P>;
+};
+type TextControlRuntimeFacade = {
+  declare<P extends PropsBaseType = PropsBaseType>(): TextControlHandle<P>;
+};
+type ImageViewRuntimeFacade = {
+  declare<P extends PropsBaseType = PropsBaseType>(): ImageViewHandle<P>;
+};
+type RuleMetaRuntimeFacade = { get(key: string): unknown };
 
 /** Only ordinary Proto values cross an instance boundary. Never freeze caller-owned data. */
 function snapshot(value: unknown): unknown {
@@ -197,12 +407,20 @@ function snapshot(value: unknown): unknown {
   );
 }
 
+function resolveInput<T>(read: ReadContext, input: T | ReadHandle<T>): T {
+  return typeof input === 'object' && input !== null && isCoreHandle(input)
+    ? (read.get(input as ReadHandle<T>) as T)
+    : (input as T);
+}
+
 function installOwner(
   def: DefHandle<PropsBaseType>,
   decl: Declaration,
   bind: Bridge,
   host?: AuthoringHost
 ) {
+  const activeContext = tryGetActiveAsHookContext();
+  const facades = activeContext?.facades ?? {};
   const inputs = new Map<string, { spec: Field; key: object }>();
   const cells: Changes = new Map();
   const initializers = new Map<object, (read: ReadContext) => unknown>();
@@ -211,21 +429,59 @@ function installOwner(
   const events = new Map<object, string>();
   const projections: Projection[] = [];
   const providers: Provider[] = [];
+  const syncs: ReactiveSync[] = [];
   const consumed = new Map<object, HostKey>();
   const controlled = new Map<object, { request: object; local?: object }>();
   const observers: { keys: readonly AnyRead[]; signal: Signal; last?: readonly unknown[] }[] = [];
-  const created: Signal[] = [];
+  const created: ActionHandle<any, any>[] = [];
   const cleanup: Signal[] = [];
   const tasks = new Map<Handle<'task'>, TaskLifetime>();
   const groups = bindings('task', tasks);
+  const exposedNames = new Set<string>();
+  const commands = new Map<object, (...args: unknown[]) => unknown>();
+  const exposedCommands = new Set<object>();
+  const preferences = new Map<AuthoringPreferenceKey, PreferenceHandle>();
+  const focusFacts: { handle: object; read: () => boolean }[] = [];
+  const claimedRoles = new Map<object, string>();
+  const declaredCaps = new Set<string>();
+  const disposers: Effect[] = [];
+  let nativeControlKind: 'text-control' | 'image-view' | 'file-picker' | undefined;
+  let textControlMultiline = false;
+  let bridgeSeq = 0;
   const { dispatch, enqueue } = createQueue();
   let runtime: RunHandle<PropsBaseType>;
   let alive = false;
   let epoch: AbortController | undefined;
   let declaring = true;
+
+  function ensureSetup(op: string): void {
+    if (!declaring) throw new Error(`[Authoring] ${op} requires setup`);
+  }
   function make<T>(): T {
-    if (!declaring) throw new Error('[Authoring] declarations require setup');
+    ensureSetup('declarations');
     return createHandle({}) as T;
+  }
+  function claimExposeName(name: string): void {
+    ensureSetup('expose');
+    if (typeof name !== 'string' || !name)
+      throw new TypeError('[Authoring] exposed name must be a non-empty string');
+    if (exposedNames.has(name)) throw new Error(`[Authoring] duplicate exposed name: ${name}`);
+    exposedNames.add(name);
+  }
+  function claimSingletonCap(kind: string): void {
+    ensureSetup(`view.${kind}`);
+    if (declaredCaps.has(kind)) throw new Error(`[Authoring] duplicate capability: ${kind}`);
+    declaredCaps.add(kind);
+  }
+  function claimNativeControl(kind: 'text-control' | 'image-view' | 'file-picker'): void {
+    ensureSetup(`native.${kind}`);
+    if (nativeControlKind)
+      throw new Error('[Authoring] a component may declare at most one native control');
+    nativeControlKind = kind;
+    declaredCaps.add(kind);
+  }
+  function addSync(compute: (read: ReadContext) => unknown, apply: (value: unknown) => void): void {
+    syncs.push({ compute, apply });
   }
   function readView(writes?: Changes, valid: () => boolean = () => alive): ReadContext {
     const resolving = new Set<object>();
@@ -272,11 +528,14 @@ function installOwner(
     // read fails, no public field, observer baseline or provider has advanced.
     let preparing = true;
     const read = readView(writes, () => preparing);
-    let projected: unknown[], provided: unknown[], watched: unknown[][];
+    let projected: unknown[], provided: unknown[], watched: unknown[][], synced: unknown[];
     try {
       projected = projections.map((p) => snapshot(read.get(p.handle)));
       provided = providers.map((p) => snapshot(p.compute(read)));
-      watched = observers.map((o) => o.keys.map((key) => snapshot(read.get(key))));
+      watched = observers.map((o) =>
+        o.keys.map((key) => snapshot(read.get(key as ReadHandle<unknown>)))
+      );
+      synced = syncs.map((s) => s.compute(read));
     } finally {
       preparing = false;
     }
@@ -294,6 +553,13 @@ function installOwner(
         notifications.push(() =>
           runtime.context.update(provider.key, { value: next } as JsonObject)
         );
+      }
+    }
+    for (const [index, entry] of syncs.entries()) {
+      const next = synced[index];
+      if (initial || !unchanged(entry.current, next)) {
+        entry.current = next;
+        notifications.push(() => entry.apply(next));
       }
     }
     for (const [index, projection] of projections.entries())
@@ -315,12 +581,29 @@ function installOwner(
       effects.push(effect);
     };
     const read = readView(writes, () => open && alive);
+    const anatomyOrder: AnatomyOrder = Object.freeze({
+      partsOf<R extends PartRoles, K extends keyof R & string>(family: AnatomyFamily<R>, role: K) {
+        check();
+        const roles = getAnatomyRoles(family);
+        if (!roles || !Object.hasOwn(roles, role))
+          throw new TypeError(`[Authoring] unknown anatomy role ${String(role)}`);
+        const rawParts = runtime?.anatomy?.order?.partsOf(family, role) ?? [];
+        return wrapOrderedParts<R[K]>(rawParts, stage, snapshot);
+      },
+      indexOfSelf<R extends PartRoles>(family: AnatomyFamily<R>) {
+        check();
+        const role = claimedRoles.get(family);
+        if (!role) throw new Error('[Authoring] anatomy.order.indexOfSelf requires a claimed role');
+        return runtime?.anatomy?.order?.indexOfSelf(family, role) ?? -1;
+      },
+    });
     const run: ActionContext = {
       get: read.get,
       now() {
         check();
         return performance.now();
       },
+      anatomy: Object.freeze({ order: anatomyOrder }),
       set(state, next) {
         check();
         if (!initializers.has(state)) throw new TypeError('[Authoring] expected an owned state');
@@ -342,6 +625,7 @@ function installOwner(
     };
     return {
       run,
+      stage,
       publish(result?: unknown) {
         check();
         open = false;
@@ -401,15 +685,522 @@ function installOwner(
       throw new Error(`[Authoring] required Context unavailable: ${key.debugName}`);
     return snapshot(next.value);
   }
-  function listen(action: Signal) {
-    actions.get(action);
-    return () => observeDelivery(submit(action));
+  function listen(
+    eventType: string,
+    action: ActionHandle<any, any>,
+    response?: InputResponse<any>
+  ) {
+    const impl = actions.get(action);
+    const isPointer = eventType.startsWith('pointer.');
+    const isKey = eventType === 'key.down' || eventType === 'key.up';
+    return (_run: RunHandle<PropsBaseType>, ev: unknown) => {
+      const factArgs = isPointer
+        ? [normalizePointerFacts(ev)]
+        : isKey
+          ? [normalizeKeyFacts(ev)]
+          : [];
+      if (response?.preventDefault && alive) {
+        let reading = true;
+        const read = readView(undefined, () => reading && alive);
+        try {
+          const shouldPrevent = (
+            response.preventDefault as (r: InputReadContext, ...a: unknown[]) => boolean
+          )(read as InputReadContext, ...factArgs);
+          if (shouldPrevent) {
+            const raw = ev as {
+              preventDefault?: () => void;
+              control?: { preventDefault?: () => void };
+            } | null;
+            raw?.preventDefault?.();
+            raw?.control?.preventDefault?.();
+          }
+        } finally {
+          reading = false;
+        }
+      }
+      const args = impl.length > 1 ? factArgs : [];
+      observeDelivery(submit(action, ...args));
+    };
   }
+
+  function installFocusScope(options: FocusScopeOptions): void {
+    claimSingletonCap('focusScope');
+    const scope = (facades.focus as FocusRuntimeFacade | undefined)?.getScope();
+    if (!scope) return;
+    addSync(
+      (read) => ({
+        entry: options.entry,
+        restore: options.restore,
+        trap: options.trap === undefined ? undefined : Boolean(resolveInput(read, options.trap)),
+        loop: options.loop === undefined ? undefined : Boolean(resolveInput(read, options.loop)),
+      }),
+      (next) => {
+        const cfg = next as {
+          entry?: FocusScopeOptions['entry'];
+          restore?: FocusScopeOptions['restore'];
+          trap?: boolean;
+          loop?: boolean;
+        };
+        scope.configure({
+          ...(cfg.entry !== undefined ? { entry: cfg.entry } : {}),
+          ...(cfg.restore !== undefined ? { restore: cfg.restore } : {}),
+          ...(cfg.trap !== undefined ? { trap: cfg.trap } : {}),
+          ...(cfg.loop !== undefined ? { loop: cfg.loop } : {}),
+        });
+      }
+    );
+  }
+
+  function installFocusable(): Focusable {
+    ensureSetup('asFocusable');
+    const focusable = (facades.focus as FocusRuntimeFacade | undefined)?.getFocusable();
+    const focused = make<Focusable['focused']>();
+    const focusVisible = make<Focusable['focusVisible']>();
+    const focusSelf = make<Focusable['focusSelf']>();
+    focusFacts.push(
+      { handle: focused, read: () => Boolean(focusable?.focused.get()) },
+      { handle: focusVisible, read: () => Boolean(focusable?.focusVisible.get()) }
+    );
+    if (focusable) {
+      const offFocused = focusable.focused.watch((_run, ev) => {
+        if (ev.type === 'next' && alive)
+          observeDelivery(dispatch(() => publish(new Map([[focused, Boolean(ev.next)]]), [])));
+      });
+      const offVisible = focusable.focusVisible.watch((_run, ev) => {
+        if (ev.type === 'next' && alive)
+          observeDelivery(dispatch(() => publish(new Map([[focusVisible, Boolean(ev.next)]]), [])));
+      });
+      disposers.push(offFocused, offVisible);
+    }
+    commands.set(focusSelf, (options?: unknown) => {
+      focusable?.focusSelf(options as FocusRequestOptions | undefined);
+    });
+    return Object.freeze({
+      focused,
+      focusVisible,
+      focusSelf,
+      configure(options: { disabled: boolean | ReadHandle<boolean> }) {
+        ensureSetup('asFocusable.configure');
+        if (!options || !Object.hasOwn(options, 'disabled'))
+          throw new TypeError('[Authoring] asFocusable().configure requires { disabled }');
+        if (!focusable) return;
+        addSync(
+          (read) => Boolean(resolveInput(read, options.disabled)),
+          (disabled) => focusable.setDisabled(Boolean(disabled))
+        );
+      },
+    });
+  }
+
+  function installAccessible(): Accessible {
+    ensureSetup('asAccessible');
+    const a11y = facades.a11y as AccessibleHandle | undefined;
+    return Object.freeze({
+      role(role: string) {
+        ensureSetup('asAccessible.role');
+        if (typeof role !== 'string')
+          throw new TypeError('[Authoring] asAccessible().role requires a string');
+        a11y?.role(role);
+      },
+      nameFromContent() {
+        ensureSetup('asAccessible.nameFromContent');
+        a11y?.nameFromContent();
+      },
+      name(value: string | ReadHandle<string>) {
+        ensureSetup('asAccessible.name');
+        if (typeof value === 'string') {
+          a11y?.name(value);
+          return;
+        }
+        if (a11y && def.state?.string) {
+          const bridge = def.state.string(`__authoring_a11y_name_${bridgeSeq++}`, '');
+          a11y.name(bridge);
+          addSync(
+            (read) => String(resolveInput(read, value)),
+            (next) => bridge.set(String(next))
+          );
+        }
+      },
+      state(key: 'pressed' | 'disabled', value: ReadHandle<boolean>) {
+        ensureSetup('asAccessible.state');
+        if (key !== 'pressed' && key !== 'disabled')
+          throw new TypeError('[Authoring] asAccessible().state requires pressed or disabled');
+        if (a11y && def.state?.bool) {
+          const bridge = def.state.bool(`__authoring_a11y_${key}_${bridgeSeq++}`, false);
+          a11y.state(key, bridge);
+          addSync(
+            (read) => Boolean(read.get(value)),
+            (next) => bridge.set(Boolean(next))
+          );
+        }
+      },
+      action(key: 'activate', actionHandle: ActionHandle<[], void>) {
+        ensureSetup('asAccessible.action');
+        if (key !== 'activate')
+          throw new TypeError('[Authoring] asAccessible().action requires activate');
+        actions.get(actionHandle);
+        a11y?.action('activate', {});
+      },
+    });
+  }
+
+  function installTrigger(): void {
+    ensureSetup('asTrigger');
+    (facades['as-trigger'] as TriggerRuntimeFacade | undefined)?.apply();
+  }
+
+  function installControlLabel(): ControlLabel {
+    ensureSetup('asControlLabel');
+    const facade = facades['control-label'] as ControlLabelFacade | undefined;
+    return Object.freeze({
+      label(options: { naming: boolean; activation: boolean }) {
+        ensureSetup('asControlLabel.label');
+        if (
+          !options ||
+          typeof options.naming !== 'boolean' ||
+          typeof options.activation !== 'boolean'
+        )
+          throw new TypeError(
+            '[Authoring] asControlLabel().label requires boolean naming and activation'
+          );
+        const handle = facade?.label();
+        if (handle) {
+          addSync(
+            () => options,
+            () => handle.sync({ naming: options.naming, activation: options.activation })
+          );
+        }
+      },
+      target(actionHandle: ActionHandle<[], void>) {
+        ensureSetup('asControlLabel.target');
+        actions.get(actionHandle);
+        facade?.target(() => observeDelivery(submit(actionHandle)));
+      },
+    });
+  }
+
   const definition: Definition = {
+    view: {
+      overlay(options) {
+        claimSingletonCap('overlay');
+        if (!options || options.open === undefined)
+          throw new TypeError('[Authoring] view.overlay requires open');
+        if (options.family !== undefined && !getAnatomyRoles(options.family))
+          throw new TypeError('[Authoring] view.overlay family must come from createAnatomyFamily');
+        const overlay = (facades.overlay as OverlayRuntimeFacade | undefined)?.getOverlay();
+        if (!overlay) return;
+        addSync(
+          (read) => ({
+            open: Boolean(resolveInput(read, options.open)),
+            portal:
+              options.portal === undefined
+                ? undefined
+                : Boolean(resolveInput(read, options.portal)),
+          }),
+          (next) => {
+            const cfg = next as { open: boolean; portal?: boolean };
+            if (cfg.portal !== undefined) overlay.configure({ portal: cfg.portal });
+            if (cfg.open) overlay.openOverlay('controlled.sync');
+            else overlay.close('controlled.sync');
+          }
+        );
+      },
+      positioning(options) {
+        claimSingletonCap('positioning');
+        if (!options) throw new TypeError('[Authoring] view.positioning requires options');
+        if ((options.x !== undefined) !== (options.y !== undefined))
+          throw new TypeError('[Authoring] view.positioning requires x and y together');
+        if (options.onSample !== undefined) actions.get(options.onSample);
+      },
+      boundary(options) {
+        claimSingletonCap('boundary');
+        if (!options || options.onDismiss === undefined)
+          throw new TypeError('[Authoring] view.boundary requires onDismiss');
+        actions.get(options.onDismiss);
+        const boundary = (facades.boundary as BoundaryRuntimeFacade | undefined)?.getBoundary();
+        if (!boundary) return;
+        const off = boundary.subscribeOutside((ev) => {
+          if (!alive) return;
+          const reason: DismissReason =
+            ev.observation === 'focus.move'
+              ? 'focus.outside'
+              : ev.sample?.type === 'escape'
+                ? 'escape'
+                : 'outside.press';
+          observeDelivery(submit(options.onDismiss, reason));
+        });
+        disposers.push(off);
+      },
+      focusScope(options) {
+        installFocusScope(options);
+      },
+      geometry(options) {
+        claimSingletonCap('geometry');
+        if (!options || options.revision === undefined)
+          throw new TypeError('[Authoring] view.geometry requires revision');
+        if (options.onSample !== undefined) actions.get(options.onSample);
+      },
+      axis(options) {
+        claimSingletonCap('axis');
+        if (
+          !options ||
+          !['horizontal', 'vertical', 'both'].includes(options.mode) ||
+          options.onSample === undefined
+        )
+          throw new TypeError('[Authoring] view.axis requires mode and onSample');
+        actions.get(options.onSample);
+        (facades['axis-input'] as AxisRuntimeFacade | undefined)?.declare();
+      },
+      scroll(options) {
+        claimSingletonCap('scroll');
+        if (options?.onSample !== undefined) actions.get(options.onSample);
+        const surface = (facades.scroll as ScrollRuntimeFacade | undefined)?.getSurface();
+        if (surface && options?.mode) surface.configure({ axes: options.mode });
+      },
+      window(options) {
+        claimSingletonCap('window');
+        if (!options || !isCoreHandle(options.keys) || options.itemExtent === undefined)
+          throw new TypeError('[Authoring] view.window requires keys and itemExtent');
+        if (options.onSample !== undefined) actions.get(options.onSample);
+      },
+      presence(options) {
+        claimSingletonCap('presence');
+        if (!options || options.present === undefined)
+          throw new TypeError('[Authoring] view.presence requires present');
+        if (options.onSample !== undefined) actions.get(options.onSample);
+        addSync(
+          (read) => Boolean(resolveInput(read, options.present)),
+          (present) => runtime?.lifecycle?.setPresent?.(Boolean(present))
+        );
+      },
+      material(options) {
+        claimSingletonCap('material');
+        if (!options || !options.source)
+          throw new TypeError('[Authoring] view.material requires source');
+        if (options.onSample !== undefined) actions.get(options.onSample);
+        const slot = snapshotMaterialSlot({
+          version: 2,
+          shape: { kind: 'rounded-rect', geometry: 'style' },
+          source: options.source,
+          fallback: { fill: 'style', foreground: 'style' },
+          ...(options.paintReservation ? { paintReservation: options.paintReservation } : {}),
+        });
+        def.feedback?.material?.declare?.(slot);
+      },
+    },
+    native: {
+      textControl(options) {
+        claimNativeControl('text-control');
+        if (!options || (options.lineMode !== 'single' && options.lineMode !== 'multiline'))
+          throw new TypeError('[Authoring] native.textControl requires lineMode');
+        textControlMultiline = options.lineMode === 'multiline';
+        if (options.onEdit !== undefined) actions.get(options.onEdit);
+        const handle = (facades['text-control'] as TextControlRuntimeFacade | undefined)?.declare();
+        if (!handle) return;
+        if (options.onEdit) {
+          const onEdit = options.onEdit;
+          const eventTypes: TextControlEvent['type'][] = [
+            'input',
+            'change',
+            'compositionstart',
+            'compositionupdate',
+            'compositionend',
+            'selectionchange',
+          ];
+          for (const type of eventTypes) {
+            disposers.push(
+              handle.on(type, (_run, event) => {
+                if (alive) observeDelivery(submit(onEdit, normalizeTextEditFacts(event)));
+              })
+            );
+          }
+        }
+        addSync(
+          (read) => {
+            const val = options.value ? read.get(options.value) : undefined;
+            return {
+              ...(val
+                ? val.kind === 'present'
+                  ? { valueMode: 'controlled' as const, value: val.value }
+                  : { valueMode: 'uncontrolled' as const }
+                : {}),
+              ...(options.defaultValue !== undefined
+                ? { defaultValue: String(resolveInput(read, options.defaultValue)) }
+                : {}),
+              ...(options.disabled !== undefined
+                ? { disabled: Boolean(resolveInput(read, options.disabled)) }
+                : {}),
+              ...(options.readOnly !== undefined
+                ? { readOnly: Boolean(resolveInput(read, options.readOnly)) }
+                : {}),
+              ...(options.placeholder !== undefined
+                ? { placeholder: String(resolveInput(read, options.placeholder)) }
+                : {}),
+              ...(options.maxLength !== undefined
+                ? { maxLength: Number(resolveInput(read, options.maxLength)) }
+                : {}),
+              ...(options.name !== undefined
+                ? { name: String(resolveInput(read, options.name)) }
+                : {}),
+            };
+          },
+          (patch) => handle.sync(patch as Parameters<TextControlHandle['sync']>[0])
+        );
+      },
+      imageView(options) {
+        claimNativeControl('image-view');
+        if (!options || options.src === undefined)
+          throw new TypeError('[Authoring] native.imageView requires src');
+        if (options.onStatus !== undefined) actions.get(options.onStatus);
+        const handle = (facades['image-view'] as ImageViewRuntimeFacade | undefined)?.declare();
+        if (!handle) return;
+        if (options.onStatus) {
+          const onStatus = options.onStatus;
+          disposers.push(
+            handle.on('loadingStatusChange', (_run, event) => {
+              if (alive) observeDelivery(submit(onStatus, event.status));
+            })
+          );
+        }
+        addSync(
+          (read) => {
+            const decorative =
+              options.decorative !== undefined && Boolean(resolveInput(read, options.decorative));
+            return {
+              source: String(resolveInput(read, options.src)),
+              a11yMode: decorative ? ('decorative' as const) : ('informative' as const),
+              ...(options.alt !== undefined
+                ? { alternativeText: String(resolveInput(read, options.alt)) }
+                : {}),
+              ...(options.fit !== undefined
+                ? { fit: resolveInput(read, options.fit) as 'contain' | 'cover' | 'fill' }
+                : {}),
+            };
+          },
+          (patch) => handle.sync(patch as Parameters<ImageViewHandle['sync']>[0])
+        );
+      },
+      filePicker(options) {
+        claimNativeControl('file-picker');
+        if (options?.onSelection !== undefined) actions.get(options.onSelection);
+        const reset = make<Handle<'file-reset'>>();
+        commands.set(reset, () => undefined);
+        return Object.freeze({ reset });
+      },
+    },
+    anatomy: {
+      claim(family, config) {
+        ensureSetup('anatomy.claim');
+        const roles = getAnatomyRoles(family);
+        if (!roles)
+          throw new TypeError(
+            '[Authoring] anatomy.claim requires a family from createAnatomyFamily'
+          );
+        if (!config || typeof config.role !== 'string' || !Object.hasOwn(roles, config.role))
+          throw new TypeError(`[Authoring] unknown anatomy role ${String(config?.role)}`);
+        if (claimedRoles.has(family))
+          throw new Error(`[Authoring] duplicate anatomy claim for family ${family.debugName}`);
+        claimedRoles.set(family, config.role);
+        def.anatomy?.claim(family, { role: config.role });
+      },
+      subscribeParts<R extends PartRoles, K extends keyof R & string>(
+        family: AnatomyFamily<R>,
+        role: K,
+        callback: ((run: ActionContext, parts: OrderedParts<R[K]>) => void) | ActionHandle<[], void>
+      ) {
+        ensureSetup('anatomy.subscribeParts');
+        const roles = getAnatomyRoles(family);
+        if (!roles || !Object.hasOwn(roles, role))
+          throw new TypeError(`[Authoring] unknown anatomy role ${String(role)}`);
+        const isFn = typeof callback === 'function';
+        if (!isFn) actions.get(callback);
+        const off =
+          def.anatomy?.subscribeParts(
+            family,
+            role,
+            (_run, rawParts: readonly AnatomyPartView[]) => {
+              if (!alive) return;
+              if (isFn) {
+                observeDelivery(
+                  dispatch(() => {
+                    if (!alive) return { status: 'disposed' };
+                    const tx = segment();
+                    try {
+                      callback(tx.run, wrapOrderedParts<R[K]>(rawParts, tx.stage, snapshot));
+                      return tx.publish();
+                    } finally {
+                      tx.discard();
+                    }
+                  })
+                );
+              } else {
+                observeDelivery(submit(callback));
+              }
+            }
+          ) ?? (() => undefined);
+        return () => {
+          ensureSetup('anatomy.subscribeParts cancel');
+          off();
+        };
+      },
+    },
+    meta: {
+      preference<K extends PreferenceKey>(key: K): PreferenceHandle<K> {
+        ensureSetup('meta.preference');
+        if (!AUTHORING_PREFERENCE_KEYS.includes(key))
+          throw new TypeError(`[Authoring] unsupported preference key: ${String(key)}`);
+        const existing = preferences.get(key);
+        if (existing) return existing as PreferenceHandle<K>;
+        const handle = make<PreferenceHandle<K>>();
+        preferences.set(key, handle as PreferenceHandle);
+        return handle;
+      },
+    },
+    rule(spec) {
+      ensureSetup('rule');
+      if (!spec || typeof spec.when !== 'function')
+        throw new TypeError('[Authoring] rule requires a when predicate');
+      const hasStyle = 'style' in spec && spec.style !== undefined;
+      const hasMaterial = 'material' in spec && spec.material !== undefined;
+      if (hasStyle === hasMaterial)
+        throw new TypeError('[Authoring] rule requires either style or material');
+      if (hasStyle) {
+        const style = spec.style as StyleHandle;
+        const copied: StyleHandle = { kind: style.kind, tokens: [...style.tokens] };
+        if (def.state?.bool && def.rule) {
+          const active = def.state.bool(`__authoring_rule_style_${bridgeSeq++}`, false);
+          def.rule({
+            when: (w) => w.state(active).eq(true),
+            intent: (i) => i.feedback.style.use(copied),
+          });
+          addSync(
+            (read) => Boolean(spec.when(read)),
+            (matched) => active.set(Boolean(matched))
+          );
+        }
+      } else {
+        if (!declaredCaps.has('material'))
+          throw new Error('[Authoring] material rules require def.view.material()');
+        const candidate = snapshotMaterialCandidate(
+          (spec as { material: MaterialCandidate }).material
+        );
+        if (def.state?.bool && def.rule) {
+          const active = def.state.bool(`__authoring_rule_material_${bridgeSeq++}`, false);
+          def.rule({
+            when: (w) => w.state(active).eq(true),
+            intent: (i) => i.feedback.material.use(candidate),
+          });
+          addSync(
+            (read) => Boolean(spec.when(read)),
+            (matched) => active.set(Boolean(matched))
+          );
+        }
+      }
+    },
     props: {
-      define<const S extends Record<string, Field>>(schema: S): Props<S> {
+      define<const S extends object & { [F in keyof S]: Field }>(schema: S): Props<S> {
         const fields: Record<string, object> = Object.create(null);
-        for (const [name, spec] of Object.entries(schema)) {
+        for (const [name, spec] of Object.entries(schema as Record<string, Field>)) {
           if (inputs.has(name)) throw new TypeError(`[Authoring] duplicate input ${name}`);
           const key = make<object>();
           fields[name] = key;
@@ -439,6 +1230,7 @@ function installOwner(
     },
     context: {
       provide(key, compute) {
+        ensureSetup('context.provide');
         def.context.provide(key, {});
         providers.push({ key, compute });
       },
@@ -462,30 +1254,43 @@ function installOwner(
       return key;
     },
     task(name, options, execute) {
-      if (!declaring) throw new Error('[Authoring] tasks require setup');
+      ensureSetup('tasks');
       const task = createTaskGroup(taskHost(), name, options, execute, options.lifetime);
       groups.set(task.handle, task);
       return task.handle;
     },
     expose: {
+      method(name, command) {
+        claimExposeName(name);
+        const invoke = commands.get(command);
+        if (!invoke) throw new TypeError('[Authoring] expected an owned command handle');
+        if (exposedCommands.has(command))
+          throw new Error('[Authoring] command handle already exposed');
+        exposedCommands.add(command);
+        def.expose.method(name, (...args: unknown[]) => (alive ? invoke(...args) : undefined));
+      },
       action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>) {
+        claimExposeName(name);
         actions.get(action);
         def.expose.method(name, (...args: A) =>
           alive ? submit(action, ...(snapshot(args) as A)) : { status: 'disposed' }
         );
       },
       event<T>(name: string) {
+        claimExposeName(name);
         const event = make<EventHandle<T>>();
         events.set(event, name);
         def.expose.event(name, { payload: 'json', options: { delivery: 'propagate' } });
         return event;
       },
       state(name, handle) {
+        claimExposeName(name);
         const projection = createProjection(handle);
         projections.push(projection);
         def.expose.value(name, projection.value);
       },
       controlled(prop, request, local) {
+        ensureSetup('expose.controlled');
         if (
           !events.has(request) ||
           (local && !initializers.has(local)) ||
@@ -496,6 +1301,7 @@ function installOwner(
       },
     },
     observe(watched, signal) {
+      ensureSetup('observe');
       actions.get(signal);
       observers.push({
         keys: Array.isArray(watched) ? [...watched] : [watched as AnyRead],
@@ -503,26 +1309,40 @@ function installOwner(
       });
     },
     event: {
-      on(type, action) {
-        def.event.on(type, listen(action));
+      on(type: string, action: ActionHandle<any, any>, response?: InputResponse<any>) {
+        ensureSetup('event.on');
+        def.event.on(type as SemanticEventType, listen(type, action, response));
       },
-      onGlobal(type, action) {
-        def.event.onGlobal(type, listen(action));
+      onGlobal(type: string, action: ActionHandle<any, any>, response?: InputResponse<any>) {
+        ensureSetup('event.onGlobal');
+        def.event.onGlobal(type as SemanticEventType, listen(type, action, response));
       },
     },
     lifecycle: {
       onCreated(action) {
+        ensureSetup('lifecycle.onCreated');
         actions.get(action);
         created.push(action);
       },
       onUnmounted(action) {
+        ensureSetup('lifecycle.onUnmounted');
         actions.get(action);
         cleanup.push(action);
       },
     },
   };
   const parent = installation;
-  installation = { def: definition, hooks: new Map(), active: new Set() };
+  installation = {
+    def: definition,
+    hooks: new Map(),
+    active: new Set(),
+    traits: new Map(),
+    focusable: installFocusable,
+    accessible: installAccessible,
+    trigger: installTrigger,
+    controlLabel: installControlLabel,
+    focusScope: installFocusScope,
+  };
   let render: ReturnType<Declaration['setup']>;
   try {
     render = decl.setup(definition);
@@ -547,6 +1367,12 @@ function installOwner(
     runtime = run;
     const writes = inputChanges(run.props.getRaw());
     for (const [field, key] of consumed) writes.set(field, consume(key, run));
+    const ruleMeta = facades['rule-meta'] as RuleMetaRuntimeFacade | undefined;
+    for (const [key, handle] of preferences) {
+      const raw = run.meta?.get(key) ?? ruleMeta?.get(key);
+      writes.set(handle, normalizePreferenceValue(key, raw));
+    }
+    for (const fact of focusFacts) writes.set(fact.handle, fact.read());
     let initializing = true;
     const read = readView(writes, () => initializing);
     try {
@@ -570,7 +1396,8 @@ function installOwner(
   });
   def.lifecycle.onBeforeDispose(() => {
     alive = false;
-    const effects: Effect[] = [];
+    const effects: Effect[] = [...disposers];
+    disposers.length = 0;
     for (const task of tasks.values()) effects.push(() => task.dispose());
     for (const projection of projections) projection.disconnect(effects);
     observeDelivery(deliver(effects));
@@ -580,14 +1407,32 @@ function installOwner(
     try {
       return render({
         get: readView(undefined, () => rendering && alive).get,
+        nativeControl() {
+          if (!nativeControlKind)
+            throw new Error(
+              '[Authoring] renderer.nativeControl() requires a def.native declaration'
+            );
+          const tag =
+            nativeControlKind === 'image-view'
+              ? 'img'
+              : nativeControlKind === 'text-control' && textControlMultiline
+                ? 'textarea'
+                : 'input';
+          return renderer.el(tag);
+        },
         svg: renderer.svg,
         slot: renderer.slot,
         el(tag, options, children) {
           const style = options?.style;
+          const childInput = (children ?? null) as TemplateChildrenInput;
           // Legacy Template owns mutable tokens. Keep the author's read view immutable.
           return style
-            ? renderer.el(tag, { style: { kind: style.kind, tokens: [...style.tokens] } }, children)
-            : renderer.el(tag, children ?? null);
+            ? renderer.el(
+                tag,
+                { style: { kind: style.kind, tokens: [...style.tokens] } },
+                childInput
+              )
+            : renderer.el(tag, childInput);
         },
         child(proto, { key, props }) {
           const child = bind(proto);

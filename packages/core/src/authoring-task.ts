@@ -533,9 +533,8 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
     };
 
     const context = Object.freeze<TaskContext>({
-      get(handle) {
-        return active().segment.get(handle);
-      },
+      get: ((handle: Parameters<ReadContext['get']>[0]) =>
+        active().segment.get(handle as never)) as ReadContext['get'],
       set(state, value) {
         active().segment.set(state, value);
       },
