@@ -266,6 +266,10 @@ const GlassButton = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
+                    void when_6($renderInputs.material, $renderInputs.variant, pressed.value);
+                    void when_7($renderInputs.material, $renderInputs.variant, pressed.value);
+                    void $vm.preferenceSource;
+                    void $vm.materialProvider;
                     return h("button", {
                         class: mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion.value) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($renderInputs.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($renderInputs.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($renderInputs.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion.value, pressed.value) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" "),
                         style: readCallback($vm.appearance, "GlassButton.appearance")?.(Object.freeze({

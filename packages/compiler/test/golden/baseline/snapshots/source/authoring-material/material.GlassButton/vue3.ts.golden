@@ -282,6 +282,10 @@ const GlassButton = defineComponent({
         });
         return () => (() => {
             const $renderInputs = $owner.read();
+            void when_6($renderInputs.material, $renderInputs.variant, pressed.value);
+            void when_7($renderInputs.material, $renderInputs.variant, pressed.value);
+            void props.preferenceSource;
+            void props.materialProvider;
             return h("button", {
                 ref: $bindView,
                 type: "button",

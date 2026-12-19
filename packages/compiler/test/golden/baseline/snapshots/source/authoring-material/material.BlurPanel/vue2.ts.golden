@@ -117,6 +117,8 @@ const BlurPanel = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => (() => {
                     const $renderInputs = $owner.read();
+                    void $vm.preferenceSource;
+                    void $vm.materialProvider;
                     return h("div", {
                         class: "blur-panel"
                     }, ["Blur"]);

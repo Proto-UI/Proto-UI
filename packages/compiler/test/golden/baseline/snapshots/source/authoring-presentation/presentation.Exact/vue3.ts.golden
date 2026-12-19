@@ -1,9 +1,8 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
-import { type CSSProperties, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
-
+import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
 type Data0 = {
     readonly generation: number;
     readonly height: number;
@@ -13,78 +12,94 @@ type Data0 = {
     readonly status: string;
     readonly width: number;
 };
-
-interface ExactHandle {
-  advance(): ActionDispatch;
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), height: readNumber(ownMember(o, "height", $o), $o + ".height"), measurable: readBool(ownMember(o, "measurable", $o), $o + ".measurable"), requested: readNumber(ownMember(o, "requested", $o), $o + ".requested"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), status: readText(ownMember(o, "status", $o), $o + ".status"), width: readNumber(ownMember(o, "width", $o), $o + ".width") }))(readObject($v, $o));
+}
+function text(revision_2: number): string {
+    return revision_2 === 1 ? "one" : "other";
+}
+export interface ExactProjection {
+}
+export interface ExactHandle extends ExactProjection {
+    advance(): ActionDispatch<void>;
 }
 const Exact = defineComponent({
-  name: "Exact",
-  emits: {
-    sampled: (_v: Data0) => true,
-  },
-  setup(_props, { emit: $emit, expose: $expose }) {
-    const emit_sampled = (v: Data0) => $emit("sampled", v);
-    const $owner = new (LiveInputs)(() => undefined);
-    const $geometry = new (ViewGeometry)("exact");
-    const init_revision: number = 0;
-    const init_measured: number = 0;
-    const st_revision = shallowRef<number>(init_revision);
-    const st_measured = shallowRef<number>(init_measured);
-    const fn_geometry_revision = (): number => st_revision.value;
-    const fn_text = (): string => (st_revision.value === 1 ? "one" : "other");
-    const $pubView = (): number => {
-      const $rev = fn_geometry_revision();
-      $geometry.publish(fn_geometry_revision());
-      return $rev;
-    };
-    const act_measure = (sample: Data0): ActionDispatch => {
-      if ($owner.active()) {
-        sample = (o => Object.freeze({ generation: readNumber(ownMember(o, "generation", "Exact.measure.sample"), "Exact.measure.sample" + ".generation"), height: readNumber(ownMember(o, "height", "Exact.measure.sample"), "Exact.measure.sample" + ".height"), measurable: readBool(ownMember(o, "measurable", "Exact.measure.sample"), "Exact.measure.sample" + ".measurable"), requested: readNumber(ownMember(o, "requested", "Exact.measure.sample"), "Exact.measure.sample" + ".requested"), revision: readNumber(ownMember(o, "revision", "Exact.measure.sample"), "Exact.measure.sample" + ".revision"), status: readText(ownMember(o, "status", "Exact.measure.sample"), "Exact.measure.sample" + ".status"), width: readNumber(ownMember(o, "width", "Exact.measure.sample"), "Exact.measure.sample" + ".width") }))(readObject(sample, "Exact.measure.sample"));
-      }
-      return dispatchAction($owner, () => {
-        let s_measured = st_measured.value;
-        s_measured = s_measured + 1;
-        const operand = sample;
-        st_measured.value = s_measured;
-        $pubView();
-        return sendSignals($owner, () => {
-            emit_sampled(operand);
+    name: "Exact",
+    emits: {
+        sampled: (_v: Data0) => true
+    },
+    setup(_props, { emit: $emit, expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const revision = shallowRef<number>(0);
+        const measured = shallowRef<number>(0);
+        const $geometry = new ViewGeometry("exact");
+        function $publishView(): void {
+            $geometry.publish(revision.value);
+        }
+        function measure(sample: Data0): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            sample = readData0(sample, "Exact.measure.sample");
+            return dispatchAction($owner, () => {
+                let measured_2: number = measured.value;
+                measured_2 = measured_2 + 1;
+                const operand = sample;
+                measured.value = measured_2;
+                $publishView();
+                return sendSignals($owner, () => {
+                    $emit("sampled", operand);
+                });
+            });
+        }
+        function advance(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                revision.value = revision.value + 1;
+                $publishView();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const $commitView = () => {
+            const $revision = revision.value;
+            $geometry.publish(revision.value);
+            $geometry.commit($revision);
+        };
+        $geometry.publish(revision.value);
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $geometry.attach(_root, $signal, $sample => {
+                observeNativeAction(measure($sample));
+            });
+            $geometry.publish(revision.value);
         });
-      });
-    };
-    const act_advance = (): ActionDispatch => {
-      if (!$owner.active()) return disposed;
-      const $run = () => {
-        st_revision.value = (st_revision.value + 1);
-        $pubView();
-        return committed;
-      };
-      if (deferAction) return deferAction($owner, $run);
-      return $run() ?? committed;
-    };
-    const $inputRoot = shallowRef<HTMLElement | null>(null);
-    const $syncPres = () => {
-      const $rev = $pubView();
-      $geometry.commit($rev);
-    };
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $geometry.attach($root, $signal, ($f) => { observeNativeAction(act_measure($f)); });
-      const $rev = $pubView();
-      $geometry.commit($rev);
-    });
-    const $handle: ExactHandle = {
-      advance() { return act_advance(); },
-    };
-    const $render = () => {
-      return h("section", { ref: $inputRoot }, [fn_text()]);
-    };
-    onMounted(() => { $bindInputs($inputRoot.value); });
-    onUpdated(() => { $syncPres();  });
-    onActivated(() => { $bindInputs($inputRoot.value); });
-    onDeactivated(() => { $bindInputs(null); });
-    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
-    $expose($handle);
-    return $render;
-  },
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+            $commitView();
+        });
+        onUpdated(() => {
+            $commitView();
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+            $commitView();
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        $expose({
+            advance: advance
+        });
+        return () => h("section", {
+            ref: $bindView
+        }, [text(revision.value)]);
+    }
 });
-export { Exact, type ExactHandle as ExactHandle };
+export { Exact };

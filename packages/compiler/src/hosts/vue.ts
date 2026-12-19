@@ -202,6 +202,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     let portalSurfaceRef: string | undefined;
     let watchBindRoot = false;
     let portalOwnerRef: ts.Identifier | undefined;
+    let usesWindowSlot = false;
+    let refreshTickRef: ts.Identifier | undefined;
     const hoistedRenderVars: { name: string; init: ts.Expression }[] = [];
     let commitViewActive = false;
     const tracked = (track: readonly ts.Expression[] | undefined) =>
@@ -449,6 +451,18 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       },
       slot,
       flattenSlots: true,
+      windowRenderItem() {
+        if (legacy) return member(member(vm, '$scopedSlots'), 'item');
+        usesWindowSlot = true;
+        return member(slots, 'item');
+      },
+      windowItem(renderer, key) {
+        return children(
+          f.createCallChain(renderer, f.createToken(ts.SyntaxKind.QuestionDotToken), undefined, [
+            object([property('key', key)]),
+          ])
+        );
+      },
       anatomy: {
         family(table, channel) {
           const domain = id(
@@ -512,16 +526,22 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           throw new TypeError('Vue keyed child keys must be static strings.');
         }
         const keyProp = property('key', f.createStringLiteral(legacy ? `:${key}` : key));
-        const props = entries.map(([name, value]) => property(vueProp(name), value));
+        const renderItem = entries.find(([name]) => name === 'renderItem')?.[1];
+        const props = entries
+          .filter(([name]) => name !== 'renderItem')
+          .map(([name, value]) => property(vueProp(name), value));
+        const dataProps: ts.PropertyAssignment[] = props.length
+          ? legacy
+            ? [keyProp, property('props', object(props))]
+            : [keyProp, ...props]
+          : [keyProp];
+        if (legacy && renderItem) {
+          dataProps.push(property('scopedSlots', object([property('item', renderItem)])));
+        }
         return call(h, [
           component,
-          f.createObjectLiteralExpression(
-            props.length
-              ? legacy
-                ? [keyProp, property('props', object(props))]
-                : [keyProp, ...props]
-              : [keyProp]
-          ),
+          f.createObjectLiteralExpression(dataProps),
+          ...(!legacy && renderItem ? [object([property('item', renderItem)])] : []),
         ]);
       },
       publicOwner: {
@@ -693,6 +713,27 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         };
       },
       viewCommit: {
+        refresh() {
+          const refresh = id(names.take('$refresh'));
+          if (legacy) {
+            return {
+              setup: [variable(refresh.text, arrow([], call(member(vm, '$forceUpdate'))))],
+              trigger: refresh,
+            };
+          }
+          const tick = id(names.take('$refreshTick'));
+          refreshTickRef = tick;
+          return {
+            setup: [
+              variable(tick.text, call(vue('shallowRef'), [f.createNumericLiteral(0)])),
+              variable(
+                refresh.text,
+                arrow([], block([stmt(f.createPostfixIncrement(member(tick, 'value')))]))
+              ),
+            ],
+            trigger: refresh,
+          };
+        },
         commit(publish, layout, revision, livePublish) {
           commitViewActive = true;
           const setupPublish = livePublish ?? publish;
@@ -703,7 +744,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           const callCommit = () => stmt(call(id(commitViewName)));
           updated.push(callCommit());
           activatedGeometry.push(callCommit());
-          if (legacy) mountedGeometry.push(callCommit());
+          if (legacy || !watchBindRoot) mountedGeometry.push(callCommit());
           return [variable(commitViewName, arrow([], block(commitSteps))), ...setupPublish];
         },
       },
@@ -723,7 +764,20 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             if (!legacy) plain.push(property(key, raw));
             else if (portalSurfaceRef)
               plain.push(property(key, f.createStringLiteral(portalSurfaceRef)));
-          } else if (!svg && key === 'className') plain.push(property('class', raw));
+          } else if (!svg && key === 'key')
+            plain.push(
+              property(
+                'key',
+                legacy
+                  ? f.createBinaryExpression(
+                      f.createStringLiteral(':'),
+                      ts.SyntaxKind.PlusToken,
+                      raw
+                    )
+                  : raw
+              )
+            );
+          else if (!svg && key === 'className') plain.push(property('class', raw));
           else if (!svg && key === 'style') plain.push(property(key, raw));
           else {
             const name = svg ? svgAttributeName(key) : key === 'tabIndex' ? 'tabindex' : key;
@@ -847,7 +901,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           hasEvents ? [assignActive(on ? f.createTrue() : f.createFalse())] : [];
         if (!legacy) {
           const bindings: ts.BindingElement[] = [];
-          if (hasChildren) bindings.push(f.createBindingElement(undefined, 'slots', slots));
+          if (hasChildren || usesWindowSlot)
+            bindings.push(f.createBindingElement(undefined, 'slots', slots));
           if (emits.length) entries.push(property('emits', object(emits)));
           if (emit) bindings.push(f.createBindingElement(undefined, 'emit', emit));
           const params = [param(props)];
@@ -948,7 +1003,19 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                 f.createObjectBindingPattern(bindings)
               )
             );
-          setupBody.push(ret(arrow([], view)));
+          setupBody.push(
+            ret(
+              arrow(
+                [],
+                refreshTickRef
+                  ? block([
+                      stmt(f.createVoidExpression(member(refreshTickRef, 'value'))),
+                      ret(view),
+                    ])
+                  : view
+              )
+            )
+          );
           entries.push(method('setup', params, setupBody));
           return [variable(localName, call(vue('defineComponent'), [object(entries)]))];
         }
