@@ -6,7 +6,6 @@ import {
   componentBodies,
   hasSlot,
   lookupDataType,
-  viewNodes,
   type CapabilityKind,
   type CapabilityUse,
   type ComponentIR,
@@ -277,9 +276,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     const sigs = new Map(body.signals.map((s) => [s.id, s]));
 
     const viewFields = fieldsReadBy(body, info, viewReadFns(body, true));
-    const activateIds = [...viewNodes(body.view)].flatMap((n) =>
-      n.kind === 'element' && n.activate ? [n.activate] : []
-    );
     const hasTriggerChild = Boolean(trigCap) && composesTrigger;
 
     const hasAttachSteps =
@@ -309,8 +305,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       body.provides.length > 0 ||
       needsInputView ||
       info.observers.inputDependencies.length > 0 ||
-      Boolean(loneBtn) ||
-      activateIds.length > 0;
+      Boolean(loneBtn);
 
     const obsInputIds = new Set(info.observers.inputDependencies);
     const ctxs = new Map(
@@ -781,8 +776,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
               capInputFn(accCap, 'disabled'),
             ],
             en = elig(baseDis);
-          const rootAct = body.view.kind === 'element' ? body.view.activate : undefined;
-          for (const id of new Set([accCap?.callback, ...(trigCap ? [rootAct] : [])])) {
+          for (const id of new Set([accCap?.callback])) {
             if (id && !conns.some((c) => c.event === 'press.commit' && c.fn === id))
               addP('commit', `() => { ${obsCall(id)}; }`);
           }
@@ -966,7 +960,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         ...(body.unmounted ?? []),
         ...(body.observers?.map((o) => o.fn) ?? []),
         ...(body.connections ?? []).map((c) => c.fn),
-        ...activateIds,
         ...body.capabilities.flatMap(capabilityActionIds),
       ]);
       for (const id of entries) {
@@ -1103,7 +1096,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       const h = useR('createElement');
       const view = emitView(body.view, {
         read: (id) => callPure(id, rH),
-        action: (id) => actNames.get(id)!,
         renderText: (value) => value,
         renderSlot: () => '$props.children',
         renderChild: (node, key, props) => {
@@ -1157,12 +1149,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
             );
           }
           if (node.disabled) a.push(`disabled: ${callPure(node.disabled, rH)}`);
-          const clickFn =
-            node.activate && (!isRoot || !trigCap)
-              ? node.activate
-              : isRoot
-                ? loneBtn?.fn
-                : undefined;
+          const clickFn = isRoot ? loneBtn?.fn : undefined;
           if (clickFn) {
             // A descendant can synchronously replace this owner after React collects listeners.
             const steps = ['if (!$owner.active()) return;'];

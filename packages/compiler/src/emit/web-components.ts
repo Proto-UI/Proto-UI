@@ -268,7 +268,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       ...connections.map((c) => c.fn),
       ...observers.map((o) => o.fn),
       ...caps.flatMap(capabilityActionIds),
-      ...nodes.flatMap((n) => (n.kind === 'element' && n.activate ? [n.activate] : [])),
     ]);
     const needsLease =
       actionIds.size > 0 ||
@@ -535,12 +534,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
           build.push(`this.#${loc} = ${loc};`);
         }
         if (!isSvg) {
-          const activateFn =
-            node.activate && (!isRoot || !trigCap)
-              ? node.activate
-              : isRoot
-                ? loneBtn?.fn
-                : undefined;
+          const activateFn = isRoot ? loneBtn?.fn : undefined;
           if (activateFn) {
             const steps = [
               'if (this.#_root !== _root) return;',
