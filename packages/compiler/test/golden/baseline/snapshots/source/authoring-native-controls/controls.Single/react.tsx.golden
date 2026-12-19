@@ -1,10 +1,21 @@
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
-import { type ActionDispatch, committed, deferAction, dispatchAction, disposed, observeNativeAction, omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, sendSignals } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
-
+export interface SingleProps {
+    readonly value?: string;
+    readonly defaultValue?: string;
+    readonly disabled?: boolean;
+    readonly readOnly?: boolean;
+    readonly placeholder?: string;
+    readonly maxLength?: number;
+    readonly fieldName?: string;
+    readonly onEdited?: (value: Data7) => void;
+    readonly ref?: Ref<SingleHandle>;
+}
 type Data1 = {};
 type Data2 = {
     readonly value: string;
@@ -59,96 +70,108 @@ type Data7 = {
 function readData7($v: unknown, $o: string): Data7 {
     return (o => Object.freeze({ composing: readBool(ownMember(o, "composing", $o), $o + ".composing"), data: readData3(ownMember(o, "data", $o), $o + ".data"), inputType: readData3(ownMember(o, "inputType", $o), $o + ".inputType"), selection: readData6(ownMember(o, "selection", $o), $o + ".selection"), type: readText(ownMember(o, "type", $o), $o + ".type"), value: readText(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
 }
-
-export interface SingleProps {
-  readonly value?: string;
-  readonly defaultValue?: string;
-  readonly disabled?: boolean;
-  readonly readOnly?: boolean;
-  readonly placeholder?: string;
-  readonly maxLength?: number;
-  readonly fieldName?: string;
-  readonly onEdited?: (value: Data7) => void;
-  readonly ref?: Ref<SingleHandle>;
+function name(fieldName_2: string, suffix_2: string): string {
+    return fieldName_2 + suffix_2;
 }
-export interface SingleHandle {
-  readonly rename: (next: string) => ActionDispatch;
-  readonly focusSelf: (options?: FocusRequestOptions) => void;
+function text_control_name(fieldName_2: string, suffix_2: string): string {
+    return name(fieldName_2, suffix_2);
 }
-function readSingleInputs($props: SingleProps) {
-  return { value: ($props.value === undefined ? omittedInput : presentInput(readText($props.value, "Single.value"))), defaultValue: (Object.hasOwn($props, "defaultValue") ? readText($props.defaultValue, "Single.defaultValue") : "initial"), disabled: (Object.hasOwn($props, "disabled") ? readBool($props.disabled, "Single.disabled") : false), readOnly: (Object.hasOwn($props, "readOnly") ? readBool($props.readOnly, "Single.readOnly") : false), placeholder: (Object.hasOwn($props, "placeholder") ? readText($props.placeholder, "Single.placeholder") : ""), maxLength: (Object.hasOwn($props, "maxLength") ? readNumber($props.maxLength, "Single.maxLength") : 64), fieldName: (Object.hasOwn($props, "fieldName") ? readText($props.fieldName, "Single.fieldName") : ""), onEdited: readCallback($props.onEdited, "Single.onEdited") };
+export interface SingleProjection {
 }
-type SingleInputs = ReturnType<typeof readSingleInputs>;
-function name(fieldName: string, suffix: string): string {
-  return fieldName + suffix;
+export interface SingleHandle extends SingleProjection {
+    rename(next: string): ActionDispatch<void>;
+    focusSelf(options?: FocusRequestOptions): void;
 }
-function text_control_name(fieldName: string, suffix: string): string {
-  return name(fieldName, suffix);
-}
-const Single = forwardRef<SingleHandle, SingleProps>(function Single($props, $ref) {
-  const [$nativeControl] = useState(() => createTextControl());
-  const [$focusTarget] = useState(() => createFocusTarget());
-  const $inputs = readSingleInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(publishFocus(f, v)); }, () => { const $inputs = $owner.read(); return !($inputs.disabled); });
-    $nativeControl.attach($root, $signal, ($f) => { observeNativeAction(publish($f)); });
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = useRetainedInputs($inputs);
-  const [focused] = useState<boolean>(() => false);
-  const [focusVisible] = useState<boolean>(() => false);
-  const [suffix, setSuffix] = useState<string>(() => "");
-  const [$self] = useState(() => ({ focused, focusVisible, suffix }));
-  function $updateNativeControl(): void {
-    const $inputs = $owner.read();
-    $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: $inputs.disabled, readOnly: $inputs.readOnly, placeholder: $inputs.placeholder, maxLength: $inputs.maxLength, name: text_control_name($inputs.fieldName, $self.suffix) });
-  }
-  function rename(next: string): ActionDispatch {
-    if ($owner.active()) {
-      readText(next, "Single.rename.next");
-    }
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      $self.suffix = next;
-      setSuffix(next);
-      $updateNativeControl();
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  function publishFocus(value0: boolean, value1: boolean): ActionDispatch {
-    if ($owner.active()) {
-      readBool(value0, "Single.publishFocus.value0");
-      readBool(value1, "Single.publishFocus.value1");
-    }
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      $self.focused = value0;
-      $self.focusVisible = value1;
-      $updateNativeControl();
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  function publish(facts: Data7): ActionDispatch {
-    if ($owner.active()) {
-      facts = readData7(facts, "Single.publish.facts");
-    }
-    return dispatchAction($owner, ($inputs) => {
-      const operand = facts;
-      return sendSignals($owner, ($i: SingleInputs) => {
-          $i.onEdited?.(operand);
-      });
+const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
+            const $inputs = $owner.read();
+            return !$inputs.disabled;
+        });
+        $nativeControl.attach(_root, $signal, $facts => {
+            observeNativeAction(publish($facts));
+        });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const value = props.value === undefined ? omittedInput : presentInput(readText(props.value, "Single.value"));
+    const defaultValue = Object.hasOwn(props, "defaultValue") ? readText(props.defaultValue, "Single.defaultValue") : "initial";
+    const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Single.disabled") : false;
+    const readOnly = Object.hasOwn(props, "readOnly") ? readBool(props.readOnly, "Single.readOnly") : false;
+    const placeholder = Object.hasOwn(props, "placeholder") ? readText(props.placeholder, "Single.placeholder") : "";
+    const maxLength = Object.hasOwn(props, "maxLength") ? readNumber(props.maxLength, "Single.maxLength") : 64;
+    const fieldName = Object.hasOwn(props, "fieldName") ? readText(props.fieldName, "Single.fieldName") : "";
+    const $owner = useRetainedInputs({
+        value: value,
+        defaultValue: defaultValue,
+        disabled: disabled,
+        readOnly: readOnly,
+        placeholder: placeholder,
+        maxLength: maxLength,
+        fieldName: fieldName,
+        $signal_edited: readCallback(props.onEdited, "Single.onEdited")
     });
-  }
-  useLayoutEffect(() => { $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: $inputs.disabled, readOnly: $inputs.readOnly, placeholder: $inputs.placeholder, maxLength: $inputs.maxLength, name: text_control_name($inputs.fieldName, suffix) }); });
-  const $view = createElement("input", { tabIndex: $inputs.disabled ? -1 : 0, ref: $bindInputs });
-  const $handle = useRef<SingleHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    rename(next: string) { return rename(next); },
-    focusSelf(options?: FocusRequestOptions) { $focusTarget.focusSelf(options); },
-  })), [$owner], $view);
+    const [focused, set_focused] = useState<boolean>(() => false);
+    const focusedRef = useRef(focused);
+    const [focusVisible, set_focusVisible] = useState<boolean>(() => false);
+    const focusVisibleRef = useRef(focusVisible);
+    const [suffix, set_suffix] = useState<string>(() => "");
+    const suffixRef = useRef(suffix);
+    const [$focusTarget] = useState(() => createFocusTarget());
+    const [$nativeControl] = useState(() => createTextControl());
+    useLayoutEffect(() => {
+        $nativeControl.update({ value: value, defaultValue: defaultValue, disabled: disabled, readOnly: readOnly, placeholder: placeholder, maxLength: maxLength, name: text_control_name(fieldName, suffix) });
+    }, [value, defaultValue, disabled, readOnly, placeholder, maxLength, text_control_name(fieldName, suffix)]);
+    function $updateNativeControl(): void {
+        const $inputs = $owner.read();
+        $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: $inputs.disabled, readOnly: $inputs.readOnly, placeholder: $inputs.placeholder, maxLength: $inputs.maxLength, name: text_control_name($inputs.fieldName, suffixRef.current) });
+    }
+    function rename(next: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(next, "Single.rename.next");
+        const $run = (): ActionResult<void> => {
+            set_suffix(suffixRef.current = next);
+            $updateNativeControl();
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    function publish(facts: Data7): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        facts = readData7(facts, "Single.publish.facts");
+        return dispatchAction($owner, () => {
+            const operand = facts;
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_edited?.(operand);
+            });
+        });
+    }
+    function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readBool(value0, "Single.publishFocus.value0");
+        readBool(value1, "Single.publishFocus.value1");
+        const $run = (): ActionResult<void> => {
+            set_focused(focusedRef.current = value0);
+            set_focusVisible(focusVisibleRef.current = value1);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<SingleHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        rename: rename,
+        focusSelf(options?: FocusRequestOptions): void {
+            $focusTarget.focusSelf(options);
+        }
+    }), [$owner], createElement("input", {
+        ref: $bindView,
+        tabIndex: 0
+    }));
 });
 export { Single };

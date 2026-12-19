@@ -62,12 +62,6 @@
       "reason": "composed native-controls fixture mixes focus with image-view and other control children"
     },
     {
-      "id": "source/authoring-native-controls/controls.Single",
-      "kinds": ["focus", "text-control"],
-      "category": "capability-intersection",
-      "reason": "focus and text-control are admitted separately but not as a sibling pair"
-    },
-    {
       "id": "source/authoring-overlay/overlay.Layers",
       "kinds": ["anatomy", "boundary", "focusScope", "overlay", "positioning", "presence", "style-rule", "trigger"],
       "category": "composition",
