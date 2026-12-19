@@ -65,10 +65,10 @@ async function traceLegacyObserver({ name }) {
   return [before, after];
 }
 
-test('legacy React fallback preserves overlay observers after commit', async (t) => {
+test('native React preserves overlay observers after commit', async (t) => {
   const ir = component();
   const authored = emitters.react(ir);
-  assert.match(authored, /\bbindInputView\b/, 'program must use the legacy React fallback');
+  assert.doesNotMatch(authored, /\bbindInputView\b/, 'program must lower natively');
   assert.match(authored, /observeCallback\(record\(\)\)/);
   typecheckNativeModule([authored], 'react');
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });

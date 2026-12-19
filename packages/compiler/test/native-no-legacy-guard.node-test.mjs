@@ -28,10 +28,14 @@ function createEmitterTrap({ legacyUrl, emitExport, errorMessage }) {
       [
         `export * from ${JSON.stringify(realUrl.href)};`,
         'export let calls = 0;',
-        `export function ${emitExport}() {`,
-        '  calls++;',
-        `  throw new Error(${JSON.stringify(errorMessage)});`,
-        '}',
+        ...(emitExport
+          ? [
+              `export function ${emitExport}() {`,
+              '  calls++;',
+              `  throw new Error(${JSON.stringify(errorMessage)});`,
+              '}',
+            ]
+          : []),
       ].join('\n')
     );
   return { realUrl: realUrl.href, shimUrl };
@@ -146,8 +150,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
       id: 'react',
       legacyUrl: new URL('../src/emit/react.ts', import.meta.url).href,
       targetUrl: new URL('../src/targets/react.ts', import.meta.url).href,
-      emitExport: 'emitReactModule',
-      errorMessage: 'unexpected legacy react emission',
+      errorMessage: 'no legacy fallback',
     },
     vue: {
       id: 'vue',
@@ -206,7 +209,6 @@ test('admitted web targets never fall back to the legacy string emitters', async
     'react target should re-export supportsEarlierReact from the real emitter'
   );
   for (const [spec, trap, real] of [
-    [emitterSpecs.react, reactTrap, realReact],
     [emitterSpecs.vue, vueTrap, realVue],
     [emitterSpecs['web-components'], wcTrap, realWc],
   ]) {
@@ -227,7 +229,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
       file: 'react.tsx.golden',
       emit: emitReact,
       trap: reactTrap,
-      re: /unexpected legacy react emission/,
+      re: /no legacy fallback/,
     },
     {
       id: 'vue3',
@@ -302,6 +304,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
           continue;
         }
         if (!target.re.test(message)) throw error;
+        if (target.id === 'react') throw error;
         assert.equal(target.trap.calls, before + 1, entry.id);
         record({ kind: 'legacy' });
         continue;
@@ -370,6 +373,10 @@ test('admitted web targets never fall back to the legacy string emitters', async
     assert.equal(target.trap.calls, beforeNative, `${target.id} NativeLocal count`);
     const beforeDrop = target.trap.calls;
     assert.throws(() => target.emit(dropped), target.re, `${target.id} admission drop`);
-    assert.equal(target.trap.calls, beforeDrop + 1, `${target.id} admission drop count`);
+    assert.equal(
+      target.trap.calls,
+      target.id === 'react' ? beforeDrop : beforeDrop + 1,
+      `${target.id} admission drop count`
+    );
   }
 });

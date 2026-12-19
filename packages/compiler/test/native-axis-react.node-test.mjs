@@ -44,5 +44,5 @@ test('axis admission rejects unsupported capability shapes and wide callbacks', 
     supportsLocalModule(analyzeComponent(wide, 'react'), { capabilities: ['axis'] }),
     false
   );
-  assert.match(emitReact(wide), /\bbindInputView\b/);
+  assert.throws(() => emitReact(wide), /no legacy fallback/);
 });

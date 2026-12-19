@@ -297,9 +297,9 @@ test('localOnly Context-key admission is opt-in, synthetic, fail-closed, and tra
     false
   );
 
-  // Trap CodeWriter and prove the negative control still reaches the trap while admitted IR does not.
+  // Trap CodeWriter and prove the admitted native module does not reach it.
   trapLegacyWriter(t);
-  assert.throws(() => emitReact(withPreferences), /Legacy React text emitter reached/);
+  assert.throws(() => emitReact(withPreferences), /no legacy fallback/);
 
   const file = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, true), {
     validate: validateReactProps,

@@ -48,13 +48,13 @@ test('single-body React Context and owner lifecycle compile without emitReactMod
     );
   }
 
-  // Control: an ownsInstance slot-root Context provider still selects the trapped fallback.
+  // Control: an ownsInstance slot-root Context provider still rejects without a legacy fallback.
   const slotOwner = lifecycleCounter();
   slotOwner.view = { kind: 'slot', source: slotOwner.source };
   slotOwner.keys = contextProvider().keys;
   slotOwner.provides = [
     { key: slotOwner.keys[0].binding.id, fn: 'currentCount', source: slotOwner.source },
   ];
-  assert.throws(() => emitReact(slotOwner), /unexpected legacy React emission/);
-  assert.equal(trap.calls, 2);
+  assert.throws(() => emitReact(slotOwner), /no legacy fallback/);
+  assert.equal(trap.calls, 1);
 });

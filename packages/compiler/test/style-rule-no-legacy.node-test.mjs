@@ -72,5 +72,5 @@ test('style-rule roots compile without the old React and Vue emitters', async (t
       { kind: 'preferences', inputs: [], source: cohort.Search.capabilities[0].source },
     ],
   };
-  assert.throws(() => emit.react(mixed), /unexpected legacy emission/);
+  assert.throws(() => emit.react(mixed), /no legacy fallback/);
 });
