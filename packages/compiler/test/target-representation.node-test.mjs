@@ -12,7 +12,6 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { localModuleBlocker, supportsLocalModule } from '../src/emit/typescript-local.ts';
-import { emitReactModule } from '../src/emit/react.ts';
 import { emitVueModule } from '../src/emit/vue.ts';
 import { createProtoProgram } from '../src/frontend.ts';
 import { vue2LocalBinding, vue3LocalBinding } from '../src/hosts/vue.ts';
@@ -40,7 +39,6 @@ function produce(file, publicName, exportName = publicName) {
 // The module route admits an observer of a watched input. The older emitters
 // still serve other programs, so the fallback variants call them directly.
 const fallback = {
-  react: (ir) => emitReactModule(analyzeComponent(ir, 'react'), {}),
   vue2: (ir) => emitVueModule(analyzeComponent(ir, 'vue2'), vue2LocalBinding, {}),
   vue3: (ir) => emitVueModule(analyzeComponent(ir, 'vue3'), vue3LocalBinding, {}),
 };
@@ -139,10 +137,11 @@ for (const route of ['native', 'fallback']) {
     });
   }
 
-  test(`React ${route} keeps foo-bar and fooBar distinct in the public projection`, () => {
+  if (!native) continue;
+  test(`React keeps foo-bar and fooBar distinct in the public projection`, () => {
     const ir = collidingBadge();
     checkRoute(ir, 'react', native, 'availableValue');
-    const Badge = compileReact(ir, native ? emitReact : fallback.react);
+    const Badge = compileReact(ir);
     for (const [connected, label] of [
       [true, 'Ready ✓'],
       [false, 'Offline'],
@@ -165,7 +164,7 @@ for (const route of ['native', 'fallback']) {
     }
   });
 
-  test(`React ${route} rejects a children input at its declaration when the root is a slot`, () => {
+  test(`React rejects a children input at its declaration when the root is a slot`, () => {
     const ir = contextProvider();
     const [input] = ir.props;
     input.name = 'children';
@@ -173,10 +172,10 @@ for (const route of ['native', 'fallback']) {
     // #2694 admits owned slot roots without view-bound lifetime, and #2653 admits the observer the
     // fallback route adds, so both routes are admitted; the fallback calls the old emitter directly.
     checkRoute(ir, 'react', native, 'providedLevel');
-    assertHostNameFailure(native ? emitReact : fallback.react, ir, [input]);
+    assertHostNameFailure(emitReact, ir, [input]);
   });
 
-  test(`React ${route} accepts children as a public text input without a slot`, () => {
+  test(`React accepts children as a public text input without a slot`, () => {
     const ir = contextProvider();
     ir.props[0].name = 'children';
     ir.view = {
@@ -186,7 +185,7 @@ for (const route of ['native', 'fallback']) {
       children: [{ kind: 'text', value: 'providedLevel', source: ir.source }],
     };
     checkRoute(ir, 'react', native, 'providedLevel');
-    const Provider = compileReact(ir, native ? emitReact : fallback.react);
+    const Provider = compileReact(ir);
     assert.equal(
       renderToStaticMarkup(createElement(Provider, { children: 'A&B' })),
       '<span>A&amp;B</span>'

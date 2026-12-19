@@ -180,10 +180,11 @@ test('input observers and undeclared task externs compile without the old React 
   for (const emit of [emitVue3, emitVue2])
     assert.throws(() => emit(pair), { code: 'extern-unbound', message: /target vue[23]/ });
   assert.deepEqual(calls(), [0, 0]);
-  // Control: a program outside this cohort still reaches both traps.
+  // Control: a program outside this cohort still reaches the Vue fallback traps.
   const controls = produced('authoring-overlay', 'overlay.proto.ts.txt', 'Layers', 'default');
-  for (const emit of emitters) assert.throws(() => emit(controls), /unexpected legacy emission/);
-  assert.deepEqual(calls(), [1, 2]);
+  for (const emit of [emitVue3, emitVue2])
+    assert.throws(() => emit(controls), /unexpected legacy emission/);
+  assert.deepEqual(calls(), [0, 2]);
 });
 
 async function traceInputs({ target, name }) {

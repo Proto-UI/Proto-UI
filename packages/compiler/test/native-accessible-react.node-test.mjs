@@ -538,8 +538,8 @@ test('native React accessible activation and control-label target lowering', asy
           `${label} must stay out of this bounded slice`
         );
         const before = reactTrap.calls;
-        assert.throws(() => emitReact(ir), /unexpected legacy react emission/, label);
-        assert.equal(reactTrap.calls, before + 1, `${label} trap count`);
+        assert.throws(() => emitReact(ir), /no legacy fallback/, label);
+        assert.equal(reactTrap.calls, before, `${label} trap count`);
       }
 
       // Vue 3, Vue 2, and Web Components keep their existing fallback paths.

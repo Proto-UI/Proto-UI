@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
-import { emitReactModule } from '../src/emit/react.ts';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { emitVueModule } from '../src/emit/vue.ts';
 import { vue2LocalBinding, vue3LocalBinding } from '../src/hosts/vue.ts';
@@ -77,7 +76,6 @@ function competingKeys(mode) {
 }
 
 const older = {
-  react: (ir) => emitReactModule(analyzeComponent(ir, 'react'), {}),
   vue2: (ir) => emitVueModule(analyzeComponent(ir, 'vue2'), vue2LocalBinding, {}),
   vue3: (ir) => emitVueModule(analyzeComponent(ir, 'vue3'), vue3LocalBinding, {}),
 };
@@ -212,7 +210,7 @@ test('same-scope Web responses precede independent actions in both emitting path
         'paired',
         'first',
         'overlap',
-        'legacy',
+        ...(target === 'react' ? [] : ['legacy']),
         'failure',
         'global',
       ]) {
@@ -222,6 +220,10 @@ test('same-scope Web responses precede independent actions in both emitting path
         modules[mode] = mode === 'legacy' ? (older[target] ?? emit)(ir) : emit(ir);
       }
       typecheckNativeModule(Object.values(modules), target);
+      const legacyModules =
+        target === 'react'
+          ? {}
+          : { cancelRetire: modules.legacy, legacyNoCancel: dropPrevention(modules.legacy) };
       const traces = await inputTraces(
         browser,
         target,
@@ -230,21 +232,18 @@ test('same-scope Web responses precede independent actions in both emitting path
           ...modules,
           passive: modules.paired,
           retire: modules.paired,
-          cancelRetire: modules.legacy,
           broken: modules.paired,
           noCancel: dropPrevention(modules.paired),
-          legacyNoCancel: dropPrevention(modules.legacy),
+          ...legacyModules,
         },
         dispatchKeys
       );
-      assert.deepEqual(traces, {
+      const expected = {
         duplicate,
         paired,
         first: paired,
         overlap: paired,
-        cancelRetire: [[false, true, [prevent]], quiet],
         broken: [[true, false, [prevent, ['failed', 0], ...actions]], ...tail],
-        legacy: paired,
         failure: [failed, 0, failed, 0, quiet],
         global: [
           [false, true, [prevent, ...actions, ['prevent', 2], seen(3)]],
@@ -256,8 +255,15 @@ test('same-scope Web responses precede independent actions in both emitting path
         passive: muted,
         retire: [[false, true, [prevent, seen(1)]], quiet],
         noCancel: muted,
-        legacyNoCancel: muted,
-      });
+        ...(target === 'react'
+          ? {}
+          : {
+              cancelRetire: [[false, true, [prevent]], quiet],
+              legacy: paired,
+              legacyNoCancel: muted,
+            }),
+      };
+      assert.deepEqual(traces, expected);
     });
 });
 

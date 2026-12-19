@@ -1,14 +1,14 @@
 import type { ComponentIR } from '../ir.ts';
-import { emitReactModule, supportsEarlierReact, type ReactEmitOptions } from '../emit/react.ts';
+import { supportsEarlierReact, type ReactEmitOptions } from '../emit/react.ts';
 
 import { analyzeComponent } from '../middle.ts';
-import { lowerLocalModule } from '../emit/typescript-local.ts';
+import { localModuleBlocker, lowerLocalModule } from '../emit/typescript-local.ts';
 import { printFile } from '../emit/typescript-ast.ts';
 import { validateReactProps } from './host-props.ts';
 import { reactLocalBinding } from '../hosts/react.ts';
 import { checkChildParentTopology } from '../emit/ts-common.ts';
-export { supportsEarlierReact };
 
+export { supportsEarlierReact };
 export type { ReactExternBindings } from './extern-bindings.ts';
 export type EmitReactOptions = ReactEmitOptions;
 
@@ -53,5 +53,10 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
       'material-rule',
     ],
   });
-  return native ? printFile(native) : emitReactModule(unit, options);
+  if (!native) {
+    throw new Error(
+      `The React backend has no legacy fallback for this component (${localModuleBlocker(unit) ?? 'unsupported component'}).`
+    );
+  }
+  return printFile(native);
 }

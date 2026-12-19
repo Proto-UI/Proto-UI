@@ -553,10 +553,10 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     const before = reactTrap.calls;
     assert.throws(
       () => emitReact(ir),
-      /unexpected legacy react emission/,
-      `${label} must hit legacy trap`
+      /no legacy fallback/,
+      `${label} must be rejected without a legacy fallback`
     );
-    assert.equal(reactTrap.calls, before + 1);
+    assert.equal(reactTrap.calls, before);
   }
   const focusCall = await authored(
     t,
