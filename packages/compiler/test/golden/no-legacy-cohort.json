@@ -470,8 +470,8 @@
       "source/authoring-controlled-switch/switch.ControlledSwitch",
       "source/authoring-created/created.SynchronousCreated",
       "source/authoring-equals/parity.EqualsParity",
-      "source/authoring-feedback/feedback.Feedback",
       "source/authoring-feedback/feedback.Dynamic",
+      "source/authoring-feedback/feedback.Feedback",
       "source/authoring-feedback/feedback.Fixed",
       "source/authoring-feedback/feedback.OnlyContent",
       "source/authoring-feedback/feedback.Other",
@@ -486,6 +486,7 @@
       "source/authoring-input/input.NativeInputs",
       "source/authoring-material/material.BlurPanel",
       "source/authoring-material/material.GlassButton",
+      "source/authoring-material/material.MaterialHarness",
       "source/authoring-material/material.SceneSurface",
       "source/authoring-native-controls/controls.Controls",
       "source/authoring-native-controls/controls.Countdown",
@@ -495,12 +496,19 @@
       "source/authoring-native-traits/traits.NativeControlLabel",
       "source/authoring-native-traits/traits.NativeControlTarget",
       "source/authoring-native-traits/traits.NativeTrigger",
+      "source/authoring-overlay/overlay.Layers",
+      "source/authoring-overlay/overlay.Panel",
       "source/authoring-overlay/overlay.Search",
       "source/authoring-ownership/owner.LifecycleProbe",
       "source/authoring-ownership/owner.ObserverProbe",
       "source/authoring-ownership/owner.OwnershipButton",
       "source/authoring-pointer/pressable.Pressable",
       "source/authoring-presentation/presentation.Axis",
+      "source/authoring-presentation/presentation.Exact",
+      "source/authoring-presentation/presentation.Fade",
+      "source/authoring-presentation/presentation.Presentation",
+      "source/authoring-presentation/presentation.Quiet",
+      "source/authoring-presentation/presentation.Rows",
       "source/authoring-target-symbols/owner.StateNames",
       "source/authoring-target-symbols/rust-strings.RustStrings",
       "source/authoring-task-branches/branches.TaskBranches",
@@ -655,16 +663,7 @@
       "virtual/wave9-probes-regressions/default-dcb92a65"
     ],
     "legacy": [
-      "ir/flutter-segment-programs/flutterViewTaskProbe",
       "source/authoring-keyed-tasks/owner.KeyedTaskOwner",
-      "source/authoring-material/material.MaterialHarness",
-      "source/authoring-overlay/overlay.Layers",
-      "source/authoring-overlay/overlay.Panel",
-      "source/authoring-presentation/presentation.Exact",
-      "source/authoring-presentation/presentation.Fade",
-      "source/authoring-presentation/presentation.Presentation",
-      "source/authoring-presentation/presentation.Quiet",
-      "source/authoring-presentation/presentation.Rows",
       "source/authoring-sync-retirement/owner.SyncTree",
       "source/authoring-sync-retirement/owner.default~packages/compiler"
     ],
@@ -675,6 +674,10 @@
       },
       {
         "id": "ir/backend-programs/resumedFailure",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/flutter-segment-programs/flutterViewTaskProbe",
         "code": "extern-unbound"
       },
       {
@@ -845,8 +848,8 @@
       "source/authoring-controlled-switch/switch.ControlledSwitch",
       "source/authoring-created/created.SynchronousCreated",
       "source/authoring-equals/parity.EqualsParity",
-      "source/authoring-feedback/feedback.Feedback",
       "source/authoring-feedback/feedback.Dynamic",
+      "source/authoring-feedback/feedback.Feedback",
       "source/authoring-feedback/feedback.Fixed",
       "source/authoring-feedback/feedback.OnlyContent",
       "source/authoring-feedback/feedback.Other",
@@ -861,6 +864,7 @@
       "source/authoring-input/input.NativeInputs",
       "source/authoring-material/material.BlurPanel",
       "source/authoring-material/material.GlassButton",
+      "source/authoring-material/material.MaterialHarness",
       "source/authoring-material/material.SceneSurface",
       "source/authoring-native-controls/controls.Controls",
       "source/authoring-native-controls/controls.Countdown",
@@ -870,12 +874,19 @@
       "source/authoring-native-traits/traits.NativeControlLabel",
       "source/authoring-native-traits/traits.NativeControlTarget",
       "source/authoring-native-traits/traits.NativeTrigger",
+      "source/authoring-overlay/overlay.Layers",
+      "source/authoring-overlay/overlay.Panel",
       "source/authoring-overlay/overlay.Search",
       "source/authoring-ownership/owner.LifecycleProbe",
       "source/authoring-ownership/owner.ObserverProbe",
       "source/authoring-ownership/owner.OwnershipButton",
       "source/authoring-pointer/pressable.Pressable",
       "source/authoring-presentation/presentation.Axis",
+      "source/authoring-presentation/presentation.Exact",
+      "source/authoring-presentation/presentation.Fade",
+      "source/authoring-presentation/presentation.Presentation",
+      "source/authoring-presentation/presentation.Quiet",
+      "source/authoring-presentation/presentation.Rows",
       "source/authoring-target-symbols/owner.StateNames",
       "source/authoring-target-symbols/rust-strings.RustStrings",
       "source/authoring-task-branches/branches.TaskBranches",
@@ -1029,16 +1040,7 @@
       "virtual/wave9-probes-regressions/default-dcb92a65"
     ],
     "legacy": [
-      "ir/flutter-segment-programs/flutterViewTaskProbe",
       "source/authoring-keyed-tasks/owner.KeyedTaskOwner",
-      "source/authoring-material/material.MaterialHarness",
-      "source/authoring-overlay/overlay.Layers",
-      "source/authoring-overlay/overlay.Panel",
-      "source/authoring-presentation/presentation.Exact",
-      "source/authoring-presentation/presentation.Fade",
-      "source/authoring-presentation/presentation.Presentation",
-      "source/authoring-presentation/presentation.Quiet",
-      "source/authoring-presentation/presentation.Rows",
       "source/authoring-sync-retirement/owner.SyncTree",
       "source/authoring-sync-retirement/owner.default~packages/compiler"
     ],
@@ -1049,6 +1051,10 @@
       },
       {
         "id": "ir/backend-programs/resumedFailure",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/flutter-segment-programs/flutterViewTaskProbe",
         "code": "extern-unbound"
       },
       {

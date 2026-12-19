@@ -20,6 +20,7 @@ const Panel = defineComponent({
         const $bindView = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch($bindView.value);
+            $commitView();
         });
         onUpdated(() => {
             $commitView();

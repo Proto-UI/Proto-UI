@@ -1,13 +1,24 @@
-import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { missingProvider } from "@proto.ui/compiler/support/context";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
-
+interface Floating_partsParts {
+    readonly root: {
+        readonly open: () => void;
+        readonly close: (a0: string) => void;
+    };
+    readonly opener: {};
+    readonly surface: {};
+}
+const Open = Symbol("open");
+const Caption = Symbol("caption");
+export { Caption as Caption };
+const Floating_partsDomain = Symbol("Floating_partsDomain");
 type Data2 = {
     readonly align: string;
     readonly anchored: boolean;
@@ -19,13 +30,9 @@ type Data2 = {
     readonly x: number;
     readonly y: number;
 };
-
-const LabelKey = Symbol();
-const readLabelOwner = (vm: object) => (vm as {
-    [LabelKey]: {
-        readonly render: (h: CreateElement) => VNode;
-    };
-})[LabelKey];
+function readData2($v: unknown, $o: string): Data2 {
+    return (o => Object.freeze({ align: readText(ownMember(o, "align", $o), $o + ".align"), anchored: readBool(ownMember(o, "anchored", $o), $o + ".anchored"), availableHeight: readNumber(ownMember(o, "availableHeight", $o), $o + ".availableHeight"), availableWidth: readNumber(ownMember(o, "availableWidth", $o), $o + ".availableWidth"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), placement: readText(ownMember(o, "placement", $o), $o + ".placement"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), x: readNumber(ownMember(o, "x", $o), $o + ".x"), y: readNumber(ownMember(o, "y", $o), $o + ".y") }))(readObject($v, $o));
+}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -37,143 +44,208 @@ const readPanelOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[PanelKey];
-const Open = Symbol("open");
-const Caption = Symbol("caption");
-export { Caption };
-interface Floating_partsParts {
-  readonly root: { readonly open: () => void; readonly close: (a0: string) => void };
-  readonly opener: {  };
-  readonly surface: {  };
-}
-const Floating_partsDomain = Symbol("floating parts");
-
-const Label = (Vue as VueConstructor<Vue & { readonly ctx_caption: () => string }>).extend({
-  name: "Label",
-  inject: {
-    ctx_caption: { from: Caption, default: () => missingProvider("caption", "Label.caption") },
-  },
-  data() {
-    const $vm = this;
-    const fn_text = (): string => $vm.ctx_caption();
-    const $render = (h: CreateElement): VNode => {
-      return h("i", {  }, [fn_text()]);
-    };
-    Object.defineProperty($vm, LabelKey, { value: { render: $render } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readLabelOwner(this).render(h);
-  },
-});
-export { Label };
-
-interface PanelInputs {
-  readonly destination: string;
-  readonly exitMs: number;
-}
-const Panel = (Vue as VueConstructor<Vue & { readonly ctx_open: () => boolean; readonly puiInj_part_fam_0?: PartDomain<Floating_partsParts> }>).extend({
-  name: "Panel",
-  props: {
-    destination: { type: String as unknown as PropType<string>, default: "" },
-    exitMs: { type: Number as unknown as PropType<number>, default: 0 },
-  },
-  inject: {
-    ctx_open: { from: Open, default: () => missingProvider("open", "Panel.open") },
-    puiInj_part_fam_0: { from: Floating_partsDomain, default: undefined },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): PanelInputs => ({ destination: ($vm.destination as unknown === undefined ? "" : readText($vm.destination, "Panel.destination")), exitMs: ($vm.exitMs as unknown === undefined ? 0 : readNumber($vm.exitMs, "Panel.exitMs")) });
-    const $published = $read; let $inputs!: PanelInputs;
-    const $owner = new (LiveInputs)($published);
-    const $geometry = new (ViewGeometry)();
-    const $overlay = new (OverlaySurface)();
-    const $presence = new (StructuralPresence)();
-    const $part_fam_0 = new (PartParticipant)<Floating_partsParts, "surface">("surface", false);
-    $part_fam_0.bind($vm.puiInj_part_fam_0);
-    const fn_overlay_open = (): boolean => $vm.ctx_open();
-    const fn_overlay_portal = (): boolean => true;
-    const fn_overlay_container = (): string => $inputs.destination;
-    const fn_presence_present = (): boolean => $vm.ctx_open();
-    const fn_presence_duration = (): number => $inputs.exitMs;
-    const fn_boundary_closeOnEscape = (): boolean => true;
-    const fn_boundary_closeOnOutsidePress = (): boolean => true;
-    const fn_boundary_closeOnFocusOutside = (): boolean => true;
-    const fn_focusScope_trap = (): boolean => false;
-    const fn_focusScope_loop = (): boolean => true;
-    const fn_positioning_sideOffset = (): number => 5;
-    const fn_positioning_alignOffset = (): number => 2;
-    const fn_positioning_collisionPadding = (): number => 8;
-    const fn_positioning_avoidCollisions = (): boolean => true;
-    const fn_child_key = (): string => "caption";
-    const fn_style = (): readonly string[] => Object.freeze(["layer"]);
-    const $pubView = (): number => {
-      $inputs = $owner.read();
-      const $rev = $geometry.revisionFor(fn_overlay_open(), fn_overlay_portal(), fn_overlay_container(), fn_presence_present(), fn_presence_duration(), fn_boundary_closeOnEscape(), fn_boundary_closeOnOutsidePress(), fn_boundary_closeOnFocusOutside(), fn_focusScope_trap(), fn_focusScope_loop(), fn_positioning_sideOffset(), fn_positioning_alignOffset(), fn_positioning_collisionPadding(), fn_positioning_avoidCollisions());
-      $geometry.publishInputs(fn_overlay_open(), fn_overlay_portal(), fn_overlay_container(), fn_presence_present(), fn_presence_duration(), fn_boundary_closeOnEscape(), fn_boundary_closeOnOutsidePress(), fn_boundary_closeOnFocusOutside(), fn_focusScope_trap(), fn_focusScope_loop(), fn_positioning_sideOffset(), fn_positioning_alignOffset(), fn_positioning_collisionPadding(), fn_positioning_avoidCollisions());
-      return $rev;
-    };
-    const act_dismiss = (reason: string): ActionDispatch => {
-      if ($owner.active()) {
-        readText(reason, "Panel.dismiss.reason");
-      }
-      return dispatchAction($owner, ($in: PanelInputs) => {
-        $inputs = $in;
-        const operand = $part_fam_0.partsOf("root")[0]!;
-        const operand_2 = reason;
-        return sendSignals($owner, () => {
-            operand().close(operand_2);
+const Panel = (Vue as VueConstructor<Vue & {
+    readonly context_open_2?: () => boolean;
+    readonly $inj_part_fam_0?: PartDomain<Floating_partsParts>;
+}>).extend({
+    name: "Panel",
+    props: {
+        destination: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        },
+        exitMs: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        }
+    },
+    inject: {
+        context_open_2: {
+            from: Open,
+            default: undefined
+        },
+        $inj_part_fam_0: {
+            from: Floating_partsDomain,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $part_fam_0 = new PartParticipant<Floating_partsParts, "surface">("surface", false);
+        $part_fam_0.bind($vm.$inj_part_fam_0);
+        const context_open = requireContextReader($vm.context_open_2, "open", "Panel.open", $contextValue => readBool($contextValue, "Context \"open\""));
+        const $owner = new LiveInputs(() => ({
+            destination: $vm.destination as unknown === undefined ? "" : readText($vm.destination, "Panel.destination"),
+            exitMs: $vm.exitMs as unknown === undefined ? 0 : readNumber($vm.exitMs, "Panel.exitMs"),
+            context_open: context_open
+        }));
+        let $renderInputs = $owner.read();
+        const $initialInputs = $owner.read();
+        const $geometry = new ViewGeometry();
+        const $overlay = new OverlaySurface();
+        const $presence = new StructuralPresence();
+        const $refresh = () => $vm.$forceUpdate();
+        const $commitView = () => {
+            const $revision = $geometry.revisionFor(context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
+            $geometry.publishInputs(context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
+            $overlay.project();
+            $geometry.commit($revision);
+        };
+        $geometry.publishInputs(context_open(), true, $initialInputs.destination, context_open(), $initialInputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
+        function dismiss(reason: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(reason, "Panel.dismiss.reason");
+            return dispatchAction($owner, $inputs => {
+                const operand = $part_fam_0.partsOf("root")[0]!;
+                const operand_2 = reason;
+                return sendSignals($owner, () => {
+                    operand().close(operand_2);
+                });
+            });
+        }
+        function measure(s: Data2): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            s = readData2(s, "Panel.measure.s");
+            return dispatchAction($owner, () => {
+                const operand = s;
+                return sendSignals($owner, () => {
+                    $vm.$emit("positioned", operand);
+                });
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $geometry.attach(_root, $signal, undefined);
+            $overlay.attach($geometry, _root, $vm.$el as HTMLElement, $signal, () => {
+                const $inputs = $owner.read();
+                return {
+                    open: $inputs.context_open(),
+                    portal: true,
+                    container: $inputs.destination,
+                    shown: $inputs.context_open() || $presence.keepsContent($inputs.context_open()),
+                    position: {
+                        sideOffset: 5,
+                        alignOffset: 2,
+                        collisionPadding: 8,
+                        avoidCollisions: true,
+                        placement: "bottom",
+                        align: "start",
+                        strategy: "fixed"
+                    },
+                    scope: {
+                        trap: false,
+                        loop: true,
+                        entry: "first",
+                        restore: "trigger"
+                    },
+                    boundary: {
+                        closeOnEscape: true,
+                        closeOnOutsidePress: true,
+                        closeOnFocusOutside: true
+                    }
+                };
+            }, {
+                trigger: () => {
+                    return $part_fam_0.domain ? $part_fam_0.domain.surfacesOf("opener") : [];
+                }
+            }, $sample => {
+                observeNativeAction(dismiss($sample));
+            }, $sample => {
+                observeNativeAction(measure($sample));
+            });
+            $presence.attach($geometry, $signal, "transition", () => {
+                const $inputs = $owner.read();
+                return {
+                    present: $inputs.context_open(),
+                    duration: $inputs.exitMs
+                };
+            }, $refresh, undefined);
+            $part_fam_0.attach(_root, $signal, {});
         });
-      });
-    };
-    const act_measure = (s: Data2): ActionDispatch => {
-      if ($owner.active()) {
-        s = (o => Object.freeze({ align: readText(ownMember(o, "align", "Panel.measure.s"), "Panel.measure.s" + ".align"), anchored: readBool(ownMember(o, "anchored", "Panel.measure.s"), "Panel.measure.s" + ".anchored"), availableHeight: readNumber(ownMember(o, "availableHeight", "Panel.measure.s"), "Panel.measure.s" + ".availableHeight"), availableWidth: readNumber(ownMember(o, "availableWidth", "Panel.measure.s"), "Panel.measure.s" + ".availableWidth"), generation: readNumber(ownMember(o, "generation", "Panel.measure.s"), "Panel.measure.s" + ".generation"), placement: readText(ownMember(o, "placement", "Panel.measure.s"), "Panel.measure.s" + ".placement"), revision: readNumber(ownMember(o, "revision", "Panel.measure.s"), "Panel.measure.s" + ".revision"), x: readNumber(ownMember(o, "x", "Panel.measure.s"), "Panel.measure.s" + ".x"), y: readNumber(ownMember(o, "y", "Panel.measure.s"), "Panel.measure.s" + ".y") }))(readObject(s, "Panel.measure.s"));
-      }
-      return dispatchAction($owner, () => {
-        const operand = s;
-        return sendSignals($owner, () => {
-            $vm.$emit("positioned", operand);
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    $renderInputs = $owner.read();
+                    return Object.is(Object.is(Object.is(undefined, context_open()), true), $renderInputs.destination), h("span", {
+                        style: {
+                            display: "contents"
+                        }
+                    }, [h("section", {
+                            ref: "overlaySurface",
+                            class: "layer"
+                        }, [...(context_open() || $presence.keepsContent(context_open()) ? [h(Label, { key: ":caption" }), ...$vm.$slots.default ?? []] : [])])]);
+                })(),
+                mounted() {
+                    $viewEpoch($vm.$refs.overlaySurface as HTMLElement);
+                    $commitView();
+                },
+                updated() {
+                    $commitView();
+                },
+                activated() {
+                    $viewEpoch($vm.$refs.overlaySurface as HTMLElement);
+                    $commitView();
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
         });
-      });
-    };
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $geometry.attach($root, $signal, undefined);
-      const $rev = $pubView();
-      $overlay.attach($geometry, $root, $vm.$el as HTMLElement, $signal, () => { $inputs = $owner.read(); return { open: fn_overlay_open(), portal: fn_overlay_portal(), container: fn_overlay_container(), shown: (fn_overlay_open() || $presence.keepsContent(fn_presence_present())), position: { sideOffset: fn_positioning_sideOffset(), alignOffset: fn_positioning_alignOffset(), collisionPadding: fn_positioning_collisionPadding(), avoidCollisions: fn_positioning_avoidCollisions(), placement: "bottom", align: "start", strategy: "fixed" }, scope: { trap: fn_focusScope_trap(), loop: fn_focusScope_loop(), entry: "first", restore: "trigger" }, boundary: { closeOnEscape: fn_boundary_closeOnEscape(), closeOnOutsidePress: fn_boundary_closeOnOutsidePress(), closeOnFocusOutside: fn_boundary_closeOnFocusOutside() } }; }, { trigger: () => $part_fam_0.domain?.surfacesOf("opener") ?? [] }, ($f) => { observeNativeAction(act_dismiss($f)); }, ($f) => { observeNativeAction(act_measure($f)); });
-      $presence.attach($geometry, $signal, "transition", () => { $inputs = $owner.read(); return { present: fn_presence_present(), duration: fn_presence_duration() }; }, () => $vm.$forceUpdate(), undefined);
-      $overlay.project(); $geometry.commit($rev);
-      $part_fam_0.attach($root, $signal, {  });
-    });
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("span", { style: { display: "contents" } }, [h("section", { class: fn_style(), ref: "overlaySurface" }, ((fn_overlay_open() || $presence.keepsContent(fn_presence_present())) ? [h(Label, { key: ":" + fn_child_key(), props: {  } }), ...($vm.$slots.default ?? [])] : []))]);
-    };
-    const $syncPres = () => {
-      const $rev = $pubView();
-      $overlay.project();
-      $geometry.commit($rev);
-    };
-    Object.defineProperty($vm, PanelKey, { value: { render: $render, mounted() { $bindInputs(($vm.$refs.overlaySurface as HTMLElement)); }, updated() { $syncPres();  }, activated() { $bindInputs(($vm.$refs.overlaySurface as HTMLElement)); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readPanelOwner(this).render(h);
-  },
-  mounted() {
-      readPanelOwner(this).mounted();
-  },
-  updated() {
-      readPanelOwner(this).updated();
-  },
-  activated() {
-      readPanelOwner(this).activated();
-  },
-  deactivated() {
-      readPanelOwner(this).deactivated();
-  },
-  beforeDestroy() {
-      readPanelOwner(this).beforeDestroy();
-  },
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    mounted() {
+        readPanelOwner(this).mounted();
+    },
+    updated() {
+        readPanelOwner(this).updated();
+    },
+    activated() {
+        readPanelOwner(this).activated();
+    },
+    deactivated() {
+        readPanelOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
 });
 export { Panel };
+const LabelKey = Symbol();
+const readLabelOwner = (vm: object) => (vm as {
+    [LabelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+    };
+})[LabelKey];
+const Label = (Vue as VueConstructor<Vue & {
+    readonly context_caption_2?: () => string;
+}>).extend({
+    name: "Label",
+    inject: {
+        context_caption_2: {
+            from: Caption,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm_2 = this;
+        const context_caption = requireContextReader($vm_2.context_caption_2, "caption", "Label.caption", $contextValue => readText($contextValue, "Context \"caption\""));
+        Object.defineProperty($vm_2, LabelKey, {
+            value: {
+                render: (h_2: CreateElement): VNode => h_2("i", {}, [context_caption()])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readLabelOwner(this).render(h);
+    }
+});
+export { Label };

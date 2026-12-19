@@ -1,57 +1,77 @@
-import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { readBool, readNumber } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
-import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
-
-interface QuietInputs {
-  readonly shown: boolean;
-  readonly ms: number;
-}
+import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
 const Quiet = defineComponent({
-  name: "Quiet",
-  props: {
-    shown: { type: null as unknown as PropType<boolean>, default: true },
-    ms: { type: Number as unknown as PropType<number>, default: 80 },
-  },
-  setup($props) {
-    const $read = (): QuietInputs => ({ shown: ($props.shown as unknown === undefined ? true : readBool($props.shown, "Quiet.shown")), ms: ($props.ms as unknown === undefined ? 80 : readNumber($props.ms, "Quiet.ms")) });
-    const $published = $read; let $inputs!: QuietInputs;
-    const $owner = new (LiveInputs)($published);
-    const $geometry = new (ViewGeometry)();
-    const $presence = new (StructuralPresence)();
-    const fn_presence_present = (): boolean => $inputs.shown;
-    const fn_presence_duration = (): number => $inputs.ms;
-    const $pubView = (): number => {
-      $inputs = $owner.read();
-      const $rev = $geometry.revisionFor(fn_presence_present(), fn_presence_duration());
-      $geometry.publishInputs(fn_presence_present(), fn_presence_duration());
-      return $rev;
-    };
-    const $refreshTick = shallowRef(0), $refresh = () => { $refreshTick.value++; };
-    const $inputRoot = shallowRef<HTMLElement | null>(null);
-    const $syncPres = () => {
-      const $rev = $pubView();
-      $geometry.commit($rev);
-    };
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $geometry.attach($root, $signal, undefined);
-      const $rev = $pubView();
-      $presence.attach($geometry, $signal, "transition", () => { $inputs = $owner.read(); return { present: fn_presence_present(), duration: fn_presence_duration() }; }, $refresh, undefined);
-      $geometry.commit($rev);
-    });
-    const $render = () => {
-      $inputs = $published();
-      void $refreshTick.value;
-      return h("section", { ref: $inputRoot }, ($presence.keepsContent(fn_presence_present()) ? [h("i", null, [])] : []));
-    };
-    onMounted(() => { $bindInputs($inputRoot.value); });
-    onUpdated(() => { $syncPres();  });
-    onActivated(() => { $bindInputs($inputRoot.value); });
-    onDeactivated(() => { $bindInputs(null); });
-    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
-    return $render;
-  },
+    name: "Quiet",
+    props: {
+        shown: {
+            type: null as unknown as PropType<boolean>,
+            default: true
+        },
+        ms: {
+            type: Number as unknown as PropType<number>,
+            default: 80
+        }
+    },
+    setup(props) {
+        const $owner = new LiveInputs(() => ({
+            shown: props.shown as unknown === undefined ? true : readBool(props.shown, "Quiet.shown"),
+            ms: props.ms as unknown === undefined ? 80 : readNumber(props.ms, "Quiet.ms")
+        }));
+        let $renderInputs = $owner.read();
+        const $initialInputs = $owner.read();
+        const $geometry = new ViewGeometry();
+        const $presence = new StructuralPresence();
+        const $refreshTick = shallowRef(0);
+        const $refresh = () => {
+            $refreshTick.value++;
+        };
+        const $commitView = () => {
+            const $revision = $geometry.revisionFor($renderInputs.shown, $renderInputs.ms);
+            $geometry.publishInputs($renderInputs.shown, $renderInputs.ms);
+            $geometry.commit($revision);
+        };
+        $geometry.publishInputs($initialInputs.shown, $initialInputs.ms);
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $geometry.attach(_root, $signal, undefined);
+            const $inputs = $owner.read();
+            $geometry.publishInputs($inputs.shown, $inputs.ms);
+            $presence.attach($geometry, $signal, "transition", () => {
+                const $inputs = $owner.read();
+                return { present: $inputs.shown, duration: $inputs.ms };
+            }, $refresh, undefined);
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+            $commitView();
+        });
+        onUpdated(() => {
+            $commitView();
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+            $commitView();
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        return () => {
+            void $refreshTick.value;
+            return (() => {
+                $renderInputs = $owner.read();
+                return h("section", {
+                    ref: $bindView
+                }, [...($presence.keepsContent($renderInputs.shown) ? [h("i", null, [])] : [])]);
+            })();
+        };
+    }
 });
 export { Quiet };

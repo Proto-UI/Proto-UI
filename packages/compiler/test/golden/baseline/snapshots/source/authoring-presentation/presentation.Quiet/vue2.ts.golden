@@ -1,10 +1,9 @@
-import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { readBool, readNumber } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-
 const QuietKey = Symbol();
 const readQuietOwner = (vm: object) => (vm as {
     [QuietKey]: {
@@ -16,66 +15,89 @@ const readQuietOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[QuietKey];
-
-interface QuietInputs {
-  readonly shown: boolean;
-  readonly ms: number;
-}
 const Quiet = Vue.extend({
-  name: "Quiet",
-  props: {
-    shown: { type: null as unknown as PropType<boolean>, default: true },
-    ms: { type: Number as unknown as PropType<number>, default: 80 },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): QuietInputs => ({ shown: ($vm.shown as unknown === undefined ? true : readBool($vm.shown, "Quiet.shown")), ms: ($vm.ms as unknown === undefined ? 80 : readNumber($vm.ms, "Quiet.ms")) });
-    const $published = $read; let $inputs!: QuietInputs;
-    const $owner = new (LiveInputs)($published);
-    const $geometry = new (ViewGeometry)();
-    const $presence = new (StructuralPresence)();
-    const fn_presence_present = (): boolean => $inputs.shown;
-    const fn_presence_duration = (): number => $inputs.ms;
-    const $pubView = (): number => {
-      $inputs = $owner.read();
-      const $rev = $geometry.revisionFor(fn_presence_present(), fn_presence_duration());
-      $geometry.publishInputs(fn_presence_present(), fn_presence_duration());
-      return $rev;
-    };
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $geometry.attach($root, $signal, undefined);
-      const $rev = $pubView();
-      $presence.attach($geometry, $signal, "transition", () => { $inputs = $owner.read(); return { present: fn_presence_present(), duration: fn_presence_duration() }; }, () => $vm.$forceUpdate(), undefined);
-      $geometry.commit($rev);
-    });
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("section", {  }, ($presence.keepsContent(fn_presence_present()) ? [h("i", {  }, [])] : []));
-    };
-    const $syncPres = () => {
-      const $rev = $pubView();
-      $geometry.commit($rev);
-    };
-    Object.defineProperty($vm, QuietKey, { value: { render: $render, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readQuietOwner(this).render(h);
-  },
-  mounted() {
-      readQuietOwner(this).mounted();
-  },
-  updated() {
-      readQuietOwner(this).updated();
-  },
-  activated() {
-      readQuietOwner(this).activated();
-  },
-  deactivated() {
-      readQuietOwner(this).deactivated();
-  },
-  beforeDestroy() {
-      readQuietOwner(this).beforeDestroy();
-  },
+    name: "Quiet",
+    props: {
+        shown: {
+            type: null as unknown as PropType<boolean>,
+            default: true
+        },
+        ms: {
+            type: Number as unknown as PropType<number>,
+            default: 80
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            shown: $vm.shown as unknown === undefined ? true : readBool($vm.shown, "Quiet.shown"),
+            ms: $vm.ms as unknown === undefined ? 80 : readNumber($vm.ms, "Quiet.ms")
+        }));
+        let $renderInputs = $owner.read();
+        const $initialInputs = $owner.read();
+        const $geometry = new ViewGeometry();
+        const $presence = new StructuralPresence();
+        const $refresh = () => $vm.$forceUpdate();
+        const $commitView = () => {
+            const $revision = $geometry.revisionFor($renderInputs.shown, $renderInputs.ms);
+            $geometry.publishInputs($renderInputs.shown, $renderInputs.ms);
+            $geometry.commit($revision);
+        };
+        $geometry.publishInputs($initialInputs.shown, $initialInputs.ms);
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $geometry.attach(_root, $signal, undefined);
+            const $inputs = $owner.read();
+            $geometry.publishInputs($inputs.shown, $inputs.ms);
+            $presence.attach($geometry, $signal, "transition", () => {
+                const $inputs = $owner.read();
+                return { present: $inputs.shown, duration: $inputs.ms };
+            }, $refresh, undefined);
+        });
+        Object.defineProperty($vm, QuietKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    $renderInputs = $owner.read();
+                    return h("section", {}, [...($presence.keepsContent($renderInputs.shown) ? [h("i", {}, [])] : [])]);
+                })(),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                    $commitView();
+                },
+                updated() {
+                    $commitView();
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                    $commitView();
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readQuietOwner(this).render(h);
+    },
+    mounted() {
+        readQuietOwner(this).mounted();
+    },
+    updated() {
+        readQuietOwner(this).updated();
+    },
+    activated() {
+        readQuietOwner(this).activated();
+    },
+    deactivated() {
+        readQuietOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readQuietOwner(this).beforeDestroy();
+    }
 });
 export { Quiet };

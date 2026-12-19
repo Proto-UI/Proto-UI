@@ -1,14 +1,11 @@
 /**
  * Fallback Vue 3 (`defineComponent` + `setup`) and Vue 2.6 (`Vue.extend` Options API)
- * emitter for topologies and capabilities outside the native AST path.
+ * emitter for dynamic-child topologies outside the native AST path.
  */
 import {
-  capabilityOf,
   hasSlot,
   lookupDataType,
   type Behavior,
-  type CapabilityKind,
-  type CapabilityUse,
   type ComponentBody,
   type ComponentIR,
   type InputBinding,
@@ -50,13 +47,6 @@ import {
   bodyFacts,
   bodyTsContext,
   moduleTsContext,
-  buildAnatomyFamilies,
-  capObjLiteral,
-  collectAnatomyClaims,
-  collectPresViewVals,
-  collectTraitPropTypes,
-  emitAnatomyClaimAttachments,
-  emitAnatomyInterfaces,
   emitDataDecls,
   emitDispatchShell,
   emitDomEventConnections,
@@ -65,8 +55,6 @@ import {
   emitExpr,
   emitHandleInterface,
   emitLiteral,
-  emitPartAliases,
-  emitPresentationAttachments,
   emitProjectionInterface,
   emitReadValue,
   lowerTsLeaf,
@@ -74,16 +62,11 @@ import {
   emitStmtList,
   emitTaskPublication,
   emitTextOptions,
-  emitTraitAttachments,
   emitTsType,
   emitView,
   scopedPureNames,
-  mergeStyleRulesExpr,
   observeDiff,
-  overlayKeepsExpr,
   spanLit,
-  triggerBodyIds,
-  type FamilyEmit,
   type HostHooks,
   type ViewBindings,
   type TsEmitContext,
@@ -93,13 +76,6 @@ import {
 export type EmitVueOptions = TsEmitOptions;
 
 const SUP = '@proto.ui/compiler/support/';
-const CAP_CTORS: readonly [CapabilityKind, string, string, string][] = [
-  ['overlay', 'overlay', 'OverlaySurface', '$overlay'],
-  ['material', 'material', 'MaterialSurface', '$material'],
-  ['window', 'viewport', 'WindowCoordinator', '$window'],
-  ['presence', 'structural-presence', 'StructuralPresence', '$presence'],
-  ['trigger', 'traits', 'TriggerRoute', '$triggerRoute'],
-];
 
 interface VueCell {
   member: string;
@@ -134,7 +110,6 @@ function emitComponent(
   host: VueApi,
   compName: string,
   keys: ReadonlyMap<string, string>,
-  families: ReadonlyMap<string, FamilyEmit>,
   childNames: ReadonlyMap<string, string>,
   externs: ReturnType<typeof bindTaskExterns>,
   claim: ReturnType<typeof moduleExports>,
@@ -148,7 +123,6 @@ function emitComponent(
   const sup = (mod: string, exp: string, typeOnly = false) =>
     ctx.imports.add(`${SUP}${mod}`, exp, exp, typeOnly);
   const tsType = (t: ValueType) => emitTsType(ctx, t);
-  const cap = <K extends CapabilityKind>(kind: K) => capabilityOf(body.capabilities, kind);
   const fnName = (id: string) => ctx.fnNames.get(id)!;
 
   validateVueProps(body, analysis, host);
@@ -159,33 +133,18 @@ function emitComponent(
     body.signals.map((s) => [s.id, vueEvents(s.name, models.get(s.id), isVue3)])
   );
 
-  // Derive body capabilities, reactive storage layout, and hygienic names.
+  // Derive body reactive storage layout and hygienic names.
   const behaviors = new Map(body.behaviors.map((b) => [b.binding.id, b]));
-  const triggerBodies = triggerBodyIds([ctx.ir, ...ctx.ir.components]);
-  const {
-    hasPres,
-    styleRules,
-    matRules,
-    conns,
-    hasHandle,
-    composesTrigger: hasTriggerChild,
-  } = bodyFacts(body, triggerBodies);
+  const { conns, hasHandle } = bodyFacts(body, new Set());
   claim(body.name, body.id, body.source);
   if (body.projections.length) claim(`${body.name}Projection`, body.id, body.source);
   if (hasHandle) claim(`${body.name}Handle`, body.id, body.source);
-  const traitProps = collectTraitPropTypes(analysis.reservedProps, sup);
-  const hasInputs = body.props.length > 0 || body.projections.length > 0 || traitProps.length > 0;
+  const hasInputs = body.props.length > 0 || body.projections.length > 0;
   const readIn = hasInputs ? '$inputs = $owner.read(); ' : '';
   const needsInputView =
-    hasPres ||
     body.tasks.some((t) => t.lifetime === 'view') ||
     conns.length > 0 ||
-    Boolean(body.unmounted?.length) ||
-    body.capabilities.some((c) => ['preferences', 'trigger', 'anatomy'].includes(c.kind));
-  const prefCap = cap('preferences'),
-    matCap = cap('material'),
-    trigCap = cap('trigger');
-  const prefItems = prefCap?.meta?.items?.map((item) => item.key) ?? [];
+    Boolean(body.unmounted?.length);
   const fixedProps = body.props.filter((p) => p.controlMode === 'fixed-instance');
   const hasActions = body.behaviors.some(
     (b) => b.phase === 'action' && analysis.reachedBehaviors.has(b.binding.id)
@@ -206,7 +165,6 @@ function emitComponent(
   const vmNames = new NameAllocator([
     ...VUE2_RES,
     ...body.props.map((p) => vueProp(p.name)),
-    ...traitProps.map(([n]) => n),
     ...(body.projections.length ? ['appearance'] : []),
   ]);
   const vue2Key = isVue3 ? '' : ctx.names.take(`${compName}Key`);
@@ -214,11 +172,6 @@ function emitComponent(
   const fkScope = new NameAllocator();
   for (const reserved of ['$deliver', '$publication', '__proto__']) fkScope.take(reserved);
   const tkScope = new NameAllocator();
-  const claims = collectAnatomyClaims(body, families, (family) =>
-    (isVue3 ? ctx.names : vmNames).take(`puiInj_${family.slot}`)
-  );
-  const nonRootClaims = claims.filter((c) => c.role !== 'root');
-  const rootClaims = claims.filter((c) => c.role === 'root');
   const fieldKeys = new Map(body.fields.map((f) => [f.binding.id, fkScope.take(f.binding.name)]));
   const joined = inputCell(analysis);
   const dynamic = controlledInputs(body, analysis);
@@ -262,7 +215,6 @@ function emitComponent(
     ctx.fieldsById.get(fid)!.binding.type === 'number';
   const hasReactive = analysis.writtenFields.size > 0;
   const simpleAlive = !needsOwner && hasHandle;
-  const watchTraits = !isVue3 && Boolean(prefCap || matCap);
   const hasMount = needsInputView || body.created.length > 0;
   const hasAct = needsInputView;
   const hasDispose = needsOwner || simpleAlive;
@@ -271,12 +223,7 @@ function emitComponent(
       ? vueInputFrame('$props', ctx.names.take('publishedProps'), (name) => identifier(vue(name)))
       : undefined;
   const propsSrc = frame ? printExpression(frame.read) : isVue3 ? '$props' : '$vm';
-  const rootEl = isVue3
-    ? '$inputRoot.value'
-    : cap('overlay')
-      ? '($vm.$refs.overlaySurface as HTMLElement)'
-      : '$vm.$el';
-  const refresh = isVue3 ? '$refresh' : '() => $vm.$forceUpdate()';
+  const rootEl = isVue3 ? '$inputRoot.value' : '$vm.$el';
   const readCtx = (cid: string) =>
     isVue3 ? `${ctxMembers.get(cid)!}()` : `${mem('$vm', ctxMembers.get(cid)!)}()`;
   const cellExpr = (c: VueCell) => (isVue3 ? `${c.member}.value` : `$st.${c.member}`);
@@ -396,7 +343,6 @@ function emitComponent(
       );
     }
     diff();
-    if (hasPres) w.line('$pubView();');
   };
 
   // Emit component-scoped interfaces and fixed-instance presence validator.
@@ -424,7 +370,6 @@ function emitComponent(
   if (hasInputs) {
     w.block(`interface ${inputsType} {`, () => {
       for (const p of body.props) w.line(`readonly ${pk(p.name)}: ${tsType(p.type)};`);
-      for (const [n, tn] of traitProps) w.line(`readonly ${pk(n)}?: ${tn};`);
       if (body.projections.length)
         w.line(`readonly appearance?: (p: ${projType}) => ${styleType};`);
     });
@@ -453,15 +398,8 @@ function emitComponent(
 
   // Emit unified setup() (Vue 3) / data() (Vue 2) runtime closure.
   const emitBodyClosure = () => {
-    const rootStyleCls = (node: { kind: string; style?: string }) => {
-      if (node.kind !== 'element') return undefined;
-      return mergeStyleRulesExpr(
-        () => sup('traits', 'mergeTwTokensV0'),
-        node.style ? `${fnName(node.style)}()` : undefined,
-        node === body.view ? styleRules : [],
-        (id) => `${fnName(id)}()`
-      );
-    };
+    const rootStyleCls = (node: { kind: string; style?: string }) =>
+      node.kind === 'element' && node.style ? `${fnName(node.style)}()` : undefined;
     if (!isVue3) w.line('const $vm = this;');
     const emits = new Map<string, string>();
     if (isVue3) {
@@ -515,7 +453,6 @@ function emitComponent(
         ...body.props.map(
           (p) => `${pk(p.name)}: ${readHostProp(p, mem(propsSrc, vueProp(p.name)))}`
         ),
-        ...traitProps.map(([n]) => `${pk(n)}: ${mem(propsSrc, n)}`),
         ...app,
       ].join(', ');
       w.line(`const $read = (): ${inputsType} => ({ ${rec} });`);
@@ -532,38 +469,6 @@ function emitComponent(
         `const $owner = new (${sup('actions', 'LiveInputs')})(${hasInputs ? '$published' : '() => undefined'});`
       );
     else if (simpleAlive) w.line('let $alive = true;');
-    if (hasPres)
-      w.line(
-        `const $geometry = new (${sup('view-geometry', 'ViewGeometry')})(${cap('geometry')?.mode ? q(cap('geometry')!.mode!) : ''});`
-      );
-    for (const [k, mod, ctor, local] of CAP_CTORS)
-      if (cap(k)) w.line(`const ${local} = new (${sup(mod, ctor)})();`);
-    if (prefCap)
-      w.line(
-        `const $preferences = new (${sup('preferences', 'PreferenceObserver')})([${prefItems.map(q).join(', ')}]);`
-      );
-    for (const c of claims) {
-      w.line(
-        `const $${c.family.slot} = new (${sup('anatomy', 'PartParticipant')})<${c.family.table}, ${q(c.role)}>(${q(c.role)}, ${c.role === 'root'});`
-      );
-      if (c.role !== 'root') {
-        if (isVue3)
-          w.line(
-            `const ${c.injected} = ${vue('inject')}(${c.family.channel}, undefined); $${c.family.slot}.bind(${c.injected});`
-          );
-        else w.line(`$${c.family.slot}.bind(${mem('$vm', c.injected)});`);
-      }
-    }
-    if (isVue3) {
-      if (prefCap)
-        w.line(
-          `${vue('watch')}(() => ${propsSrc}.preferenceSource, (v) => $preferences.update(v), { immediate: true });`
-        );
-      if (matCap)
-        w.line(
-          `${vue('watch')}(() => [${propsSrc}.preferenceSource, ${propsSrc}.materialProvider] as const, ([ps, mp]) => $material.update(ps, mp));`
-        );
-    }
     if (isVue3) {
       for (const c of body.consumes) {
         const dbg = ctx.ir.keys.find((k) => k.binding.id === c.key)!.debugName;
@@ -650,36 +555,10 @@ function emitComponent(
       readState: (f) => readField(f.binding.id),
       readCapture: (f) => readField(f.binding.id),
       readContext: (c) => readCtx(c.binding.id),
-      anatomyPart: (famId) => `$${families.get(famId)!.slot}`,
     };
     for (const fn of body.behaviors) {
       if (fn.phase === 'pure' && analysis.reachedBehaviors.has(fn.binding.id))
         emitPureFn(fn, fnName(fn.binding.id), liveHooks, ctx.fnNames, ctx.names.scope());
-    }
-    if (hasPres) {
-      w.block(
-        'const $pubView = (): number => {',
-        () =>
-          withEnv(ctx, liveHooks, ctx.fnNames, () => {
-            if (hasInputs) w.line('$inputs = $owner.read();');
-            const g = cap('geometry');
-            const vals = collectPresViewVals(
-              body,
-              matCap,
-              matRules,
-              () => rootStyleCls(body.view),
-              (id) => `${fnName(id)}()`,
-              '$inputs.preferenceSource',
-              '$inputs.materialProvider'
-            );
-            w.line(
-              `const $rev = ${g ? (vals[0] ?? '0') : `$geometry.revisionFor(${vals.join(', ')})`};`
-            );
-            w.line(`$geometry.${g ? 'publish' : 'publishInputs'}(${vals.join(', ')});`);
-            w.line('return $rev;');
-          }),
-        '};'
-      );
     }
 
     // Emit owned task runners and OwnedTaskGroup registry.
@@ -902,133 +781,98 @@ function emitComponent(
     }
 
     // Emit prop/context observer watcher (inline in Vue 3 setup, deferred to Vue 2 created()).
-    if (hasWatch || watchTraits) {
+    if (hasWatch) {
       const emitWatch = () =>
         withEnv(ctx, liveHooks, ctx.fnNames, () => {
-          if (!isVue3) {
-            if (prefCap)
-              w.line(
-                `$vm.$watch('preferenceSource', (v: any) => $preferences.update(v), { immediate: true });`
+          const deps = analysis.observers.inputDependencies;
+          const srcs = joined
+            ? []
+            : [...new Set([...deps, ...fixedProps.map((p) => p.id)])].map((id) =>
+                ctx.propsById.has(id)
+                  ? mem(propsSrc, vueProp(ctx.propsById.get(id)!.name))
+                  : readCtx(id)
               );
-            if (matCap)
-              w.line(
-                `$vm.$watch(() => [$vm.preferenceSource, $vm.materialProvider], ([ps, mp]: any) => $material.update(ps, mp));`
-              );
-          }
-          if (hasWatch) {
-            const deps = analysis.observers.inputDependencies;
-            const srcs = joined
-              ? []
-              : [...new Set([...deps, ...fixedProps.map((p) => p.id)])].map((id) =>
-                  ctx.propsById.has(id)
-                    ? mem(propsSrc, vueProp(ctx.propsById.get(id)!.name))
-                    : readCtx(id)
-                );
-            const ctxObs = body.consumes.filter((c) => deps.includes(c.binding.id));
-            const snap = (inputs: string) =>
-              !ctxObs.length
-                ? inputs
-                : `({ ${[...(hasInputs ? [`...${inputs}`] : []), ...ctxObs.map((c) => `${pk(ctxMembers.get(c.binding.id)!)}: ${readCtx(c.binding.id)}`)].join(', ')} })`;
-            const oc = sup('actions', 'observeCallback'),
-              da = sup('actions', 'dispatchAction');
-            const { bindings } = analysis.inputPublication;
-            const obs = affectedObservers(analysis.observers, bindings);
-            w.line(`let $prevIn = ${snap('$owner.read()')};`);
-            const hdr = joined
-              ? `${isVue3 ? vue('watch') : '$vm.$watch'}(() => ${snap('$admit()')}, ($after) => {`
-              : isVue3
-                ? `${vue('watch')}([${srcs.map((s) => `() => ${s}`).join(', ')}], () => {`
-                : `$vm.$watch(() => [${srcs.join(', ')}], () => {`;
-            w.block(
-              hdr,
-              () => {
-                if (!joined) w.line(`const $after = ${snap('$owner.read()')};`);
-                w.line('const $before = $prevIn; $prevIn = $after;');
-                w.block(
-                  `${oc}(${da}($owner, () => {`,
-                  () => {
-                    const sc = ctx.names.scope();
-                    const sh = (v: string): Partial<HostHooks> => ({
-                      readProp: (p) => mem(v, p.name),
-                      readContext: (c) =>
-                        ctxObs.some((x) => x.binding.id === c.binding.id)
-                          ? mem(v, ctxMembers.get(c.binding.id)!)
-                          : readCtx(c.binding.id),
-                    });
-                    let diff = () => {};
-                    const obsIds = obs.flatMap((o) => o.watched),
-                      ctxDeps = new Set(ctxObs.map((c) => c.binding.id));
-                    if (obs.length) {
-                      if (hasInputs) w.line('$inputs = $before;');
-                      const bMap = ctxObs.length
-                        ? emitStagedPures(obsIds, ctxDeps, sh('$before'), sc, true)
-                        : undefined;
-                      diff = withEnv(ctx, sh('$before'), bMap, () => obsDiff(obs, sc));
-                    }
-                    if (frameCell) {
-                      const values = [`${inputKey}: $after`];
-                      for (const [field, inputs] of dynamic) {
-                        const type = ctx.fieldsById.get(field)!.binding.type;
-                        const next = controlledValue(
-                          inputs,
-                          identifier('$before'),
-                          identifier('$after'),
-                          hostExpression(readField(field)),
-                          (a, b) => lowerEquality(ctx, type, a, b, true)
-                        );
-                        values.push(`${pk(fieldKeys.get(field)!)}: ${printExpression(next)}`);
-                      }
-                      w.line(
-                        `${frameCell} = Object.freeze({ ...${frameCell}, ${values.join(', ')} });`
+          const ctxObs = body.consumes.filter((c) => deps.includes(c.binding.id));
+          const snap = (inputs: string) =>
+            !ctxObs.length
+              ? inputs
+              : `({ ${[...(hasInputs ? [`...${inputs}`] : []), ...ctxObs.map((c) => `${pk(ctxMembers.get(c.binding.id)!)}: ${readCtx(c.binding.id)}`)].join(', ')} })`;
+          const oc = sup('actions', 'observeCallback'),
+            da = sup('actions', 'dispatchAction');
+          const { bindings } = analysis.inputPublication;
+          const obs = affectedObservers(analysis.observers, bindings);
+          w.line(`let $prevIn = ${snap('$owner.read()')};`);
+          const hdr = joined
+            ? `${isVue3 ? vue('watch') : '$vm.$watch'}(() => ${snap('$admit()')}, ($after) => {`
+            : isVue3
+              ? `${vue('watch')}([${srcs.map((s) => `() => ${s}`).join(', ')}], () => {`
+              : `$vm.$watch(() => [${srcs.join(', ')}], () => {`;
+          w.block(
+            hdr,
+            () => {
+              if (!joined) w.line(`const $after = ${snap('$owner.read()')};`);
+              w.line('const $before = $prevIn; $prevIn = $after;');
+              w.block(
+                `${oc}(${da}($owner, () => {`,
+                () => {
+                  const sc = ctx.names.scope();
+                  const sh = (v: string): Partial<HostHooks> => ({
+                    readProp: (p) => mem(v, p.name),
+                    readContext: (c) =>
+                      ctxObs.some((x) => x.binding.id === c.binding.id)
+                        ? mem(v, ctxMembers.get(c.binding.id)!)
+                        : readCtx(c.binding.id),
+                  });
+                  let diff = () => {};
+                  const obsIds = obs.flatMap((o) => o.watched),
+                    ctxDeps = new Set(ctxObs.map((c) => c.binding.id));
+                  if (obs.length) {
+                    if (hasInputs) w.line('$inputs = $before;');
+                    const bMap = ctxObs.length
+                      ? emitStagedPures(obsIds, ctxDeps, sh('$before'), sc, true)
+                      : undefined;
+                    diff = withEnv(ctx, sh('$before'), bMap, () => obsDiff(obs, sc));
+                  }
+                  if (frameCell) {
+                    const values = [`${inputKey}: $after`];
+                    for (const [field, inputs] of dynamic) {
+                      const type = ctx.fieldsById.get(field)!.binding.type;
+                      const next = controlledValue(
+                        inputs,
+                        identifier('$before'),
+                        identifier('$after'),
+                        hostExpression(readField(field)),
+                        (a, b) => lowerEquality(ctx, type, a, b, true)
                       );
-                      if (hasPres) w.line('$pubView();');
+                      values.push(`${pk(fieldKeys.get(field)!)}: ${printExpression(next)}`);
                     }
-                    if (obs.length) {
-                      if (hasInputs) w.line('$inputs = $after;');
-                      const aMap = ctxObs.length
-                        ? emitStagedPures(obsIds, ctxDeps, sh('$after'), sc, true)
-                        : undefined;
-                      withEnv(ctx, sh('$after'), aMap, diff);
-                    }
-                  },
-                  '}));'
-                );
-              },
-              '});'
-            );
-          }
+                    w.line(
+                      `${frameCell} = Object.freeze({ ...${frameCell}, ${values.join(', ')} });`
+                    );
+                  }
+                  if (obs.length) {
+                    if (hasInputs) w.line('$inputs = $after;');
+                    const aMap = ctxObs.length
+                      ? emitStagedPures(obsIds, ctxDeps, sh('$after'), sc, true)
+                      : undefined;
+                    withEnv(ctx, sh('$after'), aMap, diff);
+                  }
+                },
+                '}));'
+              );
+            },
+            '});'
+          );
         });
-      if (isVue3) {
-        if (hasWatch) emitWatch();
-      } else w.block('const $init = () => {', emitWatch, '};');
+      if (isVue3) emitWatch();
+      else w.block('const $init = () => {', emitWatch, '};');
     }
 
-    const rendTick = isVue3 && Boolean(cap('window') || cap('presence'));
-    if (rendTick)
-      w.line(
-        `const $refreshTick = ${vue('shallowRef')}(0), $refresh = () => { $refreshTick.value++; };`
-      );
-    if (cap('window'))
-      w.line(`let $windowRequest: ${sup('viewport', 'WindowRequest', true)} | null = null;`);
-    if (isVue3 && cap('overlay'))
-      w.line(`const $portalOwner = ${vue('shallowRef')}<HTMLElement>();`);
     if (isVue3 && needsInputView) {
       w.line(`const $inputRoot = ${vue('shallowRef')}<HTMLElement | null>(null);`);
     }
 
-    const syncPres = () => {
-      if (!hasPres) return;
-      w.line('const $rev = $pubView();');
-      if (cap('overlay')) w.line('$overlay.project();');
-      w.line('$geometry.commit($rev);');
-      if (cap('window'))
-        w.line(
-          `$window.commitDOM($windowRequest, Boolean(${isVue3 ? '$slots.item' : '$vm.$scopedSlots.item'}));`
-        );
-    };
-    if (isVue3 && hasPres) w.block('const $syncPres = () => {', syncPres, '};');
-
-    // Emit view-epoch input & capability binding when needed.
+    // Emit view-epoch input binding when needed.
     if (needsInputView) {
       withEnv(ctx, liveHooks, ctx.fnNames, () => {
         const obs = sup('actions', 'observeNativeAction');
@@ -1043,64 +887,16 @@ function emitComponent(
             observe: obs,
             inputs: hasInputs ? '$owner.read()' : undefined,
           });
-          const rDis = body.view.kind === 'element' ? body.view.disabled : undefined;
-          const en = rDis
-            ? `() => { ${analysis.behaviors.get(rDis)?.readsInputs ? readIn : ''}return !(${fnName(rDis)}()); }`
-            : '';
-          emitTraitAttachments(w, {
-            presses,
-            trigCap,
-            trigParent: '$owner.read().puiTriggerParent',
-            hasTriggerChild,
-            bindPress: () => sup('elements', 'bindPress'),
-            enabledExpr: en,
-            prefCap,
-            prefItems,
-            prefSource: '$owner.read().preferenceSource',
-            actionCall: (fn, args) => `${obs}(${fnName(fn)}(${args}))`,
-          });
-          if (hasPres) {
-            const rep = (k: CapabilityKind) => {
-              const f = cap(k)?.callback;
-              return f ? `($f) => { ${obs}(${fnName(f)}($f)); }` : 'undefined';
-            };
-            const ro = (c: CapabilityUse, ex: string[] = []) =>
-              `() => { ${readIn}return ${capObjLiteral(c, (id) => `${fnName(id)}()`, ex)}; }`;
-            w.line(`$geometry.attach($root, $signal, ${rep('geometry')});`);
-            w.line('const $rev = $pubView();');
-            const keeps = overlayKeepsExpr(
-              cap('overlay'),
-              cap('presence'),
-              '$presence',
-              (id) => `${fnName(id)}()`,
-              'true'
+          if (presses.size) {
+            const rDis = body.view.kind === 'element' ? body.view.disabled : undefined;
+            const en = rDis
+              ? `() => { ${analysis.behaviors.get(rDis)?.readsInputs ? readIn : ''}return !(${fnName(rDis)}()); }`
+              : '';
+            const handlers = [...presses].map(([k, vs]) => `${k}: [${vs.join(', ')}]`).join(', ');
+            w.line(
+              `${sup('elements', 'bindPress')}($root, $signal, { ${handlers} }${en ? `, ${en}` : ''});`
             );
-            emitPresentationAttachments(w, body, matRules, {
-              overlayOwner: `${isVue3 ? '$overlay.owner' : '$vm.$el'} as HTMLElement`,
-              refresh,
-              presKeeps: keeps,
-              families,
-              familyDomain: (slot) => `$${slot}.domain`,
-              call: (id) => `${fnName(id)}()`,
-              ro,
-              rep,
-              supImport: sup,
-              wrapMatCands: (cT, ps) =>
-                `() => { ${readIn}const $c: ${cT}[] = []; ${ps} return $c; }`,
-            });
-            w.line(`${cap('overlay') ? '$overlay.project(); ' : ''}$geometry.commit($rev);`);
           }
-          emitAnatomyClaimAttachments(w, claims, {
-            slotRef: (slot) => `$${slot}`,
-            trigSurface: trigCap ? '$triggerRoute.surface' : undefined,
-            tsType,
-            projFn: (name) => body.projections.find((p) => p.name === name)!.fn,
-            stateBody: (fn) =>
-              `{ ${analysis.behaviors.get(fn)?.readsInputs ? readIn : ''}return ${fnName(fn)}(); }`,
-            actionFn: (name) => body.actions.find((x) => x.name === name)!.fn,
-            actionCall: (fn, args) => `${obs}(${fnName(fn)}(${args}))`,
-            subHasParam: (fn) => behaviors.get(fn)!.params.length > 0,
-          });
         };
         if (hasCln) {
           const cs = sup('actions', 'dispatchViewCleanup'),
@@ -1154,18 +950,11 @@ function emitComponent(
       renderText: (expr) => expr,
       renderSlot: () => (isVue3 ? '($slots.default?.() ?? [])' : '($vm.$slots.default ?? [])'),
       renderChild: (node, key, props) => {
-        const comp = childNames.get(node.component)!,
-          win = ctx.unit.bodies.get(node.component)!.rendersWindow;
-        const trigProp =
-          trigCap && triggerBodies.has(node.component)
-            ? [`${pk('puiTriggerParent')}: $triggerRoute`]
-            : [];
-        const ps = [...props.map((p) => `${pk(vueProp(p.name))}: ${p.value}`), ...trigProp].join(
-          ', '
-        );
+        const comp = childNames.get(node.component)!;
+        const ps = props.map((p) => `${pk(vueProp(p.name))}: ${p.value}`).join(', ');
         return isVue3
-          ? `${h}(${comp}, { key: ${key}${ps ? `, ${ps}` : ''} }${win ? ', { item: $slots.item }' : ''})`
-          : `${h}(${comp}, { key: ":" + ${key}, props: { ${ps} }${win ? ', scopedSlots: { item: $vm.$scopedSlots.item }' : ''} })`;
+          ? `${h}(${comp}, { key: ${key}${ps ? `, ${ps}` : ''} })`
+          : `${h}(${comp}, { key: ":" + ${key}, props: { ${ps} } })`;
       },
       renderElement: (node, readAttrs, renderChildren) => {
         const attrs = readAttrs(),
@@ -1180,27 +969,10 @@ function emitComponent(
           if (body.projections.length)
             sty = `$inputs.appearance?.(Object.freeze({ ${body.projections.map((p) => `${pk(p.name)}: ${fnName(p.fn)}()`).join(', ')} }))`;
           if (isVue3 && needsInputView) refAttr = '$inputRoot';
-          if (!isVue3 && cap('overlay')) refAttr = '"overlaySurface"';
         }
         const cls = rootStyleCls(node);
         const tag = node.tag;
-        let kidExpr = `[${spread(node.children, kids)}]`;
-        if (isRoot && hasPres) {
-          if (cap('window')) {
-            const sl = isVue3 ? '$slots.item' : '$vm.$scopedSlots.item';
-            const rd = isVue3
-              ? '{ key: $k, "data-window-key": $k, style: $window.rowStyle($req.start + $i) }'
-              : '{ key: ":" + $k, attrs: { "data-window-key": $k }, style: $window.rowStyle($req.start + $i) }';
-            kidExpr = `[${h}("div", { style: $window.trackStyle }, $req ? $req.keys.map(($k, $i) => ${h}("div", ${rd}, ${sl}?.({ key: $k }))) : [])]`;
-          }
-          const keeps = overlayKeepsExpr(
-            cap('overlay'),
-            cap('presence'),
-            '$presence',
-            (id) => `${fnName(id)}()`
-          );
-          if (keeps) kidExpr = `(${keeps} ? ${kidExpr} : [])`;
-        }
+        const kidExpr = `[${spread(node.children, kids)}]`;
         const common = [
           ...(cls ? [`class: ${cls}`] : []),
           ...(sty ? [`style: ${sty}`] : []),
@@ -1224,26 +996,7 @@ function emitComponent(
       rSig,
       () => {
         if (hasInputs) w.line('$inputs = $published();');
-        if (hasPres && matCap && !cap('geometry')) {
-          const vals = collectPresViewVals(
-            body,
-            matCap,
-            matRules,
-            () => rootStyleCls(body.view),
-            (id) => `${fnName(id)}()`,
-            '$inputs.preferenceSource',
-            '$inputs.materialProvider'
-          );
-          w.line(`void $geometry.revisionFor(${vals.join(', ')});`);
-        }
-        if (rendTick) w.line('void $refreshTick.value;');
-        if (cap('window')) w.line('const $req = $windowRequest = $window.request;');
-        let v = withEnv(ctx, liveHooks, ctx.fnNames, () => emitView(body.view, viewBindings));
-        if (cap('overlay')) {
-          v = isVue3
-            ? `${vue('h')}("span", { ref: $portalOwner, style: { display: "contents" } }, $portalOwner.value ? [${vue('h')}(${vue('Teleport')}, { to: $overlay.target($portalOwner.value) }, [${v}])] : [])`
-            : `h("span", { style: { display: "contents" } }, [${v}])`;
-        }
+        const v = withEnv(ctx, liveHooks, ctx.fnNames, () => emitView(body.view, viewBindings));
         w.line(`return ${v};`);
       },
       '};'
@@ -1271,14 +1024,7 @@ function emitComponent(
         : `() => ${fnName(prov.fn)}()`;
 
     if (isVue3) {
-      if (hasMount) {
-        if (cap('overlay'))
-          w.line(
-            `${vue('watch')}($inputRoot, (el, prev) => { if (el !== prev) $bindInputs(el); }, { flush: 'post' });`
-          );
-        w.line(`${vue('onMounted')}(() => { ${mountStmts} });`);
-      }
-      if (hasPres) w.line(`${vue('onUpdated')}(() => { $syncPres();  });`);
+      if (hasMount) w.line(`${vue('onMounted')}(() => { ${mountStmts} });`);
       if (hasAct) {
         w.line(`${vue('onActivated')}(() => { ${actStmts(true)} });`);
         w.line(`${vue('onDeactivated')}(() => { ${actStmts(false)} });`);
@@ -1286,16 +1032,10 @@ function emitComponent(
       if (hasDispose) w.line(`${vue('onBeforeUnmount')}(() => { ${disposeStmts} });`);
       for (const prov of body.provides)
         w.line(`${vue('provide')}(${keys.get(prov.key)!}, ${provExpr(prov)});`);
-      for (const c of rootClaims)
-        w.line(`${vue('provide')}(${c.family.channel}, $${c.family.slot}.domain);`);
       if (hasHandle) w.line('$expose($handle);');
       w.line('return $render;');
     } else {
-      if (hasPres) w.block('const $syncPres = () => {', syncPres, '};');
-      const provideItems = [
-        ...body.provides.map((p) => `[${keys.get(p.key)!}]: ${provExpr(p)}`),
-        ...rootClaims.map((c) => `[${c.family.channel}]: $${c.family.slot}.domain`),
-      ];
+      const provideItems = body.provides.map((p) => `[${keys.get(p.key)!}]: ${provExpr(p)}`);
       const api = [
         'render: $render',
         ...(hasHandle ? ['handle: $handle'] : []),
@@ -1305,12 +1045,11 @@ function emitComponent(
         hookNames.push(name);
         api.push(`${name}() { ${steps} }`);
       };
-      if (hasWatch || watchTraits) {
+      if (hasWatch) {
         hookNames.push('created');
         api.push('created: $init');
       }
       if (hasMount) hook('mounted', mountStmts);
-      if (hasPres) hook('updated', '$syncPres(); ');
       if (hasAct) {
         hook('activated', actStmts(true));
         hook('deactivated', actStmts(false));
@@ -1338,8 +1077,6 @@ function emitComponent(
             `${pk(vueProp(p.name))}: { type: ${vuePropConstructor(domain)} as unknown as ${PT}<${t}>, ${def} },`
           );
         }
-        for (const [n, tn] of traitProps)
-          w.line(`${pk(n)}: { type: Object as ${PT}<${tn}>, default: undefined },`);
         if (body.projections.length)
           w.line(
             `appearance: { type: Function as ${PT}<(p: ${projType}) => ${styleType}>, default: undefined },`
@@ -1351,7 +1088,7 @@ function emitComponent(
 
   if (isVue3) {
     const sCtx = [
-      ...(hasSlot(body.view) || analysis.rendersWindow ? ['slots: $slots'] : []),
+      ...(hasSlot(body.view) ? ['slots: $slots'] : []),
       ...(body.signals.length ? ['emit: $emit'] : []),
       ...(hasHandle ? ['expose: $expose'] : []),
     ];
@@ -1382,15 +1119,9 @@ function emitComponent(
     );
   } else {
     const Vue = vue2Constructor();
-    const injTypes = [
-      ...body.consumes.map(
-        (c) => `readonly ${pk(ctxMembers.get(c.binding.id)!)}: () => ${tsType(c.binding.type)}`
-      ),
-      ...nonRootClaims.map(
-        (c) =>
-          `readonly ${pk(c.injected)}?: ${sup('anatomy', 'PartDomain', true)}<${c.family.table}>`
-      ),
-    ];
+    const injTypes = body.consumes.map(
+      (c) => `readonly ${pk(ctxMembers.get(c.binding.id)!)}: () => ${tsType(c.binding.type)}`
+    );
     const vc = injTypes.length
       ? `(${Vue} as ${vue('VueConstructor', true)}<${Vue} & { ${injTypes.join('; ')} }>)`
       : Vue;
@@ -1405,7 +1136,7 @@ function emitComponent(
           );
         }
         if (hasInputs) emitProps();
-        if (body.consumes.length || nonRootClaims.length) {
+        if (body.consumes.length) {
           const mp = sup('context', 'missingProvider');
           w.block(
             'inject: {',
@@ -1416,8 +1147,6 @@ function emitComponent(
                   `${pk(ctxMembers.get(c.binding.id)!)}: { from: ${keys.get(c.key)!}, default: () => ${mp}(${q(dbg)}, ${q(`${compName}.${c.binding.name}`)}) },`
                 );
               }
-              for (const c of nonRootClaims)
-                w.line(`${pk(c.injected)}: { from: ${c.family.channel}, default: undefined },`);
             },
             '},'
           );
@@ -1429,7 +1158,7 @@ function emitComponent(
           tsFactory.createTypeReferenceNode(vue('CreateElement', true)),
           tsFactory.createTypeReferenceNode(vue('VNode', true)),
           hasHandle ? handleType : undefined,
-          Boolean(body.provides.length || rootClaims.length),
+          Boolean(body.provides.length),
           hookNames
         );
         for (const node of instance.declarations) keyWriter.line(printNode(node));
@@ -1464,7 +1193,6 @@ export function emitVueModule(
   const keys = new Map(
     unit.ir.keys.map((k) => [k.binding.id, names.take(k.exportName ?? k.binding.name)])
   );
-  const families = buildAnatomyFamilies(unit.ir, names);
   const bodies: ComponentBody[] = [...unit.ir.components, unit.ir];
   const childNames = new Map(
     bodies.map((b) => [
@@ -1482,7 +1210,6 @@ export function emitVueModule(
       host,
       childNames.get(b.id)!,
       keys,
-      families,
       childNames,
       externs,
       claim,
@@ -1506,22 +1233,11 @@ export function emitVueModule(
       exKeys.push(loc === k.exportName ? loc : `${loc} as ${k.exportName}`);
   }
   if (exKeys.length) keyWriter.line(`export { ${exKeys.join(', ')} };`);
-  emitAnatomyInterfaces(
-    families,
-    (t) => emitTsType(baseCtx, t),
-    () => imports.add(`${SUP}traits`, 'FocusRequestOptions', 'FocusRequestOptions', true),
-    keyWriter
-  );
-  for (const { table, channel, family } of families.values()) {
-    const domT = imports.add(`${SUP}anatomy`, 'PartDomain', 'PartDomain', true);
-    declareKey(channel, family.debugName, () => `${domT}<${table}> | undefined`);
-  }
   for (const node of externs.declarations) keyWriter.line(printNode(node));
 
   const out = new CodeWriter();
   imports.emit(out);
   out.blank();
-  emitPartAliases(unit.ir, dataUsage, families, out);
   emitDataDecls(baseCtx, out);
   const kt = keyWriter.toString();
   if (kt) {

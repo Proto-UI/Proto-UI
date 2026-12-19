@@ -116,10 +116,14 @@ const SceneSurface = defineComponent({
             $viewEpoch(null);
             $owner.release();
         });
-        return () => h("section", {
-            ref: $bindView,
-            class: "surface-regular"
-        }, ["Scene"]);
+        return () => (() => {
+            void props.preferenceSource;
+            void props.materialProvider;
+            return h("section", {
+                ref: $bindView,
+                class: "surface-regular"
+            }, ["Scene"]);
+        })();
     }
 });
 export { SceneSurface };

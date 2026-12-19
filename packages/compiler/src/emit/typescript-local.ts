@@ -230,6 +230,8 @@ export interface LocalHost {
   slot(): ts.Expression;
   /** Window root materializer input; React exposes a keyed renderer prop. */
   windowRenderItem?(): ts.Expression;
+  /** Invoke the window item renderer for a row key (defaults to `renderer?.(key)`). */
+  windowItem?(renderer: ts.Expression, key: ts.Expression): ts.Expression;
   keyedChild?(
     component: ts.Expression,
     key: string | ts.Expression,
@@ -1944,6 +1946,8 @@ function lowerLocalBody({
   const windowCap = capabilityOf(ir.capabilities, 'window');
   const windowName = windowCap ? names.take('$window') : undefined;
   const windowRequestName = windowCap ? names.take('$windowRequest') : undefined;
+  const windowRenderRequestName =
+    windowCap && host.dynamicGeometryRevision ? names.take('$req') : windowRequestName;
   const windowRenderItem =
     info.rendersWindow && host.windowRenderItem ? host.windowRenderItem() : undefined;
   if (info.rendersWindow && !windowRenderItem)
@@ -5368,10 +5372,24 @@ function lowerLocalBody({
         ? f.createSpreadElement(view(child))
         : view(child)
     );
-    if (node === ir.view && windowCap && windowName && windowRequestName && windowRenderItem) {
+    if (
+      node === ir.view &&
+      windowCap &&
+      windowName &&
+      windowRenderRequestName &&
+      windowRenderItem
+    ) {
       const k = names.scope().take('$k');
       const i = names.scope().take('$i');
-      const request = id(windowRequestName);
+      const request = id(windowRenderRequestName);
+      const itemView = host.windowItem
+        ? host.windowItem(windowRenderItem, id(k))
+        : f.createCallChain(
+            windowRenderItem,
+            f.createToken(ts.SyntaxKind.QuestionDotToken),
+            undefined,
+            [id(k)]
+          );
       const row = host.element(
         'div',
         false,
@@ -5385,30 +5403,20 @@ function lowerLocalBody({
             ]),
           ],
         ],
-        [
-          f.createCallChain(
-            windowRenderItem,
-            f.createToken(ts.SyntaxKind.QuestionDotToken),
-            undefined,
-            [id(k)]
-          ),
-        ]
+        [host.flattenSlots ? f.createSpreadElement(itemView) : itemView]
+      );
+      const trackChildren = f.createConditionalExpression(
+        request,
+        undefined,
+        call(member(member(request, 'keys'), 'map'), [functionArrow([param(k), param(i)], row)]),
+        undefined,
+        f.createArrayLiteralExpression([])
       );
       const track = host.element(
         'div',
         false,
         [['style', member(id(windowName), 'trackStyle')]],
-        [
-          f.createConditionalExpression(
-            request,
-            undefined,
-            call(member(member(request, 'keys'), 'map'), [
-              functionArrow([param(k), param(i)], row),
-            ]),
-            undefined,
-            f.createArrayLiteralExpression([])
-          ),
-        ]
+        [host.flattenSlots ? f.createSpreadElement(trackChildren) : trackChildren]
       );
       children = [track];
     }
@@ -5494,6 +5502,23 @@ function lowerLocalBody({
         })
         .map((input) => exprStmt(f.createVoidExpression(invoke(input.fn, [], rendered))))
     : [];
+  const materialRenderReads =
+    material && host.reactiveInputSync
+      ? [
+          ...materialRules.flatMap((rule) => {
+            const when = capInputFn(rule, 'when');
+            if (!when) return [];
+            const facts = info.behaviors.get(when)!;
+            return [...facts.reads].some(
+              (dep) => info.writtenFields.has(dep) || ir.consumes.some((c) => c.binding.id === dep)
+            )
+              ? [exprStmt(f.createVoidExpression(read(when, rendered)))]
+              : [];
+          }),
+          ...(preferenceSourceRaw ? [exprStmt(f.createVoidExpression(preferenceSourceRaw))] : []),
+          ...(materialProviderRaw ? [exprStmt(f.createVoidExpression(materialProviderRaw))] : []),
+        ]
+      : [];
   const renderSetup = [
     ...(liveHostInputs && publicOwner
       ? [variable(renderInputs, call(member(publicOwner.expression, 'read')))]
@@ -5501,12 +5526,32 @@ function lowerLocalBody({
         ? inputs
         : []),
     ...scrollRenderReads,
+    ...materialRenderReads,
+    ...(windowCap &&
+    windowName &&
+    windowRequestName &&
+    windowRenderRequestName &&
+    host.dynamicGeometryRevision
+      ? [
+          variable(
+            windowRenderRequestName,
+            f.createAssignment(id(windowRequestName), member(id(windowName), 'request'))
+          ),
+        ]
+      : []),
     ...(ir.view.kind === 'slot' && publicAppearance && !fixed.length && !trustedHostTypes
       ? [exprStmt(publicAppearance)]
       : []),
   ];
   if (windowCap && windowName && windowRequestName)
-    body.push(variable(windowRequestName, member(id(windowName), 'request')));
+    body.push(
+      variable(
+        windowRequestName,
+        member(id(windowName), 'request'),
+        undefined,
+        host.dynamicGeometryRevision === true
+      )
+    );
   const result = !renderSetup.length
     ? wrappedView
     : (host.render?.(renderSetup, wrappedView) ??
