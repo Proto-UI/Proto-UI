@@ -1,14 +1,25 @@
-import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { requireProvider } from "@proto.ui/compiler/support/context";
-import { bindInputView, keyFacts } from "@proto.ui/compiler/support/elements";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef, watch, watchEffect } from "vue";
-
-type Data0 = readonly (() => SelectorParts["choice"])[];
-type Data1 = () => SelectorParts["choice"];
-type Data3 = () => SelectorParts["root"];
+interface SelectorParts {
+    readonly root: {
+        readonly reconcile: () => void;
+        readonly navigate: (a0: string) => void;
+    };
+    readonly choice: {
+        readonly label: () => string;
+        readonly disabled: () => boolean;
+        readonly mark: () => void;
+        readonly focusSelf: (options?: FocusRequestOptions) => void;
+    };
+    readonly indicator: {};
+}
+const selection: InjectionKey<() => string> = Symbol("current choice");
+const SelectorDomain: InjectionKey<PartDomain<SelectorParts> | undefined> = Symbol("SelectorDomain");
 type Data4 = {};
 type Data5 = {
     readonly altKey: boolean;
@@ -19,378 +30,401 @@ type Data5 = {
     readonly repeat: boolean;
     readonly shiftKey: boolean;
 };
-
-const selection: InjectionKey<() => string> = Symbol("current choice");
-interface SelectorParts {
-  readonly root: { readonly reconcile: () => void; readonly navigate: (a0: string) => void };
-  readonly choice: { readonly label: () => string; readonly disabled: () => boolean; readonly mark: () => void; readonly focusSelf: (options?: FocusRequestOptions) => void };
-  readonly indicator: {  };
+function readData5($v: unknown, $o: string): Data5 {
+    return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), code: readText(ownMember(o, "code", $o), $o + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), key: readText(ownMember(o, "key", $o), $o + ".key"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), repeat: readBool(ownMember(o, "repeat", $o), $o + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey") }))(readObject($v, $o));
 }
-const SelectorDomain: InjectionKey<PartDomain<SelectorParts> | undefined> = Symbol("Selector");
-
-interface GroupProjection {
-  readonly active: string;
-  readonly orderChanges: number;
-}
-interface GroupHandle extends GroupProjection {
-  discard(): ActionDispatch;
-  navigate(a0: string): ActionDispatch;
-  reconcile(): ActionDispatch;
-}
-interface GroupInputs {
-  readonly wrap: boolean;
-  readonly appearance?: (p: GroupProjection) => CSSProperties;
-}
-interface GroupState {
-  readonly active: string;
-  readonly orderChanges: number;
-}
-const Group = defineComponent({
-  name: "Group",
-  props: {
-    wrap: { type: null as unknown as PropType<boolean>, default: true },
-    appearance: { type: Function as PropType<(p: GroupProjection) => CSSProperties>, default: undefined },
-  },
-  setup($props, { slots: $slots, expose: $expose }) {
-    const $read = (): GroupInputs => ({ wrap: ($props.wrap as unknown === undefined ? true : readBool($props.wrap, "Group.wrap")), appearance: readCallback($props.appearance, "Group.appearance") });
-    const $published = $read; let $inputs!: GroupInputs;
-    const $owner = new (LiveInputs)($published);
-    const $part_fam_0 = new (PartParticipant)<SelectorParts, "root">("root", true);
-    const init_active: string = "";
-    const init_orderChanges: number = 0;
-    const stateCell = shallowRef<GroupState>(Object.freeze({ active: init_active, orderChanges: init_orderChanges }));
-    const fn_focusValue = (value_0: Data1, value_1: Data4): Data1 => value_0;
-    const fn_proj_active = (): string => stateCell.value.active;
-    const fn_proj_orderChanges = (): number => stateCell.value.orderChanges;
-    const fn_provide_current_choice = (): string => stateCell.value.active;
-    const act_reconcile = (): ActionDispatch => {
-      return dispatchAction($owner, ($in: GroupInputs) => {
-        $inputs = $in;
-        let s_active = stateCell.value.active;
-        const choices = $part_fam_0.partsOf("choice").filter($p => ($p().disabled() === false));
-        if (choices.length === 0) {
-            s_active = "";
-            if (!(stateCell.value.active === s_active))
-                stateCell.value = Object.freeze({ ...stateCell.value, active: s_active });
-            return committed;
-        }
-        if (choices.findIndex($p => ($p().label() === s_active)) === -1) {
-            s_active = choices[0]!().label();
-        }
-        if (!(stateCell.value.active === s_active))
-            stateCell.value = Object.freeze({ ...stateCell.value, active: s_active });
-        return committed;
-      });
-    };
-    const act_sub_choice_2 = (parts: Data0): ActionDispatch => {
-      if ($owner.active()) {
-        parts = parts;
-      }
-      return dispatchAction($owner, ($in: GroupInputs) => {
-        $inputs = $in;
-        let s_active = stateCell.value.active;
-        let s_orderChanges = stateCell.value.orderChanges;
-        let pendingEffect: [
-            Data3
-        ] | undefined;
-        s_orderChanges = s_orderChanges + 1;
-        if (parts.length === 0) {
-            s_active = "";
-        }
-        else {
-            pendingEffect = [$part_fam_0.partsOf("root")[0]!];
-        }
-        if (!(stateCell.value.active === s_active) || !Object.is(stateCell.value.orderChanges, s_orderChanges))
-            stateCell.value = Object.freeze({ active: s_active, orderChanges: s_orderChanges });
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-            pendingEffect![0]().reconcile();
-        });
-      });
-    };
-    const act_navigate = (key: string): ActionDispatch => {
-      if ($owner.active()) {
-        readText(key, "Group.navigate.key");
-      }
-      return dispatchAction($owner, ($in: GroupInputs) => {
-        $inputs = $in;
-        let s_active = stateCell.value.active;
-        let pendingEffect: [
-            Data1
-        ] | undefined;
-        let pendingEffect_2: [
-            Data1
-        ] | undefined;
-        const choices = $part_fam_0.partsOf("choice").filter($p => ($p().disabled() === false));
-        if (choices.length === 0) {
-            return committed;
-        }
-        const last = choices.length + -1;
-        const current = choices.findIndex($p => ($p().label() === s_active));
-        const index = key === "Home" ? 0 : key === "End" ? last : key === "ArrowRight" ? current === last ? $inputs.wrap ? 0 : last : current + 1 : current === 0 ? $inputs.wrap ? last : 0 : current + -1;
-        const target = choices[index]!;
-        s_active = target().label();
-        pendingEffect = [target];
-        pendingEffect_2 = [fn_focusValue(target, Object.freeze({}))];
-        if (!(stateCell.value.active === s_active))
-            stateCell.value = Object.freeze({ ...stateCell.value, active: s_active });
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-            pendingEffect![0]().mark();
-        }, pendingEffect_2 === undefined ? undefined : () => {
-            pendingEffect_2![0]().focusSelf({ reason: "keyboard", preventScroll: true });
-        });
-      });
-    };
-    const act_discard = (): ActionDispatch => {
-      return dispatchAction($owner, ($in: GroupInputs) => {
-        $inputs = $in;
-        let s_active = stateCell.value.active;
-        const target = $part_fam_0.partsOf("choice")[2]!;
-        s_active = target().label();
-        const operand = target;
-        const operand_2 = target;
-        if (!(stateCell.value.active === s_active))
-            stateCell.value = Object.freeze({ ...stateCell.value, active: s_active });
-        return sendSignals($owner, () => {
-            operand().mark();
-        }, () => {
-            operand_2().focusSelf();
-        });
-      });
-    };
-    const $inputRoot = shallowRef<HTMLElement | null>(null);
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $part_fam_0.attach($root, $signal, { reconcile: () => observeNativeAction(act_reconcile()), navigate: (a0: string) => observeNativeAction(act_navigate(a0)) }, ($d) => [$d.subscribe("choice", ($p) => observeNativeAction(act_sub_choice_2($p)))]);
-    });
-    const $handle: GroupHandle = {
-      get active() {
-        $owner.read();
-        return fn_proj_active();
-      },
-      get orderChanges() {
-        $owner.read();
-        return fn_proj_orderChanges();
-      },
-      discard() { return act_discard(); },
-      navigate(a0: string) { return act_navigate(a0); },
-      reconcile() { return act_reconcile(); },
-    };
-    const $render = () => {
-      $inputs = $published();
-      return h("section", { style: $inputs.appearance?.(Object.freeze({ active: fn_proj_active(), orderChanges: fn_proj_orderChanges() })), ref: $inputRoot }, [...($slots.default?.() ?? [])]);
-    };
-    onMounted(() => { $bindInputs($inputRoot.value); observeNativeAction(act_reconcile()); });
-    onActivated(() => { $bindInputs($inputRoot.value); });
-    onDeactivated(() => { $bindInputs(null); });
-    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
-    provide(selection, () => fn_provide_current_choice());
-    provide(SelectorDomain, $part_fam_0.domain);
-    $expose($handle);
-    return $render;
-  },
-});
-export { Group, type GroupProjection as GroupProjection, type GroupHandle as GroupHandle };
-
-interface ChoiceProjection {
-  readonly marks: number;
-  readonly index: number;
-  readonly label: string;
-  readonly disabled: boolean;
-}
-interface ChoiceHandle extends ChoiceProjection {
-  mark(): ActionDispatch;
-  focusSelf(options?: FocusRequestOptions): void;
-}
-interface ChoiceInputs {
-  readonly label: string;
-  readonly disabled: boolean;
-  readonly appearance?: (p: ChoiceProjection) => CSSProperties;
-}
-const Choice = defineComponent({
-  name: "Choice",
-  props: {
-    label: { type: String as unknown as PropType<string>, default: "" },
-    disabled: { type: null as unknown as PropType<boolean>, default: false },
-    appearance: { type: Function as PropType<(p: ChoiceProjection) => CSSProperties>, default: undefined },
-  },
-  setup($props, { expose: $expose }) {
-    const publishedProps = shallowRef<typeof $props>();
-    watchEffect(() => {
-    publishedProps.value = { ...$props };
-});
-    const $read = (): ChoiceInputs => ({ label: (publishedProps.value!.label as unknown === undefined ? "" : readText(publishedProps.value!.label, "Choice.label")), disabled: (publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "Choice.disabled")), appearance: readCallback(publishedProps.value!.appearance, "Choice.appearance") });
-    const $published = $read; let $inputs!: ChoiceInputs;
-    const $owner = new (LiveInputs)($published);
-    const $focusTarget = createFocusTarget();
-    const $part_fam_0 = new (PartParticipant)<SelectorParts, "choice">("choice", false);
-    const puiInj_part_fam_0_2 = inject(SelectorDomain, undefined); $part_fam_0.bind(puiInj_part_fam_0_2);
-    const ctx_current_choice = requireProvider(inject(selection, undefined), "current choice", "Choice.current choice");
-    const init_focused: boolean = false;
-    const init_focusVisible: boolean = false;
-    const init_marks: number = 0;
-    const init_index: number = (-1);
-    const st_focused = shallowRef<boolean>(init_focused);
-    const st_focusVisible = shallowRef<boolean>(init_focusVisible);
-    const st_marks = shallowRef<number>(init_marks);
-    const st_index = shallowRef<number>(init_index);
-    const fn_focus_disabled = (): boolean => $inputs.disabled;
-    const fn_proj_marks = (): number => st_marks.value;
-    const fn_proj_index = (): number => st_index.value;
-    const fn_proj_label = (): string => $inputs.label;
-    const fn_proj_disabled = (): boolean => $inputs.disabled;
-    const fn_obs_0 = (): boolean => $inputs.disabled;
-    const fn_text = (): string => $inputs.label;
-    const fn_disabled = (): boolean => $inputs.disabled;
-    const fn_tabIndex = (): number => (ctx_current_choice() === $inputs.label ? 0 : -1);
-    const act_reindex = (): ActionDispatch => {
-      return dispatchAction($owner, ($in: ChoiceInputs) => {
-        $inputs = $in;
-        let s_index = st_index.value;
-        s_index = $part_fam_0.indexOfSelf();
-        st_index.value = s_index;
-        return committed;
-      });
-    };
-    const act_mark = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        let s_marks = st_marks.value;
-        s_marks = s_marks + 1;
-        st_marks.value = s_marks;
-        return committed;
-      });
-    };
-    const act_update = (): ActionDispatch => {
-      return dispatchAction($owner, ($in: ChoiceInputs) => {
-        $inputs = $in;
-        const operand = $part_fam_0.partsOf("root")[0]!;
-        return sendSignals($owner, () => {
-            operand().reconcile();
-        });
-      });
-    };
-    const act_keydown = (event: Data5): ActionDispatch => {
-      if ($owner.active()) {
-        event = (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", "Choice.keydown.event"), "Choice.keydown.event" + ".altKey"), code: readText(ownMember(o, "code", "Choice.keydown.event"), "Choice.keydown.event" + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", "Choice.keydown.event"), "Choice.keydown.event" + ".ctrlKey"), key: readText(ownMember(o, "key", "Choice.keydown.event"), "Choice.keydown.event" + ".key"), metaKey: readBool(ownMember(o, "metaKey", "Choice.keydown.event"), "Choice.keydown.event" + ".metaKey"), repeat: readBool(ownMember(o, "repeat", "Choice.keydown.event"), "Choice.keydown.event" + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", "Choice.keydown.event"), "Choice.keydown.event" + ".shiftKey") }))(readObject(event, "Choice.keydown.event"));
-      }
-      return dispatchAction($owner, ($in: ChoiceInputs) => {
-        $inputs = $in;
-        let pendingEffect: [
-            Data3,
-            string
-        ] | undefined;
-        if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "Home" || event.key === "End") {
-            pendingEffect = [$part_fam_0.partsOf("root")[0]!, event.key];
-        }
-        return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-            pendingEffect![0]().navigate(pendingEffect![1]);
-        });
-      });
-    };
-    const act_publishFocus = (value0: boolean, value1: boolean): ActionDispatch => {
-      if ($owner.active()) {
-        readBool(value0, "Choice.publishFocus.value0");
-        readBool(value1, "Choice.publishFocus.value1");
-      }
-      return dispatchAction($owner, () => {
-        let s_focused = st_focused.value;
-        let s_focusVisible = st_focusVisible.value;
-        s_focused = value0;
-        s_focusVisible = value1;
-        st_focused.value = s_focused;
-        st_focusVisible.value = s_focusVisible;
-        return committed;
-      });
-    };
-    let $prevIn = $owner.read();
-    watch([() => publishedProps.value!.disabled], () => {
-      const $after = $owner.read();
-      const $before = $prevIn; $prevIn = $after;
-      observeCallback(dispatchAction($owner, () => {
-        $inputs = $before;
-        const prevObs = fn_obs_0();
-        $inputs = $after;
-        const chgObs = !(prevObs === fn_obs_0());
-        if (chgObs) observeCallback(act_update());
-      }));
-    });
-    const $inputRoot = shallowRef<HTMLElement | null>(null);
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $root.addEventListener("keydown", sample => {
-    const facts = keyFacts(sample);
-    if ($signal.aborted)
-        return;
-    observeNativeAction(act_keydown(facts));
-}, { signal: $signal });
-      $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(act_publishFocus(f, v)); }, () => !(fn_disabled() || fn_focus_disabled()));
-      $part_fam_0.attach($root, $signal, { label: () => { $inputs = $owner.read(); return fn_proj_label(); }, disabled: () => { $inputs = $owner.read(); return fn_proj_disabled(); }, mark: () => observeNativeAction(act_mark()), focusSelf: (o) => $focusTarget.focusSelf(o) }, ($d) => [$d.subscribe("choice", () => observeNativeAction(act_reindex()))]);
-    });
-    const $handle: ChoiceHandle = {
-      get marks() {
-        $owner.read();
-        return fn_proj_marks();
-      },
-      get index() {
-        $owner.read();
-        return fn_proj_index();
-      },
-      get label() {
-        $inputs = $owner.read();
-        return fn_proj_label();
-      },
-      get disabled() {
-        $inputs = $owner.read();
-        return fn_proj_disabled();
-      },
-      mark() { return act_mark(); },
-      focusSelf(options) { $focusTarget.focusSelf(options); },
-    };
-    const $render = () => {
-      $inputs = $published();
-      return h("button", { type: "button", disabled: fn_disabled(), tabindex: String(fn_tabIndex()), style: $inputs.appearance?.(Object.freeze({ marks: fn_proj_marks(), index: fn_proj_index(), label: fn_proj_label(), disabled: fn_proj_disabled() })), ref: $inputRoot }, [fn_text()]);
-    };
-    onMounted(() => { $bindInputs($inputRoot.value); observeNativeAction(act_reindex()); });
-    onActivated(() => { $bindInputs($inputRoot.value); });
-    onDeactivated(() => { $bindInputs(null); });
-    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
-    $expose($handle);
-    return $render;
-  },
-});
-export { Choice, type ChoiceProjection as ChoiceProjection, type ChoiceHandle as ChoiceHandle };
-
-const Indicator = defineComponent({
-  name: "Indicator",
-  setup(_props) {
-    const $owner = new (LiveInputs)(() => undefined);
-    const $part_fam_0 = new (PartParticipant)<SelectorParts, "indicator">("indicator", false);
-    const puiInj_part_fam_0_3 = inject(SelectorDomain, undefined); $part_fam_0.bind(puiInj_part_fam_0_3);
-    const ctx_current_choice_2 = requireProvider(inject(selection, undefined), "current choice", "Indicator.current choice");
-    const fn_text_2 = (): string => ctx_current_choice_2();
-    const $inputRoot = shallowRef<HTMLElement | null>(null);
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $part_fam_0.attach($root, $signal, {  });
-    });
-    const $render = () => {
-      return h("span", { ref: $inputRoot }, [fn_text_2()]);
-    };
-    onMounted(() => { $bindInputs($inputRoot.value); });
-    onActivated(() => { $bindInputs($inputRoot.value); });
-    onDeactivated(() => { $bindInputs(null); });
-    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
-    return $render;
-  },
-});
-export { Indicator };
-
+type Data0 = readonly (() => SelectorParts["choice"])[];
+type Data1 = () => SelectorParts["choice"];
+type Data3 = () => SelectorParts["root"];
 const Selector = defineComponent({
-  name: "Selector",
-  setup(_props) {
-    const fn_child_key = (): string => "owner";
-    const fn_child_key_2 = (): string => "choice";
-    const fn_child_key_3 = (): string => "indicator";
-    const $render = () => {
-      return h("div", null, [h(Group, { key: fn_child_key() }), h(Choice, { key: fn_child_key_2() }), h(Indicator, { key: fn_child_key_3() })]);
-    };
-    return $render;
-  },
+    name: "Selector",
+    setup(_props) {
+        return () => h("div", null, [h(Group, { key: "owner" }), h(Choice, { key: "choice" }), h(Indicator, { key: "indicator" })]);
+    }
 });
 export { Selector };
+function focusValue(value_0: Data1, value_1: Data4): Data1 {
+    return value_0;
+}
+export interface GroupProjection {
+    readonly active: string;
+    readonly orderChanges: number;
+}
+export interface GroupHandle extends GroupProjection {
+    reconcile(): ActionDispatch<void>;
+    navigate(key: string): ActionDispatch<void>;
+    discard(): ActionDispatch<void>;
+}
+const Group = defineComponent({
+    name: "Group",
+    props: {
+        wrap: {
+            type: null as unknown as PropType<boolean>,
+            default: true
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: GroupProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(props, { slots: $slots_2, expose: $expose }) {
+        const $part_fam_0 = new PartParticipant<SelectorParts, "root">("root", true);
+        const $owner_2 = new LiveInputs(() => ({
+            wrap: props.wrap as unknown === undefined ? true : readBool(props.wrap, "Group.wrap")
+        }));
+        const $initialInputs = $owner_2.read();
+        const active: string = "";
+        const orderChanges: number = 0;
+        const stateCell = shallowRef<{
+            readonly "st_active:1": string;
+            readonly "st_orderChanges:3": number;
+        }>(Object.freeze({ "st_active:1": active, "st_orderChanges:3": orderChanges }));
+        function reconcile(): ActionDispatch<void> {
+            return dispatchAction($owner_2, $inputs_2 => {
+                let active_2: string = stateCell.value["st_active:1"];
+                const choices = $part_fam_0.partsOf("choice").filter($p => $p().disabled() === false);
+                if (choices.length === 0) {
+                    active_2 = "";
+                    stateCell.value = Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": stateCell.value["st_orderChanges:3"] });
+                    return;
+                }
+                if (choices.findIndex($p => $p().label() === active_2) === -1) {
+                    active_2 = choices[0]!().label();
+                }
+                stateCell.value = Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": stateCell.value["st_orderChanges:3"] });
+                return;
+            });
+        }
+        function sub_choice(parts: Data0): ActionDispatch<void> {
+            if (!$owner_2.active())
+                return disposed;
+            return dispatchAction($owner_2, $inputs_2 => {
+                let orderChanges_2: number = stateCell.value["st_orderChanges:3"];
+                let active_2: string = stateCell.value["st_active:1"];
+                let pendingEffect: [
+                    Data3
+                ] | undefined;
+                orderChanges_2 = orderChanges_2 + 1;
+                if (parts.length === 0) {
+                    active_2 = "";
+                }
+                else {
+                    pendingEffect = [$part_fam_0.partsOf("root")[0]!];
+                }
+                stateCell.value = Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": orderChanges_2 });
+                return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
+                    pendingEffect![0]().reconcile();
+                });
+            });
+        }
+        function navigate(key: string): ActionDispatch<void> {
+            if (!$owner_2.active())
+                return disposed;
+            readText(key, "Group.navigate.key");
+            return dispatchAction($owner_2, $inputs_2 => {
+                let active_2: string = stateCell.value["st_active:1"];
+                let pendingEffect: [
+                    Data1
+                ] | undefined;
+                let pendingEffect_2: [
+                    Data1
+                ] | undefined;
+                const choices = $part_fam_0.partsOf("choice").filter($p => $p().disabled() === false);
+                if (choices.length === 0) {
+                    return;
+                }
+                const last = choices.length + -1;
+                const current = choices.findIndex($p => $p().label() === active_2);
+                const index = key === "Home" ? 0 : key === "End" ? last : key === "ArrowRight" ? current === last ? $inputs_2.wrap ? 0 : last : current + 1 : current === 0 ? $inputs_2.wrap ? last : 0 : current + -1;
+                const target = choices[index]!;
+                active_2 = target().label();
+                pendingEffect = [target];
+                pendingEffect_2 = [focusValue(target, Object.freeze({}))];
+                stateCell.value = Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": stateCell.value["st_orderChanges:3"] });
+                return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
+                    pendingEffect![0]().mark();
+                }, pendingEffect_2 === undefined ? undefined : () => {
+                    pendingEffect_2![0]().focusSelf({ reason: "keyboard", preventScroll: true });
+                });
+            });
+        }
+        function discard(): ActionDispatch<void> {
+            return dispatchAction($owner_2, $inputs_2 => {
+                let active_2: string = stateCell.value["st_active:1"];
+                const target = $part_fam_0.partsOf("choice")[2]!;
+                active_2 = target().label();
+                const operand = target;
+                const operand_2 = target;
+                stateCell.value = Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": stateCell.value["st_orderChanges:3"] });
+                return sendSignals($owner_2, () => {
+                    operand().mark();
+                }, () => {
+                    operand_2().focusSelf();
+                });
+            });
+        }
+        provide(selection, () => stateCell.value["st_active:1"]);
+        provide(SelectorDomain, $part_fam_0.domain);
+        const $viewEpoch = bindViewEpoch((_root_2, $signal_2) => {
+            $part_fam_0.attach(_root_2, $signal_2, { reconcile: () => observeNativeAction(reconcile()), navigate: (a0: string) => observeNativeAction(navigate(a0)) }, $d => [$d.subscribe("choice", $p => observeNativeAction(sub_choice($p)))]);
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+            observeNativeAction(reconcile());
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner_2.release();
+        });
+        $expose({
+            get active(): string {
+                $owner_2.read();
+                return stateCell.value["st_active:1"];
+            },
+            get orderChanges(): number {
+                $owner_2.read();
+                return stateCell.value["st_orderChanges:3"];
+            },
+            reconcile: reconcile,
+            navigate: navigate,
+            discard: discard
+        });
+        return () => (() => {
+            const $renderInputs_2 = $owner_2.read();
+            return h("section", {
+                ref: $bindView,
+                style: readCallback(props.appearance, "Group.appearance")?.(Object.freeze({
+                    active: stateCell.value["st_active:1"],
+                    orderChanges: stateCell.value["st_orderChanges:3"]
+                }))
+            }, [...$slots_2.default?.() ?? []]);
+        })();
+    }
+});
+export { Group };
+function tabIndex(label_2: string, current_choice: string): number {
+    return current_choice === label_2 ? 0 : -1;
+}
+export interface ChoiceProjection {
+    readonly marks: number;
+    readonly index: number;
+    readonly label: string;
+    readonly disabled: boolean;
+}
+export interface ChoiceHandle extends ChoiceProjection {
+    mark(): ActionDispatch<void>;
+    focusSelf(options?: FocusRequestOptions): void;
+}
+const Choice = defineComponent({
+    name: "Choice",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        },
+        disabled: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: ChoiceProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(props_2, { expose: $expose_2 }) {
+        const publishedProps = shallowRef<typeof props_2>();
+        watchEffect(() => {
+            publishedProps.value = { ...props_2 };
+        });
+        const $part_fam_0_2 = new PartParticipant<SelectorParts, "choice">("choice", false);
+        const $inj_part_fam_0 = inject(SelectorDomain, undefined);
+        $part_fam_0_2.bind($inj_part_fam_0);
+        const context_current_choice = requireContextReader(inject(selection, undefined), "current choice", "Choice.current choice", $contextValue => readText($contextValue, "Context \"current choice\""));
+        const $readInputs = () => ({
+            label: publishedProps.value!.label as unknown === undefined ? "" : readText(publishedProps.value!.label, "Choice.label"),
+            disabled: publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "Choice.disabled"),
+            context_current_choice: context_current_choice
+        });
+        const $owner_3 = new LiveInputs($readInputs);
+        const $initialInputs_2 = $readInputs();
+        const focused = shallowRef<boolean>(false);
+        const focusVisible = shallowRef<boolean>(false);
+        const marks = shallowRef<number>(0);
+        const index = shallowRef<number>(-1);
+        const $focusTarget = createFocusTarget();
+        watch($readInputs, ($after, $before) => observeCallback(dispatchAction($owner_3, () => {
+            const previous = $before.disabled;
+            const changed = !(previous === $after.disabled);
+            if (changed)
+                observeCallback(update());
+        })));
+        function reindex(): ActionDispatch<void> {
+            return dispatchAction($owner_3, $inputs_3 => {
+                let index_2: number = index.value;
+                index_2 = $part_fam_0_2.indexOfSelf();
+                index.value = index_2;
+                return;
+            });
+        }
+        function mark(): ActionDispatch<void> {
+            return dispatchAction($owner_3, () => {
+                let marks_2: number = marks.value;
+                marks_2 = marks_2 + 1;
+                marks.value = marks_2;
+                return;
+            });
+        }
+        function update(): ActionDispatch<void> {
+            return dispatchAction($owner_3, $inputs_3 => {
+                const operand = $part_fam_0_2.partsOf("root")[0]!;
+                return sendSignals($owner_3, () => {
+                    operand().reconcile();
+                });
+            });
+        }
+        function keydown(event: Data5): ActionDispatch<void> {
+            if (!$owner_3.active())
+                return disposed;
+            event = readData5(event, "Choice.keydown.event");
+            return dispatchAction($owner_3, $inputs_3 => {
+                let pendingEffect: [
+                    Data3,
+                    string
+                ] | undefined;
+                if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "Home" || event.key === "End") {
+                    pendingEffect = [$part_fam_0_2.partsOf("root")[0]!, event.key];
+                }
+                return sendSignals($owner_3, pendingEffect === undefined ? undefined : () => {
+                    pendingEffect![0]().navigate(pendingEffect![1]);
+                });
+            });
+        }
+        function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+            if (!$owner_3.active())
+                return disposed;
+            readBool(value0, "Choice.publishFocus.value0");
+            readBool(value1, "Choice.publishFocus.value1");
+            return dispatchAction($owner_3, () => {
+                let focused_2: boolean = focused.value;
+                let focusVisible_2: boolean = focusVisible.value;
+                focused_2 = value0;
+                focusVisible_2 = value1;
+                focused.value = focused_2;
+                focusVisible.value = focusVisible_2;
+                return;
+            });
+        }
+        const $viewEpoch_2 = bindViewEpoch((_root_3, $signal_3) => {
+            $focusTarget.attach(_root_3, $signal_3, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
+                const $inputs_3 = $owner_3.read();
+                return !($inputs_3.disabled || $inputs_3.disabled);
+            });
+            _root_3.addEventListener("keydown", sample => {
+                const facts = keyFacts(sample);
+                if ($signal_3.aborted)
+                    return;
+                observeNativeAction(keydown(facts));
+            }, { signal: $signal_3 });
+            $part_fam_0_2.attach(_root_3, $signal_3, { focusSelf: ($options?: FocusRequestOptions) => $focusTarget.focusSelf($options), label: () => {
+                    const $inputs_3 = $owner_3.read();
+                    return $inputs_3.label;
+                }, disabled: () => {
+                    const $inputs_3 = $owner_3.read();
+                    return $inputs_3.disabled;
+                }, mark: () => observeNativeAction(mark()) }, $d => [$d.subscribe("choice", () => observeNativeAction(reindex()))]);
+        });
+        const $bindView_2 = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch_2($bindView_2.value);
+            observeNativeAction(reindex());
+        });
+        onActivated(() => {
+            $viewEpoch_2($bindView_2.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch_2(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch_2(null);
+            $owner_3.release();
+        });
+        $expose_2({
+            get marks(): number {
+                $owner_3.read();
+                return marks.value;
+            },
+            get index(): number {
+                $owner_3.read();
+                return index.value;
+            },
+            get label(): string {
+                const $inputs_3 = $owner_3.read();
+                return $inputs_3.label;
+            },
+            get disabled(): boolean {
+                const $inputs_3 = $owner_3.read();
+                return $inputs_3.disabled;
+            },
+            mark: mark,
+            focusSelf(options?: FocusRequestOptions): void {
+                $focusTarget.focusSelf(options);
+            }
+        });
+        return () => (() => {
+            const $renderInputs_3 = $owner_3.read();
+            return h("button", {
+                ref: $bindView_2,
+                type: "button",
+                style: readCallback(publishedProps.value!.appearance, "Choice.appearance")?.(Object.freeze({
+                    marks: marks.value,
+                    index: index.value,
+                    label: $renderInputs_3.label,
+                    disabled: $renderInputs_3.disabled
+                })),
+                disabled: $renderInputs_3.disabled,
+                tabindex: String(tabIndex($renderInputs_3.label, context_current_choice()))
+            }, [$renderInputs_3.label]);
+        })();
+    }
+});
+export { Choice };
+const Indicator = defineComponent({
+    name: "Indicator",
+    setup(_props_2) {
+        const $part_fam_0_3 = new PartParticipant<SelectorParts, "indicator">("indicator", false);
+        const $inj_part_fam_0_2 = inject(SelectorDomain, undefined);
+        $part_fam_0_3.bind($inj_part_fam_0_2);
+        const context_current_choice_2 = requireContextReader(inject(selection, undefined), "current choice", "Indicator.current choice", $contextValue => readText($contextValue, "Context \"current choice\""));
+        const $owner_4 = new LiveInputs(() => ({
+            context_current_choice_2: context_current_choice_2
+        }));
+        const $viewEpoch_3 = bindViewEpoch((_root_4, $signal_4) => {
+            $part_fam_0_3.attach(_root_4, $signal_4, {});
+        });
+        const $bindView_3 = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch_3($bindView_3.value);
+        });
+        onActivated(() => {
+            $viewEpoch_3($bindView_3.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch_3(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch_3(null);
+            $owner_4.release();
+        });
+        return () => h("span", {
+            ref: $bindView_3
+        }, [context_current_choice_2()]);
+    }
+});
+export { Indicator };

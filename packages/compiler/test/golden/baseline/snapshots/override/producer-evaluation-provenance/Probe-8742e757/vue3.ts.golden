@@ -1,63 +1,74 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-import { type CSSProperties, type InjectionKey, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
-
-type Data1 = () => Evaluation_familyParts["member"];
-
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { type InjectionKey, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
 interface Evaluation_familyParts {
-  readonly root: {  };
-  readonly member: { readonly label: () => string; readonly activate: () => void };
+    readonly root: {};
+    readonly member: {
+        readonly label: () => string;
+        readonly activate: () => void;
+    };
 }
-const Evaluation_familyDomain: InjectionKey<PartDomain<Evaluation_familyParts> | undefined> = Symbol("evaluation-family");
-
-interface ProbeHandle {
-  exercise(): ActionDispatch<number>;
+const Evaluation_familyDomain: InjectionKey<PartDomain<Evaluation_familyParts> | undefined> = Symbol("Evaluation_familyDomain");
+type Data1 = () => Evaluation_familyParts["member"];
+function name(value: number): string {
+    return "member";
+}
+export interface ProbeProjection {
+}
+export interface ProbeHandle extends ProbeProjection {
+    exercise(): ActionDispatch<number>;
 }
 const Probe = defineComponent({
-  name: "Probe",
-  setup(_props, { expose: $expose }) {
-    const $owner = new (LiveInputs)(() => undefined);
-    const $part_fam_0 = new (PartParticipant)<Evaluation_familyParts, "root">("root", true);
-    const fn_name = (value: number): string => "member";
-    const act_exercise = (): ActionDispatch<number> => {
-      return dispatchAction($owner, (): ActionResult<number> => {
-        let pendingEffect: [
-            Data1
-        ] | undefined;
-        const role = fn_name(performance.now());
-        const state: string = "label";
-        const action: string = "activate";
-        const parts = $part_fam_0.partsOf("member");
-        const selected = parts.filter($p => ($p().label() === "x"));
-        const index = parts.findIndex($p => ($p().label() === "x"));
-        if (parts.length > 0) {
-            const value = parts[0]!().label();
-            pendingEffect = [parts[0]!];
+    name: "Probe",
+    setup(_props, { expose: $expose }) {
+        const $part_fam_0 = new PartParticipant<Evaluation_familyParts, "root">("root", true);
+        const $owner = new LiveInputs(() => undefined);
+        function exercise(): ActionDispatch<number> {
+            return dispatchAction($owner, ($inputs): ActionResult<number> => {
+                let pendingEffect: [
+                    Data1
+                ] | undefined;
+                const role = name(performance.now());
+                const state: string = "label";
+                const action: string = "activate";
+                const parts = $part_fam_0.partsOf("member");
+                const selected = parts.filter($p => $p().label() === "x");
+                const index = parts.findIndex($p => $p().label() === "x");
+                if (parts.length > 0) {
+                    const value = parts[0]!().label();
+                    pendingEffect = [parts[0]!];
+                }
+                const operand = performance.now();
+                return actionValue(sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    pendingEffect![0]().activate();
+                }), operand);
+            });
         }
-        const operand = performance.now();
-        return actionValue(sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-            pendingEffect![0]().activate();
-        }), operand);
-      });
-    };
-    const $inputRoot = shallowRef<HTMLElement | null>(null);
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $part_fam_0.attach($root, $signal, {  });
-    });
-    const $handle: ProbeHandle = {
-      exercise() { return act_exercise(); },
-    };
-    const $render = () => {
-      return h("span", { ref: $inputRoot }, []);
-    };
-    onMounted(() => { $bindInputs($inputRoot.value); });
-    onActivated(() => { $bindInputs($inputRoot.value); });
-    onDeactivated(() => { $bindInputs(null); });
-    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
-    provide(Evaluation_familyDomain, $part_fam_0.domain);
-    $expose($handle);
-    return $render;
-  },
+        provide(Evaluation_familyDomain, $part_fam_0.domain);
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $part_fam_0.attach(_root, $signal, {});
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        $expose({
+            exercise: exercise
+        });
+        return () => h("span", {
+            ref: $bindView
+        }, []);
+    }
 });
-export { Probe, type ProbeHandle as ProbeHandle };
+export { Probe };

@@ -1,8 +1,25 @@
-import { LiveInputs, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import Vue, { type CreateElement, type VNode } from "vue";
-
+interface FParts {
+    readonly root: {};
+    readonly member: {};
+}
+const FDomain = Symbol("FDomain");
+function depth(n: number): number {
+    if (n <= 0) {
+        return 0;
+    }
+    const rest = depth(n - 1);
+    return rest + 1;
+}
+function depthOf(n: number): number {
+    return depth(n);
+}
+function text(): string {
+    return depthOf(3) > 2 ? "deep" : "shallow";
+}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -14,54 +31,58 @@ const readPanelOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[PanelKey];
-interface FParts {
-  readonly root: {  };
-  readonly member: {  };
-}
-const FDomain = Symbol("f");
-
 const Panel = Vue.extend({
-  name: "Panel",
-  data() {
-    const $vm = this;
-    const $owner = new (LiveInputs)(() => undefined);
-    const $part_fam_0 = new (PartParticipant)<FParts, "root">("root", true);
-    const st_a: number = 1;
-    const fn_depth = (n: number): number => {
-      if (n <= 0) {
-          return 0;
-      }
-      const rest = fn_depth(n - 1);
-      return rest + 1;
-    };
-    const fn_depthOf = (n: number): number => fn_depth(n);
-    const fn_text = (): string => (fn_depthOf(3) > 2 ? "deep" : "shallow");
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $part_fam_0.attach($root, $signal, {  });
-    });
-    const $render = (h: CreateElement): VNode => {
-      return h("i", {  }, [fn_text()]);
-    };
-    Object.defineProperty($vm, PanelKey, { value: { render: $render, provide: () => ({ [FDomain]: $part_fam_0.domain }), mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readPanelOwner(this).render(h);
-  },
-  provide(): Record<PropertyKey, unknown> {
-      return readPanelOwner(this).provide();
-  },
-  mounted() {
-      readPanelOwner(this).mounted();
-  },
-  activated() {
-      readPanelOwner(this).activated();
-  },
-  deactivated() {
-      readPanelOwner(this).deactivated();
-  },
-  beforeDestroy() {
-      readPanelOwner(this).beforeDestroy();
-  },
+    name: "Panel",
+    data() {
+        const $vm = this;
+        const $part_fam_0 = new PartParticipant<FParts, "root">("root", true);
+        const $owner = new LiveInputs(() => undefined);
+        const a: number = 1;
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $part_fam_0.attach(_root, $signal, {});
+        });
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("i", {}, [text()]),
+                provide() {
+                    return {
+                        [FDomain]: $part_fam_0.domain
+                    };
+                },
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readPanelOwner(this).provide();
+    },
+    mounted() {
+        readPanelOwner(this).mounted();
+    },
+    activated() {
+        readPanelOwner(this).activated();
+    },
+    deactivated() {
+        readPanelOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
 });
 export { Panel };

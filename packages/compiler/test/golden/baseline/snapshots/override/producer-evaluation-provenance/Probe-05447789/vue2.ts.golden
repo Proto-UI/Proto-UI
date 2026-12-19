@@ -1,13 +1,32 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode } from "vue";
-
-type Data1 = () => Focus_evaluationParts["root"];
+interface Focus_evaluationParts {
+    readonly root: {
+        readonly focusSelf: (options?: FocusRequestOptions) => void;
+    };
+}
+const Focus_evaluationDomain = Symbol("Focus_evaluationDomain");
 type Data2 = {};
-
+type Data1 = () => Focus_evaluationParts["root"];
+function reason(value: number): string {
+    return "keyboard";
+}
+function objectValue(value_0: string): Data2 {
+    return Object.freeze({});
+}
+function focusValue(value_0: Data1, value_1: Data2): Data1 {
+    return value_0;
+}
+export interface ProbeProjection {
+}
+export interface ProbeHandle extends ProbeProjection {
+    exercise(): ActionDispatch<number>;
+    focusSelf(options?: FocusRequestOptions): void;
+}
 const ProbeKey = Symbol();
 const readProbeOwner = (vm: object) => (vm as {
     [ProbeKey]: {
@@ -20,87 +39,103 @@ const readProbeOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[ProbeKey];
-interface Focus_evaluationParts {
-  readonly root: { readonly focusSelf: (options?: FocusRequestOptions) => void };
-}
-const Focus_evaluationDomain = Symbol("focus-evaluation");
-
-interface ProbeHandle {
-  exercise(): ActionDispatch<number>;
-  focusSelf(options?: FocusRequestOptions): void;
-}
 const Probe = Vue.extend({
-  name: "Probe",
-  data() {
-    const $vm = this;
-    const $owner = new (LiveInputs)(() => undefined);
-    const $focusTarget = createFocusTarget();
-    const $part_fam_0 = new (PartParticipant)<Focus_evaluationParts, "root">("root", true);
-    const init_focused: boolean = false;
-    const init_focusVisible: boolean = false;
-    const $st: { st_focused: boolean; st_focusVisible: boolean } = Vue.observable({ st_focused: init_focused, st_focusVisible: init_focusVisible });
-    const fn_reason = (value: number): string => "keyboard";
-    const fn_objectValue = (value_0: string): Data2 => Object.freeze({});
-    const fn_focusValue = (value_0: Data1, value_1: Data2): Data1 => value_0;
-    const act_exercise = (): ActionDispatch<number> => {
-      return dispatchAction($owner, (): ActionResult<number> => {
-        const operand = fn_focusValue($part_fam_0.partsOf("root")[0]!, fn_objectValue(fn_reason(performance.now())));
-        const operand_2 = performance.now();
-        return actionValue(sendSignals($owner, () => {
-            operand().focusSelf({});
-        }), operand_2);
-      });
-    };
-    const act_publishFocus = (value0: boolean, value1: boolean): ActionDispatch => {
-      if ($owner.active()) {
-        readBool(value0, "Probe.publishFocus.value0");
-        readBool(value1, "Probe.publishFocus.value1");
-      }
-      if (!$owner.active()) return disposed;
-      const $run = () => {
-        $st.st_focused = value0;
-        $st.st_focusVisible = value1;
-        return committed;
-      };
-      if (deferAction) return deferAction($owner, $run);
-      return $run() ?? committed;
-    };
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(act_publishFocus(f, v)); }, undefined);
-      $part_fam_0.attach($root, $signal, { focusSelf: (o) => $focusTarget.focusSelf(o) });
-    });
-    const $handle: ProbeHandle = {
-      exercise() { return act_exercise(); },
-      focusSelf(options) { $focusTarget.focusSelf(options); },
-    };
-    const $render = (h: CreateElement): VNode => {
-      return h("button", { attrs: { type: "button" } }, []);
-    };
-    Object.defineProperty($vm, ProbeKey, { value: { render: $render, handle: $handle, provide: () => ({ [Focus_evaluationDomain]: $part_fam_0.domain }), mounted() { $bindInputs($vm.$el); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readProbeOwner(this).render(h);
-  },
-  computed: {
-      handle(): ProbeHandle {
-          return readProbeOwner(this).handle;
-      }
-  },
-  provide(): Record<PropertyKey, unknown> {
-      return readProbeOwner(this).provide();
-  },
-  mounted() {
-      readProbeOwner(this).mounted();
-  },
-  activated() {
-      readProbeOwner(this).activated();
-  },
-  deactivated() {
-      readProbeOwner(this).deactivated();
-  },
-  beforeDestroy() {
-      readProbeOwner(this).beforeDestroy();
-  },
+    name: "Probe",
+    data() {
+        const $vm = this;
+        const $part_fam_0 = new PartParticipant<Focus_evaluationParts, "root">("root", true);
+        const $owner = new LiveInputs(() => undefined);
+        const focused = Vue.observable({
+            value: false as boolean
+        });
+        const focusVisible = Vue.observable({
+            value: false as boolean
+        });
+        const $focusTarget = createFocusTarget();
+        function exercise(): ActionDispatch<number> {
+            return dispatchAction($owner, ($inputs): ActionResult<number> => {
+                const operand = focusValue($part_fam_0.partsOf("root")[0]!, objectValue(reason(performance.now())));
+                const operand_2 = performance.now();
+                return actionValue(sendSignals($owner, () => {
+                    operand().focusSelf({});
+                }), operand_2);
+            });
+        }
+        function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readBool(value0, "Probe.publishFocus.value0");
+            readBool(value1, "Probe.publishFocus.value1");
+            const $run = (): ActionResult<void> => {
+                focused.value = value0;
+                focusVisible.value = value1;
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), undefined);
+            $part_fam_0.attach(_root, $signal, { focusSelf: ($options?: FocusRequestOptions) => $focusTarget.focusSelf($options) });
+        });
+        Object.defineProperty($vm, ProbeKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("button", {
+                    attrs: {
+                        type: "button"
+                    }
+                }, []),
+                provide() {
+                    return {
+                        [Focus_evaluationDomain]: $part_fam_0.domain
+                    };
+                },
+                handle: Object.freeze({
+                    exercise: exercise,
+                    focusSelf(options?: FocusRequestOptions): void {
+                        $focusTarget.focusSelf(options);
+                    }
+                }),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readProbeOwner(this).render(h);
+    },
+    computed: {
+        handle(): ProbeHandle {
+            return readProbeOwner(this).handle;
+        }
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readProbeOwner(this).provide();
+    },
+    mounted() {
+        readProbeOwner(this).mounted();
+    },
+    activated() {
+        readProbeOwner(this).activated();
+    },
+    deactivated() {
+        readProbeOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readProbeOwner(this).beforeDestroy();
+    }
 });
-export { Probe, type ProbeHandle as ProbeHandle };
+export { Probe };

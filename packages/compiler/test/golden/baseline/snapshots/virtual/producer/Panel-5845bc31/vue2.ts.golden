@@ -1,9 +1,15 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { missingProvider } from "@proto.ui/compiler/support/context";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { readNumber } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
-
+interface ProviderPartsParts {
+    readonly root: {};
+    readonly item: {};
+}
+const count = Symbol("provider parts count");
+const ProviderPartsDomain = Symbol("ProviderPartsDomain");
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -15,54 +21,75 @@ const readPanelOwner = (vm: object) => (vm as {
         readonly beforeDestroy: () => void;
     };
 })[PanelKey];
-const count = Symbol("provider parts count");
-interface ProviderPartsParts {
-  readonly root: {  };
-  readonly item: {  };
-}
-const ProviderPartsDomain = Symbol("ProviderParts");
-
-const Panel = (Vue as VueConstructor<Vue & { readonly ctx_provider_parts_count: () => number }>).extend({
-  name: "Panel",
-  inject: {
-    ctx_provider_parts_count: { from: count, default: () => missingProvider("provider parts count", "Panel.provider parts count") },
-  },
-  data() {
-    const $vm = this;
-    const $owner = new (LiveInputs)(() => undefined);
-    const $part_fam_0 = new (PartParticipant)<ProviderPartsParts, "root">("root", true);
-    const act_readCount = (): ActionDispatch<number> => {
-      return dispatchAction($owner, (): ActionResult<number> => {
-        const operand = $part_fam_0.partsOf("item").length;
-        return actionValue(committed, operand);
-      });
-    };
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $part_fam_0.attach($root, $signal, {  });
-    });
-    const $render = (h: CreateElement): VNode => {
-      return h("div", {  }, []);
-    };
-    Object.defineProperty($vm, PanelKey, { value: { render: $render, provide: () => ({ [ProviderPartsDomain]: $part_fam_0.domain }), mounted() { $bindInputs($vm.$el); observeNativeAction(act_readCount()); }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readPanelOwner(this).render(h);
-  },
-  provide(): Record<PropertyKey, unknown> {
-      return readPanelOwner(this).provide();
-  },
-  mounted() {
-      readPanelOwner(this).mounted();
-  },
-  activated() {
-      readPanelOwner(this).activated();
-  },
-  deactivated() {
-      readPanelOwner(this).deactivated();
-  },
-  beforeDestroy() {
-      readPanelOwner(this).beforeDestroy();
-  },
+const Panel = (Vue as VueConstructor<Vue & {
+    readonly context_provider_parts_count_2?: () => number;
+}>).extend({
+    name: "Panel",
+    inject: {
+        context_provider_parts_count_2: {
+            from: count,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $part_fam_0 = new PartParticipant<ProviderPartsParts, "root">("root", true);
+        const context_provider_parts_count = requireContextReader($vm.context_provider_parts_count_2, "provider parts count", "Panel.provider parts count", $contextValue => readNumber($contextValue, "Context \"provider parts count\""));
+        const $owner = new LiveInputs(() => ({
+            context_provider_parts_count: context_provider_parts_count
+        }));
+        function readCount(): ActionDispatch<number> {
+            return dispatchAction($owner, ($inputs): ActionResult<number> => {
+                const operand = $part_fam_0.partsOf("item").length;
+                return actionValue(committed, operand);
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $part_fam_0.attach(_root, $signal, {});
+        });
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, []),
+                provide() {
+                    return {
+                        [ProviderPartsDomain]: $part_fam_0.domain
+                    };
+                },
+                mounted() {
+                    $viewEpoch($vm.$el);
+                    observeNativeAction(readCount());
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readPanelOwner(this).provide();
+    },
+    mounted() {
+        readPanelOwner(this).mounted();
+    },
+    activated() {
+        readPanelOwner(this).activated();
+    },
+    deactivated() {
+        readPanelOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
 });
 export { Panel };

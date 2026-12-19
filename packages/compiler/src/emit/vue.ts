@@ -51,7 +51,6 @@ import {
   bodyTsContext,
   moduleTsContext,
   buildAnatomyFamilies,
-  capInputFn,
   capObjLiteral,
   collectAnatomyClaims,
   collectPresViewVals,
@@ -82,7 +81,6 @@ import {
   mergeStyleRulesExpr,
   observeDiff,
   overlayKeepsExpr,
-  rootA11yEntries,
   spanLit,
   triggerBodyIds,
   type FamilyEmit,
@@ -169,7 +167,6 @@ function emitComponent(
     styleRules,
     matRules,
     conns,
-    focusCmd,
     hasHandle,
     composesTrigger: hasTriggerChild,
   } = bodyFacts(body, triggerBodies);
@@ -184,14 +181,9 @@ function emitComponent(
     body.tasks.some((t) => t.lifetime === 'view') ||
     conns.length > 0 ||
     Boolean(body.unmounted?.length) ||
-    body.capabilities.some(
-      (c) =>
-        ['focus', 'preferences', 'trigger', 'control-label', 'anatomy'].includes(c.kind) ||
-        (c.kind === 'accessible' && Boolean(c.callback))
-    );
+    body.capabilities.some((c) => ['preferences', 'trigger', 'anatomy'].includes(c.kind));
   const prefCap = cap('preferences'),
     matCap = cap('material'),
-    labelCap = cap('control-label'),
     trigCap = cap('trigger');
   const prefItems = prefCap?.meta?.items?.map((item) => item.key) ?? [];
   const fixedProps = body.props.filter((p) => p.controlMode === 'fixed-instance');
@@ -270,7 +262,7 @@ function emitComponent(
     ctx.fieldsById.get(fid)!.binding.type === 'number';
   const hasReactive = analysis.writtenFields.size > 0;
   const simpleAlive = !needsOwner && hasHandle;
-  const watchTraits = !isVue3 && Boolean(prefCap || matCap || labelCap);
+  const watchTraits = !isVue3 && Boolean(prefCap || matCap);
   const hasMount = needsInputView || body.created.length > 0;
   const hasAct = needsInputView;
   const hasDispose = needsOwner || simpleAlive;
@@ -424,7 +416,7 @@ function emitComponent(
         const type = behaviors.get(fnId)!.binding.type;
         return `${sup('actions', 'ActionDispatch', true)}${type === 'unit' ? '' : `<${tsType(type)}>`}`;
       },
-      focusCmd,
+      undefined,
       () => sup('traits', 'FocusRequestOptions', true),
       undefined
     );
@@ -550,9 +542,6 @@ function emitComponent(
       w.line(
         `const $preferences = new (${sup('preferences', 'PreferenceObserver')})([${prefItems.map(q).join(', ')}]);`
       );
-    if (labelCap)
-      w.line(`const $labelParticipant = ${sup('control-label', 'createLabelParticipant')}();`);
-    if (cap('focus')) w.line(`const $focusTarget = ${sup('traits', 'createFocusTarget')}();`);
     for (const c of claims) {
       w.line(
         `const $${c.family.slot} = new (${sup('anatomy', 'PartParticipant')})<${c.family.table}, ${q(c.role)}>(${q(c.role)}, ${c.role === 'root'});`
@@ -566,10 +555,6 @@ function emitComponent(
       }
     }
     if (isVue3) {
-      if (labelCap)
-        w.line(
-          `${vue('watch')}(() => ${propsSrc}.instanceAssociations, (v) => $labelParticipant.update(v), { immediate: true });`
-        );
       if (prefCap)
         w.line(
           `${vue('watch')}(() => ${propsSrc}.preferenceSource, (v) => $preferences.update(v), { immediate: true });`
@@ -921,10 +906,6 @@ function emitComponent(
       const emitWatch = () =>
         withEnv(ctx, liveHooks, ctx.fnNames, () => {
           if (!isVue3) {
-            if (labelCap)
-              w.line(
-                `$vm.$watch('instanceAssociations', (v: any) => $labelParticipant.update(v), { immediate: true });`
-              );
             if (prefCap)
               w.line(
                 `$vm.$watch('preferenceSource', (v: any) => $preferences.update(v), { immediate: true });`
@@ -1063,28 +1044,9 @@ function emitComponent(
             inputs: hasInputs ? '$owner.read()' : undefined,
           });
           const rDis = body.view.kind === 'element' ? body.view.disabled : undefined;
-          const acc = cap('accessible'),
-            guards = [
-              ...new Set(
-                [rDis, capInputFn(acc, 'disabled')].filter((x): x is string => Boolean(x))
-              ),
-            ];
-          const en = guards.length
-            ? `() => { ${guards.some((g) => analysis.behaviors.get(g)?.readsInputs) ? readIn : ''}return !(${guards.map((g) => `${fnName(g)}()`).join(' || ')}); }`
+          const en = rDis
+            ? `() => { ${analysis.behaviors.get(rDis)?.readsInputs ? readIn : ''}return !(${fnName(rDis)}()); }`
             : '';
-          for (const id of new Set([acc?.callback])) {
-            if (id && !body.connections?.some((c) => c.event === 'press.commit' && c.fn === id))
-              (presses.get('commit') ?? presses.set('commit', []).get('commit')!).push(
-                `() => { ${obs}(${fnName(id)}()); }`
-              );
-          }
-          const foc = cap('focus');
-          const fg = [
-            ...new Set([
-              ...guards,
-              ...(capInputFn(foc, 'disabled') ? [capInputFn(foc, 'disabled')!] : []),
-            ]),
-          ];
           emitTraitAttachments(w, {
             presses,
             trigCap,
@@ -1092,14 +1054,9 @@ function emitComponent(
             hasTriggerChild,
             bindPress: () => sup('elements', 'bindPress'),
             enabledExpr: en,
-            focusCap: foc,
-            focusEnabled: fg.length
-              ? `() => !(${fg.map((g) => `${fnName(g)}()`).join(' || ')})`
-              : undefined,
             prefCap,
             prefItems,
             prefSource: '$owner.read().preferenceSource',
-            labelCap,
             actionCall: (fn, args) => `${obs}(${fnName(fn)}(${args}))`,
           });
           if (hasPres) {
@@ -1183,8 +1140,6 @@ function emitComponent(
               `${pk(a.name)}(${ps.map((p, i) => `a${i}: ${tsType(p.type)}`).join(', ')}) { return ${fnName(a.fn)}(${ps.map((_, i) => `a${i}`).join(', ')}); },`
             );
           }
-          if (typeof focusCmd === 'string')
-            w.line(`${pk(focusCmd)}(options) { $focusTarget.focusSelf(options); },`);
         },
         '};'
       );
@@ -1221,17 +1176,6 @@ function emitComponent(
         if (node.tag === 'button') at.push(['type', '"button"']);
         if (attrs.disabled) at.push(['disabled', attrs.disabled]);
         if (attrs.tabIndex) at.push(['tabindex', `String(${attrs.tabIndex})`]);
-        if (isRoot && !hasTriggerChild) {
-          const foc = cap('focus'),
-            fDis = capInputFn(foc, 'disabled');
-          if (!attrs.tabIndex && foc && (node.tag !== 'button' || fDis))
-            at.push(['tabindex', fDis ? `(${fnName(fDis)}() ? "-1" : "0")` : '"0"']);
-          for (const { name, value } of rootA11yEntries(
-            cap('accessible'),
-            (id) => `${fnName(id)}()`
-          ))
-            at.push([name, value]);
-        }
         if (isRoot) {
           if (body.projections.length)
             sty = `$inputs.appearance?.(Object.freeze({ ${body.projections.map((p) => `${pk(p.name)}: ${fnName(p.fn)}()`).join(', ')} }))`;
