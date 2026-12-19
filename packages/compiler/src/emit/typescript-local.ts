@@ -367,7 +367,8 @@ function supportsNativeFocus(unit: LoweredUnit, body: ComponentBody): boolean {
   const focus = capabilityOf(body.capabilities, 'focus');
   if (!focus) return false;
   if (focus.callback || focus.mode || focus.policies) return false;
-  if (focus.inputs.length || focus.meta?.command || !focus.meta?.publish) return false;
+  if (focus.inputs.some((input) => input.name !== 'disabled')) return false;
+  if (focus.meta?.command || !focus.meta?.publish) return false;
   return ownsInstance(body);
 }
 
@@ -3439,15 +3440,23 @@ function lowerLocalBody({
         scope = names.scope(),
         focused = scope.take('focused'),
         visible = scope.take('visible'),
-        disabled = ir.view.kind === 'element' && ir.view.disabled,
-        enabled = disabled
+        focusDisabled = [...rootDisabled, capInputFn(focus, 'disabled')].filter(
+          (fn): fn is string => fn !== undefined
+        ),
+        enabled = focusDisabled.length
           ? functionArrow(
               [],
               block([
-                ...(info.behaviors.get(disabled)!.readsInputs
+                ...(focusDisabled.some((fn) => info.behaviors.get(fn)!.readsInputs)
                   ? [variable(current, readOwner())]
                   : []),
-                f.createReturnStatement(f.createLogicalNot(read(disabled, snapshot))),
+                f.createReturnStatement(
+                  f.createLogicalNot(
+                    focusDisabled
+                      .map((fn) => read(fn, snapshot))
+                      .reduce((left, right) => f.createLogicalOr(left, right))
+                  )
+                ),
               ])
             )
           : undefined;

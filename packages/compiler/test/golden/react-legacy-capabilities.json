@@ -38,12 +38,6 @@
       "reason": "anatomy part types raised from producer provenance probes stay on the fallback path"
     },
     {
-      "id": "override/producer-fail-closed/Panel-088eaf4c",
-      "kinds": ["accessible", "control-label", "focus"],
-      "category": "capability-intersection",
-      "reason": "accessible, control-label and focus are not admitted as a sibling set"
-    },
-    {
       "id": "source/authoring-anatomy/selector.Selector",
       "kinds": ["anatomy", "focus"],
       "category": "composition",
