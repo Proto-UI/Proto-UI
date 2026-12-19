@@ -300,6 +300,23 @@ test('React Toggle, transactions, composition and tasks have independent host ba
         }
         measurements[id][implementation] = await cost(directory, implementation, id, runtime);
       }
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('HeapProfiler.collectGarbage');
+      const usedBefore = (await cdp.send('Runtime.getHeapUsage')).usedSize;
+      await page.evaluate(() => window.toggleCost.churn(60));
+      await cdp.send('HeapProfiler.collectGarbage');
+      const usedAfter = (await cdp.send('Runtime.getHeapUsage')).usedSize;
+      measurements.toggle[implementation].memory = {
+        cycles: 60,
+        usedBeforeBytes: usedBefore,
+        usedAfterBytes: usedAfter,
+        retainedDeltaBytes: usedAfter - usedBefore,
+      };
+      assert.ok(Number.isFinite(measurements.toggle[implementation].memory.retainedDeltaBytes));
+      assert.ok(
+        measurements.toggle[implementation].memory.retainedDeltaBytes < 32 * 1024 * 1024,
+        `${implementation} retained more than 32 MiB after forced GC`
+      );
       assert.deepEqual(errors, []);
     } finally {
       await page.close();
@@ -356,6 +373,8 @@ test('React Toggle, transactions, composition and tasks have independent host ba
       'Allocation counts and whole-library cost are unmeasured.',
       'Wall-clock samples are informational; no timing threshold or zero-overhead claim.',
       'Host render counts use the shared appearance callback; compositor paint counts are unmeasured.',
+      'Memory is one forced-GC retained-heap delta after 60 toggle mount/unmount cycles, not an allocation profile or a whole-application bound.',
+      'Task measurement covers task publication and observed DOM commit; fixtures without mutable inputs do not report an update sample.',
     ],
   };
   if (process.env.PUI_COMPILER_COST_REPORT)
@@ -363,7 +382,7 @@ test('React Toggle, transactions, composition and tasks have independent host ba
   for (const [id, pair] of Object.entries(measurements))
     for (const [name, value] of Object.entries(pair))
       t.diagnostic(
-        `${id}/${name}: minified=${value.minifiedBytes} B gzip=${value.gzipBytes} B brotli=${value.brotliBytes} B retained-support=${value.retainedSupportBytes} B mount=${value.medianMountMs.toFixed(4)} ms action=${value.medianActionMs.toFixed(4)} ms`
+        `${id}/${name}: minified=${value.minifiedBytes} B gzip=${value.gzipBytes} B brotli=${value.brotliBytes} B retained-support=${value.retainedSupportBytes} B mount=${value.medianMountMs.toFixed(4)} ms${value.medianUpdateMs === undefined ? '' : ` update=${value.medianUpdateMs.toFixed(4)} ms`} action=${value.medianActionMs.toFixed(4)} ms${value.memory ? ` retained=${value.memory.retainedDeltaBytes} B after ${value.memory.cycles} cycles` : ''}`
       );
   t.diagnostic(
     `Toggle compile fresh-program=${freshProgramMs.toFixed(2)} ms shared-program-median=${report.compilation.sharedProgramMedianMs.toFixed(2)} ms`
@@ -426,6 +445,9 @@ async function cost(directory, implementation, id, runtime) {
     retainedSupport: support,
     retainedHandwrittenHelperBytes: output.inputs[helper]?.bytesInOutput ?? 0,
     medianMountMs: median(runtime.samples.map((sample) => sample.mountMs)),
+    medianUpdateMs: runtime.samples[0]?.updateMs === undefined
+      ? undefined
+      : median(runtime.samples.map((sample) => sample.updateMs)),
     medianActionMs: median(runtime.samples.map((sample) => sample.actionMs)),
     runtime,
   };

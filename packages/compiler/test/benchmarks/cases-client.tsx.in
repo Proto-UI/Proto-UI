@@ -212,14 +212,20 @@ async function runtime() {
     () => {
       if (flushSync(() => selection.current!.choose()).status !== 'committed')
         throw new Error('Selection failed');
-    }, count
+    }, count, 400, (i) => flushSync(() => root.render(<SelectionControl key={key}
+      {...local} prefix={i % 2 === 0 ? 'old:' : 'new:'} ref={selection}
+      onRequested={(candidate) => {
+        if (candidate !== selection.current!.selection) throw new Error('Unpublished selection');
+      }} />))
   );
   const composition = await measure(
     () => flushSync(() => root.render(<LevelOwner key={++key} ref={level} appearance={appearance} />)),
     (i) => {
       if (flushSync(() => level.current!.select(String(i))).status !== 'committed')
         throw new Error('Context update failed');
-    }, count
+    }, count, 400, (i) => flushSync(() => root.render(
+      <LevelOwner key={key} ref={level} seed={i % 2 === 0 ? 'new' : 'original'} appearance={appearance} />
+    ))
   );
   const loads = await measure(
     () => flushSync(() => root.render(<TaskNames key={++key} ref={tasks} appearance={taskAppearance} />)),
