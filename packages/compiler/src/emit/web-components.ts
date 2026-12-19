@@ -8,7 +8,6 @@ import { fixedInputCheck } from './typescript-input.ts';
 import { tsParam, type TsDelivery } from './typescript-flow.ts';
 import { call, identifier, member, printNode, property } from './typescript-ast.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
-import { svgAttributeName } from '../capabilities.ts';
 import {
   capabilityActionIds,
   capabilityOf,
@@ -20,7 +19,6 @@ import {
   type ChildView,
   type ComponentBody,
   type ElementView,
-  type Geometry,
   type InputBinding,
   type ValueType,
 } from '../ir.ts';
@@ -68,39 +66,40 @@ import {
   observeDiff,
   overlayKeepsExpr,
   propPresence,
-  rootA11yEntries,
   spanLit,
   bodyFacts,
   fieldsReadBy,
   triggerBodyIds,
   viewReadFns,
   type HostHooks,
-  type TraitProp,
   type TsEmitOptions,
 } from './ts-common.ts';
 
 const SUPPORT = '@proto.ui/compiler/support/';
-const svgNamespace = ts.factory.createStringLiteral('http://www.w3.org/2000/svg');
-const element = (tag: string, svg = false) => {
+const element = (tag: string) => {
   const name = ts.factory.createStringLiteral(tag);
   const doc = member(ts.factory.createThis(), 'ownerDocument');
-  return printNode(
-    call(
-      member(doc, svg ? 'createElementNS' : 'createElement'),
-      svg ? [svgNamespace, name] : [name]
-    )
-  );
+  return printNode(call(member(doc, 'createElement'), [name]));
 };
+
+/** Capabilities retired from this legacy emitter and lowered natively instead. */
+const RETIRED_LEGACY_CAPABILITIES = new Set<CapabilityKind>([
+  'accessible',
+  'control-label',
+  'file-picker',
+  'focus',
+  'image-view',
+  'material',
+  'material-rule',
+  'preferences',
+  'text-control',
+]);
 
 /** Declarative capability support-object fields initialized on custom element instances. */
 const CAP_FIELDS: readonly [CapabilityKind, string, string, string][] = [
-  ['focus', '_foc', 'traits', 'createFocusTarget()'],
   ['trigger', '_trig', 'traits', '+TriggerRoute()'],
-  ['control-label', '_lbl', 'control-label', 'createLabelParticipant()'],
-  ['preferences', '_pref', 'preferences', '+PreferenceObserver([])'],
   ['overlay', '_ov', 'overlay', '+OverlaySurface()'],
   ['presence', '_pres', 'structural-presence', '+StructuralPresence()'],
-  ['material', '_mat', 'material', '+MaterialSurface()'],
 ];
 
 /** Emits a complete TypeScript Web Components module from Structured HIR v6. */
@@ -197,6 +196,8 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
     } = body;
     const byId = new Map(behaviors.map((b) => [b.binding.id, b]));
     validateSurface(body);
+    const retired = caps.find((c) => RETIRED_LEGACY_CAPABILITIES.has(c.kind));
+    if (retired) throw new RangeError(`Legacy Web Components ${retired.kind} is retired.`);
 
     const analysis = unit.bodies.get(body.id)!;
     const { className, pubClassName, projType } = compNames.get(body.id)!;
@@ -204,14 +205,9 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
     const cap = <K extends CapabilityKind>(kind: K) => capabilityOf(caps, kind);
     const {
       hasPres,
-      nativeCap,
-      nativeControl,
-      nativeTag,
       styleRules,
-      matRules,
       loneBtn,
       conns: activeConns,
-      focusCmd,
       composesTrigger: hasTriggerChild,
     } = bodyFacts(body, triggerBodies);
     const fixedProps = props.filter((p) => p.controlMode === 'fixed-instance');
@@ -220,16 +216,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
     const nodes = [...viewNodes(view)];
     const composes = nodes.some((n) => n.kind === 'child');
 
-    // Capability-reserved host properties (traits, preferences, material, window renderer).
-    const matUpdate =
-      'this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv();';
-    // The shared capability description selects the properties and their types;
-    // this host supplies only the concrete setter effects.
-    const effects: Partial<Record<TraitProp, string>> = {
-      instanceAssociations: 'this.#_lbl.update(value);',
-      preferenceSource: `${cap('preferences') ? 'this.#_pref.update(value); ' : ''}${cap('material') ? matUpdate : ''}`,
-      materialProvider: matUpdate,
-    };
     // Preserve this host's upgrade order: setters can run during upgradeProperties.
     const upgradeOrder = Object.keys(TRAIT_PROP_TYPES);
     const traitProps: [string, string, string?][] = collectTraitPropTypes(
@@ -237,7 +223,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       useSupport
     )
       .sort(([left], [right]) => upgradeOrder.indexOf(left) - upgradeOrder.indexOf(right))
-      .map(([name, type]) => [name, type, effects[name]]);
+      .map(([name, type]) => [name, type]);
     if (analysis.rendersWindow) {
       traitProps.push([
         'renderItem',
@@ -434,18 +420,12 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       });
     }
 
-    // Plan DOM/SVG mount, patch, and disconnect release statements.
+    // Plan DOM mount, patch, and disconnect release statements.
     const decls: string[] = [];
     const build: string[] = [];
     const patch: string[] = [];
     const release: string[] = [];
-    const focusCap = cap('focus');
-    const accCap = cap('accessible');
     const trigCap = cap('trigger');
-    const labelCap = cap('control-label');
-    const prefCap = cap('preferences');
-    const matCap = cap('material');
-    const prefItems = prefCap?.meta?.items?.map((item) => item.key) ?? [];
     const gatePres =
       view.kind !== 'slot' &&
       Boolean(capInputFn(cap('overlay'), 'open') || capInputFn(cap('presence'), 'present'));
@@ -465,17 +445,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       );
       return name;
     };
-    const svgExpr = (shape: Geometry): string => {
-      if (shape.kind === 'geometry-choice')
-        throw new RangeError('Legacy Web Components geometry-choice is retired.');
-      const kids = (list: readonly Geometry[]) => list.map((c) => svgExpr(c)).join(', ');
-      const lv = priv.take('g');
-      const attrs = shape.attributes
-        .map((a) => setAttr(lv, svgAttributeName(a.name), `String(${callFn(a.fn)})`))
-        .join(' ');
-      const append = shape.children.length ? `${lv}.append(${kids(shape.children)});` : '';
-      return `(() => { const ${lv} = ${element(shape.tag, true)}; ${attrs} ${append} return ${lv}; })()`;
-    };
 
     const transparent = view.kind === 'slot';
     if (view.kind === 'slot') {
@@ -483,46 +452,29 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       build.push('this.#_root = this;');
     } else {
       const visit = (node: ElementView, parent?: string) => {
+        if (node.kind === 'svg') throw new RangeError('Legacy Web Components SVG is retired.');
         const isRoot = node === view;
-        const isSvg = node.kind === 'svg';
         const loc = isRoot ? '_root' : priv.take('n');
         const ref = `this.#${loc}!`;
         const patchStart = patch.length;
-        const tag = nativeTag ?? node.tag;
-        build.push(`const ${loc} = ${element(tag, isSvg)};`);
-        if (!isSvg && node.tag === 'button') build.push(`${loc}.type = "button";`);
-        if (isSvg)
-          node.attributes.forEach((a) =>
-            patch.push(setAttr(ref, svgAttributeName(a.name), `String(${callFn(a.fn)})`))
-          );
+        build.push(`const ${loc} = ${element(node.tag)};`);
+        if (node.tag === 'button') build.push(`${loc}.type = "button";`);
 
         if (isRoot && styleRules.length) {
           const clsExpr = `${mergeStyleRulesExpr(
             () => useSupport('traits', 'mergeTwTokensV0'),
-            !isSvg && node.style ? callFn(node.style) : undefined,
+            node.style ? callFn(node.style) : undefined,
             styleRules,
             callFn
           )!}.join(" ")`;
-          patch.push(isSvg ? setAttr(ref, 'class', clsExpr) : `${ref}.className = ${clsExpr};`);
-        } else if (!isSvg && node.style) {
+          patch.push(`${ref}.className = ${clsExpr};`);
+        } else if (node.style) {
           patch.push(`${ref}.className = ${callFn(node.style)}.join(" ");`);
         }
 
-        if (!isSvg) {
-          if (node.disabled)
-            patch.push(`(${ref} as HTMLButtonElement).disabled = ${callFn(node.disabled)};`);
-          if (node.tabIndex)
-            patch.push(setAttr(ref, 'tabindex', `String(${callFn(node.tabIndex)})`));
-        }
-        if (isRoot && !hasTriggerChild) {
-          if (focusCap && (isSvg || !node.tabIndex)) {
-            const disFn = capInputFn(focusCap, 'disabled');
-            if (disFn) patch.push(setAttr(ref, 'tabindex', `${callFn(disFn)} ? "-1" : "0"`));
-            else if (isSvg || node.tag !== 'button') build.push(setAttr(loc, 'tabindex', '"0"'));
-          }
-          for (const { name, value, dynamic } of rootA11yEntries(accCap, callFn))
-            (dynamic ? patch : build).push(setAttr(dynamic ? ref : loc, name, value));
-        }
+        if (node.disabled)
+          patch.push(`(${ref} as HTMLButtonElement).disabled = ${callFn(node.disabled)};`);
+        if (node.tabIndex) patch.push(setAttr(ref, 'tabindex', `String(${callFn(node.tabIndex)})`));
         if (isRoot && projections.length) {
           const entries = projections.map((p) => `${propKey(p.name)}: ${callFn(p.fn)}`).join(', ');
           patch.push(
@@ -530,26 +482,24 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
           );
         }
         if (isRoot || patch.length > patchStart || node.children.some((c) => c.kind === 'child')) {
-          retain(loc, isSvg ? 'SVGElement' : 'HTMLElement');
+          retain(loc, 'HTMLElement');
           build.push(`this.#${loc} = ${loc};`);
         }
-        if (!isSvg) {
-          const activateFn = isRoot ? loneBtn?.fn : undefined;
-          if (activateFn) {
-            const steps = [
-              'if (this.#_root !== _root) return;',
-              ...(composes ? [`if (!${useElements('ownsInput')}(this, $ev)) return;`] : []),
-              ...(node.disabled ? [`if (${callFn(node.disabled)}) return;`] : []),
-              `${useActions('observeNativeAction')}(${fnNames.get(activateFn)!}());`,
-            ].join(' ');
-            const bodyCode =
-              node.disabled && readsInputs(node.disabled)
-                ? `this.#_with(${readExpr}, () => { ${steps} });`
-                : steps;
-            build.push(
-              `${loc}.addEventListener("click", (${composes ? '$ev' : ''}) => { ${bodyCode} });`
-            );
-          }
+        const activateFn = isRoot ? loneBtn?.fn : undefined;
+        if (activateFn) {
+          const steps = [
+            'if (this.#_root !== _root) return;',
+            ...(composes ? [`if (!${useElements('ownsInput')}(this, $ev)) return;`] : []),
+            ...(node.disabled ? [`if (${callFn(node.disabled)}) return;`] : []),
+            `${useActions('observeNativeAction')}(${fnNames.get(activateFn)!}());`,
+          ].join(' ');
+          const bodyCode =
+            node.disabled && readsInputs(node.disabled)
+              ? `this.#_with(${readExpr}, () => { ${steps} });`
+              : steps;
+          build.push(
+            `${loc}.addEventListener("click", (${composes ? '$ev' : ''}) => { ${bodyCode} });`
+          );
         }
 
         // Visit static children and collect keyed child runs for reconciliation.
@@ -673,15 +623,10 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       unmounted.length ||
       tasks.some((t) => t.lifetime === 'view') ||
       hasPres ||
-      nativeCap ||
-      focusCap ||
-      cap('preferences') ||
       trigCap ||
-      cap('control-label') ||
-      accCap?.callback ||
       claims.length
     );
-    const deferDetach = Boolean(unmounted.length || focusCap || cap('preferences') || hasPres);
+    const deferDetach = Boolean(unmounted.length || hasPres);
 
     const stagedPures = (
       roots: readonly string[],
@@ -892,21 +837,12 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       // Capability support fields.
       for (const [kind, field, modSub, spec] of CAP_FIELDS) {
         if (cap(kind)) {
-          const rhs =
-            kind === 'preferences'
-              ? `new ${useSupport(modSub, 'PreferenceObserver')}([${prefItems.map(quoteStr).join(', ')}])`
-              : spec.replace(
-                  /^(\+?)(\w+)/,
-                  (_, isNew, sym) => (isNew ? 'new ' : '') + useSupport(modSub, sym)
-                );
+          const rhs = spec.replace(
+            /^(\+?)(\w+)/,
+            (_, isNew, sym) => (isNew ? 'new ' : '') + useSupport(modSub, sym)
+          );
           out.line(`#${field} = ${rhs};`);
         }
-      }
-      if (nativeControl) {
-        const { factory, containEvents } = nativeControl;
-        out.line(
-          `#_nat = ${useSupport('native-controls', factory)}(${containEvents ? 'true' : ''});`
-        );
       }
       if (hasPres) {
         const mode = cap('geometry')?.mode;
@@ -925,17 +861,8 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       if (needsBind) {
         const dispatch = (id: string, args: string[] = []) =>
           `${useActions('observeNativeAction')}(${fnNames.get(id)!}(${args.join(', ')}))`;
-        const disabledFns = [
-          ...new Set(
-            [
-              view.kind === 'element' ? view.disabled : undefined,
-              capInputFn(accCap, 'disabled'),
-            ].filter((x): x is string => Boolean(x))
-          ),
-        ];
-        const enabledExpr = disabledFns.length
-          ? `() => ${withIn(`!(${disabledFns.map(callFn).join(' || ')})`)}`
-          : undefined;
+        const disabledFn = view.kind === 'element' ? view.disabled : undefined;
+        const enabledExpr = disabledFn ? `() => ${withIn(`!(${callFn(disabledFn)})`)}` : undefined;
         const epochHelper = useElements(unmounted.length ? 'bindViewEpoch' : 'bindInputView');
         const unmountedFooter = unmounted.length
           ? `}, () => { ${useActions(unmounted.length === 1 ? 'observeCallback' : 'observeNativeActions')}(${unmounted.map((id) => `${fnNames.get(id)!}()`).join(', ')}); });`
@@ -960,23 +887,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
                     ? useElements('ownsInput')
                     : undefined,
               });
-            if (
-              accCap?.callback &&
-              !connections.some((c) => c.event === 'press.commit' && c.fn === accCap.callback)
-            ) {
-              (presses.get('commit') ?? presses.set('commit', []).get('commit')!).push(
-                `() => { ${dispatch(accCap.callback)}; }`
-              );
-            }
-            const focDisFns = focusCap
-              ? [
-                  ...new Set(
-                    [...disabledFns, capInputFn(focusCap, 'disabled')].filter((x): x is string =>
-                      Boolean(x)
-                    )
-                  ),
-                ]
-              : [];
             emitTraitAttachments(out, {
               root: 'root',
               signal: 'signal',
@@ -987,21 +897,8 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
               bindPress: () => useElements('bindPress'),
               enabledExpr: enabledExpr ?? '',
               trigVar: 'this.#_trig',
-              focusCap,
-              focusVar: 'this.#_foc',
-              focusEnabled: focDisFns.length
-                ? `() => ${withIn(`!(${focDisFns.map(callFn).join(' || ')})`)}`
-                : undefined,
-              prefCap,
-              prefVar: 'this.#_pref',
-              prefItems,
-              prefSource: 'this.#_t_preferenceSource',
-              prefArgSuffix: '!',
-              labelCap,
-              labelVar: 'this.#_lbl',
-              nativeCap,
-              nativeVar: 'this.#_nat',
-              nativeArg: 'f',
+              prefItems: [],
+              prefSource: '',
               actionCall: (fn, args) => dispatch(fn, args ? args.split(', ') : []),
             });
             if (hasPres) {
@@ -1021,7 +918,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
               out.line(
                 `const $g = this.#_geo; $g.attach(root, signal, ${capCb(cap('geometry'))}); this.#_pubView();`
               );
-              emitPresentationAttachments(out, body, matRules, {
+              emitPresentationAttachments(out, body, [], {
                 geo: '$g',
                 root: 'root',
                 signal: 'signal',
@@ -1030,10 +927,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
                 windowVar: 'this.#_win',
                 presenceVar: 'this.#_pres',
                 defaultPresenceMode: 'immediate',
-                materialVar: 'this.#_mat',
                 refresh: '() => this.#_inv()',
-                prefSource: 'this.#_t_preferenceSource',
-                matProvider: 'this.#_t_materialProvider',
                 presKeeps: keeps,
                 families,
                 familyDomain: (slot) => `this.#${slot}.domain`,
@@ -1041,8 +935,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
                 ro,
                 rep: (k) => capCb(cap(k)),
                 supImport: useSupport,
-                wrapMatCands: (cT, cands) =>
-                  `() => ${hasSnap ? `this.#_with(${readExpr}, () => { ` : '{ '}const $c: ${cT}[] = []; ${cands} return $c; }${hasSnap ? ')' : ''}`,
+                wrapMatCands: () => '',
                 beforeOverlay: () =>
                   out.line(`${useSupport('overlay', 'bridgePortal')}(root, this, signal);`),
               });
@@ -1051,7 +944,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
               root: 'root',
               signal: 'signal',
               slotRef: (slot) => `this.#${slot}`,
-              focusTarget: 'this.#_foc',
               trigSurface: trigCap ? 'this.#_trig.surface' : undefined,
               tsType: emitType,
               projFn: (name) => projections.find((p) => p.name === name)!.fn,
@@ -1082,7 +974,9 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       const emitProjectionBody = (fnId: string) => {
         const needIn = hasSnap && readsInputs(fnId);
         if (needsLease && !needIn) {
-          out.line(`if (!this.#_owner.active()) throw new ${useActions('DisposedInstanceError')}();`);
+          out.line(
+            `if (!this.#_owner.active()) throw new ${useActions('DisposedInstanceError')}();`
+          );
         }
         emitClaimRebind();
         if (fields.length) out.line('this.#_create();');
@@ -1282,11 +1176,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
         }
       }
 
-      if (focusCmd) {
-        out.line(
-          `${propKey(focusCmd)}(options?: ${useSupport('traits', 'FocusRequestOptions', true)}): void { this.#_foc.focusSelf(options); }`
-        );
-      }
       // Host input snapshot reader and lazy field initializer.
       if (hasSnap) {
         out.block(`#_read(): ${inputsType} {`, () => {
@@ -1488,23 +1377,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
         '#_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }'
       );
       const presInputs = () =>
-        collectPresViewVals(
-          body,
-          matCap,
-          matRules,
-          () =>
-            view.kind === 'element'
-              ? mergeStyleRulesExpr(
-                  () => useSupport('traits', 'mergeTwTokensV0'),
-                  view.style ? callFn(view.style) : undefined,
-                  styleRules,
-                  callFn
-                )
-              : undefined,
-          callFn,
-          'this.#_t_preferenceSource',
-          'this.#_t_materialProvider'
-        );
+        collectPresViewVals(body, undefined, [], () => undefined, callFn, '', '');
       if (hasPres) {
         out.block('#_pubView(): void {', () => {
           out.line('if (!this.#_root) return;');
@@ -1524,12 +1397,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
             );
           }
           patch.forEach((line) => out.line(line));
-          if (nativeCap) {
-            const entries = nativeCap.inputs
-              .map((i) => `${propKey(i.name)}: ${callFn(i.fn)}`)
-              .join(', ');
-            out.line(`this.#_nat.update({ ${entries} });`);
-          }
           if (hasPres) {
             if (cap('window')) {
               out.line(

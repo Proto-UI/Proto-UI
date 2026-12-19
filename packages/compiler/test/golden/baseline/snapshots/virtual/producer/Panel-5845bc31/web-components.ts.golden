@@ -1,77 +1,147 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, bindInputView, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
-
-const count = createElementContext<number>("provider parts count");
-
+import { ElementProvider, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { readNumber } from "@proto.ui/compiler/support/values";
 interface ProviderPartsParts {
-  readonly root: {  };
-  readonly item: {  };
+    readonly root: {};
+    readonly item: {};
 }
-const ProviderPartsDomain = createElementContext<PartDomain<ProviderPartsParts>>("ProviderParts");
-
-export class Panel extends HTMLElement {
-  #c: () => number = missingProvider("provider parts count", "Panel.provider parts count"); #u_c: (() => void) | undefined;
-  #part_fam_0 = new (PartParticipant)<ProviderPartsParts, "root">("root", true);
-  readonly #_dom_part_fam_0 = new ElementProvider(this, ProviderPartsDomain, () => this.#part_fam_0.domain!);
-  #_stale = false; #_ver = 0; #_act = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
-  #_root: HTMLElement | undefined;
-  #_bind = bindInputView((root, signal) => {
-    this.#part_fam_0.attach(root, signal, {  });
-  });
-  #a(): ActionDispatch<number> {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs): ActionResult<number> => {
-      const operand = this.#part_fam_0.partsOf("item").length;
-      return actionValue(committed, operand);
-    });
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_act = false;
+const count = createElementContext<number>("provider parts count");
+const ProviderPartsDomain = createElementContext<PartDomain<ProviderPartsParts>>("ProviderPartsDomain");
+type PanelView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly mount: ($draw: boolean) => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+};
+class Panel extends HTMLElement {
+    #invalidate: (() => void) | undefined;
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: PanelView | undefined;
+    #open(): PanelView {
+        const $part_fam_0 = new PartParticipant<ProviderPartsParts, "root">("root", true);
+        const context_provider_parts_count = () => {
+            return this.#context0();
+        };
+        const $owner = new LiveInputs(() => ({
+            context_provider_parts_count: context_provider_parts_count
+        }));
+        function readCount(): ActionDispatch<number> {
+            return dispatchAction($owner, ($inputs): ActionResult<number> => {
+                const operand = $part_fam_0.partsOf("item").length;
+                return actionValue(committed, operand);
+            });
+        }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0.domain!;
+        };
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $part_fam_0.attach(_root_2, $signal, {});
+        });
+        let $created = false;
+        const _root = this.ownerDocument.createElement("div");
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            mount: $draw => {
+                if ($created)
+                    return;
+                if ($draw)
+                    $render();
+                if (!this.isConnected)
+                    return;
+                $created = true;
+                observeNativeAction(readCount());
+            },
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+            }
+        };
     }
-    const $epoch = ++this.#_ver;
-    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
-    const $off_c = requestContext(this, count, (read) => {
-      if ($epoch !== this.#_ver) return;
-      this.#c = read; this.#_inv();
+    #context0: () => number = missingProvider("provider parts count", "Panel.provider parts count");
+    #off0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartDomain<ProviderPartsParts>) | undefined;
+    readonly #anatomyProvider0 = new ElementProvider(this, ProviderPartsDomain, () => {
+        if (!this.#view)
+            this.#open();
+        return this.#anatomyProvide0!();
     });
-    if ($epoch !== this.#_ver) { $off_c?.(); return; }
-    this.#u_c = $off_c;
-    if ($off_c === undefined) this.#c = missingProvider("provider parts count", "Panel.provider parts count");
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale && this.#_act)) {
-      this.#_render();
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        const $epoch_2 = ++this.#epoch;
+        {
+            const $previous = this.#off0;
+            this.#off0 = undefined;
+            $previous?.();
+        }
+        if ($epoch_2 !== this.#epoch)
+            return;
+        const $off = requestContext(this, count, read => {
+            if ($epoch_2 !== this.#epoch)
+                return;
+            this.#context0 = read;
+            this.#invalidate?.();
+        });
+        if ($epoch_2 !== this.#epoch) {
+            $off?.();
+            return;
+        }
+        this.#off0 = $off;
+        if ($off === undefined)
+            this.#context0 = missingProvider("provider parts count", "Panel.provider parts count");
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            view!.mount(true);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.bind(view.root);
+        view.mount(false);
     }
-    this.#_bind(this.#_root!);
-    if (!this.#_act && this.isConnected) {
-      this.#_act = true;
-      observeNativeAction(this.#a());
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root = this.#root;
+        if (!_root) {
+            this.#off0?.();
+            return;
+        }
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#off0?.();
+            this.#off0 = undefined;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
     }
-  }
-  disconnectedCallback(): void {
-    this.#_bind(null);
-    if (!this.#_root) { this.#u_c?.(); return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      this.#u_c?.(); this.#u_c = undefined; 
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-  }
 }
+export { Panel };

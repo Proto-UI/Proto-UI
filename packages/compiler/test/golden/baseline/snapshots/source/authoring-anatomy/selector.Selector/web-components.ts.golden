@@ -1,13 +1,24 @@
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, KeyedChildren, bindContentSlot, bindInputView, createChild, createElementContext, keyFacts, placeChildren, requestContext } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, bindContentSlot, bindViewEpoch, createChild, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
-
-type Data0 = readonly (() => SelectorParts["choice"])[];
-type Data1 = () => SelectorParts["choice"];
-type Data3 = () => SelectorParts["root"];
+interface SelectorParts {
+    readonly root: {
+        readonly reconcile: () => void;
+        readonly navigate: (a0: string) => void;
+    };
+    readonly choice: {
+        readonly label: () => string;
+        readonly disabled: () => boolean;
+        readonly mark: () => void;
+        readonly focusSelf: (options?: FocusRequestOptions) => void;
+    };
+    readonly indicator: {};
+}
+const selection = createElementContext<string>("current choice");
+const SelectorDomain = createElementContext<PartDomain<SelectorParts>>("SelectorDomain");
 type Data4 = {};
 type Data5 = {
     readonly altKey: boolean;
@@ -18,679 +29,835 @@ type Data5 = {
     readonly repeat: boolean;
     readonly shiftKey: boolean;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
+function readData5($v: unknown, $o: string): Data5 {
+    return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), code: readText(ownMember(o, "code", $o), $o + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), key: readText(ownMember(o, "key", $o), $o + ".key"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), repeat: readBool(ownMember(o, "repeat", $o), $o + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey") }))(readObject($v, $o));
+}
+type Data0 = readonly (() => SelectorParts["choice"])[];
+type Data1 = () => SelectorParts["choice"];
+type Data3 = () => SelectorParts["root"];
+class Selector extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root = this.ownerDocument.createElement("div");
+        const child_4 = createChild(Group, "owner");
+        _root.append(child_4);
+        const child_5 = createChild(Choice, "choice");
+        _root.append(child_5);
+        const child_6 = createChild(Indicator, "indicator");
+        _root.append(child_6);
+        this.#root = _root;
+        this.append(_root);
     }
-  }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
 }
-
-const selection = createElementContext<string>("current choice");
-
-interface SelectorParts {
-  readonly root: { readonly reconcile: () => void; readonly navigate: (a0: string) => void };
-  readonly choice: { readonly label: () => string; readonly disabled: () => boolean; readonly mark: () => void; readonly focusSelf: (options?: FocusRequestOptions) => void };
-  readonly indicator: {  };
-}
-const SelectorDomain = createElementContext<PartDomain<SelectorParts>>("Selector");
-
-export interface GroupProjection {
-  readonly active: string;
-  readonly orderChanges: number;
-}
-interface GroupInputs {
-  readonly wrap: boolean;
-  readonly appearance?: ((projection: GroupProjection) => Partial<CSSStyleDeclaration>);
-}
-export class Group extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["wrap", "appearance"]); }
-  #p: boolean | undefined;
-  #_app: ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: string;
-  #s_2!: number;
-  #_in: GroupInputs | undefined;
-  #_with<T>(v: GroupInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #part_fam_0 = new (PartParticipant)<SelectorParts, "root">("root", true);
-  readonly #_dom_part_fam_0 = new ElementProvider(this, SelectorDomain, () => this.#part_fam_0.domain!);
-  readonly #pv = new ElementProvider(this, selection, () => {
-    this.#_create();
-    return this.#m_6();
-  });
-  #_stale = false; #_ver = 0; #_created = false; #_act = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<GroupInputs>(() => this.#_read()); }
-  #_root: HTMLElement | undefined;
-  #u: (() => void) | undefined;
-  #_bind = bindInputView((root, signal) => {
-    this.#part_fam_0.attach(root, signal, { reconcile: () => observeNativeAction(this.reconcile()), navigate: (a0: string) => observeNativeAction(this.navigate(a0)) }, ($d) => [$d.subscribe("choice", ($p) => { observeNativeAction(this.#a($p)); })]);
-  });
-  #m(): string {
-    return "";
-  }
-  #m_2(): number {
-    return 0;
-  }
-  #m_3(value_0: Data1, value_1: Data4): Data1 {
+export { Selector };
+function focusValue(value_0: Data1, value_1: Data4): Data1 {
     return value_0;
-  }
-  #m_4(): string {
-    return this.#s;
-  }
-  #m_5(): number {
-    return this.#s_2;
-  }
-  #m_6(): string {
-    return this.#s;
-  }
-  get wrap(): boolean | undefined { return this.#p; }
-  set wrap(value: boolean | undefined) { this.#p = value; this.#_inv(); }
-  get appearance(): ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get active(): string {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_4();
-  }
-  get orderChanges(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_5();
-  }
-  discard(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        const target = this.#part_fam_0.partsOf("choice")[2]!;
-        pending = target().label();
-        const operand = target;
-        const operand_2 = target;
-        const $previous0 = before;
-        this.#s = pending;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        if ($c0)
-            this.#pv.publish();
-        return sendSignals(this.#_owner, () => {
-            operand().mark();
-        }, () => {
-            operand_2().focusSelf();
-        });
-      });
-    });
-  }
-  navigate(key: string): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const keyV = readText(key, "Group.navigate.key");
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        let pendingEffect: [
-            Data1
-        ] | undefined;
-        let pendingEffect_2: [
-            Data1
-        ] | undefined;
-        const choices = this.#part_fam_0.partsOf("choice").filter($p => ($p().disabled() === false));
-        if (choices.length === 0) {
-            return committed;
-        }
-        const last = choices.length + -1;
-        const current = choices.findIndex($p => ($p().label() === pending));
-        const index = keyV === "Home" ? 0 : keyV === "End" ? last : keyV === "ArrowRight" ? current === last ? this.#_in!.wrap ? 0 : last : current + 1 : current === 0 ? this.#_in!.wrap ? last : 0 : current + -1;
-        const target = choices[index]!;
-        pending = target().label();
-        pendingEffect = [target];
-        pendingEffect_2 = [this.#m_3(target, Object.freeze({}))];
-        const $previous0 = before;
-        this.#s = pending;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        if ($c0)
-            this.#pv.publish();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
-            pendingEffect![0]().mark();
-        }, pendingEffect_2 === undefined ? undefined : () => {
-            pendingEffect_2![0]().focusSelf({ reason: "keyboard", preventScroll: true });
-        });
-      });
-    });
-  }
-  reconcile(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        const choices = this.#part_fam_0.partsOf("choice").filter($p => ($p().disabled() === false));
-        if (choices.length === 0) {
-            pending = "";
-            const $previous0 = before;
-            this.#s = pending;
-            const $c0 = !($previous0 === this.#s);
-            if ($c0)
-                this.#_inv();
-            if ($c0)
-                this.#pv.publish();
-            return committed;
-        }
-        if (choices.findIndex($p => ($p().label() === pending)) === -1) {
-            pending = choices[0]!().label();
-        }
-        const $previous0 = before;
-        this.#s = pending;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        if ($c0)
-            this.#pv.publish();
-        return committed;
-      });
-    });
-  }
-  #a(parts: Data0): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const partsV = parts;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_2;
-        let pending = before;
-        const before_2 = this.#s;
-        let pending_2 = before_2;
-        let pendingEffect: [
-            Data3
-        ] | undefined;
-        pending = pending + 1;
-        if (partsV.length === 0) {
-            pending_2 = "";
-        }
-        else {
-            pendingEffect = [this.#part_fam_0.partsOf("root")[0]!];
-        }
-        const $previous0 = before;
-        const $previous1 = before_2;
-        this.#s_2 = pending;
-        this.#s = pending_2;
-        const $c0 = !Object.is($previous0, this.#s_2);
-        const $c1 = !($previous1 === this.#s);
-        if ($c0 || $c1)
-            this.#_inv();
-        if ($c1)
-            this.#pv.publish();
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
-            pendingEffect![0]().reconcile();
-        });
-      });
-    });
-  }
-  #_read(): GroupInputs {
-    return {
-      wrap: this.#p === undefined ? true : readBool(this.#p, "Group.wrap"),
-      appearance: readCallback(this.#_app, "Group.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#s_2 = this.#m_2();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-      this.#_act = false;
-    }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("section");
-      this.#_root = _root;
-      const t = this.ownerDocument.createTextNode(""); _root.append(t);
-      const t_2 = this.ownerDocument.createTextNode(""); _root.append(t_2);
-      this.append(_root);
-      this.#u = bindContentSlot(this, _root, t, t_2);
-      this.#_render();
-    } else if (!(this.#_stale && this.#_act)) {
-      this.#_render();
-    }
-    this.#_bind(this.#_root!);
-    if (!this.#_act && this.isConnected) {
-      this.#_act = true;
-      observeNativeAction(this.reconcile());
-    }
-  }
-  disconnectedCallback(): void {
-    this.#_bind(null);
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#u?.();
-      this.#_root = undefined;
-      this.#u = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ active: this.#m_4(), orderChanges: this.#m_5() })));
-    });
-  }
 }
-
+export interface GroupProjection {
+    readonly active: string;
+    readonly orderChanges: number;
+}
+export interface GroupHandle extends GroupProjection {
+    reconcile(): ActionDispatch<void>;
+    navigate(key: string): ActionDispatch<void>;
+    discard(): ActionDispatch<void>;
+}
+type GroupView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly mount: ($draw: boolean) => void;
+    readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
+    readonly retire: () => void;
+    readonly handle: GroupHandle;
+};
+class Group extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["wrap", "appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_wrap: boolean | undefined;
+    get wrap(): boolean | undefined {
+        return this.#in_wrap;
+    }
+    set wrap(value: boolean | undefined) {
+        this.#in_wrap = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: GroupProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: GroupView | undefined;
+    #open(): GroupView {
+        const $host_2 = this;
+        const $part_fam_0 = new PartParticipant<SelectorParts, "root">("root", true);
+        const $owner_2 = new LiveInputs(() => ({
+            wrap: this.#in_wrap as unknown === undefined ? true : readBool(this.#in_wrap, "Group.wrap")
+        }));
+        const $initialInputs = $owner_2.read();
+        let active: string = "";
+        let orderChanges: number = 0;
+        function reconcile(): ActionDispatch<void> {
+            return dispatchAction($owner_2, $inputs_2 => {
+                let active_2: string = active;
+                const choices = $part_fam_0.partsOf("choice").filter($p => $p().disabled() === false);
+                if (choices.length === 0) {
+                    active_2 = "";
+                    const provided = active;
+                    if (!Object.is(active, active = active_2))
+                        $invalidate_2();
+                    const changed = !(provided === active);
+                    if (changed)
+                        $host_2.#provider0.publish();
+                    return;
+                }
+                if (choices.findIndex($p => $p().label() === active_2) === -1) {
+                    active_2 = choices[0]!().label();
+                }
+                const provided = active;
+                if (!Object.is(active, active = active_2))
+                    $invalidate_2();
+                const changed = !(provided === active);
+                if (changed)
+                    $host_2.#provider0.publish();
+                return;
+            });
+        }
+        function sub_choice(parts: Data0): ActionDispatch<void> {
+            if (!$owner_2.active())
+                return disposed;
+            return dispatchAction($owner_2, $inputs_2 => {
+                let orderChanges_2: number = orderChanges;
+                let active_2: string = active;
+                let pendingEffect: [
+                    Data3
+                ] | undefined;
+                orderChanges_2 = orderChanges_2 + 1;
+                if (parts.length === 0) {
+                    active_2 = "";
+                }
+                else {
+                    pendingEffect = [$part_fam_0.partsOf("root")[0]!];
+                }
+                const provided = active;
+                if (!Object.is(orderChanges, orderChanges = orderChanges_2))
+                    $invalidate_2();
+                if (!Object.is(active, active = active_2))
+                    $invalidate_2();
+                const changed = !(provided === active);
+                if (changed)
+                    $host_2.#provider0.publish();
+                return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
+                    pendingEffect![0]().reconcile();
+                });
+            });
+        }
+        function navigate(key: string): ActionDispatch<void> {
+            if (!$owner_2.active())
+                return disposed;
+            readText(key, "Group.navigate.key");
+            return dispatchAction($owner_2, $inputs_2 => {
+                let active_2: string = active;
+                let pendingEffect: [
+                    Data1
+                ] | undefined;
+                let pendingEffect_2: [
+                    Data1
+                ] | undefined;
+                const choices = $part_fam_0.partsOf("choice").filter($p => $p().disabled() === false);
+                if (choices.length === 0) {
+                    return;
+                }
+                const last = choices.length + -1;
+                const current = choices.findIndex($p => $p().label() === active_2);
+                const index = key === "Home" ? 0 : key === "End" ? last : key === "ArrowRight" ? current === last ? $inputs_2.wrap ? 0 : last : current + 1 : current === 0 ? $inputs_2.wrap ? last : 0 : current + -1;
+                const target = choices[index]!;
+                active_2 = target().label();
+                pendingEffect = [target];
+                pendingEffect_2 = [focusValue(target, Object.freeze({}))];
+                const provided = active;
+                if (!Object.is(active, active = active_2))
+                    $invalidate_2();
+                const changed = !(provided === active);
+                if (changed)
+                    $host_2.#provider0.publish();
+                return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
+                    pendingEffect![0]().mark();
+                }, pendingEffect_2 === undefined ? undefined : () => {
+                    pendingEffect_2![0]().focusSelf({ reason: "keyboard", preventScroll: true });
+                });
+            });
+        }
+        function discard(): ActionDispatch<void> {
+            return dispatchAction($owner_2, $inputs_2 => {
+                let active_2: string = active;
+                const target = $part_fam_0.partsOf("choice")[2]!;
+                active_2 = target().label();
+                const operand = target;
+                const operand_2 = target;
+                const provided = active;
+                if (!Object.is(active, active = active_2))
+                    $invalidate_2();
+                const changed = !(provided === active);
+                if (changed)
+                    $host_2.#provider0.publish();
+                return sendSignals($owner_2, () => {
+                    operand().mark();
+                }, () => {
+                    operand_2().focusSelf();
+                });
+            });
+        }
+        this.#provide0 = () => active;
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0.domain!;
+        };
+        const $bindView = bindViewEpoch((_root_6, $signal_2) => {
+            $part_fam_0.attach(_root_6, $signal_2, { reconcile: () => observeNativeAction(reconcile()), navigate: (a0: string) => observeNativeAction(navigate(a0)) }, $d => [$d.subscribe("choice", $p => observeNativeAction(sub_choice($p)))]);
+        });
+        let $created = false;
+        let $unslot: (() => void) | undefined;
+        const _root_2 = this.ownerDocument.createElement("section");
+        const slotStart = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_2 = false;
+        const $invalidate_2 = () => {
+            if ($stale_2 || this.#root !== _root_2)
+                return;
+            $stale_2 = true;
+            queueMicrotask(() => {
+                $stale_2 = false;
+                if (this.#root === _root_2)
+                    $render_2();
+            });
+        };
+        this.#invalidate = $invalidate_2;
+        const $render_2 = () => {
+            const $renderInputs_2 = $owner_2.read();
+            _root_2.removeAttribute("style");
+            Object.assign(_root_2.style, readCallback(this.#in_appearance, "Group.appearance")?.(Object.freeze({
+                active: active,
+                orderChanges: orderChanges
+            })));
+        };
+        return this.#view = {
+            root: _root_2,
+            owner: $owner_2,
+            render: $render_2,
+            mount: $draw => {
+                if ($created)
+                    return;
+                if ($draw)
+                    $render_2();
+                if (!this.isConnected)
+                    return;
+                $created = true;
+                observeNativeAction(reconcile());
+            },
+            bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root_2, slotStart, slotEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
+            retire: () => {
+                $owner_2.release();
+            },
+            handle: Object.freeze({
+                get active(): string {
+                    $owner_2.read();
+                    return active;
+                },
+                get orderChanges(): number {
+                    $owner_2.read();
+                    return orderChanges;
+                },
+                reconcile: reconcile,
+                navigate: navigate,
+                discard: discard
+            })
+        };
+    }
+    get active() {
+        return (this.#view ?? this.#open()).handle.active;
+    }
+    get orderChanges() {
+        return (this.#view ?? this.#open()).handle.orderChanges;
+    }
+    reconcile(...args: Parameters<GroupHandle["reconcile"]>) {
+        return (this.#view ?? this.#open()).handle.reconcile(...args);
+    }
+    navigate(...args: Parameters<GroupHandle["navigate"]>) {
+        return (this.#view ?? this.#open()).handle.navigate(...args);
+    }
+    discard(...args: Parameters<GroupHandle["discard"]>) {
+        return (this.#view ?? this.#open()).handle.discard(...args);
+    }
+    #provide0: (() => string) | undefined;
+    readonly #provider0 = new ElementProvider(this, selection, () => {
+        if (!this.#view)
+            this.#open();
+        return this.#provide0!();
+    });
+    #anatomyProvide0: (() => PartDomain<SelectorParts>) | undefined;
+    readonly #anatomyProvider0 = new ElementProvider(this, SelectorDomain, () => {
+        if (!this.#view)
+            this.#open();
+        return this.#anatomyProvide0!();
+    });
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            view!.mount(true);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.slot();
+        view.render();
+        view.bind(view.root);
+        view.mount(false);
+    }
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root_2 = this.#root;
+        if (!_root_2)
+            return;
+        const $epoch_3 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_3 !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            view.unslot();
+            this.#root = undefined;
+            _root_2.remove();
+            view.retire();
+        });
+    }
+}
+export { Group };
+function tabIndex(label_2: string, current_choice: string): number {
+    return current_choice === label_2 ? 0 : -1;
+}
 export interface ChoiceProjection {
-  readonly marks: number;
-  readonly index: number;
-  readonly label: string;
-  readonly disabled: boolean;
+    readonly marks: number;
+    readonly index: number;
+    readonly label: string;
+    readonly disabled: boolean;
 }
-interface ChoiceInputs {
-  readonly label: string;
-  readonly disabled: boolean;
-  readonly appearance?: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>);
+export interface ChoiceHandle extends ChoiceProjection {
+    mark(): ActionDispatch<void>;
+    focusSelf(options?: FocusRequestOptions): void;
 }
-export class Choice extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["label", "disabled", "appearance"]); }
-  #p: string | undefined;
-  #p_2: boolean | undefined;
-  #_app: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #s!: boolean;
-  #s_2!: boolean;
-  #s_3!: number;
-  #s_4!: number;
-  #_in: ChoiceInputs | undefined;
-  #_with<T>(v: ChoiceInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #c: () => string = missingProvider("current choice", "Choice.current choice"); #u_c: (() => void) | undefined;
-  #part_fam_0 = new (PartParticipant)<SelectorParts, "choice">("choice", false);
-  #u_part_fam_0: (() => void) | undefined;
-  #_stale = false; #_ver = 0; #_created = false; #_act = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<ChoiceInputs>(() => this.#_read()); }
-  #_foc = createFocusTarget();
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #_bind = bindInputView((root, signal) => {
-    root.addEventListener("keydown", sample => {
-    const facts = keyFacts(sample);
-    if (signal.aborted)
-        return;
-    observeNativeAction(this.#a_2(facts));
-}, { signal: signal });
-    this.#_foc.attach(root, signal, (f, v) => { observeNativeAction(this.#a_4(f, v)); }, () => this.#_with(this.#_owner.read(), () => !(this.#m_10() || this.#m_3())));
-    this.#part_fam_0.attach(root, signal, { label: () => this.#_with(this.#_owner.read(), () => this.#m_6()), disabled: () => this.#_with(this.#_owner.read(), () => this.#m_7()), mark: () => observeNativeAction(this.mark()), focusSelf: (o) => this.#_foc.focusSelf(o) }, ($d) => [$d.subscribe("choice", () => { observeNativeAction(this.#a()); })]);
-  });
-  #m(): number {
-    return 0;
-  }
-  #m_2(): number {
-    return -1;
-  }
-  #m_3(): boolean {
-    return this.#_in!.disabled;
-  }
-  #m_4(): number {
-    return this.#s_3;
-  }
-  #m_5(): number {
-    return this.#s_4;
-  }
-  #m_6(): string {
-    return this.#_in!.label;
-  }
-  #m_7(): boolean {
-    return this.#_in!.disabled;
-  }
-  #m_8(): boolean {
-    return this.#_in!.disabled;
-  }
-  #m_9(): string {
-    return this.#_in!.label;
-  }
-  #m_10(): boolean {
-    return this.#_in!.disabled;
-  }
-  #m_11(): number {
-    return this.#c() === this.#_in!.label ? 0 : -1;
-  }
-  #m_12(): boolean {
-    return false;
-  }
-  #m_13(): boolean {
-    return false;
-  }
-  get label(): string {
-    this.#u_part_fam_0?.();
-    this.#u_part_fam_0 = requestContext(this, SelectorDomain, (read) => { this.#part_fam_0.bind(read()); });
-    this.#_create();
-    return this.#_with(this.#_owner.read(), () => this.#m_6());
-  }
-  set label(value: string | undefined) { this.#p = value; this.#_inv(); }
-  get disabled(): boolean {
-    this.#u_part_fam_0?.();
-    this.#u_part_fam_0 = requestContext(this, SelectorDomain, (read) => { this.#part_fam_0.bind(read()); });
-    this.#_create();
-    return this.#_with(this.#_owner.read(), () => this.#m_7());
-  }
-  set disabled(value: boolean | undefined) {
-    if (!this.#_created || !this.#_owner.active()) { this.#p_2 = value; this.#_inv(); return; }
-    const $before = this.#_owner.read();
-    this.#p_2 = value; this.#_inv();
-    const $after = this.#_owner.read();
-    if (this.#_owner.active()) observeCallback(dispatchAction(this.#_owner, () => {
-      const $prev = this.#_with($before, () => [this.#m_8()] as const);
-      const $next = this.#_with($after, () => [this.#m_8()] as const);
-      const $ch0 = !($prev[0] === $next[0]);
-      if ($ch0) observeCallback(this.#a_3());
-    }));
-  }
-  get appearance(): ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get marks(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#u_part_fam_0?.();
-    this.#u_part_fam_0 = requestContext(this, SelectorDomain, (read) => { this.#part_fam_0.bind(read()); });
-    this.#_create();
-    return this.#m_4();
-  }
-  get index(): number {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#u_part_fam_0?.();
-    this.#u_part_fam_0 = requestContext(this, SelectorDomain, (read) => { this.#part_fam_0.bind(read()); });
-    this.#_create();
-    return this.#m_5();
-  }
-  mark(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_3;
-        let pending = before;
-        pending = pending + 1;
-        const $previous0 = before;
-        this.#s_3 = pending;
-        const $c0 = !Object.is($previous0, this.#s_3);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    });
-  }
-  #a(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_4;
-        let pending = before;
-        pending = this.#part_fam_0.indexOfSelf();
-        const $previous0 = before;
-        this.#s_4 = pending;
-        const $c0 = !Object.is($previous0, this.#s_4);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    });
-  }
-  #a_2(event: Data5): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const eventV = (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", "Choice.keydown.event"), "Choice.keydown.event" + ".altKey"), code: readText(ownMember(o, "code", "Choice.keydown.event"), "Choice.keydown.event" + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", "Choice.keydown.event"), "Choice.keydown.event" + ".ctrlKey"), key: readText(ownMember(o, "key", "Choice.keydown.event"), "Choice.keydown.event" + ".key"), metaKey: readBool(ownMember(o, "metaKey", "Choice.keydown.event"), "Choice.keydown.event" + ".metaKey"), repeat: readBool(ownMember(o, "repeat", "Choice.keydown.event"), "Choice.keydown.event" + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", "Choice.keydown.event"), "Choice.keydown.event" + ".shiftKey") }))(readObject(event, "Choice.keydown.event"));
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        let pendingEffect: [
-            Data3,
-            string
-        ] | undefined;
-        if (eventV.key === "ArrowLeft" || eventV.key === "ArrowRight" || eventV.key === "Home" || eventV.key === "End") {
-            pendingEffect = [this.#part_fam_0.partsOf("root")[0]!, eventV.key];
+type ChoiceView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly mount: ($draw_2: boolean) => void;
+    readonly bind: (root: Element | null) => void;
+    readonly rebindAnatomy: () => void;
+    readonly retire: () => void;
+    readonly observe: () => void;
+    readonly captureObserved: () => (() => void) | undefined;
+    readonly resetObserved: () => void;
+    readonly handle: ChoiceHandle;
+};
+class Choice extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["label", "disabled", "appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_label: string | undefined;
+    set label(value: string | undefined) {
+        this.#in_label = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
+    #in_disabled: boolean | undefined;
+    set disabled(value: boolean | undefined) {
+        this.#in_disabled = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
+    #in_appearance: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: ChoiceProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: ChoiceView | undefined;
+    #open(): ChoiceView {
+        const $part_fam_0_2 = new PartParticipant<SelectorParts, "choice">("choice", false);
+        const context_current_choice = () => {
+            return this.#context0();
+        };
+        const $readInputs = () => ({
+            label: this.#in_label as unknown === undefined ? "" : readText(this.#in_label, "Choice.label"),
+            disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "Choice.disabled"),
+            context_current_choice: context_current_choice
+        });
+        const $owner_3 = new LiveInputs($readInputs);
+        const $initialInputs_2 = $readInputs();
+        let focused: boolean = false;
+        let focusVisible: boolean = false;
+        let marks: number = 0;
+        let index: number = -1;
+        const $focusTarget = createFocusTarget();
+        let $lastInputs: ReturnType<typeof $readInputs> | undefined;
+        const $captureObserved = (): (() => void) | undefined => {
+            if (!$owner_3.active())
+                return;
+            if ($lastInputs === undefined) {
+                $lastInputs = $readInputs();
+                return;
+            }
+            const $before_2 = $lastInputs;
+            const $after_2 = $readInputs();
+            $lastInputs = $after_2;
+            return () => {
+                (($after, $before) => observeCallback(dispatchAction($owner_3, () => {
+                    const previous = $before.disabled;
+                    const changed = !(previous === $after.disabled);
+                    if (changed)
+                        observeCallback(update());
+                })))($after_2, $before_2);
+            };
+        };
+        const $observeInputs = () => {
+            $captureObserved()?.();
+        };
+        const $resetObserved = () => {
+            $lastInputs = undefined;
+        };
+        function reindex(): ActionDispatch<void> {
+            return dispatchAction($owner_3, $inputs_3 => {
+                let index_2: number = index;
+                index_2 = $part_fam_0_2.indexOfSelf();
+                if (!Object.is(index, index = index_2))
+                    $invalidate_3();
+                return;
+            });
         }
-        return sendSignals(this.#_owner, pendingEffect === undefined ? undefined : () => {
-            pendingEffect![0]().navigate(pendingEffect![1]);
+        function mark(): ActionDispatch<void> {
+            return dispatchAction($owner_3, () => {
+                let marks_2: number = marks;
+                marks_2 = marks_2 + 1;
+                if (!Object.is(marks, marks = marks_2))
+                    $invalidate_3();
+                return;
+            });
+        }
+        function update(): ActionDispatch<void> {
+            return dispatchAction($owner_3, $inputs_3 => {
+                const operand = $part_fam_0_2.partsOf("root")[0]!;
+                return sendSignals($owner_3, () => {
+                    operand().reconcile();
+                });
+            });
+        }
+        function keydown(event: Data5): ActionDispatch<void> {
+            if (!$owner_3.active())
+                return disposed;
+            event = readData5(event, "Choice.keydown.event");
+            return dispatchAction($owner_3, $inputs_3 => {
+                let pendingEffect: [
+                    Data3,
+                    string
+                ] | undefined;
+                if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "Home" || event.key === "End") {
+                    pendingEffect = [$part_fam_0_2.partsOf("root")[0]!, event.key];
+                }
+                return sendSignals($owner_3, pendingEffect === undefined ? undefined : () => {
+                    pendingEffect![0]().navigate(pendingEffect![1]);
+                });
+            });
+        }
+        function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+            if (!$owner_3.active())
+                return disposed;
+            readBool(value0, "Choice.publishFocus.value0");
+            readBool(value1, "Choice.publishFocus.value1");
+            return dispatchAction($owner_3, () => {
+                let focused_2: boolean = focused;
+                let focusVisible_2: boolean = focusVisible;
+                focused_2 = value0;
+                focusVisible_2 = value1;
+                if (!Object.is(focused, focused = focused_2))
+                    $invalidate_3();
+                if (!Object.is(focusVisible, focusVisible = focusVisible_2))
+                    $invalidate_3();
+                return;
+            });
+        }
+        const $bindView_2 = bindViewEpoch((_root_7, $signal_3) => {
+            $focusTarget.attach(_root_7, $signal_3, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
+                const $inputs_3 = $owner_3.read();
+                return !($inputs_3.disabled || $inputs_3.disabled);
+            });
+            _root_7.addEventListener("keydown", sample => {
+                const facts = keyFacts(sample);
+                if ($signal_3.aborted)
+                    return;
+                observeNativeAction(keydown(facts));
+            }, { signal: $signal_3 });
+            $part_fam_0_2.attach(_root_7, $signal_3, { focusSelf: ($options?: FocusRequestOptions) => $focusTarget.focusSelf($options), label: () => {
+                    const $inputs_3 = $owner_3.read();
+                    return $inputs_3.label;
+                }, disabled: () => {
+                    const $inputs_3 = $owner_3.read();
+                    return $inputs_3.disabled;
+                }, mark: () => observeNativeAction(mark()) }, $d => [$d.subscribe("choice", () => observeNativeAction(reindex()))]);
         });
-      });
-    });
-  }
-  #a_3(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const operand = this.#part_fam_0.partsOf("root")[0]!;
-        return sendSignals(this.#_owner, () => {
-            operand().reconcile();
+        let $created_2 = false;
+        const _root_3 = this.ownerDocument.createElement("button");
+        _root_3.type = "button";
+        const text_2 = _root_3.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_3 = false;
+        const $invalidate_3 = () => {
+            if ($stale_3 || this.#root !== _root_3)
+                return;
+            $stale_3 = true;
+            queueMicrotask(() => {
+                $stale_3 = false;
+                if (this.#root === _root_3)
+                    $render_3();
+            });
+        };
+        this.#invalidate = $invalidate_3;
+        const $render_3 = () => {
+            const $renderInputs_3 = $owner_3.read();
+            _root_3.removeAttribute("style");
+            Object.assign(_root_3.style, readCallback(this.#in_appearance, "Choice.appearance")?.(Object.freeze({
+                marks: marks,
+                index: index,
+                label: $renderInputs_3.label,
+                disabled: $renderInputs_3.disabled
+            })));
+            _root_3.disabled = $renderInputs_3.disabled;
+            _root_3.setAttribute("tabindex", String(tabIndex($renderInputs_3.label, context_current_choice())));
+            text_2.data = $renderInputs_3.label;
+        };
+        return this.#view = {
+            root: _root_3,
+            owner: $owner_3,
+            render: $render_3,
+            mount: $draw_2 => {
+                if ($created_2)
+                    return;
+                if ($draw_2)
+                    $render_3();
+                if (!this.isConnected)
+                    return;
+                $created_2 = true;
+                observeNativeAction(reindex());
+            },
+            bind: $bindView_2,
+            rebindAnatomy: () => {
+                {
+                    const $previous_2 = this.#anatomyOff0;
+                    this.#anatomyOff0 = undefined;
+                    $previous_2?.();
+                }
+                this.#anatomyOff0 = requestContext(this, SelectorDomain, read => {
+                    $part_fam_0_2.bind(read());
+                });
+                if (this.#anatomyOff0 === undefined)
+                    $part_fam_0_2.bind(undefined);
+            },
+            retire: () => {
+                $owner_3.release();
+                $part_fam_0_2.bind(undefined);
+            },
+            observe: $observeInputs,
+            captureObserved: $captureObserved,
+            resetObserved: $resetObserved,
+            handle: Object.freeze({
+                get marks(): number {
+                    $owner_3.read();
+                    return marks;
+                },
+                get index(): number {
+                    $owner_3.read();
+                    return index;
+                },
+                get label(): string {
+                    const $inputs_3 = $owner_3.read();
+                    return $inputs_3.label;
+                },
+                get disabled(): boolean {
+                    const $inputs_3 = $owner_3.read();
+                    return $inputs_3.disabled;
+                },
+                mark: mark,
+                focusSelf(options?: FocusRequestOptions): void {
+                    $focusTarget.focusSelf(options);
+                }
+            })
+        };
+    }
+    get marks() {
+        return (this.#view ?? this.#open()).handle.marks;
+    }
+    get index() {
+        return (this.#view ?? this.#open()).handle.index;
+    }
+    get label(): ChoiceHandle["label"] {
+        return (this.#view ?? this.#open()).handle.label;
+    }
+    get disabled(): ChoiceHandle["disabled"] {
+        return (this.#view ?? this.#open()).handle.disabled;
+    }
+    mark(...args: Parameters<ChoiceHandle["mark"]>) {
+        return (this.#view ?? this.#open()).handle.mark(...args);
+    }
+    focusSelf(...args: Parameters<ChoiceHandle["focusSelf"]>) {
+        return (this.#view ?? this.#open()).handle.focusSelf(...args);
+    }
+    #context0: () => string = missingProvider("current choice", "Choice.current choice");
+    #off0: (() => void) | undefined;
+    #anatomyOff0: (() => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        const $epoch_6 = ++this.#epoch;
+        {
+            const $previous = this.#off0;
+            this.#off0 = undefined;
+            $previous?.();
+        }
+        if ($epoch_6 !== this.#epoch)
+            return;
+        const $off = requestContext(this, selection, read => {
+            if ($epoch_6 !== this.#epoch)
+                return;
+            this.#context0 = read;
+            const $obs = this.#view?.captureObserved();
+            if ($epoch_6 !== this.#epoch)
+                return;
+            this.#invalidate?.();
+            $obs?.();
+            if ($epoch_6 !== this.#epoch)
+                return;
         });
-      });
-    });
-  }
-  #a_4(value0: boolean, value1: boolean): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const value0V = readBool(value0, "Choice.publishFocus.value0");
-    const value1V = readBool(value1, "Choice.publishFocus.value1");
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        const before_2 = this.#s_2;
-        let pending_2 = before_2;
-        pending = value0V;
-        pending_2 = value1V;
-        const $previous0 = before;
-        const $previous1 = before_2;
-        this.#s = pending;
-        this.#s_2 = pending_2;
-        const $c0 = !($previous0 === this.#s);
-        const $c1 = !($previous1 === this.#s_2);
-        return committed;
-      });
-    });
-  }
-  focusSelf(options?: FocusRequestOptions): void { this.#_foc.focusSelf(options); }
-  #_read(): ChoiceInputs {
-    return {
-      label: this.#p === undefined ? "" : readText(this.#p, "Choice.label"),
-      disabled: this.#p_2 === undefined ? false : readBool(this.#p_2, "Choice.disabled"),
-      appearance: readCallback(this.#_app, "Choice.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m_12();
-    this.#s_2 = this.#m_13();
-    this.#s_3 = this.#m();
-    this.#s_4 = this.#m_2();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-      this.#_act = false;
+        if ($epoch_6 !== this.#epoch) {
+            $off?.();
+            return;
+        }
+        this.#off0 = $off;
+        if ($off === undefined) {
+            this.#context0 = missingProvider("current choice", "Choice.current choice");
+            this.#view?.resetObserved();
+        }
+        let view_2 = this.#view;
+        if (this.#root) {
+            view_2!.rebindAnatomy();
+            view_2!.bind(this.#root);
+            view_2!.mount(true);
+            return;
+        }
+        if (!view_2?.owner.active())
+            view_2 = this.#open();
+        view_2.rebindAnatomy();
+        view_2.observe();
+        this.#root = view_2.root;
+        this.append(view_2.root);
+        view_2.render();
+        view_2.bind(view_2.root);
+        view_2.mount(false);
     }
-    const $epoch = ++this.#_ver;
-    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch !== this.#_ver) return;
-    const $off_c = requestContext(this, selection, (read) => {
-      if ($epoch !== this.#_ver) return;
-      this.#c = read; this.#_inv();
-    });
-    if ($epoch !== this.#_ver) { $off_c?.(); return; }
-    this.#u_c = $off_c;
-    if ($off_c === undefined) this.#c = missingProvider("current choice", "Choice.current choice");
-    this.#u_part_fam_0?.();
-    this.#u_part_fam_0 = requestContext(this, SelectorDomain, (read) => { this.#part_fam_0.bind(read()); });
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("button");
-      _root.type = "button";
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale && this.#_act)) {
-      this.#_render();
+    disconnectedCallback(): void {
+        const _root_3 = this.#root;
+        if (!_root_3) {
+            this.#off0?.();
+            this.#anatomyOff0?.();
+            return;
+        }
+        const $epoch_5 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_5 !== this.#epoch || this.isConnected)
+                return;
+            const view_2 = this.#view!;
+            try {
+                view_2.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#off0?.();
+                    this.#off0 = undefined;
+                    this.#anatomyOff0?.();
+                    this.#anatomyOff0 = undefined;
+                    this.#root = undefined;
+                    _root_3.remove();
+                    view_2.retire();
+                }
+            }
+        });
     }
-    this.#_bind(this.#_root!);
-    if (!this.#_act && this.isConnected) {
-      this.#_act = true;
-      observeNativeAction(this.#a());
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) { this.#u_c?.(); this.#u_part_fam_0?.(); return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_bind(null); if (this.isConnected) return;
-      this.#_owner.release();
-      this.#u_c?.(); this.#u_part_fam_0?.(); this.#u_c = undefined; this.#u_part_fam_0 = undefined; this.#part_fam_0.bind(undefined);
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      (this.#_root! as HTMLButtonElement).disabled = this.#m_10();
-      this.#_root!.setAttribute("tabindex", String(this.#m_11()));
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ marks: this.#m_4(), index: this.#m_5(), label: this.#m_6(), disabled: this.#m_7() })));
-      this.#t!.data = this.#m_9();
-    });
-  }
 }
-
-export class Indicator extends HTMLElement {
-  #c: () => string = missingProvider("current choice", "Indicator.current choice"); #u_c: (() => void) | undefined;
-  #part_fam_0 = new (PartParticipant)<SelectorParts, "indicator">("indicator", false);
-  #u_part_fam_0: (() => void) | undefined;
-  #_stale = false; #_ver = 0;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<undefined>(() => undefined); }
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #_bind = bindInputView((root, signal) => {
-    this.#part_fam_0.attach(root, signal, {  });
-  });
-  #m(): string {
-    return this.#c();
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
+export { Choice };
+type IndicatorView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly rebindAnatomy: () => void;
+    readonly retire: () => void;
+};
+class Indicator extends HTMLElement {
+    #invalidate: (() => void) | undefined;
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: IndicatorView | undefined;
+    #open(): IndicatorView {
+        const $part_fam_0_3 = new PartParticipant<SelectorParts, "indicator">("indicator", false);
+        const context_current_choice_2 = () => {
+            return this.#context0();
+        };
+        const $owner_4 = new LiveInputs(() => ({
+            context_current_choice_2: context_current_choice_2
+        }));
+        const $bindView_3 = bindViewEpoch((_root_8, $signal_4) => {
+            $part_fam_0_3.attach(_root_8, $signal_4, {});
+        });
+        const _root_4 = this.ownerDocument.createElement("span");
+        const text_4 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_4 = false;
+        const $invalidate_4 = () => {
+            if ($stale_4 || this.#root !== _root_4)
+                return;
+            $stale_4 = true;
+            queueMicrotask(() => {
+                $stale_4 = false;
+                if (this.#root === _root_4)
+                    $render_4();
+            });
+        };
+        this.#invalidate = $invalidate_4;
+        const $render_4 = () => {
+            text_4.data = context_current_choice_2();
+        };
+        return this.#view = {
+            root: _root_4,
+            owner: $owner_4,
+            render: $render_4,
+            bind: $bindView_3,
+            rebindAnatomy: () => {
+                {
+                    const $previous_4 = this.#anatomyOff0;
+                    this.#anatomyOff0 = undefined;
+                    $previous_4?.();
+                }
+                this.#anatomyOff0 = requestContext(this, SelectorDomain, read => {
+                    $part_fam_0_3.bind(read());
+                });
+                if (this.#anatomyOff0 === undefined)
+                    $part_fam_0_3.bind(undefined);
+            },
+            retire: () => {
+                $owner_4.release();
+                $part_fam_0_3.bind(undefined);
+            }
+        };
     }
-    const $epoch_2 = ++this.#_ver;
-    { const $previous = this.#u_c; this.#u_c = undefined; $previous?.(); } if ($epoch_2 !== this.#_ver) return;
-    const $off_c_2 = requestContext(this, selection, (read) => {
-      if ($epoch_2 !== this.#_ver) return;
-      this.#c = read; this.#_inv();
-    });
-    if ($epoch_2 !== this.#_ver) { $off_c_2?.(); return; }
-    this.#u_c = $off_c_2;
-    if ($off_c_2 === undefined) this.#c = missingProvider("current choice", "Indicator.current choice");
-    this.#u_part_fam_0?.();
-    this.#u_part_fam_0 = requestContext(this, SelectorDomain, (read) => { this.#part_fam_0.bind(read()); });
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("span");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    #context0: () => string = missingProvider("current choice", "Indicator.current choice");
+    #off0: (() => void) | undefined;
+    #anatomyOff0: (() => void) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        const $epoch_8 = ++this.#epoch;
+        {
+            const $previous_3 = this.#off0;
+            this.#off0 = undefined;
+            $previous_3?.();
+        }
+        if ($epoch_8 !== this.#epoch)
+            return;
+        const $off_2 = requestContext(this, selection, read => {
+            if ($epoch_8 !== this.#epoch)
+                return;
+            this.#context0 = read;
+            this.#invalidate?.();
+        });
+        if ($epoch_8 !== this.#epoch) {
+            $off_2?.();
+            return;
+        }
+        this.#off0 = $off_2;
+        if ($off_2 === undefined)
+            this.#context0 = missingProvider("current choice", "Indicator.current choice");
+        let view_3 = this.#view;
+        if (this.#root) {
+            view_3!.rebindAnatomy();
+            view_3!.bind(this.#root);
+            return;
+        }
+        if (!view_3?.owner.active())
+            view_3 = this.#open();
+        view_3.rebindAnatomy();
+        this.#root = view_3.root;
+        this.append(view_3.root);
+        view_3.render();
+        view_3.bind(view_3.root);
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    this.#_bind(null);
-    if (!this.#_root) { this.#u_c?.(); this.#u_part_fam_0?.(); return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_owner.release();
-      this.#u_c?.(); this.#u_part_fam_0?.(); this.#u_c = undefined; this.#u_part_fam_0 = undefined; this.#part_fam_0.bind(undefined);
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#t!.data = this.#m();
-  }
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root_4 = this.#root;
+        if (!_root_4) {
+            this.#off0?.();
+            this.#anatomyOff0?.();
+            return;
+        }
+        const $epoch_7 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_7 !== this.#epoch || this.isConnected)
+                return;
+            const view_3 = this.#view!;
+            this.#off0?.();
+            this.#off0 = undefined;
+            this.#anatomyOff0?.();
+            this.#anatomyOff0 = undefined;
+            this.#root = undefined;
+            _root_4.remove();
+            view_3.retire();
+        });
+    }
 }
-
-export class Selector extends HTMLElement {
-  #_stale = false; #_ver = 0;
-  #_root: HTMLElement | undefined;
-  #k: KeyedChildren<Group> | undefined;
-  #k_2: KeyedChildren<Choice> | undefined;
-  #k_3: KeyedChildren<Indicator> | undefined;
-  #m(): string {
-    return "owner";
-  }
-  #m_2(): string {
-    return "choice";
-  }
-  #m_3(): string {
-    return "indicator";
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.#k = new KeyedChildren(() => createChild(Group, "Group"));
-      this.#k_2 = new KeyedChildren(() => createChild(Choice, "Choice"));
-      this.#k_3 = new KeyedChildren(() => createChild(Indicator, "Indicator"));
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#k = undefined;
-      this.#k_2 = undefined;
-      this.#k_3 = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    const c = this.#k!.claim(this.#m());
-    const c_2 = this.#k_2!.claim(this.#m_2());
-    const c_3 = this.#k_3!.claim(this.#m_3());
-    this.#k!.settle();
-    this.#k_2!.settle();
-    this.#k_3!.settle();
-    placeChildren(this.#_root!, null, [c, c_2, c_3]);
-  }
-}
+export { Indicator };

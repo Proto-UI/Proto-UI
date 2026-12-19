@@ -36,6 +36,7 @@ export function emitWebComponents(
     bindings: options.bindings,
     trustedHostTypes: options.trustedHostTypes,
     keyedChildren: true,
+    anatomy: true,
     capabilities: WEB_COMPONENTS_ADMITTED_CAPABILITIES,
     validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
   });
