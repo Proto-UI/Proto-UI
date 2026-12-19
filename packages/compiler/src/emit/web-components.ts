@@ -9,13 +9,9 @@ import { tsParam, type TsDelivery } from './typescript-flow.ts';
 import { call, identifier, member, printNode, property } from './typescript-ast.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import {
-  capabilityActionIds,
-  capabilityOf,
   lookupDataType,
   viewNodes,
   type Behavior,
-  type CapabilityKind,
-  type CapabilityUse,
   type ChildView,
   type ComponentBody,
   type ElementView,
@@ -34,42 +30,27 @@ import {
   quoteStr,
 } from './code-writer.ts';
 import {
-  TRAIT_PROP_TYPES,
-  buildAnatomyFamilies,
-  capInputFn,
-  capObjLiteral,
   checkViewChildParents,
-  collectAnatomyClaims,
-  collectPresViewVals,
-  collectTraitPropTypes,
   bodyTsContext,
   allocDataUsage,
   moduleTsContext,
-  emitAnatomyClaimAttachments,
-  emitAnatomyInterfaces,
   emitDataDecls,
   emitDispatchShell,
   emitDomEventConnections,
   emitEquality,
-  emitPartAliases,
-  emitPresentationAttachments,
   emitProjectionInterface,
   emitReadValue,
   emitStmtList,
   emitStmts,
   emitTaskPublication,
   emitTextOptions,
-  emitTraitAttachments,
   emitTsType,
   scopedPureNames,
-  mergeStyleRulesExpr,
   observeDiff,
-  overlayKeepsExpr,
   propPresence,
   spanLit,
   bodyFacts,
   fieldsReadBy,
-  triggerBodyIds,
   viewReadFns,
   type HostHooks,
   type TsEmitOptions,
@@ -82,33 +63,13 @@ const element = (tag: string) => {
   return printNode(call(member(doc, 'createElement'), [name]));
 };
 
-/** Capabilities retired from this legacy emitter and lowered natively instead. */
-const RETIRED_LEGACY_CAPABILITIES = new Set<CapabilityKind>([
-  'accessible',
-  'control-label',
-  'file-picker',
-  'focus',
-  'image-view',
-  'material',
-  'material-rule',
-  'preferences',
-  'text-control',
-]);
-
-/** Declarative capability support-object fields initialized on custom element instances. */
-const CAP_FIELDS: readonly [CapabilityKind, string, string, string][] = [
-  ['trigger', '_trig', 'traits', '+TriggerRoute()'],
-  ['overlay', '_ov', 'overlay', '+OverlaySurface()'],
-  ['presence', '_pres', 'structural-presence', '+StructuralPresence()'],
-];
-
 /** Emits a complete TypeScript Web Components module from Structured HIR v6. */
 export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOptions = {}): string {
   const { ir } = unit;
+  if (ir.families?.length) throw new RangeError('Legacy Web Components anatomy is retired.');
   const bodies = [...ir.components, ir];
   const names = new NameAllocator(),
     imports = new ImportBag(names);
-  const triggerBodies = triggerBodyIds(bodies);
 
   const useSupport = (sub: string, exported: string, typeOnly = false) =>
     imports.add(`${SUPPORT}${sub}`, exported, exported, typeOnly);
@@ -144,8 +105,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
   const keyNames = new Map(
     ir.keys.map((key) => [key.binding.id, names.take(key.exportName ?? key.binding.name)])
   );
-  const families = buildAnatomyFamilies(ir, names);
-  const bodyById = new Map(bodies.map((b) => [b.id, b]));
   const externs = bindTaskExterns(unit, shared, names, imports, options.bindings, claim);
   const upgradeName = names.take('upgradeProperties');
   let hasUpgrade = false;
@@ -196,72 +155,35 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
     } = body;
     const byId = new Map(behaviors.map((b) => [b.binding.id, b]));
     validateSurface(body);
-    const retired = caps.find((c) => RETIRED_LEGACY_CAPABILITIES.has(c.kind));
-    if (retired) throw new RangeError(`Legacy Web Components ${retired.kind} is retired.`);
+    if (caps.length) throw new RangeError(`Legacy Web Components ${caps[0]!.kind} is retired.`);
 
     const analysis = unit.bodies.get(body.id)!;
     const { className, pubClassName, projType } = compNames.get(body.id)!;
     const isDirectExport = className === pubClassName;
-    const cap = <K extends CapabilityKind>(kind: K) => capabilityOf(caps, kind);
-    const {
-      hasPres,
-      styleRules,
-      loneBtn,
-      conns: activeConns,
-      composesTrigger: hasTriggerChild,
-    } = bodyFacts(body, triggerBodies);
+    const { loneBtn, conns: activeConns } = bodyFacts(body, new Set());
     const fixedProps = props.filter((p) => p.controlMode === 'fixed-instance');
     const hasTasks = tasks.length > 0;
     const hasCreated = created.length > 0;
     const nodes = [...viewNodes(view)];
     const composes = nodes.some((n) => n.kind === 'child');
 
-    // Preserve this host's upgrade order: setters can run during upgradeProperties.
-    const upgradeOrder = Object.keys(TRAIT_PROP_TYPES);
-    const traitProps: [string, string, string?][] = collectTraitPropTypes(
-      analysis.reservedProps,
-      useSupport
-    )
-      .sort(([left], [right]) => upgradeOrder.indexOf(left) - upgradeOrder.indexOf(right))
-      .map(([name, type]) => [name, type]);
-    if (analysis.rendersWindow) {
-      traitProps.push([
-        'renderItem',
-        '((key: string) => HTMLElement)',
-        cap('window') ? 'this.#_rows.clear(); this.#_win.retry(); this.#_inv();' : 'this.#_inv();',
-      ]);
-    }
-
     const hasSnap =
       props.length > 0 ||
       projections.length > 0 ||
-      traitProps.length > 0 ||
       provides.some((projection) => analysis.behaviors.get(projection.fn)?.readsInputs);
-    const claims = collectAnatomyClaims(body, families, (family) => `#u_${family.slot}`);
-    const emitClaimRebind = () => {
-      for (const c of claims)
-        if (c.role !== 'root') {
-          out.line(`this.#u_${c.family.slot}?.();`);
-          out.line(
-            `this.#u_${c.family.slot} = ${useElements('requestContext')}(this, ${c.family.channel}, (read) => { this.#${c.family.slot}.bind(read()); });`
-          );
-        }
-    };
     const actionIds = new Set<string>([
       ...actions.map((a) => a.fn),
       ...created,
       ...unmounted,
       ...connections.map((c) => c.fn),
       ...observers.map((o) => o.fn),
-      ...caps.flatMap(capabilityActionIds),
     ]);
     const needsLease =
       actionIds.size > 0 ||
       signals.length > 0 ||
       hasTasks ||
       fixedProps.length > 0 ||
-      analysis.observers.observers.length > 0 ||
-      claims.length > 0;
+      analysis.observers.observers.length > 0;
 
     // Allocate private field & method identifiers inside the Custom Element class.
     const priv = new NameAllocator();
@@ -310,7 +232,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
           ts.factory.createThis(),
           ts.factory.createPrivateIdentifier(`#${idOf(id, 's')}`)
         ),
-      anatomyPart: (famId) => `this.#${families.get(famId)!.slot}`,
     };
 
     const ctx = Object.assign(bodyTsContext(shared, body), { hooks, fnNames });
@@ -415,7 +336,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
     if (hasSnap) {
       out.block(`interface ${inputsType} {`, () => {
         props.forEach((p) => out.line(`readonly ${propKey(p.name)}: ${emitType(p.type)};`));
-        traitProps.forEach(([name, type]) => out.line(`readonly ${propKey(name)}?: ${type};`));
         if (projections.length) out.line(`readonly appearance?: ${appType};`);
       });
     }
@@ -425,10 +345,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
     const build: string[] = [];
     const patch: string[] = [];
     const release: string[] = [];
-    const trigCap = cap('trigger');
-    const gatePres =
-      view.kind !== 'slot' &&
-      Boolean(capInputFn(cap('overlay'), 'open') || capInputFn(cap('presence'), 'present'));
     let slotMarkers: [string, string] | undefined;
 
     const retain = (name: string, type: string) => {
@@ -460,15 +376,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
         build.push(`const ${loc} = ${element(node.tag)};`);
         if (node.tag === 'button') build.push(`${loc}.type = "button";`);
 
-        if (isRoot && styleRules.length) {
-          const clsExpr = `${mergeStyleRulesExpr(
-            () => useSupport('traits', 'mergeTwTokensV0'),
-            node.style ? callFn(node.style) : undefined,
-            styleRules,
-            callFn
-          )!}.join(" ")`;
-          patch.push(`${ref}.className = ${clsExpr};`);
-        } else if (node.style) {
+        if (node.style) {
           patch.push(`${ref}.className = ${callFn(node.style)}.join(" ");`);
         }
 
@@ -503,7 +411,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
         }
 
         // Visit static children and collect keyed child runs for reconciliation.
-        const childrenPatchStart = patch.length;
         const groups = new Map<string, string>();
         const runs: [string, string[]][] = [];
         for (let i = 0; i < node.children.length; ) {
@@ -524,15 +431,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
               }
               const childVar = priv.take('c');
               patch.push(`const ${childVar} = this.#${group}!.claim(${callFn(c.key)});`);
-              if (
-                trigCap &&
-                bodyById.get(c.component)?.capabilities.some((k) => k.kind === 'trigger')
-              ) {
-                patch.push(`${childVar}.puiTriggerParent = this.#_trig;`);
-              }
-              if (unit.bodies.get(c.component)!.rendersWindow) {
-                patch.push(`${childVar}.renderItem = this.#_t_renderItem;`);
-              }
               c.props.forEach((p) =>
                 patch.push(`${memberAccessExpr(childVar, p.name)} = ${callFn(p.fn)};`)
               );
@@ -552,23 +450,10 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
             patch.push(`this.#${addTextMarker(loc)}!.data = ${callFn(ch.value)};`);
           }
         }
-        if (isRoot && cap('window')) {
-          retain('_track', 'HTMLDivElement');
-          build.push(
-            `const _track = ${element('div')}; this.#_track = _track; ${loc}.append(_track);`
-          );
-        }
         groups.forEach((g) => patch.push(`this.#${g}!.settle();`));
         runs.forEach(([anchor, vars]) =>
           patch.push(`${useElements('placeChildren')}(${ref}, ${anchor}, [${vars.join(', ')}]);`)
         );
-        if (isRoot && gatePres) {
-          const ke = overlayKeepsExpr(cap('overlay'), cap('presence'), 'this.#_pres', callFn);
-          const kidPatches = patch.splice(childrenPatchStart).join(' ');
-          patch.push(
-            `{ if (${ke}) { if (this.#_park) { this.#_root!.append(this.#_park); this.#_park = undefined; } ${kidPatches} } else if (!this.#_park) { this.#_park = this.ownerDocument.createDocumentFragment(); this.#_park.append(...this.#_root!.childNodes); } }`
-          );
-        }
         build.push(`${parent ?? 'this'}.append(${loc});`);
       };
       visit(view);
@@ -579,10 +464,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
           `this.#${unslot} = ${useElements('bindContentSlot')}(this, _root, ${slotMarkers[0]}, ${slotMarkers[1]});`
         );
         release.unshift(`this.#${unslot}?.();`);
-      }
-      if (gatePres) {
-        release.push('this.#_park?.replaceChildren();');
-        retain('_park', 'DocumentFragment');
       }
     }
 
@@ -601,7 +482,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       });
       const renderedFlags = written.flatMap((id, idx) => (rendered.has(id) ? [flags[idx]!] : []));
       if (renderedFlags.length) out.line(`if (${renderedFlags.join(' || ')}) this.#_inv();`);
-      if (hasPres && flags.length) out.line(`if (${flags.join(' || ')}) this.#_pubView();`);
       for (const pv of provided) {
         const hit = written.flatMap((id, idx) => (pv.reads.has(id) ? [flags[idx]!] : []));
         if (hit.length) out.line(`if (${hit.join(' || ')}) this.#${pv.field}.publish();`);
@@ -615,18 +495,12 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
 
     const upgradeList = [
       ...props.map((p) => p.name),
-      ...traitProps.map(([name]) => name),
       ...(projections.length ? ['appearance'] : []),
     ];
     const needsBind = Boolean(
-      activeConns.length ||
-      unmounted.length ||
-      tasks.some((t) => t.lifetime === 'view') ||
-      hasPres ||
-      trigCap ||
-      claims.length
+      activeConns.length || unmounted.length || tasks.some((t) => t.lifetime === 'view')
     );
-    const deferDetach = Boolean(unmounted.length || hasPres);
+    const deferDetach = Boolean(unmounted.length);
 
     const stagedPures = (
       roots: readonly string[],
@@ -678,7 +552,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       }
       props.forEach((p) => out.line(`#${idOf(p.id, 'p')}: ${hostPropType(p)} | undefined;`));
       if (projections.length) out.line(`#_app: ${appType} | undefined;`);
-      traitProps.forEach(([name, type]) => out.line(`#_t_${name}: ${type} | undefined;`));
       fields.forEach((f) => out.line(`#${idOf(f.binding.id, 's')}!: ${emitType(f.binding.type)};`));
       if (hasSnap) {
         out.line(`#_in: ${inputsType} | undefined;`);
@@ -698,23 +571,10 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
           release.push(`this.#ci_${cf} = false; this.#cv_${cf} = undefined;`);
         }
       }
-      for (const c of claims) {
-        out.line(
-          `#${c.family.slot} = new (${useSupport('anatomy', 'PartParticipant')})<${c.family.table}, ${quoteStr(c.role)}>(${quoteStr(c.role)}, ${c.role === 'root'});`
-        );
-        if (c.role === 'root') {
-          out.line(
-            `readonly #_dom_${c.family.slot} = new ${useElements('ElementProvider')}(this, ${c.family.channel}, () => this.#${c.family.slot}.domain!);`
-          );
-        } else {
-          out.line(`#u_${c.family.slot}: (() => void) | undefined;`);
-        }
-      }
       for (const pv of provided) {
         out.block(
           `readonly #${pv.field} = new ${useElements('ElementProvider')}(this, ${pv.key}, () => {`,
           () => {
-            emitClaimRebind();
             if (fields.length) out.line('this.#_create();');
             out.line(`return ${withIn(callFn(pv.fn), hasSnap && readsInputs(pv.fn))};`);
           },
@@ -834,33 +694,10 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
         }
       }
 
-      // Capability support fields.
-      for (const [kind, field, modSub, spec] of CAP_FIELDS) {
-        if (cap(kind)) {
-          const rhs = spec.replace(
-            /^(\+?)(\w+)/,
-            (_, isNew, sym) => (isNew ? 'new ' : '') + useSupport(modSub, sym)
-          );
-          out.line(`#${field} = ${rhs};`);
-        }
-      }
-      if (hasPres) {
-        const mode = cap('geometry')?.mode;
-        out.line(
-          `#_geo = new ${useSupport('view-geometry', 'ViewGeometry')}(${mode ? quoteStr(mode) : ''});`
-        );
-      }
-      if (cap('window')) {
-        out.line(
-          `#_win = new ${useSupport('viewport', 'WindowCoordinator')}(); #_rows = new ${useSupport('viewport', 'ElementWindowRows')}();`
-        );
-      }
       decls.forEach((d) => out.line(d));
 
-      // View-epoch input connections and capability attachment.
+      // View-epoch input connections and view-scoped tasks.
       if (needsBind) {
-        const dispatch = (id: string, args: string[] = []) =>
-          `${useActions('observeNativeAction')}(${fnNames.get(id)!}(${args.join(', ')}))`;
         const disabledFn = view.kind === 'element' ? view.disabled : undefined;
         const enabledExpr = disabledFn ? `() => ${withIn(`!(${callFn(disabledFn)})`)}` : undefined;
         const epochHelper = useElements(unmounted.length ? 'bindViewEpoch' : 'bindInputView');
@@ -882,77 +719,14 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
                 action: (key) => fnNames.get(key)!,
                 observe: useActions('observeNativeAction'),
                 inputs: hasSnap ? readExpr : undefined,
-                owns: (conn) =>
-                  composes && !conn.scope && !(trigCap && conn.event.startsWith('press.'))
-                    ? useElements('ownsInput')
-                    : undefined,
+                owns: (conn) => (composes && !conn.scope ? useElements('ownsInput') : undefined),
               });
-            emitTraitAttachments(out, {
-              root: 'root',
-              signal: 'signal',
-              presses,
-              trigCap,
-              trigParent: 'this.#_t_puiTriggerParent',
-              hasTriggerChild,
-              bindPress: () => useElements('bindPress'),
-              enabledExpr: enabledExpr ?? '',
-              trigVar: 'this.#_trig',
-              prefItems: [],
-              prefSource: '',
-              actionCall: (fn, args) => dispatch(fn, args ? args.split(', ') : []),
-            });
-            if (hasPres) {
-              const capCb = (c?: CapabilityUse) =>
-                c?.callback ? `(f) => { ${dispatch(c.callback, ['f'])}; }` : 'undefined';
-              const ro = (c: CapabilityUse, ex: string[] = []) => {
-                const lit = capObjLiteral(c, callFn, ex);
-                return `() => ${withIn(`(${lit})`)}`;
-              };
-              const keeps = overlayKeepsExpr(
-                cap('overlay'),
-                cap('presence'),
-                'this.#_pres',
-                callFn,
-                'true'
-              );
+            if (presses.size) {
+              const cb = `{ ${[...presses].map(([k, v]) => `${k}: [${v.join(', ')}]`).join(', ')} }`;
               out.line(
-                `const $g = this.#_geo; $g.attach(root, signal, ${capCb(cap('geometry'))}); this.#_pubView();`
+                `${useElements('bindPress')}(root, signal, ${cb}${enabledExpr ? `, ${enabledExpr}` : ''});`
               );
-              emitPresentationAttachments(out, body, [], {
-                geo: '$g',
-                root: 'root',
-                signal: 'signal',
-                overlayVar: 'this.#_ov',
-                overlayOwner: 'this',
-                windowVar: 'this.#_win',
-                presenceVar: 'this.#_pres',
-                defaultPresenceMode: 'immediate',
-                refresh: '() => this.#_inv()',
-                presKeeps: keeps,
-                families,
-                familyDomain: (slot) => `this.#${slot}.domain`,
-                call: callFn,
-                ro,
-                rep: (k) => capCb(cap(k)),
-                supImport: useSupport,
-                wrapMatCands: () => '',
-                beforeOverlay: () =>
-                  out.line(`${useSupport('overlay', 'bridgePortal')}(root, this, signal);`),
-              });
             }
-            emitAnatomyClaimAttachments(out, claims, {
-              root: 'root',
-              signal: 'signal',
-              slotRef: (slot) => `this.#${slot}`,
-              trigSurface: trigCap ? 'this.#_trig.surface' : undefined,
-              tsType: emitType,
-              projFn: (name) => projections.find((p) => p.name === name)!.fn,
-              stateBody: (fn) => withIn(callFn(fn), hasSnap && readsInputs(fn)),
-              actionFn: (name) => actions.find((x) => x.name === name)!.fn,
-              actionCall: (fn, args) => dispatch(fn, args ? args.split(', ') : []),
-              subHasParam: (fn) => byId.get(fn)!.params.length > 0,
-              subCall: (fn, p) => `{ ${dispatch(fn, p ? [p] : [])}; }`,
-            });
           },
           unmountedFooter
         );
@@ -969,7 +743,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
         );
       }
 
-      // Property, projection, appearance, and trait accessors.
+      // Property, projection, and appearance accessors.
       const projMap = new Map(projections.map((p) => [p.name, p.fn]));
       const emitProjectionBody = (fnId: string) => {
         const needIn = hasSnap && readsInputs(fnId);
@@ -978,7 +752,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
             `if (!this.#_owner.active()) throw new ${useActions('DisposedInstanceError')}();`
           );
         }
-        emitClaimRebind();
         if (fields.length) out.line('this.#_create();');
         out.line(`return ${withIn(callFn(fnId), needIn)};`);
       };
@@ -1002,17 +775,15 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
         const propObs = affectedObservers(analysis.observers, bindings);
         if (!dyn.length && !propObs.length) {
           out.line(
-            `set ${propKey(p.name)}(value: ${ht}) { this.#${pf} = value;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify} }`
+            `set ${propKey(p.name)}(value: ${ht}) { this.#${pf} = value; this.#_inv();${pubNotify} }`
           );
         } else {
           out.block(`set ${propKey(p.name)}(value: ${ht}) {`, () => {
             out.line(
-              `if (${fields.length ? '!this.#_created || ' : ''}!this.#_owner.active()) { this.#${pf} = value;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify} return; }`
+              `if (${fields.length ? '!this.#_created || ' : ''}!this.#_owner.active()) { this.#${pf} = value; this.#_inv();${pubNotify} return; }`
             );
             out.line('const $before = this.#_owner.read();');
-            out.line(
-              `this.#${pf} = value;${hasPres ? ' this.#_pubView();' : ''} this.#_inv();${pubNotify}`
-            );
+            out.line(`this.#${pf} = value; this.#_inv();${pubNotify}`);
             out.line('const $after = this.#_owner.read();');
             out.block(
               `if (this.#_owner.active()) ${useActions('observeCallback')}(${useActions('dispatchAction')}(this.#_owner, () => {`,
@@ -1047,12 +818,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
         out.line(`get appearance(): ${appType} | undefined { return this.#_app; }`);
         out.line(
           `set appearance(value: ${appType} | undefined) { this.#_app = value; this.#_inv(); }`
-        );
-      }
-      for (const [name, type, extra] of traitProps) {
-        out.line(`get ${propKey(name)}(): ${type} | undefined { return this.#_t_${name}; }`);
-        out.line(
-          `set ${propKey(name)}(value: ${type} | undefined) { this.#_t_${name} = value;${extra ? ` ${extra}` : ''} }`
         );
       }
       for (const [name, fnId] of projMap) {
@@ -1202,7 +967,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
                   `${propKey(p.name)}: ${raw} === undefined ? ${omitted()} : ${present(val)},`
                 );
               }
-              traitProps.forEach(([name]) => out.line(`${propKey(name)}: this.#_t_${name},`));
               if (projections.length) {
                 const appVal = options.trustedHostTypes
                   ? 'this.#_app'
@@ -1216,8 +980,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       }
 
       const readsInit = fields.some((f) => readsInputs(f.init));
-      const readsRender =
-        hasSnap && (projections.length > 0 || hasPres || viewReads.some(readsInputs));
+      const readsRender = hasSnap && (projections.length > 0 || viewReads.some(readsInputs));
       if (fields.length) {
         out.block('#_create(): void {', () => {
           out.line('if (this.#_created) return;');
@@ -1231,7 +994,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       }
 
       // Move-safe Custom Element lifecycle callbacks and render scheduler.
-      const renderCall = hasPres ? 'this.#_inv();' : 'this.#_render();';
       out.block('connectedCallback(): void {', () => {
         out.line('if (!this.isConnected) return;');
         if (needsLease) {
@@ -1265,9 +1027,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
                 );
                 out.line(`const $init = this.#ci_${cf}; this.#ci_${cf} = true;`);
               }
-              out.line(
-                `this.#${cf} = read;${hasPres ? ` this.#_pubView(); ${stale}` : ''} this.#_inv();`
-              );
+              out.line(`this.#${cf} = read; this.#_inv();`);
               for (const pv of provided)
                 if (pv.reads.has(c.binding.id)) out.line(`this.#${pv.field}.publish(); ${stale}`);
               if (!ctxObs.length) return;
@@ -1310,18 +1070,17 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
             `if (${off} === undefined) this.#${cf} = ${useSupport('context', 'missingProvider')}(${quoteStr(key.debugName)}, ${quoteStr(`${body.name}.${c.binding.name}`)});`
           );
         }
-        emitClaimRebind();
         if (fields.length) out.line('this.#_create();');
         out.block(
           'if (!this.#_root) {',
           () => {
             if (fixedProps.length && !readsInit && !readsRender) out.line(`${readExpr};`);
             build.forEach((line) => out.line(line));
-            out.line(renderCall);
+            out.line('this.#_render();');
           },
           `} else if (!(${hasCreated ? 'this.#_stale && this.#_act' : 'this.#_stale'})) {`
         );
-        out.indent(() => out.line(renderCall));
+        out.indent(() => out.line('this.#_render();'));
         out.line('}');
         if (needsBind) out.line('this.#_bind(this.#_root!);');
         if (hasCreated) {
@@ -1334,10 +1093,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
         }
       });
 
-      const unsubAll = [
-        ...consumes.map((c) => `this.#u_${idOf(c.binding.id, 'c')}?.();`),
-        ...claims.filter((c) => c.role !== 'root').map((c) => `this.#u_${c.family.slot}?.();`),
-      ].join(' ');
+      const unsubAll = consumes.map((c) => `this.#u_${idOf(c.binding.id, 'c')}?.();`).join(' ');
       out.block('disconnectedCallback(): void {', () => {
         if (needsBind && !deferDetach) out.line('this.#_bind(null);');
         out.line(`if (!this.#_root) { ${unsubAll} return; }`);
@@ -1350,19 +1106,12 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
               out.line('this.#_bind(null); if (this.isConnected) return;');
             if (hasTasks) out.line('const $t = this.#_tasks;');
             if (needsLease) out.line('this.#_owner.release();');
-            if (consumes.length || claims.some((c) => c.role !== 'root')) {
+            if (consumes.length) {
               out.line(
-                `${unsubAll} ${consumes.map((c) => `this.#u_${idOf(c.binding.id, 'c')} = undefined;`).join(' ')} ${claims
-                  .filter((c) => c.role !== 'root')
-                  .map(
-                    (c) =>
-                      `this.#u_${c.family.slot} = undefined; this.#${c.family.slot}.bind(undefined);`
-                  )
-                  .join(' ')}`
+                `${unsubAll} ${consumes.map((c) => `this.#u_${idOf(c.binding.id, 'c')} = undefined;`).join(' ')}`
               );
             }
             if (!transparent) out.line('const root = this.#_root;');
-            if (cap('window')) out.line('this.#_rows.clear();');
             release.forEach((line) => out.line(line));
             out.line('this.#_stale = false;');
             if (!transparent) out.line('root?.remove();');
@@ -1376,40 +1125,9 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       out.line(
         '#_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }'
       );
-      const presInputs = () =>
-        collectPresViewVals(body, undefined, [], () => undefined, callFn, '', '');
-      if (hasPres) {
-        out.block('#_pubView(): void {', () => {
-          out.line('if (!this.#_root) return;');
-          withInputs(hasSnap, readExpr, () => {
-            out.line(
-              `this.#_geo.${cap('geometry') ? 'publish' : 'publishInputs'}(${presInputs().join(', ')});`
-            );
-          });
-        });
-      }
       out.block('#_render(): void {', () => {
         withInputs(readsRender, readExpr, () => {
-          if (hasPres) {
-            const ins = presInputs();
-            out.line(
-              `const $rev = ${cap('geometry') ? (ins[0] ?? '0') : `this.#_geo.revisionFor(${ins.join(', ')})`};`
-            );
-          }
           patch.forEach((line) => out.line(line));
-          if (hasPres) {
-            if (cap('window')) {
-              out.line(
-                'const $wr = this.#_win.request; this.#_rows.render(this.#_track!, this.#_win, this.#_t_renderItem);'
-              );
-              if (cap('overlay')) out.line('this.#_ov.project();');
-              out.line('this.#_geo.commit($rev);');
-              out.line('this.#_win.commitDOM($wr, Boolean(this.#_t_renderItem));');
-            } else {
-              if (cap('overlay')) out.line('this.#_ov.project();');
-              out.line('this.#_geo.commit($rev);');
-            }
-          }
         });
       });
     });
@@ -1459,18 +1177,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       bodyOut.line(`export { ${loc} as ${key.exportName} };`);
   }
   if (ir.keys.length) bodyOut.blank();
-  emitAnatomyInterfaces(
-    families,
-    (t) => emitTsType(shared, t),
-    () => useSupport('traits', 'FocusRequestOptions', true),
-    bodyOut
-  );
-  for (const { table, channel, family } of families.values()) {
-    bodyOut.line(
-      `const ${channel} = ${useElements('createElementContext')}<${useSupport('anatomy', 'PartDomain', true)}<${table}>>(${quoteStr(family.debugName)});`
-    );
-  }
-  if (families.size) bodyOut.blank();
   for (const body of bodies) {
     emitComponentBody(body, bodyOut);
     bodyOut.blank();
@@ -1479,7 +1185,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
   const out = new CodeWriter();
   imports.emit(out);
   out.blank();
-  emitPartAliases(ir, dataUsage, families, out);
   emitDataDecls(shared, out);
   if (hasUpgrade) {
     out.block(`function ${upgradeName}(host: object, props: readonly string[]): void {`, () => {

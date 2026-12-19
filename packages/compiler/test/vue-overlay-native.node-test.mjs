@@ -21,7 +21,10 @@ import { authoredSource } from './fixtures/authoring-source.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const require = createRequire(import.meta.url);
-const overlayFixture = new URL('./fixtures/authoring-overlay/overlay.proto.ts.txt', import.meta.url);
+const overlayFixture = new URL(
+  './fixtures/authoring-overlay/overlay.proto.ts.txt',
+  import.meta.url
+);
 const entry = fileURLToPath(overlayFixture);
 const project = fileURLToPath(
   new URL('./fixtures/authoring-overlay/tsconfig.json', import.meta.url)
@@ -332,7 +335,11 @@ test('standalone root overlay lowers natively on Vue 3 and Vue 2 without legacy 
       );
       const code = emit(ir);
       assert.doesNotMatch(code, /^  [^ ]/m, `${target} ${ir.name} uses legacy indentation`);
-      assert.doesNotMatch(code, /\bbindInputView\b/, `${target} ${ir.name} uses legacy bindInputView`);
+      assert.doesNotMatch(
+        code,
+        /\bbindInputView\b/,
+        `${target} ${ir.name} uses legacy bindInputView`
+      );
       assert.match(
         code,
         /import \{ ViewGeometry \} from "@proto\.ui\/compiler\/support\/view-geometry";/,
@@ -459,21 +466,29 @@ test('overlay admission follows TargetDescription realizations and fails closed'
     );
   }
 
-  // React already realizes the generic portal/view-commit contract. The
-  // Web Components host still lacks those hooks and must fail closed.
+  // React and Web Components realize the generic portal/view-commit contract.
+  // A host binding without those hooks still fails closed.
   const reactUnit = analyzeComponent(propOverlay, 'react');
   assert.equal(supportsLocalModule(reactUnit), false, 'react default admission unchanged');
-  assert.ok(lowerLocalModule(reactUnit, reactLocalBinding, options), 'react admits overlay natively');
+  assert.ok(
+    lowerLocalModule(reactUnit, reactLocalBinding, options),
+    'react admits overlay natively'
+  );
   const webUnit = analyzeComponent(propOverlay, 'web-components');
-  assert.equal(
-    supportsLocalModule(webUnit),
-    false,
-    'web-components default admission unchanged'
+  assert.equal(supportsLocalModule(webUnit), false, 'web-components default admission unchanged');
+  assert.ok(
+    lowerLocalModule(webUnit, webComponentsLocalBinding, options),
+    'web-components admits overlay natively'
   );
   assert.throws(
-    () => lowerLocalModule(webUnit, webComponentsLocalBinding, options),
+    () =>
+      lowerLocalModule(
+        webUnit,
+        (ctx) => ({ ...webComponentsLocalBinding(ctx), portal: undefined, viewCommit: undefined }),
+        options
+      ),
     (error) => error?.name === 'ComponentIRDiagnostic' && error?.code === 'host-lowering',
-    'web-components fails closed without portal/view-commit hooks'
+    'host binding without portal/view-commit hooks fails closed'
   );
 });
 
@@ -642,7 +657,9 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
           const app = Vue.createApp({
             render: () =>
               Vue.h(Vue.KeepAlive, null, () =>
-                visible.value ? Vue.h(StateOverlay, { ref }, () => [Vue.h('em', null, 'kept')]) : null
+                visible.value
+                  ? Vue.h(StateOverlay, { ref }, () => [Vue.h('em', null, 'kept')])
+                  : null
               ),
           });
           app.mount(host);
@@ -660,9 +677,7 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
               return h('div', [
                 h(
                   'keep-alive',
-                  this.visible
-                    ? [h(StateOverlay, { ref: 'overlay' }, [h('em', 'kept')])]
-                    : []
+                  this.visible ? [h(StateOverlay, { ref: 'overlay' }, [h('em', 'kept')])] : []
                 ),
               ]);
             },
@@ -826,11 +841,9 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
           const vm = new Vue({
             data: () => ({ open: undefined }),
             render(h) {
-              return h(
-                ControlledOverlay,
-                { ref: 'ctrl', props: { open: this.open } },
-                [h('p', 'ctrl-body')]
-              );
+              return h(ControlledOverlay, { ref: 'ctrl', props: { open: this.open } }, [
+                h('p', 'ctrl-body'),
+              ]);
             },
           }).$mount(host.appendChild(win.document.createElement('div')));
           await flush();
@@ -871,69 +884,70 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
       });
 
       // Case E: negative control proves the generated onUpdated/updated viewCommit hook is load-bearing.
-      await t.test('negative control: dropping viewCommit project stalls prop updates', async (t) => {
-        const generated = emit(propIr);
-        let seen = 0;
-        const mutated = generated.replace(/\$overlay\.project\(\);/g, (match) => {
-          seen += 1;
-          return seen === 1 ? '/* dropped viewCommit project */' : match;
-        });
-        assert.equal(seen, 1, `${target} should emit the viewCommit project call`);
-
-        const { OverlayProbe } = loadModule(mutated, Vue);
-        const host = win.document.createElement('main');
-        win.document.body.append(host);
-        t.after(() => host.remove());
-        let setOpen;
-        let unmount;
-        if (target === 'vue3') {
-          const open = Vue.ref(false);
-          const app = Vue.createApp({
-            render: () =>
-              Vue.h(OverlayProbe, { open: open.value, portal: true }, () => [
-                Vue.h('p', null, 'stalled'),
-              ]),
+      await t.test(
+        'negative control: dropping viewCommit project stalls prop updates',
+        async (t) => {
+          const generated = emit(propIr);
+          let seen = 0;
+          const mutated = generated.replace(/\$overlay\.project\(\);/g, (match) => {
+            seen += 1;
+            return seen === 1 ? '/* dropped viewCommit project */' : match;
           });
-          app.mount(host);
-          await flush();
-          setOpen = async (next) => {
-            open.value = next;
+          assert.equal(seen, 1, `${target} should emit the viewCommit project call`);
+
+          const { OverlayProbe } = loadModule(mutated, Vue);
+          const host = win.document.createElement('main');
+          win.document.body.append(host);
+          t.after(() => host.remove());
+          let setOpen;
+          let unmount;
+          if (target === 'vue3') {
+            const open = Vue.ref(false);
+            const app = Vue.createApp({
+              render: () =>
+                Vue.h(OverlayProbe, { open: open.value, portal: true }, () => [
+                  Vue.h('p', null, 'stalled'),
+                ]),
+            });
+            app.mount(host);
             await flush();
-          };
-          unmount = () => app.unmount();
-        } else {
-          const vm = new Vue({
-            data: () => ({ open: false }),
-            render(h) {
-              return h(
-                OverlayProbe,
-                { props: { open: this.open, portal: true } },
-                [h('p', 'stalled')]
-              );
-            },
-          }).$mount(host.appendChild(win.document.createElement('div')));
-          await flush();
-          setOpen = async (next) => {
-            vm.open = next;
+            setOpen = async (next) => {
+              open.value = next;
+              await flush();
+            };
+            unmount = () => app.unmount();
+          } else {
+            const vm = new Vue({
+              data: () => ({ open: false }),
+              render(h) {
+                return h(OverlayProbe, { props: { open: this.open, portal: true } }, [
+                  h('p', 'stalled'),
+                ]);
+              },
+            }).$mount(host.appendChild(win.document.createElement('div')));
             await flush();
-          };
-          unmount = () => {
-            vm.$destroy();
-            vm.$el.remove();
-          };
+            setOpen = async (next) => {
+              vm.open = next;
+              await flush();
+            };
+            unmount = () => {
+              vm.$destroy();
+              vm.$el.remove();
+            };
+          }
+          t.after(unmount);
+
+          const initial = host.querySelector('section.layer');
+          assert.ok(initial);
+          assert.equal(initial.hidden, true);
+          assert.equal(directSurface(win.document.body), null);
+
+          await setOpen(true);
+          assert.equal(directSurface(win.document.body), null);
+          assert.equal(host.querySelector('section.layer'), initial);
+          assert.equal(initial.hidden, true);
         }
-        t.after(unmount);
-
-        const initial = host.querySelector('section.layer');
-        assert.ok(initial);
-        assert.equal(initial.hidden, true);
-        assert.equal(directSurface(win.document.body), null);
-
-        await setOpen(true);
-        assert.equal(directSurface(win.document.body), null);
-        assert.equal(host.querySelector('section.layer'), initial);
-        assert.equal(initial.hidden, true);
-      });
+      );
     });
   }
 });

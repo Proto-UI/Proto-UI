@@ -31,12 +31,20 @@ const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const NATIVE_CONTROL_CAPABILITIES = ['file-picker', 'image-view', 'text-control'] as const;
 export const WEB_COMPONENTS_ADMITTED_CAPABILITIES = [
   'accessible',
+  'axis',
+  'boundary',
   'control-label',
   ...NATIVE_CONTROL_CAPABILITIES,
+  'focusScope',
+  'geometry',
   'material',
   'material-rule',
+  'overlay',
+  'positioning',
   'preferences',
+  'presence',
   'scroll',
+  'window',
 ] as const;
 let cachedDomMembers: Set<string> | undefined;
 const contextKeyTypes = new WeakMap<ts.Expression, ts.TypeNode>();
@@ -363,14 +371,22 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
           (use) =>
             use.kind === 'accessible' ||
             use.kind === 'anatomy' ||
+            use.kind === 'axis' ||
+            use.kind === 'boundary' ||
             use.kind === 'control-label' ||
             use.kind === 'focus' ||
+            use.kind === 'focusScope' ||
+            use.kind === 'geometry' ||
             use.kind === 'material' ||
             use.kind === 'material-rule' ||
+            use.kind === 'overlay' ||
+            use.kind === 'positioning' ||
             use.kind === 'preferences' ||
+            use.kind === 'presence' ||
             use.kind === 'scroll' ||
             use.kind === 'style-rule' ||
             use.kind === 'trigger' ||
+            use.kind === 'window' ||
             NATIVE_CONTROL_CAPABILITIES.includes(
               use.kind as (typeof NATIVE_CONTROL_CAPABILITIES)[number]
             )
@@ -583,6 +599,7 @@ export function webComponentsLocalBinding({
     ts.Expression,
     { create: ts.Expression; type: ts.TypeNode; props: readonly [string, ts.Expression][] }
   >();
+  const windowTracks = new Map<ts.Expression, { window: ts.Expression; renderer: ts.Expression }>();
   let invalidates = false,
     capturesHost = false,
     inputObserver:
@@ -625,6 +642,9 @@ export function webComponentsLocalBinding({
     renderSetup: ts.Statement[] = [],
     geometryBeforePaint: ts.Statement[] = [],
     geometryAfterLayout: ts.Statement[] = [],
+    liveViewPublishes: ts.Statement[] = [],
+    retireExtras: ts.Statement[] = [],
+    windowResets: ts.Statement[] = [],
     // Live reads used by sync effects and patched views are bound in the open scope.
     hoistedRenderInputs: { name: string; init: ts.Expression }[] = [],
     syncs: ts.Identifier[] = [],
@@ -820,6 +840,22 @@ export function webComponentsLocalBinding({
       slotNodes.add(handle);
       return handle;
     },
+    windowRenderItem() {
+      return input({
+        name: 'renderItem',
+        optional: true,
+        type: f.createFunctionTypeNode(
+          undefined,
+          [param('key', f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))],
+          typeRef('HTMLElement')
+        ),
+      });
+    },
+    windowTrack(window, renderer) {
+      const handle = f.createIdentifier('windowTrack');
+      windowTracks.set(handle, { window, renderer });
+      return handle;
+    },
     anatomy: {
       family(table, channel) {
         const domainType = f.createTypeReferenceNode(
@@ -861,6 +897,29 @@ export function webComponentsLocalBinding({
       geometryBeforePaint.push(...beforePaint);
       geometryAfterLayout.push(...afterLayout);
       return [];
+    },
+    viewCommit: {
+      refresh() {
+        invalidates = true;
+        return { setup: [], trigger: id(invalidate) };
+      },
+      commit(publish, layout, revision, livePublish) {
+        if (revision) geometryBeforePaint.push(variable(revision.name, revision.render()));
+        geometryBeforePaint.push(...publish);
+        geometryAfterLayout.push(...layout);
+        if (livePublish?.length) liveViewPublishes.push(...livePublish);
+        return [];
+      },
+    },
+    portal() {
+      const ownerHost = captured();
+      const bridge = id(imports.add('@proto.ui/compiler/support/overlay', 'bridgePortal'));
+      return {
+        setup: [],
+        owner: () => ownerHost,
+        beforeAttach: (rootEl, ownerEl, signal) => [stmt(call(bridge, [rootEl, ownerEl, signal]))],
+        wrap: (view) => view,
+      };
     },
     commitView({ commit, livePublish }) {
       const revision = names.take('$rev');
@@ -1228,16 +1287,42 @@ export function webComponentsLocalBinding({
                 stmt(call(member(id('Object'), 'assign'), [member(node, 'style'), value]))
               );
           } else if (key !== 'ref') refuse(`the ${key} attribute`);
-        for (const [childIndex, child] of children.entries())
+        const visitChild = (
+          child: ts.Expression,
+          childIndex: number,
+          siblings: readonly ts.Expression[]
+        ) => {
           if (elements.has(child)) {
             const inner = names.take('node');
             create(child, inner);
             build.push(stmt(call(member(node, 'append'), [id(inner)])));
+          } else if (windowTracks.has(child)) {
+            const { window: winExpr, renderer } = windowTracks.get(child)!;
+            const track = names.take('_track');
+            const rows = names.take('$rows');
+            build.push(
+              variable(track, make('div', false)),
+              stmt(call(member(node, 'append'), [id(track)])),
+              variable(
+                rows,
+                f.createNewExpression(
+                  id(imports.add('@proto.ui/compiler/support/viewport', 'ElementWindowRows')),
+                  undefined,
+                  []
+                )
+              )
+            );
+            patch.push(stmt(call(member(id(rows), 'render'), [id(track), winExpr, renderer])));
+            retireExtras.push(stmt(call(member(id(rows), 'clear'))));
+            windowResets.push(
+              stmt(call(member(id(rows), 'clear'))),
+              stmt(call(member(winExpr, 'retry')))
+            );
           } else if (childNodes.has(child)) {
             const inner = names.take('child');
             const entry = childNodes.get(child)!;
             if (hasOwner || entry.props.length > 0) {
-              const needsAnchor = children
+              const needsAnchor = siblings
                 .slice(childIndex + 1)
                 .some((sibling) => !childNodes.has(sibling));
               const anchor = needsAnchor ? names.take('childAnchor') : undefined;
@@ -1319,6 +1404,65 @@ export function webComponentsLocalBinding({
             );
             slotMarkers = [start, end];
           } else if (ts.isSpreadElement(child)) {
+            const unwrapped = ts.isParenthesizedExpression(child.expression)
+              ? child.expression.expression
+              : child.expression;
+            if (
+              ts.isConditionalExpression(unwrapped) &&
+              ts.isArrayLiteralExpression(unwrapped.whenTrue) &&
+              ts.isArrayLiteralExpression(unwrapped.whenFalse) &&
+              unwrapped.whenFalse.elements.length === 0
+            ) {
+              const park = names.take('$park');
+              build.push(variable(park, undefined, optional(global('DocumentFragment')), true));
+              retireExtras.push(
+                stmt(
+                  f.createCallChain(
+                    f.createPropertyAccessChain(
+                      id(park),
+                      f.createToken(ts.SyntaxKind.QuestionDotToken),
+                      'replaceChildren'
+                    ),
+                    undefined,
+                    undefined,
+                    []
+                  )
+                ),
+                assign(id(park), id('undefined'))
+              );
+              const gatedPatchStart = patch.length;
+              const gatedChildren = unwrapped.whenTrue.elements;
+              for (const [gatedIndex, gatedChild] of gatedChildren.entries())
+                visitChild(gatedChild, gatedIndex, gatedChildren);
+              const gatedPatches = patch.splice(gatedPatchStart);
+              patch.push(
+                f.createIfStatement(
+                  unwrapped.condition,
+                  block([
+                    f.createIfStatement(
+                      id(park),
+                      block([
+                        stmt(call(member(node, 'append'), [id(park)])),
+                        assign(id(park), id('undefined')),
+                      ])
+                    ),
+                    ...gatedPatches,
+                  ]),
+                  f.createIfStatement(
+                    f.createLogicalNot(id(park)),
+                    block([
+                      assign(id(park), call(member(document, 'createDocumentFragment'))),
+                      stmt(
+                        call(member(id(park), 'append'), [
+                          f.createSpreadElement(member(node, 'childNodes')),
+                        ])
+                      ),
+                    ])
+                  )
+                )
+              );
+              return;
+            }
             const [start, end, shapes, range] = ['start', 'end', '$s', '$r'].map((hint) =>
               names.take(hint)
             ) as [string, string, string, string];
@@ -1353,6 +1497,9 @@ export function webComponentsLocalBinding({
             );
             patch.push(assign(member(id(text), 'data'), child));
           }
+        };
+        for (const [childIndex, child] of children.entries())
+          visitChild(child, childIndex, children);
       };
       const schedules = inputs.length > 0 || readers.length > 0;
       if (!rootSlot) create(view, root);
@@ -1531,6 +1678,23 @@ export function webComponentsLocalBinding({
                         leave(superseded()),
                       ]
                     : []),
+                  ...(liveViewPublishes.length
+                    ? [
+                        stmt(
+                          f.createCallChain(
+                            f.createPropertyAccessChain(
+                              opened,
+                              f.createToken(ts.SyntaxKind.QuestionDotToken),
+                              'publishView'
+                            ),
+                            undefined,
+                            undefined,
+                            []
+                          )
+                        ),
+                        leave(superseded()),
+                      ]
+                    : []),
                   ...(schedules
                     ? [
                         stmt(
@@ -1624,6 +1788,7 @@ export function webComponentsLocalBinding({
             ...anatomyBindings.map(({ participant }) =>
               stmt(call(member(participant, 'bind'), [id('undefined')]))
             ),
+            ...retireExtras,
             ...retire,
           ],
           done = names.take('$created'),
@@ -1772,6 +1937,18 @@ export function webComponentsLocalBinding({
               ] as const)
             : []),
           ['retire', thunk(), arrow(release)],
+          ...(liveViewPublishes.length
+            ? ([
+                [
+                  'publishView',
+                  thunk(),
+                  arrow([leave(f.createLogicalNot(mounted)), ...liveViewPublishes]),
+                ],
+              ] as const)
+            : []),
+          ...(windowResets.length
+            ? ([['resetWindow', thunk(), arrow(windowResets)]] as const)
+            : []),
           ...(inputObserver ? ([['observe', thunk(), id(inputObserver.name)]] as const) : []),
           ...(inputObserver?.captureName
             ? ([
@@ -2259,6 +2436,38 @@ export function webComponentsLocalBinding({
                         ),
                       ]
                     : []),
+                  ...(windowResets.length && name === 'renderItem'
+                    ? [
+                        stmt(
+                          f.createCallChain(
+                            f.createPropertyAccessChain(
+                              opened,
+                              f.createToken(ts.SyntaxKind.QuestionDotToken),
+                              'resetWindow'
+                            ),
+                            undefined,
+                            undefined,
+                            []
+                          )
+                        ),
+                      ]
+                    : []),
+                  ...(liveViewPublishes.length && name !== 'appearance' && name !== 'renderItem'
+                    ? [
+                        stmt(
+                          f.createCallChain(
+                            f.createPropertyAccessChain(
+                              opened,
+                              f.createToken(ts.SyntaxKind.QuestionDotToken),
+                              'publishView'
+                            ),
+                            undefined,
+                            undefined,
+                            []
+                          )
+                        ),
+                      ]
+                    : []),
                   ...(schedules
                     ? [
                         stmt(
@@ -2277,7 +2486,8 @@ export function webComponentsLocalBinding({
                   name !== 'preferenceSource' &&
                   name !== 'materialProvider' &&
                   name !== 'instanceAssociations' &&
-                  name !== 'puiTriggerParent'
+                  name !== 'puiTriggerParent' &&
+                  name !== 'renderItem'
                     ? [
                         stmt(
                           f.createCallChain(

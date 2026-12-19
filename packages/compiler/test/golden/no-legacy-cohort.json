@@ -1177,7 +1177,10 @@
       "override/producer-evaluation-provenance/Probe-d47e1c20",
       "override/producer-fail-closed/Panel-088eaf4c",
       "override/producer-fail-closed/Panel-08be8989",
+      "override/producer-fail-closed/Panel-2c57f583",
+      "override/producer-fail-closed/Panel-3306007b",
       "override/producer-fail-closed/Panel-4351cbeb",
+      "override/producer-fail-closed/Panel-4e10bd07",
       "override/producer-fail-closed/Panel-60e95c14",
       "override/producer-fail-closed/Panel-6e262ac4",
       "override/producer-fail-closed/Panel-bccc8e50",
@@ -1250,11 +1253,19 @@
       "source/authoring-native-traits/traits.NativeControlLabel",
       "source/authoring-native-traits/traits.NativeControlTarget",
       "source/authoring-native-traits/traits.NativeTrigger",
+      "source/authoring-overlay/overlay.Layers",
+      "source/authoring-overlay/overlay.Panel",
       "source/authoring-overlay/overlay.Search",
       "source/authoring-ownership/owner.LifecycleProbe",
       "source/authoring-ownership/owner.ObserverProbe",
       "source/authoring-ownership/owner.OwnershipButton",
       "source/authoring-pointer/pressable.Pressable",
+      "source/authoring-presentation/presentation.Axis",
+      "source/authoring-presentation/presentation.Exact",
+      "source/authoring-presentation/presentation.Fade",
+      "source/authoring-presentation/presentation.Presentation",
+      "source/authoring-presentation/presentation.Quiet",
+      "source/authoring-presentation/presentation.Rows",
       "source/authoring-target-symbols/owner.StateNames",
       "source/authoring-target-symbols/rust-strings.RustStrings",
       "source/authoring-task-branches/branches.TaskBranches",
@@ -1402,19 +1413,7 @@
       "virtual/wave9-probes-regressions/default-dcb92a65"
     ],
     "legacy": [
-      "ir/flutter-segment-programs/flutterViewTaskProbe",
-      "override/producer-fail-closed/Panel-2c57f583",
-      "override/producer-fail-closed/Panel-3306007b",
-      "override/producer-fail-closed/Panel-4e10bd07",
       "source/authoring-keyed-tasks/owner.KeyedTaskOwner",
-      "source/authoring-overlay/overlay.Layers",
-      "source/authoring-overlay/overlay.Panel",
-      "source/authoring-presentation/presentation.Axis",
-      "source/authoring-presentation/presentation.Exact",
-      "source/authoring-presentation/presentation.Fade",
-      "source/authoring-presentation/presentation.Presentation",
-      "source/authoring-presentation/presentation.Quiet",
-      "source/authoring-presentation/presentation.Rows",
       "source/authoring-shelf/shelf.Shelf",
       "source/authoring-sync-retirement/owner.SyncTree",
       "source/authoring-sync-retirement/owner.default~packages/compiler"
@@ -1430,6 +1429,10 @@
       },
       {
         "id": "ir/backend-programs/resumedFailure",
+        "code": "extern-unbound"
+      },
+      {
+        "id": "ir/flutter-segment-programs/flutterViewTaskProbe",
         "code": "extern-unbound"
       },
       {
@@ -1457,15 +1460,15 @@
         "code": "host-name"
       },
       {
-        "id": "override/native-semantics/CaseLabel-1d28f3c9",
-        "code": "host-name"
-      },
-      {
         "id": "override/native-controls/Picker-2d8ef987",
         "code": "host-name"
       },
       {
         "id": "override/native-controls/Picker-45558117",
+        "code": "host-name"
+      },
+      {
+        "id": "override/native-semantics/CaseLabel-1d28f3c9",
         "code": "host-name"
       },
       {
