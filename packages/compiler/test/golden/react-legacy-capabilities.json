@@ -30,12 +30,6 @@
       "kinds": ["scroll", "window"],
       "category": "native-kind-missing",
       "reason": "window has a web target realization but no native TypeScript lowering admission"
-    },
-    {
-      "id": "source/authoring-traits/controls.TraitControls",
-      "kinds": ["accessible", "control-label", "focus", "style-rule", "trigger"],
-      "category": "composition",
-      "reason": "composed trait controls combine multiple capability-bearing children"
     }
   ]
 }
