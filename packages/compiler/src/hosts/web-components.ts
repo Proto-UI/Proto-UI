@@ -2,7 +2,8 @@
 import ts from 'typescript';
 import { viewNodes, type ComponentBody } from '../ir.ts';
 import { buttonCommit, type LoweredUnit } from '../middle.ts';
-import { unsupportedHostName } from '../targets/validate.ts';
+import { reject, unsupportedHostName } from '../targets/validate.ts';
+import { checkViewChildParents } from '../emit/ts-common.ts';
 import { svgAttributeName } from '../capabilities.ts';
 import {
   supportsLocalModule,
@@ -105,6 +106,17 @@ export function checkWebComponentsName(
 
 /** Inputs, projections and actions become members of the element. */
 export function validateWebComponentsSurface(body: ComponentBody, reserved: readonly string[]) {
+  checkViewChildParents(
+    body.view,
+    (_, child) =>
+      reject(
+        'host-lowering',
+        body.source,
+        `Web Components cannot compose ${JSON.stringify(child.component)} under two host elements.`,
+        [body.id]
+      ),
+    true
+  );
   const sourceOf = (fn: string) =>
     body.behaviors.find((b) => b.binding.id === fn)?.binding.source ?? body.source;
   const inputs = new Set(body.props.map((p) => p.name)),
@@ -416,6 +428,10 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
     }) &&
     supportsLocalModule(unit, {
       keyedChildren: true,
+      dynamicChildKeys: true,
+      localOnlyContextKeys: true,
+      elementActivate: true,
+      sharedControlledLocals: true,
       anatomy: true,
       capabilities: WEB_COMPONENTS_ADMITTED_CAPABILITIES,
     })
@@ -598,6 +614,10 @@ export function webComponentsLocalBinding({
   const childNodes = new Map<
     ts.Expression,
     { create: ts.Expression; type: ts.TypeNode; props: readonly [string, ts.Expression][] }
+  >();
+  const dynamicChildNodes = new Map<
+    ts.Expression,
+    { component: ts.Identifier; key: ts.Expression; props: readonly [string, ts.Expression][] }
   >();
   const windowTracks = new Map<ts.Expression, { window: ts.Expression; renderer: ts.Expression }>();
   let invalidates = false,
@@ -1088,20 +1108,36 @@ export function webComponentsLocalBinding({
       return handle;
     },
     keyedChild(component, key, props = []) {
-      const childKey =
-        typeof key === 'string'
-          ? key
-          : refuse('dynamic keyed children; only static composition lowers here');
       const componentName = ts.isIdentifier(component)
         ? component
         : refuse('non-identifier keyed child');
       const handle = id(names.take('child'));
-      childNodes.set(handle, {
-        type: typeRef(componentName),
-        create: call(id(imports.add('@proto.ui/compiler/support/elements', 'createChild')), [
-          component,
-          f.createStringLiteral(childKey),
-        ]),
+      if (typeof key === 'string') {
+        childNodes.set(handle, {
+          type: typeRef(componentName),
+          create: call(id(imports.add('@proto.ui/compiler/support/elements', 'createChild')), [
+            component,
+            f.createStringLiteral(key),
+          ]),
+          props,
+        });
+      } else {
+        dynamicChildNodes.set(handle, {
+          component: componentName,
+          key,
+          props,
+        });
+      }
+      return handle;
+    },
+    child(component, key, props = []) {
+      const componentName = ts.isIdentifier(component)
+        ? component
+        : refuse('non-identifier keyed child');
+      const handle = id(names.take('child'));
+      dynamicChildNodes.set(handle, {
+        component: componentName,
+        key,
         props,
       });
       return handle;
@@ -1212,11 +1248,32 @@ export function webComponentsLocalBinding({
           if (key === 'ref') continue;
           else if (svg) patch.push(setAttribute(node, key, value));
           else if (key === 'type') build.push(assign(member(node, key), value));
-          else if (key === 'onClick')
+          else if (key === 'onClick') {
+            const composes = childNodes.size > 0 || dynamicChildNodes.size > 0;
+            const listener = composes
+              ? (() => {
+                  const ev = names.take('$ev');
+                  return f.createArrowFunction(
+                    undefined,
+                    undefined,
+                    [param(ev)],
+                    undefined,
+                    undefined,
+                    block([
+                      leave(
+                        f.createLogicalNot(call(elements_('ownsInput'), [f.createThis(), id(ev)]))
+                      ),
+                      stmt(call(value)),
+                    ])
+                  );
+                })()
+              : value;
             build.push(
-              stmt(call(member(node, 'addEventListener'), [f.createStringLiteral('click'), value]))
+              stmt(
+                call(member(node, 'addEventListener'), [f.createStringLiteral('click'), listener])
+              )
             );
-          else if (key === 'className' || key === 'disabled')
+          } else if (key === 'className' || key === 'disabled')
             patch.push(assign(member(node, key), value));
           else if (key === 'tabIndex')
             patch.push(
@@ -1432,8 +1489,7 @@ export function webComponentsLocalBinding({
               );
               const gatedPatchStart = patch.length;
               const gatedChildren = unwrapped.whenTrue.elements;
-              for (const [gatedIndex, gatedChild] of gatedChildren.entries())
-                visitChild(gatedChild, gatedIndex, gatedChildren);
+              visitChildren(gatedChildren);
               const gatedPatches = patch.splice(gatedPatchStart);
               patch.push(
                 f.createIfStatement(
@@ -1498,8 +1554,82 @@ export function webComponentsLocalBinding({
             patch.push(assign(member(id(text), 'data'), child));
           }
         };
-        for (const [childIndex, child] of children.entries())
-          visitChild(child, childIndex, children);
+        const visitChildren = (list: readonly ts.Expression[]) => {
+          const groups = new Map<string, string>();
+          const runs: [ts.Expression, string[]][] = [];
+          for (let i = 0; i < list.length; ) {
+            const child = list[i]!;
+            if (dynamicChildNodes.has(child)) {
+              const vars: string[] = [];
+              while (i < list.length && dynamicChildNodes.has(list[i]!)) {
+                const entry = dynamicChildNodes.get(list[i++]!)!;
+                let group = groups.get(entry.component.text);
+                if (!group) {
+                  group = names.take('keyed');
+                  groups.set(entry.component.text, group);
+                  build.push(
+                    variable(
+                      group,
+                      f.createNewExpression(elements_('KeyedChildren'), undefined, [
+                        f.createArrowFunction(
+                          undefined,
+                          undefined,
+                          [],
+                          undefined,
+                          undefined,
+                          call(elements_('createChild'), [
+                            entry.component,
+                            f.createStringLiteral(entry.component.text),
+                          ])
+                        ),
+                      ])
+                    )
+                  );
+                }
+                const childVar = names.take('child');
+                patch.push(
+                  variable(childVar, call(member(id(group), 'claim'), [entry.key])),
+                  ...entry.props.map(([propName, propExpr]) =>
+                    assign(member(id(childVar), propName), propExpr)
+                  )
+                );
+                vars.push(childVar);
+              }
+              if (i < list.length) {
+                const anchor = names.take('anchor');
+                build.push(
+                  variable(
+                    anchor,
+                    call(member(node, 'appendChild'), [
+                      call(member(document, 'createTextNode'), [f.createStringLiteral('')]),
+                    ])
+                  )
+                );
+                runs.push([id(anchor), vars]);
+              } else {
+                runs.push([f.createNull(), vars]);
+              }
+              continue;
+            }
+            visitChild(child, i, list);
+            i++;
+          }
+          for (const group of groups.values()) {
+            patch.push(stmt(call(member(id(group), 'settle'))));
+          }
+          for (const [anchor, vars] of runs) {
+            patch.push(
+              stmt(
+                call(elements_('placeChildren'), [
+                  node,
+                  anchor,
+                  f.createArrayLiteralExpression(vars.map((v) => id(v))),
+                ])
+              )
+            );
+          }
+        };
+        visitChildren(children);
       };
       const schedules = inputs.length > 0 || readers.length > 0;
       if (!rootSlot) create(view, root);

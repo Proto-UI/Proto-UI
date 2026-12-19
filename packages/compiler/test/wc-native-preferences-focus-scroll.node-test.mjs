@@ -242,7 +242,7 @@ test('preferences, focus, and scroll lower natively on Web Components without le
 
   const trap = await import(legacy);
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
-  assert.ok(targetWired, 'guard intercepts the Web Components target import');
+  assert.equal(targetWired, false, 'Web Components target has no runtime legacy import');
 
   const { CodeWriter } = await import('../src/emit/code-writer.ts');
   for (const method of ['line', 'raw', 'capture', 'toString']) {

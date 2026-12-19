@@ -10,7 +10,8 @@ const source = { file: 'wc-native-slot.proto.ts', start: 0, end: 1 };
 const bind = (id, type = 'text', extra = {}) => ({ id, name: id, type, source, ...extra });
 const textLit = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
 const boolLit = (value) => ({ kind: 'lit', value: { kind: 'bool', value } });
-const ret = (value) => (value === undefined ? { kind: 'return', source } : { kind: 'return', value, source });
+const ret = (value) =>
+  value === undefined ? { kind: 'return', source } : { kind: 'return', value, source };
 const beh = (id, type, phase, dependencies, body) => ({
   binding: bind(id, type),
   phase,
@@ -93,29 +94,41 @@ function statefulShellIR() {
       beh('initActive', 'bool', 'init', [], [ret(boolLit(false))]),
       beh('readActive', 'bool', 'pure', ['active'], [ret({ kind: 'state', id: 'active' })]),
       beh('readLabel', 'text', 'pure', ['label'], [ret({ kind: 'prop', id: 'label' })]),
-      beh('readSuffix', 'text', 'pure', ['active'], [
-        ret({
-          kind: 'cond',
-          test: { kind: 'state', id: 'active' },
-          then: textLit(':on'),
-          else: textLit(':off'),
-        }),
-      ]),
-      beh('toggle', 'unit', 'action', ['active'], [
-        {
-          kind: 'set',
-          target: 'active',
-          value: { kind: 'unary', op: 'not', value: { kind: 'state', id: 'active' } },
-          source,
-        },
-        {
-          kind: 'emit',
-          target: 'toggled',
-          value: { kind: 'state', id: 'active' },
-          source,
-        },
-        ret(),
-      ]),
+      beh(
+        'readSuffix',
+        'text',
+        'pure',
+        ['active'],
+        [
+          ret({
+            kind: 'cond',
+            test: { kind: 'state', id: 'active' },
+            then: textLit(':on'),
+            else: textLit(':off'),
+          }),
+        ]
+      ),
+      beh(
+        'toggle',
+        'unit',
+        'action',
+        ['active'],
+        [
+          {
+            kind: 'set',
+            target: 'active',
+            value: { kind: 'unary', op: 'not', value: { kind: 'state', id: 'active' } },
+            source,
+          },
+          {
+            kind: 'emit',
+            target: 'toggled',
+            value: { kind: 'state', id: 'active' },
+            source,
+          },
+          ret(),
+        ]
+      ),
     ],
     view: {
       kind: 'element',
@@ -203,7 +216,7 @@ test('native Web Components lower transparent root slots and element-nested ligh
 
   const trap = await import(legacy);
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
-  assert.ok(targetWired, 'guard intercepts the actual Web Components target import');
+  assert.equal(targetWired, false, 'Web Components target has no runtime legacy import');
 
   const { CodeWriter } = await import('../src/emit/code-writer.ts');
   for (const method of ['line', 'raw', 'capture', 'toString']) {
@@ -250,14 +263,14 @@ test('native Web Components lower transparent root slots and element-nested ligh
   assert.match(emitted.SlotFrame, /bindContentSlot\(this, _root, slotStart, slotEnd\)/);
   assert.match(emitted.SlotShell, /bindContentSlot\(this, _root, slotStart, slotEnd\)/);
 
-  // Control: root-slot components with a public owner remain on the legacy route.
+  // Control: root-slot components with a public owner fail closed without legacy fallback.
   const ownerSlot = rootSlotWithActionIR();
   assert.equal(supportsWebComponentsLocal(analyzeComponent(ownerSlot, 'web-components')), false);
   assert.throws(
     () => emitWebComponents(ownerSlot),
-    /unexpected legacy Web Components emission/
+    (error) => error?.code === 'host-lowering' && /no legacy fallback/.test(error.message)
   );
-  assert.equal(trap.calls, 1);
+  assert.equal(trap.calls, 0);
 
   typecheckNativeModule(Object.values(emitted), 'web-components');
 
@@ -267,198 +280,207 @@ test('native Web Components lower transparent root slots and element-nested ligh
   const host = doc.body.appendChild(doc.createElement('main'));
   const aside = doc.body.appendChild(doc.createElement('aside'));
 
-  await t.test('transparent root slots keep light-DOM children intact across lifecycle transitions', async () => {
-    const OnlyContent = loadElement(emitted.OnlyContent, 'OnlyContent', window);
-    const SlotInput = loadElement(emitted.SlotInput, 'SlotInput', window);
-    window.customElements.define('proto-only-content', OnlyContent);
-    window.customElements.define('proto-slot-input', SlotInput);
+  await t.test(
+    'transparent root slots keep light-DOM children intact across lifecycle transitions',
+    async () => {
+      const OnlyContent = loadElement(emitted.OnlyContent, 'OnlyContent', window);
+      const SlotInput = loadElement(emitted.SlotInput, 'SlotInput', window);
+      window.customElements.define('proto-only-content', OnlyContent);
+      window.customElements.define('proto-slot-input', SlotInput);
 
-    const content = doc.createElement('proto-only-content');
-    const a = doc.createElement('u');
-    const b = doc.createElement('u');
-    a.textContent = 'alpha';
-    b.textContent = 'beta';
-    content.append(a, b);
-    host.append(content);
-    await flush();
-    assert.deepEqual([...content.children], [a, b]);
-    assert.equal(content.textContent, 'alphabeta');
+      const content = doc.createElement('proto-only-content');
+      const a = doc.createElement('u');
+      const b = doc.createElement('u');
+      a.textContent = 'alpha';
+      b.textContent = 'beta';
+      content.append(a, b);
+      host.append(content);
+      await flush();
+      assert.deepEqual([...content.children], [a, b]);
+      assert.equal(content.textContent, 'alphabeta');
 
-    aside.append(content);
-    await flush();
-    assert.deepEqual([...content.children], [a, b]);
+      aside.append(content);
+      await flush();
+      assert.deepEqual([...content.children], [a, b]);
 
-    content.remove();
-    await flush();
-    assert.deepEqual([...content.children], [a, b]);
+      content.remove();
+      await flush();
+      assert.deepEqual([...content.children], [a, b]);
 
-    host.append(content);
-    await flush();
-    assert.deepEqual([...content.children], [a, b]);
-    content.remove();
+      host.append(content);
+      await flush();
+      assert.deepEqual([...content.children], [a, b]);
+      content.remove();
 
-    const valid = doc.createElement('proto-slot-input');
-    const child = doc.createElement('em');
-    child.textContent = 'kept';
-    valid.label = 'ok';
-    valid.append(child);
-    host.append(valid);
-    await flush();
-    assert.deepEqual([...valid.children], [child]);
-    valid.remove();
+      const valid = doc.createElement('proto-slot-input');
+      const child = doc.createElement('em');
+      child.textContent = 'kept';
+      valid.label = 'ok';
+      valid.append(child);
+      host.append(valid);
+      await flush();
+      assert.deepEqual([...valid.children], [child]);
+      valid.remove();
 
-    const missing = doc.createElement('proto-slot-input');
-    let caught;
-    const onError = (event) => {
-      caught = event.error;
-      event.preventDefault();
-    };
-    window.addEventListener('error', onError);
-    try {
-      host.append(missing);
-    } catch (error) {
-      caught = error;
-    } finally {
-      window.removeEventListener('error', onError);
-      missing.remove();
+      const missing = doc.createElement('proto-slot-input');
+      let caught;
+      const onError = (event) => {
+        caught = event.error;
+        event.preventDefault();
+      };
+      window.addEventListener('error', onError);
+      try {
+        host.append(missing);
+      } catch (error) {
+        caught = error;
+      } finally {
+        window.removeEventListener('error', onError);
+        missing.remove();
+      }
+      assert.equal(caught?.code, 'invalid-host-value');
     }
-    assert.equal(caught?.code, 'invalid-host-value');
-  });
+  );
 
-  await t.test('stateless element-nested slots project light DOM, survive moves, and restore on retirement', async () => {
-    const SlotFrame = loadElement(emitted.SlotFrame, 'SlotFrame', window);
-    window.customElements.define('proto-slot-frame', SlotFrame);
+  await t.test(
+    'stateless element-nested slots project light DOM, survive moves, and restore on retirement',
+    async () => {
+      const SlotFrame = loadElement(emitted.SlotFrame, 'SlotFrame', window);
+      window.customElements.define('proto-slot-frame', SlotFrame);
 
-    const el = doc.createElement('proto-slot-frame');
-    el.caption = 'head:';
-    const a = doc.createElement('span');
-    a.textContent = 'A';
-    el.append(a);
+      const el = doc.createElement('proto-slot-frame');
+      el.caption = 'head:';
+      const a = doc.createElement('span');
+      a.textContent = 'A';
+      el.append(a);
 
-    host.append(el);
-    await flush();
-    const firstSection = el.querySelector('section');
-    assert.ok(firstSection);
-    assert.deepEqual([...firstSection.querySelector('div').children], [a]);
-    assert.equal(el.textContent, 'head:A');
+      host.append(el);
+      await flush();
+      const firstSection = el.querySelector('section');
+      assert.ok(firstSection);
+      assert.deepEqual([...firstSection.querySelector('div').children], [a]);
+      assert.equal(el.textContent, 'head:A');
 
-    el.caption = 'next:';
-    await flush();
-    assert.equal(el.textContent, 'next:A');
-    assert.deepEqual([...firstSection.querySelector('div').children], [a]);
+      el.caption = 'next:';
+      await flush();
+      assert.equal(el.textContent, 'next:A');
+      assert.deepEqual([...firstSection.querySelector('div').children], [a]);
 
-    const b = doc.createElement('b');
-    b.textContent = 'B';
-    el.append(b);
-    await flush();
-    assert.deepEqual([...firstSection.querySelector('div').children], [a, b]);
-    assert.equal(el.textContent, 'next:AB');
+      const b = doc.createElement('b');
+      b.textContent = 'B';
+      el.append(b);
+      await flush();
+      assert.deepEqual([...firstSection.querySelector('div').children], [a, b]);
+      assert.equal(el.textContent, 'next:AB');
 
-    aside.append(el);
-    await flush();
-    assert.equal(el.querySelector('section'), firstSection);
-    assert.deepEqual([...firstSection.querySelector('div').children], [a, b]);
+      aside.append(el);
+      await flush();
+      assert.equal(el.querySelector('section'), firstSection);
+      assert.deepEqual([...firstSection.querySelector('div').children], [a, b]);
 
-    el.remove();
-    await flush();
-    assert.equal(el.querySelector('section'), null);
-    assert.deepEqual([...el.children], [a, b]);
+      el.remove();
+      await flush();
+      assert.equal(el.querySelector('section'), null);
+      assert.deepEqual([...el.children], [a, b]);
 
-    host.append(el);
-    await flush();
-    const secondSection = el.querySelector('section');
-    assert.ok(secondSection && secondSection !== firstSection);
-    assert.deepEqual([...secondSection.querySelector('div').children], [a, b]);
-    assert.equal(el.textContent, 'next:AB');
-    el.remove();
-  });
+      host.append(el);
+      await flush();
+      const secondSection = el.querySelector('section');
+      assert.ok(secondSection && secondSection !== firstSection);
+      assert.deepEqual([...secondSection.querySelector('div').children], [a, b]);
+      assert.equal(el.textContent, 'next:AB');
+      el.remove();
+    }
+  );
 
-  await t.test('public-owner element-nested slots defer projection until connection and restore before removal', async () => {
-    const SlotShell = loadElement(emitted.SlotShell, 'SlotShell', window);
-    window.customElements.define('proto-slot-shell', SlotShell);
+  await t.test(
+    'public-owner element-nested slots defer projection until connection and restore before removal',
+    async () => {
+      const SlotShell = loadElement(emitted.SlotShell, 'SlotShell', window);
+      window.customElements.define('proto-slot-shell', SlotShell);
 
-    const el = doc.createElement('proto-slot-shell');
-    const events = [];
-    el.addEventListener('toggled', (event) => events.push(event.detail));
-    el.label = 'head:';
-    const a = doc.createElement('span');
-    const b = doc.createElement('b');
-    a.textContent = 'alpha';
-    b.textContent = 'beta';
-    el.append(a, b);
+      const el = doc.createElement('proto-slot-shell');
+      const events = [];
+      el.addEventListener('toggled', (event) => events.push(event.detail));
+      el.label = 'head:';
+      const a = doc.createElement('span');
+      const b = doc.createElement('b');
+      a.textContent = 'alpha';
+      b.textContent = 'beta';
+      el.append(a, b);
 
-    // Pre-connection handle access opens the owner without prematurely projecting or mounting.
-    assert.equal(el.active, false);
-    assert.equal(el.toggle().status, 'committed');
-    assert.equal(el.active, true);
-    assert.deepEqual(events, [true]);
-    assert.equal(el.querySelector('section'), null);
-    assert.deepEqual([...el.children], [a, b]);
+      // Pre-connection handle access opens the owner without prematurely projecting or mounting.
+      assert.equal(el.active, false);
+      assert.equal(el.toggle().status, 'committed');
+      assert.equal(el.active, true);
+      assert.deepEqual(events, [true]);
+      assert.equal(el.querySelector('section'), null);
+      assert.deepEqual([...el.children], [a, b]);
 
-    host.append(el);
-    await flush();
-    const firstSection = el.querySelector('section');
-    assert.ok(firstSection);
-    assert.deepEqual([...firstSection.querySelector('div').children], [a, b]);
-    assert.equal(el.textContent, 'head:alphabeta:on');
+      host.append(el);
+      await flush();
+      const firstSection = el.querySelector('section');
+      assert.ok(firstSection);
+      assert.deepEqual([...firstSection.querySelector('div').children], [a, b]);
+      assert.equal(el.textContent, 'head:alphabeta:on');
 
-    el.label = 'live:';
-    assert.equal(el.toggle().status, 'committed');
-    await flush();
-    assert.equal(el.textContent, 'live:alphabeta:off');
-    assert.deepEqual(events, [true, false]);
-    assert.deepEqual([...firstSection.querySelector('div').children], [a, b]);
+      el.label = 'live:';
+      assert.equal(el.toggle().status, 'committed');
+      await flush();
+      assert.equal(el.textContent, 'live:alphabeta:off');
+      assert.deepEqual(events, [true, false]);
+      assert.deepEqual([...firstSection.querySelector('div').children], [a, b]);
 
-    const c = doc.createElement('i');
-    c.textContent = 'gamma';
-    el.append(c);
-    await flush();
-    assert.deepEqual([...firstSection.querySelector('div').children], [a, b, c]);
-    assert.equal(el.textContent, 'live:alphabetagamma:off');
+      const c = doc.createElement('i');
+      c.textContent = 'gamma';
+      el.append(c);
+      await flush();
+      assert.deepEqual([...firstSection.querySelector('div').children], [a, b, c]);
+      assert.equal(el.textContent, 'live:alphabetagamma:off');
 
-    aside.append(el);
-    await flush();
-    assert.equal(el.querySelector('section'), firstSection);
-    assert.equal(el.active, false);
-    assert.deepEqual([...firstSection.querySelector('div').children], [a, b, c]);
+      aside.append(el);
+      await flush();
+      assert.equal(el.querySelector('section'), firstSection);
+      assert.equal(el.active, false);
+      assert.deepEqual([...firstSection.querySelector('div').children], [a, b, c]);
 
-    el.remove();
-    await flush();
-    assert.equal(el.querySelector('section'), null);
-    assert.deepEqual([...el.children], [a, b, c]);
-    assert.throws(() => el.active, { code: 'disposed' });
-    assert.equal(el.toggle().status, 'disposed');
+      el.remove();
+      await flush();
+      assert.equal(el.querySelector('section'), null);
+      assert.deepEqual([...el.children], [a, b, c]);
+      assert.throws(() => el.active, { code: 'disposed' });
+      assert.equal(el.toggle().status, 'disposed');
 
-    const d = doc.createElement('u');
-    d.textContent = 'delta';
-    el.append(d);
-    await flush();
-    assert.deepEqual([...el.children], [a, b, c, d]);
+      const d = doc.createElement('u');
+      d.textContent = 'delta';
+      el.append(d);
+      await flush();
+      assert.deepEqual([...el.children], [a, b, c, d]);
 
-    host.append(el);
-    await flush();
-    const secondSection = el.querySelector('section');
-    assert.ok(secondSection && secondSection !== firstSection);
-    assert.equal(el.active, false);
-    assert.deepEqual([...secondSection.querySelector('div').children], [a, b, c, d]);
-    assert.equal(el.textContent, 'live:alphabetagammadelta:off');
-    el.remove();
+      host.append(el);
+      await flush();
+      const secondSection = el.querySelector('section');
+      assert.ok(secondSection && secondSection !== firstSection);
+      assert.equal(el.active, false);
+      assert.deepEqual([...secondSection.querySelector('div').children], [a, b, c, d]);
+      assert.equal(el.textContent, 'live:alphabetagammadelta:off');
+      el.remove();
 
-    // Negative control: skipping view.unslot() before _root.remove() drops projected light DOM.
-    const brokenCode = emitted.SlotShell.replace('view.unslot();', '');
-    assert.notEqual(brokenCode, emitted.SlotShell, 'expected view.unslot() teardown call');
-    const BrokenShell = loadElement(brokenCode, 'SlotShell', window);
-    window.customElements.define('proto-slot-shell-broken', BrokenShell);
-    const broken = doc.createElement('proto-slot-shell-broken');
-    const lost = doc.createElement('span');
-    lost.textContent = 'lost';
-    broken.append(lost);
-    host.append(broken);
-    await flush();
-    broken.remove();
-    await flush();
-    assert.equal(broken.children.length, 0);
-  });
+      // Negative control: skipping view.unslot() before _root.remove() drops projected light DOM.
+      const brokenCode = emitted.SlotShell.replace('view.unslot();', '');
+      assert.notEqual(brokenCode, emitted.SlotShell, 'expected view.unslot() teardown call');
+      const BrokenShell = loadElement(brokenCode, 'SlotShell', window);
+      window.customElements.define('proto-slot-shell-broken', BrokenShell);
+      const broken = doc.createElement('proto-slot-shell-broken');
+      const lost = doc.createElement('span');
+      lost.textContent = 'lost';
+      broken.append(lost);
+      host.append(broken);
+      await flush();
+      broken.remove();
+      await flush();
+      assert.equal(broken.children.length, 0);
+    }
+  );
 });
 
 test('bindContentSlot uses the host ownerDocument defaultView MutationObserver across realms', () => {

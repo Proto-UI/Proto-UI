@@ -2,10 +2,10 @@
 import type { ComponentIR } from '../ir.ts';
 import { analyzeComponent } from '../middle.ts';
 import { NameAllocator } from '../emit/code-writer.ts';
-import type { TsEmitOptions } from '../emit/ts-common.ts';
+import type { WebComponentsEmitOptions } from '../emit/web-components.ts';
 import { printFile } from '../emit/typescript-ast.ts';
-import { lowerLocalModule } from '../emit/typescript-local.ts';
-import { emitWebComponentsModule } from '../emit/web-components.ts';
+import { localModuleBlocker, lowerLocalModule } from '../emit/typescript-local.ts';
+import { reject } from './validate.ts';
 import {
   WEB_COMPONENTS_ADMITTED_CAPABILITIES,
   WEB_COMPONENT_GLOBALS,
@@ -15,7 +15,7 @@ import {
   webComponentsLocalBinding,
 } from '../hosts/web-components.ts';
 
-export type WebComponentsEmitOptions = TsEmitOptions;
+export type { WebComponentsEmitOptions };
 
 /** Emit a typed Custom Elements module directly from Structured HIR v6. */
 export function emitWebComponents(
@@ -25,7 +25,13 @@ export function emitWebComponents(
   const unit = analyzeComponent(authored, 'web-components');
   const localButton = nativeButtonModule(unit, options.componentName);
   if (localButton) return printFile(localButton);
-  if (!supportsWebComponentsLocal(unit)) return emitWebComponentsModule(unit, options);
+  if (!supportsWebComponentsLocal(unit)) {
+    reject(
+      'host-lowering',
+      authored.source,
+      `The web-components target has no legacy fallback for this component (${localModuleBlocker(unit) ?? 'unsupported component'}).`
+    );
+  }
   const publicName = options.componentName ?? authored.name;
   // The class is named before the host binds, so reserve the shell's globals first.
   const names = new NameAllocator();
@@ -36,10 +42,20 @@ export function emitWebComponents(
     bindings: options.bindings,
     trustedHostTypes: options.trustedHostTypes,
     keyedChildren: true,
+    dynamicChildKeys: true,
+    localOnlyContextKeys: true,
+    elementActivate: true,
+    sharedControlledLocals: true,
     anatomy: true,
     capabilities: WEB_COMPONENTS_ADMITTED_CAPABILITIES,
     validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
   });
-  if (!native) throw new TypeError('The admitted local Web Components module was not lowered.');
+  if (!native) {
+    reject(
+      'host-lowering',
+      authored.source,
+      `The web-components target has no legacy fallback for this component (${localModuleBlocker(unit) ?? 'unsupported component'}).`
+    );
+  }
   return printFile(native);
 }

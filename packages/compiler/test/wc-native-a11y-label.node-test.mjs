@@ -74,7 +74,7 @@ test('accessible and control-label components lower natively on Web Components w
 
   const trap = await import(legacy);
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
-  assert.ok(targetWired, 'guard intercepts the actual Web Components target import');
+  assert.equal(targetWired, false, 'Web Components target has no runtime legacy import');
 
   const { CodeWriter } = await import('../src/emit/code-writer.ts');
   for (const method of ['line', 'raw', 'capture', 'toString']) {
@@ -141,7 +141,7 @@ test('accessible and control-label components lower natively on Web Components w
   assert.match(callbackOutput, /setAttribute\("data-pui-a11y-actions", "activate"\)/);
   typecheckNativeModule(callbackOutput, 'web-components');
 
-  // Control: unrealized or incompatible capability combinations stay on legacy.
+  // Control: incompatible capability shapes fail closed without legacy fallback.
   const withPreferences = {
     ...label,
     capabilities: [
@@ -155,9 +155,9 @@ test('accessible and control-label components lower natively on Web Components w
   );
   assert.throws(
     () => emitWebComponents(withPreferences),
-    /unexpected legacy Web Components emission/
+    (error) => error?.code === 'host-lowering' && /no legacy fallback/.test(error.message)
   );
-  assert.equal(trap.calls, 1);
+  assert.equal(trap.calls, 0);
 });
 
 test('native Web Components accessible root enforces ARIA state, press guard, move and retirement in Chromium', async (t) => {

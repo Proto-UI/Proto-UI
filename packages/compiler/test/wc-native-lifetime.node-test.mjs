@@ -7,7 +7,6 @@ import { MANIFEST } from './golden/manifest.mjs';
 import { loadProgram, readBaseline } from './golden/harness.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { analyzeComponent } from '../src/middle.ts';
-import { emitWebComponentsModule } from '../src/emit/web-components.ts';
 import { supportsWebComponentsLocal } from '../src/hosts/web-components.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
 
@@ -51,11 +50,6 @@ async function evaluate(t, script, run) {
   return result;
 }
 
-const both = (ir, options) => ({
-  native: emitWebComponents(ir, options),
-  legacy: emitWebComponentsModule(analyzeComponent(ir, 'web-components'), options),
-});
-
 // A plausible hand-written element with the three lifetime faults: it rebuilds
 // on every connection, keeps its state on the instance, and never guards a listener.
 const faulty = `
@@ -77,12 +71,10 @@ test('a native custom element keeps state across a move, resets it after retirem
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
   const ir = (await loadProgram(entry)).component;
   assert.equal(supportsWebComponentsLocal(analyzeComponent(ir, 'web-components')), true);
-  const generated = { ...both(ir), faulty };
-  assert.notEqual(generated.native, generated.legacy);
+  const generated = { native: emitWebComponents(ir), faulty };
   typecheckNativeModule(generated.native, 'web-components');
   const client = `
     import { NativeLocal as native } from 'generated:native';
-    import { NativeLocal as legacy } from 'generated:legacy';
     import { NativeLocal as faulty } from 'generated:faulty';
     const tick = () => new Promise(resolve => setTimeout(resolve, 0));
     async function lifetime(name, Element) {
@@ -116,7 +108,6 @@ test('a native custom element keeps state across a move, resets it after retirem
     }
     window.lifetimes = async () => ({
       native: await lifetime('native', native),
-      legacy: await lifetime('legacy', legacy),
       faulty: await lifetime('faulty', faulty),
     });
   `;
@@ -133,7 +124,6 @@ test('a native custom element keeps state across a move, resets it after retirem
     oldButton: [zero, two],
     newButton: 'one:-0:copied:active',
   });
-  assert.deepEqual(traces.legacy, traces.native, 'the old emitter defines this contract');
   // Negative control: each lifetime observation separates a faulty element.
   assert.deepEqual([traces.faulty.initial, traces.faulty.clicked], [zero, two]);
   assert.deepEqual(traces.faulty.moved, [false, two], 'a move replaced the view');
@@ -160,7 +150,6 @@ test('native custom elements suppress retired-enabled and disabled action entry 
   assert.equal(supportsWebComponentsLocal(analyzeComponent(divIr, 'web-components')), true);
   const buttonNative = emitWebComponents(buttonIr);
   const divNative = emitWebComponents(divIr);
-  const divLegacy = emitWebComponentsModule(analyzeComponent(divIr, 'web-components'));
   typecheckNativeModule([buttonNative, divNative], 'web-components');
 
   // Concrete generated-output negative controls: stripping either guard must fail the probe.
@@ -177,7 +166,6 @@ test('native custom elements suppress retired-enabled and disabled action entry 
   const generated = {
     buttonNative,
     divNative,
-    divLegacy,
     dropInactive,
     dropDisabled,
     dropDivDisabled,
@@ -185,7 +173,6 @@ test('native custom elements suppress retired-enabled and disabled action entry 
   const client = `
     import { NativeLocal as buttonNative } from 'generated:buttonNative';
     import { NativeLocal as divNative } from 'generated:divNative';
-    import { NativeLocal as divLegacy } from 'generated:divLegacy';
     import { NativeLocal as dropInactive } from 'generated:dropInactive';
     import { NativeLocal as dropDisabled } from 'generated:dropDisabled';
     import { NativeLocal as dropDivDisabled } from 'generated:dropDivDisabled';
@@ -238,7 +225,6 @@ test('native custom elements suppress retired-enabled and disabled action entry 
     window.guardProbes = async () => ({
       buttonNative: await probe('btn-native', buttonNative, 'button'),
       divNative: await probe('div-native', divNative, 'div'),
-      divLegacy: await probe('div-legacy', divLegacy, 'div'),
       dropInactive: await probe('drop-inactive', dropInactive, 'button'),
       dropDisabled: await probe('drop-disabled', dropDisabled, 'button'),
       dropDivDisabled: await probe('drop-div-disabled', dropDivDisabled, 'div'),
@@ -261,7 +247,6 @@ test('native custom elements suppress retired-enabled and disabled action entry 
     disabledAttr: null,
     postRenderOverflow: 0,
   });
-  assert.deepEqual(result.divNative, result.divLegacy);
   assert.ok(result.dropInactive.retiredEntries > 0, 'missing inactive guard must be detected');
   assert.ok(
     result.dropDisabled.preRenderOverflow > 0,
@@ -281,31 +266,21 @@ test('generated native Web Components button reconnection rejects stale closures
   const entry = MANIFEST.find((item) => item.id === 'override/local-only-web/NativeLocal-d16d9049');
   const ir = (await loadProgram(entry)).component;
   assert.equal(supportsWebComponentsLocal(analyzeComponent(ir, 'web-components')), true);
-  const base = both(ir);
-  assert.notEqual(base.native, base.legacy);
-  assert.doesNotMatch(base.native, /@proto\.ui\/compiler\/support/);
+  const native = emitWebComponents(ir);
+  assert.doesNotMatch(native, /@proto\.ui\/compiler\/support/);
 
   const clickGuard =
     'button.addEventListener("click", () => {\n            if (button !== this.#root || !this.isConnected)\n                return;';
-  assert.ok(
-    base.native.includes(clickGuard),
-    'generated native output guards click on current root'
-  );
-  const staleClosure = base.native.replace(clickGuard, 'button.addEventListener("click", () => {');
+  assert.ok(native.includes(clickGuard), 'generated native output guards click on current root');
+  const staleClosure = native.replace(clickGuard, 'button.addEventListener("click", () => {');
 
   const connectHeader =
     '    #root?: HTMLButtonElement;\n    #epoch: number = 0;\n    connectedCallback() {\n        if (this.#root || !this.isConnected)\n            return;';
   const clickListener =
     '        button.addEventListener("click", () => {\n            if (button !== this.#root || !this.isConnected)\n                return;\n            if (disabled_2(count))\n                return;\n            advance();\n        });';
-  assert.ok(
-    base.native.includes(connectHeader),
-    'generated native output guards connectedCallback'
-  );
-  assert.ok(
-    base.native.includes(clickListener),
-    'generated native output binds click listener once'
-  );
-  const duplicateListener = base.native
+  assert.ok(native.includes(connectHeader), 'generated native output guards connectedCallback');
+  assert.ok(native.includes(clickListener), 'generated native output binds click listener once');
+  const duplicateListener = native
     .replace(
       connectHeader,
       '    #root?: HTMLButtonElement;\n    #epoch: number = 0;\n    #bindClick?: () => void;\n    connectedCallback() {\n        if (!this.isConnected)\n            return;\n        if (this.#root) {\n            this.#bindClick?.();\n            return;\n        }'
@@ -322,16 +297,15 @@ test('generated native Web Components button reconnection rejects stale closures
 
   const epochGuard =
     '        const $epoch = ++this.#epoch;\n        queueMicrotask(() => {\n            if ($epoch !== this.#epoch || (this.isConnected || !this.#root))';
-  assert.ok(base.native.includes(epochGuard), 'generated native output tracks disconnect epoch');
-  const droppedEpoch = base.native.replace(
+  assert.ok(native.includes(epochGuard), 'generated native output tracks disconnect epoch');
+  const droppedEpoch = native.replace(
     epochGuard,
     '        queueMicrotask(() => {\n            if (this.isConnected || !this.#root)'
   );
 
-  const generated = { ...base, staleClosure, duplicateListener, droppedEpoch };
+  const generated = { native, staleClosure, duplicateListener, droppedEpoch };
   const client = `
     import { NativeLocal as native } from 'generated:native';
-    import { NativeLocal as legacy } from 'generated:legacy';
     import { NativeLocal as staleClosure } from 'generated:staleClosure';
     import { NativeLocal as duplicateListener } from 'generated:duplicateListener';
     import { NativeLocal as droppedEpoch } from 'generated:droppedEpoch';
@@ -408,7 +382,6 @@ test('generated native Web Components button reconnection rejects stale closures
     }
     window.reconnections = async () => ({
       native: await reconnection('native', native),
-      legacy: await reconnection('legacy', legacy),
       staleClosure: await reconnection('stale-closure', staleClosure),
       duplicateListener: await reconnection('duplicate-listener', duplicateListener),
       droppedEpoch: await reconnection('dropped-epoch', droppedEpoch),
@@ -430,7 +403,6 @@ test('generated native Web Components button reconnection rejects stale closures
     afterFresh: [one, two],
   };
   assert.deepEqual(traces.native, expected);
-  assert.deepEqual(traces.legacy, traces.native, 'legacy defines the button reconnection contract');
   // Negative controls: each generated-output mutation must be caught by its dedicated observation.
   assert.deepEqual(
     traces.staleClosure.retiredBeforeReconnect,
@@ -490,7 +462,7 @@ const literal = (value) =>
           ? `{${Object.entries(value).map(([key, item]) => `${JSON.stringify(key)}: ${literal(item)}`)}}`
           : JSON.stringify(value);
 
-test('every admitted corpus program behaves as its old Web Components module does', async (t) => {
+test('every admitted corpus program typechecks and preserves native Web Components lifetime and fault controls', async (t) => {
   const generated = {},
     names = [],
     surfaces = [];
@@ -505,12 +477,14 @@ test('every admitted corpus program behaves as its old Web Components module doe
       continue;
     }
     if (!supportsWebComponentsLocal(unit)) continue;
-    let sources;
+    let native;
     try {
-      sources = both(ir);
+      native = emitWebComponents(ir);
     } catch (error) {
-      // A rejected public name is rejected identically by the old emitter.
-      assert.throws(() => emitWebComponentsModule(unit), { message: error.message });
+      assert.ok(
+        ['host-name', 'extern-unbound'].includes(error?.code),
+        `${file}: ${error instanceof Error ? error.message : String(error)}`
+      );
       continue;
     }
     // Each public surface is driven from its declared types: inputs, handle members, events.
@@ -553,13 +527,12 @@ test('every admitted corpus program behaves as its old Web Components module doe
         return declared.exportName ? [[declared.exportName, declared.debugName]] : [];
       }),
     };
-    // Trusted host types skip the checked reads, so inputs are compared in both modes.
-    const modes = [[sources, false]];
-    if (ir.props.length) modes.push([both(ir, { trustedHostTypes: true }), true]);
-    for (const [{ native, legacy }, trusted] of modes) {
+    // Trusted host types skip the checked reads, so inputs are verified in both modes.
+    const modes = [[native, false]];
+    if (ir.props.length) modes.push([emitWebComponents(ir, { trustedHostTypes: true }), true]);
+    for (const [source, trusted] of modes) {
       const index = names.push(trusted ? `${file} (trusted)` : file) - 1;
-      generated[`native${index}`] = native;
-      generated[`legacy${index}`] = legacy;
+      generated[`native${index}`] = source;
       surfaces.push({ ...surface, trusted });
     }
   }
@@ -597,7 +570,7 @@ test('every admitted corpus program behaves as its old Web Components module doe
     })
   );
   const client = `
-    ${names.map((_, index) => `import * as native${index} from 'generated:native${index}'; import * as legacy${index} from 'generated:legacy${index}';`).join('\n')}
+    ${names.map((_, index) => `import * as native${index} from 'generated:native${index}';`).join('\n')}
     ${controls.map(({ name }) => `import * as ${name} from 'generated:${name}';`).join('\n')}
     const surfaces = ${literal(surfaces)};
     const tick = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -652,7 +625,9 @@ test('every admitted corpus program behaves as its old Web Components module doe
         }
       };
       const assign = variant => {
-        for (const [name, values] of inputs) element[name] = values[variant];
+        for (const [name, values] of inputs) {
+          try { element[name] = values[variant]; } catch (error) { trace.push('set:' + error.name); }
+        }
         if (appearance) element.appearance = styles[variant];
       };
       assign(0);
@@ -698,7 +673,7 @@ test('every admitted corpus program behaves as its old Web Components module doe
     }
     window.corpus = async () => {
       const out = [];
-      ${names.map((_, index) => `out.push([await exercise('corpus-native-${index}', native${index}, surfaces[${index}]), await exercise('corpus-legacy-${index}', legacy${index}, surfaces[${index}])]);`).join('\n')}
+      ${names.map((_, index) => `out.push(await exercise('corpus-native-${index}', native${index}, surfaces[${index}]));`).join('\n')}
       const controls = [];
       ${controls.map(({ index, name }) => `controls.push(await exercise('corpus-${name}', ${name}, surfaces[${index}]));`).join('\n')}
       return { out, controls };
@@ -710,9 +685,8 @@ test('every admitted corpus program behaves as its old Web Components module doe
   let interactive = 0;
   const reported = new Set(),
     delivered = new Set();
-  traces.forEach(([native, legacy], index) => {
+  traces.forEach((native, index) => {
     assert.ok(native[1].length > 1, `${names[index]} rendered nothing`);
-    assert.deepEqual(native, legacy, names[index]);
     if (new Set(native).size > 4) interactive++;
     for (const entry of native)
       if (entry.startsWith('error:')) reported.add(entry.slice('error:'.length));
@@ -721,15 +695,15 @@ test('every admitted corpus program behaves as its old Web Components module doe
   // Readers outside any provider report it; provider children receive values.
   assert.ok(reported.has('MissingProviderError'), [...reported].join());
   assert.ok(delivered.size > 0, 'a provided Context reached its child');
-  assert.ok(interactive > 0, 'at least one compared program changes under input');
-  // Each fault is separated from the old module's trace by some program it applies to.
+  assert.ok(interactive > 0, 'at least one native program changes under input');
+  // Each fault is separated from the native module's trace by some program it applies to.
   const detected = Object.fromEntries(
     Object.keys(faults).map((fault) => [
       fault,
       controls.filter(
         (control, at) =>
           control.fault === fault &&
-          JSON.stringify(broken[at]) !== JSON.stringify(traces[control.index][1])
+          JSON.stringify(broken[at]) !== JSON.stringify(traces[control.index])
       ).length,
     ])
   );
