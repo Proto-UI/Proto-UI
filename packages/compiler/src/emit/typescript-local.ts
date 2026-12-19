@@ -2492,10 +2492,11 @@ function lowerLocalBody({
         )
       : undefined;
     if (published) body.push(variable(published, admitted ?? ownerInputs(inputPlaces)));
+    let base: ts.Identifier | undefined;
     if (reader) {
       // Only the watch samples an observed Context value: owner reads stay
       // lazy, and a rejected fixed candidate does not delay it.
-      const base = watching.length ? id(names.take('$accepted')) : undefined;
+      base = watching.length ? id(names.take('$accepted')) : undefined;
       if (base) body.push(variable(base, admitted ?? read));
       body.push(
         variable(
@@ -2517,7 +2518,16 @@ function lowerLocalBody({
       body.push(...publicOwner.initialize(snapshot, admitted ?? read));
     }
     if (liveHostInputs)
-      body.push(variable(initial, call(reader ?? member(publicOwner.expression, 'read'))));
+      body.push(
+        variable(
+          initial,
+          call(
+            (!joined && !host.reactiveInputSync ? base : undefined) ??
+              reader ??
+              member(publicOwner.expression, 'read')
+          )
+        )
+      );
     if (liveHostInputs || admitted) {
       for (const input of ir.props) {
         live.set(input.id, member(published ?? id(initial), input.name));
@@ -2878,6 +2888,26 @@ function lowerLocalBody({
             after
           )
         );
+      } else if (dynamic.size) {
+        const scope = names.scope();
+        const keys = [...dynamic.keys()];
+        const provided = announce(keys, scope);
+        commit = [
+          ...provided.capture,
+          ...keys.flatMap((key) => {
+            const props = dynamic.get(key)!;
+            const local = live.get(key)!;
+            const type = fields.get(key)!.field.binding.type;
+            return fields
+              .get(key)!
+              .storage.write(
+                controlledValue(props, before, after, local, (a, b) =>
+                  lowerEquality(data, type, a, b, true)
+                )
+              );
+          }),
+          ...provided.notify(keys),
+        ];
       }
       body.push(
         ...publicOwner.observe!(
@@ -5025,7 +5055,7 @@ function lowerLocalBody({
       ir.unmounted?.map((key) => call(id(fnNames.get(key)!), [actions('dispatchViewCleanup')])) ??
       [];
     const deferDetach = Boolean(
-      cleanup.length || focus || capabilityOf(ir.capabilities, 'preferences') || scroll
+      cleanup.length || focus || capabilityOf(ir.capabilities, 'preferences') || scroll || material
     );
     const bind =
       viewGroups.length || cleanup.length

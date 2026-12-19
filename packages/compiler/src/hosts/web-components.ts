@@ -1,7 +1,7 @@
 /** Custom-element binding for an already compiled local TypeScript module. */
 import ts from 'typescript';
 import { viewNodes, type ComponentBody } from '../ir.ts';
-import { affectedObservers, buttonCommit, type LoweredUnit } from '../middle.ts';
+import { buttonCommit, type LoweredUnit } from '../middle.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
 import { svgAttributeName } from '../capabilities.ts';
 import {
@@ -33,6 +33,8 @@ export const WEB_COMPONENTS_ADMITTED_CAPABILITIES = [
   'accessible',
   'control-label',
   ...NATIVE_CONTROL_CAPABILITIES,
+  'material',
+  'material-rule',
   'preferences',
   'scroll',
 ] as const;
@@ -363,6 +365,8 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
             use.kind === 'accessible' ||
             use.kind === 'control-label' ||
             use.kind === 'focus' ||
+            use.kind === 'material' ||
+            use.kind === 'material-rule' ||
             use.kind === 'preferences' ||
             use.kind === 'scroll' ||
             use.kind === 'style-rule' ||
@@ -378,20 +382,13 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
               (read) => inputIds.has(read) || contextIds.has(read)
             )
           )) &&
-        // Input acceptance that changes a watched local needs observation this host does not realize.
-        !affectedObservers(info.observers, info.inputPublication.bindings).length &&
-        // A Context change reaches renders and providers here, not observers.
-        !affectedObservers(
-          info.observers,
-          body.consumes.map((item) => item.binding.id)
-        ).length &&
         // The root-slot shell has no instance for a public owner to hold; a nested slot
         // binds the element's children between markers.
         (body.view.kind !== 'slot' || !ownsPublicInstance(unit, body)) &&
         [...viewNodes(body.view)].every(
           (node) =>
             node.kind === 'text' ||
-            (node.kind === 'child' && !node.props.length) ||
+            node.kind === 'child' ||
             node.kind === 'svg' ||
             node.kind === 'geometry-choice' ||
             node.kind === 'slot' ||
@@ -416,6 +413,7 @@ export const WEB_COMPONENT_GLOBALS = [
   'Partial',
   'CSSStyleDeclaration',
   'Parameters',
+  'ReturnType',
   'Element',
   'SVGElement',
   'queueMicrotask',
@@ -580,9 +578,19 @@ export function webComponentsLocalBinding({
     ts.Expression,
     { tag: string; svg: boolean; attributes: Attributes; children: readonly ts.Expression[] }
   >();
-  const childNodes = new Map<ts.Expression, { create: ts.Expression; type: ts.TypeNode }>();
+  const childNodes = new Map<
+    ts.Expression,
+    { create: ts.Expression; type: ts.TypeNode; props: readonly [string, ts.Expression][] }
+  >();
   let invalidates = false,
-    capturesHost = false;
+    capturesHost = false,
+    inputObserver:
+      | {
+          readonly name: string;
+          readonly captureName?: string;
+          readonly resetName?: string;
+        }
+      | undefined;
   // Inputs are element properties. A write schedules a render of the mounted view.
   const inputs: { name: string; type: ts.TypeNode; field: string }[] = [],
     signals: NativeSignal[] = [],
@@ -806,6 +814,13 @@ export function webComponentsLocalBinding({
       geometryAfterLayout.push(...afterLayout);
       return [];
     },
+    commitView({ commit, livePublish }) {
+      const revision = names.take('$rev');
+      const live = livePublish();
+      geometryBeforePaint.push(variable(revision, live));
+      geometryAfterLayout.push(commit(id(revision)));
+      return { setup: [] };
+    },
     sync(dependencies, effect) {
       if (!dependencies.length) return [stmt(call(effect))];
       const read = id(names.take('$syncDeps')),
@@ -853,6 +868,78 @@ export function webComponentsLocalBinding({
       publishInput(name, publish) {
         publishers.set(name, [`publish${publishers.size}`, publish]);
       },
+      observe(reader, accept) {
+        const last = id(names.take('$lastInputs')),
+          before = id(names.take('$before')),
+          after = id(names.take('$after')),
+          run = names.take('$observeInputs'),
+          hasContext = readers.length > 0,
+          capture = hasContext ? names.take('$captureObserved') : undefined,
+          reset = hasContext ? names.take('$resetObserved') : undefined;
+        inputObserver = {
+          name: run,
+          captureName: capture,
+          resetName: reset,
+        };
+        if (hasContext && capture && reset) {
+          return [
+            variable(
+              last.text,
+              undefined,
+              optional(typeRef('ReturnType', [f.createTypeQueryNode(reader as ts.Identifier)])),
+              true
+            ),
+            variable(
+              capture,
+              f.createArrowFunction(
+                undefined,
+                undefined,
+                [],
+                optional(f.createParenthesizedType(thunk())),
+                undefined,
+                block([
+                  leave(f.createLogicalNot(call(member(id(owner), 'active')))),
+                  f.createIfStatement(
+                    f.createStrictEquality(last, id('undefined')),
+                    block([assign(last, call(reader)), f.createReturnStatement()])
+                  ),
+                  variable(before.text, last),
+                  variable(after.text, call(reader)),
+                  assign(last, after),
+                  f.createReturnStatement(arrow([stmt(call(accept, [after, before]))])),
+                ])
+              )
+            ),
+            variable(
+              run,
+              arrow([
+                stmt(
+                  f.createCallChain(
+                    call(id(capture)),
+                    f.createToken(ts.SyntaxKind.QuestionDotToken),
+                    undefined,
+                    []
+                  )
+                ),
+              ])
+            ),
+            variable(reset, arrow([assign(last, id('undefined'))])),
+          ];
+        }
+        return [
+          variable(last.text, call(reader), undefined, true),
+          variable(
+            run,
+            arrow([
+              leave(f.createLogicalNot(call(member(id(owner), 'active')))),
+              variable(before.text, last),
+              variable(after.text, call(reader)),
+              assign(last, after),
+              stmt(call(accept, [after, before])),
+            ])
+          ),
+        ];
+      },
       initialize: (_inputs, reader) => [
         variable(
           owner,
@@ -893,11 +980,11 @@ export function webComponentsLocalBinding({
       elements.set(handle, { tag, svg, attributes, children });
       return handle;
     },
-    keyedChild(component, key) {
+    keyedChild(component, key, props = []) {
       const childKey =
         typeof key === 'string'
           ? key
-          : refuse('dynamic keyed children; only static prop-free composition lowers here');
+          : refuse('dynamic keyed children; only static composition lowers here');
       const componentName = ts.isIdentifier(component)
         ? component
         : refuse('non-identifier keyed child');
@@ -908,6 +995,7 @@ export function webComponentsLocalBinding({
           component,
           f.createStringLiteral(childKey),
         ]),
+        props,
       });
       return handle;
     },
@@ -1100,11 +1188,16 @@ export function webComponentsLocalBinding({
           } else if (childNodes.has(child)) {
             const inner = names.take('child');
             const entry = childNodes.get(child)!;
-            if (hasOwner) {
+            if (hasOwner || entry.props.length > 0) {
               const needsAnchor = children
                 .slice(childIndex + 1)
                 .some((sibling) => !childNodes.has(sibling));
               const anchor = needsAnchor ? names.take('childAnchor') : undefined;
+              const insertChild = stmt(
+                anchor
+                  ? call(member(id(anchor), 'replaceWith'), [id(inner)])
+                  : call(member(node, 'append'), [id(inner)])
+              );
               build.push(
                 variable(
                   inner,
@@ -1123,19 +1216,37 @@ export function webComponentsLocalBinding({
                     ]
                   : [])
               );
-              (inputs.length > 0 || readers.length > 0 ? patch : ownerChildren).push(
-                f.createIfStatement(
-                  f.createStrictEquality(id(inner), id('undefined')),
-                  block([
-                    assign(id(inner), entry.create),
-                    stmt(
-                      anchor
-                        ? call(member(id(anchor), 'replaceWith'), [id(inner)])
-                        : call(member(node, 'append'), [id(inner)])
-                    ),
-                  ])
-                )
-              );
+              if (entry.props.length > 0) {
+                const mountChild = names.take('$mountChild'),
+                  mountedChild = names.take('$child');
+                const insertMountedChild = stmt(
+                  anchor
+                    ? call(member(id(anchor), 'replaceWith'), [id(mountedChild)])
+                    : call(member(node, 'append'), [id(mountedChild)])
+                );
+                patch.push(
+                  variable(mountChild, f.createStrictEquality(id(inner), id('undefined'))),
+                  variable(
+                    mountedChild,
+                    f.createBinaryExpression(
+                      id(inner),
+                      ts.SyntaxKind.QuestionQuestionToken,
+                      f.createParenthesizedExpression(f.createAssignment(id(inner), entry.create))
+                    )
+                  ),
+                  ...entry.props.map(([propName, propExpr]) =>
+                    assign(member(id(mountedChild), propName), propExpr)
+                  ),
+                  f.createIfStatement(id(mountChild), insertMountedChild)
+                );
+              } else {
+                (inputs.length > 0 || readers.length > 0 ? patch : ownerChildren).push(
+                  f.createIfStatement(
+                    f.createStrictEquality(id(inner), id('undefined')),
+                    block([assign(id(inner), entry.create), insertChild])
+                  )
+                );
+              }
             } else {
               build.push(variable(inner, entry.create));
               build.push(stmt(call(member(node, 'append'), [id(inner)])));
@@ -1312,7 +1423,8 @@ export function webComponentsLocalBinding({
       readers.forEach(({ key, missing, providers: dependents }, index) => {
         const off = priv(`#off${index}`),
           previous = names.take('$previous'),
-          release = names.take('$off');
+          release = names.take('$off'),
+          obs = inputObserver?.captureName ? names.take('$obs') : undefined;
         subscribe.push(
           block([
             variable(previous, off),
@@ -1341,6 +1453,24 @@ export function webComponentsLocalBinding({
                 block([
                   leave(superseded()),
                   assign(priv(`#context${index}`), id('read')),
+                  ...(obs
+                    ? [
+                        variable(
+                          obs,
+                          f.createCallChain(
+                            f.createPropertyAccessChain(
+                              opened,
+                              f.createToken(ts.SyntaxKind.QuestionDotToken),
+                              'captureObserved'
+                            ),
+                            undefined,
+                            undefined,
+                            []
+                          )
+                        ),
+                        leave(superseded()),
+                      ]
+                    : []),
                   ...(schedules
                     ? [
                         stmt(
@@ -1354,6 +1484,19 @@ export function webComponentsLocalBinding({
                       ]
                     : []),
                   ...dependents.flatMap((at) => [publish(at), leave(superseded())]),
+                  ...(obs
+                    ? [
+                        stmt(
+                          f.createCallChain(
+                            id(obs),
+                            f.createToken(ts.SyntaxKind.QuestionDotToken),
+                            undefined,
+                            []
+                          )
+                        ),
+                        leave(superseded()),
+                      ]
+                    : []),
                 ])
               ),
             ])
@@ -1375,7 +1518,23 @@ export function webComponentsLocalBinding({
           assign(off, id(release)),
           f.createIfStatement(
             f.createStrictEquality(id(release), id('undefined')),
-            assign(priv(`#context${index}`), missing)
+            inputObserver?.resetName
+              ? block([
+                  assign(priv(`#context${index}`), missing),
+                  stmt(
+                    f.createCallChain(
+                      f.createPropertyAccessChain(
+                        opened,
+                        f.createToken(ts.SyntaxKind.QuestionDotToken),
+                        'resetObserved'
+                      ),
+                      undefined,
+                      undefined,
+                      []
+                    )
+                  ),
+                ])
+              : assign(priv(`#context${index}`), missing)
           )
         );
       });
@@ -1501,6 +1660,23 @@ export function webComponentsLocalBinding({
               ] as const)
             : []),
           ['retire', thunk(), arrow(release)],
+          ...(inputObserver ? ([['observe', thunk(), id(inputObserver.name)]] as const) : []),
+          ...(inputObserver?.captureName
+            ? ([
+                [
+                  'captureObserved',
+                  f.createFunctionTypeNode(
+                    undefined,
+                    [],
+                    optional(f.createParenthesizedType(thunk()))
+                  ),
+                  id(inputObserver.captureName),
+                ],
+              ] as const)
+            : []),
+          ...(inputObserver?.resetName
+            ? ([['resetObserved', thunk(), id(inputObserver.resetName)]] as const)
+            : []),
           ...[...publishers.values()].map(([key, publish]) => [key, thunk(), publish] as const),
         ];
         const viewName = names.take(`${localName}View`),
@@ -1676,6 +1852,7 @@ export function webComponentsLocalBinding({
             ),
             assign(id(current), call(priv('#open')))
           ),
+          ...(inputObserver?.resetName ? [stmt(call(member(id(current), 'observe')))] : []),
           assign(mounted, member(id(current), 'root')),
           stmt(call(member(f.createThis(), 'append'), [member(id(current), 'root')])),
           ...(slotMarkers ? [stmt(call(member(id(current), 'slot')))] : []),
@@ -1936,6 +2113,27 @@ export function webComponentsLocalBinding({
                       ]
                     : []),
                   ...(inputProviders.get(name) ?? []).map((at) => publish(at)),
+                  ...(inputObserver &&
+                  name !== 'appearance' &&
+                  name !== 'preferenceSource' &&
+                  name !== 'materialProvider' &&
+                  name !== 'instanceAssociations' &&
+                  name !== 'puiTriggerParent'
+                    ? [
+                        stmt(
+                          f.createCallChain(
+                            f.createPropertyAccessChain(
+                              opened,
+                              f.createToken(ts.SyntaxKind.QuestionDotToken),
+                              'observe'
+                            ),
+                            undefined,
+                            undefined,
+                            []
+                          )
+                        ),
+                      ]
+                    : []),
                   // An open view publishes the write, like the existing emitter's setter.
                   ...(publishers.has(name)
                     ? [

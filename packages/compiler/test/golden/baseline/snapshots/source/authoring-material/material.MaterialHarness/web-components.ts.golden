@@ -1,11 +1,71 @@
-import { type ActionDispatch, DisposedInstanceError, LiveInputs, committed, deferAction, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { KeyedChildren, bindInputView, bindPress, createChild, placeChildren } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
-
+interface GlassButtonEvents {
+    readonly motion: globalThis.CustomEvent<string>;
+    readonly sample: globalThis.CustomEvent<Data4>;
+}
+type GlassButtonKey = keyof GlassButtonEvents | keyof globalThis.HTMLElementEventMap;
+interface GlassButton {
+    addEventListener<K extends GlassButtonKey>(type: K, listener: ((this: GlassButton, event: (K extends keyof GlassButtonEvents ? GlassButtonEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof GlassButtonEvents ? GlassButtonEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends GlassButtonKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends GlassButtonKey>(type: K, listener: ((this: GlassButton, event: (K extends keyof GlassButtonEvents ? GlassButtonEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof GlassButtonEvents ? GlassButtonEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends GlassButtonKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
+interface BlurPanelEvents {
+    readonly sample: globalThis.CustomEvent<Data4>;
+}
+type BlurPanelKey = keyof BlurPanelEvents | keyof globalThis.HTMLElementEventMap;
+interface BlurPanel {
+    addEventListener<K extends BlurPanelKey>(type: K, listener: ((this: BlurPanel, event: (K extends keyof BlurPanelEvents ? BlurPanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof BlurPanelEvents ? BlurPanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends BlurPanelKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends BlurPanelKey>(type: K, listener: ((this: BlurPanel, event: (K extends keyof BlurPanelEvents ? BlurPanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof BlurPanelEvents ? BlurPanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends BlurPanelKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
+interface SceneSurfaceEvents {
+    readonly sample: globalThis.CustomEvent<Data4>;
+}
+type SceneSurfaceKey = keyof SceneSurfaceEvents | keyof globalThis.HTMLElementEventMap;
+interface SceneSurface {
+    addEventListener<K extends SceneSurfaceKey>(type: K, listener: ((this: SceneSurface, event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends SceneSurfaceKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends SceneSurfaceKey>(type: K, listener: ((this: SceneSurface, event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends SceneSurfaceKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 type Data0 = readonly string[];
 type Data1 = {};
 type Data2 = {
@@ -17,6 +77,14 @@ type Data3 = {
     readonly kind: "some";
     readonly value: string;
 };
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["none", "some"], $o)) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
 type Data4 = {
     readonly decision: string;
     readonly diagnostics: Data0;
@@ -27,862 +95,928 @@ type Data4 = {
     readonly selectedBackend: Data3;
     readonly selectedProfile: Data3;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
+function readData4($v: unknown, $o: string): Data4 {
+    return (o => Object.freeze({ decision: readText(ownMember(o, "decision", $o), $o + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", $o), $o + ".diagnostics"), effectiveMotion: readData3(ownMember(o, "effectiveMotion", $o), $o + ".effectiveMotion"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), requestedIntent: readData3(ownMember(o, "requestedIntent", $o), $o + ".requestedIntent"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), selectedBackend: readData3(ownMember(o, "selectedBackend", $o), $o + ".selectedBackend"), selectedProfile: readData3(ownMember(o, "selectedProfile", $o), $o + ".selectedProfile") }))(readObject($v, $o));
 }
-
+class MaterialHarness extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        const _root = this.ownerDocument.createElement("div");
+        const child_5 = createChild(GlassButton, "glass");
+        _root.append(child_5);
+        const child_6 = createChild(PressMaterialButton, "press");
+        _root.append(child_6);
+        const child_7 = createChild(BlurPanel, "blur");
+        _root.append(child_7);
+        const child_8 = createChild(SceneSurface, "scene");
+        _root.append(child_8);
+        this.#root = _root;
+        this.append(_root);
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            this.#root = undefined;
+            _root.remove();
+        });
+    }
+}
+export { MaterialHarness };
+function when(preference_reducedMotion_2: string): boolean {
+    return preference_reducedMotion_2 === "reduce";
+}
+function when_2(variant_2: string): boolean {
+    return variant_2 === "regular" || variant_2 === "conflict";
+}
+function when_3(variant_2: string): boolean {
+    return variant_2 === "prominent";
+}
+function when_4(variant_2: string): boolean {
+    return variant_2 === "clear";
+}
+function when_5(preference_reducedMotion_2: string, pressed_2: boolean): boolean {
+    return pressed_2 && preference_reducedMotion_2 === "no-preference";
+}
+function when_6(material_2: string, variant_2: string, pressed_2: boolean): boolean {
+    return material_2 === "auto" && variant_2 === "regular" && !pressed_2;
+}
+function when_7(material_2: string, variant_2: string, pressed_2: boolean): boolean {
+    return material_2 === "auto" && variant_2 === "regular" && pressed_2;
+}
+function when_8(material_2: string, variant_2: string): boolean {
+    return material_2 === "auto" && variant_2 === "prominent";
+}
+function when_9(material_2: string, variant_2: string): boolean {
+    return material_2 === "auto" && variant_2 === "clear";
+}
+function when_10(material_2: string, variant_2: string): boolean {
+    return material_2 === "auto" && variant_2 === "conflict";
+}
+function when_11(material_2: string, variant_2: string): boolean {
+    return material_2 === "auto" && variant_2 === "conflict";
+}
+function text(preference_reducedMotion_2: string): string {
+    return preference_reducedMotion_2 === "reduce" ? "Glass(Reduced)" : "Glass";
+}
 export interface GlassButtonProjection {
-  readonly reducedMotion: string;
-  readonly pressed: boolean;
-  readonly decision: string;
+    readonly reducedMotion: string;
+    readonly pressed: boolean;
+    readonly decision: string;
 }
-interface GlassButtonInputs {
-  readonly material: string;
-  readonly variant: string;
-  readonly preferenceSource?: WebPreferenceSource;
-  readonly materialProvider?: MaterialHostProvider;
-  readonly appearance?: ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>);
+export interface GlassButtonHandle extends GlassButtonProjection {
 }
-export class GlassButton extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["material", "variant", "preferenceSource", "materialProvider", "appearance"]); }
-  #p: "auto" | "opaque" | undefined;
-  #p_2: "regular" | "prominent" | "conflict" | "clear" | undefined;
-  #_app: ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
-  #_t_preferenceSource: WebPreferenceSource | undefined;
-  #_t_materialProvider: MaterialHostProvider | undefined;
-  #s!: string;
-  #s_2!: string;
-  #s_3!: string;
-  #s_4!: string;
-  #s_5!: boolean;
-  #s_6!: string;
-  #_in: GlassButtonInputs | undefined;
-  #_with<T>(v: GlassButtonInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<GlassButtonInputs>(() => this.#_read()); }
-  #_pref = new PreferenceObserver(["preference.reducedMotion", "preference.reducedTransparency", "preference.contrast", "preference.forcedColors"]);
-  #_mat = new MaterialSurface();
-  #_geo = new ViewGeometry();
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #_bind = bindInputView((root, signal) => {
-    bindPress(root, signal, { start: [() => {
-    observeNativeAction(this.#a());
-}], end: [() => {
-    observeNativeAction(this.#a_2());
-}], cancel: [() => {
-    observeNativeAction(this.#a_2());
-}] });
-    this.#_pref.attach(root, signal, ($v) => { observeNativeAction(this.#a_4($v[0]!, $v[1]!, $v[2]!, $v[3]!)); }, this.#_t_preferenceSource);
-    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
-    this.#_mat.attach($g, root, signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => this.#_with(this.#_owner.read(), () => { const $c: MaterialCandidate[] = []; if (this.#m_17()) $c.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } }); if (this.#m_18()) $c.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } }); if (this.#m_19()) $c.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" }); if (this.#m_20()) $c.push({ intent: "liquid-glass", variant: "clear" }); if (this.#m_21()) $c.push({ intent: "liquid-glass", variant: "regular" }); if (this.#m_22()) $c.push({ intent: "liquid-glass", variant: "clear" }); return $c; }), (f) => { observeNativeAction(this.#a_5(f)); }, this.#_t_preferenceSource, this.#_t_materialProvider);
-  });
-  #m(): string {
-    return this.#s;
-  }
-  #m_2(): string {
-    return this.#s;
-  }
-  #m_3(): boolean {
-    return this.#s === "reduce";
-  }
-  #m_4(): readonly string[] {
-    return Object.freeze(["reduced-motion"]);
-  }
-  #m_5(): boolean {
-    return false;
-  }
-  #m_6(): string {
-    return "removed";
-  }
-  #m_7(): boolean {
-    return this.#s_5;
-  }
-  #m_8(): string {
-    return this.#s_6;
-  }
-  #m_9(): boolean {
-    return this.#_in!.variant === "regular" || this.#_in!.variant === "conflict";
-  }
-  #m_10(): readonly string[] {
-    return Object.freeze(["surface-regular"]);
-  }
-  #m_11(): boolean {
-    return this.#_in!.variant === "prominent";
-  }
-  #m_12(): readonly string[] {
-    return Object.freeze(["surface-prominent"]);
-  }
-  #m_13(): boolean {
-    return this.#_in!.variant === "clear";
-  }
-  #m_14(): readonly string[] {
-    return Object.freeze(["surface-clear"]);
-  }
-  #m_15(): boolean {
-    return this.#s_5 && this.#s === "no-preference";
-  }
-  #m_16(): readonly string[] {
-    return Object.freeze(["is-pressed"]);
-  }
-  #m_17(): boolean {
-    return this.#_in!.material === "auto" && this.#_in!.variant === "regular" && !this.#s_5;
-  }
-  #m_18(): boolean {
-    return this.#_in!.material === "auto" && this.#_in!.variant === "regular" && this.#s_5;
-  }
-  #m_19(): boolean {
-    return this.#_in!.material === "auto" && this.#_in!.variant === "prominent";
-  }
-  #m_20(): boolean {
-    return this.#_in!.material === "auto" && this.#_in!.variant === "clear";
-  }
-  #m_21(): boolean {
-    return this.#_in!.material === "auto" && this.#_in!.variant === "conflict";
-  }
-  #m_22(): boolean {
-    return this.#_in!.material === "auto" && this.#_in!.variant === "conflict";
-  }
-  #m_23(): string {
-    return this.#s === "reduce" ? "Glass(Reduced)" : "Glass";
-  }
-  #m_24(): readonly string[] {
-    return Object.freeze(["glass-root"]);
-  }
-  #m_25(): string {
-    return "unknown";
-  }
-  #m_26(): string {
-    return "unknown";
-  }
-  #m_27(): string {
-    return "unknown";
-  }
-  #m_28(): string {
-    return "unknown";
-  }
-  get material(): "auto" | "opaque" | undefined { return this.#p; }
-  set material(value: "auto" | "opaque" | undefined) { this.#p = value; this.#_pubView(); this.#_inv(); }
-  get variant(): "regular" | "prominent" | "conflict" | "clear" | undefined { return this.#p_2; }
-  set variant(value: "regular" | "prominent" | "conflict" | "clear" | undefined) { this.#p_2 = value; this.#_pubView(); this.#_inv(); }
-  get appearance(): ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined { return this.#_app; }
-  set appearance(value: ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined) { this.#_app = value; this.#_inv(); }
-  get preferenceSource(): WebPreferenceSource | undefined { return this.#_t_preferenceSource; }
-  set preferenceSource(value: WebPreferenceSource | undefined) { this.#_t_preferenceSource = value; this.#_pref.update(value); this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
-  get materialProvider(): MaterialHostProvider | undefined { return this.#_t_materialProvider; }
-  set materialProvider(value: MaterialHostProvider | undefined) { this.#_t_materialProvider = value; this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
-  get reducedMotion(): string {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m();
-  }
-  get pressed(): boolean {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_7();
-  }
-  get decision(): string {
-    if (!this.#_owner.active()) throw new DisposedInstanceError();
-    this.#_create();
-    return this.#m_8();
-  }
-  #a(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_5;
-        let pending = before;
-        pending = true;
-        const $previous0 = before;
-        this.#s_5 = pending;
-        const $c0 = !($previous0 === this.#s_5);
-        if ($c0)
-            this.#_inv();
-        if ($c0)
-            this.#_pubView();
-        return committed;
-      });
-    });
-  }
-  #a_2(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_5;
-        let pending = before;
-        pending = false;
-        const $previous0 = before;
-        this.#s_5 = pending;
-        const $c0 = !($previous0 === this.#s_5);
-        if ($c0)
-            this.#_inv();
-        if ($c0)
-            this.#_pubView();
-        return committed;
-      });
-    });
-  }
-  #a_3(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const operand = this.#s;
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("motion", { detail: operand, bubbles: true, cancelable: true }));
+type GlassButtonView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+    readonly handle: GlassButtonHandle;
+};
+class GlassButton extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["material", "variant", "preferenceSource", "materialProvider", "appearance"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_material: ("auto" | "opaque") | undefined;
+    get material(): ("auto" | "opaque") | undefined {
+        return this.#in_material;
+    }
+    set material(value: ("auto" | "opaque") | undefined) {
+        this.#in_material = value;
+        this.#invalidate?.();
+    }
+    #in_variant: ("regular" | "prominent" | "conflict" | "clear") | undefined;
+    get variant(): ("regular" | "prominent" | "conflict" | "clear") | undefined {
+        return this.#in_variant;
+    }
+    set variant(value: ("regular" | "prominent" | "conflict" | "clear") | undefined) {
+        this.#in_variant = value;
+        this.#invalidate?.();
+    }
+    #in_preferenceSource: WebPreferenceSource | undefined;
+    get preferenceSource(): WebPreferenceSource | undefined {
+        return this.#in_preferenceSource;
+    }
+    set preferenceSource(value: WebPreferenceSource | undefined) {
+        this.#in_preferenceSource = value;
+        this.#invalidate?.();
+    }
+    #in_materialProvider: MaterialHostProvider | undefined;
+    get materialProvider(): MaterialHostProvider | undefined {
+        return this.#in_materialProvider;
+    }
+    set materialProvider(value: MaterialHostProvider | undefined) {
+        this.#in_materialProvider = value;
+        this.#invalidate?.();
+    }
+    #in_appearance: ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get appearance(): ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_appearance;
+    }
+    set appearance(value: ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_appearance = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: GlassButtonView | undefined;
+    #open(): GlassButtonView {
+        const $host_2 = this;
+        const $owner_2 = new LiveInputs(() => ({
+            material: this.#in_material as unknown === undefined ? "auto" : readEnum(this.#in_material, ["auto", "opaque"], "GlassButton.material"),
+            variant: this.#in_variant as unknown === undefined ? "regular" : readEnum(this.#in_variant, ["regular", "prominent", "conflict", "clear"], "GlassButton.variant"),
+            preferenceSource: this.#in_preferenceSource,
+            materialProvider: this.#in_materialProvider
+        }));
+        let $renderInputs_2 = $owner_2.read();
+        const $initialInputs = $owner_2.read();
+        let preference_reducedMotion: string = "unknown";
+        let preference_reducedTransparency: string = "unknown";
+        let preference_contrast: string = "unknown";
+        let preference_forcedColors: string = "unknown";
+        let pressed: boolean = false;
+        let decision: string = "removed";
+        const $preferences = new PreferenceObserver(["preference.reducedMotion", "preference.reducedTransparency", "preference.contrast", "preference.forcedColors"]);
+        const $syncDeps = () => [this.#in_preferenceSource];
+        const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
+        let $prevDeps = $syncDeps();
+        $syncEffect();
+        const $sync = () => {
+            const $nextDeps = $syncDeps();
+            if (Object.is($prevDeps[0], $nextDeps[0]))
+                return;
+            $prevDeps = $nextDeps;
+            $syncEffect();
+        };
+        const $geometry = new ViewGeometry();
+        const $material = new MaterialSurface();
+        const $syncDeps_2 = () => [this.#in_preferenceSource, this.#in_materialProvider];
+        const $syncEffect_2 = () => {
+            $material.update(this.#in_preferenceSource, this.#in_materialProvider);
+        };
+        let $prevDeps_2 = $syncDeps_2();
+        $syncEffect_2();
+        const $sync_2 = () => {
+            const $nextDeps_2 = $syncDeps_2();
+            if (Object.is($prevDeps_2[0], $nextDeps_2[0]) && Object.is($prevDeps_2[1], $nextDeps_2[1]))
+                return;
+            $prevDeps_2 = $nextDeps_2;
+            $syncEffect_2();
+        };
+        const $pubView = (): number => {
+            const $inputs_2 = $owner_2.read();
+            const $rev_2 = $geometry.revisionFor(when_6($inputs_2.material, $inputs_2.variant, pressed), when_7($inputs_2.material, $inputs_2.variant, pressed), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
+            $geometry.publishInputs(when_6($inputs_2.material, $inputs_2.variant, pressed), when_7($inputs_2.material, $inputs_2.variant, pressed), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
+            return $rev_2;
+        };
+        function emitMotion(): ActionDispatch<void> {
+            return dispatchAction($owner_2, () => {
+                const operand = preference_reducedMotion;
+                return sendSignals($owner_2, () => {
+                    $host_2.dispatchEvent(new ($host_2.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("motion", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function pressStart(): ActionDispatch<void> {
+            return dispatchAction($owner_2, () => {
+                let pressed_2: boolean = pressed;
+                pressed_2 = true;
+                if (!Object.is(pressed, pressed = pressed_2))
+                    $invalidate_2();
+                return;
+            });
+        }
+        function pressEnd(): ActionDispatch<void> {
+            return dispatchAction($owner_2, () => {
+                let pressed_2: boolean = pressed;
+                pressed_2 = false;
+                if (!Object.is(pressed, pressed = pressed_2))
+                    $invalidate_2();
+                return;
+            });
+        }
+        function recordSample(value: Data4): ActionDispatch<void> {
+            if (!$owner_2.active())
+                return disposed;
+            value = readData4(value, "GlassButton.recordSample.value");
+            return dispatchAction($owner_2, () => {
+                let decision_2: string = decision;
+                decision_2 = value.decision;
+                const operand = value;
+                if (!Object.is(decision, decision = decision_2))
+                    $invalidate_2();
+                return sendSignals($owner_2, () => {
+                    $host_2.dispatchEvent(new ($host_2.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function publishPreferences(value0: string, value1: string, value2: string, value3: string): ActionDispatch<void> {
+            if (!$owner_2.active())
+                return disposed;
+            readText(value0, "GlassButton.publishPreferences.value0");
+            readText(value1, "GlassButton.publishPreferences.value1");
+            readText(value2, "GlassButton.publishPreferences.value2");
+            readText(value3, "GlassButton.publishPreferences.value3");
+            return dispatchAction($owner_2, () => {
+                let preference_reducedMotion_2: string = preference_reducedMotion;
+                let preference_reducedTransparency_2: string = preference_reducedTransparency;
+                let preference_contrast_2: string = preference_contrast;
+                let preference_forcedColors_2: string = preference_forcedColors;
+                preference_reducedMotion_2 = value0;
+                preference_reducedTransparency_2 = value1;
+                preference_contrast_2 = value2;
+                preference_forcedColors_2 = value3;
+                const previous = preference_reducedMotion;
+                if (!Object.is(preference_reducedMotion, preference_reducedMotion = preference_reducedMotion_2))
+                    $invalidate_2();
+                if (!Object.is(preference_reducedTransparency, preference_reducedTransparency = preference_reducedTransparency_2))
+                    $invalidate_2();
+                if (!Object.is(preference_contrast, preference_contrast = preference_contrast_2))
+                    $invalidate_2();
+                if (!Object.is(preference_forcedColors, preference_forcedColors = preference_forcedColors_2))
+                    $invalidate_2();
+                const changed = !(previous === preference_reducedMotion);
+                if (changed)
+                    observeCallback(emitMotion());
+                return;
+            });
+        }
+        this.#sync = () => {
+            $renderInputs_2 = $owner_2.read();
+            $sync();
+            $sync_2();
+        };
+        const $bindView = bindViewEpoch((_root_7, $signal_2) => {
+            $preferences.attach(_root_7, $signal_2, $preferenceValues => {
+                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2], $preferenceValues[3]));
+            }, $owner_2.read().preferenceSource);
+            bindPress(_root_7, $signal_2, { start: [() => {
+                        observeNativeAction(pressStart());
+                    }], end: [() => {
+                        observeNativeAction(pressEnd());
+                    }], cancel: [() => {
+                        observeNativeAction(pressEnd());
+                    }] });
+            $geometry.attach(_root_7, $signal_2, undefined);
+            const $inputs_2 = $owner_2.read();
+            $geometry.publishInputs(when_6($inputs_2.material, $inputs_2.variant, pressed), when_7($inputs_2.material, $inputs_2.variant, pressed), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
+            $material.attach($geometry, _root_7, $signal_2, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+                const $inputs_2 = $owner_2.read();
+                const $candidates: MaterialCandidate[] = [];
+                if (when_6($inputs_2.material, $inputs_2.variant, pressed)) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
+                }
+                if (when_7($inputs_2.material, $inputs_2.variant, pressed)) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
+                }
+                if (when_8($inputs_2.material, $inputs_2.variant)) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" });
+                }
+                if (when_9($inputs_2.material, $inputs_2.variant)) {
+                    $candidates.push({ intent: "liquid-glass", variant: "clear" });
+                }
+                if (when_10($inputs_2.material, $inputs_2.variant)) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
+                }
+                if (when_11($inputs_2.material, $inputs_2.variant)) {
+                    $candidates.push({ intent: "liquid-glass", variant: "clear" });
+                }
+                return $candidates;
+            }, $sample => {
+                observeNativeAction(recordSample($sample));
+            }, $inputs_2.preferenceSource, $inputs_2.materialProvider);
         });
-      });
-    });
-  }
-  #a_4(value0: string, value1: string, value2: string, value3: string): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const value0V = readText(value0, "GlassButton.publishPreferences.value0");
-    const value1V = readText(value1, "GlassButton.publishPreferences.value1");
-    const value2V = readText(value2, "GlassButton.publishPreferences.value2");
-    const value3V = readText(value3, "GlassButton.publishPreferences.value3");
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        let pending = before;
-        const before_2 = this.#s_2;
-        let pending_2 = before_2;
-        const before_3 = this.#s_3;
-        let pending_3 = before_3;
-        const before_4 = this.#s_4;
-        let pending_4 = before_4;
-        pending = value0V;
-        pending_2 = value1V;
-        pending_3 = value2V;
-        pending_4 = value3V;
-        const $o0 = this.#m_2();
-        const $previous0 = before;
-        const $previous1 = before_2;
-        const $previous2 = before_3;
-        const $previous3 = before_4;
-        this.#s = pending;
-        this.#s_2 = pending_2;
-        this.#s_3 = pending_3;
-        this.#s_4 = pending_4;
-        const $c0 = !($previous0 === this.#s);
-        const $c1 = !($previous1 === this.#s_2);
-        const $c2 = !($previous2 === this.#s_3);
-        const $c3 = !($previous3 === this.#s_4);
-        if ($c0)
-            this.#_inv();
-        if ($c0 || $c1 || $c2 || $c3)
-            this.#_pubView();
-        const $n0 = this.#m_2(), $oc0 = !($o0 === $n0);
-        if ($oc0)
-            observeCallback(this.#a_3());
-        return committed;
-      });
-    });
-  }
-  #a_5(value: Data4): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const valueV = (o => Object.freeze({ decision: readText(ownMember(o, "decision", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".diagnostics"), effectiveMotion: (o => {
-        switch (readEnum(ownMember(o, "kind", "GlassButton.recordSample.value" + ".effectiveMotion"), ["none", "some"], "GlassButton.recordSample.value" + ".effectiveMotion")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "GlassButton.recordSample.value" + ".effectiveMotion"), "GlassButton.recordSample.value" + ".effectiveMotion" + ".value") });
+        const _root_2 = this.ownerDocument.createElement("button");
+        _root_2.type = "button";
+        let $styleKeys: string[] = [];
+        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_2 = false;
+        const $invalidate_2 = () => {
+            if ($stale_2 || this.#root !== _root_2)
+                return;
+            $stale_2 = true;
+            queueMicrotask(() => {
+                $stale_2 = false;
+                if (this.#root === _root_2)
+                    $render_2();
+            });
+        };
+        this.#invalidate = $invalidate_2;
+        const $render_2 = () => {
+            $renderInputs_2 = $owner_2.read();
+            this.#sync?.();
+            const $rev = $pubView();
+            _root_2.className = mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($renderInputs_2.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($renderInputs_2.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($renderInputs_2.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion, pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" ");
+            if ($styleKeys.length)
+                Object.assign(_root_2.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
+            const $style = readCallback(this.#in_appearance, "GlassButton.appearance")?.(Object.freeze({
+                reducedMotion: preference_reducedMotion,
+                pressed: pressed,
+                decision: decision
+            }));
+            $styleKeys = $style ? Object.keys($style) : [];
+            Object.assign(_root_2.style, $style);
+            text_2.data = text(preference_reducedMotion);
+            $geometry.commit($rev);
+        };
+        return this.#view = {
+            root: _root_2,
+            owner: $owner_2,
+            render: $render_2,
+            bind: $bindView,
+            retire: () => {
+                $owner_2.release();
+            },
+            handle: Object.freeze({
+                get reducedMotion(): string {
+                    $owner_2.read();
+                    return preference_reducedMotion;
+                },
+                get pressed(): boolean {
+                    $owner_2.read();
+                    return pressed;
+                },
+                get decision(): string {
+                    $owner_2.read();
+                    return decision;
+                }
+            })
+        };
+    }
+    get reducedMotion() {
+        return (this.#view ?? this.#open()).handle.reducedMotion;
+    }
+    get pressed() {
+        return (this.#view ?? this.#open()).handle.pressed;
+    }
+    get decision() {
+        return (this.#view ?? this.#open()).handle.decision;
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            view!.render();
+            return;
         }
-    })(readObject(ownMember(o, "effectiveMotion", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".effectiveMotion")), generation: readNumber(ownMember(o, "generation", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".generation"), requestedIntent: (o => {
-        switch (readEnum(ownMember(o, "kind", "GlassButton.recordSample.value" + ".requestedIntent"), ["none", "some"], "GlassButton.recordSample.value" + ".requestedIntent")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "GlassButton.recordSample.value" + ".requestedIntent"), "GlassButton.recordSample.value" + ".requestedIntent" + ".value") });
-        }
-    })(readObject(ownMember(o, "requestedIntent", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".requestedIntent")), revision: readNumber(ownMember(o, "revision", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".revision"), selectedBackend: (o => {
-        switch (readEnum(ownMember(o, "kind", "GlassButton.recordSample.value" + ".selectedBackend"), ["none", "some"], "GlassButton.recordSample.value" + ".selectedBackend")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "GlassButton.recordSample.value" + ".selectedBackend"), "GlassButton.recordSample.value" + ".selectedBackend" + ".value") });
-        }
-    })(readObject(ownMember(o, "selectedBackend", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".selectedBackend")), selectedProfile: (o => {
-        switch (readEnum(ownMember(o, "kind", "GlassButton.recordSample.value" + ".selectedProfile"), ["none", "some"], "GlassButton.recordSample.value" + ".selectedProfile")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "GlassButton.recordSample.value" + ".selectedProfile"), "GlassButton.recordSample.value" + ".selectedProfile" + ".value") });
-        }
-    })(readObject(ownMember(o, "selectedProfile", "GlassButton.recordSample.value"), "GlassButton.recordSample.value" + ".selectedProfile")) }))(readObject(value, "GlassButton.recordSample.value"));
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_6;
-        let pending = before;
-        pending = valueV.decision;
-        const operand = valueV;
-        const $previous0 = before;
-        this.#s_6 = pending;
-        const $c0 = !($previous0 === this.#s_6);
-        if ($c0)
-            this.#_inv();
-        if ($c0)
-            this.#_pubView();
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true }));
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.bind(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root_2 = this.#root;
+        if (!_root_2)
+            return;
+        const $epoch_3 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_3 !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    _root_2.remove();
+                    view.retire();
+                }
+            }
         });
-      });
-    });
-  }
-  #_read(): GlassButtonInputs {
-    return {
-      material: this.#p === undefined ? "auto" : readEnum(this.#p, ["auto", "opaque"], "GlassButton.material"),
-      variant: this.#p_2 === undefined ? "regular" : readEnum(this.#p_2, ["regular", "prominent", "conflict", "clear"], "GlassButton.variant"),
-      preferenceSource: this.#_t_preferenceSource,
-      materialProvider: this.#_t_materialProvider,
-      appearance: readCallback(this.#_app, "GlassButton.appearance"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m_25();
-    this.#s_2 = this.#m_26();
-    this.#s_3 = this.#m_27();
-    this.#s_4 = this.#m_28();
-    this.#s_5 = this.#m_5();
-    this.#s_6 = this.#m_6();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("button");
-      _root.type = "button";
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_inv();
-    } else if (!(this.#_stale)) {
-      this.#_inv();
+}
+export { GlassButton };
+function when_12(pressed_3: boolean): boolean {
+    return !pressed_3;
+}
+type PressMaterialButtonView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+};
+class PressMaterialButton extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["preferenceSource", "materialProvider"]);
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_bind(null); if (this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_pubView(): void {
-    if (!this.#_root) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#_geo.publishInputs(this.#m_17(), this.#m_18(), this.#m_19(), this.#m_20(), this.#m_21(), this.#m_22(), mergeTwTokensV0([...this.#m_24(), ...(this.#m_3() ? this.#m_4() : []), ...(this.#m_9() ? this.#m_10() : []), ...(this.#m_11() ? this.#m_12() : []), ...(this.#m_13() ? this.#m_14() : []), ...(this.#m_15() ? this.#m_16() : [])]).tokens.join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
-    });
-  }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      const $rev = this.#_geo.revisionFor(this.#m_17(), this.#m_18(), this.#m_19(), this.#m_20(), this.#m_21(), this.#m_22(), mergeTwTokensV0([...this.#m_24(), ...(this.#m_3() ? this.#m_4() : []), ...(this.#m_9() ? this.#m_10() : []), ...(this.#m_11() ? this.#m_12() : []), ...(this.#m_13() ? this.#m_14() : []), ...(this.#m_15() ? this.#m_16() : [])]).tokens.join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
-      this.#_root!.className = mergeTwTokensV0([...this.#m_24(), ...(this.#m_3() ? this.#m_4() : []), ...(this.#m_9() ? this.#m_10() : []), ...(this.#m_11() ? this.#m_12() : []), ...(this.#m_13() ? this.#m_14() : []), ...(this.#m_15() ? this.#m_16() : [])]).tokens.join(" ");
-      this.#_root!.removeAttribute("style"); Object.assign(this.#_root!.style, this.#_in!.appearance?.(Object.freeze({ reducedMotion: this.#m(), pressed: this.#m_7(), decision: this.#m_8() })));
-      this.#t!.data = this.#m_23();
-      this.#_geo.commit($rev);
-    });
-  }
-}
-interface GlassButtonEvents {
-  readonly motion: globalThis.CustomEvent<string>;
-  readonly sample: globalThis.CustomEvent<Data4>;
-}
-type GlassButtonKey = keyof GlassButtonEvents | keyof globalThis.HTMLElementEventMap;
-export interface GlassButton {
-  addEventListener<K extends GlassButtonKey>(type: K, listener: ((this: GlassButton, event: (K extends keyof GlassButtonEvents ? GlassButtonEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof GlassButtonEvents ? GlassButtonEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends GlassButtonKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends GlassButtonKey>(type: K, listener: ((this: GlassButton, event: (K extends keyof GlassButtonEvents ? GlassButtonEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof GlassButtonEvents ? GlassButtonEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends GlassButtonKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
-
-interface PressMaterialButtonInputs {
-  readonly preferenceSource?: WebPreferenceSource;
-  readonly materialProvider?: MaterialHostProvider;
-}
-export class PressMaterialButton extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["preferenceSource", "materialProvider"]); }
-  #_t_preferenceSource: WebPreferenceSource | undefined;
-  #_t_materialProvider: MaterialHostProvider | undefined;
-  #s!: boolean;
-  #_in: PressMaterialButtonInputs | undefined;
-  #_with<T>(v: PressMaterialButtonInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PressMaterialButtonInputs>(() => this.#_read()); }
-  #_mat = new MaterialSurface();
-  #_geo = new ViewGeometry();
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #_bind = bindInputView((root, signal) => {
-    bindPress(root, signal, { start: [() => {
-    observeNativeAction(this.#a());
-}], end: [() => {
-    observeNativeAction(this.#a_2());
-}], cancel: [() => {
-    observeNativeAction(this.#a_2());
-}] });
-    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
-    this.#_mat.attach($g, root, signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => this.#_with(this.#_owner.read(), () => { const $c: MaterialCandidate[] = []; if (this.#m_2()) $c.push({ intent: "liquid-glass", variant: "clear" }); if (this.#m_3()) $c.push({ intent: "liquid-glass", variant: "regular" }); return $c; }), undefined, this.#_t_preferenceSource, this.#_t_materialProvider);
-  });
-  #m(): boolean {
-    return false;
-  }
-  #m_2(): boolean {
-    return !this.#s;
-  }
-  #m_3(): boolean {
-    return this.#s;
-  }
-  #m_4(): string {
-    return "Press";
-  }
-  #m_5(): readonly string[] {
-    return Object.freeze(["press-root"]);
-  }
-  get preferenceSource(): WebPreferenceSource | undefined { return this.#_t_preferenceSource; }
-  set preferenceSource(value: WebPreferenceSource | undefined) { this.#_t_preferenceSource = value; this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
-  get materialProvider(): MaterialHostProvider | undefined { return this.#_t_materialProvider; }
-  set materialProvider(value: MaterialHostProvider | undefined) { this.#_t_materialProvider = value; this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
-  #a(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: PressMaterialButtonInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        this.#s = true;
-        const $previous0 = before;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        if ($c0)
-            this.#_pubView();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #a_2(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: PressMaterialButtonInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        this.#s = false;
-        const $previous0 = before;
-        const $c0 = !($previous0 === this.#s);
-        if ($c0)
-            this.#_inv();
-        if ($c0)
-            this.#_pubView();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #_read(): PressMaterialButtonInputs {
-    return {
-      preferenceSource: this.#_t_preferenceSource,
-      materialProvider: this.#_t_materialProvider,
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_preferenceSource: WebPreferenceSource | undefined;
+    get preferenceSource(): WebPreferenceSource | undefined {
+        return this.#in_preferenceSource;
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("button");
-      _root.type = "button";
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_inv();
-    } else if (!(this.#_stale)) {
-      this.#_inv();
+    set preferenceSource(value: WebPreferenceSource | undefined) {
+        this.#in_preferenceSource = value;
+        this.#sync?.();
+        this.#invalidate?.();
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_bind(null); if (this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_pubView(): void {
-    if (!this.#_root) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#_geo.publishInputs(this.#m_2(), this.#m_3(), this.#m_5().join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
-    });
-  }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      const $rev = this.#_geo.revisionFor(this.#m_2(), this.#m_3(), this.#m_5().join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
-      this.#_root!.className = this.#m_5().join(" ");
-      this.#t!.data = this.#m_4();
-      this.#_geo.commit($rev);
-    });
-  }
-}
-
-interface BlurPanelInputs {
-  readonly mode: string;
-  readonly preferenceSource?: WebPreferenceSource;
-  readonly materialProvider?: MaterialHostProvider;
-}
-export class BlurPanel extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["mode", "preferenceSource", "materialProvider"]); }
-  #p: "auto" | "opaque" | undefined;
-  #_t_preferenceSource: WebPreferenceSource | undefined;
-  #_t_materialProvider: MaterialHostProvider | undefined;
-  #_in: BlurPanelInputs | undefined;
-  #_with<T>(v: BlurPanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<BlurPanelInputs>(() => this.#_read()); }
-  #_mat = new MaterialSurface();
-  #_geo = new ViewGeometry();
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #_bind = bindInputView((root, signal) => {
-    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
-    this.#_mat.attach($g, root, signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => this.#_with(this.#_owner.read(), () => { const $c: MaterialCandidate[] = []; if (this.#m()) $c.push({ intent: "adaptive-blur", tone: "light" }); return $c; }), (f) => { observeNativeAction(this.#a(f)); }, this.#_t_preferenceSource, this.#_t_materialProvider);
-  });
-  #m(): boolean {
-    return this.#_in!.mode === "auto";
-  }
-  #m_2(): string {
-    return "Blur";
-  }
-  #m_3(): readonly string[] {
-    return Object.freeze(["blur-panel"]);
-  }
-  get mode(): "auto" | "opaque" | undefined { return this.#p; }
-  set mode(value: "auto" | "opaque" | undefined) { this.#p = value; this.#_pubView(); this.#_inv(); }
-  get preferenceSource(): WebPreferenceSource | undefined { return this.#_t_preferenceSource; }
-  set preferenceSource(value: WebPreferenceSource | undefined) { this.#_t_preferenceSource = value; this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
-  get materialProvider(): MaterialHostProvider | undefined { return this.#_t_materialProvider; }
-  set materialProvider(value: MaterialHostProvider | undefined) { this.#_t_materialProvider = value; this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
-  #a(value: Data4): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const valueV = (o => Object.freeze({ decision: readText(ownMember(o, "decision", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".diagnostics"), effectiveMotion: (o => {
-        switch (readEnum(ownMember(o, "kind", "BlurPanel.recordBlur.value" + ".effectiveMotion"), ["none", "some"], "BlurPanel.recordBlur.value" + ".effectiveMotion")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "BlurPanel.recordBlur.value" + ".effectiveMotion"), "BlurPanel.recordBlur.value" + ".effectiveMotion" + ".value") });
+    #in_materialProvider: MaterialHostProvider | undefined;
+    get materialProvider(): MaterialHostProvider | undefined {
+        return this.#in_materialProvider;
+    }
+    set materialProvider(value: MaterialHostProvider | undefined) {
+        this.#in_materialProvider = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: PressMaterialButtonView | undefined;
+    #open(): PressMaterialButtonView {
+        const $owner_3 = new LiveInputs(() => ({
+            preferenceSource: this.#in_preferenceSource,
+            materialProvider: this.#in_materialProvider
+        }));
+        let pressed_2: boolean = false;
+        const $geometry_2 = new ViewGeometry();
+        const $material_2 = new MaterialSurface();
+        const $syncDeps_3 = () => [this.#in_preferenceSource, this.#in_materialProvider];
+        const $syncEffect_3 = () => {
+            $material_2.update(this.#in_preferenceSource, this.#in_materialProvider);
+        };
+        let $prevDeps_3 = $syncDeps_3();
+        $syncEffect_3();
+        const $sync_3 = () => {
+            const $nextDeps_3 = $syncDeps_3();
+            if (Object.is($prevDeps_3[0], $nextDeps_3[0]) && Object.is($prevDeps_3[1], $nextDeps_3[1]))
+                return;
+            $prevDeps_3 = $nextDeps_3;
+            $syncEffect_3();
+        };
+        const $pubView_2 = (): number => {
+            const $inputs_3 = $owner_3.read();
+            const $rev_3 = $geometry_2.revisionFor(when_12(pressed_2), pressed_2, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
+            $geometry_2.publishInputs(when_12(pressed_2), pressed_2, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
+            return $rev_3;
+        };
+        function pressStart_2(): ActionDispatch<void> {
+            if (!$owner_3.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(pressed_2, pressed_2 = true))
+                    $invalidate_3();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner_3, $run);
+            return $run();
         }
-    })(readObject(ownMember(o, "effectiveMotion", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".effectiveMotion")), generation: readNumber(ownMember(o, "generation", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".generation"), requestedIntent: (o => {
-        switch (readEnum(ownMember(o, "kind", "BlurPanel.recordBlur.value" + ".requestedIntent"), ["none", "some"], "BlurPanel.recordBlur.value" + ".requestedIntent")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "BlurPanel.recordBlur.value" + ".requestedIntent"), "BlurPanel.recordBlur.value" + ".requestedIntent" + ".value") });
+        function pressEnd_2(): ActionDispatch<void> {
+            if (!$owner_3.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(pressed_2, pressed_2 = false))
+                    $invalidate_3();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner_3, $run);
+            return $run();
         }
-    })(readObject(ownMember(o, "requestedIntent", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".requestedIntent")), revision: readNumber(ownMember(o, "revision", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".revision"), selectedBackend: (o => {
-        switch (readEnum(ownMember(o, "kind", "BlurPanel.recordBlur.value" + ".selectedBackend"), ["none", "some"], "BlurPanel.recordBlur.value" + ".selectedBackend")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "BlurPanel.recordBlur.value" + ".selectedBackend"), "BlurPanel.recordBlur.value" + ".selectedBackend" + ".value") });
-        }
-    })(readObject(ownMember(o, "selectedBackend", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".selectedBackend")), selectedProfile: (o => {
-        switch (readEnum(ownMember(o, "kind", "BlurPanel.recordBlur.value" + ".selectedProfile"), ["none", "some"], "BlurPanel.recordBlur.value" + ".selectedProfile")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "BlurPanel.recordBlur.value" + ".selectedProfile"), "BlurPanel.recordBlur.value" + ".selectedProfile" + ".value") });
-        }
-    })(readObject(ownMember(o, "selectedProfile", "BlurPanel.recordBlur.value"), "BlurPanel.recordBlur.value" + ".selectedProfile")) }))(readObject(value, "BlurPanel.recordBlur.value"));
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        const operand = valueV;
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true }));
+        this.#sync = $sync_3;
+        const $bindView_2 = bindViewEpoch((_root_8, $signal_3) => {
+            bindPress(_root_8, $signal_3, { start: [() => {
+                        observeNativeAction(pressStart_2());
+                    }], end: [() => {
+                        observeNativeAction(pressEnd_2());
+                    }], cancel: [() => {
+                        observeNativeAction(pressEnd_2());
+                    }] });
+            $geometry_2.attach(_root_8, $signal_3, undefined);
+            const $inputs_3 = $owner_3.read();
+            $geometry_2.publishInputs(when_12(pressed_2), pressed_2, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
+            $material_2.attach($geometry_2, _root_8, $signal_3, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+                const $candidates: MaterialCandidate[] = [];
+                if (when_12(pressed_2)) {
+                    $candidates.push({ intent: "liquid-glass", variant: "clear" });
+                }
+                if (pressed_2) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
+                }
+                return $candidates;
+            }, undefined, $inputs_3.preferenceSource, $inputs_3.materialProvider);
         });
-      });
-    });
-  }
-  #_read(): BlurPanelInputs {
-    return {
-      mode: this.#p === undefined ? "auto" : readEnum(this.#p, ["auto", "opaque"], "BlurPanel.mode"),
-      preferenceSource: this.#_t_preferenceSource,
-      materialProvider: this.#_t_materialProvider,
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
+        const _root_3 = this.ownerDocument.createElement("button");
+        _root_3.type = "button";
+        const text_4 = _root_3.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_3 = false;
+        const $invalidate_3 = () => {
+            if ($stale_3 || this.#root !== _root_3)
+                return;
+            $stale_3 = true;
+            queueMicrotask(() => {
+                $stale_3 = false;
+                if (this.#root === _root_3)
+                    $render_3();
+            });
+        };
+        this.#invalidate = $invalidate_3;
+        const $render_3 = () => {
+            const $rev_2 = $pubView_2();
+            _root_3.className = "press-root";
+            text_4.data = "Press";
+            $geometry_2.commit($rev_2);
+        };
+        return this.#view = {
+            root: _root_3,
+            owner: $owner_3,
+            render: $render_3,
+            bind: $bindView_2,
+            retire: () => {
+                $owner_3.release();
+            }
+        };
     }
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_inv();
-    } else if (!(this.#_stale)) {
-      this.#_inv();
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view_2 = this.#view;
+        if (this.#root) {
+            view_2!.bind(this.#root);
+            view_2!.render();
+            return;
+        }
+        if (!view_2?.owner.active())
+            view_2 = this.#open();
+        this.#root = view_2.root;
+        this.append(view_2.root);
+        view_2.bind(view_2.root);
+        view_2.render();
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_bind(null); if (this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_pubView(): void {
-    if (!this.#_root) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#_geo.publishInputs(this.#m(), this.#m_3().join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
-    });
-  }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      const $rev = this.#_geo.revisionFor(this.#m(), this.#m_3().join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
-      this.#_root!.className = this.#m_3().join(" ");
-      this.#t!.data = this.#m_2();
-      this.#_geo.commit($rev);
-    });
-  }
-}
-interface BlurPanelEvents {
-  readonly sample: globalThis.CustomEvent<Data4>;
-}
-type BlurPanelKey = keyof BlurPanelEvents | keyof globalThis.HTMLElementEventMap;
-export interface BlurPanel {
-  addEventListener<K extends BlurPanelKey>(type: K, listener: ((this: BlurPanel, event: (K extends keyof BlurPanelEvents ? BlurPanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof BlurPanelEvents ? BlurPanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends BlurPanelKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends BlurPanelKey>(type: K, listener: ((this: BlurPanel, event: (K extends keyof BlurPanelEvents ? BlurPanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof BlurPanelEvents ? BlurPanelEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends BlurPanelKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
-
-interface SceneSurfaceInputs {
-  readonly preferenceSource?: WebPreferenceSource;
-  readonly materialProvider?: MaterialHostProvider;
-}
-export class SceneSurface extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["preferenceSource", "materialProvider"]); }
-  #_t_preferenceSource: WebPreferenceSource | undefined;
-  #_t_materialProvider: MaterialHostProvider | undefined;
-  #_in: SceneSurfaceInputs | undefined;
-  #_with<T>(v: SceneSurfaceInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<SceneSurfaceInputs>(() => this.#_read()); }
-  #_mat = new MaterialSurface();
-  #_geo = new ViewGeometry();
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #_bind = bindInputView((root, signal) => {
-    const $g = this.#_geo; $g.attach(root, signal, undefined); this.#_pubView();
-    this.#_mat.attach($g, root, signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => this.#_with(this.#_owner.read(), () => { const $c: MaterialCandidate[] = []; if (this.#m()) $c.push({ intent: "liquid-glass", variant: "regular" }); return $c; }), (f) => { observeNativeAction(this.#a(f)); }, this.#_t_preferenceSource, this.#_t_materialProvider);
-  });
-  #m(): boolean {
-    return true;
-  }
-  #m_2(): string {
-    return "Scene";
-  }
-  #m_3(): readonly string[] {
-    return Object.freeze(["surface-regular"]);
-  }
-  get preferenceSource(): WebPreferenceSource | undefined { return this.#_t_preferenceSource; }
-  set preferenceSource(value: WebPreferenceSource | undefined) { this.#_t_preferenceSource = value; this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
-  get materialProvider(): MaterialHostProvider | undefined { return this.#_t_materialProvider; }
-  set materialProvider(value: MaterialHostProvider | undefined) { this.#_t_materialProvider = value; this.#_mat.update(this.#_t_preferenceSource, this.#_t_materialProvider); this.#_pubView(); this.#_inv(); }
-  #a(value: Data4): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const valueV = (o => Object.freeze({ decision: readText(ownMember(o, "decision", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".diagnostics"), effectiveMotion: (o => {
-        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".effectiveMotion"), ["none", "some"], "SceneSurface.recordScene.value" + ".effectiveMotion")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".effectiveMotion"), "SceneSurface.recordScene.value" + ".effectiveMotion" + ".value") });
-        }
-    })(readObject(ownMember(o, "effectiveMotion", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".effectiveMotion")), generation: readNumber(ownMember(o, "generation", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".generation"), requestedIntent: (o => {
-        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".requestedIntent"), ["none", "some"], "SceneSurface.recordScene.value" + ".requestedIntent")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".requestedIntent"), "SceneSurface.recordScene.value" + ".requestedIntent" + ".value") });
-        }
-    })(readObject(ownMember(o, "requestedIntent", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".requestedIntent")), revision: readNumber(ownMember(o, "revision", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".revision"), selectedBackend: (o => {
-        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".selectedBackend"), ["none", "some"], "SceneSurface.recordScene.value" + ".selectedBackend")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".selectedBackend"), "SceneSurface.recordScene.value" + ".selectedBackend" + ".value") });
-        }
-    })(readObject(ownMember(o, "selectedBackend", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".selectedBackend")), selectedProfile: (o => {
-        switch (readEnum(ownMember(o, "kind", "SceneSurface.recordScene.value" + ".selectedProfile"), ["none", "some"], "SceneSurface.recordScene.value" + ".selectedProfile")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "SceneSurface.recordScene.value" + ".selectedProfile"), "SceneSurface.recordScene.value" + ".selectedProfile" + ".value") });
-        }
-    })(readObject(ownMember(o, "selectedProfile", "SceneSurface.recordScene.value"), "SceneSurface.recordScene.value" + ".selectedProfile")) }))(readObject(value, "SceneSurface.recordScene.value"));
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        const operand = valueV;
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true }));
+    disconnectedCallback(): void {
+        const _root_3 = this.#root;
+        if (!_root_3)
+            return;
+        const $epoch_5 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_5 !== this.#epoch || this.isConnected)
+                return;
+            const view_2 = this.#view!;
+            try {
+                view_2.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    _root_3.remove();
+                    view_2.retire();
+                }
+            }
         });
-      });
-    });
-  }
-  #_read(): SceneSurfaceInputs {
-    return {
-      preferenceSource: this.#_t_preferenceSource,
-      materialProvider: this.#_t_materialProvider,
-    };
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
     }
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("section");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_inv();
-    } else if (!(this.#_stale)) {
-      this.#_inv();
+}
+export { PressMaterialButton };
+function when_14(mode_2: string): boolean {
+    return mode_2 === "auto";
+}
+type BlurPanelView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+};
+class BlurPanel extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["mode", "preferenceSource", "materialProvider"]);
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_bind(null); if (this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_pubView(): void {
-    if (!this.#_root) return;
-    this.#_with(this.#_owner.read(), () => {
-      this.#_geo.publishInputs(this.#m(), this.#m_3().join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
-    });
-  }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      const $rev = this.#_geo.revisionFor(this.#m(), this.#m_3().join(" "), this.#_t_preferenceSource, this.#_t_materialProvider);
-      this.#_root!.className = this.#m_3().join(" ");
-      this.#t!.data = this.#m_2();
-      this.#_geo.commit($rev);
-    });
-  }
-}
-interface SceneSurfaceEvents {
-  readonly sample: globalThis.CustomEvent<Data4>;
-}
-type SceneSurfaceKey = keyof SceneSurfaceEvents | keyof globalThis.HTMLElementEventMap;
-export interface SceneSurface {
-  addEventListener<K extends SceneSurfaceKey>(type: K, listener: ((this: SceneSurface, event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends SceneSurfaceKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends SceneSurfaceKey>(type: K, listener: ((this: SceneSurface, event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof SceneSurfaceEvents ? SceneSurfaceEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends SceneSurfaceKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
-
-export class MaterialHarness extends HTMLElement {
-  #_stale = false; #_ver = 0;
-  #_root: HTMLElement | undefined;
-  #k: KeyedChildren<GlassButton> | undefined;
-  #k_2: KeyedChildren<PressMaterialButton> | undefined;
-  #k_3: KeyedChildren<BlurPanel> | undefined;
-  #k_4: KeyedChildren<SceneSurface> | undefined;
-  #m(): string {
-    return "glass";
-  }
-  #m_2(): string {
-    return "press";
-  }
-  #m_3(): string {
-    return "blur";
-  }
-  #m_4(): string {
-    return "scene";
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      this.#_root = _root;
-      this.#k = new KeyedChildren(() => createChild(GlassButton, "GlassButton"));
-      this.#k_2 = new KeyedChildren(() => createChild(PressMaterialButton, "PressMaterialButton"));
-      this.#k_3 = new KeyedChildren(() => createChild(BlurPanel, "BlurPanel"));
-      this.#k_4 = new KeyedChildren(() => createChild(SceneSurface, "SceneSurface"));
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_mode: ("auto" | "opaque") | undefined;
+    get mode(): ("auto" | "opaque") | undefined {
+        return this.#in_mode;
     }
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#k = undefined;
-      this.#k_2 = undefined;
-      this.#k_3 = undefined;
-      this.#k_4 = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    const c = this.#k!.claim(this.#m());
-    const c_2 = this.#k_2!.claim(this.#m_2());
-    const c_3 = this.#k_3!.claim(this.#m_3());
-    const c_4 = this.#k_4!.claim(this.#m_4());
-    this.#k!.settle();
-    this.#k_2!.settle();
-    this.#k_3!.settle();
-    this.#k_4!.settle();
-    placeChildren(this.#_root!, null, [c, c_2, c_3, c_4]);
-  }
+    set mode(value: ("auto" | "opaque") | undefined) {
+        this.#in_mode = value;
+        this.#invalidate?.();
+    }
+    #in_preferenceSource: WebPreferenceSource | undefined;
+    get preferenceSource(): WebPreferenceSource | undefined {
+        return this.#in_preferenceSource;
+    }
+    set preferenceSource(value: WebPreferenceSource | undefined) {
+        this.#in_preferenceSource = value;
+        this.#invalidate?.();
+    }
+    #in_materialProvider: MaterialHostProvider | undefined;
+    get materialProvider(): MaterialHostProvider | undefined {
+        return this.#in_materialProvider;
+    }
+    set materialProvider(value: MaterialHostProvider | undefined) {
+        this.#in_materialProvider = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: BlurPanelView | undefined;
+    #open(): BlurPanelView {
+        const $host_4 = this;
+        const $owner_4 = new LiveInputs(() => ({
+            mode: this.#in_mode as unknown === undefined ? "auto" : readEnum(this.#in_mode, ["auto", "opaque"], "BlurPanel.mode"),
+            preferenceSource: this.#in_preferenceSource,
+            materialProvider: this.#in_materialProvider
+        }));
+        let $renderInputs_4 = $owner_4.read();
+        const $initialInputs_2 = $owner_4.read();
+        const $geometry_3 = new ViewGeometry();
+        const $material_3 = new MaterialSurface();
+        const $syncDeps_4 = () => [this.#in_preferenceSource, this.#in_materialProvider];
+        const $syncEffect_4 = () => {
+            $material_3.update(this.#in_preferenceSource, this.#in_materialProvider);
+        };
+        let $prevDeps_4 = $syncDeps_4();
+        $syncEffect_4();
+        const $sync_4 = () => {
+            const $nextDeps_4 = $syncDeps_4();
+            if (Object.is($prevDeps_4[0], $nextDeps_4[0]) && Object.is($prevDeps_4[1], $nextDeps_4[1]))
+                return;
+            $prevDeps_4 = $nextDeps_4;
+            $syncEffect_4();
+        };
+        const $pubView_3 = (): number => {
+            const $inputs_4 = $owner_4.read();
+            const $rev_4 = $geometry_3.revisionFor(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
+            $geometry_3.publishInputs(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
+            return $rev_4;
+        };
+        function recordBlur(value: Data4): ActionDispatch<void> {
+            if (!$owner_4.active())
+                return disposed;
+            value = readData4(value, "BlurPanel.recordBlur.value");
+            return dispatchAction($owner_4, () => {
+                const operand = value;
+                return sendSignals($owner_4, () => {
+                    $host_4.dispatchEvent(new ($host_4.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        this.#sync = () => {
+            $renderInputs_4 = $owner_4.read();
+            $sync_4();
+        };
+        const $bindView_3 = bindViewEpoch((_root_9, $signal_4) => {
+            $geometry_3.attach(_root_9, $signal_4, undefined);
+            const $inputs_4 = $owner_4.read();
+            $geometry_3.publishInputs(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
+            $material_3.attach($geometry_3, _root_9, $signal_4, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+                const $inputs_4 = $owner_4.read();
+                const $candidates: MaterialCandidate[] = [];
+                if (when_14($inputs_4.mode)) {
+                    $candidates.push({ intent: "adaptive-blur", tone: "light" });
+                }
+                return $candidates;
+            }, $sample => {
+                observeNativeAction(recordBlur($sample));
+            }, $inputs_4.preferenceSource, $inputs_4.materialProvider);
+        });
+        const _root_4 = this.ownerDocument.createElement("div");
+        const text_6 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_4 = false;
+        const $invalidate_4 = () => {
+            if ($stale_4 || this.#root !== _root_4)
+                return;
+            $stale_4 = true;
+            queueMicrotask(() => {
+                $stale_4 = false;
+                if (this.#root === _root_4)
+                    $render_4();
+            });
+        };
+        this.#invalidate = $invalidate_4;
+        const $render_4 = () => {
+            $renderInputs_4 = $owner_4.read();
+            this.#sync?.();
+            const $rev_3 = $pubView_3();
+            _root_4.className = "blur-panel";
+            text_6.data = "Blur";
+            $geometry_3.commit($rev_3);
+        };
+        return this.#view = {
+            root: _root_4,
+            owner: $owner_4,
+            render: $render_4,
+            bind: $bindView_3,
+            retire: () => {
+                $owner_4.release();
+            }
+        };
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view_3 = this.#view;
+        if (this.#root) {
+            view_3!.bind(this.#root);
+            view_3!.render();
+            return;
+        }
+        if (!view_3?.owner.active())
+            view_3 = this.#open();
+        this.#root = view_3.root;
+        this.append(view_3.root);
+        view_3.bind(view_3.root);
+        view_3.render();
+    }
+    disconnectedCallback(): void {
+        const _root_4 = this.#root;
+        if (!_root_4)
+            return;
+        const $epoch_7 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_7 !== this.#epoch || this.isConnected)
+                return;
+            const view_3 = this.#view!;
+            try {
+                view_3.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    _root_4.remove();
+                    view_3.retire();
+                }
+            }
+        });
+    }
 }
+export { BlurPanel };
+type SceneSurfaceView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+};
+class SceneSurface extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["preferenceSource", "materialProvider"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_preferenceSource: WebPreferenceSource | undefined;
+    get preferenceSource(): WebPreferenceSource | undefined {
+        return this.#in_preferenceSource;
+    }
+    set preferenceSource(value: WebPreferenceSource | undefined) {
+        this.#in_preferenceSource = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
+    #in_materialProvider: MaterialHostProvider | undefined;
+    get materialProvider(): MaterialHostProvider | undefined {
+        return this.#in_materialProvider;
+    }
+    set materialProvider(value: MaterialHostProvider | undefined) {
+        this.#in_materialProvider = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: SceneSurfaceView | undefined;
+    #open(): SceneSurfaceView {
+        const $host_5 = this;
+        const $owner_5 = new LiveInputs(() => ({
+            preferenceSource: this.#in_preferenceSource,
+            materialProvider: this.#in_materialProvider
+        }));
+        const $geometry_4 = new ViewGeometry();
+        const $material_4 = new MaterialSurface();
+        const $syncDeps_5 = () => [this.#in_preferenceSource, this.#in_materialProvider];
+        const $syncEffect_5 = () => {
+            $material_4.update(this.#in_preferenceSource, this.#in_materialProvider);
+        };
+        let $prevDeps_5 = $syncDeps_5();
+        $syncEffect_5();
+        const $sync_5 = () => {
+            const $nextDeps_5 = $syncDeps_5();
+            if (Object.is($prevDeps_5[0], $nextDeps_5[0]) && Object.is($prevDeps_5[1], $nextDeps_5[1]))
+                return;
+            $prevDeps_5 = $nextDeps_5;
+            $syncEffect_5();
+        };
+        const $pubView_4 = (): number => {
+            const $inputs_5 = $owner_5.read();
+            const $rev_5 = $geometry_4.revisionFor(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
+            $geometry_4.publishInputs(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
+            return $rev_5;
+        };
+        function recordScene(value: Data4): ActionDispatch<void> {
+            if (!$owner_5.active())
+                return disposed;
+            value = readData4(value, "SceneSurface.recordScene.value");
+            return dispatchAction($owner_5, () => {
+                const operand = value;
+                return sendSignals($owner_5, () => {
+                    $host_5.dispatchEvent(new ($host_5.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("sample", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        this.#sync = $sync_5;
+        const $bindView_4 = bindViewEpoch((_root_10, $signal_5) => {
+            $geometry_4.attach(_root_10, $signal_5, undefined);
+            const $inputs_5 = $owner_5.read();
+            $geometry_4.publishInputs(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
+            $material_4.attach($geometry_4, _root_10, $signal_5, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => {
+                const $candidates: MaterialCandidate[] = [];
+                if (true) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
+                }
+                return $candidates;
+            }, $sample => {
+                observeNativeAction(recordScene($sample));
+            }, $inputs_5.preferenceSource, $inputs_5.materialProvider);
+        });
+        const _root_5 = this.ownerDocument.createElement("section");
+        const text_8 = _root_5.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale_5 = false;
+        const $invalidate_5 = () => {
+            if ($stale_5 || this.#root !== _root_5)
+                return;
+            $stale_5 = true;
+            queueMicrotask(() => {
+                $stale_5 = false;
+                if (this.#root === _root_5)
+                    $render_5();
+            });
+        };
+        this.#invalidate = $invalidate_5;
+        const $render_5 = () => {
+            const $rev_4 = $pubView_4();
+            _root_5.className = "surface-regular";
+            text_8.data = "Scene";
+            $geometry_4.commit($rev_4);
+        };
+        return this.#view = {
+            root: _root_5,
+            owner: $owner_5,
+            render: $render_5,
+            bind: $bindView_4,
+            retire: () => {
+                $owner_5.release();
+            }
+        };
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view_4 = this.#view;
+        if (this.#root) {
+            view_4!.bind(this.#root);
+            view_4!.render();
+            return;
+        }
+        if (!view_4?.owner.active())
+            view_4 = this.#open();
+        this.#root = view_4.root;
+        this.append(view_4.root);
+        view_4.bind(view_4.root);
+        view_4.render();
+    }
+    disconnectedCallback(): void {
+        const _root_5 = this.#root;
+        if (!_root_5)
+            return;
+        const $epoch_9 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_9 !== this.#epoch || this.isConnected)
+                return;
+            const view_4 = this.#view!;
+            try {
+                view_4.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    _root_5.remove();
+                    view_4.retire();
+                }
+            }
+        });
+    }
+}
+export { SceneSurface };
