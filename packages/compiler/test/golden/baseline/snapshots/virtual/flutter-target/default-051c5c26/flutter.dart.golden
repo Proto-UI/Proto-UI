@@ -1,60 +1,33 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class Badge extends StatefulWidget {
   const Badge({super.key, this.onChanged});
+
   final ValueChanged<double>? onChanged;
-  @override State<Badge> createState() => BadgeState();
+
+  @override
+  State<Badge> createState() => BadgeState();
 }
 
 class BadgeState extends State<Badge> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
   late final BadgeHandle handle = BadgeHandle._(this);
-  late double _count;
-
-  @override
-  void initState() {
-    super.initState();
-    _count = _init_count();
-  }
 
   @override
   void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  double _init_count() {
-    return 0.0;
+    _actions.dispose();
+    super.dispose();
   }
 
   ProtoActionDispatch<void> _act() {
     return _actions.run<void>(() {
-      var pending_count = _count;
-      pending_count = 1.0;
-      _count = pending_count;
-      _actions.effect(() { widget.onChanged?.call(1.0); });
+      _actions.effect(() {
+        widget.onChanged?.call(1.0);
+      });
       return;
     });
   }
@@ -67,6 +40,13 @@ class BadgeState extends State<Badge> {
 
 class BadgeHandle {
   BadgeHandle._(this._state);
+
   final BadgeState _state;
-  ProtoActionDispatch<void> act() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._act(); }
+
+  ProtoActionDispatch<void> act() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._act();
+  }
 }

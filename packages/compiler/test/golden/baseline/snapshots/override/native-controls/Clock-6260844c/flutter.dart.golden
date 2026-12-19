@@ -1,58 +1,29 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class Clock extends StatefulWidget {
   const Clock({super.key});
-  @override State<Clock> createState() => ClockState();
+
+  @override
+  State<Clock> createState() => ClockState();
 }
 
 class ClockState extends State<Clock> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
   late final ClockHandle handle = ClockHandle._(this);
-  late double _sample_2;
-
-  @override
-  void initState() {
-    super.initState();
-    _sample_2 = _init_sample();
-  }
 
   @override
   void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
+    _actions.dispose();
+    super.dispose();
   }
 
-  double _init_sample() {
-    return 0.0;
-  }
-
-  ProtoActionDispatch<void> _sample() {
+  ProtoActionDispatch<void> _sample_2() {
     return _actions.run<void>(() {
-      var pending_sample = _sample_2;
-      pending_sample = protoNow();
-      _sample_2 = pending_sample;
+      protoNow();
       return;
     });
   }
@@ -65,6 +36,13 @@ class ClockState extends State<Clock> {
 
 class ClockHandle {
   ClockHandle._(this._state);
+
   final ClockState _state;
-  ProtoActionDispatch<void> sample() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._sample(); }
+
+  ProtoActionDispatch<void> sample() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._sample_2();
+  }
 }

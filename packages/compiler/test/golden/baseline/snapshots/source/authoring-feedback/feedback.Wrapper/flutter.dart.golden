@@ -1,87 +1,52 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class Wrapper extends StatefulWidget {
   const Wrapper({super.key, this.label = 'before', this.child});
+
   final String label;
   final Widget? child;
-  @override State<Wrapper> createState() => WrapperState();
+
+  @override
+  State<Wrapper> createState() => WrapperState();
 }
 
 class WrapperState extends State<Wrapper> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
   late final WrapperHandle handle = WrapperHandle._(this);
-  late bool _active;
-
-  @override
-  void initState() {
-    super.initState();
-    _active = _init_active();
-  }
-
-  @override
-  void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  bool _init_active() {
-    return false;
-  }
+  bool _active = false;
 
   ProtoActionDispatch<void> _toggle() {
-    return _actions.run<void>(() {
-      _active = !(_active);
-      if (!_viewRetiring) setState(() {});
-      return;
-    });
-  }
-
-  bool _when() {
-    return _active;
-  }
-
-  List<String> _rule_style() {
-    return const <String>['active'];
-  }
-
-  String _text() {
-    return widget.label;
-  }
-
-  String _text_2() {
-    return 'after';
+    _active = !_active;
+    setState(() {});
+    return ProtoActionDispatch<void>.completed(null);
   }
 
   @override
   Widget build(BuildContext context) {
-    return TokenStyle(tokens: <String>[if (_when()) ..._rule_style()], child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_text()), widget.child ?? const SizedBox.shrink(), Text(_text_2())]));
+    return TokenStyle(
+      tokens: <String>[if (_active) ...const <String>['active']],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(widget.label),
+          widget.child ?? const SizedBox.shrink(),
+          Text('after'),
+        ],
+      ),
+    );
   }
 }
 
 class WrapperHandle {
   WrapperHandle._(this._state);
+
   final WrapperState _state;
-  ProtoActionDispatch<void> toggle() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._toggle(); }
+
+  ProtoActionDispatch<void> toggle() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._toggle();
+  }
 }

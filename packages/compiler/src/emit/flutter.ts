@@ -1,12 +1,5 @@
 /** Experimental Flutter / Dart probe over Structured HIR v6 + CodeWriter. */
-import {
-  bitsToNumber,
-  capabilityOf,
-  componentBodies,
-  hasSlot,
-  lookupDataType,
-  viewNodes,
-} from '../ir.ts';
+import { bitsToNumber, componentBodies, lookupDataType, viewNodes } from '../ir.ts';
 import type * as IR from '../ir.ts';
 import {
   affectedObservers,
@@ -21,11 +14,7 @@ import { CodeWriter, NameAllocator } from './code-writer.ts';
 import { emitFlow } from './flow.ts';
 import { eventPropName } from './ts-common.ts';
 import { dartDouble, dartString } from './dart-ast.ts';
-import {
-  CLASS_RESERVED,
-  KEYWORDS,
-  LOCAL_RESERVED,
-} from './dart-names.ts';
+import { CLASS_RESERVED, KEYWORDS, LOCAL_RESERVED } from './dart-names.ts';
 
 const dartNumber = (bits: string) => dartDouble(bitsToNumber(bits));
 
@@ -70,12 +59,6 @@ function dartLiteral(lit: IR.LiteralValue): string {
   if (lit.kind === 'text') return dartString(lit.value);
   if (lit.kind === 'number') return dartNumber(lit.bits);
   return `const <String>[${lit.values.map(dartString).join(', ')}]`;
-}
-
-function namedArgs(entries: Record<string, string | undefined>): string {
-  return Object.entries(entries)
-    .flatMap(([key, val]) => (val ? [`${key}: ${val}`] : []))
-    .join(', ');
 }
 
 function wrapWidget(widget: string, args: string, child: string): string {
@@ -128,9 +111,6 @@ export function emitFlutterModule(
 
   // Track Dart imports on demand so minimal components stay self-contained.
   let needSupport = false;
-  let needMaterial = false;
-  let needServices = false;
-  let needGestures = false;
   const useSupport = <T>(sym: T): T => {
     needSupport = true;
     return sym;
@@ -311,10 +291,8 @@ export function emitFlutterModule(
       [...analysis.behaviors.values()].flatMap((facts) => [...facts.exitedScopes])
     );
     const connections = (body.connections ?? []).filter((connection) => !connection.scope);
-    const globalConnections = (body.connections ?? []).filter((connection) => connection.scope);
     const fixedProps = body.props.filter((prop) => prop.controlMode === 'fixed-instance');
     const { controlled: dynamicControlled, bindings: inputBindings } = analysis.inputPublication;
-    const capOf = <K extends IR.CapabilityKind>(kind: K) => capabilityOf(body.capabilities, kind);
 
     // Allocate private State member names without colliding with Flutter State APIs.
     const priv = new NameAllocator([]);
@@ -325,17 +303,11 @@ export function emitFlutterModule(
     const createdFlag = body.created.length ? privName('created') : '';
     const reachedTasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
     const viewTasks = reachedTasks.filter((task) => task.lifetime === 'view');
-    const hasViewEpoch =
-      viewTasks.length > 0 || (body.unmounted?.length ?? 0) > 0 || globalConnections.length > 0;
+    const hasViewEpoch = viewTasks.length > 0 || (body.unmounted?.length ?? 0) > 0;
     const viewMounted = hasViewEpoch ? privName('viewMounted') : '';
     const beginView = hasViewEpoch ? privName('beginView') : '';
     const endView = hasViewEpoch ? privName('endView') : '';
     const viewKey = hasViewEpoch ? privName('viewKey') : '';
-    const globalPointer = globalConnections.length ? privName('globalPointer') : '';
-    const globalViewId = globalPointer ? privName('inputViewId') : '';
-    const globalAttached = globalPointer ? privName('inputsAttached') : '';
-    const detachInputs = globalPointer ? privName('detachInputs') : '';
-    if (globalPointer) needGestures = true;
     const hasActions = body.behaviors.some(
       (fn) => fn.phase === 'action' && analysis.reachedBehaviors.has(fn.binding.id)
     );
@@ -364,19 +336,6 @@ export function emitFlutterModule(
     for (const ctx of body.consumes)
       register(ctx.binding.id, privName(`ctx_${ctx.binding.name}`), ctx.binding.type);
 
-    const focusCap = capOf('focus');
-    const overlayCap = capOf('overlay');
-    const textCap = capOf('text-control');
-    const overlayCtrl = overlayCap ? privName('overlay') : '';
-    const textCtrl = textCap ? privName('textCtrl') : '';
-    const focusNode = focusCap ? privName('focusNode') : '';
-    const syncFocus = typeof focusCap?.meta?.publish === 'string' ? privName('syncFocus') : '';
-    const highlightChanged = syncFocus ? privName('highlightChanged') : '';
-    const focusCommand =
-      typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
-    if (analysis.realizations.has('text-control')) needMaterial = true;
-    if (connections.some((conn) => conn.event.startsWith('key.'))) needServices = true;
-
     // Only fields read by the widget tree, provided contexts, or capabilities need setState.
     const renderedFields = new Set<string>();
     const addReads = (fnId?: string) => {
@@ -399,10 +358,7 @@ export function emitFlutterModule(
     body.capabilities.forEach((cap) => cap.inputs.forEach((inp) => addReads(inp.fn)));
     const retiring =
       dispatcher &&
-      (body.actions.length ||
-        focusCommand ||
-        globalPointer ||
-        [...analysis.writtenFields].some((id) => renderedFields.has(id)))
+      (body.actions.length || [...analysis.writtenFields].some((id) => renderedFields.has(id)))
         ? privName('viewRetiring')
         : '';
 
@@ -597,12 +553,7 @@ export function emitFlutterModule(
           return `(${sub(expr.left)} ${BIN_OPS[expr.op]!} ${sub(expr.right)})`;
         }
         case 'capOp': {
-          const args = expr.args.map(sub);
           if (expr.cap === 'clock' && expr.op === 'now') return `${useSupport('protoNow')}()`;
-          if (expr.cap === 'text' && expr.op === 'contains')
-            return `(${args[0]!}).contains(${args[1]!})`;
-          if (expr.cap === 'preferences')
-            return `${useSupport('protoPreference')}(context, ${dartString(expr.op)})`;
           throw new Error(
             `Flutter admission did not decline capability operation ${expr.cap}.${expr.op}.`
           );
@@ -1097,31 +1048,6 @@ export function emitFlutterModule(
         throw new Error('Flutter admission did not decline focus tabIndex.');
       }
       if (node.tag === 'native-control') {
-        if (textCap && textCtrl) {
-          const disabled = capInput(textCap, 'disabled');
-          const placeholder = capInput(textCap, 'placeholder');
-          const maxLength = capInput(textCap, 'maxLength');
-          return `TextField(${namedArgs({
-            controller: textCtrl,
-            maxLines: textCap.mode === 'multiline' ? 'null' : '1',
-            enabled: disabled && `!(${disabled})`,
-            readOnly: capInput(textCap, 'readOnly'),
-            maxLength: maxLength && `(${maxLength}).toInt()`,
-            decoration: placeholder && `InputDecoration(hintText: ${placeholder})`,
-          })})`;
-        }
-        const imageCap = capOf('image-view');
-        if (imageCap) {
-          const fit = capInput(imageCap, 'fit');
-          const alt = capInput(imageCap, 'alt');
-          const decorative = capInput(imageCap, 'decorative');
-          const rest = namedArgs({
-            fit: fit && `${useSupport('protoBoxFit')}(${fit})`,
-            semanticLabel: alt && (decorative ? `${decorative} ? null : ${alt}` : alt),
-            excludeFromSemantics: decorative,
-          });
-          return `Image.network(${capInput(imageCap, 'src') ?? "''"}${rest ? `, ${rest}` : ''})`;
-        }
         throw new Error('Flutter admission did not decline unsupported native-control.');
       }
 
@@ -1134,18 +1060,8 @@ export function emitFlutterModule(
             ? children[0]!
             : `${layout}(mainAxisSize: MainAxisSize.min, children: [${children.join(', ')}])`;
 
-      const styleRules = isRoot ? body.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
-      if (node.style || styleRules.length) {
-        const tokensExpr = !styleRules.length
-          ? callNullary(node.style!)
-          : `<String>[${[
-              ...(node.style ? [`...${callNullary(node.style)}`] : []),
-              ...styleRules.map(
-                (rule) =>
-                  `if (${capInput(rule, 'when') ?? 'false'}) ...${capInput(rule, 'style') ?? 'const <String>[]'}`
-              ),
-            ].join(', ')}]`;
-        widget = wrapWidget(useSupport('TokenStyle'), `tokens: ${tokensExpr}`, widget);
+      if (node.style) {
+        widget = wrapWidget(useSupport('TokenStyle'), `tokens: ${callNullary(node.style)}`, widget);
       }
 
       const disabled = node.disabled ? callNullary(node.disabled) : undefined;
@@ -1167,54 +1083,25 @@ export function emitFlutterModule(
       return widget;
     };
 
-    // Wrap the root widget with event connections and Flutter capability bindings.
+    // Wrap the root widget with remaining legacy event connections and presence bindings.
     const renderRoot = (): string => {
-      const invokeAll = (list: IR.EventConnection[], arg = '') =>
-        list.map((conn) => `${memberOf.get(conn.fn)!}(${conn.payload ? arg : ''});`).join(' ');
-      const mapEvents = (
-        prefix: string,
-        pairs: readonly (readonly [event: string, prop: string])[],
-        handler: (event: string, list: IR.EventConnection[]) => string
-      ) =>
-        pairs
-          .flatMap(([event, prop]) => {
-            const list = connections.filter((conn) => conn.event === `${prefix}.${event}`);
-            return list.length ? [`${prop}: ${handler(event, list)}`] : [];
-          })
-          .join(', ');
-
+      const invokeAll = (list: IR.EventConnection[]) =>
+        list.map((conn) => `${memberOf.get(conn.fn)!}();`).join(' ');
       const rootDisabled =
         body.view.kind === 'element' && body.view.disabled
           ? callNullary(body.view.disabled)
           : undefined;
       let tree = renderView(body.view, true);
 
-      const pressArgs = mapEvents(
-        'press',
-        [
-          ['commit', 'onTap'],
-          ['start', 'onTapDown'],
-          ['end', 'onTapUp'],
-          ['cancel', 'onTapCancel'],
-        ],
-        (event, list) => {
-          const gate = event === 'commit' && rootDisabled ? `${rootDisabled} ? null : ` : '';
-          const param = event === 'start' || event === 'end' ? '_' : '';
-          return `${gate}(${param}) { ${invokeAll(list)} }`;
-        }
-      );
-      if (pressArgs) {
+      const pressCommit = connections.filter((conn) => conn.event === 'press.commit');
+      if (pressCommit.length) {
+        const gate = rootDisabled ? `${rootDisabled} ? null : ` : '';
         tree = wrapWidget(
           'GestureDetector',
-          `behavior: HitTestBehavior.opaque, ${pressArgs}`,
+          `behavior: HitTestBehavior.opaque, onTap: ${gate}() { ${invokeAll(pressCommit)} }`,
           tree
         );
-        if (
-          body.view.kind === 'element' &&
-          body.view.tag === 'button' &&
-          !capOf('accessible') &&
-          !body.view.activate
-        ) {
+        if (body.view.kind === 'element' && body.view.tag === 'button' && !body.view.activate) {
           tree = wrapWidget(
             'Semantics',
             `button: true${rootDisabled ? `, enabled: !(${rootDisabled})` : ''}`,
@@ -1223,110 +1110,24 @@ export function emitFlutterModule(
         }
       }
 
-      const pointerHandler = (_event: string, list: IR.EventConnection[]) => {
-        const payload = list.find((conn) => conn.payload)?.payload;
-        const fact = payload
-          ? `${dartType(payload, body.source)}(pointerType: ${useSupport('protoPointerType')}(e.kind), pointerButtons: e.buttons == 0 ? 'none' : 'active')`
-          : '';
-        return `(e) { ${invokeAll(list, fact)} }`;
-      };
-      const listenerArgs = mapEvents(
-        'pointer',
-        [
-          ['down', 'onPointerDown'],
-          ['move', 'onPointerMove'],
-          ['up', 'onPointerUp'],
-          ['cancel', 'onPointerCancel'],
-        ],
-        pointerHandler
-      );
-      const mouseArgs = mapEvents(
-        'pointer',
-        [
-          ['enter', 'onEnter'],
-          ['leave', 'onExit'],
-          ['move', 'onHover'],
-        ],
-        pointerHandler
-      );
-      if (listenerArgs) tree = wrapWidget('Listener', listenerArgs, tree);
-      if (mouseArgs) tree = wrapWidget('MouseRegion', mouseArgs, tree);
+      const pointerDown = connections.filter((conn) => conn.event === 'pointer.down');
+      if (pointerDown.length) {
+        tree = wrapWidget('Listener', `onPointerDown: (e) { ${invokeAll(pointerDown)} }`, tree);
+      }
       if (hasViewEpoch)
-        tree = `${useSupport('ProtoViewEpoch')}(key: ${viewKey}, onMounted: ${beginView}, onUnmounted: ${endView}${globalPointer ? `, onDetached: ${detachInputs}` : ''}, child: ${tree})`;
+        tree = `${useSupport('ProtoViewEpoch')}(key: ${viewKey}, onMounted: ${beginView}, onUnmounted: ${endView}, child: ${tree})`;
 
       for (const cap of body.capabilities) {
-        const input = (name: string) => capInput(cap, name);
-        switch (cap.kind) {
-          case 'scroll':
-            tree = wrapWidget(
-              'SingleChildScrollView',
-              `scrollDirection: Axis.${cap.mode === 'horizontal' ? 'horizontal' : 'vertical'}`,
-              tree
-            );
-            break;
-          case 'presence':
-            tree = wrapWidget(
-              useSupport('ProtoPresenceTransition'),
-              `present: ${input('present') ?? 'true'}, milliseconds: ${input('duration') ?? '0.0'}`,
-              tree
-            );
-            break;
-          case 'accessible': {
-            const disabled = input('disabled');
-            tree = wrapWidget(
-              'Semantics',
-              namedArgs({
-                button: cap.meta?.role === 'button' ? 'true' : undefined,
-                label: input('name'),
-                toggled: input('pressed'),
-                enabled: disabled && `!(${disabled})`,
-                onTap: cap.callback && `() => ${callNullary(cap.callback)}`,
-              }),
-              tree
-            );
-            break;
-          }
-          case 'focusScope':
-            tree = wrapWidget('FocusScope', '', tree);
-            break;
-          case 'boundary': {
-            const outside = input('closeOnOutsidePress');
-            const cb = cap.callback ? behaviorsById.get(cap.callback) : undefined;
-            const invoke = cb
-              ? `(_) => ${memberOf.get(cb.binding.id)!}(${cb.params.length ? "'outside.press'" : ''})`
-              : '(_) {}';
-            tree = wrapWidget(
-              'TapRegion',
-              `onTapOutside: ${outside ? `${outside} ? ${invoke} : null` : invoke}`,
-              tree
-            );
-            break;
-          }
+        if (cap.kind === 'presence') {
+          tree = wrapWidget(
+            useSupport('ProtoPresenceTransition'),
+            `present: ${capInput(cap, 'present') ?? 'true'}, milliseconds: ${capInput(cap, 'duration') ?? '0.0'}`,
+            tree
+          );
         }
       }
 
-      const keyDown = connections.filter((conn) => conn.event === 'key.down');
-      const keyUp = connections.filter((conn) => conn.event === 'key.up');
-      if (focusCap || keyDown.length || keyUp.length) {
-        const focusDisabled = capInput(focusCap, 'disabled');
-        const onKeyEvent =
-          keyDown.length || keyUp.length
-            ? `(_, e) { ${keyDown.length ? `if (e is KeyDownEvent || e is KeyRepeatEvent) { ${invokeAll(keyDown)} } ` : ''}${keyUp.length ? `if (e is KeyUpEvent) { ${invokeAll(keyUp)} } ` : ''}return KeyEventResult.ignored; }`
-            : undefined;
-        tree = wrapWidget(
-          'Focus',
-          namedArgs({
-            canRequestFocus: focusDisabled && `!(${focusDisabled})`,
-            focusNode: focusNode || undefined,
-            onKeyEvent,
-          }),
-          tree
-        );
-      }
-
-      return overlayCtrl
-        ? `OverlayPortal(controller: ${overlayCtrl}, overlayChildBuilder: (_) => ${tree}, child: ${SHRINK})`
-        : tree;
+      return tree;
     };
 
     // Emit StatefulWidget class.
@@ -1360,22 +1161,16 @@ export function emitFlutterModule(
           : `ValueChanged<${dartType(sig.type, sig.source, true)}>`;
       fieldDecls.push(`  final ${cbType}? ${cbName};`);
     }
-    if (hasSlot(body.view) && !widgetFields.has('child')) {
-      ctorParams.push('this.child');
-      fieldDecls.push('  final Widget? child;');
-    }
     componentWriter.w`class ${body.name} extends StatefulWidget {\n  ${ctorInitializers.length ? '' : 'const '}${body.name}({${ctorParams.join(', ')}})${ctorInitializers.length ? ` : ${ctorInitializers.join(', ')}` : ''};${fieldDecls.length ? `\n${fieldDecls.join('\n')}` : ''}\n  @override State<${body.name}> createState() => ${stateCls}();\n}`.blank();
 
     // Emit State class with supported lifecycle hooks, behaviors, and build().
-    const hasHandle = body.projections.length + body.actions.length > 0 || Boolean(focusCommand);
+    const hasHandle = body.projections.length + body.actions.length > 0;
     componentWriter
       .block(`class ${stateCls} extends State<${body.name}> {`, () => {
         const line = (text: string) => componentWriter.line(text);
         const initLines: string[] = [];
-        const nativeInitLines: string[] = [];
         const depLines: string[] = [];
         const updateLines: string[] = [];
-        const nativeUpdateLines: string[] = [];
         const disposeLines: string[] = [];
         // Keep the cleanup operations concrete; one failed host delivery cannot skip
         // a later operation or the host's terminal State disposal.
@@ -1403,12 +1198,6 @@ export function emitFlutterModule(
           line(`bool ${retiring} = false;`);
           disposeLines.push(`${retiring} = true;`);
         }
-        if (globalPointer) {
-          line(`late int ${globalViewId};`);
-          line(`bool ${globalAttached} = false;`);
-          depLines.push(`${globalViewId} = View.of(context).viewId;`);
-          disposeLines.push(`${detachInputs}();`);
-        }
         for (const task of reachedTasks) {
           const resultType = dartType(behaviorsById.get(task.fn)!.binding.type, task.source);
           line(
@@ -1435,39 +1224,6 @@ export function emitFlutterModule(
         }
         if (hasHandle) line(`late final ${handleCls} handle = ${handleCls}._(this);`);
         if (createdFlag) line(`bool ${createdFlag} = false;`);
-        if (overlayCtrl) {
-          line(`final OverlayPortalController ${overlayCtrl} = OverlayPortalController();`);
-          const sync = `${useSupport('syncOverlayPortal')}(this, ${overlayCtrl}, ${capInput(overlayCap, 'open') ?? 'false'});`;
-          nativeInitLines.push(sync);
-          nativeUpdateLines.push(sync);
-        }
-        if (textCtrl) {
-          const val = capInput(textCap, 'value');
-          const defVal = capInput(textCap, 'defaultValue');
-          const initialText = val && defVal ? `${val} ?? ${defVal}` : (val ?? defVal ?? "''");
-          line(`late final TextEditingController ${textCtrl};`);
-          nativeInitLines.push(`${textCtrl} = TextEditingController(text: ${initialText});`);
-          if (val) {
-            nativeUpdateLines.push(
-              `final nextText = ${val}; if (nextText != null && ${textCtrl}.text != nextText) ${textCtrl}.text = nextText;`
-            );
-          }
-          disposeLines.push(`${textCtrl}.dispose();`);
-        }
-        if (focusNode) {
-          line(`final FocusNode ${focusNode} = FocusNode();`);
-          if (syncFocus) {
-            nativeInitLines.push(`FocusManager.instance.addListener(${syncFocus});`);
-            nativeInitLines.push(
-              `FocusManager.instance.addHighlightModeListener(${highlightChanged});`
-            );
-            disposeLines.push(`FocusManager.instance.removeListener(${syncFocus});`);
-            disposeLines.push(
-              `FocusManager.instance.removeHighlightModeListener(${highlightChanged});`
-            );
-          }
-          disposeLines.push(`${focusNode}.dispose();`);
-        }
 
         for (const ctx of body.consumes) {
           const m = memberOf.get(ctx.binding.id)!;
@@ -1487,9 +1243,6 @@ export function emitFlutterModule(
           );
           initLines.push(`${m} = ${callNullary(field.init)};`);
         }
-        // Capability inputs may read any initialized Context or state dependency.
-        // Native resource construction follows that existing semantic order.
-        initLines.push(...nativeInitLines);
         if (hasViewEpoch) {
           line(`final GlobalKey ${viewKey} = GlobalKey();`);
           line(`bool ${viewMounted} = false;`);
@@ -1500,20 +1253,6 @@ export function emitFlutterModule(
           const prop = body.props.find((entry) => entry.id === pair.prop)!;
           updateLines.push(
             `if (widget.${prop.name} != null && !${sameHelperFor(prop.type)}(widget.${prop.name}, oldWidget.${prop.name})) ${memberOf.get(pair.local)!} = widget.${prop.name}!;`
-          );
-        }
-        updateLines.push(...nativeUpdateLines);
-        const prefCap = capOf('preferences');
-        if (
-          prefCap &&
-          typeof prefCap.meta?.publish === 'string' &&
-          Array.isArray(prefCap.meta.items)
-        ) {
-          const pKeys = (prefCap.meta.items as { key?: string }[])
-            .map((x) => x.key ?? '')
-            .filter(Boolean);
-          depLines.push(
-            `${memberOf.get(prefCap.meta.publish)!}(${pKeys.map((k) => `${useSupport('protoPreference')}(context, ${dartString(k)})`).join(', ')});`
           );
         }
         if (updateObservers) {
@@ -1563,11 +1302,6 @@ export function emitFlutterModule(
         if (hasViewEpoch) {
           componentWriter.blank().block(`void ${beginView}() {`, () => {
             line(`if (!mounted${retiring ? ` || ${retiring}` : ''}) return;`);
-            if (globalPointer)
-              componentWriter.block(`if (!${globalAttached}) {`, () => {
-                line(`${globalAttached} = true;`);
-                line(`GestureBinding.instance.pointerRouter.addGlobalRoute(${globalPointer});`);
-              });
             line(`if (${viewMounted}) return;`);
             line(`${viewMounted} = true;`);
             viewTasks.forEach((task) => line(`${taskGroups.get(task.fn)!}.beginView();`));
@@ -1579,54 +1313,11 @@ export function emitFlutterModule(
               line(`${viewMounted} = false;`);
               line('final errors = parentErrors ?? <FlutterErrorDetails>[];');
               emitCleanup([
-                ...(globalPointer ? [`${detachInputs}();`] : []),
                 ...viewTasks.map((task) => `${taskGroups.get(task.fn)!}.endView();`),
                 ...(body.unmounted ?? []).map((fnId) => `${callNullary(fnId)};`),
               ]);
               componentWriter.block('if (parentErrors == null) {', reportCleanup);
             });
-        }
-
-        if (globalPointer) {
-          componentWriter.blank().block(`void ${detachInputs}() {`, () => {
-            line(`if (!${globalAttached}) return;`);
-            line(`${globalAttached} = false;`);
-            line(`GestureBinding.instance.pointerRouter.removeGlobalRoute(${globalPointer});`);
-          });
-          componentWriter.blank().block(`void ${globalPointer}(PointerEvent event) {`, () => {
-            line(
-              `if (!mounted || ${retiring ? `${retiring} || ` : ''}!${globalAttached} || event.viewId != ${globalViewId}) return;`
-            );
-            for (const [event, type] of [
-              ['pointer.down', 'event is PointerDownEvent'],
-              ['pointer.move', 'event is PointerMoveEvent || event is PointerHoverEvent'],
-              ['pointer.up', 'event is PointerUpEvent'],
-              ['pointer.cancel', 'event is PointerCancelEvent'],
-            ]) {
-              const selected = globalConnections.filter((connection) => connection.event === event);
-              if (!selected.length) continue;
-              componentWriter.block(`if (${type}) {`, () => {
-                for (const connection of selected) {
-                  const argument = connection.payload
-                    ? `${dartType(connection.payload, connection.source)}(pointerType: ${useSupport('protoPointerType')}(event.kind), pointerButtons: event.buttons == 0 ? 'none' : 'active')`
-                    : '';
-                  line(`${memberOf.get(connection.fn)!}(${argument});`);
-                }
-              });
-            }
-          });
-        }
-
-        if (focusCap && syncFocus) {
-          const publisher = focusCap.meta!.publish as string;
-          componentWriter.blank().block(`void ${syncFocus}() {`, () => {
-            line('if (!mounted) return;');
-            line(`final focused = ${focusNode}.hasPrimaryFocus;`);
-            line(
-              `${memberOf.get(publisher)!}(focused, focused && FocusManager.instance.highlightMode == FocusHighlightMode.traditional);`
-            );
-          });
-          componentWriter.line(`void ${highlightChanged}(FocusHighlightMode _) => ${syncFocus}();`);
         }
 
         if (updateObservers) {
@@ -1793,15 +1484,6 @@ export function emitFlutterModule(
               `${useSupport('ProtoActionDispatch')}<${dartType(fn.binding.type, fn.binding.source)}> ${act.name}(${sig}) { ${actionGuard} return _state.${memberOf.get(act.fn)!}(${args}); }`
             );
           }
-          if (focusCommand) {
-            const disabled = capInput(focusCap, 'disabled');
-            componentWriter.block(`void ${focusCommand}({bool preventScroll = false}) {`, () => {
-              componentWriter.line(actionGuard);
-              if (disabled) componentWriter.line(`if (_state.${disabled}) return;`);
-              componentWriter.line(`_state.${focusNode}.requestFocus();`);
-              if (syncFocus) componentWriter.line(`_state.${syncFocus}();`);
-            });
-          }
         })
         .blank();
     }
@@ -1814,13 +1496,7 @@ export function emitFlutterModule(
       .line('// Preserve explicit union casts; Dart can narrow some branches more than the IR.')
       .line('// ignore_for_file: unnecessary_cast')
       .blank();
-  out.line(
-    needMaterial
-      ? "import 'package:flutter/material.dart';"
-      : "import 'package:flutter/widgets.dart';"
-  );
-  if (needServices) out.line("import 'package:flutter/services.dart';");
-  if (needGestures) out.line("import 'package:flutter/gestures.dart';");
+  out.line("import 'package:flutter/widgets.dart';");
   if (needSupport) out.line(`import ${dartString(options.support ?? 'proto_support.dart')};`);
   for (const [path, prefix] of externImports) out.line(`import ${dartString(path)} as ${prefix};`);
   out.blank();

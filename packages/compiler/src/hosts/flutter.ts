@@ -4,10 +4,29 @@
  * projections and actions while the State is mounted. A body with fixed-instance inputs reads
  * every input from the last widget whose update it accepted.
  */
-import { viewNodes, type SourceSpan, type ValueType, type ViewNode } from '../ir.ts';
+import {
+  capabilityOf,
+  viewNodes,
+  type CapabilityKind,
+  type CapabilityUse,
+  type EventConnection,
+  type SourceSpan,
+  type ValueType,
+  type ViewNode,
+} from '../ir.ts';
 import { affectedObservers, type LoweredUnit } from '../middle.ts';
 import { NameAllocator } from '../emit/code-writer.ts';
-import type { Arg, Class, Decl, Expr, Library, Member, Param, Stmt, Type } from '../emit/dart-ast.ts';
+import type {
+  Arg,
+  Class,
+  Decl,
+  Expr,
+  Library,
+  Member,
+  Param,
+  Stmt,
+  Type,
+} from '../emit/dart-ast.ts';
 import { lowerDartBody, type DartHost } from '../emit/dart-local.ts';
 import {
   checkDartName,
@@ -40,14 +59,7 @@ const bin = (op: Extract<Expr, { kind: 'binary' }>['op'], left: Expr, right: Exp
   right,
 });
 /** Widgets the tree names that a component may also be called. */
-const UNRESERVED = new Set([
-  'Text',
-  'Row',
-  'Column',
-  'SizedBox',
-  'MainAxisSize',
-  'WidgetsBinding',
-]);
+const UNRESERVED = new Set(['Text', 'Row', 'Column', 'SizedBox', 'MainAxisSize', 'WidgetsBinding']);
 
 /** The unit as one Dart library; `support` is the import path of the Flutter support library. */
 export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.dart'): Library {
@@ -107,9 +119,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   });
 
   // A component or exported key named like a widget the tree uses reaches Flutter through a prefix.
-  const prefix = [...claimed.keys()].some((n) => UNRESERVED.has(n))
-    ? topNames.take('widgets')
-    : '';
+  const prefix = [...claimed.keys()].some((n) => UNRESERVED.has(n)) ? topNames.take('widgets') : '';
   const fw = (n: string) => (prefix ? `${prefix}.${n}` : n);
   const SHRINK: Expr = {
     kind: 'call',
@@ -118,23 +128,61 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     args: [],
   };
 
+  const capOf = <K extends CapabilityKind>(kind: K) => capabilityOf(ir.capabilities, kind);
+  const textCap = capOf('text-control');
+  const focusCap = capOf('focus');
+  const overlayCap = capOf('overlay');
+  const prefCap = capOf('preferences');
+  const focusCommand =
+    typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
+  const focusPublish =
+    typeof focusCap?.meta?.publish === 'string' ? focusCap.meta.publish : undefined;
+  const prefPublish =
+    prefCap && typeof prefCap.meta?.publish === 'string' && Array.isArray(prefCap.meta.items)
+      ? {
+          fn: prefCap.meta.publish,
+          keys: (prefCap.meta.items as { key?: string }[])
+            .map((item) => item.key ?? '')
+            .filter(Boolean),
+        }
+      : undefined;
+  const allConnections = ir.connections ?? [];
+  const localConnections = allConnections.filter((conn) => !conn.scope);
+  const globalConnections = allConnections.filter((conn) => conn.scope === 'global');
+  const keyDown = localConnections.filter((conn) => conn.event === 'key.down');
+  const keyUp = localConnections.filter((conn) => conn.event === 'key.up');
+
   const inputObservers = affectedObservers(info.observers, info.inputPublication.bindings);
   const watchedInputs = [...new Set(inputObservers.flatMap((observer) => observer.watched))];
   const dynamicControlled = info.inputPublication.controlled;
   const hasCreated = ir.created.length > 0;
-  const hasViewEpoch = (ir.unmounted?.length ?? 0) > 0;
+  const hasViewEpoch = (ir.unmounted?.length ?? 0) > 0 || globalConnections.length > 0;
   const featureDispatcher =
     watchedInputs.length > 0 || info.observers.observers.length > 0 || hasViewEpoch;
   const hasDispatcher =
     info.serialized &&
-    (ir.actions.length > 0 || info.emittedSignals.size > 0 || featureDispatcher || hasViewEpoch);
+    (ir.actions.length > 0 ||
+      info.emittedSignals.size > 0 ||
+      featureDispatcher ||
+      hasViewEpoch ||
+      Boolean(focusPublish) ||
+      Boolean(prefPublish));
   const featureFormatting = featureDispatcher || (dynamicControlled.length > 0 && hasDispatcher);
   const hasRenderedCommit = [...info.behaviors.values()].some((facts) =>
     [...facts.publishedFields].some((id) => info.renderReads.has(id))
   );
   const needsRetiring =
-    (featureDispatcher || dynamicControlled.length > 0 || hasCreated || hasViewEpoch) &&
-    (ir.actions.length > 0 || hasRenderedCommit);
+    (featureDispatcher ||
+      dynamicControlled.length > 0 ||
+      hasCreated ||
+      hasViewEpoch ||
+      Boolean(focusCommand) ||
+      Boolean(textCap) ||
+      Boolean(focusCap)) &&
+    (ir.actions.length > 0 ||
+      Boolean(focusCommand) ||
+      globalConnections.length > 0 ||
+      hasRenderedCommit);
 
   const priv = new NameAllocator([]);
   const hostPriv: string[] = [];
@@ -153,6 +201,15 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   const viewMounted = hasViewEpoch ? takePriv('viewMounted') : '';
   const beginView = hasViewEpoch ? takePriv('beginView') : '';
   const endView = hasViewEpoch ? takePriv('endView') : '';
+  const globalPointer = globalConnections.length ? takePriv('globalPointer') : '';
+  const globalViewId = globalPointer ? takePriv('inputViewId') : '';
+  const globalAttached = globalPointer ? takePriv('inputsAttached') : '';
+  const detachInputs = globalPointer ? takePriv('detachInputs') : '';
+  const overlayCtrl = overlayCap ? takePriv('overlayCtrl') : '';
+  const textCtrl = textCap ? takePriv('textCtrl') : '';
+  const focusNode = focusCap ? takePriv('focusNode') : '';
+  const syncFocus = focusPublish ? takePriv('syncFocus') : '';
+  const highlightChanged = syncFocus ? takePriv('highlightChanged') : '';
 
   let usesSupport = false;
   const fixed = ir.props.filter((p) => p.controlMode === 'fixed-instance');
@@ -237,11 +294,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
   const lowered = lowerDartBody(
     unit,
     host,
-    [
-      ...topReserved,
-      '_state',
-      ...hostPriv,
-    ],
+    [...topReserved, '_state', ...hostPriv],
     fixed.length
       ? [inputs.slice(1), ...hostPriv.map((memberName) => memberName.slice(1))]
       : hostPriv.map((memberName) => memberName.slice(1))
@@ -421,6 +474,34 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       ],
     });
   }
+  const capInput = (
+    cap: CapabilityUse | undefined,
+    inputName: string,
+    receiver?: Expr
+  ): Expr | undefined => {
+    const found = cap?.inputs.find((inp) => inp.name === inputName);
+    return found ? lowered.value(found.fn, receiver) : undefined;
+  };
+  if (focusCommand) {
+    claim(focusCommand, body.id);
+    const disabled = capInput(focusCap, 'disabled', state);
+    handleMembers.push({
+      kind: 'method',
+      ret: { name: 'void' },
+      name: focusCommand,
+      namedParams: [
+        { name: 'preventScroll', type: { name: 'bool' }, default: { kind: 'bool', value: false } },
+      ],
+      body: [
+        actionGuard,
+        ...(disabled
+          ? [{ kind: 'if' as const, cond: disabled, then: [{ kind: 'return' as const }] }]
+          : []),
+        { kind: 'expr', expr: call(member(member(state, focusNode), 'requestFocus')) },
+        ...(syncFocus ? [{ kind: 'expr' as const, expr: call(member(state, syncFocus)) }] : []),
+      ],
+    });
+  }
   const hasHandle = handleMembers.length > 0;
 
   // State: storage, behaviors and the widget tree.
@@ -429,6 +510,49 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     if (node.kind === 'slot')
       return { kind: 'binary', op: '??', left: member(name('widget'), 'child'), right: SHRINK };
     if (node.kind !== 'element') throw new Error(`${node.kind} views are not admitted to Flutter`);
+    if (node.tag === 'native-control') {
+      if (textCap && textCtrl) {
+        const disabled = capInput(textCap, 'disabled');
+        const readOnly = capInput(textCap, 'readOnly');
+        const placeholder = capInput(textCap, 'placeholder');
+        const maxLength = capInput(textCap, 'maxLength');
+        const args: Arg[] = [
+          named('controller', name(textCtrl)),
+          named(
+            'maxLines',
+            textCap.mode === 'multiline' ? { kind: 'null' } : { kind: 'int', value: 1 }
+          ),
+        ];
+        if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
+        if (readOnly) args.push(named('readOnly', readOnly));
+        if (maxLength) args.push(named('maxLength', call(member(maxLength, 'toInt'))));
+        if (placeholder)
+          args.push(
+            named('decoration', call(name(fw('InputDecoration')), [named('hintText', placeholder)]))
+          );
+        return call(name(fw('TextField')), args);
+      }
+      const imageCap = capOf('image-view');
+      if (imageCap) {
+        const fit = capInput(imageCap, 'fit');
+        const alt = capInput(imageCap, 'alt');
+        const decorative = capInput(imageCap, 'decorative');
+        const args: Arg[] = [capInput(imageCap, 'src') ?? { kind: 'string', value: '' }];
+        if (fit) args.push(named('fit', call(name(host.support('protoBoxFit')), [fit])));
+        if (alt)
+          args.push(
+            named(
+              'semanticLabel',
+              decorative
+                ? { kind: 'cond', test: decorative, then: { kind: 'null' }, else: alt }
+                : alt
+            )
+          );
+        if (decorative) args.push(named('excludeFromSemantics', decorative));
+        return call(member(name(fw('Image')), 'network'), args);
+      }
+      throw new Error('Flutter native-control has no admitted capability');
+    }
     const kids = node.children.map((child) => render(child));
     let w: Expr =
       kids.length === 0
@@ -443,12 +567,38 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
                 named('children', { kind: 'list', items: kids }),
               ],
             };
-    if (node.style)
+    const styleRules = root ? body.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
+    if (node.style || styleRules.length) {
+      const tokens: Expr = !styleRules.length
+        ? lowered.value(node.style!)
+        : {
+            kind: 'list',
+            type: { name: 'String' },
+            items: [
+              ...(node.style ? [{ kind: 'spread' as const, expr: lowered.value(node.style) }] : []),
+              ...styleRules.map(
+                (rule): Expr => ({
+                  kind: 'ifItem',
+                  cond: capInput(rule, 'when') ?? { kind: 'bool', value: false },
+                  item: {
+                    kind: 'spread',
+                    expr: capInput(rule, 'style') ?? {
+                      kind: 'list',
+                      const: true,
+                      type: { name: 'String' },
+                      items: [],
+                    },
+                  },
+                })
+              ),
+            ],
+          };
       w = {
         kind: 'call',
         fn: name(host.support('TokenStyle')),
-        args: [named('tokens', lowered.value(node.style)), named('child', w)],
+        args: [named('tokens', tokens), named('child', w)],
       };
+    }
     // An activated element takes its own taps; the root's press gate announces the root's own
     // availability.
     if (node.activate) {
@@ -474,30 +624,212 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         : []),
       named('child', child),
     ]);
-  // Press commits run their entries in order from one tap, unless the root is disabled.
+  const pointerFact = (payloadType: ValueType, eventExpr: Expr): Expr =>
+    call(name(type(payloadType).name), [
+      named(
+        'pointerType',
+        call(name(host.support('protoPointerType')), [member(eventExpr, 'kind')])
+      ),
+      named('pointerButtons', {
+        kind: 'cond',
+        test: bin('==', member(eventExpr, 'buttons'), { kind: 'int', value: 0 }),
+        then: { kind: 'string', value: 'none' },
+        else: { kind: 'string', value: 'active' },
+      }),
+    ]);
+  const invokeConns = (list: readonly EventConnection[], eventExpr?: Expr): Stmt[] =>
+    list.map((conn) => ({
+      kind: 'expr',
+      expr: call(
+        lowered.entry(conn.fn),
+        conn.payload && eventExpr ? [pointerFact(conn.payload, eventExpr)] : []
+      ),
+    }));
+
+  // Wrap the root widget with local event connections, view epoch, and Flutter capability bindings.
   let tree = render(ir.view, true);
-  const presses = ir.connections ?? [];
-  if (presses.length) {
-    const root = ir.view.kind === 'element' ? ir.view : undefined;
-    const entries = presses.map((c) => lowered.entry(c.fn));
-    const tap: Expr =
-      entries.length === 1
-        ? entries[0]!
-        : { kind: 'closure', body: entries.map((e) => ({ kind: 'expr', expr: call(e) })) };
-    tree = call(name(fw('GestureDetector')), [
-      named('behavior', member(name(fw('HitTestBehavior')), 'opaque')),
-      named('onTap', gate(root?.disabled, tap)),
+  const root = ir.view.kind === 'element' ? ir.view : undefined;
+  const pressPairs = [
+    ['press.commit', 'onTap', false],
+    ['press.start', 'onTapDown', true],
+    ['press.end', 'onTapUp', true],
+    ['press.cancel', 'onTapCancel', false],
+  ] as const;
+  const pressGroups = pressPairs
+    .map(([event, prop, takesArg]) => ({
+      event,
+      prop,
+      takesArg,
+      list: localConnections.filter((conn) => conn.event === event),
+    }))
+    .filter((group) => group.list.length > 0);
+  if (pressGroups.length) {
+    const gestureArgs: Arg[] = [named('behavior', member(name(fw('HitTestBehavior')), 'opaque'))];
+    for (const { event, prop, takesArg, list } of pressGroups) {
+      const handler: Expr =
+        !takesArg && list.length === 1
+          ? lowered.entry(list[0]!.fn)
+          : {
+              kind: 'closure',
+              ...(takesArg ? { params: [{ name: '_' }] } : {}),
+              body: invokeConns(list),
+            };
+      gestureArgs.push(
+        named(prop, event === 'press.commit' ? gate(root?.disabled, handler) : handler)
+      );
+    }
+    gestureArgs.push(named('child', tree));
+    tree = call(name(fw('GestureDetector')), gestureArgs);
+    // An activated root or accessible capability already announces itself.
+    if (root?.tag === 'button' && !root.activate && !capOf('accessible')) {
+      tree = semantics(true, root.disabled, tree);
+    }
+  }
+  const pointerArgs = (pairs: readonly (readonly [event: string, prop: string])[]): Arg[] =>
+    pairs.flatMap(([event, prop]) => {
+      const list = localConnections.filter((conn) => conn.event === event);
+      if (!list.length) return [];
+      const hasPayload = list.some((conn) => conn.payload);
+      const paramName = hasPayload ? 'e' : '_';
+      return [
+        named(prop, {
+          kind: 'closure',
+          params: [{ name: paramName }],
+          body: invokeConns(list, hasPayload ? name(paramName) : undefined),
+        }),
+      ];
+    });
+  const listenerArgs = pointerArgs([
+    ['pointer.down', 'onPointerDown'],
+    ['pointer.move', 'onPointerMove'],
+    ['pointer.up', 'onPointerUp'],
+    ['pointer.cancel', 'onPointerCancel'],
+  ]);
+  if (listenerArgs.length) {
+    tree = call(name(fw('Listener')), [...listenerArgs, named('child', tree)]);
+  }
+  const mouseArgs = pointerArgs([
+    ['pointer.enter', 'onEnter'],
+    ['pointer.leave', 'onExit'],
+    ['pointer.move', 'onHover'],
+  ]);
+  if (mouseArgs.length) {
+    tree = call(name(fw('MouseRegion')), [...mouseArgs, named('child', tree)]);
+  }
+  if (hasViewEpoch) {
+    tree = call(name(host.support('ProtoViewEpoch')), [
+      named('key', name(viewKey)),
+      named('onMounted', name(beginView)),
+      named('onUnmounted', name(endView)),
+      ...(globalPointer ? [named('onDetached', name(detachInputs))] : []),
       named('child', tree),
     ]);
-    // An activated root already announces itself.
-    if (root?.tag === 'button' && !root.activate) tree = semantics(true, root.disabled, tree);
   }
-  const buildTree: Expr = hasViewEpoch
-    ? call(name(host.support('ProtoViewEpoch')), [
-        named('key', name(viewKey)),
-        named('onMounted', name(beginView)),
-        named('onUnmounted', name(endView)),
-        named('child', tree),
+  for (const cap of body.capabilities) {
+    switch (cap.kind) {
+      case 'scroll':
+        tree = call(name(fw('SingleChildScrollView')), [
+          named(
+            'scrollDirection',
+            member(name(fw('Axis')), cap.mode === 'horizontal' ? 'horizontal' : 'vertical')
+          ),
+          named('child', tree),
+        ]);
+        break;
+      case 'presence':
+        tree = call(name(host.support('ProtoPresenceTransition')), [
+          named('present', capInput(cap, 'present') ?? { kind: 'bool', value: true }),
+          named('milliseconds', capInput(cap, 'duration') ?? { kind: 'double', value: 0 }),
+          named('child', tree),
+        ]);
+        break;
+      case 'accessible': {
+        const args: Arg[] = [];
+        const label = capInput(cap, 'name');
+        const toggled = capInput(cap, 'pressed');
+        const disabled = capInput(cap, 'disabled');
+        if (cap.meta?.role === 'button') args.push(named('button', { kind: 'bool', value: true }));
+        if (label) args.push(named('label', label));
+        if (toggled) args.push(named('toggled', toggled));
+        if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
+        if (cap.callback)
+          args.push(named('onTap', { kind: 'arrow', value: call(lowered.entry(cap.callback)) }));
+        args.push(named('child', tree));
+        tree = call(name(fw('Semantics')), args);
+        break;
+      }
+      case 'focusScope':
+        tree = call(name(fw('FocusScope')), [named('child', tree)]);
+        break;
+      case 'boundary': {
+        const outside = capInput(cap, 'closeOnOutsidePress');
+        const cb = cap.callback
+          ? body.behaviors.find((behavior) => behavior.binding.id === cap.callback)
+          : undefined;
+        const invoke: Expr = cb
+          ? {
+              kind: 'closure',
+              params: [{ name: '_' }],
+              body: call(
+                lowered.entry(cb.binding.id),
+                cb.params.length ? [{ kind: 'string', value: 'outside.press' }] : []
+              ),
+            }
+          : { kind: 'closure', params: [{ name: '_' }], body: [] };
+        tree = call(name(fw('TapRegion')), [
+          named(
+            'onTapOutside',
+            outside ? { kind: 'cond', test: outside, then: invoke, else: { kind: 'null' } } : invoke
+          ),
+          named('child', tree),
+        ]);
+        break;
+      }
+    }
+  }
+  if (focusCap || keyDown.length || keyUp.length) {
+    const focusDisabled = capInput(focusCap, 'disabled');
+    const args: Arg[] = [];
+    if (focusDisabled)
+      args.push(named('canRequestFocus', { kind: 'unary', op: '!', expr: focusDisabled }));
+    if (focusNode) args.push(named('focusNode', name(focusNode)));
+    if (keyDown.length || keyUp.length) {
+      const keyBody: Stmt[] = [];
+      if (keyDown.length) {
+        keyBody.push({
+          kind: 'if',
+          cond: bin(
+            '||',
+            { kind: 'is', expr: name('e'), type: { name: 'KeyDownEvent' } },
+            { kind: 'is', expr: name('e'), type: { name: 'KeyRepeatEvent' } }
+          ),
+          then: invokeConns(keyDown),
+        });
+      }
+      if (keyUp.length) {
+        keyBody.push({
+          kind: 'if',
+          cond: { kind: 'is', expr: name('e'), type: { name: 'KeyUpEvent' } },
+          then: invokeConns(keyUp),
+        });
+      }
+      keyBody.push({ kind: 'return', value: member(name(fw('KeyEventResult')), 'ignored') });
+      args.push(
+        named('onKeyEvent', {
+          kind: 'closure',
+          params: [{ name: '_' }, { name: 'e' }],
+          body: keyBody,
+        })
+      );
+    }
+    args.push(named('child', tree));
+    tree = call(name(fw('Focus')), args);
+  }
+  const buildTree: Expr = overlayCtrl
+    ? call(name(fw('OverlayPortal')), [
+        named('controller', name(overlayCtrl)),
+        named('overlayChildBuilder', { kind: 'closure', params: [{ name: '_' }], body: tree }),
+        named('child', SHRINK),
       ])
     : tree;
   // Each provider publishes a build snapshot and reads live while mounted.
@@ -595,10 +927,108 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     name: errorName,
     iterable: name(errorsName),
     body: [
-      { kind: 'expr', expr: call(member(name(fw('FlutterError')), 'reportError'), [name(errorName)]) },
+      {
+        kind: 'expr',
+        expr: call(member(name(fw('FlutterError')), 'reportError'), [name(errorName)]),
+      },
     ],
   });
+  const nativeInitStmts: Stmt[] = [];
+  const nativeUpdateStmts: Stmt[] = [];
+  if (overlayCtrl) {
+    const syncOverlay = (): Stmt => ({
+      kind: 'expr',
+      expr: call(name(host.support('syncOverlayPortal')), [
+        name('this'),
+        name(overlayCtrl),
+        capInput(overlayCap, 'open') ?? { kind: 'bool', value: false },
+      ]),
+    });
+    nativeInitStmts.push(syncOverlay());
+    nativeUpdateStmts.push(syncOverlay());
+  }
+  if (textCtrl && textCap) {
+    const valInput = textCap.inputs.find((inp) => inp.name === 'value');
+    const val = valInput ? lowered.value(valInput.fn) : undefined;
+    const defVal = capInput(textCap, 'defaultValue');
+    const initialText: Expr =
+      val && defVal ? bin('??', val, defVal) : (val ?? defVal ?? { kind: 'string', value: '' });
+    nativeInitStmts.push({
+      kind: 'expr',
+      expr: bin(
+        '=',
+        name(textCtrl),
+        call(name(fw('TextEditingController')), [named('text', initialText)])
+      ),
+    });
+    if (valInput) {
+      const valBehavior = body.behaviors.find((behavior) => behavior.binding.id === valInput.fn);
+      const valNullable = valBehavior ? type(valBehavior.binding.type).nullable : true;
+      const nextText = hostLocals().take('nextText');
+      nativeUpdateStmts.push(
+        { kind: 'final', name: nextText, init: lowered.value(valInput.fn) },
+        {
+          kind: 'if',
+          cond: valNullable
+            ? bin(
+                '&&',
+                bin('!=', name(nextText), { kind: 'null' }),
+                bin('!=', member(name(textCtrl), 'text'), name(nextText))
+              )
+            : bin('!=', member(name(textCtrl), 'text'), name(nextText)),
+          then: [
+            {
+              kind: 'expr',
+              expr: bin('=', member(name(textCtrl), 'text'), name(nextText)),
+            },
+          ],
+        }
+      );
+    }
+  }
+  if (syncFocus) {
+    nativeInitStmts.push(
+      {
+        kind: 'expr',
+        expr: call(member(member(name(fw('FocusManager')), 'instance'), 'addListener'), [
+          name(syncFocus),
+        ]),
+      },
+      {
+        kind: 'expr',
+        expr: call(
+          member(member(name(fw('FocusManager')), 'instance'), 'addHighlightModeListener'),
+          [name(highlightChanged)]
+        ),
+      }
+    );
+  }
+
   const depStmts: Stmt[] = [];
+  if (globalPointer) {
+    depStmts.push({
+      kind: 'expr',
+      expr: bin(
+        '=',
+        name(globalViewId),
+        member(call(member(name(fw('View')), 'of'), [name('context')]), 'viewId')
+      ),
+    });
+  }
+  if (prefPublish) {
+    depStmts.push({
+      kind: 'expr',
+      expr: call(
+        lowered.entry(prefPublish.fn),
+        prefPublish.keys.map((key) =>
+          call(name(host.support('protoPreference')), [
+            name('context'),
+            { kind: 'string', value: key },
+          ])
+        )
+      ),
+    });
+  }
   if (observeInputs) depStmts.push({ kind: 'expr', expr: call(name(observeInputs)) });
   if (hasCreated)
     depStmts.push({
@@ -655,6 +1085,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       ],
     });
   }
+  updateStmts.push(...nativeUpdateStmts);
   if (observeInputs) updateStmts.push({ kind: 'expr', expr: call(name(observeInputs)) });
   const endViewMethod: Member | undefined = hasViewEpoch
     ? (() => {
@@ -674,7 +1105,11 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
             },
           ],
           body: [
-            { kind: 'if', cond: { kind: 'unary', op: '!', expr: name(viewMounted) }, then: [{ kind: 'return' }] },
+            {
+              kind: 'if',
+              cond: { kind: 'unary', op: '!', expr: name(viewMounted) },
+              then: [{ kind: 'return' }],
+            },
             { kind: 'expr', expr: bin('=', name(viewMounted), { kind: 'bool', value: false }) },
             {
               kind: 'final',
@@ -686,10 +1121,15 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
               }),
             },
             ...cleanupStmts(
-              (ir.unmounted ?? []).map((fnId) => ({
-                kind: 'expr',
-                expr: lowered.actionCall(fnId),
-              })),
+              [
+                ...(globalPointer
+                  ? [{ kind: 'expr' as const, expr: call(name(detachInputs)) }]
+                  : []),
+                ...(ir.unmounted ?? []).map((fnId) => ({
+                  kind: 'expr' as const,
+                  expr: lowered.actionCall(fnId),
+                })),
+              ],
               errors,
               error,
               stack
@@ -703,6 +1143,127 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         };
       })()
     : undefined;
+  const globalPointerMethods: Member[] = globalPointer
+    ? (() => {
+        const eventParam = 'event';
+        const branches: Stmt[] = [];
+        const eventTests: readonly (readonly [string, Expr])[] = [
+          [
+            'pointer.down',
+            { kind: 'is', expr: name(eventParam), type: { name: 'PointerDownEvent' } },
+          ],
+          [
+            'pointer.move',
+            bin(
+              '||',
+              { kind: 'is', expr: name(eventParam), type: { name: 'PointerMoveEvent' } },
+              { kind: 'is', expr: name(eventParam), type: { name: 'PointerHoverEvent' } }
+            ),
+          ],
+          ['pointer.up', { kind: 'is', expr: name(eventParam), type: { name: 'PointerUpEvent' } }],
+          [
+            'pointer.cancel',
+            { kind: 'is', expr: name(eventParam), type: { name: 'PointerCancelEvent' } },
+          ],
+        ];
+        for (const [eventName, cond] of eventTests) {
+          const selected = globalConnections.filter((conn) => conn.event === eventName);
+          if (!selected.length) continue;
+          branches.push({
+            kind: 'if',
+            cond,
+            then: invokeConns(selected, name(eventParam)),
+          });
+        }
+        const guardParts: Expr[] = [
+          { kind: 'unary', op: '!', expr: name('mounted') },
+          ...(retiring ? [name(retiring)] : []),
+          { kind: 'unary', op: '!', expr: name(globalAttached) },
+          bin('!=', member(name(eventParam), 'viewId'), name(globalViewId)),
+        ];
+        const guardCond = guardParts
+          .slice(1)
+          .reduce((acc, part) => bin('||', acc, part), guardParts[0]!);
+        return [
+          {
+            kind: 'method',
+            ret: { name: 'void' },
+            name: detachInputs,
+            body: [
+              {
+                kind: 'if',
+                cond: { kind: 'unary', op: '!', expr: name(globalAttached) },
+                then: [{ kind: 'return' }],
+              },
+              {
+                kind: 'expr',
+                expr: bin('=', name(globalAttached), { kind: 'bool', value: false }),
+              },
+              {
+                kind: 'expr',
+                expr: call(
+                  member(
+                    member(member(name('GestureBinding'), 'instance'), 'pointerRouter'),
+                    'removeGlobalRoute'
+                  ),
+                  [name(globalPointer)]
+                ),
+              },
+            ],
+          },
+          {
+            kind: 'method',
+            ret: { name: 'void' },
+            name: globalPointer,
+            params: [{ name: eventParam, type: { name: 'PointerEvent' } }],
+            body: [{ kind: 'if', cond: guardCond, then: [{ kind: 'return' }] }, ...branches],
+          },
+        ];
+      })()
+    : [];
+  const focusSyncMethods: Member[] =
+    syncFocus && focusPublish
+      ? (() => {
+          const focused = hostLocals().take('focused');
+          return [
+            {
+              kind: 'method',
+              ret: { name: 'void' },
+              name: syncFocus,
+              body: [
+                {
+                  kind: 'if',
+                  cond: { kind: 'unary', op: '!', expr: name('mounted') },
+                  then: [{ kind: 'return' }],
+                },
+                { kind: 'final', name: focused, init: member(name(focusNode), 'hasPrimaryFocus') },
+                {
+                  kind: 'expr',
+                  expr: call(lowered.entry(focusPublish), [
+                    name(focused),
+                    bin(
+                      '&&',
+                      name(focused),
+                      bin(
+                        '==',
+                        member(member(name(fw('FocusManager')), 'instance'), 'highlightMode'),
+                        member(name(fw('FocusHighlightMode')), 'traditional')
+                      )
+                    ),
+                  ]),
+                },
+              ],
+            },
+            {
+              kind: 'method',
+              ret: { name: 'void' },
+              name: highlightChanged,
+              params: [{ name: '_', type: { name: fw('FocusHighlightMode') } }],
+              body: call(name(syncFocus)),
+            },
+          ];
+        })()
+      : [];
   const observerMethod: Member | undefined = observeInputs
     ? (() => {
         const observerNames = hostLocals();
@@ -716,7 +1277,8 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         const checks = inputObservers.map((observer) => {
           const changed = observerNames.take('changed');
           const expressions = observer.watched.map((id): Expr => {
-            const watchedType = body.behaviors.find((behavior) => behavior.binding.id === id)!.binding.type;
+            const watchedType = body.behaviors.find((behavior) => behavior.binding.id === id)!
+              .binding.type;
             return {
               kind: 'unary',
               op: '!',
@@ -729,7 +1291,9 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
           runBody.push({
             kind: 'final',
             name: changed,
-            init: expressions.slice(1).reduce((acc, expression) => bin('||', acc, expression), expressions[0]!),
+            init: expressions
+              .slice(1)
+              .reduce((acc, expression) => bin('||', acc, expression), expressions[0]!),
           });
           return { changed, fn: observer.fn };
         });
@@ -756,7 +1320,10 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
                     expr: bin('=', name(cache), lowered.value(id)),
                   })
                 ),
-                { kind: 'expr', expr: bin('=', name(observersReady), { kind: 'bool', value: true }) },
+                {
+                  kind: 'expr',
+                  expr: bin('=', name(observersReady), { kind: 'bool', value: true }),
+                },
                 { kind: 'return' },
               ],
             },
@@ -803,7 +1370,7 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       contextDeps.push({ kind: 'expr', expr: depend });
     }
   }
-  const initState = [...contextInits, ...fieldInits];
+  const initState = [...contextInits, ...fieldInits, ...nativeInitStmts];
   const stateMembers: (Member | undefined)[] = [];
   const queue = lowered.queue;
   if (dispatcher)
@@ -824,6 +1391,18 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       name: retiring,
       init: { kind: 'bool', value: false },
     });
+  if (globalPointer) {
+    stateMembers.push(
+      { kind: 'field', mods: 'late', type: { name: 'int' }, name: globalViewId },
+      {
+        kind: 'field',
+        mods: '',
+        type: { name: 'bool' },
+        name: globalAttached,
+        init: { kind: 'bool', value: false },
+      }
+    );
+  }
   if (observersReady) {
     stateMembers.push({
       kind: 'field',
@@ -833,7 +1412,8 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       init: { kind: 'bool', value: false },
     });
     for (const [id, cache] of observerCache) {
-      const watchedType = body.behaviors.find((behavior) => behavior.binding.id === id)!.binding.type;
+      const watchedType = body.behaviors.find((behavior) => behavior.binding.id === id)!.binding
+        .type;
       stateMembers.push({ kind: 'field', mods: 'late', type: type(watchedType), name: cache });
     }
   }
@@ -854,6 +1434,29 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
       type: { name: 'bool' },
       name: createdFlag,
       init: { kind: 'bool', value: false },
+    });
+  if (overlayCtrl)
+    stateMembers.push({
+      kind: 'field',
+      mods: 'final',
+      type: { name: fw('OverlayPortalController') },
+      name: overlayCtrl,
+      init: call(name(fw('OverlayPortalController'))),
+    });
+  if (textCtrl)
+    stateMembers.push({
+      kind: 'field',
+      mods: 'late final',
+      type: { name: fw('TextEditingController') },
+      name: textCtrl,
+    });
+  if (focusNode)
+    stateMembers.push({
+      kind: 'field',
+      mods: 'final',
+      type: { name: fw('FocusNode') },
+      name: focusNode,
+      init: call(name(fw('FocusNode'))),
     });
   stateMembers.push(...contextFields, ...storage);
   if (hasViewEpoch) {
@@ -942,11 +1545,9 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
     lifecycleBody.push(...updateStmts);
     stateMembers.push(
       undefined,
-      lifecycle(
-        'didUpdateWidget',
-        lifecycleBody,
-        [{ name: oldWidgetName, type: { name: widget }, covariant: true }]
-      )
+      lifecycle('didUpdateWidget', lifecycleBody, [
+        { name: oldWidgetName, type: { name: widget }, covariant: true },
+      ])
     );
   }
   const hostMethods: Member[] = [];
@@ -963,18 +1564,43 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
             : { kind: 'unary', op: '!', expr: name('mounted') },
           then: [{ kind: 'return' }],
         },
+        ...(globalPointer
+          ? [
+              {
+                kind: 'if' as const,
+                cond: { kind: 'unary' as const, op: '!' as const, expr: name(globalAttached) },
+                then: [
+                  {
+                    kind: 'expr' as const,
+                    expr: bin('=', name(globalAttached), { kind: 'bool', value: true }),
+                  },
+                  {
+                    kind: 'expr' as const,
+                    expr: call(
+                      member(
+                        member(member(name('GestureBinding'), 'instance'), 'pointerRouter'),
+                        'addGlobalRoute'
+                      ),
+                      [name(globalPointer)]
+                    ),
+                  },
+                ],
+              },
+            ]
+          : []),
         { kind: 'if', cond: name(viewMounted), then: [{ kind: 'return' }] },
         { kind: 'expr', expr: bin('=', name(viewMounted), { kind: 'bool', value: true }) },
       ],
     });
     hostMethods.push(endViewMethod!);
   }
+  hostMethods.push(...globalPointerMethods, ...focusSyncMethods);
   if (observerMethod) hostMethods.push(observerMethod);
   const disposeNames = hostLocals();
   const disposeErrors = disposeNames.take('errors');
   const disposeError = disposeNames.take('error');
   const disposeStack = disposeNames.take('stack');
-  if (retiring || hasViewEpoch) {
+  if (retiring || hasViewEpoch || globalPointer || textCtrl || focusNode) {
     const disposeOps: Stmt[] = [
       ...(retiring
         ? [
@@ -983,6 +1609,30 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
               expr: bin('=', name(retiring), { kind: 'bool', value: true }),
             },
           ]
+        : []),
+      ...(globalPointer ? [{ kind: 'expr' as const, expr: call(name(detachInputs)) }] : []),
+      ...(textCtrl
+        ? [{ kind: 'expr' as const, expr: call(member(name(textCtrl), 'dispose')) }]
+        : []),
+      ...(syncFocus
+        ? [
+            {
+              kind: 'expr' as const,
+              expr: call(member(member(name(fw('FocusManager')), 'instance'), 'removeListener'), [
+                name(syncFocus),
+              ]),
+            },
+            {
+              kind: 'expr' as const,
+              expr: call(
+                member(member(name(fw('FocusManager')), 'instance'), 'removeHighlightModeListener'),
+                [name(highlightChanged)]
+              ),
+            },
+          ]
+        : []),
+      ...(focusNode
+        ? [{ kind: 'expr' as const, expr: call(member(name(focusNode), 'dispose')) }]
         : []),
       ...(hasViewEpoch
         ? [{ kind: 'expr' as const, expr: call(name(endView), [name(disposeErrors)]) }]
@@ -1054,7 +1704,14 @@ export function lowerFlutterLibrary(unit: LoweredUnit, support = 'proto_support.
         }
       : {}),
     imports: [
-      { uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) },
+      ...(globalPointer ? [{ uri: 'package:flutter/gestures.dart' }] : []),
+      ...(textCap
+        ? [{ uri: 'package:flutter/material.dart', ...(prefix ? { as: prefix } : {}) }]
+        : []),
+      ...(keyDown.length || keyUp.length ? [{ uri: 'package:flutter/services.dart' }] : []),
+      ...(!textCap
+        ? [{ uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) }]
+        : []),
       ...(usesSupport ? [{ uri: support }] : []),
     ],
     decls,

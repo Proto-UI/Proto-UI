@@ -1,25 +1,24 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class Quiet extends StatefulWidget {
   const Quiet({super.key, this.shown = true, this.ms = 80.0});
+
   final bool shown;
   final double ms;
-  @override State<Quiet> createState() => QuietState();
+
+  @override
+  State<Quiet> createState() => QuietState();
 }
 
 class QuietState extends State<Quiet> {
-
-  bool _presence_present() {
-    return widget.shown;
-  }
-
-  double _presence_duration() {
-    return widget.ms;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return ProtoPresenceTransition(present: _presence_present(), milliseconds: _presence_duration(), child: const SizedBox.shrink());
+    return ProtoPresenceTransition(
+      present: widget.shown,
+      milliseconds: widget.ms,
+      child: const SizedBox.shrink(),
+    );
   }
 }

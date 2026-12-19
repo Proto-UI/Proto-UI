@@ -1,70 +1,46 @@
 import 'package:flutter/widgets.dart';
-import 'proto_support.dart';
 
 class Input extends StatefulWidget {
   const Input({super.key, this.disabled = false});
+
   final bool disabled;
-  @override State<Input> createState() => InputState();
+
+  @override
+  State<Input> createState() => InputState();
 }
 
 class InputState extends State<Input> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
   late final InputHandle handle = InputHandle._(this);
-  late double _count;
+  double _count = 0.0;
 
-  @override
-  void initState() {
-    super.initState();
-    _count = _init_count();
-  }
-
-  @override
-  void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  double _init_count() {
-    return 0.0;
-  }
-
-  bool _acc_disabled() {
-    return widget.disabled;
-  }
-
-  ProtoActionDispatch<void> _inc() {
-    return _actions.run<void>(() {
-      _count = (_count + 1.0);
-      return;
-    });
-  }
-
-  double _proj_count() {
-    return _count;
+  void _inc() {
+    _count = _count + 1.0;
+    return;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(button: true, enabled: !(_acc_disabled()), child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () { _inc(); }, child: const SizedBox.shrink()));
+    return Semantics(
+      button: true,
+      enabled: !widget.disabled,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _inc,
+        child: const SizedBox.shrink(),
+      ),
+    );
   }
 }
 
 class InputHandle {
   InputHandle._(this._state);
+
   final InputState _state;
-  double get count { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_count(); }
+
+  double get count {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._count;
+  }
 }

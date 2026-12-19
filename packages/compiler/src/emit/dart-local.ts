@@ -9,6 +9,7 @@
  */
 import {
   bitsToNumber,
+  capabilityOf,
   componentBodies,
   type CommitEffect,
   lookupDataType,
@@ -23,6 +24,7 @@ import {
 } from '../ir.ts';
 import {
   affectedObservers,
+  liveStorage,
   trivialPureValue,
   type BehaviorFacts,
   type BodyAnalysis,
@@ -38,24 +40,66 @@ const SCALARS = new Set<ValueType>(['bool', 'number', 'text']);
 const LEAF = /^(lit|ref|prop|state|capture|prepared)$/;
 /** Capability operations an expression may read here. */
 const OPERATIONS = new Set(['text.contains', 'clock.now']);
+const ADMITTED_CAPABILITIES = new Set([
+  'accessible',
+  'boundary',
+  'focus',
+  'focusScope',
+  'image-view',
+  'overlay',
+  'preferences',
+  'presence',
+  'scroll',
+  'style-rule',
+  'text-control',
+]);
+const LOCAL_PRESS_EVENTS = new Set(['press.commit', 'press.start', 'press.end', 'press.cancel']);
+const POINTER_EVENTS = new Set([
+  'pointer.down',
+  'pointer.move',
+  'pointer.up',
+  'pointer.cancel',
+  'pointer.enter',
+  'pointer.leave',
+]);
+const GLOBAL_POINTER_EVENTS = new Set([
+  'pointer.down',
+  'pointer.move',
+  'pointer.up',
+  'pointer.cancel',
+]);
+const KEY_EVENTS = new Set(['key.down', 'key.up']);
 
 /** Whether a unit is inside the native Dart cohort; decided from structure and facts only. */
 export function supportsDartModule(unit: LoweredUnit): boolean {
   const ir = unit.ir,
     info = unit.bodies.get(ir.id)!;
-  // A gesture calls its entry with nothing to pass.
-  const paramsOf = (id: string) =>
-    ir.behaviors.some((fn) => fn.binding.id === id && fn.params.length);
+  const paramCountOf = (id: string) =>
+    ir.behaviors.find((fn) => fn.binding.id === id)?.params.length ?? 0;
+  const paramsOf = (id: string) => paramCountOf(id) > 0;
+  const connectionAdmitted = (c: NonNullable<ComponentBody['connections']>[number]): boolean => {
+    if (c.response) return false;
+    if (c.scope) {
+      if (c.scope !== 'global' || !GLOBAL_POINTER_EVENTS.has(c.event)) return false;
+      return paramCountOf(c.fn) === (c.payload ? 1 : 0);
+    }
+    if (LOCAL_PRESS_EVENTS.has(c.event) || KEY_EVENTS.has(c.event)) {
+      return !c.payload && !paramsOf(c.fn);
+    }
+    if (POINTER_EVENTS.has(c.event)) {
+      return paramCountOf(c.fn) === (c.payload ? 1 : 0);
+    }
+    return false;
+  };
+  const hasNativeControl = Boolean(
+    capabilityOf(ir.capabilities, 'text-control') || capabilityOf(ir.capabilities, 'image-view')
+  );
   if (
     componentBodies(ir).length !== 1 ||
     ir.families?.length ||
     ir.tasks.length ||
-    // A press commit calls its entry from the gesture callback, with nothing to pass or answer.
-    ir.connections?.some(
-      (c) => c.event !== 'press.commit' || c.scope || c.payload || c.response || paramsOf(c.fn)
-    ) ||
-    ir.capabilities.length ||
-    ir.controlled?.some((pair) => pair.local === undefined) ||
+    ir.connections?.some((c) => !connectionAdmitted(c)) ||
+    ir.capabilities.some((c) => !ADMITTED_CAPABILITIES.has(c.kind)) ||
     // A unit context key has no Dart value type for provideValue / ProtoContextSource.
     ir.keys.some((k) => k.binding.type === 'unit') ||
     !ir.types.every((t) => dataAdmitted(ir.types, t))
@@ -63,16 +107,19 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     return false;
   for (const node of viewNodes(ir.view)) {
     if (node.kind === 'text' || node.kind === 'slot') continue;
-    if (node.kind !== 'element' || node.tag === 'native-control' || node.tabIndex) return false;
+    if (
+      node.kind !== 'element' ||
+      (node.tag === 'native-control' && !hasNativeControl) ||
+      node.tabIndex
+    )
+      return false;
     if (node.activate && paramsOf(node.activate)) return false;
   }
-  // Written storage that nothing reads waits for dead-store elimination in the middle end.
-  const read = new Set([...info.behaviors.values()].flatMap((f) => [...f.reads]));
-  if ([...info.writtenFields].some((id) => !read.has(id))) return false;
   return ir.behaviors.every((fn) => {
     const facts = info.behaviors.get(fn.binding.id);
     if (!facts) return true;
-    if (![...facts.capOps].every((op) => OPERATIONS.has(op))) return false;
+    if (![...facts.capOps].every((op) => OPERATIONS.has(op) || op.startsWith('preferences.')))
+      return false;
     if (fn.phase === 'pure' || fn.phase === 'init') return true;
     // Every capability operation of an entry is an expression site, never a capability
     // statement, so a committed effect is a signal: tasks neither start nor cancel.
@@ -289,15 +336,15 @@ export function lowerDartBody(
       : { kind: 'double', value: v };
   };
 
-  // A constant nothing reads needs no storage.
-  const read = new Set([...info.behaviors.values()].flatMap((f) => [...f.reads]));
+  const { liveFields, liveLocals } = liveStorage(body, info);
   // Private state members never collide with public Flutter API.
   const members = new NameAllocator([]);
   for (const hint of privates)
     if (members.take(hint) !== hint) throw new Error(`host member ${hint} was already named`);
-  const queueName = (host.serialize ?? info.serialized)
-    ? host.dispatcher ?? `_${members.take('actions')}`
-    : undefined;
+  const queueName =
+    (host.serialize ?? info.serialized)
+      ? (host.dispatcher ?? `_${members.take('actions')}`)
+      : undefined;
   const memberName = new Map<string, string>();
   // Named up front so no local can shadow a member; an inlined leaf needs no method.
   for (const c of body.consumes)
@@ -580,6 +627,11 @@ export function lowerDartBody(
         if (e.cap === 'clock' && e.op === 'now') return call(name(host.support('protoNow')));
         if (e.cap === 'text' && e.op === 'contains')
           return call(member(sub(e.args[0]!), 'contains'), [sub(e.args[1]!)]);
+        if (e.cap === 'preferences')
+          return call(name(host.support('protoPreference')), [
+            name('context'),
+            { kind: 'string', value: e.op },
+          ]);
         throw new Error(`${e.cap}.${e.op} is not admitted to Dart lowering`);
       case 'prepared': {
         const operand = env?.prepared.get(e.slot)?.[e.index];
@@ -606,11 +658,12 @@ export function lowerDartBody(
 
   const flow = (stmts: readonly IrStmt[], env: Env, fn: Behavior): boolean => {
     const facts = info.behaviors.get(fn.binding.id)!;
+    const usedLocals = liveLocals.get(fn.binding.id) ?? facts.usedLocals;
     return emitFlow<Env, never>(stmts, env, {
       leaf: (s, ctx) => {
         if (s.kind === 'let') {
           const value = expr(s.value, ctx);
-          if (!facts.usedLocals.has(s.binding.id)) {
+          if (!usedLocals.has(s.binding.id)) {
             if (!LEAF.test(s.value.kind)) ctx.out.push({ kind: 'expr', expr: value });
             return;
           }
@@ -622,14 +675,14 @@ export function lowerDartBody(
           ctx.out.push({ kind: 'break', label: ctx.labels.get(s.label)! });
         } else if (s.kind === 'set') {
           const value = expr(s.value, ctx);
-          if (ctx.discarded.has(s.target)) {
+          if (ctx.discarded.has(s.target) || !liveFields.has(s.target)) {
             if (!LEAF.test(s.value.kind)) ctx.out.push({ kind: 'expr', expr: value });
             return;
           }
           const target = ctx.staged.get(s.target) ?? memberName.get(s.target)!;
           ctx.out.push({ kind: 'expr', expr: bin('=', name(target), value) });
         } else if (s.kind === 'effect-slot') {
-          if (!facts.usedLocals.has(s.id)) {
+          if (!usedLocals.has(s.id)) {
             ctx.slots.set(s.id, { operands: s.operands });
             return;
           }
@@ -709,12 +762,12 @@ export function lowerDartBody(
           });
           return left && right;
         }
-        if (s.mode !== 'presence') return union(s, ctx, arm, facts);
+        if (s.mode !== 'presence') return union(s, ctx, arm, usedLocals);
         // Presence match: `if (v case final x?)` binds the present value.
         const present = s.cases.find((c) => c.tag === 'present');
         const absent = s.cases.find((c) => c.tag === 'omitted');
         const subject = expr(s.value, ctx);
-        const bound = present?.binding && facts.usedLocals.has(present.binding.id);
+        const bound = present?.binding && usedLocals.has(present.binding.id);
         const inner = fork(ctx, []);
         let bind: string | undefined;
         if (bound) {
@@ -742,7 +795,7 @@ export function lowerDartBody(
     s: Extract<IrStmt, { kind: 'match' }>,
     ctx: Env,
     arm: (stmts: readonly IrStmt[], env: Env) => boolean,
-    facts: BehaviorFacts
+    usedLocals: ReadonlySet<string>
   ): boolean => {
     const t = typeOf(s.value, ctx)!;
     const dt = dataOf(t) as Extract<DataType, { kind: 'tagged' }>;
@@ -758,7 +811,7 @@ export function lowerDartBody(
       const inner = fork(ctx, []);
       if (s.value.kind === 'ref') inner.cases.set(s.value.id, c.tag);
       const b = selected?.binding;
-      if (b && facts.usedLocals.has(b.id)) {
+      if (b && usedLocals.has(b.id)) {
         const local = ctx.names.take(b.name);
         inner.locals.set(b.id, name(local));
         localTypes.set(b.id, b.type);
@@ -830,7 +883,7 @@ export function lowerDartBody(
     const staged = new Map<string, string>();
     const discarded = new Set<string>();
     for (const id of facts.writes) {
-      if (!facts.reads.has(id) && !facts.publishedFields.has(id)) {
+      if (!liveFields.has(id) || (!facts.reads.has(id) && !facts.publishedFields.has(id))) {
         discarded.add(id);
         continue;
       }
@@ -863,7 +916,9 @@ export function lowerDartBody(
       delete inner.queued;
       const params = bindParams(fn, inner);
       flow(fn.body, inner, fn);
-      const local = env.names.take(host.transactional ? `read_${fn.binding.name}` : fn.binding.name);
+      const local = env.names.take(
+        host.transactional ? `read_${fn.binding.name}` : fn.binding.name
+      );
       env.out.push({
         kind: 'function',
         ret: type(fn.binding.type),
@@ -946,7 +1001,7 @@ export function lowerDartBody(
     memberNames: () => [...memberName.values()],
     fields: () =>
       body.fields
-        .filter((f) => read.has(f.binding.id))
+        .filter((f) => liveFields.has(f.binding.id))
         .map((f) => ({
           id: f.binding.id,
           name: memberName.get(f.binding.id)!,
@@ -966,9 +1021,9 @@ export function lowerDartBody(
     methods: () => {
       const out = new Map<string, Member>();
       for (
-        let pending = [...requested];
+        let pending = [...requested].filter((id) => !actionMethods.has(id));
         pending.length;
-        pending = [...requested].filter((id) => !out.has(id))
+        pending = [...requested].filter((id) => !out.has(id) && !actionMethods.has(id))
       )
         for (const id of pending)
           out.set(id, method(byId.get(id)!, actionIds.has(id) ? 'action' : 'pure'));
