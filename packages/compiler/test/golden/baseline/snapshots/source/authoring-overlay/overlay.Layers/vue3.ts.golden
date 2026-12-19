@@ -305,14 +305,18 @@ const Panel = defineComponent({
         });
         const $bindView_3 = shallowRef<HTMLElement | null>(null);
         watch($bindView_3, ($el, $prev) => {
-            if ($el && $prev && $el !== $prev)
+            if ($el && $prev && $el !== $prev) {
                 $viewEpoch_3($el);
+                $commitView();
+            }
         }, {
             flush: "post"
         });
         watch($portalOwner, ($owner_8, $previousOwner) => {
-            if ($owner_8 && $owner_8 !== $previousOwner)
+            if ($owner_8 && $owner_8 !== $previousOwner) {
                 $viewEpoch_3($bindView_3.value);
+                $commitView();
+            }
         }, {
             flush: "post"
         });
@@ -454,14 +458,18 @@ const Dialog = defineComponent({
         });
         const $bindView_4 = shallowRef<HTMLElement | null>(null);
         watch($bindView_4, ($el, $prev) => {
-            if ($el && $prev && $el !== $prev)
+            if ($el && $prev && $el !== $prev) {
                 $viewEpoch_4($el);
+                $commitView_2();
+            }
         }, {
             flush: "post"
         });
         watch($portalOwner_2, ($owner_8, $previousOwner) => {
-            if ($owner_8 && $owner_8 !== $previousOwner)
+            if ($owner_8 && $owner_8 !== $previousOwner) {
                 $viewEpoch_4($bindView_4.value);
+                $commitView_2();
+            }
         }, {
             flush: "post"
         });

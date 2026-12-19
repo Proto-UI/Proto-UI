@@ -18,6 +18,11 @@
       "import": "./dist/web/actions.js",
       "default": "./dist/web/actions.js"
     },
+    "./web/pointer-ownership": {
+      "types": "./dist/web/pointer-ownership.d.ts",
+      "import": "./dist/web/pointer-ownership.js",
+      "default": "./dist/web/pointer-ownership.js"
+    },
     "./web/tasks": {
       "types": "./dist/web/tasks.d.ts",
       "import": "./dist/web/tasks.js",
