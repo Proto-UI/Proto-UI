@@ -72,6 +72,11 @@
       "file": "packages/compiler/test/react-legacy-capability-classification.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard: classifies every capability-bearing React legacy cohort entry and fails on classification drift."
+    },
+    {
+      "file": "packages/compiler/test/vue-legacy-fixed-input.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR regression: Vue 3 legacy fallback keeps fixed-instance input presence validation and observer dependencies."
     }
   ],
   "prGates": [
