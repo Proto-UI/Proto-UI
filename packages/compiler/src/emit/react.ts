@@ -25,7 +25,7 @@ import {
   call,
   hostExpression,
 } from './typescript-ast.ts';
-import { tsVariable, tsBlock, tsParam, tsTaskCall, type TsDelivery } from './typescript-flow.ts';
+import { tsVariable, tsBlock, tsParam, type TsDelivery } from './typescript-flow.ts';
 import { PREFERENCE_KEYS } from '../capabilities.ts';
 import {
   affectedObservers,
@@ -77,7 +77,6 @@ import {
   emitPresentationAttachments,
   emitProjectionInterface,
   emitPropsInterface,
-  emitTaskPublication,
   emitTextOptions,
   emitTraitAttachments,
   emitTsType,
@@ -102,7 +101,7 @@ export interface ReactEmitOptions {
   readonly minimumReact?: string;
 }
 
-const VERSIONED = /^use(?:PublishedInputs|ProvidedContext|Retained|TaskLifetime)/;
+const VERSIONED = /^use(?:PublishedInputs|ProvidedContext|Retained)/;
 const SUP = '@proto.ui/compiler/support/';
 const PRES_CTRLS = [
   ['overlay', 'overlay', 'OverlaySurface', '$overlay'],
@@ -152,7 +151,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
 
   const names = new NameAllocator();
   const reservedNames =
-    'RangeError Object Number Symbol ReturnType HTMLElement $props $ref $inputs $self $owner $handle $tasks $signal $before $after $bindInputs $retireTasks $geometry $overlay $window $presence $material $preferences $focusTarget $triggerRoute $labelParticipant $portalOwner $setPortalOwner $refresh $revision $windowRequest $publishView'.split(
+    'RangeError Object Number Symbol ReturnType HTMLElement $props $ref $inputs $self $owner $handle $signal $before $after $bindInputs $geometry $overlay $window $presence $material $preferences $focusTarget $triggerRoute $labelParticipant $portalOwner $setPortalOwner $refresh $revision $windowRequest $publishView'.split(
       ' '
     );
   for (const r of reservedNames) names.take(r);
@@ -172,7 +171,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           n,
           t
         )
-      : useMod(n === 'useCreatedActions' ? 'react/retained' : 'react', n, t);
+      : useMod('react', n, t);
 
   const claim = moduleExports(unit);
 
@@ -286,7 +285,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     const hasAttachSteps =
       hasPres ||
       Boolean(focusCap || prefCap || trigCap || labelCap || accCap?.callback) ||
-      body.tasks.some((t) => t.lifetime === 'view') ||
       conns.length > 0 ||
       claims.length > 0;
     const needsInputView = hasAttachSteps || Boolean(body.unmounted?.length);
@@ -308,9 +306,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     );
     const hasOwner =
       hasHandle ||
-      body.tasks.length > 0 ||
       body.provides.length > 0 ||
-      body.created.length > 0 ||
       needsInputView ||
       info.observers.inputDependencies.length > 0 ||
       Boolean(loneBtn) ||
@@ -329,21 +325,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         },
       ])
     );
-    // Semantic IDs select tasks; authored labels only suggest their internal member names.
-    const tasks = new Map(
-      body.tasks.map((t) => {
-        const b = fns.get(t.fn)!;
-        return [
-          t.fn,
-          {
-            key: names.take(`$task_${b.binding.name}`),
-            fnName: names.take(`task_${b.binding.name}`),
-            viewT: names.take(`${pub}${cap1(b.binding.name)}View`),
-          },
-        ];
-      })
-    );
-
     const pureNames = new Map<string, string>(),
       actNames = new Map<string, string>(),
       captures = new Map<string, string[]>();
@@ -462,8 +443,8 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         },
       };
     };
-    const delivery = (task: boolean): TsDelivery => ({
-      owner: task ? member(identifier('$view'), '$owner') : identifier('$owner'),
+    const delivery = (): TsDelivery => ({
+      owner: identifier('$owner'),
       support: (name) => identifier(useSup(name)),
       input: tsParam(
         '$i',
@@ -478,19 +459,11 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           undefined,
           [value()]
         ),
-      task(kind, id, args, scope) {
-        const target = tasks.get(id)!;
-        if (task) return call(member(identifier('$view'), `$${kind}_${target.key}`), args);
-        return tsTaskCall(
-          member(identifier('$tasks'), target.key),
-          scope,
-          kind === 'start'
-            ? {
-                run: identifier(target.fnName),
-                args,
-                observe: identifier(useSup('observeNativeTask')),
-              }
-            : undefined
+      task() {
+        return reject(
+          'host-lowering',
+          body.source,
+          'React legacy task lowering is retired; tasks lower through the native path.'
         );
       },
     });
@@ -639,120 +612,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       );
     }
 
-    const taskFieldKeys = new Map(
-      body.fields.map((field) => [field.binding.id, names.take(`task_${field.binding.name}`)])
-    );
-    const taskSlots = (fnId: string, live?: ReadonlyMap<string, string>) => {
-      const f = info.behaviors.get(fnId)!;
-      return [
-        ...(f.task!.publications.length > 1
-          ? [['$publication', 'number | undefined', 'undefined'] as const]
-          : []),
-        ...(f.execution.effects
-          ? [
-              [
-                '$owner',
-                `${useSup('InputLease', true)}<${hasIn ? inputsT : 'undefined'}>`,
-                '$owner',
-              ] as const,
-              [
-                '$deliver',
-                `(() => ${useSup('ActionResult', true)}) | undefined`,
-                'undefined',
-              ] as const,
-            ]
-          : []),
-        ...[...f.starts].map((id) => {
-          const target = tasks.get(id)!;
-          const params = fns
-            .get(id)!
-            .params.map((p, i) => `arg${i}: ${tsType(p.type)}`)
-            .join(', ');
-          const args = fns
-            .get(id)!
-            .params.map((_, i) => `arg${i}`)
-            .join(', ');
-          return [
-            `$start_${target.key}`,
-            `(${params}) => void`,
-            `(${params}) => ${mem('$tasks', target.key)}.start(($e) => $e(), ($v, $t) => ${target.fnName}($v, $t${args ? `, ${args}` : ''}), ${useSup('observeNativeTask')})`,
-          ] as const;
-        }),
-        ...[...f.cancels].map(
-          (id) =>
-            [
-              `$cancel_${tasks.get(id)!.key}`,
-              '() => void',
-              `() => ${mem('$tasks', tasks.get(id)!.key)}.cancel(($e) => $e())`,
-            ] as const
-        ),
-        ...(f.readsInputs && hasIn ? [['$in', inputsT, '$inputs'] as const] : []),
-        ...fnParts(fnId).map((c) => [c.family.slot, partT(c), `$${c.family.slot}`] as const),
-        ...[...ctxs.values()]
-          .filter((c) => f.reads.has(c.binding.id))
-          .map((c) => [c.val, tsType(c.binding.type), `$inputs.${c.src}.getSnapshot()`] as const),
-        ...body.fields
-          .filter((x) => f.reads.has(x.binding.id) || f.writes.has(x.binding.id))
-          .map(
-            (x) =>
-              [
-                taskFieldKeys.get(x.binding.id)!,
-                tsType(x.binding.type),
-                live?.get(x.binding.id) ?? '',
-              ] as const
-          ),
-      ];
-    };
-    for (const t of body.tasks) {
-      const fn = fns.get(t.fn)!,
-        tk = tasks.get(t.fn)!,
-        retT = tsType(fn.binding.type);
-      w.line(
-        `type ${tk.viewT} = { ${taskSlots(t.fn)
-          .map(([k, ty]) => `${pk(k)}: ${ty}`)
-          .join('; ')} };`
-      );
-      const sc = names.scope(),
-        locals = new Map<string, string>();
-      const ctrlT = `${useMod('owned-tasks', 'TaskControl', true)}<${tk.viewT}, ${retT}>`,
-        exitT = `${useMod('owned-tasks', 'TaskExit', true)}<${tk.viewT}, ${retT}>`;
-      const ps = [
-        `$view: ${tk.viewT}`,
-        `$task: ${ctrlT}`,
-        ...fn.params.map((p) => {
-          const pn = sc.take(p.name);
-          locals.set(p.id, pn);
-          return `${pn}: ${tsType(p.type)}`;
-        }),
-      ];
-      const tH: ExprHooks = {
-        locals,
-        prop: (p) => mem('$view.$in', p.name),
-        field: (id) => mem('$view', taskFieldKeys.get(id)!),
-        ctx: (id) => `$view.${ctxs.get(id)!.val}`,
-        part: (famId) => mem('$view', families.get(famId)!.slot),
-      };
-      const tOps = stmtOps(tH, {
-        delivery: delivery(true),
-        set: (tgt, val) => [
-          tsFactory.createExpressionStatement(
-            tsFactory.createAssignment(member(identifier('$view'), taskFieldKeys.get(tgt)!), val)
-          ),
-        ],
-        fail: (st) =>
-          w.line(`throw new ${useSup('ActionFailure')}(${q(st.reason)}, ${spanLit(st.source)});`),
-        task: {
-          plan: info.behaviors.get(t.fn)!.task!,
-          view: '$view',
-          joinTypes: () => [tk.viewT, ctrlT, exitT],
-          command: externs.command(),
-        },
-      });
-      w.block(`function ${tk.fnName}(${ps.join(', ')}): ${exitT} {`, () =>
-        emitStmtList(tsCtx, w, fn.body, sc, tOps)
-      );
-    }
-
     // Emit the React host-state component function body.
     const emitBody = (): void => {
       const ctrl = (v: string, init: string) =>
@@ -887,9 +746,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         `${useSup('observeNativeAction')}(${actNames.get(fnId)!}(${args}))`;
       if (needsInputView) {
         const emitAttach = (): void => {
-          for (const t of body.tasks)
-            if (t.lifetime === 'view')
-              w.line(`${mem('$tasks', tasks.get(t.fn)!.key)}.bindView($signal);`);
           const presses = new Map<string, string[]>(),
             addP = (ph: string, cb: string) =>
               (presses.get(ph) ?? presses.set(ph, []).get(ph)!).push(cb);
@@ -1010,7 +866,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       // 5. Register owner lease, state fields, and optional sync record.
       if (hasOwner)
         w.line(
-          `const $owner = ${useSup(hasHandle || body.tasks.length ? 'useRetainedInputs' : 'usePublishedInputs')}(${inVal});`
+          `const $owner = ${useSup(hasHandle ? 'useRetainedInputs' : 'usePublishedInputs')}(${inVal});`
         );
       for (const { f, id, loc, sl, rl, inputs, cell } of fieldPlan) {
         const init = callPure(f.init, makeHooks('render', inVal, rFld));
@@ -1104,61 +960,9 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         diff();
       };
 
-      // 6. Instantiate owned task groups and lifetime retirement.
-      if (body.tasks.length) {
-        w.block(
-          `const [$tasks] = ${useR('useState')}(() => ({`,
-          () => {
-            for (const t of body.tasks) {
-              const fn = fns.get(t.fn)!,
-                f = info.behaviors.get(t.fn)!,
-                tk = tasks.get(t.fn)!;
-              const needIn = runReadsInputs(info, f, [...f.writes]);
-              w.block(
-                `${pk(tk.key)}: new ${useMod('owned-tasks', 'OwnedTaskGroup')}<${tk.viewT}, ${tsType(fn.binding.type)}>(${q(t.policy)}, ($enter) => ${useSup('dispatchAction')}($owner, (${needIn ? '$inputs' : ''}) => $enter(($body) => {`,
-                () => {
-                  w.line(
-                    `const $view: ${tk.viewT} = { ${taskSlots(t.fn, lFld)
-                      .map(([k, , e]) => `${pk(k)}: ${e}`)
-                      .join(', ')} }; $body($view);`
-                  );
-                  const ts = names.scope();
-                  emitTaskPublication(w, f.task!, '$view', (published) =>
-                    emitObserve(
-                      affectedObservers(info.observers, published),
-                      lH,
-                      lH,
-                      () => {
-                        for (const id of published)
-                          emitWrite(id, mem('$view', taskFieldKeys.get(id)!), ts, true);
-                        if (hasPres) w.line('$publishView();');
-                      },
-                      ts
-                    )
-                  );
-                  w.line(
-                    f.execution.effects
-                      ? `return $view.$deliver?.() ?? ${useSup('finishAction')}($owner);`
-                      : `return ${useSup('finishAction')}($owner);`
-                  );
-                },
-                `}))${t.lifetime === 'view' ? ', true' : ''}),`
-              );
-            }
-          },
-          '}));'
-        );
-        ctrl(
-          '$retireTasks',
-          `() => { ${[...tasks.values()].map((t) => `${mem('$tasks', t.key)}.dispose();`).join(' ')} }`
-        );
-        w.line(`${useSup('useTaskLifetime')}($retireTasks);`);
-      }
-
       // 7. Emit entry action functions closing over stable refs, setters, $owner, and $self.
       const entries = new Set<string>([
         ...body.actions.map((a) => a.fn),
-        ...body.created,
         ...(body.unmounted ?? []),
         ...(body.observers?.map((o) => o.fn) ?? []),
         ...(body.connections ?? []).map((c) => c.fn),
@@ -1207,7 +1011,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
                     ),
                   ]
                 : writeNodes(target, value, scope),
-            delivery: delivery(false),
+            delivery: delivery(),
             result: carriesValue ? 'value' : 'void',
             publish(fields, scope) {
               const publish = () => {
@@ -1253,7 +1057,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         });
       }
 
-      // 8. Wire input-change observers, created actions, and render effects.
+      // 8. Wire input-change observers and render effects.
       const { bindings } = info.inputPublication;
       const inputObservers = affectedObservers(info.observers, bindings);
       if (inputObservers.length) {
@@ -1281,11 +1085,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           `})), [${deps.join(', ')}]);`
         );
       }
-      if (body.created.length)
-        w.line(
-          `${useSup('useCreatedActions')}($owner, () => { ${body.created.map((id) => `${obsCall(id)};`).join(' ')} });`
-        );
-
       const rH = makeHooks('render', inVal, rFld);
       if (hasPres) {
         const vals = presVals(rH, '$inputs'),
@@ -1457,7 +1256,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
                 `${pk(focusCmd)}(options?: ${useMod('traits', 'FocusRequestOptions', true)}) { $focusTarget.focusSelf(options); },`
               );
           },
-          `})), [$owner], $view${body.tasks.length ? ', true' : ''});`
+          `})), [$owner], $view);`
         );
       } else
         w.line(`return ${wrapped};`);
