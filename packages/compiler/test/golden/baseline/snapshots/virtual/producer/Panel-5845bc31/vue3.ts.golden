@@ -1,41 +1,51 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { requireProvider } from "@proto.ui/compiler/support/context";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-import { type CSSProperties, type InjectionKey, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
-
-const count: InjectionKey<() => number> = Symbol("provider parts count");
+import { requireContextReader } from "@proto.ui/compiler/support/context";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { readNumber } from "@proto.ui/compiler/support/values";
+import { type InjectionKey, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
 interface ProviderPartsParts {
-  readonly root: {  };
-  readonly item: {  };
+    readonly root: {};
+    readonly item: {};
 }
-const ProviderPartsDomain: InjectionKey<PartDomain<ProviderPartsParts> | undefined> = Symbol("ProviderParts");
-
+const count: InjectionKey<() => number> = Symbol("provider parts count");
+const ProviderPartsDomain: InjectionKey<PartDomain<ProviderPartsParts> | undefined> = Symbol("ProviderPartsDomain");
 const Panel = defineComponent({
-  name: "Panel",
-  setup(_props) {
-    const $owner = new (LiveInputs)(() => undefined);
-    const $part_fam_0 = new (PartParticipant)<ProviderPartsParts, "root">("root", true);
-    const ctx_provider_parts_count = requireProvider(inject(count, undefined), "provider parts count", "Panel.provider parts count");
-    const act_readCount = (): ActionDispatch<number> => {
-      return dispatchAction($owner, (): ActionResult<number> => {
-        const operand = $part_fam_0.partsOf("item").length;
-        return actionValue(committed, operand);
-      });
-    };
-    const $inputRoot = shallowRef<HTMLElement | null>(null);
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $part_fam_0.attach($root, $signal, {  });
-    });
-    const $render = () => {
-      return h("div", { ref: $inputRoot }, []);
-    };
-    onMounted(() => { $bindInputs($inputRoot.value); observeNativeAction(act_readCount()); });
-    onActivated(() => { $bindInputs($inputRoot.value); });
-    onDeactivated(() => { $bindInputs(null); });
-    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
-    provide(ProviderPartsDomain, $part_fam_0.domain);
-    return $render;
-  },
+    name: "Panel",
+    setup(_props) {
+        const $part_fam_0 = new PartParticipant<ProviderPartsParts, "root">("root", true);
+        const context_provider_parts_count = requireContextReader(inject(count, undefined), "provider parts count", "Panel.provider parts count", $contextValue => readNumber($contextValue, "Context \"provider parts count\""));
+        const $owner = new LiveInputs(() => ({
+            context_provider_parts_count: context_provider_parts_count
+        }));
+        function readCount(): ActionDispatch<number> {
+            return dispatchAction($owner, ($inputs): ActionResult<number> => {
+                const operand = $part_fam_0.partsOf("item").length;
+                return actionValue(committed, operand);
+            });
+        }
+        provide(ProviderPartsDomain, $part_fam_0.domain);
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $part_fam_0.attach(_root, $signal, {});
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+            observeNativeAction(readCount());
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        return () => h("div", {
+            ref: $bindView
+        }, []);
+    }
 });
 export { Panel };

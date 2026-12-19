@@ -159,6 +159,7 @@ export function vue2Instance(
 }
 
 const contextChecks = new WeakMap<ts.Expression, ts.Expression>();
+const anatomyTables = new WeakMap<ts.Expression, string>();
 
 export type VueApi = typeof vue2LocalBinding | typeof vue3LocalBinding;
 
@@ -212,6 +213,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         : undefined;
     const inputNames = new Set<string>();
     const contextDeclarations: ts.Statement[] = [];
+    const anatomyProvides: ts.Statement[] = [];
     const contextInjections: {
       name: string;
       key: ts.Expression;
@@ -336,7 +338,11 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           let name;
           do name = names.take(`context_${debugName}`);
           while (inputNames.has(name));
-          contextInjections.push({ name, key, type });
+          contextInjections.push({
+            name,
+            key,
+            type: f.createFunctionTypeNode(undefined, [], type),
+          });
           const requireReader = id(
             imports.add('@proto.ui/compiler/support/context', 'requireContextReader')
           );
@@ -443,6 +449,63 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       },
       slot,
       flattenSlots: true,
+      anatomy: {
+        family(table, channel) {
+          const domain = id(
+            imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)
+          );
+          const domainType = f.createUnionTypeNode([
+            f.createTypeReferenceNode(domain, [f.createTypeReferenceNode(table)]),
+            f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+          ]);
+          const keyType = !legacy
+            ? f.createTypeReferenceNode(vue('InjectionKey', true), [domainType])
+            : undefined;
+          contextDeclarations.push(
+            variable(
+              channel,
+              f.createCallExpression(id('Symbol'), undefined, [f.createStringLiteral(channel)]),
+              keyType
+            )
+          );
+          const reference = id(channel);
+          anatomyTables.set(reference, table);
+          return reference;
+        },
+        bind(channel, participant, hint) {
+          if (legacy) {
+            const table = anatomyTables.get(channel);
+            if (!table) throw new TypeError('Missing Vue anatomy table for channel.');
+            const domain = id(
+              imports.add('@proto.ui/compiler/support/anatomy', 'PartDomain', 'PartDomain', true)
+            );
+            let name;
+            do name = names.take(hint);
+            while (inputNames.has(name));
+            contextInjections.push({
+              name,
+              key: channel,
+              type: f.createTypeReferenceNode(domain, [f.createTypeReferenceNode(table)]),
+            });
+            return [stmt(call(member(participant, 'bind'), [member(vm, name)]))];
+          }
+          const injected = names.take(hint);
+          return [
+            variable(injected, call(vue('inject'), [channel, id('undefined')])),
+            stmt(call(member(participant, 'bind'), [id(injected)])),
+          ];
+        },
+        provide(channel, domain, view) {
+          if (legacy) {
+            (contextProviders ??= []).push(
+              f.createPropertyAssignment(f.createComputedPropertyName(channel), domain)
+            );
+          } else {
+            anatomyProvides.push(stmt(call(vue('provide'), [channel, domain])));
+          }
+          return view;
+        },
+      },
       // Vue 2 indexes keyed VNodes on a plain object; prefix keys to avoid prototype collisions.
       keyedChild(component, key, entries = []) {
         if (typeof key !== 'string') {
@@ -788,7 +851,13 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           if (emits.length) entries.push(property('emits', object(emits)));
           if (emit) bindings.push(f.createBindingElement(undefined, 'emit', emit));
           const params = [param(props)];
-          const setupBody = [...(frame?.setup ?? []), ...activity, ...body, ...hooks];
+          const setupBody = [
+            ...(frame?.setup ?? []),
+            ...activity,
+            ...body,
+            ...anatomyProvides,
+            ...hooks,
+          ];
           if (bind && !rootToken)
             setupBody.push(
               variable(
@@ -988,7 +1057,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                         [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
                         propertyName(name),
                         f.createToken(ts.SyntaxKind.QuestionToken),
-                        f.createFunctionTypeNode(undefined, [], type)
+                        type
                       )
                     )
                   ),

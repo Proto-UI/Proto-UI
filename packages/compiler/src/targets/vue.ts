@@ -29,6 +29,7 @@ export function emitVue(authored: ComponentIR, host: VueApi, options: EmitVueOpt
     trustedHostTypes: options.trustedHostTypes,
     keyedChildren: true,
     slotRoot: true,
+    anatomy: true,
     reservedGlobals: VUE_RESERVED_GLOBALS,
   });
   return native ? printFile(native) : emitVueModule(unit, host, options);
