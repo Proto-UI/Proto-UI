@@ -915,7 +915,11 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                 stmt(f.createAssignment(mountedNativeOwner, f.createNull())),
               ]
             : [];
-        const mount = [...(publishMountedNative ? [] : bindRoot(true)), ...created, ...mountedGeometry];
+        const mount = [
+          ...(publishMountedNative ? [f.createEmptyStatement()] : bindRoot(true)),
+          ...created,
+          ...mountedGeometry,
+        ];
         const teardown = [...(hasOwner ? releaseOwner() : []), ...retire];
         // Failing view cleanup must still release the owner lease and retire owned tasks.
         const dispose =
