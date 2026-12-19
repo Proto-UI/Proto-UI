@@ -72,12 +72,17 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
         $labelParticipant.attach(_root, $signal, { naming: false, activation: false }, (cur, src) => {
             if (!cur() || !$owner.active())
                 return;
-            const $inputs = $owner.read();
+            let $inputs = $owner.read();
             if ($inputs.disabled || $inputs.disabled)
                 return;
             $focusTarget.focusSelf({
                 reason: src === "pointer" ? "pointer" : "programmatic"
             });
+            if (!cur() || !$owner.active())
+                return;
+            $inputs = $owner.read();
+            if ($inputs.disabled || $inputs.disabled)
+                return;
             observeNativeAction(activate());
         }, $triggerRoute);
     }, () => observeCallback(clear(dispatchViewCleanup))));

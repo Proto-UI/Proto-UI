@@ -217,7 +217,7 @@ const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
         }
     }), [$owner_2], createElement("input", {
         ref: $bindView,
-        tabIndex: 0
+        tabIndex: disabled ? -1 : 0
     }));
 });
 export { Single };
@@ -323,7 +323,7 @@ const Multi = forwardRef<MultiHandle, MultiProps>((props_2, ref_2) => {
     }), [$owner_3], createElement("textarea", {
         ref: $bindView_2,
         defaultValue: defaultValue_2,
-        tabIndex: 0
+        tabIndex: disabled_2 ? -1 : 0
     }));
 });
 export { Multi };

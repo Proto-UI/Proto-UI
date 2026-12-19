@@ -4479,7 +4479,7 @@ function lowerLocalBody({
           const curName = curScope.take('cur'),
             sourceName = curScope.take('src'),
             withFocus = Boolean(focus && focusTarget);
-          const guards: ts.Statement[] = [
+          const guard = (): ts.Statement =>
             f.createIfStatement(
               publicOwner
                 ? f.createLogicalOr(
@@ -4497,20 +4497,27 @@ function lowerLocalBody({
                     call(id(curName))
                   ),
               f.createReturnStatement()
-            ),
-          ];
-          if (publicOwner && rootDisabled.some((fn) => info.behaviors.get(fn)!.readsInputs))
-            guards.push(variable(current, call(member(publicOwner.expression, 'read'))));
-          if (rootDisabled.length)
-            guards.push(
-              f.createIfStatement(
+            );
+          const disabledGuard = (): ts.Statement | undefined =>
+            rootDisabled.length
+              ? f.createIfStatement(
                 rootDisabled
                   .map((fn) => read(fn, accepted))
                   .reduce((left, right) => f.createLogicalOr(left, right)),
                 f.createReturnStatement()
               )
+              : undefined;
+          const needsCurrent = Boolean(
+            publicOwner && rootDisabled.some((fn) => info.behaviors.get(fn)!.readsInputs)
+          );
+          const guards: ts.Statement[] = [guard()];
+          if (needsCurrent)
+            guards.push(
+              variable(current, call(member(publicOwner!.expression, 'read')), undefined, withFocus)
             );
-          if (withFocus)
+          const initialDisabled = disabledGuard();
+          if (initialDisabled) guards.push(initialDisabled);
+          if (withFocus) {
             guards.push(
               exprStmt(
                 call(member(focusTarget!, 'focusSelf'), [
@@ -4536,6 +4543,19 @@ function lowerLocalBody({
                 ])
               )
             );
+            guards.push(guard());
+            if (needsCurrent)
+              guards.push(
+                exprStmt(
+                  f.createAssignment(
+                    id(current),
+                    call(member(publicOwner!.expression, 'read'))
+                  )
+                )
+              );
+            const recheckedDisabled = disabledGuard();
+            if (recheckedDisabled) guards.push(recheckedDisabled);
+          }
           guards.push(
             exprStmt(
               call(actions('observeNativeAction'), [invoke(label.callback!, [], accepted)])
@@ -4794,19 +4814,27 @@ function lowerLocalBody({
         ]);
       if (node.disabled) attributes.push(['disabled', read(node.disabled)]);
       if (node.tabIndex) attributes.push(['tabIndex', read(node.tabIndex)]);
-      else if (node === ir.view && focus && node.tag !== 'button' && !hasTriggerChild)
+      else if (node === ir.view && focus && node.tag !== 'button' && !hasTriggerChild) {
+        const focusDisabled = capInputFn(focus, 'disabled');
+        const disabled = [node.disabled, focusDisabled]
+          .filter((fn): fn is string => fn !== undefined)
+          .map((fn) => read(fn))
+          .filter((expr) => expr.kind !== ts.SyntaxKind.FalseKeyword);
         attributes.push([
           'tabIndex',
-          node.disabled
-            ? f.createConditionalExpression(
-                read(node.disabled),
-                undefined,
-                id('undefined'),
-                undefined,
-                f.createNumericLiteral(0)
-              )
-            : f.createNumericLiteral(0),
+          disabled.some((expr) => expr.kind === ts.SyntaxKind.TrueKeyword)
+            ? f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(1))
+            : disabled.length
+              ? f.createConditionalExpression(
+                  disabled.reduce((left, right) => f.createLogicalOr(left, right)),
+                  undefined,
+                  f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(1)),
+                  undefined,
+                  f.createNumericLiteral(0)
+                )
+              : f.createNumericLiteral(0),
         ]);
+      }
       else if (
         node === ir.view &&
         focus &&

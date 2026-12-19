@@ -25,7 +25,13 @@ import {
   hostExpression,
 } from './typescript-ast.ts';
 import { tsVariable, tsBlock, tsParam, type TsDelivery } from './typescript-flow.ts';
-import { mapExpr, runReadsInputs, trivialPureValue, type LoweredUnit } from '../middle.ts';
+import {
+  affectedObservers,
+  mapExpr,
+  runReadsInputs,
+  trivialPureValue,
+  type LoweredUnit,
+} from '../middle.ts';
 import type { ReactExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { validateReactProps } from '../targets/host-props.ts';
@@ -75,6 +81,7 @@ import {
   eventPropName,
   mergeStyleRulesExpr,
   moduleTsContext,
+  observeDiff,
   overlayKeepsExpr,
   spanLit,
   emitStmtList,
@@ -277,8 +284,13 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       (p) =>
         p.controlMode === 'fixed-instance' && lookupDataType(ir.types, p.type)?.kind === 'presence'
     );
-    const hasOwner = hasHandle || body.provides.length > 0 || needsInputView;
+    const hasOwner =
+      hasHandle ||
+      body.provides.length > 0 ||
+      needsInputView ||
+      info.observers.inputDependencies.length > 0;
 
+    const obsInputIds = new Set(info.observers.inputDependencies);
     const ctxs = new Map(
       body.consumes.map((c, i) => [
         c.binding.id,
@@ -287,6 +299,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           keyId: c.key,
           src: `$c${i}`,
           val: `$v${i}`,
+          ...(obsInputIds.has(c.binding.id) ? { snap: `$s${i}` } : {}),
         },
       ])
     );
@@ -513,7 +526,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       });
     }
     if (hasIn) {
-      const ctxT = `{ ${[...ctxs.values()].map((c) => `readonly ${c.src}: ${useSup('ContextValue', true)}<${tsType(c.binding.type)}>`).join('; ')} }`;
+      const ctxT = `{ ${[...ctxs.values()].flatMap((c) => [`readonly ${c.src}: ${useSup('ContextValue', true)}<${tsType(c.binding.type)}>`, ...(c.snap ? [`readonly ${c.snap}: ${tsType(c.binding.type)}`] : [])]).join('; ')} }`;
       w.line(
         `type ${inputsT} = ${hasHostIn && hasCtx ? `ReturnType<typeof ${readInFn}> & ${ctxT}` : hasHostIn ? `ReturnType<typeof ${readInFn}>` : ctxT};`
       );
@@ -623,7 +636,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       if (hasHostIn && !hasCtx) w.line(`const $inputs = ${hostExpr};`);
       else if (hasCtx)
         w.line(
-          `const $inputs: ${inputsT} = { ${[...(hasHostIn ? [`...${hostExpr}`] : []), ...[...ctxs.values()].map((c) => c.src)].join(', ')} };`
+          `const $inputs: ${inputsT} = { ${[...(hasHostIn ? [`...${hostExpr}`] : []), ...[...ctxs.values()].flatMap((c) => [c.src, ...(c.snap ? [`${c.snap}: ${c.val}`] : [])])].join(', ')} };`
         );
 
       // 3. Plan live field refs so view-epoch attachment can register cleanup before owner release.
@@ -633,6 +646,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       const lSc = actSc.scope(),
         selfInit: string[] = [];
       const dynamic = controlledInputs(body, info);
+      const prior = new Map<string, string>();
       const fieldPlan = body.fields.map((f) => {
         const id = f.binding.id,
           hint = f.binding.name,
@@ -648,6 +662,8 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           id,
           cell ? `${cell}.current` : needsSync ? mem('$self', loc) : rl ? `${rl}.current` : loc
         );
+        if (cell && info.observers.fieldDependencies.has(id))
+          prior.set(id, lSc.take(`${hint}Before`));
         if (sl) sets.set(id, sl);
         return { f, id, loc, sl, rl, inputs, cell };
       });
@@ -869,10 +885,26 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         for (const node of writeNodes(id, hostExpression(value), scope, compare))
           for (const line of printNode(node).split('\n')) w.line(line);
       };
+      const emitObserve = (
+        observed: ReturnType<typeof affectedObservers>,
+        before: ExprHooks,
+        after: ExprHooks,
+        publish: (() => void) | undefined,
+        s: NameAllocator
+      ) => {
+        const diff = observeDiff(w, tsCtx, fns, observed, {
+          name: (c, f) => s.take(`${c ? 'chg' : 'prev'}_${f.binding.name}`),
+          read: (id, a) => callPure(id, a ? after : before),
+          fire: (fn) => `${useSup('observeCallback')}(${actNames.get(fn)!}())`,
+        });
+        publish?.();
+        diff();
+      };
       // 7. Emit entry action functions closing over stable refs, setters, $owner, and $self.
       const entries = new Set<string>([
         ...body.actions.map((a) => a.fn),
         ...(body.unmounted ?? []),
+        ...(body.observers?.map((o) => o.fn) ?? []),
         ...(body.connections ?? []).map((c) => c.fn),
         ...body.capabilities.flatMap(capabilityActionIds),
       ]);
@@ -925,7 +957,9 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
                 if (stage) for (const field of fields) emitWrite(field, staged.get(field)!, scope);
                 if (hasPres) w.line('$publishView();');
               };
-              publish();
+              if (stage)
+                emitObserve(affectedObservers(info.observers, fields), pH, pH, publish, scope);
+              else publish();
             },
             fail: ({ reason, source }) =>
               w.line(
@@ -962,7 +996,34 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         });
       }
 
-      // 8. Render effects.
+      // 8. Wire input-change observers and render effects.
+      const { bindings } = info.inputPublication;
+      const inputObservers = affectedObservers(info.observers, bindings);
+      if (inputObservers.length) {
+        const deps = info.observers.inputDependencies.map((id) => {
+          const c = ctxs.get(id);
+          if (c) return c.val;
+          const p = props.get(id)!,
+            v = mem('$inputs', p.name);
+          const type = lookupDataType(ir.types, p.type);
+          if (type?.kind !== 'presence') return v;
+          // Present unit and omission both have an undefined payload.
+          if (type.value === 'unit') return `${v}.kind`;
+          return `(${v}.kind === "present" ? ${v}.value : undefined)`;
+        });
+        const sH = (s: string): ExprHooks => ({
+          locals: new Map(),
+          prop: (p) => mem(s, p.name),
+          field: (id) =>
+            dynamic.has(id) ? (s === '$before' ? prior : rFld).get(id)! : lFld.get(id)!,
+          ctx: (id) => `${s}.${ctxs.get(id)!.snap ?? `${ctxs.get(id)!.src}.getSnapshot()`}`,
+        });
+        w.block(
+          `${useSup('useInputPublication')}(${inVal}, ($before, $after) => ${useSup('observeCallback')}(${useSup('dispatchAction')}($owner, () => {`,
+          () => emitObserve(inputObservers, sH('$before'), sH('$after'), undefined, names.scope()),
+          `})), [${deps.join(', ')}]);`
+        );
+      }
       const rH = makeHooks('render', inVal, rFld);
       if (hasPres) {
         const vals = presVals(rH, '$inputs'),

@@ -172,3 +172,64 @@ test('带标签的嵌套 Button 与动态 Toggle 在原生宿主上共享焦点�
       }
     });
 });
+
+test('native React Label focus detachment retires Button and Toggle activation', async (t) => {
+  const result = authoredSource(source, 'TraitControls');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const dir = await mkdtemp(path.join(tmpdir(), 'proto-traits-detach-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const content = await bundleInputConsumer(
+    path.join(dir, 'react'),
+    'react',
+    result.component,
+    'traits-client.tsx',
+    'shared/traits.ts'
+  );
+  for (const kind of ['button', 'toggle']) {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    try {
+      await page.setContent('<main id="app"></main>');
+      await page.addScriptTag({ content });
+      if (kind === 'toggle')
+        await page.evaluate(() => window.controls.update({ label: 'single', active: false }));
+      const selector = kind === 'toggle' ? '#single button' : '#nested button';
+      await page.waitForFunction(
+        (selector) => document.querySelector(selector)?.getAttribute('aria-labelledby') !== null,
+        selector
+      );
+      const label = page.getByText('Enable alerts', { exact: true });
+      await label.waitFor();
+      const snapshot = () =>
+        page.evaluate((kind) => {
+          const { button, toggle, requests } = window.controls;
+          return kind === 'toggle'
+            ? [toggle.active, requests.slice()]
+            : [button.activationCount, requests.slice()];
+        }, kind);
+      const before = await snapshot();
+      await page.evaluate((selector) => {
+        const target = document.querySelector(selector);
+        target.addEventListener(
+          'focus',
+          () => {
+            const id = target.getAttribute('aria-labelledby');
+            if (id) document.getElementById(id)?.remove();
+          },
+          { once: true }
+        );
+      }, selector);
+      await label.click();
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      );
+      assert.deepEqual(await snapshot(), before, kind);
+      assert.deepEqual(errors, []);
+    } finally {
+      await page.close();
+    }
+  }
+});

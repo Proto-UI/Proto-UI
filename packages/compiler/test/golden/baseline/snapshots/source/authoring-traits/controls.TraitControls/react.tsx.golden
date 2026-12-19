@@ -89,12 +89,17 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
         $labelParticipant.attach(_root_2, $signal_2, { naming: false, activation: false }, (cur, src) => {
             if (!cur() || !$owner_2.active())
                 return;
-            const $inputs_2 = $owner_2.read();
+            let $inputs_2 = $owner_2.read();
             if ($inputs_2.disabled || $inputs_2.disabled)
                 return;
             $focusTarget.focusSelf({
                 reason: src === "pointer" ? "pointer" : "programmatic"
             });
+            if (!cur() || !$owner_2.active())
+                return;
+            $inputs_2 = $owner_2.read();
+            if ($inputs_2.disabled || $inputs_2.disabled)
+                return;
             observeNativeAction(activate());
         }, $triggerRoute);
     }, () => observeCallback(clear(dispatchViewCleanup))));
@@ -260,12 +265,17 @@ const Button = forwardRef<ButtonHandle, ButtonProps>((props_2, ref_2) => {
         $labelParticipant_2.attach(_root_3, $signal_3, { naming: false, activation: false }, (cur, src) => {
             if (!cur() || !$owner_3.active())
                 return;
-            const $inputs_3 = $owner_3.read();
+            let $inputs_3 = $owner_3.read();
             if ($inputs_3.disabled)
                 return;
             $focusTarget_2.focusSelf({
                 reason: src === "pointer" ? "pointer" : "programmatic"
             });
+            if (!cur() || !$owner_3.active())
+                return;
+            $inputs_3 = $owner_3.read();
+            if ($inputs_3.disabled)
+                return;
             observeNativeAction(activateMember());
         }, $triggerRoute_2);
     }));

@@ -30,6 +30,10 @@ function Panel(props: PanelProps) {
             $focusTarget.focusSelf({
                 reason: src === "pointer" ? "pointer" : "programmatic"
             });
+            if (!cur() || !$owner.active())
+                return;
+            if (flag)
+                return;
             observeNativeAction(activate());
         });
     }));
