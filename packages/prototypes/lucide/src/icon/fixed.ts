@@ -1,69 +1,61 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
+import {
+  defineAsHook,
+  definePrototype,
+  type AsHook,
+  type Definition,
+  type Prototype,
+} from '@proto.ui/core/authoring';
 import type { LucideShapeFactory, LucideVisualProps } from './contracts';
-import { renderLucideShape } from './render';
+import { renderResolvedLucideShape } from './render';
 
 export interface LucideFixedIconProps extends LucideVisualProps {}
 export type LucideFixedIconExposes = {};
 export type LucideFixedIconAsHookContract = {};
+export interface LucideFixedIconAsHook extends AsHook<void> {}
+export interface LucideFixedIconBundle {
+  readonly asHook: LucideFixedIconAsHook;
+  readonly prototype: Prototype;
+}
 
 const DEFAULT_ICON_SIZE = 24;
 const DEFAULT_STROKE_WIDTH = 2;
 const DEFAULT_STROKE = 'currentColor';
 const DEFAULT_FILL = 'none';
 
-function setupFixedIcon(def: DefHandle<LucideFixedIconProps, LucideFixedIconExposes>): void {
+function setupFixedIcon(def: Definition) {
   // P-LUCIDE-ICON-FIXED-PROPS
-  def.props.define({
-    size: { type: 'number', empty: 'fallback' },
-    strokeWidth: { type: 'number', empty: 'fallback' },
-    stroke: { type: 'string', empty: 'fallback' },
-    fill: { type: 'string', empty: 'fallback' },
+  return def.props.define({
+    size: { type: 'number', default: DEFAULT_ICON_SIZE },
+    strokeWidth: { type: 'number', default: DEFAULT_STROKE_WIDTH },
+    stroke: { type: 'string', default: DEFAULT_STROKE },
+    fill: { type: 'string', default: DEFAULT_FILL },
   });
-
-  def.props.setDefaults({
-    size: DEFAULT_ICON_SIZE,
-    strokeWidth: DEFAULT_STROKE_WIDTH,
-    stroke: DEFAULT_STROKE,
-    fill: DEFAULT_FILL,
-  });
-
-  def.props.watch(['size', 'strokeWidth', 'stroke', 'fill'], (run) => {
-    run.update();
-  });
-}
-
-function normalizeProps(props: Partial<LucideFixedIconProps>) {
-  return {
-    size: typeof props.size === 'number' ? props.size : DEFAULT_ICON_SIZE,
-    strokeWidth: typeof props.strokeWidth === 'number' ? props.strokeWidth : DEFAULT_STROKE_WIDTH,
-    stroke: typeof props.stroke === 'string' ? props.stroke : DEFAULT_STROKE,
-    fill: typeof props.fill === 'string' ? props.fill : DEFAULT_FILL,
-  };
 }
 
 export function createLucideFixedIcon(options: {
   asHookName: string;
   prototypeName: string;
   shapeFactory: LucideShapeFactory;
-}) {
+}): LucideFixedIconBundle {
   // P-LUCIDE-ICON-SINGLE-PROTOCOL, P-LUCIDE-ICON-AUTHORING-ENTRIES
-  const asHook = defineAsHook<
-    LucideFixedIconProps,
-    LucideFixedIconExposes,
-    LucideFixedIconAsHookContract
-  >({
+  const asHook: LucideFixedIconAsHook = defineAsHook({
     name: options.asHookName,
-    setup: setupFixedIcon,
-  });
-
-  const prototype = definePrototype<LucideFixedIconProps, LucideFixedIconExposes>({
-    name: options.prototypeName,
     setup(def) {
       setupFixedIcon(def);
-      return (renderer) => {
-        const props = normalizeProps(renderer.read.props.get());
-        return renderLucideShape(renderer, options.shapeFactory, props);
-      };
+    },
+  });
+
+  const prototype: Prototype = definePrototype({
+    name: options.prototypeName,
+    setup(def) {
+      const props = setupFixedIcon(def);
+      return (renderer) =>
+        renderResolvedLucideShape(renderer, options.shapeFactory, {
+          size: renderer.get(props.size),
+          strokeWidth: renderer.get(props.strokeWidth),
+          stroke: renderer.get(props.stroke),
+          fill: renderer.get(props.fill),
+        });
     },
   });
 

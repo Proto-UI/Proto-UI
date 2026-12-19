@@ -569,6 +569,8 @@ export interface ControlLabel {
 export declare function asControlLabel(): ControlLabel;
 export interface AsHook<R> extends Identity<'as-hook'> {
   (): R;
+  readonly kind: 'asHook';
+  readonly definition: Ro<{ name: string }>;
 }
 export declare function defineAsHook<R>(decl: {
   name: string;

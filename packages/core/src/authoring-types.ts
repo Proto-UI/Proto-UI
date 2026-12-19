@@ -525,6 +525,8 @@ export interface ControlLabel {
 
 export interface AsHook<T> extends Handle<'as-hook'> {
   (): T;
+  readonly kind: 'asHook';
+  readonly definition: Readonly<{ name: string }>;
 }
 
 export interface ExposeDefinition {

@@ -146,7 +146,7 @@ function createIconRegistrySource(iconNames) {
   const imports = iconNames
     .map((name) => {
       const constant = toConstCase(name);
-      return `import { LUCIDE_${constant}_SHAPE_FACTORY } from '../icons/${name}';`;
+      return `import { LUCIDE_${constant}_SHAPE_FACTORY } from '../shapes/${name}';`;
     })
     .join('\n');
 
@@ -170,7 +170,10 @@ ${iconNames.map((name) => `  ${JSON.stringify(name)},`).join('\n')}
 export type LucideIconName = (typeof LUCIDE_ICON_NAMES)[number];
 
 export function isLucideIconName(value: string): value is LucideIconName {
-  return (LUCIDE_ICON_NAMES as readonly string[]).includes(value);
+  for (let index = 0; index < LUCIDE_ICON_NAMES.length; index += 1) {
+    if (LUCIDE_ICON_NAMES[index] === value) return true;
+  }
+  return false;
 }
 
 export const LUCIDE_ICON_REGISTRY: Record<LucideIconName, LucideShapeFactory> = {

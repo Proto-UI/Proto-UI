@@ -1,2 +1,2 @@
-export { renderLucideShape } from './render-shape';
-export type { RenderLucideShapeOptions } from './render-shape';
+export { renderLucideShape, renderResolvedLucideShape } from './render-shape';
+export type { RenderLucideShapeOptions, ResolvedLucideShapeOptions } from './render-shape';

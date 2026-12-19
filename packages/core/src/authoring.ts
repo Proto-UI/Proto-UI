@@ -119,7 +119,6 @@ import type {
   StateDefinition,
   StateHandle,
   StyleTokens,
-  SvgNode,
   TableCoordinates,
   TextEditFacts,
   TextOperations,
@@ -247,7 +246,6 @@ export type {
   StateDefinition,
   StateHandle,
   StyleTokens,
-  SvgNode,
   TableCoordinates,
   TextEditFacts,
   TextOperations,
@@ -268,7 +266,7 @@ export {
 } from './authoring-task.ts';
 export { InputRejection } from './authoring-input.ts';
 export { tw } from './spec/feedback/style.ts';
-export type { SvgFactories } from './spec/template';
+export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
 export type { Prototype } from './prototype';
 
 export const text: TextOperations = Object.freeze({
@@ -363,6 +361,8 @@ export function defineAsHook<T>(declaration: {
       owner.active.delete(install);
     }
   }
+  Object.defineProperty(install, 'kind', { value: 'asHook' });
+  Object.defineProperty(install, 'definition', { value: declaration });
   return install as AsHook<T>;
 }
 

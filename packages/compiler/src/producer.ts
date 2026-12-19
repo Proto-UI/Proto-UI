@@ -4584,6 +4584,57 @@ class ModuleProducer {
   }
 }
 
+function isPureReExportBarrel(sf: ts.SourceFile): boolean {
+  if (sf.statements.length === 0) return false;
+  return sf.statements.every(
+    (stmt) =>
+      (ts.isExportDeclaration(stmt) && Boolean(stmt.moduleSpecifier)) ||
+      ts.isInterfaceDeclaration(stmt) ||
+      ts.isTypeAliasDeclaration(stmt)
+  );
+}
+
+function resolvePureBarrelExport(
+  checker: ts.TypeChecker,
+  entryFile: ts.SourceFile,
+  exportName: string
+): { file: ts.SourceFile; exportName: string } {
+  let file = entryFile;
+  let currentName = exportName;
+  const seen = new Set<ts.SourceFile>();
+  while (!seen.has(file) && isPureReExportBarrel(file)) {
+    seen.add(file);
+    let next: { file: ts.SourceFile; exportName: string } | undefined;
+    for (const stmt of file.statements) {
+      if (!ts.isExportDeclaration(stmt) || !stmt.moduleSpecifier || stmt.isTypeOnly) continue;
+      const dep = checker
+        .getSymbolAtLocation(stmt.moduleSpecifier)
+        ?.declarations?.find(ts.isSourceFile);
+      if (!dep || dep.isDeclarationFile) continue;
+      if (stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+        for (const el of stmt.exportClause.elements) {
+          if (el.isTypeOnly) continue;
+          if (el.name.text === currentName) {
+            next = { file: dep, exportName: (el.propertyName ?? el.name).text };
+            break;
+          }
+        }
+        if (next) break;
+      } else if (!stmt.exportClause && currentName !== 'default') {
+        const depSym = checker.getSymbolAtLocation(dep);
+        if (depSym && checker.getExportsOfModule(depSym).some((s) => s.name === currentName)) {
+          next = { file: dep, exportName: currentName };
+          break;
+        }
+      }
+    }
+    if (!next) break;
+    file = next.file;
+    currentName = next.exportName;
+  }
+  return { file, exportName: currentName };
+}
+
 export function produceComponentIR(
   program: ts.Program,
   entry: ComponentEntry
@@ -4649,8 +4700,13 @@ export function produceComponentIR(
         exportDecl!,
         'definePrototype must resolve to @proto.ui/core/authoring.'
       );
+    const { file: execFile, exportName: execExport } = resolvePureBarrelExport(
+      prod.checker,
+      entryFile,
+      exportName
+    );
     const pm = prod.madeOf(
-      prod.exec(entryFile, () => prod.run.exportsOf(entryFile))[exportName],
+      prod.exec(execFile, () => prod.run.exportsOf(execFile))[execExport],
       ['proto'],
       exportDecl ?? entryFile,
       'producer/entry',
