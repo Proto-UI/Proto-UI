@@ -45,10 +45,6 @@
       "types": "./src/emit/code-writer.ts",
       "default": "./src/emit/code-writer.ts"
     },
-    "./emit/ts-common": {
-      "types": "./src/emit/ts-common.ts",
-      "default": "./src/emit/ts-common.ts"
-    },
     "./target-description": "./src/target-description.ts",
     "./targets/ir": "./src/ir.ts",
     "./targets/validate": "./src/targets/validate.ts",

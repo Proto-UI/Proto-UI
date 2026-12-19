@@ -6,10 +6,13 @@ import ts from 'typescript';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
-import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
-import { createTsEmitContext, emitDataDecls } from '@proto.ui/compiler/emit/ts-common';
 import { equals } from '../../core/src/authoring.ts';
-import { emitBehavior } from './fixtures/emit-behavior.mjs';
+import {
+  createTestTsContext,
+  emitBehavior,
+  emitDataDecls,
+  printStmts,
+} from './fixtures/emit-behavior.mjs';
 
 const entry = fileURLToPath(
   new URL('./fixtures/authoring-equals/parity.proto.ts.txt', import.meta.url)
@@ -178,14 +181,13 @@ test('token equality has the same value semantics during setup and in compiled d
     checks.map(([name, , expected]) => `${name}_${expected}`)
   );
   const unit = analyzeComponent(result.component, 'react');
-  const ctx = createTsEmitContext(unit, unit.ir, { target: 'react' });
-  const output = new CodeWriter();
+  const ctx = createTestTsContext(unit, unit.ir);
   const behaviors = checks.map(([name]) =>
     unit.ir.behaviors.find((fn) => fn.binding.name === name)
   );
-  for (const behavior of behaviors) emitBehavior(ctx, behavior, output);
-  emitDataDecls(ctx, output);
-  const js = ts.transpileModule(output.toString(), {
+  const fns = behaviors.map((behavior) => emitBehavior(ctx, behavior));
+  const output = printStmts([...fns, ...emitDataDecls(ctx)]);
+  const js = ts.transpileModule(output, {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const actual = runInNewContext(

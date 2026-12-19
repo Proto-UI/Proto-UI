@@ -1,9 +1,96 @@
 /** Native input spelling admission used before either module construction path. */
-import { hasSlot, type ComponentBody, type InputBinding } from '../ir.ts';
+import {
+  componentBodies,
+  hasSlot,
+  type Binding,
+  type ChildView,
+  type ComponentBody,
+  type ComponentIR,
+  type InputBinding,
+  type ViewNode,
+} from '../ir.ts';
 import type { BodyAnalysis } from '../middle.ts';
 import type { VueApi } from '../hosts/vue.ts';
-import { checkSignalEventCollisions, eventPropName } from '../emit/ts-common.ts';
 import { reject, unsupportedHostName } from './validate.ts';
+
+export function eventPropName(
+  name: string,
+  style: 'onCamelCase' | 'camelCase' | 'kebab-case' = 'onCamelCase'
+): string {
+  const camel = name.replace(/[-_]+([a-zA-Z0-9])/g, (_, ch: string) => ch.toUpperCase());
+  if (style === 'camelCase') return camel;
+  if (style === 'kebab-case') return name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  return `on${camel[0] ? camel[0].toUpperCase() + camel.slice(1) : ''}`;
+}
+
+export function checkSignalEventCollisions(
+  target: string,
+  signals: readonly Binding[],
+  propBySpelling: ReadonlyMap<string, InputBinding>,
+  normalize: (s: string) => string = (s) => s
+): void {
+  const claimed = new Map<string, string>();
+  for (const s of signals) {
+    const evProp = normalize(eventPropName(s.name, 'onCamelCase'));
+    const hit = propBySpelling.get(evProp);
+    if (hit)
+      unsupportedHostName(
+        target,
+        evProp,
+        hit.source,
+        `Prop ${JSON.stringify(hit.name)} collides with signal ${JSON.stringify(s.name)}.`,
+        [hit.id, s.id]
+      );
+    const prev = claimed.get(evProp);
+    if (prev)
+      unsupportedHostName(
+        target,
+        evProp,
+        s.source,
+        `Two signals claim ${JSON.stringify(evProp)}.`,
+        [prev, s.id]
+      );
+    claimed.set(evProp, s.id);
+  }
+}
+
+export function checkViewChildParents(
+  view: ViewNode,
+  rejectConflict: (first: ChildView, second: ChildView) => never,
+  webComponents = false
+): void {
+  const seen = new Map<string, readonly [ViewNode | number, ChildView]>();
+  let nextParent = 0;
+  const visit = (node: ViewNode): void => {
+    if (node.kind !== 'element' && !(webComponents && node.kind === 'svg')) return;
+    // WC uses node identity; React treats each visit as a separate host.
+    const parent = webComponents ? node : nextParent++;
+    for (const child of node.children) {
+      if (child.kind === 'child') {
+        const prev = seen.get(child.component);
+        if (prev && prev[0] !== parent) rejectConflict(prev[1], child);
+        seen.set(child.component, [parent, child]);
+      } else if (child.kind === 'element' || (webComponents && child.kind === 'svg')) visit(child);
+    }
+  };
+  visit(view);
+}
+
+export function checkChildParentTopology(
+  ir: ComponentIR,
+  message: (component: string) => string
+): void {
+  for (const body of componentBodies(ir)) {
+    checkViewChildParents(body.view, (first, second) =>
+      reject('child-parent-topology', second.source, message(second.component), [
+        body.id,
+        second.component,
+        first.key,
+        second.key,
+      ])
+    );
+  }
+}
 const RESERVED = new Set(['key', 'ref', '__self', '__source', '__proto__']);
 const VUE3_RES = new Set(
   'key ref ref_for ref_key class style is slot onVnodeBeforeMount onVnodeMounted onVnodeBeforeUpdate onVnodeUpdated onVnodeBeforeUnmount onVnodeUnmounted'.split(

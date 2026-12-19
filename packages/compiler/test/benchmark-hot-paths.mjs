@@ -18,14 +18,16 @@ const [
   { createProtoProgram },
   { produceComponentIR },
   { analyzeComponent, planTask },
-  { createTsEmitContext, emitDataDecls, emitEquality, emitTsType },
-  { CodeWriter },
+  { allocDataUsage, emitTsType, lowerDataDeclarations, lowerEquality },
+  { identifier, printFile, sourceFile },
+  { ImportBag, NameAllocator },
   { validateComponent },
 ] = await Promise.all([
   load('frontend.ts'),
   load('producer.ts'),
   load('middle.ts'),
-  load('emit/ts-common.ts'),
+  load('emit/typescript-data.ts'),
+  load('emit/typescript-ast.ts'),
   load('emit/code-writer.ts'),
   load('targets/validate.ts'),
 ]);
@@ -132,17 +134,22 @@ const workloads = [
         record(field('value', i ? `data:${i - 1}` : 'number'))
       );
       const unit = analyzeComponent(component(types));
-      const ctx = createTsEmitContext(unit, unit.ir, { target: 'react' });
+      const names = new NameAllocator();
+      const imports = new ImportBag(names);
+      const ctx = {
+        ir: unit.ir,
+        names,
+        imports,
+        dataUsage: allocDataUsage(unit.ir, names),
+        needSameTokens: false,
+      };
       emitTsType(ctx, 'data:511');
-      emitEquality(ctx, 'data:511', 'a', 'b');
-      emitEquality(ctx, 'data:511', 'a', 'b', true);
-      return { ctx, writer: new CodeWriter() };
+      lowerEquality(ctx, 'data:511', identifier('a'), identifier('b'), false);
+      lowerEquality(ctx, 'data:511', identifier('a'), identifier('b'), true);
+      return { ctx };
     },
-    run: ({ ctx, writer }) => {
-      emitDataDecls(ctx, writer);
-      return writer;
-    },
-    output: (writer) => writer.toString(),
+    run: ({ ctx }) => printFile(sourceFile(lowerDataDeclarations(ctx), 'bench.ts')),
+    output: (text) => text,
   },
   {
     name: 'validate-shared-type-dag',

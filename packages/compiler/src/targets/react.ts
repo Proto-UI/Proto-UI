@@ -6,7 +6,7 @@ import { localModuleBlocker, lowerLocalModule } from '../emit/typescript-local.t
 import { printFile } from '../emit/typescript-ast.ts';
 import { validateReactProps } from './host-props.ts';
 import { reactLocalBinding } from '../hosts/react.ts';
-import { checkChildParentTopology } from '../emit/ts-common.ts';
+import { checkChildParentTopology } from './host-props.ts';
 import { reject } from './validate.ts';
 
 export { supportsEarlierReact };

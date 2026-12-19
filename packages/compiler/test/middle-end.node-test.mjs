@@ -17,9 +17,13 @@ import {
   TARGET_DESCRIPTIONS,
 } from '@proto.ui/compiler/middle';
 import { walkStmts } from '@proto.ui/compiler/ir';
-import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
-import { createTsEmitContext, emitDataDecls, emitView } from '@proto.ui/compiler/emit/ts-common';
-import { emitBehavior } from './fixtures/emit-behavior.mjs';
+import {
+  createTestTsContext,
+  emitBehavior,
+  emitDataDecls,
+  emitView,
+  printStmts,
+} from './fixtures/emit-behavior.mjs';
 import { capturedPair } from './fixtures/native-semantics.ts';
 
 async function produce(t, source) {
@@ -507,7 +511,7 @@ test('affectedObservers filters observers by published field dependencies and la
   assert.deepEqual(publicationCells(ir, body.behaviors, body.observedFields), [['f1', 'f2']]);
 });
 
-test('emitted TypeScript from ts-common executes analyzed behaviors and tagged matches accurately', async (t) => {
+test('emitted TypeScript from orthogonal AST executes analyzed behaviors and tagged matches accurately', async (t) => {
   const ir = await produce(
     t,
     `
@@ -525,7 +529,7 @@ test('emitted TypeScript from ts-common executes analyzed behaviors and tagged m
   );
 
   const unit = analyzeComponent(ir, 'react');
-  const ctx = createTsEmitContext(unit, unit.ir, {
+  const ctx = createTestTsContext(unit, unit.ir, {
     readProp: (p) => `props[${JSON.stringify(p.name)}]`,
     readState: (f) => `state[${JSON.stringify(f.binding.id)}]`,
     readCapture: (f) => `state[${JSON.stringify(f.binding.id)}]`,
@@ -546,14 +550,12 @@ test('emitted TypeScript from ts-common executes analyzed behaviors and tagged m
     renderSlot: () => 'null',
     renderChild: () => 'null',
   };
-  const cw = new CodeWriter();
-  for (const fn of unit.ir.behaviors) emitBehavior(ctx, fn, cw);
-  assert.doesNotMatch(String(cw), /\bbreak\b/, 'both tagged cases return directly');
+  const fnsText = printStmts(unit.ir.behaviors.map((fn) => emitBehavior(ctx, fn)));
+  assert.doesNotMatch(fnsText, /\bbreak\b/, 'both tagged cases return directly');
   const viewExpr = emitView(unit.ir.view, viewBindings);
-  const decls = new CodeWriter();
-  emitDataDecls(ctx, decls);
+  const declsText = printStmts(emitDataDecls(ctx));
   const js = ts.transpileModule(
-    `export function run(props: Record<string, any>) {\nconst state: Record<string, any> = {};\n${decls}${cw}return ${viewExpr};\n}`,
+    `export function run(props: Record<string, any>) {\nconst state: Record<string, any> = {};\n${declsText}${fnsText}return ${viewExpr};\n}`,
     {
       compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext },
     }

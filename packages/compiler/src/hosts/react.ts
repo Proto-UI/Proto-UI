@@ -7,7 +7,7 @@ import type {
   NativeContextProvider,
   NativeSignal,
 } from '../emit/typescript-local.ts';
-import { eventPropName } from '../emit/ts-common.ts';
+import { eventPropName } from '../targets/host-props.ts';
 import {
   call,
   factory as f,

@@ -37,7 +37,7 @@ import {
   OBJECT_MEMBERS,
   WIDGET_MEMBERS,
 } from '../emit/dart-names.ts';
-import { eventPropName } from '../emit/ts-common.ts';
+import { eventPropName } from '../targets/host-props.ts';
 import { checkFlutterTopology, type FlutterAdmission } from '../targets/flutter-admission.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
 
