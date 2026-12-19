@@ -212,7 +212,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       loneBtn,
       conns: activeConns,
       focusCmd,
-      resetCmd,
       composesTrigger: hasTriggerChild,
     } = bodyFacts(body, triggerBodies);
     const fixedProps = props.filter((p) => p.controlMode === 'fixed-instance');
@@ -1305,10 +1304,6 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
           `${propKey(focusCmd)}(options?: ${useSupport('traits', 'FocusRequestOptions', true)}): void { this.#_foc.focusSelf(options); }`
         );
       }
-      if (resetCmd) {
-        out.line(`${propKey(resetCmd)}(): void { this.#_nat.reset(); }`);
-      }
-
       // Host input snapshot reader and lazy field initializer.
       if (hasSnap) {
         out.block(`#_read(): ${inputsType} {`, () => {

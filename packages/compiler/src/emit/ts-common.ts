@@ -32,7 +32,6 @@ import {
   type SlotView,
   type SourceSpan,
   type Stmt,
-  type SvgView,
   type ValueType,
   type ViewNode,
 } from '../ir.ts';
@@ -556,11 +555,6 @@ export interface ViewBindings {
     key: string,
     props: readonly { name: string; value: string }[]
   ): string;
-  renderSvg(
-    node: SvgView,
-    attrs: readonly { name: string; value: string }[],
-    children: readonly string[]
-  ): string;
   renderElement(node: HtmlView, attrs: () => ViewAttributes, children: () => string[]): string;
 }
 
@@ -579,22 +573,6 @@ export function emitView(node: ViewNode, binding: ViewBindings): string {
         read(node.key),
         node.props.map((prop) => ({ name: prop.name, value: read(prop.fn) }))
       );
-    case 'svg':
-      return binding.renderSvg(
-        node,
-        node.attributes.map((attr) => ({ name: attr.name, value: read(attr.fn) })),
-        node.children.map(render)
-      );
-    case 'geometry-choice': {
-      const selector = read(node.selector);
-      const arms = node.cases
-        .map(
-          (arm) =>
-            `case ${quoteStr(arm.key)}: return [${arm.children.map((child) => (child.kind === 'geometry-choice' ? `...${render(child)}` : render(child))).join(', ')}];`
-        )
-        .join(' ');
-      return `(() => { switch (${selector}) { ${arms} } throw new RangeError("Unknown geometry key"); })()`;
-    }
     case 'element':
       return binding.renderElement(
         node,
@@ -606,6 +584,8 @@ export function emitView(node: ViewNode, binding: ViewBindings): string {
         }),
         () => node.children.map(render)
       );
+    default:
+      throw new RangeError('Legacy view emitter does not support this view kind.');
   }
 }
 
