@@ -74,6 +74,11 @@
       "reason": "Focused PR guard: classifies every capability-bearing React legacy cohort entry and fails on classification drift."
     },
     {
+      "file": "packages/compiler/test/qt-cpp-probe.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR test: bounded Qt Widgets C++ probe over checked HIR/TaskPlan with optional real Qt6 replay."
+    },
+    {
       "file": "packages/compiler/test/vue-legacy-fixed-input.node-test.mjs",
       "required": true,
       "reason": "Focused PR regression: Vue 3 legacy fallback keeps fixed-instance input presence validation and observer dependencies."

@@ -1,0 +1,42 @@
+{
+  "about": "One async task trace for the Qt C++ probe: latest supersedes the first delayed continuation.",
+  "props": {},
+  "steps": [
+    ["snapshot"],
+    ["call", "begin"],
+    ["call", "begin"],
+    ["snapshot"],
+    ["wait", 60],
+    ["snapshot"]
+  ],
+  "expected": [
+    {
+      "status": "idle",
+      "text": "idle",
+      "events": []
+    },
+    {
+      "result": ["committed"],
+      "status": "idle",
+      "text": "idle",
+      "events": []
+    },
+    {
+      "result": ["committed"],
+      "status": "idle",
+      "text": "idle",
+      "events": []
+    },
+    {
+      "status": "idle",
+      "text": "idle",
+      "events": []
+    },
+    null,
+    {
+      "status": "done",
+      "text": "done",
+      "events": [["finished", "done"]]
+    }
+  ]
+}
