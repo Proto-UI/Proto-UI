@@ -120,12 +120,6 @@
       "kinds": ["scroll"],
       "category": "composition",
       "reason": "scroll fixture composes a child component outside the standalone scroll admission"
-    },
-    {
-      "id": "virtual/producer/Panel-adb83d42",
-      "kinds": ["accessible", "control-label", "focus"],
-      "category": "capability-intersection",
-      "reason": "accessible, control-label and focus are not admitted as a sibling set"
     }
   ]
 }
