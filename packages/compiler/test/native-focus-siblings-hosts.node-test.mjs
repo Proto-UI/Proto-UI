@@ -221,6 +221,61 @@ async function traceFocusControl({ target, name }) {
   return steps;
 }
 
+async function traceToggle({ target, name }) {
+  const { createElement, createRoot, flushSync } = window.consumer;
+  const Toggle = window.consumer[name];
+  const host = document.body.appendChild(document.createElement('main'));
+  const current = { current: null };
+  const requests = [];
+  const root = createRoot(host);
+  const render = (props) =>
+    flushSync(() =>
+      root.render(
+        createElement(Toggle, {
+          ...props,
+          ref: current,
+          onRequest: (value) => requests.push(value),
+        })
+      )
+    );
+  const settle = async () => {
+    flushSync(() => {});
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  };
+  render({});
+  await settle();
+  const button = host.querySelector('button');
+  const snap = () => [
+    button.textContent,
+    button.getAttribute('aria-pressed'),
+    button.className.includes('active'),
+    current.current.active,
+    current.current.focused,
+    document.activeElement === button,
+  ];
+  const steps = [snap()];
+  button.click();
+  await settle();
+  steps.push(snap());
+  button.blur();
+  await settle();
+  current.current.focusSelf({ preventScroll: true });
+  await settle();
+  steps.push(snap());
+  render({ disabled: true });
+  await settle();
+  button.blur();
+  current.current.focusSelf();
+  await settle();
+  steps.push(snap());
+  render({ disabled: false, active: true });
+  await settle();
+  steps.push(snap());
+  flushSync(() => root.unmount());
+  host.remove();
+  return { steps, requests };
+}
+
 test('focus composes with callback-free accessible and label siblings on every native Web host', async (t) => {
   const ir = component();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
@@ -311,4 +366,30 @@ test('focus composes with a native text-control root on React', async (t) => {
       ],
     }
   );
+});
+
+test('native trigger composes with focus, style-rule, accessibility and label on React', async (t) => {
+  const fixture = new URL(
+    './fixtures/authoring-traits/controls.proto.ts.txt',
+    import.meta.url
+  );
+  const result = authoredSource(fixture, 'Toggle', 'Toggle');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const authored = emitters.react(result.component);
+  assert.doesNotMatch(authored, /\bbindInputView\b/);
+  assert.match(authored, /\$triggerRoute\.attach\(/);
+  assert.match(authored, /\$focusTarget\.attach\(/);
+  assert.match(authored, /\$labelParticipant\.attach\(/);
+  typecheckNativeModule([authored], 'react');
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const actual = await inputTraces(browser, 'react', 'Toggle', { authored }, traceToggle);
+  assert.deepEqual(actual.authored.requests, [true]);
+  assert.deepEqual(actual.authored.steps, [
+    ['Off', 'false', false, false, false, false],
+    ['On', 'true', true, true, false, false],
+    ['On', 'true', true, true, true, true],
+    ['On', 'true', true, true, false, false],
+    ['On', 'true', true, true, false, false],
+  ]);
 });
