@@ -1,12 +1,39 @@
-import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { type ActionDispatch, committed, deferAction, dispatchAction, disposed, observeCallback, observeNativeAction, ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList, sendSignals } from "@proto.ui/compiler/support/react";
-import { usePublishedInputs, useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
-
+export interface MaterialHarnessProps {
+}
+export interface GlassButtonProps {
+    readonly material?: "auto" | "opaque";
+    readonly variant?: "regular" | "prominent" | "conflict" | "clear";
+    readonly preferenceSource?: WebPreferenceSource;
+    readonly materialProvider?: MaterialHostProvider;
+    readonly onMotion?: (value: string) => void;
+    readonly onSample?: (value: Data4) => void;
+    readonly appearance?: (projection: GlassButtonProjection) => CSSProperties;
+    readonly ref?: Ref<GlassButtonHandle>;
+}
+export interface PressMaterialButtonProps {
+    readonly preferenceSource?: WebPreferenceSource;
+    readonly materialProvider?: MaterialHostProvider;
+}
+export interface BlurPanelProps {
+    readonly mode?: "auto" | "opaque";
+    readonly preferenceSource?: WebPreferenceSource;
+    readonly materialProvider?: MaterialHostProvider;
+    readonly onSample?: (value: Data4) => void;
+}
+export interface SceneSurfaceProps {
+    readonly preferenceSource?: WebPreferenceSource;
+    readonly materialProvider?: MaterialHostProvider;
+    readonly onSample?: (value: Data4) => void;
+}
 type Data0 = readonly string[];
 type Data1 = {};
 type Data2 = {
@@ -39,345 +66,399 @@ type Data4 = {
 function readData4($v: unknown, $o: string): Data4 {
     return (o => Object.freeze({ decision: readText(ownMember(o, "decision", $o), $o + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", $o), $o + ".diagnostics"), effectiveMotion: readData3(ownMember(o, "effectiveMotion", $o), $o + ".effectiveMotion"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), requestedIntent: readData3(ownMember(o, "requestedIntent", $o), $o + ".requestedIntent"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), selectedBackend: readData3(ownMember(o, "selectedBackend", $o), $o + ".selectedBackend"), selectedProfile: readData3(ownMember(o, "selectedProfile", $o), $o + ".selectedProfile") }))(readObject($v, $o));
 }
-
-export interface MaterialHarnessProps {
-}
-function MaterialHarness($props: MaterialHarnessProps) {
-  return createElement("div", null, createElement(GlassButton, { key: "glass" }), createElement(PressMaterialButton, { key: "press" }), createElement(BlurPanel, { key: "blur" }), createElement(SceneSurface, { key: "scene" }));
+function MaterialHarness(_props: MaterialHarnessProps) {
+    return createElement("div", null, createElement(GlassButton, { key: "glass" }), createElement(PressMaterialButton, { key: "press" }), createElement(BlurPanel, { key: "blur" }), createElement(SceneSurface, { key: "scene" }));
 }
 export { MaterialHarness };
-
-export interface GlassButtonProjection {
-  readonly reducedMotion: string;
-  readonly pressed: boolean;
-  readonly decision: string;
+function when(preference_reducedMotion_2: string): boolean {
+    return preference_reducedMotion_2 === "reduce";
 }
-export interface GlassButtonProps {
-  readonly material?: "auto" | "opaque";
-  readonly variant?: "regular" | "prominent" | "conflict" | "clear";
-  readonly onMotion?: (value: string) => void;
-  readonly onSample?: (value: Data4) => void;
-  readonly preferenceSource?: WebPreferenceSource;
-  readonly materialProvider?: MaterialHostProvider;
-  readonly appearance?: (projection: GlassButtonProjection) => CSSProperties;
-  readonly ref?: Ref<GlassButtonHandle>;
+function when_2(variant_2: string): boolean {
+    return variant_2 === "regular" || variant_2 === "conflict";
+}
+function when_3(variant_2: string): boolean {
+    return variant_2 === "prominent";
+}
+function when_4(variant_2: string): boolean {
+    return variant_2 === "clear";
+}
+function when_5(preference_reducedMotion_2: string, pressed_2: boolean): boolean {
+    return pressed_2 && preference_reducedMotion_2 === "no-preference";
+}
+function when_6(material_2: string, variant_2: string, pressed_2: boolean): boolean {
+    return material_2 === "auto" && variant_2 === "regular" && !pressed_2;
+}
+function when_7(material_2: string, variant_2: string, pressed_2: boolean): boolean {
+    return material_2 === "auto" && variant_2 === "regular" && pressed_2;
+}
+function when_8(material_2: string, variant_2: string): boolean {
+    return material_2 === "auto" && variant_2 === "prominent";
+}
+function when_9(material_2: string, variant_2: string): boolean {
+    return material_2 === "auto" && variant_2 === "clear";
+}
+function when_10(material_2: string, variant_2: string): boolean {
+    return material_2 === "auto" && variant_2 === "conflict";
+}
+function when_11(material_2: string, variant_2: string): boolean {
+    return material_2 === "auto" && variant_2 === "conflict";
+}
+function text(preference_reducedMotion_2: string): string {
+    return preference_reducedMotion_2 === "reduce" ? "Glass(Reduced)" : "Glass";
+}
+export interface GlassButtonProjection {
+    readonly reducedMotion: string;
+    readonly pressed: boolean;
+    readonly decision: string;
 }
 export interface GlassButtonHandle extends GlassButtonProjection {
 }
-function readGlassButtonInputs($props: GlassButtonProps) {
-  return { material: (Object.hasOwn($props, "material") ? readEnum($props.material, ["auto", "opaque"], "GlassButton.material") : "auto"), variant: (Object.hasOwn($props, "variant") ? readEnum($props.variant, ["regular", "prominent", "conflict", "clear"], "GlassButton.variant") : "regular"), onMotion: readCallback($props.onMotion, "GlassButton.onMotion"), onSample: readCallback($props.onSample, "GlassButton.onSample"), preferenceSource: $props.preferenceSource, materialProvider: $props.materialProvider };
-}
-type GlassButtonInputs = ReturnType<typeof readGlassButtonInputs>;
-function when(preference_reducedMotion: string): boolean {
-  return preference_reducedMotion === "reduce";
-}
-function when_2(variant: string): boolean {
-  return variant === "regular" || variant === "conflict";
-}
-function when_3(variant: string): boolean {
-  return variant === "prominent";
-}
-function when_4(variant: string): boolean {
-  return variant === "clear";
-}
-function when_5(preference_reducedMotion: string, pressed: boolean): boolean {
-  return pressed && preference_reducedMotion === "no-preference";
-}
-function when_6(material: string, variant: string, pressed: boolean): boolean {
-  return material === "auto" && variant === "regular" && !pressed;
-}
-function when_7(material: string, variant: string, pressed: boolean): boolean {
-  return material === "auto" && variant === "regular" && pressed;
-}
-function when_8(material: string, variant: string): boolean {
-  return material === "auto" && variant === "prominent";
-}
-function when_9(material: string, variant: string): boolean {
-  return material === "auto" && variant === "clear";
-}
-function when_10(material: string, variant: string): boolean {
-  return material === "auto" && variant === "conflict";
-}
-function when_11(material: string, variant: string): boolean {
-  return material === "auto" && variant === "conflict";
-}
-function text(preference_reducedMotion: string): string {
-  return preference_reducedMotion === "reduce" ? "Glass(Reduced)" : "Glass";
-}
-const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>(function GlassButton($props, $ref) {
-  const [$geometry] = useState(() => new (ViewGeometry)());
-  const [$material] = useState(() => new (MaterialSurface)());
-  const [$preferences] = useState(() => new (PreferenceObserver)(["preference.reducedMotion", "preference.reducedTransparency", "preference.contrast", "preference.forcedColors"]));
-  useLayoutEffect(() => $preferences.update($props.preferenceSource), [$props.preferenceSource]);
-  useLayoutEffect(() => $material.update($props.preferenceSource, $props.materialProvider), [$props.preferenceSource, $props.materialProvider]);
-  const $inputs = readGlassButtonInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    bindPress($root, $signal, { start: [() => {
-    observeNativeAction(pressStart());
-}], end: [() => {
-    observeNativeAction(pressEnd());
-}], cancel: [() => {
-    observeNativeAction(pressEnd());
-}] });
-    $preferences.attach($root, $signal, ($v) => { observeNativeAction(publishPreferences($v[0], $v[1], $v[2], $v[3])); }, $owner.read().preferenceSource);
-    $geometry.attach($root, $signal, undefined);
-    const $inputs = $owner.read();
-    $geometry.publishInputs(when_6($inputs.material, $inputs.variant, $self.pressed), when_7($inputs.material, $inputs.variant, $self.pressed), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when($self.preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($inputs.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($inputs.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($inputs.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5($self.preference_reducedMotion, $self.pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-    $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => { const $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (when_6($inputs.material, $inputs.variant, $self.pressed)) $c.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } }); if (when_7($inputs.material, $inputs.variant, $self.pressed)) $c.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } }); if (when_8($inputs.material, $inputs.variant)) $c.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" }); if (when_9($inputs.material, $inputs.variant)) $c.push({ intent: "liquid-glass", variant: "clear" }); if (when_10($inputs.material, $inputs.variant)) $c.push({ intent: "liquid-glass", variant: "regular" }); if (when_11($inputs.material, $inputs.variant)) $c.push({ intent: "liquid-glass", variant: "clear" }); return $c; }, ($f) => { observeNativeAction(recordSample($f)); }, $inputs.preferenceSource, $inputs.materialProvider);
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = useRetainedInputs($inputs);
-  const [preference_reducedMotion, setPreference_reducedMotion] = useState<string>(() => "unknown");
-  const [preference_reducedTransparency] = useState<string>(() => "unknown");
-  const [preference_contrast] = useState<string>(() => "unknown");
-  const [preference_forcedColors] = useState<string>(() => "unknown");
-  const [pressed, setPressed] = useState<boolean>(() => false);
-  const [decision, setDecision] = useState<string>(() => "removed");
-  const [$self] = useState(() => ({ preference_reducedMotion, preference_reducedTransparency, preference_contrast, preference_forcedColors, pressed, decision }));
-  function $publishView(): void {
-    const $inputs = $owner.read();
-    $geometry.publishInputs(when_6($inputs.material, $inputs.variant, $self.pressed), when_7($inputs.material, $inputs.variant, $self.pressed), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when($self.preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($inputs.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($inputs.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($inputs.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5($self.preference_reducedMotion, $self.pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-  }
-  function emitMotion(): ActionDispatch {
-    return dispatchAction($owner, ($inputs) => {
-      const operand = $self.preference_reducedMotion;
-      return sendSignals($owner, ($i: GlassButtonInputs) => {
-          $i.onMotion?.(operand);
-      });
+const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root_2, $signal_2) => {
+        $preferences.attach(_root_2, $signal_2, $preferenceValues => {
+            observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2], $preferenceValues[3]));
+        }, $owner_2.read().preferenceSource);
+        bindPress(_root_2, $signal_2, { start: [() => {
+                    observeNativeAction(pressStart());
+                }], end: [() => {
+                    observeNativeAction(pressEnd());
+                }], cancel: [() => {
+                    observeNativeAction(pressEnd());
+                }] });
+        $geometry.attach(_root_2, $signal_2, undefined);
+        const $inputs_2 = $owner_2.read();
+        $geometry.publishInputs(when_6($inputs_2.material, $inputs_2.variant, pressedRef.current), when_7($inputs_2.material, $inputs_2.variant, pressedRef.current), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
+        $material.attach($geometry, _root_2, $signal_2, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+            const $inputs_2 = $owner_2.read();
+            const $candidates: MaterialCandidate[] = [];
+            if (when_6($inputs_2.material, $inputs_2.variant, pressedRef.current)) {
+                $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
+            }
+            if (when_7($inputs_2.material, $inputs_2.variant, pressedRef.current)) {
+                $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
+            }
+            if (when_8($inputs_2.material, $inputs_2.variant)) {
+                $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" });
+            }
+            if (when_9($inputs_2.material, $inputs_2.variant)) {
+                $candidates.push({ intent: "liquid-glass", variant: "clear" });
+            }
+            if (when_10($inputs_2.material, $inputs_2.variant)) {
+                $candidates.push({ intent: "liquid-glass", variant: "regular" });
+            }
+            if (when_11($inputs_2.material, $inputs_2.variant)) {
+                $candidates.push({ intent: "liquid-glass", variant: "clear" });
+            }
+            return $candidates;
+        }, $sample => {
+            observeNativeAction(recordSample($sample));
+        }, $inputs_2.preferenceSource, $inputs_2.materialProvider);
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const material = Object.hasOwn(props, "material") ? readEnum(props.material, ["auto", "opaque"], "GlassButton.material") : "auto";
+    const variant = Object.hasOwn(props, "variant") ? readEnum(props.variant, ["regular", "prominent", "conflict", "clear"], "GlassButton.variant") : "regular";
+    const $owner_2 = useRetainedInputs({
+        material: material,
+        variant: variant,
+        preferenceSource: props.preferenceSource,
+        materialProvider: props.materialProvider,
+        $signal_motion: readCallback(props.onMotion, "GlassButton.onMotion"),
+        $signal_sample: readCallback(props.onSample, "GlassButton.onSample")
     });
-  }
-  function pressStart(): ActionDispatch {
-    return dispatchAction($owner, () => {
-      let w_pressed = $self.pressed;
-      w_pressed = true;
-      $self.pressed = w_pressed;
-      setPressed(w_pressed);
-      $publishView();
-      return;
+    const [preference_reducedMotion, set_preference_reducedMotion] = useState<string>(() => "unknown");
+    const preference_reducedMotionRef = useRef(preference_reducedMotion);
+    const [preference_reducedTransparency, set_preference_reducedTransparency] = useState<string>(() => "unknown");
+    const preference_reducedTransparencyRef = useRef(preference_reducedTransparency);
+    const [preference_contrast, set_preference_contrast] = useState<string>(() => "unknown");
+    const preference_contrastRef = useRef(preference_contrast);
+    const [preference_forcedColors, set_preference_forcedColors] = useState<string>(() => "unknown");
+    const preference_forcedColorsRef = useRef(preference_forcedColors);
+    const [pressed, set_pressed] = useState<boolean>(() => false);
+    const pressedRef = useRef(pressed);
+    const [decision, set_decision] = useState<string>(() => "removed");
+    const decisionRef = useRef(decision);
+    const [$preferences] = useState(() => new PreferenceObserver(["preference.reducedMotion", "preference.reducedTransparency", "preference.contrast", "preference.forcedColors"]));
+    useLayoutEffect(() => $preferences.update(props.preferenceSource), [props.preferenceSource]);
+    const [$geometry] = useState(() => new ViewGeometry());
+    const [$material] = useState(() => new MaterialSurface());
+    useLayoutEffect(() => {
+        $material.update(props.preferenceSource, props.materialProvider);
+    }, [props.preferenceSource, props.materialProvider]);
+    const $revision = $geometry.revisionFor(when_6(material, variant, pressed), when_7(material, variant, pressed), when_8(material, variant), when_9(material, variant), when_10(material, variant), when_11(material, variant), "glass-root", props.preferenceSource, props.materialProvider);
+    useInsertionEffect(() => {
+        $geometry.publishInputs(when_6(material, variant, pressed), when_7(material, variant, pressed), when_8(material, variant), when_9(material, variant), when_10(material, variant), when_11(material, variant), "glass-root", props.preferenceSource, props.materialProvider);
     });
-  }
-  function pressEnd(): ActionDispatch {
-    return dispatchAction($owner, () => {
-      let w_pressed = $self.pressed;
-      w_pressed = false;
-      $self.pressed = w_pressed;
-      setPressed(w_pressed);
-      $publishView();
-      return;
+    useLayoutEffect(() => {
+        $geometry.commit($revision);
     });
-  }
-  function publishPreferences(value0: string, value1: string, value2: string, value3: string): ActionDispatch {
-    if ($owner.active()) {
-      readText(value0, "GlassButton.publishPreferences.value0");
-      readText(value1, "GlassButton.publishPreferences.value1");
-      readText(value2, "GlassButton.publishPreferences.value2");
-      readText(value3, "GlassButton.publishPreferences.value3");
+    function emitMotion(): ActionDispatch<void> {
+        return dispatchAction($owner_2, () => {
+            const operand = preference_reducedMotionRef.current;
+            return sendSignals($owner_2, $inputs_2 => {
+                $inputs_2.$signal_motion?.(operand);
+            });
+        });
     }
-    return dispatchAction($owner, () => {
-      let w_preference_reducedMotion = $self.preference_reducedMotion;
-      let w_preference_reducedTransparency = $self.preference_reducedTransparency;
-      let w_preference_contrast = $self.preference_contrast;
-      let w_preference_forcedColors = $self.preference_forcedColors;
-      w_preference_reducedMotion = value0;
-      w_preference_reducedTransparency = value1;
-      w_preference_contrast = value2;
-      w_preference_forcedColors = value3;
-      const prev_obs_0 = $self.preference_reducedMotion;
-      $self.preference_reducedMotion = w_preference_reducedMotion;
-      setPreference_reducedMotion(w_preference_reducedMotion);
-      $self.preference_reducedTransparency = w_preference_reducedTransparency;
-      $self.preference_contrast = w_preference_contrast;
-      $self.preference_forcedColors = w_preference_forcedColors;
-      $publishView();
-      const chg_obs_0 = !(prev_obs_0 === $self.preference_reducedMotion);
-      if (chg_obs_0)
-          observeCallback(emitMotion());
-      return;
-    });
-  }
-  function recordSample(value: Data4): ActionDispatch {
-    if ($owner.active()) {
-      value = readData4(value, "GlassButton.recordSample.value");
+    function pressStart(): ActionDispatch<void> {
+        return dispatchAction($owner_2, () => {
+            let pressed_2: boolean = pressedRef.current;
+            pressed_2 = true;
+            set_pressed(pressedRef.current = pressed_2);
+            return;
+        });
     }
-    return dispatchAction($owner, ($inputs) => {
-      let w_decision = $self.decision;
-      w_decision = value.decision;
-      const operand = value;
-      $self.decision = w_decision;
-      setDecision(w_decision);
-      $publishView();
-      return sendSignals($owner, ($i: GlassButtonInputs) => {
-          $i.onSample?.(operand);
-      });
-    });
-  }
-  const $revision = $geometry.revisionFor(when_6($inputs.material, $inputs.variant, pressed), when_7($inputs.material, $inputs.variant, pressed), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($inputs.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($inputs.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($inputs.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion, pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-  useInsertionEffect(() => { $geometry.publishInputs(when_6($inputs.material, $inputs.variant, pressed), when_7($inputs.material, $inputs.variant, pressed), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($inputs.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($inputs.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($inputs.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion, pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" "), $inputs.preferenceSource, $inputs.materialProvider); });
-  useLayoutEffect(() => { $geometry.commit($revision); });
-  const $view = createElement("button", { type: "button", className: mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($inputs.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($inputs.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($inputs.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion, pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" "), ref: $bindInputs, style: readCallback($props.appearance, "GlassButton.appearance")?.(Object.freeze({ reducedMotion: preference_reducedMotion, pressed: pressed, decision: decision })) }, text(preference_reducedMotion));
-  const $handle = useRef<GlassButtonHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get reducedMotion() { $owner.read(); return $self.preference_reducedMotion; },
-    get pressed() { $owner.read(); return $self.pressed; },
-    get decision() { $owner.read(); return $self.decision; },
-  })), [$owner], $view);
+    function pressEnd(): ActionDispatch<void> {
+        return dispatchAction($owner_2, () => {
+            let pressed_2: boolean = pressedRef.current;
+            pressed_2 = false;
+            set_pressed(pressedRef.current = pressed_2);
+            return;
+        });
+    }
+    function recordSample(value: Data4): ActionDispatch<void> {
+        if (!$owner_2.active())
+            return disposed;
+        value = readData4(value, "GlassButton.recordSample.value");
+        return dispatchAction($owner_2, () => {
+            let decision_2: string = decisionRef.current;
+            decision_2 = value.decision;
+            const operand = value;
+            set_decision(decisionRef.current = decision_2);
+            return sendSignals($owner_2, $inputs_2 => {
+                $inputs_2.$signal_sample?.(operand);
+            });
+        });
+    }
+    function publishPreferences(value0: string, value1: string, value2: string, value3: string): ActionDispatch<void> {
+        if (!$owner_2.active())
+            return disposed;
+        readText(value0, "GlassButton.publishPreferences.value0");
+        readText(value1, "GlassButton.publishPreferences.value1");
+        readText(value2, "GlassButton.publishPreferences.value2");
+        readText(value3, "GlassButton.publishPreferences.value3");
+        return dispatchAction($owner_2, () => {
+            let preference_reducedMotion_2: string = preference_reducedMotionRef.current;
+            let preference_reducedTransparency_2: string = preference_reducedTransparencyRef.current;
+            let preference_contrast_2: string = preference_contrastRef.current;
+            let preference_forcedColors_2: string = preference_forcedColorsRef.current;
+            preference_reducedMotion_2 = value0;
+            preference_reducedTransparency_2 = value1;
+            preference_contrast_2 = value2;
+            preference_forcedColors_2 = value3;
+            const previous = preference_reducedMotionRef.current;
+            set_preference_reducedMotion(preference_reducedMotionRef.current = preference_reducedMotion_2);
+            set_preference_reducedTransparency(preference_reducedTransparencyRef.current = preference_reducedTransparency_2);
+            set_preference_contrast(preference_contrastRef.current = preference_contrast_2);
+            set_preference_forcedColors(preference_forcedColorsRef.current = preference_forcedColors_2);
+            const changed = !(previous === preference_reducedMotionRef.current);
+            if (changed)
+                observeCallback(emitMotion());
+            return;
+        });
+    }
+    const $handle = useRef<GlassButtonHandle | null>(null);
+    return useRetainedHandle($owner_2, ref, () => $handle.current ??= Object.freeze({
+        get reducedMotion(): string {
+            $owner_2.read();
+            return preference_reducedMotionRef.current;
+        },
+        get pressed(): boolean {
+            $owner_2.read();
+            return pressedRef.current;
+        },
+        get decision(): string {
+            $owner_2.read();
+            return decisionRef.current;
+        }
+    }), [$owner_2], createElement("button", {
+        ref: $bindView,
+        type: "button",
+        className: mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2(variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3(variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4(variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion, pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" "),
+        style: readCallback(props.appearance, "GlassButton.appearance")?.(Object.freeze({
+            reducedMotion: preference_reducedMotion,
+            pressed: pressed,
+            decision: decision
+        }))
+    }, text(preference_reducedMotion)));
 });
 export { GlassButton };
-
-export interface PressMaterialButtonProps {
-  readonly preferenceSource?: WebPreferenceSource;
-  readonly materialProvider?: MaterialHostProvider;
+function when_12(pressed_3: boolean): boolean {
+    return !pressed_3;
 }
-function readPressMaterialButtonInputs($props: PressMaterialButtonProps) {
-  return { preferenceSource: $props.preferenceSource, materialProvider: $props.materialProvider };
-}
-type PressMaterialButtonInputs = ReturnType<typeof readPressMaterialButtonInputs>;
-function when_12(pressed: boolean): boolean {
-  return !pressed;
-}
-function PressMaterialButton($props: PressMaterialButtonProps) {
-  const [$geometry] = useState(() => new (ViewGeometry)());
-  const [$material] = useState(() => new (MaterialSurface)());
-  useLayoutEffect(() => $material.update($props.preferenceSource, $props.materialProvider), [$props.preferenceSource, $props.materialProvider]);
-  const $inputs = readPressMaterialButtonInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    bindPress($root, $signal, { start: [() => {
-    observeNativeAction(pressStart());
-}], end: [() => {
-    observeNativeAction(pressEnd());
-}], cancel: [() => {
-    observeNativeAction(pressEnd());
-}] });
-    $geometry.attach($root, $signal, undefined);
-    const $inputs = $owner.read();
-    $geometry.publishInputs(when_12(pressedRef.current), pressedRef.current, Object.freeze(["press-root"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-    $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => { const $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (when_12(pressedRef.current)) $c.push({ intent: "liquid-glass", variant: "clear" }); if (pressedRef.current) $c.push({ intent: "liquid-glass", variant: "regular" }); return $c; }, undefined, $inputs.preferenceSource, $inputs.materialProvider);
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = usePublishedInputs($inputs);
-  const [pressed, setPressed] = useState<boolean>(() => false);
-  const pressedRef = useRef(pressed);
-  function $publishView(): void {
-    const $inputs = $owner.read();
-    $geometry.publishInputs(when_12(pressedRef.current), pressedRef.current, Object.freeze(["press-root"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-  }
-  function pressStart(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      pressedRef.current = true;
-      setPressed(true);
-      $publishView();
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  function pressEnd(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      pressedRef.current = false;
-      setPressed(false);
-      $publishView();
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  const $revision = $geometry.revisionFor(when_12(pressed), pressed, Object.freeze(["press-root"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-  useInsertionEffect(() => { $geometry.publishInputs(when_12(pressed), pressed, Object.freeze(["press-root"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider); });
-  useLayoutEffect(() => { $geometry.commit($revision); });
-  return createElement("button", { type: "button", className: "press-root", ref: $bindInputs }, "Press");
+function PressMaterialButton(props_2: PressMaterialButtonProps) {
+    const [$bindView_2] = useState(() => bindViewEpoch((_root_3, $signal_3) => {
+        bindPress(_root_3, $signal_3, { start: [() => {
+                    observeNativeAction(pressStart_2());
+                }], end: [() => {
+                    observeNativeAction(pressEnd_2());
+                }], cancel: [() => {
+                    observeNativeAction(pressEnd_2());
+                }] });
+        $geometry_2.attach(_root_3, $signal_3, undefined);
+        const $inputs_3 = $owner_3.read();
+        $geometry_2.publishInputs(when_12(pressedRef_2.current), pressedRef_2.current, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
+        $material_2.attach($geometry_2, _root_3, $signal_3, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+            const $candidates: MaterialCandidate[] = [];
+            if (when_12(pressedRef_2.current)) {
+                $candidates.push({ intent: "liquid-glass", variant: "clear" });
+            }
+            if (pressedRef_2.current) {
+                $candidates.push({ intent: "liquid-glass", variant: "regular" });
+            }
+            return $candidates;
+        }, undefined, $inputs_3.preferenceSource, $inputs_3.materialProvider);
+    }));
+    useInsertionEffect(() => () => $bindView_2(null), [$bindView_2]);
+    const $owner_3 = useRetainedInputs({
+        preferenceSource: props_2.preferenceSource,
+        materialProvider: props_2.materialProvider
+    });
+    const [pressed_2, set_pressed_2] = useState<boolean>(() => false);
+    const pressedRef_2 = useRef(pressed_2);
+    const [$geometry_2] = useState(() => new ViewGeometry());
+    const [$material_2] = useState(() => new MaterialSurface());
+    useLayoutEffect(() => {
+        $material_2.update(props_2.preferenceSource, props_2.materialProvider);
+    }, [props_2.preferenceSource, props_2.materialProvider]);
+    const $revision_2 = $geometry_2.revisionFor(when_12(pressed_2), pressed_2, "press-root", props_2.preferenceSource, props_2.materialProvider);
+    useInsertionEffect(() => {
+        $geometry_2.publishInputs(when_12(pressed_2), pressed_2, "press-root", props_2.preferenceSource, props_2.materialProvider);
+    });
+    useLayoutEffect(() => {
+        $geometry_2.commit($revision_2);
+    });
+    function pressStart_2(): ActionDispatch<void> {
+        if (!$owner_3.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_pressed_2(pressedRef_2.current = true);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner_3, $run);
+        return $run();
+    }
+    function pressEnd_2(): ActionDispatch<void> {
+        if (!$owner_3.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_pressed_2(pressedRef_2.current = false);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner_3, $run);
+        return $run();
+    }
+    return createElement("button", {
+        ref: $bindView_2,
+        type: "button",
+        className: "press-root"
+    }, "Press");
 }
 export { PressMaterialButton };
-
-export interface BlurPanelProps {
-  readonly mode?: "auto" | "opaque";
-  readonly onSample?: (value: Data4) => void;
-  readonly preferenceSource?: WebPreferenceSource;
-  readonly materialProvider?: MaterialHostProvider;
+function when_14(mode_2: string): boolean {
+    return mode_2 === "auto";
 }
-function readBlurPanelInputs($props: BlurPanelProps) {
-  return { mode: (Object.hasOwn($props, "mode") ? readEnum($props.mode, ["auto", "opaque"], "BlurPanel.mode") : "auto"), onSample: readCallback($props.onSample, "BlurPanel.onSample"), preferenceSource: $props.preferenceSource, materialProvider: $props.materialProvider };
-}
-type BlurPanelInputs = ReturnType<typeof readBlurPanelInputs>;
-function when_14(mode: string): boolean {
-  return mode === "auto";
-}
-function BlurPanel($props: BlurPanelProps) {
-  const [$geometry] = useState(() => new (ViewGeometry)());
-  const [$material] = useState(() => new (MaterialSurface)());
-  useLayoutEffect(() => $material.update($props.preferenceSource, $props.materialProvider), [$props.preferenceSource, $props.materialProvider]);
-  const $inputs = readBlurPanelInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $geometry.attach($root, $signal, undefined);
-    const $inputs = $owner.read();
-    $geometry.publishInputs(when_14($inputs.mode), Object.freeze(["blur-panel"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-    $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => { const $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (when_14($inputs.mode)) $c.push({ intent: "adaptive-blur", tone: "light" }); return $c; }, ($f) => { observeNativeAction(recordBlur($f)); }, $inputs.preferenceSource, $inputs.materialProvider);
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = usePublishedInputs($inputs);
-  function $publishView(): void {
-    const $inputs = $owner.read();
-    $geometry.publishInputs(when_14($inputs.mode), Object.freeze(["blur-panel"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-  }
-  function recordBlur(value: Data4): ActionDispatch {
-    if ($owner.active()) {
-      value = readData4(value, "BlurPanel.recordBlur.value");
-    }
-    return dispatchAction($owner, ($inputs) => {
-      const operand = value;
-      return sendSignals($owner, ($i: BlurPanelInputs) => {
-          $i.onSample?.(operand);
-      });
+function BlurPanel(props_3: BlurPanelProps) {
+    const [$bindView_3] = useState(() => bindViewEpoch((_root_4, $signal_4) => {
+        $geometry_3.attach(_root_4, $signal_4, undefined);
+        const $inputs_4 = $owner_4.read();
+        $geometry_3.publishInputs(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
+        $material_3.attach($geometry_3, _root_4, $signal_4, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+            const $inputs_4 = $owner_4.read();
+            const $candidates: MaterialCandidate[] = [];
+            if (when_14($inputs_4.mode)) {
+                $candidates.push({ intent: "adaptive-blur", tone: "light" });
+            }
+            return $candidates;
+        }, $sample => {
+            observeNativeAction(recordBlur($sample));
+        }, $inputs_4.preferenceSource, $inputs_4.materialProvider);
+    }));
+    useInsertionEffect(() => () => $bindView_3(null), [$bindView_3]);
+    const mode = Object.hasOwn(props_3, "mode") ? readEnum(props_3.mode, ["auto", "opaque"], "BlurPanel.mode") : "auto";
+    const $owner_4 = useRetainedInputs({
+        mode: mode,
+        preferenceSource: props_3.preferenceSource,
+        materialProvider: props_3.materialProvider,
+        $signal_sample_2: readCallback(props_3.onSample, "BlurPanel.onSample")
     });
-  }
-  const $revision = $geometry.revisionFor(when_14($inputs.mode), Object.freeze(["blur-panel"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-  useInsertionEffect(() => { $geometry.publishInputs(when_14($inputs.mode), Object.freeze(["blur-panel"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider); });
-  useLayoutEffect(() => { $geometry.commit($revision); });
-  return createElement("div", { className: "blur-panel", ref: $bindInputs }, "Blur");
+    const [$geometry_3] = useState(() => new ViewGeometry());
+    const [$material_3] = useState(() => new MaterialSurface());
+    useLayoutEffect(() => {
+        $material_3.update(props_3.preferenceSource, props_3.materialProvider);
+    }, [props_3.preferenceSource, props_3.materialProvider]);
+    const $revision_3 = $geometry_3.revisionFor(when_14(mode), "blur-panel", props_3.preferenceSource, props_3.materialProvider);
+    useInsertionEffect(() => {
+        $geometry_3.publishInputs(when_14(mode), "blur-panel", props_3.preferenceSource, props_3.materialProvider);
+    });
+    useLayoutEffect(() => {
+        $geometry_3.commit($revision_3);
+    });
+    function recordBlur(value: Data4): ActionDispatch<void> {
+        if (!$owner_4.active())
+            return disposed;
+        value = readData4(value, "BlurPanel.recordBlur.value");
+        return dispatchAction($owner_4, () => {
+            const operand = value;
+            return sendSignals($owner_4, $inputs_4 => {
+                $inputs_4.$signal_sample_2?.(operand);
+            });
+        });
+    }
+    return createElement("div", {
+        ref: $bindView_3,
+        className: "blur-panel"
+    }, "Blur");
 }
 export { BlurPanel };
-
-export interface SceneSurfaceProps {
-  readonly onSample?: (value: Data4) => void;
-  readonly preferenceSource?: WebPreferenceSource;
-  readonly materialProvider?: MaterialHostProvider;
-}
-function readSceneSurfaceInputs($props: SceneSurfaceProps) {
-  return { onSample: readCallback($props.onSample, "SceneSurface.onSample"), preferenceSource: $props.preferenceSource, materialProvider: $props.materialProvider };
-}
-type SceneSurfaceInputs = ReturnType<typeof readSceneSurfaceInputs>;
-function SceneSurface($props: SceneSurfaceProps) {
-  const [$geometry] = useState(() => new (ViewGeometry)());
-  const [$material] = useState(() => new (MaterialSurface)());
-  useLayoutEffect(() => $material.update($props.preferenceSource, $props.materialProvider), [$props.preferenceSource, $props.materialProvider]);
-  const $inputs = readSceneSurfaceInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $geometry.attach($root, $signal, undefined);
-    const $inputs = $owner.read();
-    $geometry.publishInputs(true, Object.freeze(["surface-regular"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-    $material.attach($geometry, $root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => { const $inputs = $owner.read(); const $c: MaterialCandidate[] = []; if (true) $c.push({ intent: "liquid-glass", variant: "regular" }); return $c; }, ($f) => { observeNativeAction(recordScene($f)); }, $inputs.preferenceSource, $inputs.materialProvider);
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = usePublishedInputs($inputs);
-  function $publishView(): void {
-    const $inputs = $owner.read();
-    $geometry.publishInputs(true, Object.freeze(["surface-regular"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-  }
-  function recordScene(value: Data4): ActionDispatch {
-    if ($owner.active()) {
-      value = readData4(value, "SceneSurface.recordScene.value");
-    }
-    return dispatchAction($owner, ($inputs) => {
-      const operand = value;
-      return sendSignals($owner, ($i: SceneSurfaceInputs) => {
-          $i.onSample?.(operand);
-      });
+function SceneSurface(props_4: SceneSurfaceProps) {
+    const [$bindView_4] = useState(() => bindViewEpoch((_root_5, $signal_5) => {
+        $geometry_4.attach(_root_5, $signal_5, undefined);
+        const $inputs_5 = $owner_5.read();
+        $geometry_4.publishInputs(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
+        $material_4.attach($geometry_4, _root_5, $signal_5, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => {
+            const $candidates: MaterialCandidate[] = [];
+            if (true) {
+                $candidates.push({ intent: "liquid-glass", variant: "regular" });
+            }
+            return $candidates;
+        }, $sample => {
+            observeNativeAction(recordScene($sample));
+        }, $inputs_5.preferenceSource, $inputs_5.materialProvider);
+    }));
+    useInsertionEffect(() => () => $bindView_4(null), [$bindView_4]);
+    const $owner_5 = useRetainedInputs({
+        preferenceSource: props_4.preferenceSource,
+        materialProvider: props_4.materialProvider,
+        $signal_sample_3: readCallback(props_4.onSample, "SceneSurface.onSample")
     });
-  }
-  const $revision = $geometry.revisionFor(true, Object.freeze(["surface-regular"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider);
-  useInsertionEffect(() => { $geometry.publishInputs(true, Object.freeze(["surface-regular"]).join(" "), $inputs.preferenceSource, $inputs.materialProvider); });
-  useLayoutEffect(() => { $geometry.commit($revision); });
-  return createElement("section", { className: "surface-regular", ref: $bindInputs }, "Scene");
+    const [$geometry_4] = useState(() => new ViewGeometry());
+    const [$material_4] = useState(() => new MaterialSurface());
+    useLayoutEffect(() => {
+        $material_4.update(props_4.preferenceSource, props_4.materialProvider);
+    }, [props_4.preferenceSource, props_4.materialProvider]);
+    const $revision_4 = $geometry_4.revisionFor(true, "surface-regular", props_4.preferenceSource, props_4.materialProvider);
+    useInsertionEffect(() => {
+        $geometry_4.publishInputs(true, "surface-regular", props_4.preferenceSource, props_4.materialProvider);
+    });
+    useLayoutEffect(() => {
+        $geometry_4.commit($revision_4);
+    });
+    function recordScene(value: Data4): ActionDispatch<void> {
+        if (!$owner_5.active())
+            return disposed;
+        value = readData4(value, "SceneSurface.recordScene.value");
+        return dispatchAction($owner_5, () => {
+            const operand = value;
+            return sendSignals($owner_5, $inputs_5 => {
+                $inputs_5.$signal_sample_3?.(operand);
+            });
+        });
+    }
+    return createElement("section", {
+        ref: $bindView_4,
+        className: "surface-regular"
+    }, "Scene");
 }
 export { SceneSurface };

@@ -139,6 +139,7 @@
       "source/authoring-keyed-tasks/owner.KeyedTaskOwner",
       "source/authoring-material/material.BlurPanel",
       "source/authoring-material/material.GlassButton",
+      "source/authoring-material/material.MaterialHarness",
       "source/authoring-material/material.SceneSurface",
       "source/authoring-native-controls/controls.Controls",
       "source/authoring-native-controls/controls.Countdown",
@@ -316,7 +317,6 @@
       "virtual/wave9-probes-regressions/default-dcb92a65"
     ],
     "legacy": [
-      "source/authoring-material/material.MaterialHarness",
       "source/authoring-overlay/overlay.Layers",
       "source/authoring-overlay/overlay.Panel",
       "source/authoring-presentation/presentation.Presentation",

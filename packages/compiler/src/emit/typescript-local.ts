@@ -442,8 +442,18 @@ function supportsAnatomyCapabilities(unit: LoweredUnit, body: ComponentBody): bo
 /** A root material slot with optional material-rule candidates and optional onSample
  * callback, without sibling capabilities or composed children. Admission reads the
  * selected target description rather than branching on a target name. */
-function supportsNativeMaterial(unit: LoweredUnit, body: ComponentBody): boolean {
-  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+function supportsNativeMaterial(
+  unit: LoweredUnit,
+  body: ComponentBody,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
+  if (
+    (unit.ir.components.length &&
+      (!unit.ir.components.some((child) => child.id === body.id) ||
+        !capabilities.has('material'))) ||
+    body.view.kind !== 'element'
+  )
+    return false;
   if (body.view.tag === 'native-control') return false;
   const material = capabilityOf(body.capabilities, 'material');
   if (
@@ -968,9 +978,19 @@ export function localModuleBlocker(unit: LoweredUnit): string | undefined {
 }
 
 /** A single root preference publisher, realized by the selected target binding. */
-function supportsNativePreferences(unit: LoweredUnit, body: ComponentBody): boolean {
+function supportsNativePreferences(
+  unit: LoweredUnit,
+  body: ComponentBody,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
   if (unit.description.realizations.preferences.role === 'unsupported') return false;
-  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+  if (
+    (unit.ir.components.length &&
+      (!unit.ir.components.some((child) => child.id === body.id) ||
+        !capabilities.has('preferences'))) ||
+    body.view.kind !== 'element'
+  )
+    return false;
   if (body.capabilities.filter((cap) => cap.kind === 'preferences').length !== 1) return false;
   if (
     body.capabilities.some(
@@ -1160,7 +1180,8 @@ function supportsLocalBody(
   const sharedLocals =
     pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length;
   const materialAllowed =
-    capabilityOf(ir.capabilities, 'material') !== undefined && supportsNativeMaterial(unit, ir);
+    capabilityOf(ir.capabilities, 'material') !== undefined &&
+    supportsNativeMaterial(unit, ir, capabilities);
   const accessibilityCallback = ir.capabilities.some(
     (cap) =>
       (cap.kind === 'accessible' || cap.kind === 'control-label') && Boolean(cap.callback)
@@ -1173,7 +1194,7 @@ function supportsLocalBody(
     (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
       (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
     (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
-      !supportsNativePreferences(unit, ir)) ||
+      !supportsNativePreferences(unit, ir, capabilities)) ||
     !ir.capabilities
       .filter(
         (cap) =>

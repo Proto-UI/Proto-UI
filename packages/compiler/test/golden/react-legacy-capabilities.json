@@ -2,12 +2,6 @@
   "target": "react",
   "entries": [
     {
-      "id": "source/authoring-material/material.MaterialHarness",
-      "kinds": ["material", "material-rule", "preferences", "style-rule"],
-      "category": "composition",
-      "reason": "material harness composes child graphs and sibling capabilities"
-    },
-    {
       "id": "source/authoring-overlay/overlay.Layers",
       "kinds": ["anatomy", "boundary", "focusScope", "overlay", "positioning", "presence", "style-rule", "trigger"],
       "category": "composition",
