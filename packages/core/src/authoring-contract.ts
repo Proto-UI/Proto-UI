@@ -12,6 +12,52 @@ export const AUTHORING_PREFERENCE_KEYS = [
 
 export type AuthoringPreferenceKey = (typeof AUTHORING_PREFERENCE_KEYS)[number];
 
+/**
+ * Closed typed accessible state table for 0.4 `asAccessible().state(key, handle)`.
+ * Key names match `packages/modules/a11y/src/web-attributes.ts` and `C-TABLE-STRUCTURE-0001`
+ * (`columnCount`, `columnIndex`, `columnSpan` project to `aria-colcount`, `aria-colindex`, `aria-colspan`).
+ */
+export const AUTHORING_ACCESSIBLE_STATE_SPECS = Object.freeze({
+  pressed: { kind: 'boolean', aria: 'aria-pressed' },
+  disabled: { kind: 'boolean', aria: 'aria-disabled' },
+  checked: {
+    kind: 'bool-or-enum',
+    aria: 'aria-checked',
+    values: ['true', 'false', 'mixed'] as const,
+  },
+  readOnly: { kind: 'boolean', aria: 'aria-readonly' },
+  required: { kind: 'boolean', aria: 'aria-required' },
+  expanded: { kind: 'boolean', aria: 'aria-expanded' },
+  hasPopup: {
+    kind: 'bool-or-enum',
+    aria: 'aria-haspopup',
+    values: ['false', 'true', 'menu', 'listbox', 'tree', 'grid', 'dialog'] as const,
+  },
+  selected: { kind: 'boolean', aria: 'aria-selected' },
+  modal: { kind: 'boolean', aria: 'aria-modal' },
+  busy: { kind: 'boolean', aria: 'aria-busy' },
+  live: {
+    kind: 'enum',
+    aria: 'aria-live',
+    values: ['off', 'polite', 'assertive'] as const,
+  },
+  atomic: { kind: 'boolean', aria: 'aria-atomic' },
+  rowCount: { kind: 'table-count', aria: 'aria-rowcount' },
+  columnCount: { kind: 'table-count', aria: 'aria-colcount' },
+  rowIndex: { kind: 'positive-int', aria: 'aria-rowindex' },
+  columnIndex: { kind: 'positive-int', aria: 'aria-colindex' },
+  rowSpan: { kind: 'positive-int', aria: 'aria-rowspan' },
+  columnSpan: { kind: 'positive-int', aria: 'aria-colspan' },
+} as const);
+
+export type AuthoringAccessibleStateKey = keyof typeof AUTHORING_ACCESSIBLE_STATE_SPECS;
+export type AuthoringAccessibleStateSpec =
+  (typeof AUTHORING_ACCESSIBLE_STATE_SPECS)[AuthoringAccessibleStateKey];
+
+export const AUTHORING_ACCESSIBLE_STATE_KEYS = Object.freeze(
+  Object.keys(AUTHORING_ACCESSIBLE_STATE_SPECS) as AuthoringAccessibleStateKey[]
+);
+
 export const AUTHORING_DEF_NAMESPACES = [
   'view',
   'native',
@@ -141,6 +187,11 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'NativeDefinition',
   'FocusRequestOptions',
   'Focusable',
+  'AccessibleCheckedValue',
+  'AccessibleHasPopupValue',
+  'AccessibleLiveValue',
+  'AccessibleStateValues',
+  'AccessibleStateKey',
   'Accessible',
   'ControlLabel',
   'AsHook',

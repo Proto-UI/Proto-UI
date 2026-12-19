@@ -4,7 +4,12 @@ import {
   snapshotMaterialSlot,
   type MaterialSlot as PortableMaterialSlot,
 } from '@proto.ui/core';
-import { AUTHORING_PREFERENCE_KEYS, type AuthoringPreferenceKey } from '@proto.ui/core/internal';
+import {
+  AUTHORING_ACCESSIBLE_STATE_SPECS,
+  AUTHORING_PREFERENCE_KEYS,
+  type AuthoringAccessibleStateKey,
+  type AuthoringPreferenceKey,
+} from '@proto.ui/core/internal';
 import {
   viewNodes,
   type CapabilityUse,
@@ -21,11 +26,25 @@ export type CapabilityInputKind =
   | 'bool'
   | 'number'
   | 'text'
+  | 'bool-or-text'
   | 'text-list'
   | 'optional-text'
   | 'tokens';
 export type PreferenceKey = AuthoringPreferenceKey;
 export const PREFERENCE_KEYS: readonly PreferenceKey[] = AUTHORING_PREFERENCE_KEYS;
+
+const ACCESSIBLE_STATE_INPUTS = Object.fromEntries(
+  Object.entries(AUTHORING_ACCESSIBLE_STATE_SPECS).map(([key, spec]) => [
+    key,
+    spec.kind === 'boolean'
+      ? 'bool'
+      : spec.kind === 'enum'
+        ? 'text'
+        : spec.kind === 'bool-or-enum'
+          ? 'bool-or-text'
+          : 'number',
+  ])
+) as Record<AuthoringAccessibleStateKey, CapabilityInputKind>;
 
 export interface CapabilityTargetBinding {
   roots?: readonly (RootView['kind'] | 'native-control')[];
@@ -166,7 +185,7 @@ const CAPABILITY_ROWS = {
   },
   accessible: {
     category: 'trait',
-    inputs: { name: 'text', pressed: 'bool', disabled: 'bool' },
+    inputs: { name: 'text', ...ACCESSIBLE_STATE_INPUTS },
     callbackKey: 'activate',
     metadata: { role: 'text', nameFromContent: [true] },
   },

@@ -1087,8 +1087,7 @@ function checkComposedRootInput(
         (capabilityOf(body.capabilities, 'focus') && !capabilityOf(leaf.capabilities, 'focus')) ||
         (acc &&
           ((acc.meta?.role !== undefined && acc.meta.role !== projection?.meta?.role) ||
-            hasInput(acc, 'name') ||
-            hasInput(acc, 'pressed') ||
+            acc.inputs.some((input) => input.name !== 'disabled') ||
             (hasInput(acc, 'disabled') && !hasInput(projection, 'disabled')) ||
             (acc.callback && !projection?.callback)));
       if (incomplete)

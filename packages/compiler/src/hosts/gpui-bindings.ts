@@ -86,6 +86,8 @@ export interface GpuiCapabilities {
   readonly accessible: CapabilityUse | undefined;
   readonly accessibleName: string | undefined;
   readonly accessiblePressed: string | undefined;
+  readonly accessibleChecked: string | undefined;
+  readonly accessibleSelected: string | undefined;
   readonly accessibleDisabled: string | undefined;
   readonly styleRules: readonly { readonly when: string; readonly style: string }[];
   readonly positioning: { readonly x?: string; readonly y?: string } | undefined;
@@ -113,6 +115,8 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     accessible,
     accessibleName: capInput(accessible, 'name'),
     accessiblePressed: capInput(accessible, 'pressed'),
+    accessibleChecked: capInput(accessible, 'checked'),
+    accessibleSelected: capInput(accessible, 'selected'),
     accessibleDisabled: capInput(accessible, 'disabled'),
     styleRules,
     positioning: positioning
@@ -210,7 +214,9 @@ export function gpuiNeedsStatefulId(
       (caps.focus ||
         Boolean(caps.boundary) ||
         Boolean(caps.accessibleName) ||
-        Boolean(caps.accessiblePressed)))
+        Boolean(caps.accessiblePressed) ||
+        Boolean(caps.accessibleChecked) ||
+        Boolean(caps.accessibleSelected)))
   );
 }
 
@@ -275,6 +281,55 @@ export function applyGpuiPreChildCapabilities(
           },
         ])
       )
+    );
+  }
+  if (root && caps.accessibleChecked) {
+    const checkedType = b.body.behaviors.find((fn) => fn.binding.id === caps.accessibleChecked)
+      ?.binding.type;
+    if (checkedType === 'bool') {
+      lines.push(
+        setNode(
+          rMethod(node, 'aria_toggled', [
+            {
+              kind: 'if',
+              cond: b.value(caps.accessibleChecked, 'self').e,
+              then: { stmts: [], tail: rPath('g::Toggled::True') },
+              else: { stmts: [], tail: rPath('g::Toggled::False') },
+            },
+          ])
+        )
+      );
+    } else {
+      lines.push(
+        {
+          kind: 'let',
+          pat: rIdent('__pui_checked'),
+          init: b.value(caps.accessibleChecked, 'self').e,
+        },
+        setNode(
+          rMethod(node, 'aria_toggled', [
+            {
+              kind: 'if',
+              cond: rBin('==', rMethod(rPath('__pui_checked'), 'as_str'), rStr('mixed')),
+              then: { stmts: [], tail: rPath('g::Toggled::Mixed') },
+              else: {
+                stmts: [],
+                tail: {
+                  kind: 'if',
+                  cond: rBin('==', rMethod(rPath('__pui_checked'), 'as_str'), rStr('true')),
+                  then: { stmts: [], tail: rPath('g::Toggled::True') },
+                  else: { stmts: [], tail: rPath('g::Toggled::False') },
+                },
+              },
+            },
+          ])
+        )
+      );
+    }
+  }
+  if (root && caps.accessibleSelected) {
+    lines.push(
+      setNode(rMethod(node, 'aria_selected', [b.value(caps.accessibleSelected, 'self').e]))
     );
   }
   if (root && caps.accessibleName) {

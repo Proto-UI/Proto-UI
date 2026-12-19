@@ -81,6 +81,8 @@ export function getAsHookRuntime(def: object): AsHookRuntime | undefined {
 export { runAllSteps } from './internal/synchronous-steps';
 export { taskOperators, type TaskExecution, type TaskYield } from './internal/task-operators';
 export {
+  AUTHORING_ACCESSIBLE_STATE_KEYS,
+  AUTHORING_ACCESSIBLE_STATE_SPECS,
   AUTHORING_DEF_METHODS,
   AUTHORING_DEF_NAMESPACES,
   AUTHORING_HOST_ONLY_TYPE_EXPORTS,
@@ -91,5 +93,7 @@ export {
   AUTHORING_PORTABLE_VALUE_EXPORTS,
   AUTHORING_PREFERENCE_KEYS,
   AUTHORING_TRAIT_EXPORTS,
+  type AuthoringAccessibleStateKey,
+  type AuthoringAccessibleStateSpec,
   type AuthoringPreferenceKey,
 } from './authoring-contract';

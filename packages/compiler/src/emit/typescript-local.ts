@@ -1,6 +1,10 @@
 /** Complete native TypeScript modules for the checked local component slice. */
 import ts from 'typescript';
 import {
+  AUTHORING_ACCESSIBLE_STATE_SPECS,
+  type AuthoringAccessibleStateKey,
+} from '@proto.ui/core/internal';
+import {
   capabilityOf,
   hasSlot,
   viewNodes,
@@ -46,18 +50,41 @@ const TRAIT_PROP_TYPES = {
 } as const satisfies Record<Exclude<ReservedHostProp, 'renderItem'>, readonly [string, string]>;
 type TraitProp = keyof typeof TRAIT_PROP_TYPES;
 
-/** Root accessibility attributes: fixed text, a text input, or a boolean input shown as "true"/"false". */
+/** Root accessibility attributes derived from the shared typed accessible state contract. */
+type RootA11yFact = {
+  name: string;
+  text?: string;
+  fn?: string;
+  mode?: 'text' | 'bool' | 'table-count' | 'positive-int';
+};
+
 function rootA11yFacts(
-  acc: CapabilityUse<'accessible'> | undefined
-): { name: string; text?: string; fn?: string; flag?: true }[] {
+  acc: CapabilityUse<'accessible'> | undefined,
+  behaviors: readonly { binding: { id: string; type: ValueType } }[]
+): RootA11yFact[] {
   if (!acc) return [];
-  const out: ReturnType<typeof rootA11yFacts> = [];
+  const out: RootA11yFact[] = [];
   if (acc.meta?.role !== undefined) out.push({ name: 'role', text: acc.meta.role });
   const nameFn = capInputFn(acc, 'name');
-  if (nameFn) out.push({ name: 'aria-label', fn: nameFn });
-  for (const st of ['pressed', 'disabled'] as const) {
-    const fn = capInputFn(acc, st);
-    if (fn) out.push({ name: `aria-${st}`, fn, flag: true });
+  if (nameFn) out.push({ name: 'aria-label', fn: nameFn, mode: 'text' });
+  for (const [key, spec] of Object.entries(AUTHORING_ACCESSIBLE_STATE_SPECS) as [
+    AuthoringAccessibleStateKey,
+    (typeof AUTHORING_ACCESSIBLE_STATE_SPECS)[AuthoringAccessibleStateKey],
+  ][]) {
+    const fn = capInputFn(acc, key);
+    if (!fn) continue;
+    if (spec.kind === 'boolean') {
+      out.push({ name: spec.aria, fn, mode: 'bool' });
+    } else if (spec.kind === 'bool-or-enum') {
+      const fnType = behaviors.find((behavior) => behavior.binding.id === fn)?.binding.type;
+      out.push({ name: spec.aria, fn, mode: fnType === 'bool' ? 'bool' : 'text' });
+    } else if (spec.kind === 'enum') {
+      out.push({ name: spec.aria, fn, mode: 'text' });
+    } else if (spec.kind === 'table-count') {
+      out.push({ name: spec.aria, fn, mode: 'table-count' });
+    } else {
+      out.push({ name: spec.aria, fn, mode: 'positive-int' });
+    }
   }
   if (acc.callback) out.push({ name: 'data-pui-a11y-actions', text: 'activate' });
   return out;
@@ -5378,21 +5405,67 @@ function lowerLocalBody({
           ),
         ]);
       if (node === ir.view && !hasTriggerChild)
-        for (const { name, text, fn, flag } of rootA11yFacts(accessible))
-          attributes.push([
-            name,
-            !fn
-              ? f.createStringLiteral(text!)
-              : flag
-                ? f.createConditionalExpression(
-                    read(fn),
-                    undefined,
-                    f.createStringLiteral('true'),
-                    undefined,
-                    f.createStringLiteral('false')
+        for (const { name, text, fn, mode } of rootA11yFacts(accessible, ir.behaviors)) {
+          let expr: ts.Expression;
+          if (!fn) {
+            expr = f.createStringLiteral(text!);
+          } else if (mode === 'bool') {
+            expr = f.createConditionalExpression(
+              read(fn),
+              undefined,
+              f.createStringLiteral('true'),
+              undefined,
+              f.createStringLiteral('false')
+            );
+          } else if (mode === 'table-count' || mode === 'positive-int') {
+            const v = id('v');
+            const isInt = call(member(id('Number'), 'isSafeInteger'), [v]);
+            const positive = f.createBinaryExpression(
+              v,
+              ts.SyntaxKind.GreaterThanToken,
+              f.createNumericLiteral(0)
+            );
+            const inRange =
+              mode === 'table-count'
+                ? f.createParenthesizedExpression(
+                    f.createBinaryExpression(
+                      positive,
+                      ts.SyntaxKind.BarBarToken,
+                      f.createBinaryExpression(
+                        v,
+                        ts.SyntaxKind.EqualsEqualsEqualsToken,
+                        f.createPrefixUnaryExpression(
+                          ts.SyntaxKind.MinusToken,
+                          f.createNumericLiteral(1)
+                        )
+                      )
+                    )
                   )
-                : read(fn),
-          ]);
+                : positive;
+            expr = call(
+              f.createParenthesizedExpression(
+                f.createArrowFunction(
+                  undefined,
+                  undefined,
+                  [param('v', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))],
+                  undefined,
+                  undefined,
+                  f.createConditionalExpression(
+                    f.createBinaryExpression(isInt, ts.SyntaxKind.AmpersandAmpersandToken, inRange),
+                    undefined,
+                    v,
+                    undefined,
+                    id('undefined')
+                  )
+                )
+              ),
+              [read(fn)]
+            );
+          } else {
+            expr = read(fn);
+          }
+          attributes.push([name, expr]);
+        }
       const action = node.activate ?? (node === ir.view ? click?.fn : undefined);
       if (action) {
         const steps: ts.Statement[] = [];

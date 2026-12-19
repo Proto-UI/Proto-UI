@@ -2,6 +2,7 @@ import { validateBehaviors } from './validation/behavior.ts';
 import { literalType, validSequence } from './validation/literal.ts';
 import { isScalarText } from '../support/value-domain.ts';
 /** Compact structural IR checks and extern reachability validator for HIR v6. */
+import { AUTHORING_ACCESSIBLE_STATE_SPECS } from '@proto.ui/core/internal';
 import {
   CAPABILITY_REGISTRY,
   capabilityInputIssue,
@@ -175,16 +176,11 @@ function validateBodyShape(value: unknown, fallback: SourceSpan | undefined): vo
     requireArrayField(value, key, 'object', source);
   requireArrayField(value, 'created', 'string', source);
   requireArrayField(value, 'unmounted', 'string', source, true);
-  const requireBinding = (
-    binding: unknown,
-    at: SourceSpan | undefined,
-    label: string
-  ): void => {
+  const requireBinding = (binding: unknown, at: SourceSpan | undefined, label: string): void => {
     requireBindingRecord(binding, at, label);
   };
   for (const prop of requireArrayField(value, 'props', 'object', source))
-    if (isObjectRecord(prop))
-      requireBinding(prop, sourceSpanOf(prop.source) ?? source, 'Prop');
+    if (isObjectRecord(prop)) requireBinding(prop, sourceSpanOf(prop.source) ?? source, 'Prop');
   for (const signal of requireArrayField(value, 'signals', 'object', source))
     if (isObjectRecord(signal))
       requireBinding(signal, sourceSpanOf(signal.source) ?? source, 'Signal');
@@ -201,7 +197,8 @@ function validateBodyShape(value: unknown, fallback: SourceSpan | undefined): vo
     if (isObjectRecord(field)) {
       const at = sourceSpanOf(field.source) ?? source;
       requireBinding(field.binding, at, 'Field');
-      if (typeof field.init !== 'string') reject('ir-shape', at, 'Field init must be a behavior id.');
+      if (typeof field.init !== 'string')
+        reject('ir-shape', at, 'Field init must be a behavior id.');
     }
   const consumes = requireArrayField(value, 'consumes', 'object', source);
   for (const read of consumes)
@@ -330,8 +327,7 @@ function validateBodyShape(value: unknown, fallback: SourceSpan | undefined): vo
 
 export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}): ReachedExtern[] {
   const raw: unknown = ir;
-  if (!isObjectRecord(raw))
-    reject('ir-shape', undefined, 'Component IR root must be an object.');
+  if (!isObjectRecord(raw)) reject('ir-shape', undefined, 'Component IR root must be an object.');
   const rootSource = sourceSpanOf(raw.source);
   if (raw.version !== 6)
     reject('ir-shape', rootSource, `Unsupported IR version ${String(raw.version)}.`);
@@ -349,10 +345,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       requireBindingRecord(key.binding, at, 'Context key');
       if (typeof key.debugName !== 'string' || !key.debugName)
         reject('ir-shape', at, 'Context key requires a debugName.');
-      if (
-        key.exportName !== undefined &&
-        (typeof key.exportName !== 'string' || !key.exportName)
-      )
+      if (key.exportName !== undefined && (typeof key.exportName !== 'string' || !key.exportName))
         reject('ir-shape', at, 'Context key exportName must be a nonempty string.');
     }
   const rootExterns = requireArrayField(raw, 'externs', 'object', rootSource);
@@ -364,11 +357,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         reject('ir-shape', at, 'Extern requires a name.');
       for (const parameter of requireArrayField(extern, 'params', 'object', at))
         if (isObjectRecord(parameter))
-          requireBindingRecord(
-            parameter,
-            sourceSpanOf(parameter.source) ?? at,
-            'Extern parameter'
-          );
+          requireBindingRecord(parameter, sourceSpanOf(parameter.source) ?? at, 'Extern parameter');
       requireArrayField(extern, 'targets', 'string', at);
     }
   const components = requireArrayField(raw, 'components', 'object', rootSource);
@@ -380,7 +369,11 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     if (isObjectRecord(body)) {
       const id = body.id as string;
       if (bodyIds.has(id))
-        reject('ir-shape', sourceSpanOf(body.source) ?? rootSource, `Duplicate component id ${id}.`);
+        reject(
+          'ir-shape',
+          sourceSpanOf(body.source) ?? rootSource,
+          `Duplicate component id ${id}.`
+        );
       bodyIds.add(id);
     }
   const seenFamilies = new Set<string>();
@@ -570,11 +563,9 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           for (const child of children) validateViewTraversal(child, source);
           if (kind === 'svg') {
             const attributes = Reflect.get(object, 'attributes');
-            if (!Array.isArray(attributes))
-              fail('ir-shape', source, 'Invalid svg attributes.');
+            if (!Array.isArray(attributes)) fail('ir-shape', source, 'Invalid svg attributes.');
             for (const attribute of attributes) {
-              if (!isObjectRecord(attribute))
-                fail('ir-shape', source, 'Invalid svg attribute.');
+              if (!isObjectRecord(attribute)) fail('ir-shape', source, 'Invalid svg attribute.');
               const attributeSource = sourceSpanOf(attribute.source) ?? source;
               if (typeof attribute.name !== 'string' || !attribute.name)
                 fail('ir-shape', attributeSource, 'SVG attribute requires a name.');
@@ -609,8 +600,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           const cases = Reflect.get(object, 'cases');
           if (!Array.isArray(cases)) fail('ir-shape', source, 'Invalid geometry-choice cases.');
           for (const arm of cases) {
-            if (!isObjectRecord(arm))
-              fail('ir-shape', source, 'Invalid geometry-choice case.');
+            if (!isObjectRecord(arm)) fail('ir-shape', source, 'Invalid geometry-choice case.');
             const armSource = sourceSpanOf(Reflect.get(arm, 'source')) ?? source;
             if (typeof Reflect.get(arm, 'key') !== 'string' || !Reflect.get(arm, 'key'))
               fail('ir-shape', armSource, 'Geometry choice case requires a key.');
@@ -961,6 +951,13 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
               inp.source,
               `Capability input ${inp.name} requires optional-text.`
             );
+        } else if (spec.inputs[inp.name] === 'bool-or-text') {
+          if (fn.binding.type !== 'bool' && !isText(fn.binding.type))
+            fail(
+              'type-mismatch',
+              inp.source,
+              `Capability input ${inp.name} requires bool or text.`
+            );
         } else if (spec.inputs[inp.name] === 'text-list') {
           if (dtOf(fn.binding.type)?.kind !== 'text-list')
             fail('type-mismatch', inp.source, `Capability input ${inp.name} requires text-list.`);
@@ -1286,13 +1283,33 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         return undefined;
       }
 
-      return keysOfBehavior(
-        id,
-        new Map<string, ReadonlySet<string>>(),
-        new Set<string>()
-      );
+      return keysOfBehavior(id, new Map<string, ReadonlySet<string>>(), new Set<string>());
     };
     for (const cap of body.capabilities) {
+      if (cap.kind === 'accessible') {
+        for (const inp of cap.inputs) {
+          if (!Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, inp.name)) continue;
+          const spec =
+            AUTHORING_ACCESSIBLE_STATE_SPECS[
+              inp.name as keyof typeof AUTHORING_ACCESSIBLE_STATE_SPECS
+            ];
+          if (spec.kind !== 'enum' && spec.kind !== 'bool-or-enum') continue;
+          const fn = fns.get(inp.fn);
+          if (!fn || fn.binding.type === 'bool') continue;
+          const keys = choiceKeys(inp.fn);
+          if (keys) {
+            for (const value of keys) {
+              if (!(spec.values as readonly string[]).includes(value)) {
+                fail(
+                  'type-mismatch',
+                  inp.source,
+                  `Accessible state ${inp.name} received invalid enum value ${JSON.stringify(value)}.`
+                );
+              }
+            }
+          }
+        }
+      }
       if (CAPABILITY_REGISTRY[cap.kind]?.category !== 'native') continue;
       for (const inp of cap.inputs) {
         const value = projectedValue(inp.fn);
@@ -1363,8 +1380,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           }
         }
       }
-      if (node.kind === 'slot' && ++slots > 1)
-        fail('ir-shape', nodeSource, 'Duplicate slot node.');
+      if (node.kind === 'slot' && ++slots > 1) fail('ir-shape', nodeSource, 'Duplicate slot node.');
       if (node.kind === 'svg') {
         if (!isSvgTag(node.tag)) fail('ir-shape', nodeSource, `Invalid SVG tag ${node.tag}.`);
         if (node.tag !== 'svg' && node.tag !== 'g' && node.children.length > 0)

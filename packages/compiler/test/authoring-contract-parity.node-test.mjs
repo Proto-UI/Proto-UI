@@ -141,6 +141,11 @@ import {
   equals,
   text,
   tw,
+  type AccessibleCheckedValue,
+  type AccessibleHasPopupValue,
+  type AccessibleLiveValue,
+  type AccessibleStateKey,
+  type AccessibleStateValues,
   type AxisSample,
   type DismissReason,
   type FileSelectionFacts,
@@ -192,6 +197,16 @@ export const ParitySurface = definePrototype({
   setup(def) {
     const props = sharedHook();
     const selected = def.state.define<boolean>('selected', { initialize: () => false });
+    const checked = def.state.define<AccessibleCheckedValue>('checked', {
+      initialize: () => 'false',
+    });
+    const hasPopup = def.state.define<AccessibleHasPopupValue>('hasPopup', {
+      initialize: () => 'dialog',
+    });
+    const live = def.state.define<AccessibleLiveValue>('live', { initialize: () => 'polite' });
+    const count = def.state.define<number>('count', { initialize: () => 2 });
+    const _stateKey: AccessibleStateKey = 'columnCount';
+    const _stateVals: AccessibleStateValues['live'] = 'assertive';
     const motion = def.meta.preference('preference.reducedMotion');
     const focus = asFocusable();
     focus.configure({ disabled: false });
@@ -200,6 +215,10 @@ export const ParitySurface = definePrototype({
     a11y.name(props.label);
     a11y.nameFromContent();
     a11y.state('pressed', selected);
+    a11y.state('checked', checked);
+    a11y.state('hasPopup', hasPopup);
+    a11y.state('live', live);
+    a11y.state('columnCount', count);
     asTrigger();
     const controlLabel = asControlLabel();
     controlLabel.label({ naming: true, activation: true });
@@ -310,8 +329,41 @@ const NEGATIVE_TYPE_CASES = [
     source: `
       import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
       export default definePrototype({ name: 'bad-a11y', setup(def) {
-        const s = def.state.define<boolean>('s', { initialize: () => false });
-        asAccessible().state('checked' as 'unknown', s);
+        const s = def.state.define<number>('s', { initialize: () => 2 });
+        asAccessible().state('colCount', s);
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects invalid accessible live enum value',
+    source: `
+      import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-a11y-live', setup(def) {
+        const s = def.state.define<'loud'>('s', { initialize: () => 'loud' });
+        asAccessible().state('live', s);
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects numeric handle for accessible checked state',
+    source: `
+      import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-a11y-checked', setup(def) {
+        const n = def.state.define<number>('n', { initialize: () => 123 });
+        asAccessible().state('checked', n);
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects invalid accessible hasPopup token',
+    source: `
+      import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-a11y-popup', setup(def) {
+        const s = def.state.define<'foo'>('s', { initialize: () => 'foo' });
+        asAccessible().state('hasPopup', s);
         return (r) => r.el('div');
       } });
     `,

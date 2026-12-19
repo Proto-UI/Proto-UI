@@ -6,9 +6,12 @@ import path from 'node:path';
 import ts from 'typescript';
 import { equalValues } from '@proto.ui/core/value-equality';
 import {
+  AUTHORING_ACCESSIBLE_STATE_KEYS,
+  AUTHORING_ACCESSIBLE_STATE_SPECS,
   AUTHORING_DEF_METHODS,
   AUTHORING_DEF_NAMESPACES,
   AUTHORING_TRAIT_EXPORTS,
+  type AuthoringAccessibleStateKey,
 } from '@proto.ui/core/internal';
 import {
   CAPABILITY_REGISTRY,
@@ -239,9 +242,20 @@ interface BehaviorOptions {
 }
 
 const unionOf = (t: ts.Type): ts.Type[] => (t.isUnion() ? t.types : [t]);
+function stringLiteralsOf(type: ts.Type | undefined): readonly string[] | undefined {
+  if (!type) return undefined;
+  const parts = unionOf(type);
+  if (!parts.length || !parts.every((part) => part.isStringLiteral())) return undefined;
+  return [...new Set(parts.map((part) => (part as ts.StringLiteralType).value))];
+}
 
 type HandleValue =
-  | { kind: 'prop' | 'state' | 'context' | 'derived' | 'event'; id: string; type: IR.ValueType }
+  | {
+      kind: 'prop' | 'state' | 'context' | 'derived' | 'event';
+      id: string;
+      type: IR.ValueType;
+      literals?: readonly string[];
+    }
   | { kind: 'action' | 'task'; id: string }
   | { kind: 'focus-cmd'; cap: IR.CapabilityUse<'focus'> }
   | { kind: 'picker-reset'; cap: IR.CapabilityUse<'file-picker'> }
@@ -275,8 +289,12 @@ const literal = (v: unknown): IR.LiteralValue | undefined =>
           : undefined;
 const reads = (
   h: HandleValue
-): h is { kind: 'prop' | 'state' | 'context' | 'derived'; id: string; type: IR.ValueType } =>
-  /^(prop|state|context|derived)$/.test(h.kind);
+): h is {
+  kind: 'prop' | 'state' | 'context' | 'derived';
+  id: string;
+  type: IR.ValueType;
+  literals?: readonly string[];
+} => /^(prop|state|context|derived)$/.test(h.kind);
 const DEF_NS = AUTHORING_DEF_NAMESPACES,
   DEF_FNS = AUTHORING_DEF_METHODS;
 const pick = (o: unknown, k: string): unknown =>
@@ -2381,7 +2399,7 @@ class ModuleProducer {
             this.asHandle(v),
             k === 'text-list'
               ? this.internTextList(this.spanOf(callNode))
-              : k === 'optional-text'
+              : k === 'optional-text' || k === 'bool-or-text'
                 ? 'text'
                 : k,
             at
@@ -2879,18 +2897,95 @@ class ModuleProducer {
           });
         }),
         state: m('state', 2, (s, k, x) => {
-          if (k !== 'pressed' && k !== 'disabled')
+          if (typeof k !== 'string' || !Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, k))
             rejectSource(
               'PUI_TRAIT_ARGUMENT',
               'trait-argument',
               s.arguments[0] ?? s,
-              'accessible.state requires the pressed or disabled key.'
+              `accessible.state requires one of: ${AUTHORING_ACCESSIBLE_STATE_KEYS.join(', ')}.`
             );
+          const stateKey = k as AuthoringAccessibleStateKey;
+          if (ins.some((entry) => entry.name === stateKey))
+            rejectSource(
+              'PUI_TRAIT_ARGUMENT',
+              'trait-argument',
+              s.arguments[0] ?? s,
+              `Duplicate accessible.state(${stateKey}) declaration.`
+            );
+          const spec = AUTHORING_ACCESSIBLE_STATE_SPECS[stateKey];
           const at = s.arguments[1] ?? s;
-          const value = input(x, 'bool', at, `accessible.state(${k})`, true);
+          const h = this.asHandle(x);
+          if (!reads(h))
+            rejectSource(
+              'PUI_TRAIT_ARGUMENT',
+              'trait-argument',
+              at,
+              `accessible.state(${stateKey}) requires a read handle.`
+            );
+          const dt = lookupDataType(this.types, h.type);
+          const isTextHandle = h.type === 'text' || dt?.kind === 'text-literal';
+          const textLiterals = dt?.kind === 'text-literal' ? [dt.value] : h.literals;
+          const assertEnumValues = (allowed: readonly string[]) => {
+            if (
+              !textLiterals ||
+              !textLiterals.length ||
+              textLiterals.some((val) => !allowed.includes(val))
+            ) {
+              rejectSource(
+                'PUI_TRAIT_ARGUMENT',
+                'trait-argument',
+                at,
+                `accessible.state(${stateKey}) requires values in ${allowed.join(' | ')}.`
+              );
+            }
+          };
+          let expected: IR.ValueType;
+          if (spec.kind === 'boolean') {
+            if (h.type !== 'bool')
+              rejectSource(
+                'PUI_TRAIT_ARGUMENT',
+                'trait-argument',
+                at,
+                `accessible.state(${stateKey}) requires a boolean read handle.`
+              );
+            expected = 'bool';
+          } else if (spec.kind === 'table-count' || spec.kind === 'positive-int') {
+            if (h.type !== 'number')
+              rejectSource(
+                'PUI_TRAIT_ARGUMENT',
+                'trait-argument',
+                at,
+                `accessible.state(${stateKey}) requires a numeric read handle.`
+              );
+            expected = 'number';
+          } else if (spec.kind === 'enum') {
+            if (!isTextHandle)
+              rejectSource(
+                'PUI_TRAIT_ARGUMENT',
+                'trait-argument',
+                at,
+                `accessible.state(${stateKey}) requires a ${spec.values.join(' | ')} read handle.`
+              );
+            assertEnumValues(spec.values);
+            expected = 'text';
+          } else {
+            if (h.type === 'bool') {
+              expected = 'bool';
+            } else if (isTextHandle) {
+              assertEnumValues(spec.values);
+              expected = 'text';
+            } else {
+              rejectSource(
+                'PUI_TRAIT_ARGUMENT',
+                'trait-argument',
+                at,
+                `accessible.state(${stateKey}) requires a boolean or ${spec.values.join(' | ')} read handle.`
+              );
+            }
+          }
           ins.push({
-            name: k,
-            fn: this.readOf(comp, `acc_${k}`, value, 'bool', at),
+            name: stateKey,
+            fn: this.readOf(comp, `acc_${stateKey}`, h, expected, at),
             source: this.spanOf(s),
           });
         }),
@@ -3029,7 +3124,13 @@ class ModuleProducer {
           ...(lifetime === 'view' ? { lifetime: 'view' as const } : {}),
           source: this.spanOf(site),
         });
-      if (derived) return this.handle({ kind: 'derived', id, type: rt });
+      if (derived) {
+        const tsType = site.typeArguments?.[0]
+          ? this.checker.getTypeFromTypeNode(site.typeArguments[0])
+          : this.checker.getSignatureFromDeclaration(fn.decl)?.getReturnType();
+        const literals = stringLiteralsOf(tsType);
+        return this.handle({ kind: 'derived', id, type: rt, ...(literals ? { literals } : {}) });
+      }
       return this.handle({ kind: task ? 'task' : 'action', id });
     }
     if (path === 'observe') {
@@ -3130,7 +3231,16 @@ class ModuleProducer {
         binding: { id, name, type: vt, source: this.spanOf(site) },
         init: initId,
       });
-      return this.handle({ kind: 'state', id, type: vt });
+      const stateTsType = site.typeArguments?.[0]
+        ? this.checker.getTypeFromTypeNode(site.typeArguments[0])
+        : this.checker.getSignatureFromDeclaration(init.decl)?.getReturnType();
+      const stateLiterals = stringLiteralsOf(stateTsType);
+      return this.handle({
+        kind: 'state',
+        id,
+        type: vt,
+        ...(stateLiterals ? { literals: stateLiterals } : {}),
+      });
     }
     if (path === 'props.define') {
       const spec = a[0];
@@ -3231,7 +3341,12 @@ class ModuleProducer {
           ...(options ? { options } : {}),
           ...(cm ? { controlMode: cm } : {}),
         });
-        out[name] = this.handle({ kind: 'prop', id, type: vt });
+        out[name] = this.handle({
+          kind: 'prop',
+          id,
+          type: vt,
+          ...(options ? { literals: options } : {}),
+        });
       }
       return this.run.obj(out);
     }
@@ -3369,11 +3484,27 @@ class ModuleProducer {
       const key = this.ctxKeyOf(a[0], site.arguments[0] ?? site);
       if (method === 'consume') {
         const id = comp.nextId(`ctx_${key.debugName}`);
+        const madeKey = this.madeOf(
+          a[0],
+          ['key'],
+          site.arguments[0] ?? site,
+          'producer/context-key',
+          'Expected createContextKey.'
+        );
+        const keyTsType = madeKey.site.typeArguments?.[0]
+          ? this.checker.getTypeFromTypeNode(madeKey.site.typeArguments[0])
+          : undefined;
+        const keyLiterals = stringLiteralsOf(keyTsType);
         comp.consumes.push({
           key: key.binding.id,
           binding: { id, name: key.debugName, type: key.binding.type, source: this.spanOf(site) },
         });
-        return this.handle({ kind: 'context', id, type: key.binding.type });
+        return this.handle({
+          kind: 'context',
+          id,
+          type: key.binding.type,
+          ...(keyLiterals ? { literals: keyLiterals } : {}),
+        });
       }
       const pf = need(a[1], 'producer/context', 'provide needs a function.');
       const id = comp.nextId(`prov_${key.debugName}`);
