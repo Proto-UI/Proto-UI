@@ -100,6 +100,7 @@ const setNode = (value: Expr) => assign(node, value);
 
 function scopeItems(mod: RustModule): Item[] {
   if (!mod.scoped) return [];
+  const keys = mod.unit.ir.keys;
   const items: Item[] = [
     {
       kind: 'struct',
@@ -149,66 +150,49 @@ function scopeItems(mod: RustModule): Item[] {
       },
     });
   }
+  const { keyItems, scopeKeyTrait, withMethod } = contextKeyItems(mod);
+  items.push(...keyItems);
   const self = rPath('self');
-  const scopeMethods: Item[] = [];
-  if (mod.unitStyled) {
-    items.push({
-      kind: 'struct',
-      vis: 'pub',
-      attrs: derive('Clone'),
-      name: 'ContextScope',
-      fields: {
-        kind: 'named',
-        fields: [{ name: 'resolve_token', type: rType('Option', [rType('Res')]) }],
-      },
-    });
-    scopeMethods.push(
-      pubFn(
-        'new',
-        [
-          param('r', {
-            kind: 'impl',
-            bounds: [fnBound([{ kind: 'ref', to: rType('str') }, sty]), lt('static')],
-          }),
-        ],
-        rType('Self'),
-        {
-          stmts: [],
-          tail: {
-            kind: 'struct',
-            path: path('Self'),
-            fields: [
-              {
-                name: 'resolve_token',
-                value: rCall('Some', [rCall('::std::rc::Rc::new', [rPath('r')])]),
-              },
-            ],
-          },
-        }
-      ),
-      fn('same', [selfRef(), param('o', { kind: 'ref', to: rType('Self') })], rType('bool'), {
-        stmts: [],
-        tail: {
-          kind: 'match',
-          on: {
-            kind: 'tuple',
-            items: [
-              rBorrow(rField(self, 'resolve_token')),
-              rBorrow(rField(rPath('o'), 'resolve_token')),
-            ],
-          },
-          arms: [
-            {
-              pat: tuplePat(somePat(rIdent('a')), somePat(rIdent('b'))),
-              body: rCall('::std::rc::Rc::ptr_eq', [rPath('a'), rPath('b')]),
+  const scopeFields = [
+    ...keys.map((_, k) => ({ name: `provider_${k}`, type: rType('Option', [provType(k)]) })),
+    ...(mod.unitStyled ? [{ name: 'resolve_token', type: rType('Option', [rType('Res')]) }] : []),
+  ];
+  const sameChecks: Expr[] = [
+    ...keys.map(
+      (_, k): Expr => ({
+        kind: 'binary',
+        op: '==',
+        left: rField(self, `provider_${k}`),
+        right: rField(rPath('o'), `provider_${k}`),
+      })
+    ),
+    ...(mod.unitStyled
+      ? [
+          {
+            kind: 'match' as const,
+            on: {
+              kind: 'tuple' as const,
+              items: [
+                rBorrow(rField(self, 'resolve_token')),
+                rBorrow(rField(rPath('o'), 'resolve_token')),
+              ],
             },
-            { pat: tuplePat(nonePat, nonePat), body: rBool(true) },
-            { pat: { kind: 'wild' }, body: rBool(false) },
-          ],
-        },
-      }),
-      fn('withdraw', [selfRef(true), param('cx', appType)], undefined, {
-        stmts: [
+            arms: [
+              {
+                pat: tuplePat(somePat(rIdent('a')), somePat(rIdent('b'))),
+                body: rCall('::std::rc::Rc::ptr_eq', [rPath('a'), rPath('b')]),
+              },
+              { pat: tuplePat(nonePat, nonePat), body: rBool(true) },
+              { pat: { kind: 'wild' as const }, body: rBool(false) },
+            ],
+          },
+        ]
+      : []),
+  ];
+  const withdrawStmts: Stmt[] = [
+    ...keys.map((_, k) => stmt(rMethod(rField(self, `provider_${k}`), 'take'))),
+    ...(mod.unitStyled
+      ? [
           stmt({
             kind: 'if',
             cond: {
@@ -231,38 +215,72 @@ function scopeItems(mod: RustModule): Item[] {
               ],
             },
           }),
-        ],
-      })
-    );
-  } else {
-    items.push(
-      {
-        kind: 'struct',
-        vis: 'pub',
-        attrs: derive('Clone'),
-        name: 'ContextScope',
-        fields: { kind: 'named', fields: [] },
-      },
-      {
-        kind: 'impl',
-        trait: path('Default'),
-        self: rType('ContextScope'),
-        items: [
-          fn('default', [], rType('Self'), {
-            stmts: [],
-            tail: { kind: 'struct', path: path('Self'), fields: [] },
-          }),
-        ],
-      }
-    );
-    scopeMethods.push(
-      fn('same', [selfRef(), param('o', { kind: 'ref', to: rType('Self') })], rType('bool'), {
-        stmts: [],
-        tail: rBool(true),
-      }),
-      fn('withdraw', [selfRef(true), param('cx', appType)], undefined, { stmts: [] })
-    );
+        ]
+      : []),
+  ];
+  items.push({
+    kind: 'struct',
+    vis: 'pub',
+    attrs: derive('Clone'),
+    name: 'ContextScope',
+    fields: { kind: 'named', fields: scopeFields },
+  });
+  if (!mod.unitStyled) {
+    items.push({
+      kind: 'impl',
+      trait: path('Default'),
+      self: rType('ContextScope'),
+      items: [
+        fn('default', [], rType('Self'), {
+          stmts: [],
+          tail: {
+            kind: 'struct',
+            path: path('Self'),
+            fields: keys.map((_, k) => ({ name: `provider_${k}`, value: rPath('None') })),
+          },
+        }),
+      ],
+    });
   }
+  if (scopeKeyTrait) items.push(scopeKeyTrait);
+  const scopeMethods: Item[] = [
+    ...(mod.unitStyled
+      ? [
+          pubFn(
+            'new',
+            [
+              param('r', {
+                kind: 'impl',
+                bounds: [fnBound([{ kind: 'ref', to: rType('str') }, sty]), lt('static')],
+              }),
+            ],
+            rType('Self'),
+            {
+              stmts: [],
+              tail: {
+                kind: 'struct',
+                path: path('Self'),
+                fields: [
+                  ...keys.map((_, k) => ({ name: `provider_${k}`, value: rPath('None') })),
+                  {
+                    name: 'resolve_token',
+                    value: rCall('Some', [rCall('::std::rc::Rc::new', [rPath('r')])]),
+                  },
+                ],
+              },
+            }
+          ),
+        ]
+      : []),
+    ...(withMethod ? [withMethod] : []),
+    fn('same', [selfRef(), param('o', { kind: 'ref', to: rType('Self') })], rType('bool'), {
+      stmts: [],
+      tail: sameChecks.length
+        ? sameChecks.reduce((l, r) => ({ kind: 'binary', op: '&&', left: l, right: r }))
+        : rBool(true),
+    }),
+    fn('withdraw', [selfRef(true), param('cx', appType)], undefined, { stmts: withdrawStmts }),
+  ];
   items.push({ kind: 'impl', self: rType('ContextScope'), items: scopeMethods });
   return items;
 }
@@ -307,7 +325,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
   // A rooted body mounts into a ContextScope: it reads and provides context and runs its
   // lifecycle hooks. Only a parent's retirement could end it before release, and a root has none.
   const rooted = mod.rooted;
-  const keyed = b.unit.ir.keys.length > 0;
+  const keyed = !scoped && b.unit.ir.keys.length > 0;
   const cleanup = b.unmounted.length > 0;
   if (cleanup && !queued)
     throw new Error(`GPUI internal error: ${N} has unmounted hooks outside a publication queue.`);
@@ -455,6 +473,14 @@ function component(b: RustBody, mod: RustModule): Item[] {
         ...(focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
         { name: 'scope', type: rType('ContextScope') },
         { name: 'retired', type: rType('bool') },
+        ...b.contexts.map((k) => ({
+          name: `context_${k}`,
+          type: rType('pc::BoundContext', [keyType(k)]),
+        })),
+        ...b.provides.map((pr) => ({
+          name: `provider_${pr.key}`,
+          type: rType('Option', [provType(pr.key)]),
+        })),
         ...sites.map((s, si) => ({
           name: `child_${si}`,
           type: rType('Option', [
@@ -1061,8 +1087,32 @@ function component(b: RustBody, mod: RustModule): Item[] {
       : [assign(rField(self, 'props'), rPath('props'))];
   if (scoped) {
     const obsRel = sites.length > 0 || mod.unitStyled;
-    const preflight = (span: SourceSpan | undefined): Stmt[] =>
-      span
+    const preflight = (span: SourceSpan | undefined): Stmt[] => [
+      ...b.requirements.map((req) =>
+        stmt({
+          kind: 'if',
+          cond: rMethod(rField(rPath('scope'), `provider_${req.index}`), 'is_none'),
+          then: {
+            stmts: [
+              returnStmt(
+                rCall('Err', [
+                  {
+                    kind: 'struct',
+                    path: path('MissingContext'),
+                    fields: [
+                      { name: 'key', value: x.text(req.key) },
+                      { name: 'file', value: x.text(req.source.file) },
+                      { name: 'start', value: { kind: 'int', value: req.source.start } },
+                      { name: 'end', value: { kind: 'int', value: req.source.end } },
+                    ],
+                  },
+                ])
+              ),
+            ],
+          },
+        })
+      ),
+      ...(span
         ? [
             stmt({
               kind: 'if',
@@ -1087,7 +1137,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
               },
             }),
           ]
-        : [];
+        : []),
+    ];
     const childPropExpr = (
       site: (typeof sites)[number],
       childBody: RustBody,
@@ -1112,6 +1163,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
         then: { stmts: [returnStmt()] },
       }),
       ...(queued ? [stmt(rMethod(rField(self, 'publication'), 'retire', [app]))] : []),
+      ...b.contexts.map((k) => stmt(rMethod(rField(self, `context_${k}`), 'retire'))),
+      ...b.provides.map((pr) => stmt(rMethod(rField(self, `provider_${pr.key}`), 'take'))),
       ...sites.map((_, si) =>
         stmt({
           kind: 'if',
@@ -1142,7 +1195,42 @@ function component(b: RustBody, mod: RustModule): Item[] {
         kind: 'block',
         block: {
           stmts: [
+            ...b.contexts.map(
+              (k): Stmt => ({
+                kind: 'let',
+                pat: rIdent(`context_${k}`),
+                init: rCall(`Self::__pui_bind_${k}`, [
+                  rMethod(rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'), 'expect', [
+                    x.text('Context'),
+                  ]),
+                  cx,
+                ]),
+              })
+            ),
             ...b.fieldInits(),
+            ...b.observerInits(),
+            ...b.provides.map(
+              (pr): Stmt => ({
+                kind: 'let',
+                pat: rIdent(`provider_${pr.key}`),
+                init: {
+                  kind: 'block',
+                  block: {
+                    stmts: [
+                      { kind: 'let', pat: rIdent('value'), init: x.own(b.value(pr.fn, 'new')) },
+                    ],
+                    tail: rMethod(cx, 'new', [
+                      closure(
+                        ['_'],
+                        rMethod(rPath(`__PuiContextKey${pr.key}::KEY`), 'provider', [
+                          rPath('value'),
+                        ])
+                      ),
+                    ]),
+                  },
+                },
+              })
+            ),
             ...(obsRel ? [stmt(rCall('Self::__pui_observe_release', [cx]))] : []),
             {
               kind: 'let',
@@ -1161,6 +1249,11 @@ function component(b: RustBody, mod: RustModule): Item[] {
                   ...(focus ? [{ name: 'focus_handle', value: rMethod(cx, 'focus_handle') }] : []),
                   { name: 'scope', value: rMethod(rPath('scope'), 'clone') },
                   { name: 'retired', value: rBool(false) },
+                  ...b.contexts.map((k) => ({ name: `context_${k}` })),
+                  ...b.provides.map((pr) => ({
+                    name: `provider_${pr.key}`,
+                    value: rCall('Some', [rPath(`provider_${pr.key}`)]),
+                  })),
                   ...sites.map((_, si) => ({ name: `child_${si}`, value: rPath('None') })),
                 ],
               },
@@ -1274,14 +1367,25 @@ function component(b: RustBody, mod: RustModule): Item[] {
         tail: {
           kind: 'struct',
           path: path('ContextScope'),
-          fields: mod.unitStyled
-            ? [
-                {
-                  name: 'resolve_token',
-                  value: rMethod(rField(rField(self, 'scope'), 'resolve_token'), 'clone'),
-                },
-              ]
-            : [],
+          fields: [
+            ...b.unit.ir.keys.map((_, k) => ({
+              name: `provider_${k}`,
+              value: rMethod(
+                b.provides.some((pr) => pr.key === k)
+                  ? rField(self, `provider_${k}`)
+                  : rField(rField(self, 'scope'), `provider_${k}`),
+                'clone'
+              ),
+            })),
+            ...(mod.unitStyled
+              ? [
+                  {
+                    name: 'resolve_token',
+                    value: rMethod(rField(rField(self, 'scope'), 'resolve_token'), 'clone'),
+                  },
+                ]
+              : []),
+          ],
         },
       }),
       pubFn(
@@ -1345,6 +1449,32 @@ function component(b: RustBody, mod: RustModule): Item[] {
                     then: { stmts: [], tail: rBool(false) },
                     else: {
                       stmts: [
+                        ...b.contexts.map((k) =>
+                          stmt({
+                            kind: 'if',
+                            cond: {
+                              kind: 'binary',
+                              op: '!=',
+                              left: rMethod(rField(self, `context_${k}`), 'provider'),
+                              right: rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'),
+                            },
+                            then: {
+                              stmts: [
+                                assign(
+                                  rField(self, `context_${k}`),
+                                  rCall(`Self::__pui_bind_${k}`, [
+                                    rMethod(
+                                      rMethod(rField(rPath('scope'), `provider_${k}`), 'as_ref'),
+                                      'expect',
+                                      [x.text('Context')]
+                                    ),
+                                    cx,
+                                  ])
+                                ),
+                              ],
+                            },
+                          })
+                        ),
                         stmt(rMethod(rField(self, 'scope'), 'withdraw', [cx])),
                         assign(rField(self, 'scope'), rMethod(rPath('scope'), 'clone')),
                       ],
@@ -1403,6 +1533,39 @@ function component(b: RustBody, mod: RustModule): Item[] {
         {
           stmts: [
             retiredGuard(),
+            ...b.provides
+              .filter((pr) => !pr.fixed)
+              .map((pr) =>
+                stmt({
+                  kind: 'block',
+                  block: {
+                    stmts: [
+                      { kind: 'let', pat: rIdent('value'), init: x.own(b.value(pr.fn, 'self')) },
+                      stmt({
+                        kind: 'if',
+                        cond: {
+                          kind: 'let',
+                          pat: somePat(rIdent('provider')),
+                          expr: rBorrow(rField(self, `provider_${pr.key}`)),
+                        },
+                        then: {
+                          stmts: [
+                            stmt(
+                              rMethod(rPath('provider'), 'update', [
+                                cx,
+                                closure(
+                                  ['p', 'cx'],
+                                  rMethod(rPath('p'), 'publish', [rPath('value'), cx])
+                                ),
+                              ])
+                            ),
+                          ],
+                        },
+                      }),
+                    ],
+                  },
+                })
+              ),
             ...(sites.length > 0
               ? b.reactiveChildren
                 ? [stmt(rMethod(self, '__pui_children', [cx]))]
@@ -1416,7 +1579,56 @@ function component(b: RustBody, mod: RustModule): Item[] {
               : []),
           ],
         }
-      )
+      ),
+      ...b.contexts.map((k) => {
+        const provider = rPath('provider'),
+          owner = rPath('owner');
+        return fn(
+          `__pui_bind_${k}`,
+          [param('provider', { kind: 'ref', to: provType(k) }), param('cx', cxType)],
+          rType('pc::BoundContext', [keyType(k)]),
+          {
+            stmts: [],
+            tail: rCall('pc::BoundContext::bind', [
+              provider,
+              cx,
+              {
+                kind: 'closure',
+                params: [
+                  { pat: rIdent('owner'), type: { kind: 'ref', mut: true, to: rType('Self') } },
+                  { pat: rIdent('provider') },
+                  { pat: rIdent('cx') },
+                ],
+                body: {
+                  kind: 'block',
+                  block: {
+                    stmts: [
+                      stmt({
+                        kind: 'if',
+                        cond: {
+                          kind: 'binary',
+                          op: '==',
+                          left: rMethod(rField(owner, `context_${k}`), 'provider'),
+                          right: rCall('Some', [rBorrow(provider)]),
+                        },
+                        then: {
+                          stmts: [
+                            stmt(
+                              queued
+                                ? enqueue(owner, variant(`Provider${k}`, [provider]), cx)
+                                : rMethod(owner, '__pui_sync', [rPath('None'), rPath('None'), cx])
+                            ),
+                          ],
+                        },
+                      }),
+                    ],
+                  },
+                },
+              },
+            ]),
+          }
+        );
+      })
     );
     if (sites.length > 0) {
       const childStmts: Stmt[] = [retiredGuard()];
@@ -1972,7 +2184,15 @@ function component(b: RustBody, mod: RustModule): Item[] {
                         left: rMethod(rField(self, `context_${k}`), 'provider'),
                         right: rCall('Some', [rBorrow(rPath('provider'))]),
                       },
-                      then: { stmts: [stmt(rMethod(self, '__pui_publish', [cx]))] },
+                      then: {
+                        stmts: [
+                          stmt(
+                            scoped
+                              ? rMethod(self, '__pui_sync', [rPath('None'), rPath('None'), cx])
+                              : rMethod(self, '__pui_publish', [cx])
+                          ),
+                        ],
+                      },
                     }),
                   ],
                   tail: rPath('ActionOutcome::Committed'),
@@ -2584,38 +2804,24 @@ const provType = (k: number) => rType('Prov', [keyType(k)]);
 const repaintStmts = (publishes: boolean): Stmt[] =>
   publishes ? [stmt(rMethod(rPath('self'), '__pui_refresh', [cx])), notify] : [notify];
 
-/** The scope a rooted unit mounts into: one provider slot per context key, the nominal key
- * types a host uses to supply them, and the error a mount reports for a missing one. */
-function rootScopeItems(mod: RustModule): Item[] {
-  if (!mod.rooted) return [];
+/** Nominal context keys, `ScopeKey`, and `ContextScope::with` shared by rooted and scoped units. */
+function contextKeyItems(mod: RustModule): {
+  keyItems: Item[];
+  scopeKeyTrait?: Item;
+  withMethod?: Item;
+} {
   const { unit, types } = mod;
   const keys = unit.ir.keys;
+  if (!keys.length) return { keyItems: [] };
   const scope = rType('ContextScope');
   const sRef = (mut = false): Type => ({ kind: 'ref', mut, to: scope });
-  const staticStr: Type = { kind: 'ref', lifetime: 'static', to: rType('str') };
-  const items: Item[] = [
-    {
-      kind: 'struct',
-      vis: 'pub',
-      attrs: derive('Clone', 'Copy', 'Debug', 'PartialEq', 'Eq'),
-      name: 'MissingContext',
-      fields: {
-        kind: 'named',
-        fields: [
-          { vis: 'pub', name: 'key', type: staticStr },
-          { vis: 'pub', name: 'file', type: staticStr },
-          { vis: 'pub', name: 'start', type: rType('u64') },
-          { vis: 'pub', name: 'end', type: rType('u64') },
-        ],
-      },
-    },
-  ];
+  const keyItems: Item[] = [];
   const slot = (k: number) => rField(rPath('s'), `provider_${k}`);
   keys.forEach((key, k) => {
     const K = `__PuiContextKey${k}`;
     const value = types.type(key.binding.type);
     const ref: Type = { kind: 'ref', to: value };
-    items.push(
+    keyItems.push(
       {
         kind: 'struct',
         vis: 'pub',
@@ -2685,83 +2891,110 @@ function rootScopeItems(mod: RustModule): Item[] {
       }
     );
   });
-  items.push({
-    kind: 'struct',
+  const kParam = {
+    kind: 'type' as const,
+    name: 'K',
+    bounds: [{ kind: 'path' as const, path: path('ScopeKey') }],
+  };
+  const scopeKeyTrait: Item = {
+    kind: 'trait',
     vis: 'pub',
-    attrs: derive('Clone', 'Default'),
-    name: 'ContextScope',
-    fields: {
-      kind: 'named',
-      fields: keys.map((_, k) => ({
-        name: `provider_${k}`,
-        type: rType('Option', [provType(k)]),
-      })),
-    },
-  });
-  if (keys.length) {
-    const kParam = {
-      kind: 'type' as const,
-      name: 'K',
-      bounds: [{ kind: 'path' as const, path: path('ScopeKey') }],
-    };
-    items.push(
+    name: 'ScopeKey',
+    supertraits: [{ kind: 'path', path: path('pc::NominalKey') }],
+    items: [
       {
-        kind: 'trait',
-        vis: 'pub',
-        name: 'ScopeKey',
-        supertraits: [{ kind: 'path', path: path('pc::NominalKey') }],
-        items: [
-          {
-            kind: 'fn',
-            name: 'bind',
-            params: [
-              { kind: 'self' },
-              param('s', sRef(true)),
-              param('v', rType('Prov', [rType('Self')])),
-            ],
-          },
+        kind: 'fn',
+        name: 'bind',
+        params: [
+          { kind: 'self' },
+          param('s', sRef(true)),
+          param('v', rType('Prov', [rType('Self')])),
         ],
       },
+    ],
+  };
+  const withMethod: Item = {
+    ...pubFn(
+      'with',
+      [selfRef(), param('k', rType('K')), param('e', rType('Prov', [rType('K')]))],
+      rType('Self'),
       {
-        kind: 'impl',
-        self: scope,
-        items: [
-          {
-            ...pubFn(
-              'with',
-              [selfRef(), param('k', rType('K')), param('e', rType('Prov', [rType('K')]))],
-              rType('Self'),
-              {
-                stmts: [
-                  { kind: 'let', pat: rIdent('s', true), init: rMethod(rPath('self'), 'clone') },
-                  stmt(
-                    rMethod(rPath('k'), 'bind', [
-                      { kind: 'unary', op: '&mut', expr: rPath('s') },
-                      rPath('e'),
-                    ])
-                  ),
-                ],
-                tail: rPath('s'),
-              }
-            ),
-            generics: [kParam],
-          } as Item,
-          fn('same', [selfRef(), param('o', { kind: 'ref', to: rType('Self') })], rType('bool'), {
-            stmts: [],
-            tail: keys
-              .map(
-                (_, k): Expr => ({
-                  kind: 'binary',
-                  op: '==',
-                  left: rField(rPath('self'), `provider_${k}`),
-                  right: rField(rPath('o'), `provider_${k}`),
-                })
-              )
-              .reduce((l, r) => ({ kind: 'binary', op: '&&', left: l, right: r })),
-          }),
+        stmts: [
+          { kind: 'let', pat: rIdent('s', true), init: rMethod(rPath('self'), 'clone') },
+          stmt(
+            rMethod(rPath('k'), 'bind', [
+              { kind: 'unary', op: '&mut', expr: rPath('s') },
+              rPath('e'),
+            ])
+          ),
         ],
+        tail: rPath('s'),
       }
-    );
+    ),
+    generics: [kParam],
+  } as Item;
+  return { keyItems, scopeKeyTrait, withMethod };
+}
+
+/** The scope a rooted unit mounts into: one provider slot per context key, the nominal key
+ * types a host uses to supply them, and the error a mount reports for a missing one. */
+function rootScopeItems(mod: RustModule): Item[] {
+  if (!mod.rooted) return [];
+  const keys = mod.unit.ir.keys;
+  const scope = rType('ContextScope');
+  const { keyItems, scopeKeyTrait, withMethod } = contextKeyItems(mod);
+  const items: Item[] = [
+    {
+      kind: 'struct',
+      vis: 'pub',
+      attrs: derive('Clone', 'Copy', 'Debug', 'PartialEq', 'Eq'),
+      name: 'MissingContext',
+      fields: {
+        kind: 'named',
+        fields: [
+          { vis: 'pub', name: 'key', type: staticStr },
+          { vis: 'pub', name: 'file', type: staticStr },
+          { vis: 'pub', name: 'start', type: rType('u64') },
+          { vis: 'pub', name: 'end', type: rType('u64') },
+        ],
+      },
+    },
+    ...keyItems,
+    {
+      kind: 'struct',
+      vis: 'pub',
+      attrs: derive('Clone', 'Default'),
+      name: 'ContextScope',
+      fields: {
+        kind: 'named',
+        fields: keys.map((_, k) => ({
+          name: `provider_${k}`,
+          type: rType('Option', [provType(k)]),
+        })),
+      },
+    },
+  ];
+  if (scopeKeyTrait && withMethod) {
+    items.push(scopeKeyTrait, {
+      kind: 'impl',
+      self: scope,
+      items: [
+        withMethod,
+        fn('same', [selfRef(), param('o', { kind: 'ref', to: rType('Self') })], rType('bool'), {
+          stmts: [],
+          tail: keys
+            .map(
+              (_, k): Expr => ({
+                kind: 'binary',
+                op: '==',
+                left: rField(rPath('self'), `provider_${k}`),
+                right: rField(rPath('o'), `provider_${k}`),
+              })
+            )
+            .reduce((l, r) => ({ kind: 'binary', op: '&&', left: l, right: r })),
+        }),
+      ],
+    });
   }
   return items;
 }

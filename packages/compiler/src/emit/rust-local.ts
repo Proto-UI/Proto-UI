@@ -155,7 +155,6 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       );
     });
   }
-  if (ir.keys.length) return false;
   const byId = new Map(bodies.map((b) => [b.id, b]));
   return bodies.every((body) => {
     const info = unit.bodies.get(body.id);
@@ -163,8 +162,6 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     const valueEntry = (id: string) =>
       body.behaviors.some((fn) => fn.binding.id === id && fn.binding.type !== 'unit');
     if (
-      body.consumes.length ||
-      body.provides.length ||
       body.tasks.length ||
       body.created.length ||
       body.unmounted?.length ||
