@@ -7,6 +7,7 @@ import { printFile } from '../emit/typescript-ast.ts';
 import { validateReactProps } from './host-props.ts';
 import { reactLocalBinding } from '../hosts/react.ts';
 import { checkChildParentTopology } from '../emit/ts-common.ts';
+import { reject } from './validate.ts';
 
 export { supportsEarlierReact };
 export type { ReactExternBindings } from './extern-bindings.ts';
@@ -54,8 +55,10 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
     ],
   });
   if (!native) {
-    throw new Error(
-      `The React backend has no legacy fallback for this component (${localModuleBlocker(unit) ?? 'unsupported component'}).`
+    reject(
+      'host-lowering',
+      authored.source,
+      `The React target has no legacy fallback for this component (${localModuleBlocker(unit) ?? 'unsupported component'}).`
     );
   }
   return printFile(native);

@@ -216,9 +216,9 @@ test('admission follows target realizations and preserves bounded fallback', () 
   assert.equal(
     supportsLocalModule(analyzeComponent(sibling, 'react'), options),
     false,
-    'sibling capability stays on the earlier emitter'
+    'sibling capability stays outside native admission'
   );
-  assert.match(emitReact(sibling), /\bbindInputView\b/);
+  assert.throws(() => emitReact(sibling), /no legacy fallback/);
 
   const composed = produce(
     `import { definePrototype } from '@proto.ui/core/authoring';

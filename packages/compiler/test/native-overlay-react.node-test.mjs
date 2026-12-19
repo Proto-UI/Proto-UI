@@ -194,7 +194,7 @@ test('overlay plus positioning needs every opt-in and unsupported companions sti
     supportsLocalModule(analyzeComponent(unsupported, 'react')),
     false
   );
-  assert.match(emitReact(unsupported), /\$bindInputs/);
+  assert.throws(() => emitReact(unsupported), /no legacy fallback/);
 
   const ir = overlayProgram();
   for (const [target, emit] of [
