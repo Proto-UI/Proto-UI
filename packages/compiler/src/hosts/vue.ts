@@ -779,10 +779,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           activatedGeometry.push(callCommit());
           if (legacy || !watchBindRoot) mountedGeometry.push(callCommit());
           else mountedNativeViews.push(callCommit());
-          return [
-            variable(commitViewName, arrow([], block(commitSteps))),
-            ...setupPublish,
-          ];
+          return [variable(commitViewName, arrow([], block(commitSteps))), ...setupPublish];
         },
       },
       ...(hasEvents
@@ -883,10 +880,10 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
               ]
             : [];
         const mount = [
-          ...(watchBindRoot ? [f.createEmptyStatement()] : bindRoot(true)),
+          ...bindRoot(true),
           ...created,
           ...mountedGeometry,
-          ...(watchBindRoot ? [] : mountedNativeViews),
+          ...(watchBindRoot ? mountedNativeViews : []),
         ];
         const teardown = [...(hasOwner ? releaseOwner() : []), ...retire];
         // Failing view cleanup must still release the owner lease and retire owned tasks.
@@ -1007,7 +1004,11 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                           f.createBinaryExpression(
                             owner,
                             ts.SyntaxKind.AmpersandAmpersandToken,
-                            f.createStrictInequality(owner, previousOwner)
+                            f.createBinaryExpression(
+                              previousOwner,
+                              ts.SyntaxKind.AmpersandAmpersandToken,
+                              f.createStrictInequality(owner, previousOwner)
+                            )
                           ),
                           block([
                             stmt(call(epoch!, [member(id(bind.name), 'value')])),

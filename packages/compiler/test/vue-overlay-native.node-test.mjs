@@ -596,7 +596,11 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
           };
         }
 
-        assert.ok(mountedCommits > 0, 'portal mount must commit its first physical geometry frame');
+        assert.equal(
+          mountedCommits,
+          1,
+          'portal mount must commit one first physical geometry frame'
+        );
         assert.equal(handle.isOpen, false);
         assert.equal(directSurface(win.document.body), null);
         assert.equal(directSurface(destination), null);
