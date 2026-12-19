@@ -207,6 +207,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     let refreshTickRef: ts.Identifier | undefined;
     const hoistedRenderVars: { name: string; init: ts.Expression }[] = [];
     let commitViewActive = false;
+    let suppressNativeUpdated: ts.Identifier | undefined;
     const tracked = (track: readonly ts.Expression[] | undefined) =>
       track?.length
         ? track.reduce<ts.Expression>(
@@ -775,7 +776,16 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             : [...layout];
           const commitViewName = names.take('$commitView');
           const callCommit = () => stmt(call(id(commitViewName)));
-          updated.push(callCommit());
+          if (!legacy && watchBindRoot) {
+            suppressNativeUpdated ??= id(names.take('$suppressNativeUpdated'));
+            updated.push(
+              f.createIfStatement(
+                suppressNativeUpdated,
+                block([stmt(f.createAssignment(suppressNativeUpdated, f.createFalse()))]),
+                block([callCommit()])
+              )
+            );
+          } else updated.push(callCommit());
           activatedGeometry.push(callCommit());
           if (legacy || !watchBindRoot) mountedGeometry.push(callCommit());
           else mountedNativeViews.push(callCommit());
@@ -901,6 +911,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                     )
                   ),
                   block([
+                    ...(suppressNativeUpdated
+                      ? [stmt(f.createAssignment(suppressNativeUpdated, f.createTrue()))]
+                      : []),
                     stmt(call(epoch, [root])),
                     ...mountedNativeViews,
                     stmt(f.createAssignment(mountedNativeRoot, root)),
@@ -916,12 +929,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
               ]
             : [];
         const mount = [
-          ...bindRoot(true),
+          ...(publishMountedNative ? [f.createEmptyStatement()] : bindRoot(true)),
           ...created,
           ...mountedGeometry,
-          ...(publishMountedNative
-            ? [publishMountedNative(member(id(bind!.name), 'value'), member(portalOwnerRef!, 'value'))]
-            : []),
         ];
         const teardown = [...(hasOwner ? releaseOwner() : []), ...retire];
         // Failing view cleanup must still release the owner lease and retire owned tasks.
@@ -945,6 +955,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                         )
                       ),
                     ]
+                  : []),
+                ...(suppressNativeUpdated
+                  ? [variable(suppressNativeUpdated.text, f.createFalse(), undefined, true)]
                   : []),
                 ...(mountedNativeRoot && mountedNativeOwner
                   ? [
@@ -1037,9 +1050,13 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                     block([
                       f.createIfStatement(
                         f.createBinaryExpression(
-                          f.createBinaryExpression(el, ts.SyntaxKind.AmpersandAmpersandToken, prev),
+                          el,
                           ts.SyntaxKind.AmpersandAmpersandToken,
-                          f.createStrictInequality(el, prev)
+                          f.createBinaryExpression(
+                            f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, prev),
+                            ts.SyntaxKind.BarBarToken,
+                            f.createStrictInequality(el, prev)
+                          )
                         ),
                         block(
                           publishMountedNative
@@ -1066,11 +1083,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                       block([
                         f.createIfStatement(
                           f.createBinaryExpression(
-                            f.createBinaryExpression(
-                              owner,
-                              ts.SyntaxKind.AmpersandAmpersandToken,
-                              previousOwner
-                            ),
+                            owner,
                             ts.SyntaxKind.AmpersandAmpersandToken,
                             f.createStrictInequality(owner, previousOwner)
                           ),
