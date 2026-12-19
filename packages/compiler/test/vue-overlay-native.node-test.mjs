@@ -521,7 +521,6 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
         let mountedCommits = 0;
         ViewGeometry.prototype.commit = function (...args) {
           mountedCommits++;
-          console.log(`__PUI_COMMIT_STACK__\n${new Error().stack}\n__PUI_COMMIT_STACK_END__`);
           return originalCommit.apply(this, args);
         };
         t.after(() => {
