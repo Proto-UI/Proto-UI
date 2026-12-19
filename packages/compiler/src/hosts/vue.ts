@@ -196,6 +196,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     let model: ts.PropertyAssignment | undefined;
     const watchers: ts.Statement[] = [];
     const mountedGeometry: ts.Statement[] = [];
+    const mountedNativeViews: ts.Statement[] = [];
     const activatedGeometry: ts.Statement[] = [];
     const beforeUpdateGeometry: ts.Statement[] = [];
     const updated: ts.Statement[] = [];
@@ -777,6 +778,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           updated.push(callCommit());
           activatedGeometry.push(callCommit());
           if (legacy || !watchBindRoot) mountedGeometry.push(callCommit());
+          else mountedNativeViews.push(callCommit());
+          return [variable(commitViewName, arrow([], block(commitSteps))), ...setupPublish];
         },
       },
       ...(hasEvents
