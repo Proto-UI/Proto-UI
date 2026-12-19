@@ -202,7 +202,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
     await import('../src/hosts/web-components.ts');
   const { HostValueError } = require('@proto.ui/compiler/support/values');
   const { CodeWriter } = await import('../src/emit/code-writer.ts');
-  assert.deepEqual(wired, { react: true, vue: true });
+  assert.deepEqual(wired, { react: true, vue: false });
 
   for (const method of ['line', 'raw', 'capture', 'toString']) {
     t.mock.method(CodeWriter.prototype, method, () => {
@@ -226,8 +226,8 @@ test('bounded root material and material-rule native lowering', async (t) => {
   const emptyIr = produce(emptyMaterialSource, 'EmptyMaterial');
   const webTargets = [
     { id: 'react', emit: emitReact, trap: reactTrap, re: /no legacy fallback/ },
-    { id: 'vue3', emit: emitVue3, trap: vueTrap, re: /unexpected legacy vue emission/ },
-    { id: 'vue2', emit: emitVue2, trap: vueTrap, re: /unexpected legacy vue emission/ },
+    { id: 'vue3', emit: emitVue3, trap: vueTrap, re: /no legacy fallback/ },
+    { id: 'vue2', emit: emitVue2, trap: vueTrap, re: /no legacy fallback/ },
   ];
 
   await t.test(
@@ -534,11 +534,7 @@ test('bounded root material and material-rule native lowering', async (t) => {
           );
           const before = target.trap.calls;
           assert.throws(() => target.emit(ir), target.re, `${label} on ${target.id}`);
-          assert.equal(
-            target.trap.calls,
-            target.id === 'react' ? before : before + 1,
-            `${label} on ${target.id} trap count`
-          );
+          assert.equal(target.trap.calls, before, `${label} on ${target.id} trap count`);
         }
       }
     }

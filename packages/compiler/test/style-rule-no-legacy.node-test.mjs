@@ -40,7 +40,7 @@ test('style-rule roots compile without the old React and Vue emitters', async (t
     vue3: (await import('@proto.ui/compiler/targets/vue3')).emitVue3,
     vue2: (await import('@proto.ui/compiler/targets/vue2')).emitVue2,
   };
-  assert.deepEqual([...wired].sort(), targets, 'guard intercepts both target imports');
+  assert.deepEqual([...wired], [targets[0]], 'guard intercepts the React target import');
   const { authoredSource } = await import('./fixtures/authoring-source.mjs');
   const { styleRuleSource } = await import('./fixtures/style-rule-source.mjs');
   const fixture = (path, name) => {
@@ -72,5 +72,7 @@ test('style-rule roots compile without the old React and Vue emitters', async (t
       { kind: 'preferences', inputs: [], source: cohort.Search.capabilities[0].source },
     ],
   };
-  assert.throws(() => emit.react(mixed), /no legacy fallback/);
+  for (const target of ['react', 'vue3', 'vue2']) {
+    assert.throws(() => emit[target](mixed), /no legacy fallback/, target);
+  }
 });

@@ -99,9 +99,9 @@ function compareTargetCohort(
   const counts = { native: 0, legacy: 0, diagnostic: 0 };
   for (const status of currentById.values()) counts[status.kind]++;
 
-  const allIds = [
-    ...new Set([...baselineById.keys(), ...currentById.keys(), ...producedIds]),
-  ].sort(compareIds);
+  const allIds = [...new Set([...baselineById.keys(), ...currentById.keys(), ...producedIds])].sort(
+    compareIds
+  );
 
   for (const id of allIds) {
     const expected = baselineById.get(id);
@@ -156,8 +156,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
       id: 'vue',
       legacyUrl: new URL('../src/emit/vue.ts', import.meta.url).href,
       targetUrl: new URL('../src/targets/vue.ts', import.meta.url).href,
-      emitExport: 'emitVueModule',
-      errorMessage: 'unexpected legacy vue emission',
+      errorMessage: 'no legacy fallback',
     },
     'web-components': {
       id: 'web-components',
@@ -197,10 +196,9 @@ test('admitted web targets never fall back to the legacy string emitters', async
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
-  assert.deepEqual(wired, { react: true, vue: true, 'web-components': true });
+  assert.deepEqual(wired, { react: true, vue: false, 'web-components': true });
 
   const realReact = await import(emitterSpecs.react.realUrl);
-  const realVue = await import(emitterSpecs.vue.realUrl);
   const realWc = await import(emitterSpecs['web-components'].realUrl);
   assert.equal(typeof realReact.supportsEarlierReact, 'function');
   assert.equal(
@@ -208,10 +206,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
     realReact.supportsEarlierReact,
     'react target should re-export supportsEarlierReact from the real emitter'
   );
-  for (const [spec, trap, real] of [
-    [emitterSpecs.vue, vueTrap, realVue],
-    [emitterSpecs['web-components'], wcTrap, realWc],
-  ]) {
+  for (const [spec, trap, real] of [[emitterSpecs['web-components'], wcTrap, realWc]]) {
     assert.equal(typeof real[spec.emitExport], 'function', `${spec.id} real emit export`);
     assert.equal(typeof trap[spec.emitExport], 'function', `${spec.id} trap emit export`);
     assert.notEqual(
@@ -236,14 +231,14 @@ test('admitted web targets never fall back to the legacy string emitters', async
       file: 'vue3.ts.golden',
       emit: emitVue3,
       trap: vueTrap,
-      re: /unexpected legacy vue emission/,
+      re: /no legacy fallback/,
     },
     {
       id: 'vue2',
       file: 'vue2.ts.golden',
       emit: emitVue2,
       trap: vueTrap,
-      re: /unexpected legacy vue emission/,
+      re: /no legacy fallback/,
     },
     {
       id: 'web-components',
@@ -304,7 +299,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
           continue;
         }
         if (!target.re.test(message)) throw error;
-        if (target.id === 'react') throw error;
+        if (target.id !== 'web-components') throw error;
         assert.equal(target.trap.calls, before + 1, entry.id);
         record({ kind: 'legacy' });
         continue;
@@ -375,7 +370,7 @@ test('admitted web targets never fall back to the legacy string emitters', async
     assert.throws(() => target.emit(dropped), target.re, `${target.id} admission drop`);
     assert.equal(
       target.trap.calls,
-      target.id === 'react' ? beforeDrop : beforeDrop + 1,
+      target.id === 'web-components' ? beforeDrop + 1 : beforeDrop,
       `${target.id} admission drop count`
     );
   }

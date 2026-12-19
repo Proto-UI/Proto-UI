@@ -274,6 +274,37 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       );
       return member(inputSource, name);
     }
+    const childVNode = (
+      component: ts.Expression,
+      key: string | ts.Expression,
+      entries: readonly [string, ts.Expression][] = []
+    ) => {
+      const keyProp = property(
+        'key',
+        typeof key === 'string'
+          ? f.createStringLiteral(legacy ? `:${key}` : key)
+          : legacy
+            ? f.createBinaryExpression(f.createStringLiteral(':'), ts.SyntaxKind.PlusToken, key)
+            : key
+      );
+      const renderItem = entries.find(([name]) => name === 'renderItem')?.[1];
+      const props = entries
+        .filter(([name]) => name !== 'renderItem')
+        .map(([name, value]) => property(vueProp(name), value));
+      const dataProps: ts.PropertyAssignment[] = props.length
+        ? legacy
+          ? [keyProp, property('props', object(props))]
+          : [keyProp, ...props]
+        : [keyProp];
+      if (legacy && renderItem) {
+        dataProps.push(property('scopedSlots', object([property('item', renderItem)])));
+      }
+      return call(h, [
+        component,
+        f.createObjectLiteralExpression(dataProps),
+        ...(!legacy && renderItem ? [object([property('item', renderItem)])] : []),
+      ]);
+    };
     return {
       inputAbsence: 'defined-value',
       dynamicGeometryRevision: true,
@@ -522,27 +553,10 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       },
       // Vue 2 indexes keyed VNodes on a plain object; prefix keys to avoid prototype collisions.
       keyedChild(component, key, entries = []) {
-        if (typeof key !== 'string') {
-          throw new TypeError('Vue keyed child keys must be static strings.');
-        }
-        const keyProp = property('key', f.createStringLiteral(legacy ? `:${key}` : key));
-        const renderItem = entries.find(([name]) => name === 'renderItem')?.[1];
-        const props = entries
-          .filter(([name]) => name !== 'renderItem')
-          .map(([name, value]) => property(vueProp(name), value));
-        const dataProps: ts.PropertyAssignment[] = props.length
-          ? legacy
-            ? [keyProp, property('props', object(props))]
-            : [keyProp, ...props]
-          : [keyProp];
-        if (legacy && renderItem) {
-          dataProps.push(property('scopedSlots', object([property('item', renderItem)])));
-        }
-        return call(h, [
-          component,
-          f.createObjectLiteralExpression(dataProps),
-          ...(!legacy && renderItem ? [object([property('item', renderItem)])] : []),
-        ]);
+        return childVNode(component, key, entries);
+      },
+      child(component, key, entries = []) {
+        return childVNode(component, key, entries);
       },
       publicOwner: {
         expression: ownerExpr,
