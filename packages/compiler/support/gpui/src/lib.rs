@@ -2,8 +2,10 @@
 mod action_values;
 pub mod input_boundary;
 pub mod owned_tasks;
+pub mod svg;
 pub mod view_epoch;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
+pub use svg::SvgBuilder;
 
 use gpui::{accesskit as ak, *};
 use std::{collections::VecDeque, mem, panic::Location, rc::Rc};

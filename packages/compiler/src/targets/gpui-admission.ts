@@ -80,12 +80,7 @@ export function admitGpui(unit: LoweredUnit): void {
         [body.id, pressed.fn]
       );
     for (const node of viewNodes(body.view)) {
-      if (
-        node.kind === 'slot' ||
-        node.kind === 'svg' ||
-        node.kind === 'geometry-choice' ||
-        (node.kind === 'element' && node.tag === 'native-control')
-      )
+      if (node.kind === 'slot' || (node.kind === 'element' && node.tag === 'native-control'))
         reject(
           'host-lowering',
           node.source,

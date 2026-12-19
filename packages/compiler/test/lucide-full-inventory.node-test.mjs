@@ -53,7 +53,7 @@ function expectedUpstreamGeometry(iconName) {
   ]);
 }
 
-test('PU-2 full export inventory: all 1,696 Lucide identities pass source analysis, IR production, upstream geometry parity, and 4-Web host lowering (with GPUI/Flutter fail-closed)', () => {
+test('PU-2 full export inventory: all 1,696 Lucide identities pass source analysis, IR production, upstream geometry parity, and all five official host lowerings (with Flutter fail-closed)', () => {
   const inventory = discoverFamilies();
   const lucide = inventory.families.find((family) => family.family === 'lucide');
   assert.ok(lucide, 'lucide family discovered');
@@ -77,7 +77,7 @@ test('PU-2 full export inventory: all 1,696 Lucide identities pass source analys
     vue3: 0,
     vue2: 0,
     'web-components': 0,
-    gpuiFailClosed: 0,
+    gpui: 0,
     flutterFailClosed: 0,
   };
 
@@ -128,12 +128,9 @@ test('PU-2 full export inventory: all 1,696 Lucide identities pass source analys
       counts[target] += 1;
     }
 
-    assert.throws(
-      () => emitGpui(result.component),
-      (error) => error.code === 'host-lowering' && /svg view nodes/.test(error.message),
-      `${entry.id}:gpui`
-    );
-    counts.gpuiFailClosed += 1;
+    const gpui = emitGpui(result.component);
+    assert.ok(typeof gpui === 'string' && gpui.length > 0, `${entry.id}:gpui`);
+    counts.gpui += 1;
 
     assert.throws(
       () => emitFlutter(result.component),
@@ -151,7 +148,7 @@ test('PU-2 full export inventory: all 1,696 Lucide identities pass source analys
     vue3: 1696,
     vue2: 1696,
     'web-components': 1696,
-    gpuiFailClosed: 1696,
+    gpui: 1696,
     flutterFailClosed: 1696,
   });
 });

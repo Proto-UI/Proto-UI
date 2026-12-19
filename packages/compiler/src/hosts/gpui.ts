@@ -9,6 +9,8 @@ import {
   viewNodes,
   type InputBinding,
   type HtmlView,
+  type SvgView,
+  type GeometryChoice,
   type SourceSpan,
   type ValueType,
   type ViewNode,
@@ -44,6 +46,7 @@ import {
   type RustHost,
   type RustModule,
 } from '../emit/rust-local.ts';
+import { svgAttributeName } from '../capabilities.ts';
 import { rustName } from '../emit/rust-names.ts';
 import {
   applyGpuiPostChildCapabilities,
@@ -2913,7 +2916,50 @@ function component(b: RustBody, mod: RustModule): Item[] {
     return stmts;
   };
   let childSeq = 0;
+  const svgGeometry = (view: SvgView): Expr => {
+    let out: Expr = rCall('p::SvgBuilder::new', [rStr(view.tag)]);
+    for (const attribute of view.attributes) {
+      out = rMethod(out, 'attr', [
+        rStr(svgAttributeName(attribute.name)),
+        b.value(attribute.fn, 'self').e,
+      ]);
+    }
+    for (const child of view.children) {
+      out = rMethod(out, 'child', [child.kind === 'svg' ? svgGeometry(child) : svgChoice(child)]);
+    }
+    return out;
+  };
+  const svgChoice = (view: GeometryChoice): Expr => {
+    const selector = b.value(view.selector, 'self');
+    const selected = selector.owned ? rMethod(selector.e, 'as_str') : selector.e;
+    const cases = view.cases.map((arm) => {
+      let out: Expr = rCall('p::SvgBuilder::new', [rStr('g')]);
+      for (const child of arm.children)
+        out = rMethod(out, 'child', [child.kind === 'svg' ? svgGeometry(child) : svgChoice(child)]);
+      return {
+        pat: { kind: 'lit' as const, value: { kind: 'str' as const, value: arm.key } },
+        body: out,
+      };
+    });
+    return {
+      kind: 'match',
+      on: selected,
+      arms: [
+        ...cases,
+        {
+          pat: { kind: 'wild' as const },
+          body: rCall('p::SvgBuilder::new', [rStr('g')]),
+        },
+      ],
+    };
+  };
+  const svgNode = (view: SvgView): Expr =>
+    rMethod(rMethod(svgGeometry(view), 'build'), 'text_color', [rCall('g::black')]);
   const element = (view: ViewNode, root: boolean, inButton: boolean): Block => {
+    if (view.kind === 'svg') {
+      const lines: Stmt[] = [{ kind: 'let', pat: rIdent('node', true), init: svgNode(view) }];
+      return { stmts: lines, tail: node };
+    }
     const i = seq++;
     const id = i === 0 ? body.name : `${body.name}/${i}`;
     const el = view as HtmlView;

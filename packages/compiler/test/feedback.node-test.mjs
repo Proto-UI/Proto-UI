@@ -409,12 +409,10 @@ test('invalid slots, geometry and unproved factory inputs have source locations'
   }
 });
 
-test('GPUI rejects unsupported view nodes with exact authored spans', () => {
+test('GPUI rejects unsupported slot view nodes with exact authored spans', () => {
   for (const [name, declaration] of [
     ['OnlyContent', /slot view nodes/],
     ['Wrapper', /slot view nodes/],
-    ['Fixed', /svg view nodes/],
-    ['Dynamic', /svg view nodes/],
   ]) {
     const unit = checked(name);
     const site = name === 'Wrapper' ? unit.view.children[1].children[0] : unit.view;
@@ -429,6 +427,12 @@ test('GPUI rejects unsupported view nodes with exact authored spans', () => {
         return true;
       }
     );
+  }
+});
+
+test('GPUI lowers static and dynamic SVG feedback views', () => {
+  for (const name of ['Fixed', 'Dynamic']) {
+    assert.doesNotThrow(() => emitGpui(checked(name)), name);
   }
 });
 
