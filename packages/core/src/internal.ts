@@ -98,6 +98,7 @@ export {
   AUTHORING_ACCESSIBLE_STATE_SPECS,
   AUTHORING_DEF_METHODS,
   AUTHORING_DEF_NAMESPACES,
+  AUTHORING_HIT_PARTICIPATION_MODES,
   AUTHORING_HOST_ONLY_TYPE_EXPORTS,
   AUTHORING_HOST_ONLY_VALUE_EXPORTS,
   AUTHORING_INTERFACE_MEMBERS,
@@ -108,5 +109,11 @@ export {
   AUTHORING_TRAIT_EXPORTS,
   type AuthoringAccessibleStateKey,
   type AuthoringAccessibleStateSpec,
+  type AuthoringHitParticipationMode,
   type AuthoringPreferenceKey,
 } from './authoring-contract';
+export {
+  computeTableCellCoordinates,
+  matchOrderedPrefix,
+  stepOrderedIndex,
+} from './authoring-capabilities';

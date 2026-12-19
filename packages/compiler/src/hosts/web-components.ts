@@ -38,6 +38,7 @@ export const WEB_COMPONENTS_ADMITTED_CAPABILITIES = [
   ...NATIVE_CONTROL_CAPABILITIES,
   'focusScope',
   'geometry',
+  'hitParticipation',
   'material',
   'material-rule',
   'overlay',
@@ -389,6 +390,7 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
             use.kind === 'focus' ||
             use.kind === 'focusScope' ||
             use.kind === 'geometry' ||
+            use.kind === 'hitParticipation' ||
             use.kind === 'material' ||
             use.kind === 'material-rule' ||
             use.kind === 'overlay' ||

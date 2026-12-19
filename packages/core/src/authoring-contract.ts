@@ -58,6 +58,14 @@ export const AUTHORING_ACCESSIBLE_STATE_KEYS = Object.freeze(
   Object.keys(AUTHORING_ACCESSIBLE_STATE_SPECS) as AuthoringAccessibleStateKey[]
 );
 
+export const AUTHORING_HIT_PARTICIPATION_MODES = [
+  'participating',
+  'disabled',
+  'passthrough',
+] as const;
+
+export type AuthoringHitParticipationMode = (typeof AUTHORING_HIT_PARTICIPATION_MODES)[number];
+
 export const AUTHORING_DEF_NAMESPACES = [
   'view',
   'native',
@@ -85,6 +93,7 @@ export const AUTHORING_NAMESPACE_MEMBERS = Object.freeze({
     'window',
     'presence',
     'material',
+    'hitParticipation',
   ] as const,
   native: ['textControl', 'imageView', 'filePicker'] as const,
   anatomy: ['claim', 'subscribeParts'] as const,
@@ -149,6 +158,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'AnatomyFamily',
   'PartView',
   'OrderedParts',
+  'TableCoordinates',
   'AnatomyOrder',
   'AnatomyDefinition',
   'EventHandle',
@@ -186,6 +196,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'DismissReason',
   'PositionSample',
   'FocusScopeOptions',
+  'HitParticipationMode',
   'ViewDefinition',
   'NativeDefinition',
   'FocusRequestOptions',
@@ -227,9 +238,17 @@ export const AUTHORING_INTERFACE_MEMBERS = Object.freeze({
   LifecycleDefinition: AUTHORING_NAMESPACE_MEMBERS.lifecycle,
   ContextDefinition: AUTHORING_NAMESPACE_MEMBERS.context,
   MetaDefinition: AUTHORING_NAMESPACE_MEMBERS.meta,
-  AnatomyOrder: ['partsOf', 'indexOfSelf'] as const,
-  OrderedParts: ['length', 'at', 'where', 'indexOfState'] as const,
-  PartView: ['get', 'call', 'focusSelf'] as const,
+  AnatomyOrder: ['partsOf', 'indexOfSelf', 'idOfSelf', 'tableCell'] as const,
+  OrderedParts: [
+    'length',
+    'at',
+    'where',
+    'indexOfState',
+    'indexOfId',
+    'step',
+    'matchPrefix',
+  ] as const,
+  PartView: ['id', 'get', 'call', 'focusSelf'] as const,
   ReadContext: ['get'] as const,
   ActionContext: ['get', 'now', 'anatomy', 'set', 'emit', 'start', 'cancel'] as const,
   TaskContext: ['get', 'now', 'set', 'await'] as const,

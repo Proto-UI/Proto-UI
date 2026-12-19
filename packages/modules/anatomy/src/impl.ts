@@ -1484,6 +1484,18 @@ export class AnatomyModuleImpl extends ModuleBase {
     return false;
   }
 
+  private static partIds = new WeakMap<ClaimRecord, string>();
+  private static nextPartId = 1;
+
+  private partIdOf(claim: ClaimRecord): string {
+    let id = AnatomyModuleImpl.partIds.get(claim);
+    if (!id) {
+      id = `pui-part-${AnatomyModuleImpl.nextPartId++}`;
+      AnatomyModuleImpl.partIds.set(claim, id);
+    }
+    return id;
+  }
+
   private toPartView(claim: ClaimRecord): AnatomyPartView {
     const exposesAvailable = () =>
       CENTER.getClaim(claim.instance, claim.family) === claim && claim.exposesAvailable();
@@ -1512,6 +1524,7 @@ export class AnatomyModuleImpl extends ModuleBase {
       },
       hasHook: (name: string) => getHookNames(claim.prototype).has(name),
     };
+    Object.defineProperty(part, 'id', { value: this.partIdOf(claim), enumerable: false });
     CLAIM_BY_PART_VIEW.set(part, claim);
     return part;
   }

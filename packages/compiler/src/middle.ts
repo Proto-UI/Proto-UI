@@ -614,6 +614,8 @@ const ANATOMY_INPUT_OPS = new Set([
   'anatomy.partsOf',
   'anatomy.parts',
   'anatomy.indexOfSelf',
+  'anatomy.idOfSelf',
+  'anatomy.tableCell',
   'anatomy.prevOfSelf',
   'anatomy.nextOfSelf',
   'anatomy.has',

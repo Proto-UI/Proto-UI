@@ -400,6 +400,7 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
         cap.kind === 'preferences' ||
         cap.kind === 'focus' ||
         cap.kind === 'geometry' ||
+        cap.kind === 'hitParticipation' ||
         cap.kind === 'positioning' ||
         cap.kind === 'focusScope' ||
         cap.kind === 'axis' ||
@@ -445,7 +446,8 @@ function supportsNativeFocus(
         cap.kind !== 'style-rule' &&
         cap.kind !== 'text-control' &&
         cap.kind !== 'trigger' &&
-        cap.kind !== 'anatomy'
+        cap.kind !== 'anatomy' &&
+        cap.kind !== 'hitParticipation'
     )
   )
     return false;
@@ -474,11 +476,17 @@ function supportsNativeTrigger(unit: LoweredUnit, body: ComponentBody): boolean 
 const ANATOMY_OPS = new Set([
   'anatomy.partsOf',
   'anatomy.indexOfSelf',
+  'anatomy.idOfSelf',
   'anatomy.length',
   'anatomy.at',
+  'anatomy.partId',
   'anatomy.get',
   'anatomy.where',
   'anatomy.indexOfState',
+  'anatomy.indexOfId',
+  'anatomy.step',
+  'anatomy.matchPrefix',
+  'anatomy.tableCell',
   'anatomy.call',
   'anatomy.focusSelf',
 ]);
@@ -495,6 +503,10 @@ function supportsAnatomyCapabilities(unit: LoweredUnit, body: ComponentBody): bo
       (cap) =>
         cap.kind !== 'anatomy' &&
         cap.kind !== 'focus' &&
+        cap.kind !== 'accessible' &&
+        cap.kind !== 'hitParticipation' &&
+        cap.kind !== 'style-rule' &&
+        cap.kind !== 'overlay' &&
         !(cap.kind === 'trigger' && supportsNativeTrigger(unit, body))
     )
   )
@@ -515,6 +527,30 @@ function supportsAnatomyCapabilities(unit: LoweredUnit, body: ComponentBody): bo
       ?.roles.find((entry) => entry.name === cap.meta!.role);
     return Boolean(role);
   });
+}
+
+function supportsNativeHitParticipation(
+  unit: LoweredUnit,
+  body: ComponentBody,
+  info: BodyAnalysis,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!capabilities.has('hitParticipation')) return false;
+  const binding = info.realizations.get('hitParticipation');
+  if (!binding) return false;
+  if (
+    (unit.ir.components.length &&
+      !(body.id === unit.ir.id || unit.ir.components.some((child) => child.id === body.id))) ||
+    body.view.kind !== 'element' ||
+    body.view.tag === 'native-control'
+  )
+    return false;
+  const caps = body.capabilities.filter((cap) => cap.kind === 'hitParticipation');
+  if (caps.length !== 1) return false;
+  const hit = caps[0]!;
+  if (hit.callback || hit.mode || hit.policies || hit.meta) return false;
+  if (binding.roots && !binding.roots.includes('element')) return false;
+  return hit.inputs.length === 1 && hit.inputs[0]?.name === 'mode';
 }
 
 /** A root material slot with optional material-rule candidates and optional onSample
@@ -905,8 +941,17 @@ function supportsNativeOverlay(
   if (!capabilities.has('overlay')) return false;
   const binding = info.realizations.get('overlay');
   if (!binding) return false;
-  if (unit.ir.components.length || body.view.kind !== 'element') return false;
-  if (body.view.tag === 'native-control' || body.capabilities.length !== 1) return false;
+  if (
+    (unit.ir.components.length &&
+      !(body.id === unit.ir.id || unit.ir.components.some((child) => child.id === body.id))) ||
+    body.view.kind !== 'element'
+  )
+    return false;
+  if (
+    body.view.tag === 'native-control' ||
+    body.capabilities.some((cap) => cap.kind !== 'overlay' && cap.kind !== 'hitParticipation')
+  )
+    return false;
   const overlay = capabilityOf(body.capabilities, 'overlay');
   if (!overlay) return false;
   if (overlay.callback || overlay.mode || overlay.policies) return false;
@@ -946,6 +991,7 @@ function supportsNativeOverlaySurface(
     'focusScope',
     'boundary',
     'anatomy',
+    'hitParticipation',
   ]);
   if (body.capabilities.some((cap) => !allowed.has(cap.kind))) return false;
   const overlays = body.capabilities.filter((cap) => cap.kind === 'overlay');
@@ -1094,6 +1140,11 @@ function supportsNativeOverlaySurface(
     )
       return false;
   }
+  if (
+    body.capabilities.some((cap) => cap.kind === 'hitParticipation') &&
+    !supportsNativeHitParticipation(unit, body, info, capabilities)
+  )
+    return false;
   return true;
 }
 
@@ -1537,19 +1588,21 @@ function supportsLocalBody(
                 : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
               : use.kind === 'geometry'
                 ? supportsNativeGeometry(unit, ir, info, capabilities)
-                : use.kind === 'positioning' || use.kind === 'focusScope'
-                  ? supportsNativeViewInputs(unit, ir, info, capabilities, use.kind)
-                  : use.kind === 'axis'
-                    ? supportsNativeAxis(unit, ir, info, capabilities)
-                    : use.kind === 'presence'
-                      ? supportsNativePresence(ir, info, capabilities)
-                      : use.kind === 'scroll'
-                        ? supportsNativeScroll(unit, ir, info, capabilities)
-                        : use.kind === 'window'
-                          ? supportsNativeWindow(unit, ir, info, capabilities)
-                          : use.kind === 'overlay'
-                            ? supportsNativeOverlay(unit, ir, info, capabilities)
-                            : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
+                : use.kind === 'hitParticipation'
+                  ? supportsNativeHitParticipation(unit, ir, info, capabilities)
+                  : use.kind === 'positioning' || use.kind === 'focusScope'
+                    ? supportsNativeViewInputs(unit, ir, info, capabilities, use.kind)
+                    : use.kind === 'axis'
+                      ? supportsNativeAxis(unit, ir, info, capabilities)
+                      : use.kind === 'presence'
+                        ? supportsNativePresence(ir, info, capabilities)
+                        : use.kind === 'scroll'
+                          ? supportsNativeScroll(unit, ir, info, capabilities)
+                          : use.kind === 'window'
+                            ? supportsNativeWindow(unit, ir, info, capabilities)
+                            : use.kind === 'overlay'
+                              ? supportsNativeOverlay(unit, ir, info, capabilities)
+                              : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
       )
   )
     return false;
@@ -2395,10 +2448,64 @@ function lowerLocalBody({
           if (!part) reject('ir-shape', expr.source ?? ir.source, 'Unknown anatomy family.');
           return call(member(part, 'indexOfSelf'));
         }
+        if (expr.op === 'idOfSelf') {
+          const part = parts.get(lit(expr.args[0]));
+          if (!part) reject('ir-shape', expr.source ?? ir.source, 'Unknown anatomy family.');
+          return call(member(part, 'idOfSelf'));
+        }
         if (expr.op === 'length') return member(args[0]!, 'length');
         if (expr.op === 'at')
           return f.createNonNullExpression(f.createElementAccessExpression(args[0]!, args[1]!));
+        if (expr.op === 'partId')
+          return call(id(imports.add('@proto.ui/compiler/support/anatomy', 'readPartId')), [
+            args[0]!,
+          ]);
         if (expr.op === 'get') return call(member(call(args[0]!), lit(expr.args[1])));
+        if (expr.op === 'indexOfId')
+          return call(id(imports.add('@proto.ui/compiler/support/anatomy', 'indexOfPartId')), [
+            args[0]!,
+            args[1]!,
+          ]);
+        if (expr.op === 'step')
+          return call(id(imports.add('@proto.ui/compiler/support/anatomy', 'stepOrderedParts')), [
+            args[0]!,
+            args[1]!,
+            args[2]!,
+            args[3]!,
+          ]);
+        if (expr.op === 'matchPrefix') {
+          const stateName = lit(expr.args[1]);
+          const item = (scope ? scope.scope() : names.scope()).take('$p');
+          return call(
+            id(imports.add('@proto.ui/compiler/support/anatomy', 'matchOrderedPartsPrefix')),
+            [
+              args[0]!,
+              functionArrow([param(item)], call(member(id(item), stateName))),
+              args[2]!,
+              args[3]!,
+            ]
+          );
+        }
+        if (expr.op === 'tableCell') {
+          const part = parts.get(lit(expr.args[0]));
+          if (!part) reject('ir-shape', expr.source ?? ir.source, 'Unknown anatomy family.');
+          const rowRole = lit(expr.args[1]);
+          const cellRole = lit(expr.args[2]);
+          const rowIdState = lit(expr.args[3]);
+          const rowSpanState = lit(expr.args[4]);
+          const colSpanState = lit(expr.args[5]);
+          const cellParam = (scope ? scope.scope() : names.scope()).take('$c');
+          const readCellState = (name: string) =>
+            functionArrow([param(cellParam)], call(member(id(cellParam), name)));
+          return call(id(imports.add('@proto.ui/compiler/support/anatomy', 'computeTableCell')), [
+            call(member(part, 'partsOf'), [f.createStringLiteral(rowRole)]),
+            call(member(part, 'partsOf'), [f.createStringLiteral(cellRole)]),
+            readCellState(rowIdState),
+            rowSpanState ? readCellState(rowSpanState) : id('undefined'),
+            colSpanState ? readCellState(colSpanState) : id('undefined'),
+            args[6]!,
+          ]);
+        }
         if (expr.op === 'where' || expr.op === 'indexOfState') {
           const stateName = lit(expr.args[1]);
           const receiver = unit.expressionTypes.get(expr.args[0]!);
@@ -3184,6 +3291,7 @@ function lowerLocalBody({
         : [];
     const presenceCap = capabilityOf(ir.capabilities, 'presence');
     const geometryCap = capabilityOf(ir.capabilities, 'geometry');
+    const hitParticipationCap = capabilityOf(ir.capabilities, 'hitParticipation');
     const positioningCap = capabilityOf(ir.capabilities, 'positioning');
     const focusScopeCap = capabilityOf(ir.capabilities, 'focusScope');
     const boundaryCap = capabilityOf(ir.capabilities, 'boundary');
@@ -3193,8 +3301,13 @@ function lowerLocalBody({
     );
     const axisCap = capabilityOf(ir.capabilities, 'axis');
     let publishView: ts.Identifier | undefined;
+    let publishHitParticipation: ts.Identifier | undefined;
     let attachGeometry: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
     let commitGeometry: (() => readonly ts.Statement[]) | undefined;
+    let attachHitParticipation:
+      | ((root: string, signal: string) => readonly ts.Statement[])
+      | undefined;
+    let commitHitParticipation: (() => readonly ts.Statement[]) | undefined;
     let attachPresence: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
     let commitPresence: (() => readonly ts.Statement[]) | undefined;
     let attachViewInputs: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
@@ -3471,6 +3584,53 @@ function lowerLocalBody({
         );
       };
     }
+    if (hitParticipationCap) {
+      if (!host.viewCommit)
+        reject(
+          'host-lowering',
+          hitParticipationCap.source,
+          `${unit.description.name} host binding has no view-commit realization for hitParticipation.`,
+          [ir.id]
+        );
+      const viewCommit = host.viewCommit;
+      const hitName = names.take('$hit');
+      const hitTarget = id(hitName);
+      const hitClass = id(
+        imports.add('@proto.ui/compiler/support/hit-participation', 'HitParticipationTarget')
+      );
+      body.push(host.stable(hitName, f.createNewExpression(hitClass, undefined, [])));
+      const modeInput = hitParticipationCap.inputs.find((input) => input.name === 'mode')!;
+      const hitReads = info.behaviors.get(modeInput.fn)!.readsInputs;
+      if (info.writtenFields.size > 0) {
+        publishHitParticipation = id(names.take('$publishHit'));
+        body.push(
+          f.createFunctionDeclaration(
+            undefined,
+            undefined,
+            publishHitParticipation,
+            undefined,
+            [],
+            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+            block([
+              ...(hitReads ? [variable(current, readOwner())] : []),
+              exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, snapshot)])),
+            ])
+          )
+        );
+      }
+      attachHitParticipation = (rootName, signalName) => [
+        exprStmt(call(member(hitTarget, 'attach'), [id(rootName), id(signalName)])),
+        ...(hitReads ? [variable(current, readOwner())] : []),
+        exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, snapshot)])),
+      ];
+      commitHitParticipation = () =>
+        viewCommit.commit(
+          [],
+          [exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, rendered)]))],
+          undefined,
+          [exprStmt(call(member(hitTarget, 'sync'), [read(modeInput.fn, live)]))]
+        );
+    }
     if (axisCap) {
       if (!host.viewCommit)
         reject(
@@ -3690,6 +3850,7 @@ function lowerLocalBody({
           ...publish(keys, values),
           ...synced,
           ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
+          ...(publishHitParticipation ? [exprStmt(call(publishHitParticipation))] : []),
           ...provided.notify(keys),
         ];
         if (!observed.length) return [...provided.capture, ...commit];
@@ -4404,6 +4565,7 @@ function lowerLocalBody({
       );
     }
     if (attachGeometry) viewGroups.push(...attachGeometry(root, signal));
+    if (attachHitParticipation) viewGroups.push(...attachHitParticipation(root, signal));
     if (attachViewInputs) viewGroups.push(...attachViewInputs(root, signal));
     if (attachAxis) viewGroups.push(...attachAxis(root, signal));
     if (attachPresence) viewGroups.push(...attachPresence(root, signal));
@@ -4841,13 +5003,19 @@ function lowerLocalBody({
                       publish: (keys: readonly string[]) => [
                         ...syncNativeControl(keys),
                         ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
+                        ...(publishHitParticipation
+                          ? [exprStmt(call(publishHitParticipation))]
+                          : []),
                         ...(provided?.notify(keys) ?? []),
                       ],
                     }
-                  : viewPublisher || provided?.capture.length
+                  : viewPublisher || publishHitParticipation || provided?.capture.length
                     ? {
                         publish: (keys: readonly string[]) => [
                           ...(viewPublisher ? [exprStmt(call(viewPublisher))] : []),
+                          ...(publishHitParticipation
+                            ? [exprStmt(call(publishHitParticipation))]
+                            : []),
                           ...(provided?.notify(keys) ?? []),
                         ],
                       }
@@ -5000,6 +5168,7 @@ function lowerLocalBody({
       publicHandle = { owner, typeName: handleTypeName, properties };
     }
     if (commitGeometry) body.push(...commitGeometry());
+    if (commitHitParticipation) body.push(...commitHitParticipation());
     if (commitViewInputs) body.push(...commitViewInputs());
     if (commitAxis) body.push(...commitAxis());
     if (commitPresence) body.push(...commitPresence());
@@ -5155,6 +5324,7 @@ function lowerLocalBody({
         (cap) =>
           cap.kind === 'preferences' ||
           cap.kind === 'geometry' ||
+          cap.kind === 'hitParticipation' ||
           cap.kind === 'presence' ||
           cap.kind === 'positioning' ||
           cap.kind === 'focusScope' ||

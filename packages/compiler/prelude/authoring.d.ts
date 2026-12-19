@@ -75,6 +75,9 @@ type PartRole = {
 type PartRoles = Record<string, PartRole> & { root: PartRole };
 type RoleStates<R extends PartRole> = R['states'] & {};
 type RoleActions<R extends PartRole> = R['actions'] & {};
+type RoleStateKeysOf<R extends PartRole, S extends PartScalar> = {
+  [K in keyof RoleStates<R> & string]: RoleStates<R>[K] extends S ? K : never;
+}[keyof RoleStates<R> & string];
 type PartArgs<A extends readonly PartScalar[]> = { -readonly [I in keyof A]: PropValues[A[I]] };
 
 export interface AnatomyFamily<R extends PartRoles> extends TypedHandle<
@@ -85,7 +88,17 @@ export declare function createAnatomyFamily<const R extends PartRoles>(
   debugName: string,
   spec: { roles: R }
 ): AnatomyFamily<R>;
+export type TableCoordinates = Ro<{
+  valid: boolean;
+  rowCount: number;
+  columnCount: number;
+  rowIndex: number;
+  columnIndex: number;
+  rowSpan: number;
+  columnSpan: number;
+}>;
 export interface PartView<R extends PartRole> {
+  id(): string;
   get<K extends keyof RoleStates<R> & string>(name: K): PropValues[RoleStates<R>[K]];
   call<K extends keyof RoleActions<R> & string>(
     name: K,
@@ -107,6 +120,13 @@ export interface OrderedParts<R extends PartRole> {
     state: K,
     value: PropValues[RoleStates<R>[K]]
   ): number;
+  indexOfId(id: string): number;
+  step(fromIndex: number, delta: number, wrap?: boolean): number;
+  matchPrefix<K extends RoleStateKeysOf<R, 'string'>>(
+    state: K,
+    query: string,
+    fromIndex?: number
+  ): number;
 }
 export interface AnatomyOrder {
   partsOf<R extends PartRoles, K extends keyof R & string>(
@@ -114,6 +134,22 @@ export interface AnatomyOrder {
     role: K
   ): OrderedParts<R[K]>;
   indexOfSelf<R extends PartRoles>(family: AnatomyFamily<R>): number;
+  idOfSelf<R extends PartRoles>(family: AnatomyFamily<R>): string;
+  tableCell<
+    R extends PartRoles,
+    RowRole extends keyof R & string,
+    CellRole extends keyof R & string,
+  >(
+    family: AnatomyFamily<R>,
+    options: {
+      rowRole: RowRole;
+      cellRole: CellRole;
+      rowIdState: RoleStateKeysOf<R[CellRole], 'string'>;
+      rowSpanState?: RoleStateKeysOf<R[CellRole], 'number'>;
+      columnSpanState?: RoleStateKeysOf<R[CellRole], 'number'>;
+    },
+    cellIndex: number
+  ): TableCoordinates;
 }
 export interface AnatomyDefinition {
   claim<R extends PartRoles>(family: AnatomyFamily<R>, config: { role: keyof R & string }): void;
@@ -373,6 +409,7 @@ export type FocusScopeOptions = {
   trap?: BoolIn;
   loop?: BoolIn;
 };
+export type HitParticipationMode = 'participating' | 'disabled' | 'passthrough';
 export declare function asFocusScope(options: FocusScopeOptions): void;
 
 export interface ViewDefinition {
@@ -439,6 +476,7 @@ export interface ViewDefinition {
     paintReservation?: 'required';
     onSample?: Handler<MaterialSample>;
   }): void;
+  hitParticipation(options: { mode: InputVal<HitParticipationMode> }): void;
 }
 
 export interface NativeDefinition {

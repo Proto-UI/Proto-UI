@@ -421,12 +421,13 @@ class BehaviorValidator {
         return e.op === 'fold' ? 'text' : 'bool';
       }
       if (e.cap === 'anatomy') {
-        if (e.op === 'partsOf' || e.op === 'indexOfSelf') {
+        if (e.op === 'partsOf' || e.op === 'indexOfSelf' || e.op === 'idOfSelf') {
           this.checkArity(args.length, e.op === 'partsOf' ? 2 : 1, source, `anatomy.${e.op}`);
           const family = this.literalText(e.args[0], source);
           if (!this.context.claimedFamilies.has(family))
             this.context.fail('ir-shape', source, `Unclaimed anatomy family ${family}.`);
           if (e.op === 'indexOfSelf') return 'number';
+          if (e.op === 'idOfSelf') return 'text';
           const role = this.literalText(e.args[1], source);
           if (!this.context.families.get(family)?.roles.some((item) => item.name === role))
             this.context.fail('ir-shape', source, `Unknown anatomy role ${role}.`);
@@ -441,8 +442,75 @@ class BehaviorValidator {
             );
           return `data:${index}`;
         }
+        if (e.op === 'tableCell') {
+          this.checkArity(args.length, 7, source, 'anatomy.tableCell');
+          const family = this.literalText(e.args[0], source);
+          if (!this.context.claimedFamilies.has(family))
+            this.context.fail('ir-shape', source, `Unclaimed anatomy family ${family}.`);
+          const fam = this.context.families.get(family);
+          const rowRole = this.literalText(e.args[1], source);
+          const cellRole = this.literalText(e.args[2], source);
+          const rowIdState = this.literalText(e.args[3], source);
+          const rowSpanState = this.literalText(e.args[4], source);
+          const columnSpanState = this.literalText(e.args[5], source);
+          if (!fam?.roles.some((item) => item.name === rowRole))
+            this.context.fail('ir-shape', source, `Unknown anatomy role ${rowRole}.`);
+          const cellSpec = fam?.roles.find((item) => item.name === cellRole);
+          if (!cellSpec) this.context.fail('ir-shape', source, `Unknown anatomy role ${cellRole}.`);
+          const rowIdField = cellSpec?.states.find((field) => field.name === rowIdState);
+          if (!rowIdField || rowIdField.type !== 'text')
+            this.context.fail('ir-shape', source, `Invalid tableCell rowIdState ${rowIdState}.`);
+          if (rowSpanState) {
+            const field = cellSpec?.states.find((item) => item.name === rowSpanState);
+            if (!field || field.type !== 'number')
+              this.context.fail(
+                'ir-shape',
+                source,
+                `Invalid tableCell rowSpanState ${rowSpanState}.`
+              );
+          }
+          if (columnSpanState) {
+            const field = cellSpec?.states.find((item) => item.name === columnSpanState);
+            if (!field || field.type !== 'number')
+              this.context.fail(
+                'ir-shape',
+                source,
+                `Invalid tableCell columnSpanState ${columnSpanState}.`
+              );
+          }
+          this.requireAssignable(e.args[6]!, args[6]!, 'number', source, 'Table cell index');
+          const expectedFields = [
+            ['columnCount', 'number'],
+            ['columnIndex', 'number'],
+            ['columnSpan', 'number'],
+            ['rowCount', 'number'],
+            ['rowIndex', 'number'],
+            ['rowSpan', 'number'],
+            ['valid', 'bool'],
+          ] as const;
+          const index = this.ir.types.findIndex(
+            (type) =>
+              type.kind === 'record' &&
+              type.fields.length === expectedFields.length &&
+              expectedFields.every(
+                ([name, fieldType], i) =>
+                  type.fields[i]?.name === name && type.fields[i]?.type === fieldType
+              )
+          );
+          if (index < 0)
+            this.context.fail('ir-shape', source, 'Missing TableCoordinates record type.');
+          return `data:${index}`;
+        }
         const receiver = this.dataType(args[0]);
-        if (e.op === 'where' || e.op === 'indexOfState' || e.op === 'length' || e.op === 'at') {
+        if (
+          e.op === 'where' ||
+          e.op === 'indexOfState' ||
+          e.op === 'indexOfId' ||
+          e.op === 'step' ||
+          e.op === 'matchPrefix' ||
+          e.op === 'length' ||
+          e.op === 'at'
+        ) {
           if (receiver?.kind !== 'parts')
             this.context.fail('type-mismatch', source, `anatomy.${e.op} requires parts.`);
           if (e.op === 'length') {
@@ -466,6 +534,47 @@ class BehaviorValidator {
               );
             return `data:${index}`;
           }
+          if (e.op === 'indexOfId') {
+            this.checkArity(args.length, 2, source, 'anatomy.indexOfId');
+            this.requireAssignable(e.args[1]!, args[1]!, 'text', source, 'Anatomy part id');
+            return 'number';
+          }
+          if (e.op === 'step') {
+            this.checkArity(args.length, 4, source, 'anatomy.step');
+            this.requireAssignable(e.args[1]!, args[1]!, 'number', source, 'Anatomy step index');
+            this.requireAssignable(e.args[2]!, args[2]!, 'number', source, 'Anatomy step delta');
+            this.requireAssignable(e.args[3]!, args[3]!, 'bool', source, 'Anatomy step wrap');
+            return 'number';
+          }
+          if (e.op === 'matchPrefix') {
+            this.checkArity(args.length, 4, source, 'anatomy.matchPrefix');
+            const stateName = this.literalText(e.args[1], source);
+            const state = this.context.families
+              .get(receiver.family)
+              ?.roles.find((role) => role.name === receiver.role)
+              ?.states.find((field) => field.name === stateName);
+            if (!state || state.type !== 'text')
+              this.context.fail(
+                'ir-shape',
+                source,
+                `Invalid anatomy matchPrefix state ${stateName}.`
+              );
+            this.requireAssignable(
+              e.args[2]!,
+              args[2]!,
+              'text',
+              source,
+              'Anatomy matchPrefix query'
+            );
+            this.requireAssignable(
+              e.args[3]!,
+              args[3]!,
+              'number',
+              source,
+              'Anatomy matchPrefix index'
+            );
+            return 'number';
+          }
           this.checkArity(args.length, 3, source, `anatomy.${e.op}`);
           const stateName = this.literalText(e.args[1], source);
           const state = this.context.families
@@ -481,6 +590,12 @@ class BehaviorValidator {
             `Anatomy state ${stateName}`
           );
           return e.op === 'where' ? args[0]! : 'number';
+        }
+        if (e.op === 'partId') {
+          this.checkArity(args.length, 1, source, 'anatomy.partId');
+          if (receiver?.kind !== 'part')
+            this.context.fail('type-mismatch', source, 'anatomy.partId requires part.');
+          return 'text';
         }
         if (e.op === 'get') {
           this.checkArity(args.length, 2, source, 'anatomy.get');

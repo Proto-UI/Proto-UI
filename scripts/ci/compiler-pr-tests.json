@@ -112,6 +112,11 @@
       "file": "packages/compiler/test/constrained-numeric-collection.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard: FR-3 constrained numeric and collection values across Slider, NumberField, Meter, and RangeSlider on Web, GPUI, and Flutter targets plus atomic rollback and negative diagnostics."
+    },
+    {
+      "file": "packages/compiler/test/collection-hit-semantics.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard: portable collection, roving focus, typeahead, table structure, and hit participation semantics (FR-4) across Menu, Listbox/Tree, Data Table, and Overlay composition on Web targets plus fail-closed non-web and negative diagnostics."
     }
   ],
   "prGates": [

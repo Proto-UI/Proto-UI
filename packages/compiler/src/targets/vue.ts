@@ -29,6 +29,7 @@ export function emitVue(authored: ComponentIR, host: VueApi, options: EmitVueOpt
       'accessible',
       'control-label',
       'geometry',
+      'hitParticipation',
       'presence',
       'boundary',
       'window',

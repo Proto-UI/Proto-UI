@@ -10,6 +10,7 @@ import {
   AUTHORING_ACCESSIBLE_STATE_SPECS,
   AUTHORING_DEF_METHODS,
   AUTHORING_DEF_NAMESPACES,
+  AUTHORING_HIT_PARTICIPATION_MODES,
   AUTHORING_TRAIT_EXPORTS,
   type AuthoringAccessibleStateKey,
   numberConstraintViolation,
@@ -1637,7 +1638,20 @@ class ModuleProducer {
               ? unwrap(anat.expression)
               : undefined;
           if (isCtx(anatRoot)) {
-            checkArguments(expr, method === 'partsOf' ? 2 : 1);
+            if (
+              method !== 'partsOf' &&
+              method !== 'indexOfSelf' &&
+              method !== 'idOfSelf' &&
+              method !== 'tableCell'
+            ) {
+              rejectSource(
+                'PUI_ANATOMY_METHOD',
+                'anatomy',
+                expr,
+                `Unsupported anatomy order method ${method}.`
+              );
+            }
+            checkArguments(expr, method === 'tableCell' ? 3 : method === 'partsOf' ? 2 : 1);
             const fam = this.familyOf(
               this.valueAt(comp, expr.arguments[0]!, bound),
               expr.arguments[0]!
@@ -1681,6 +1695,144 @@ class ModuleProducer {
             if (method === 'indexOfSelf') {
               return cap('anatomy', 'indexOfSelf', [text(fam.id)], 'number');
             }
+            if (method === 'idOfSelf') {
+              return cap('anatomy', 'idOfSelf', [text(fam.id)], 'text');
+            }
+            const optNode = unwrap(expr.arguments[1]!);
+            const allowedTableOptions = new Set([
+              'rowRole',
+              'cellRole',
+              'rowIdState',
+              'rowSpanState',
+              'columnSpanState',
+            ]);
+            const tableOpts: Record<string, string> = {};
+            if (ts.isObjectLiteralExpression(optNode)) {
+              for (const prop of optNode.properties) {
+                if (!ts.isPropertyAssignment(prop))
+                  rejectSource(
+                    'PUI_ANATOMY_TABLE',
+                    'anatomy',
+                    prop,
+                    'tableCell options must be static key-value properties.'
+                  );
+                const key = staticPropertyName(prop.name);
+                if (!key || !allowedTableOptions.has(key))
+                  rejectSource(
+                    'PUI_ANATOMY_TABLE',
+                    'anatomy',
+                    prop,
+                    `Unknown tableCell option ${key ?? ''}.`
+                  );
+                tableOpts[key] = staticName(
+                  prop.initializer,
+                  'producer/anatomy',
+                  prop.initializer,
+                  `tableCell.${key} must be known at compile time.`
+                );
+              }
+            } else {
+              const staticObj = this.valueAt(comp, optNode, bound);
+              if (!staticObj || typeof staticObj !== 'object' || Array.isArray(staticObj))
+                rejectSource(
+                  'PUI_ANATOMY_TABLE',
+                  'anatomy',
+                  optNode,
+                  'tableCell options must be known at compile time.'
+                );
+              for (const [key, val] of Object.entries(staticObj as Record<string, unknown>)) {
+                if (!allowedTableOptions.has(key))
+                  rejectSource(
+                    'PUI_ANATOMY_TABLE',
+                    'anatomy',
+                    optNode,
+                    `Unknown tableCell option ${key}.`
+                  );
+                if (val === undefined) continue;
+                if (typeof val !== 'string')
+                  rejectSource(
+                    'PUI_ANATOMY_TABLE',
+                    'anatomy',
+                    optNode,
+                    `tableCell.${key} must be a static string.`
+                  );
+                tableOpts[key] = val;
+              }
+            }
+            const { rowRole, cellRole, rowIdState, rowSpanState, columnSpanState } = tableOpts;
+            if (!rowRole || !cellRole || !rowIdState)
+              rejectSource(
+                'PUI_ANATOMY_TABLE',
+                'anatomy',
+                optNode,
+                'tableCell requires rowRole, cellRole, and rowIdState.'
+              );
+            if (!fam.roles.some((item) => item.name === rowRole))
+              rejectSource('PUI_ANATOMY_ROLE', 'anatomy', expr, `Unknown anatomy role ${rowRole}.`);
+            const cellSpec = fam.roles.find((item) => item.name === cellRole);
+            if (!cellSpec)
+              rejectSource(
+                'PUI_ANATOMY_ROLE',
+                'anatomy',
+                expr,
+                `Unknown anatomy role ${cellRole}.`
+              );
+            const rowIdSpec = cellSpec.states.find((s) => s.name === rowIdState);
+            if (!rowIdSpec || rowIdSpec.type !== 'text')
+              rejectSource(
+                'PUI_ANATOMY_STATE',
+                'anatomy',
+                expr,
+                `tableCell rowIdState ${rowIdState} must be a string state on ${cellRole}.`
+              );
+            if (rowSpanState) {
+              const spec = cellSpec.states.find((s) => s.name === rowSpanState);
+              if (!spec || spec.type !== 'number')
+                rejectSource(
+                  'PUI_ANATOMY_STATE',
+                  'anatomy',
+                  expr,
+                  `tableCell rowSpanState ${rowSpanState} must be a number state on ${cellRole}.`
+                );
+            }
+            if (columnSpanState) {
+              const spec = cellSpec.states.find((s) => s.name === columnSpanState);
+              if (!spec || spec.type !== 'number')
+                rejectSource(
+                  'PUI_ANATOMY_STATE',
+                  'anatomy',
+                  expr,
+                  `tableCell columnSpanState ${columnSpanState} must be a number state on ${cellRole}.`
+                );
+            }
+            const cellIdx = lowerExpr(expr.arguments[2]!, 'number');
+            const span = this.spanOf(expr);
+            const tableType = this.internRecord(
+              [
+                { name: 'columnCount', type: 'number', source: span },
+                { name: 'columnIndex', type: 'number', source: span },
+                { name: 'columnSpan', type: 'number', source: span },
+                { name: 'rowCount', type: 'number', source: span },
+                { name: 'rowIndex', type: 'number', source: span },
+                { name: 'rowSpan', type: 'number', source: span },
+                { name: 'valid', type: 'bool', source: span },
+              ],
+              span
+            );
+            return cap(
+              'anatomy',
+              'tableCell',
+              [
+                text(fam.id),
+                text(rowRole),
+                text(cellRole),
+                text(rowIdState),
+                text(rowSpanState ?? ''),
+                text(columnSpanState ?? ''),
+                cellIdx.expr,
+              ],
+              tableType
+            );
           }
           if (isCtx(recv)) {
             if (method === 'get') {
@@ -1743,6 +1895,66 @@ class ModuleProducer {
                   }))
                 );
               }
+              if (method === 'indexOfId') {
+                checkArguments(expr, 1);
+                const idExpr = lowerExpr(expr.arguments[0]!, 'text');
+                return cap('anatomy', 'indexOfId', [base.expr, idExpr.expr], 'number');
+              }
+              if (method === 'step') {
+                if (expr.arguments.length < 2 || expr.arguments.length > 3)
+                  fail(
+                    'producer/anatomy',
+                    expr,
+                    `OrderedParts.step expects 2 or 3 arguments, received ${expr.arguments.length}.`
+                  );
+                const fromExpr = lowerExpr(expr.arguments[0]!, 'number');
+                const deltaExpr = lowerExpr(expr.arguments[1]!, 'number');
+                const wrapExpr = expr.arguments[2]
+                  ? lowerExpr(expr.arguments[2], 'bool').expr
+                  : this.litOf(false)!.expr;
+                return cap(
+                  'anatomy',
+                  'step',
+                  [base.expr, fromExpr.expr, deltaExpr.expr, wrapExpr],
+                  'number'
+                );
+              }
+              if (method === 'matchPrefix') {
+                if (expr.arguments.length < 2 || expr.arguments.length > 3)
+                  fail(
+                    'producer/anatomy',
+                    expr,
+                    `OrderedParts.matchPrefix expects 2 or 3 arguments, received ${expr.arguments.length}.`
+                  );
+                const stName = staticName(
+                  expr.arguments[0],
+                  'producer/anatomy',
+                  expr,
+                  'Anatomy state name must be known at compile time.'
+                );
+                const stType = rSpec?.states.find((s) => s.name === stName)?.type;
+                if (!stType || stType !== 'text')
+                  rejectSource(
+                    'PUI_ANATOMY_STATE',
+                    'anatomy',
+                    expr,
+                    `OrderedParts.matchPrefix requires a string state, got ${stName}.`
+                  );
+                const queryExpr = lowerExpr(expr.arguments[1]!, 'text');
+                const fromExpr = expr.arguments[2]
+                  ? lowerExpr(expr.arguments[2], 'number').expr
+                  : this.litOf(0)!.expr;
+                return cap(
+                  'anatomy',
+                  'matchPrefix',
+                  [base.expr, text(stName), queryExpr.expr, fromExpr],
+                  'number'
+                );
+              }
+            }
+            if (dt?.kind === 'part' && method === 'id') {
+              checkArguments(expr, 0);
+              return cap('anatomy', 'partId', [base.expr], 'text');
             }
             if (dt?.kind === 'part' && method === 'get') {
               checkArguments(expr, 1);
@@ -3717,6 +3929,42 @@ class ModuleProducer {
             `${why}.`
           );
         this.lowerCap(comp, 'material', site, o, { material });
+      } else if (method === 'hitParticipation') {
+        const modeVal = pick(o, 'mode');
+        const modeAt = this.at(o, 'mode', site);
+        if (typeof modeVal === 'string') {
+          if (!(AUTHORING_HIT_PARTICIPATION_MODES as readonly string[]).includes(modeVal))
+            rejectSource(
+              'PUI_HIT_PARTICIPATION_MODE',
+              'hit-participation',
+              modeAt,
+              `hitParticipation.mode must be one of: ${AUTHORING_HIT_PARTICIPATION_MODES.join(', ')}.`
+            );
+        } else {
+          const handle = this.asHandle(modeVal);
+          if (reads(handle)) {
+            const dt = lookupDataType(this.types, handle.type);
+            const isTextHandle = handle.type === 'text' || dt?.kind === 'text-literal';
+            const literals = dt?.kind === 'text-literal' ? [dt.value] : handle.literals;
+            if (
+              !isTextHandle ||
+              !literals ||
+              !literals.length ||
+              literals.some(
+                (candidate) =>
+                  !(AUTHORING_HIT_PARTICIPATION_MODES as readonly string[]).includes(candidate)
+              )
+            ) {
+              rejectSource(
+                'PUI_HIT_PARTICIPATION_MODE',
+                'hit-participation',
+                modeAt,
+                `hitParticipation.mode requires values in ${AUTHORING_HIT_PARTICIPATION_MODES.join(' | ')}.`
+              );
+            }
+          }
+        }
+        this.lowerCap(comp, 'hitParticipation', site, o);
       } else this.lowerCap(comp, method as IR.CapabilityKind, site, o);
       return;
     }

@@ -150,6 +150,7 @@ import {
   type DismissReason,
   type FileSelectionFacts,
   type GeometrySample,
+  type HitParticipationMode,
   type ImageStatus,
   type KeyFacts,
   type MaterialSample,
@@ -161,6 +162,7 @@ import {
   type PresenceSample,
   type Result,
   type ScrollSample,
+  type TableCoordinates,
   type TextEditFacts,
   type WindowSample,
 } from '@proto.ui/core/authoring';
@@ -168,8 +170,9 @@ import {
 const family = createAnatomyFamily('parity', {
   roles: {
     root: {},
+    row: {},
     item: {
-      states: { selected: 'boolean' },
+      states: { selected: 'boolean', label: 'string', span: 'number' },
       actions: { choose: ['string'] },
       focusSelf: true,
     },
@@ -249,8 +252,12 @@ export const ParitySurface = definePrototype({
     const stopParts = def.anatomy.subscribeParts(family, 'item', (run, parts) => {
       if (parts.length > 0) {
         const first = parts.at(0);
+        const firstId = first.id();
+        const nextIdx = parts.step(0, 1, true);
+        const matchIdx = parts.matchPrefix('label', 'a', 0);
+        const foundIdx = parts.indexOfId(firstId);
         const isSel = first.get('selected');
-        if (!isSel) {
+        if (!isSel && nextIdx >= 0 && matchIdx >= -1 && foundIdx >= 0) {
           first.call('choose', 'a');
           first.focusSelf({ reason: 'keyboard' });
         }
@@ -261,8 +268,14 @@ export const ParitySurface = definePrototype({
 
     const activate = def.action('activate', (run) => {
       const idx = run.anatomy.order.indexOfSelf(family);
+      const selfId = run.anatomy.order.idOfSelf(family);
       const active = run.anatomy.order.partsOf(family, 'item').where('selected', true);
-      run.set(selected, idx >= 0 && active.length >= 0);
+      const coords: TableCoordinates = run.anatomy.order.tableCell(
+        family,
+        { rowRole: 'row', cellRole: 'item', rowIdState: 'label', rowSpanState: 'span', columnSpanState: 'span' },
+        0
+      );
+      run.set(selected, idx >= 0 && selfId !== '' && active.length >= 0 && coords.valid);
     });
     a11y.action('activate', activate);
     controlLabel.target(activate);
@@ -298,6 +311,10 @@ export const ParitySurface = definePrototype({
     def.view.window({ keys: props.keys, itemExtent: 24, onSample: onWin });
     def.view.presence({ present: selected, mode: 'immediate', onSample: onPres });
     def.view.material({ source: { kind: 'in-app-backdrop' }, onSample: onMat });
+    const hitMode = def.state.define<HitParticipationMode>('hitMode', {
+      initialize: () => 'passthrough',
+    });
+    def.view.hitParticipation({ mode: hitMode });
 
     def.rule({ when: (read) => read.get(selected), style: tw('a', 'b') });
     def.rule({
@@ -482,6 +499,50 @@ const NEGATIVE_TYPE_CASES = [
       import { definePrototype } from '@proto.ui/core/authoring';
       export default definePrototype({ name: 'bad-fn-constraint', setup(def) {
         def.state.define<number>('n', { initialize: () => 0, constraints: { validate: (v: number) => v > 0 } });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects invalid def.view.hitParticipation mode',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-hit', setup(def) {
+        def.view.hitParticipation({ mode: 'blocked' });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects non-string state in OrderedParts.matchPrefix',
+    source: `
+      import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+      const fam = createAnatomyFamily('f', { roles: { root: {}, item: { states: { disabled: 'boolean' } } } });
+      export default definePrototype({ name: 'bad-prefix', setup(def) {
+        def.anatomy.claim(fam, { role: 'root' });
+        def.action('go', (run) => {
+          run.anatomy.order.partsOf(fam, 'item').matchPrefix('disabled', 'a');
+        });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects non-number span state in AnatomyOrder.tableCell',
+    source: `
+      import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+      const fam = createAnatomyFamily('f', {
+        roles: { root: {}, row: {}, cell: { states: { rowId: 'string', badSpan: 'boolean' } } },
+      });
+      export default definePrototype({ name: 'bad-table', setup(def) {
+        def.anatomy.claim(fam, { role: 'root' });
+        def.action('go', (run) => {
+          run.anatomy.order.tableCell(
+            fam,
+            { rowRole: 'row', cellRole: 'cell', rowIdState: 'rowId', rowSpanState: 'badSpan' },
+            0
+          );
+        });
         return (r) => r.el('div');
       } });
     `,

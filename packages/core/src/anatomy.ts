@@ -49,6 +49,7 @@ export type AnatomyClaimDecl = {
 };
 
 export type AnatomyPartView = {
+  readonly id?: string;
   readonly role: string;
   /** Retired declarations or unavailable target exposes are absent, not revived. */
   hasExpose(key: string): boolean;
