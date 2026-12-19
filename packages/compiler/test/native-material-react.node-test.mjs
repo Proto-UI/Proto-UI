@@ -500,9 +500,19 @@ test('bounded root material and material-rule native lowering', async (t) => {
         false,
         'wide material sample callback should stay on fallback'
       );
+      for (const target of webTargets) {
+        assert.equal(
+          supportsLocalModule(analyzeComponent(siblingIr, target.id)),
+          true,
+          `sibling style-rule capability on ${target.id} lowers natively`
+        );
+        const before = target.trap.calls;
+        const generated = target.emit(siblingIr);
+        assert.equal(target.trap.calls, before, `${target.id} sibling material hit legacy`);
+        assert.match(generated, /is-active/, target.id);
+      }
 
       for (const [label, ir] of [
-        ['sibling style-rule capability', siblingIr],
         ['composed module', composedIr],
         ['svg root', svgIr],
         ['orphan material-rule without material slot', orphanRuleIr],

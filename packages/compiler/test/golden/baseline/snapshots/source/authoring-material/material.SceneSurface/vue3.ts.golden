@@ -70,7 +70,7 @@ const SceneSurface = defineComponent({
             $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
             return $rev_2;
         };
-        $geometry.publishInputs(true, "surface-regular", props.preferenceSource, props.materialProvider);
+        $pubView();
         function recordScene(value: Data4): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;

@@ -84,7 +84,7 @@ const BlurPanel = Vue.extend({
             $geometry.publishInputs(when($inputs.mode), "blur-panel", $inputs.preferenceSource, $inputs.materialProvider);
             return $rev_2;
         };
-        $geometry.publishInputs(when($renderInputs.mode), "blur-panel", $vm.preferenceSource, $vm.materialProvider);
+        $pubView();
         function recordBlur(value: Data4): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
