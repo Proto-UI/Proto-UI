@@ -3,11 +3,7 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { authoredSource } from './fixtures/authoring-source.mjs';
-import {
-  contextReader,
-  localCounter,
-  nativeTaskCounter,
-} from './fixtures/backend-programs.ts';
+import { contextReader, localCounter, nativeTaskCounter } from './fixtures/backend-programs.ts';
 
 const fixture = (name) => new URL(`./fixtures/${name}/`, import.meta.url);
 const produced = (directory, file, name, selection) => {
@@ -153,8 +149,8 @@ test('input observers and undeclared task externs compile without the old React 
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
   const emitters = [emitReact, emitVue3, emitVue2];
-  for (const name of ['react', 'vue'])
-    assert.ok(wired.has(new URL(`../src/targets/${name}.ts`, import.meta.url).href), name);
+  assert.ok(wired.has(new URL('../src/targets/react.ts', import.meta.url).href), 'react');
+  assert.equal(wired.has(new URL('../src/targets/vue.ts', import.meta.url).href), false, 'vue');
   const ownership = () =>
     produced('authoring-ownership', 'owner.proto.ts.txt', 'OwnershipButton', 'default');
   const fixed = ownership();
@@ -180,11 +176,10 @@ test('input observers and undeclared task externs compile without the old React 
   for (const emit of [emitVue3, emitVue2])
     assert.throws(() => emit(pair), { code: 'extern-unbound', message: /target vue[23]/ });
   assert.deepEqual(calls(), [0, 0]);
-  // Control: a program outside this cohort still reaches the Vue fallback traps.
+  // Control: overlay Layers now lowers natively on both Vue 3 and Vue 2 without legacy fallback.
   const controls = produced('authoring-overlay', 'overlay.proto.ts.txt', 'Layers', 'default');
-  for (const emit of [emitVue3, emitVue2])
-    assert.throws(() => emit(controls), /unexpected legacy emission/);
-  assert.deepEqual(calls(), [0, 2]);
+  for (const emit of [emitVue3, emitVue2]) assert.doesNotMatch(emit(controls), /\bbindInputView\b/);
+  assert.deepEqual(calls(), [0, 0]);
 });
 
 async function traceInputs({ target, name }) {

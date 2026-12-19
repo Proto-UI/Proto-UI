@@ -43,7 +43,10 @@ test('accessible and label components compile without the earlier React and Vue 
     vue2: (await import('@proto.ui/compiler/targets/vue2')).emitVue2,
     vue3: (await import('@proto.ui/compiler/targets/vue3')).emitVue3,
   };
-  for (const { wired } of shims.values()) assert.ok(wired, 'guard intercepts the target import');
+  for (const [legacy, { wired }] of shims) {
+    if (legacy.endsWith('/react.ts')) assert.ok(wired, 'guard intercepts the React target import');
+    else assert.equal(wired, false, 'Vue target no longer imports emit/vue.ts at runtime');
+  }
   const { a11yPrograms } = await import('./fixtures/a11y-programs.mjs');
   const programs = a11yPrograms();
   for (const [host, emit] of Object.entries(emitters)) {

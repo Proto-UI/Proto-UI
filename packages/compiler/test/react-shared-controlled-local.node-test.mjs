@@ -197,11 +197,11 @@ test('multiple dynamic controlled props sharing one local state lower natively o
   for (const target of ['vue2', 'vue3']) {
     const unit = analyzeComponent(sharedIr, target);
     assert.equal(supportsLocalModule(unit), false, target);
-    assert.equal(supportsLocalModule(unit, { sharedControlledLocals: true }), false, target);
+    assert.equal(supportsLocalModule(unit, { sharedControlledLocals: true }), true, target);
   }
   assert.equal(supportsLocalModule(analyzeComponent(sharedIr, 'web-components')), false);
 
-  // Vue 2 rejects multiple controlled models at host validation; Vue 3 stays on its fallback path.
+  // Vue 2 rejects multiple controlled models at host validation; Vue 3 lowers natively.
   assert.throws(() => emitVue2(sharedIr), { code: 'host-lowering' });
   assert.match(emitVue3(sharedIr), /SharedControlled/);
 

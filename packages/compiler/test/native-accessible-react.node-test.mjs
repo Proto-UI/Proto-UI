@@ -270,7 +270,7 @@ test('native React accessible activation and control-label target lowering', asy
   const { CodeWriter } = await import('../src/emit/code-writer.ts');
   const { typecheckNativeModule } = await import('./fixtures/typecheck-native.mjs');
   const { HostValueError } = require('@proto.ui/compiler/support/values');
-  assert.deepEqual(wired, { react: true, vue: true, 'web-components': true });
+  assert.deepEqual(wired, { react: true, vue: false, 'web-components': true });
 
   for (const method of ['line', 'raw', 'capture', 'toString']) {
     t.mock.method(CodeWriter.prototype, method, () => {

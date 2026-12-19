@@ -3,8 +3,6 @@ import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
-import { emitVueModule } from '../src/emit/vue.ts';
-import { vue2LocalBinding, vue3LocalBinding } from '../src/hosts/vue.ts';
 import { localCounter } from './fixtures/backend-programs.ts';
 import { emitters, inputTraces } from './fixtures/input-consumer.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
@@ -75,10 +73,7 @@ function competingKeys(mode) {
   return ir;
 }
 
-const older = {
-  vue2: (ir) => emitVueModule(analyzeComponent(ir, 'vue2'), vue2LocalBinding, {}),
-  vue3: (ir) => emitVueModule(analyzeComponent(ir, 'vue3'), vue3LocalBinding, {}),
-};
+const older = {};
 
 function dispatchKeys({ target, name }) {
   const sdk = window.consumer,
@@ -205,12 +200,13 @@ test('same-scope Web responses precede independent actions in both emitting path
   for (const [target, emit] of Object.entries(emitters))
     await t.test(target, async () => {
       const modules = {};
+      const hasLegacy = target === 'web-components';
       for (const mode of [
         'duplicate',
         'paired',
         'first',
         'overlap',
-        ...(target === 'react' ? [] : ['legacy']),
+        ...(hasLegacy ? ['legacy'] : []),
         'failure',
         'global',
       ]) {
@@ -220,10 +216,9 @@ test('same-scope Web responses precede independent actions in both emitting path
         modules[mode] = mode === 'legacy' ? (older[target] ?? emit)(ir) : emit(ir);
       }
       typecheckNativeModule(Object.values(modules), target);
-      const legacyModules =
-        target === 'react'
-          ? {}
-          : { cancelRetire: modules.legacy, legacyNoCancel: dropPrevention(modules.legacy) };
+      const legacyModules = hasLegacy
+        ? { cancelRetire: modules.legacy, legacyNoCancel: dropPrevention(modules.legacy) }
+        : {};
       const traces = await inputTraces(
         browser,
         target,
@@ -255,13 +250,13 @@ test('same-scope Web responses precede independent actions in both emitting path
         passive: muted,
         retire: [[false, true, [prevent, seen(1)]], quiet],
         noCancel: muted,
-        ...(target === 'react'
-          ? {}
-          : {
+        ...(hasLegacy
+          ? {
               cancelRetire: [[false, true, [prevent]], quiet],
               legacy: paired,
               legacyNoCancel: muted,
-            }),
+            }
+          : {}),
       };
       assert.deepEqual(traces, expected);
     });

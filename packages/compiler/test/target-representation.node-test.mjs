@@ -12,9 +12,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { localModuleBlocker, supportsLocalModule } from '../src/emit/typescript-local.ts';
-import { emitVueModule } from '../src/emit/vue.ts';
 import { createProtoProgram } from '../src/frontend.ts';
-import { vue2LocalBinding, vue3LocalBinding } from '../src/hosts/vue.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitReact } from '../src/targets/react.ts';
@@ -35,13 +33,6 @@ function produce(file, publicName, exportName = publicName) {
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   return result.component;
 }
-
-// The module route admits an observer of a watched input. The older emitters
-// still serve other programs, so the fallback variants call them directly.
-const fallback = {
-  vue2: (ir) => emitVueModule(analyzeComponent(ir, 'vue2'), vue2LocalBinding, {}),
-  vue3: (ir) => emitVueModule(analyzeComponent(ir, 'vue3'), vue3LocalBinding, {}),
-};
 
 function checkRoute(ir, target, native, watched, admitted = true) {
   if (!native) {
@@ -127,17 +118,16 @@ function compileReact(ir, emit = emitReact) {
   return module.exports[ir.name];
 }
 
-for (const route of ['native', 'fallback']) {
-  const native = route === 'native';
-  for (const [target, emit] of Object.entries({ vue2: emitVue2, vue3: emitVue3 })) {
-    test(`${target} ${route} reports both normalized props at the second declaration`, () => {
-      const ir = collidingBadge();
-      checkRoute(ir, target, native, 'availableValue');
-      assertHostNameFailure(native ? emit : fallback[target], ir, ir.props.slice(-2));
-    });
-  }
+for (const [target, emit] of Object.entries({ vue2: emitVue2, vue3: emitVue3 })) {
+  test(`${target} native reports both normalized props at the second declaration`, () => {
+    const ir = collidingBadge();
+    checkRoute(ir, target, true, 'availableValue');
+    assertHostNameFailure(emit, ir, ir.props.slice(-2));
+  });
+}
 
-  if (!native) continue;
+for (const route of ['native']) {
+  const native = route === 'native';
   test(`React keeps foo-bar and fooBar distinct in the public projection`, () => {
     const ir = collidingBadge();
     checkRoute(ir, 'react', native, 'availableValue');

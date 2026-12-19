@@ -55,10 +55,15 @@ async function authored(t) {
   return result.component;
 }
 
-test('Vue 3 legacy fallback keeps fixed-instance input presence validation and observer dependencies', async (t) => {
+test('Vue 3 native lowering keeps fixed-instance input presence validation and observer dependencies', async (t) => {
   const ir = await authored(t);
   assert.equal(supportsLocalModule(analyzeComponent(ir, 'vue3')), false);
+  assert.equal(
+    supportsLocalModule(analyzeComponent(ir, 'vue3'), { sharedControlledLocals: true }),
+    true
+  );
   const generated = emitVue3(ir);
+  assert.doesNotMatch(generated, /\bbindInputView\b/);
   assert.match(generated, /acceptedInputs\(/);
   assert.match(generated, /HostValueError/);
   assert.match(generated, /\$before\.locked\.kind !== \$after\.locked\.kind/);

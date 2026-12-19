@@ -259,7 +259,7 @@ test('native React file-picker and text-control lowering', async (t) => {
   const { CodeWriter } = await import('../src/emit/code-writer.ts');
   const { typecheckNativeModule } = await import('./fixtures/typecheck-native.mjs');
   const { HostValueError } = require('@proto.ui/compiler/support/values');
-  assert.deepEqual(wired, { react: true, vue: true, 'web-components': true });
+  assert.deepEqual(wired, { react: true, vue: false, 'web-components': true });
 
   for (const method of ['line', 'raw', 'capture', 'toString']) {
     t.mock.method(CodeWriter.prototype, method, () => {
@@ -582,12 +582,9 @@ test('native React file-picker and text-control lowering', async (t) => {
       }
       {
         const before = wcTrap.calls;
-        assert.throws(
-          () => emitWebComponents(focusEditorIr),
-          /unexpected legacy web-components emission/,
-          'web-components/focus + text-control'
-        );
-        assert.equal(wcTrap.calls, before + 1, 'web-components/focus + text-control trap count');
+        const out = emitWebComponents(focusEditorIr);
+        assert.doesNotMatch(out, /\bbindInputView\b/, 'web-components/focus + text-control');
+        assert.equal(wcTrap.calls, before, 'web-components/focus + text-control trap count');
       }
     }
   );

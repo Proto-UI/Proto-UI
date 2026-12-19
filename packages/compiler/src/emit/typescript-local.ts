@@ -1490,7 +1490,7 @@ function supportsLocalBody(
   // Input acceptance can change a watched local even without an action commit.
   if (
     ir.props.some((input) => input.controlMode && !inputShape(unit.ir, input).presence) ||
-    (sharedLocals && (!sharedControlledLocals || unit.description.publication !== 'deferred')) ||
+    (sharedLocals && !sharedControlledLocals) ||
     (pairs.length > 1 && new Set(pairs.map((pair) => pair.prop)).size !== pairs.length)
   )
     return false;

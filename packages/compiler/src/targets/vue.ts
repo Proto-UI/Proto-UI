@@ -2,9 +2,10 @@ import type { VueApi } from '../hosts/vue.ts';
 import type { ComponentIR } from '../ir.ts';
 import { analyzeComponent } from '../middle.ts';
 import { printFile } from '../emit/typescript-ast.ts';
-import { lowerLocalModule } from '../emit/typescript-local.ts';
-import { emitVueModule, type EmitVueOptions } from '../emit/vue.ts';
+import { localModuleBlocker, lowerLocalModule } from '../emit/typescript-local.ts';
+import type { EmitVueOptions } from '../emit/vue.ts';
 import { validateVueProps } from './host-props.ts';
+import { reject } from './validate.ts';
 
 const VUE_RESERVED_GLOBALS = ['Error', 'RangeError', 'Boolean', 'globalThis'];
 
@@ -35,9 +36,20 @@ export function emitVue(authored: ComponentIR, host: VueApi, options: EmitVueOpt
     ],
     trustedHostTypes: options.trustedHostTypes,
     keyedChildren: true,
+    dynamicChildKeys: true,
+    localOnlyContextKeys: true,
+    elementActivate: true,
+    sharedControlledLocals: true,
     slotRoot: true,
     anatomy: true,
     reservedGlobals: VUE_RESERVED_GLOBALS,
   });
-  return native ? printFile(native) : emitVueModule(unit, host, options);
+  if (!native) {
+    reject(
+      'host-lowering',
+      authored.source,
+      `The ${host.target} target has no legacy fallback for this component (${localModuleBlocker(unit) ?? 'unsupported component'}).`
+    );
+  }
+  return printFile(native);
 }
