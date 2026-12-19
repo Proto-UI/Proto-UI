@@ -144,7 +144,7 @@ fn draw_node(node: &SvgNode, inherited_view: Viewport, inherited: Paint, window:
     if let Some(path) = geometry_path(node) {
         if let Some(fill) = paint.fill {
             if let Ok(path) = build_path(
-                path,
+                path.clone(),
                 view,
                 false,
                 paint.stroke_width,
@@ -240,6 +240,7 @@ fn geometry_path(node: &SvgNode) -> Option<PathData> {
     }
 }
 
+#[derive(Clone)]
 enum PathData {
     Svg(String),
     Points {
