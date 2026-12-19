@@ -118,7 +118,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
   const useValues = (name: string) => useSupport('values', name);
 
   const NATIVE_GLOBALS =
-    'HTMLElement SVGElement Text CustomEvent CSSStyleDeclaration HTMLButtonElement HTMLDivElement Partial Record Object String Number Boolean Reflect Error globalThis performance queueMicrotask'.split(
+    'HTMLElement SVGElement Text CustomEvent CSSStyleDeclaration HTMLButtonElement HTMLDivElement Partial Record Object String Boolean Reflect globalThis queueMicrotask'.split(
       ' '
     );
   NATIVE_GLOBALS.forEach((g) => names.take(g));
