@@ -274,6 +274,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     return {
       inputAbsence: 'defined-value',
       dynamicGeometryRevision: true,
+      reactiveInputSync: true,
       input,
       signal(spec: NativeSignal) {
         const events = vueEvents(spec.name, spec.model, !legacy);

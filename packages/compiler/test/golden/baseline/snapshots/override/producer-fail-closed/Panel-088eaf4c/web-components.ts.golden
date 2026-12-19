@@ -1,144 +1,173 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
+import { bindPress, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool } from "@proto.ui/compiler/support/values";
-
 type Data0 = "Control";
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
-interface PanelInputs {
-  readonly instanceAssociations?: InstanceAssociations;
-}
-export class Panel extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["instanceAssociations"]); }
-  #_t_instanceAssociations: InstanceAssociations | undefined;
-  #s!: boolean;
-  #s_2!: boolean;
-  #s_3!: boolean;
-  #_in: PanelInputs | undefined;
-  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PanelInputs>(() => this.#_read()); }
-  #_foc = createFocusTarget();
-  #_lbl = createLabelParticipant();
-  #_root: HTMLElement | undefined;
-  #_bind = bindInputView((root, signal) => {
-    bindPress(root, signal, { commit: [() => { observeNativeAction(this.#a_2()); }] }, () => this.#_with(this.#_owner.read(), () => !(this.#m_5())));
-    this.#_foc.attach(root, signal, (f, v) => { observeNativeAction(this.#a(f, v)); }, () => this.#_with(this.#_owner.read(), () => !(this.#m_5() || this.#m_3())));
-    this.#_lbl.attach(root, signal, { naming: false, activation: false }, (cur, src) => { if ((cur() && (() => this.#_with(this.#_owner.read(), () => !(this.#m_5())))())) this.#_foc.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" }); if ((cur() && (() => this.#_with(this.#_owner.read(), () => !(this.#m_5())))())) observeNativeAction(this.#a_2()); });
-  });
-  #m(): boolean {
-    return false;
-  }
-  #m_2(): Data0 {
+function acc_name(): Data0 {
     return "Control";
-  }
-  #m_3(): boolean {
-    return false;
-  }
-  #m_4(): Data0 {
-    return this.#m_2();
-  }
-  #m_5(): boolean {
-    return this.#s_3;
-  }
-  #m_6(): boolean {
-    return false;
-  }
-  #m_7(): boolean {
-    return false;
-  }
-  get instanceAssociations(): InstanceAssociations | undefined { return this.#_t_instanceAssociations; }
-  set instanceAssociations(value: InstanceAssociations | undefined) { this.#_t_instanceAssociations = value; this.#_lbl.update(value); }
-  #a(value0: boolean, value1: boolean): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const value0V = readBool(value0, "Panel.publishFocus.value0");
-    const value1V = readBool(value1, "Panel.publishFocus.value1");
-    const $run = ($inputs: PanelInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        const before_2 = this.#s_2;
-        this.#s = value0V;
-        this.#s_2 = value1V;
-        const $previous0 = before;
-        const $previous1 = before_2;
-        const $c0 = !($previous0 === this.#s);
-        const $c1 = !($previous1 === this.#s_2);
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #a_2(): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const $run = ($inputs: PanelInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #_read(): PanelInputs {
-    return {
-      instanceAssociations: this.#_t_instanceAssociations,
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m_6();
-    this.#s_2 = this.#m_7();
-    this.#s_3 = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-    }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("div");
-      _root.setAttribute("role", "heading");
-      _root.setAttribute("data-pui-a11y-actions", "activate");
-      this.#_root = _root;
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_bind(null); if (this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_root!.setAttribute("tabindex", this.#m_3() ? "-1" : "0");
-    this.#_root!.setAttribute("aria-label", this.#m_4());
-    this.#_root!.setAttribute("aria-disabled", this.#m_5() ? "true" : "false");
-  }
 }
+type PanelView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+};
+class Panel extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["instanceAssociations"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_instanceAssociations: InstanceAssociations | undefined;
+    get instanceAssociations(): InstanceAssociations | undefined {
+        return this.#in_instanceAssociations;
+    }
+    set instanceAssociations(value: InstanceAssociations | undefined) {
+        this.#in_instanceAssociations = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: PanelView | undefined;
+    #open(): PanelView {
+        const $owner = new LiveInputs(() => undefined);
+        let focused: boolean = false;
+        let focusVisible: boolean = false;
+        const flag: boolean = false;
+        const $focusTarget = createFocusTarget();
+        function activate(): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<void> => {
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readBool(value0, "Panel.publishFocus.value0");
+            readBool(value1, "Panel.publishFocus.value1");
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(focused, focused = value0))
+                    $invalidate();
+                if (!Object.is(focusVisible, focusVisible = value1))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const $labelParticipant = createLabelParticipant();
+        const $syncDeps = () => [this.#in_instanceAssociations, this.#in_instanceAssociations?.controlLabel];
+        const $syncEffect = () => $labelParticipant.update(this.#in_instanceAssociations);
+        let $prevDeps = $syncDeps();
+        $syncEffect();
+        const $sync = () => {
+            const $nextDeps = $syncDeps();
+            if (Object.is($prevDeps[0], $nextDeps[0]) && Object.is($prevDeps[1], $nextDeps[1]))
+                return;
+            $prevDeps = $nextDeps;
+            $syncEffect();
+        };
+        this.#sync = $sync;
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
+                return !(flag || false);
+            });
+            bindPress(_root_2, $signal, { commit: [() => {
+                        observeNativeAction(activate());
+                    }] }, () => {
+                return !flag;
+            });
+            $labelParticipant.attach(_root_2, $signal, { naming: false, activation: false }, (cur, src) => {
+                if (!cur() || !$owner.active())
+                    return;
+                if (flag)
+                    return;
+                $focusTarget.focusSelf({
+                    reason: src === "pointer" ? "pointer" : "programmatic"
+                });
+                if (!cur() || !$owner.active())
+                    return;
+                if (flag)
+                    return;
+                observeNativeAction(activate());
+            });
+        });
+        const _root = this.ownerDocument.createElement("div");
+        _root.setAttribute("role", "heading");
+        _root.setAttribute("data-pui-a11y-actions", "activate");
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            _root.setAttribute("tabindex", String(0));
+            _root.setAttribute("aria-label", acc_name());
+            _root.setAttribute("aria-disabled", flag ? "true" : "false");
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+            }
+        };
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.bind(view.root);
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    _root.remove();
+                    view.retire();
+                }
+            }
+        });
+    }
+}
+export { Panel };

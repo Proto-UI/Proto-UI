@@ -82,6 +82,11 @@
       "file": "packages/compiler/test/vue-legacy-fixed-input.node-test.mjs",
       "required": true,
       "reason": "Focused PR regression: Vue 3 legacy fallback keeps fixed-instance input presence validation and observer dependencies."
+    },
+    {
+      "file": "packages/compiler/test/wc-native-preferences-focus-scroll.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR test: native Web Components lowering, typechecking, and happy-dom runtime traces for preferences, focus, and scroll."
     }
   ],
   "prGates": [

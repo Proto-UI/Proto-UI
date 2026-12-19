@@ -1,118 +1,146 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { readText } from "@proto.ui/compiler/support/values";
-
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
-    }
-  }
-}
-
-interface PanelInputs {
-  readonly preferenceSource?: WebPreferenceSource;
-}
-export class Panel extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["preferenceSource"]); }
-  #_t_preferenceSource: WebPreferenceSource | undefined;
-  #s!: string;
-  #s_2!: number;
-  #_in: PanelInputs | undefined;
-  #_with<T>(v: PanelInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<PanelInputs>(() => this.#_read()); }
-  #_pref = new PreferenceObserver(["preference.contrast"]);
-  #_root: HTMLElement | undefined;
-  #t: Text | undefined;
-  #_bind = bindInputView((root, signal) => {
-    this.#_pref.attach(root, signal, ($v) => { observeNativeAction(this.#a($v[0]!)); }, this.#_t_preferenceSource);
-  });
-  #m(): number {
-    return 1;
-  }
-  #m_2(n: number): number {
+function depth(n: number): number {
     if (n <= 0) {
         return 0;
     }
-    const rest = this.#m_2(n - 1);
+    const rest = depth(n - 1);
     return rest + 1;
-  }
-  #m_3(n: number): number {
-    return this.#m_2(n);
-  }
-  #m_4(): string {
-    return this.#m_3(3) > 2 ? "deep" : "shallow";
-  }
-  #m_5(): string {
-    return "unknown";
-  }
-  get preferenceSource(): WebPreferenceSource | undefined { return this.#_t_preferenceSource; }
-  set preferenceSource(value: WebPreferenceSource | undefined) { this.#_t_preferenceSource = value; this.#_pref.update(value);  }
-  #a(value0: string): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const value0V = readText(value0, "Panel.publishPreferences.value0");
-    const $run = ($inputs: PanelInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        this.#s = value0V;
-        const $previous0 = before;
-        const $c0 = !($previous0 === this.#s);
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #_read(): PanelInputs {
-    return {
-      preferenceSource: this.#_t_preferenceSource,
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m_5();
-    this.#s_2 = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
-    }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("i");
-      this.#_root = _root;
-      this.#t = this.ownerDocument.createTextNode(""); _root.append(this.#t);
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
-    }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_bind(null); if (this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#t = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#t!.data = this.#m_4();
-  }
 }
+function depthOf(n: number): number {
+    return depth(n);
+}
+function text(): string {
+    return depthOf(3) > 2 ? "deep" : "shallow";
+}
+type PanelView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+};
+class Panel extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["preferenceSource"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_preferenceSource: WebPreferenceSource | undefined;
+    get preferenceSource(): WebPreferenceSource | undefined {
+        return this.#in_preferenceSource;
+    }
+    set preferenceSource(value: WebPreferenceSource | undefined) {
+        this.#in_preferenceSource = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: PanelView | undefined;
+    #open(): PanelView {
+        const $owner = new LiveInputs(() => ({
+            preferenceSource: this.#in_preferenceSource
+        }));
+        let preference_contrast: string = "unknown";
+        const a: number = 1;
+        const $preferences = new PreferenceObserver(["preference.contrast"]);
+        const $syncDeps = () => [this.#in_preferenceSource];
+        const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
+        let $prevDeps = $syncDeps();
+        $syncEffect();
+        const $sync = () => {
+            const $nextDeps = $syncDeps();
+            if (Object.is($prevDeps[0], $nextDeps[0]))
+                return;
+            $prevDeps = $nextDeps;
+            $syncEffect();
+        };
+        function publishPreferences(value0: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(value0, "Panel.publishPreferences.value0");
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(preference_contrast, preference_contrast = value0))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        this.#sync = $sync;
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $preferences.attach(_root_2, $signal, $preferenceValues => {
+                observeNativeAction(publishPreferences($preferenceValues[0]));
+            }, $owner.read().preferenceSource);
+        });
+        const _root = this.ownerDocument.createElement("i");
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            text_2.data = text();
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+            }
+        };
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.bind(view.root);
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    _root.remove();
+                    view.retire();
+                }
+            }
+        });
+    }
+}
+export { Panel };

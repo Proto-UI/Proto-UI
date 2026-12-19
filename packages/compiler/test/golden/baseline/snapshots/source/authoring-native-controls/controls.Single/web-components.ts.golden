@@ -1,15 +1,28 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, readBool, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
-
-type Data0 = {
-    readonly kind: "omitted";
-} | {
-    readonly kind: "present";
-    readonly value: string;
-};
+interface SingleEvents {
+    readonly edited: globalThis.CustomEvent<Data7>;
+}
+type SingleKey = keyof SingleEvents | keyof globalThis.HTMLElementEventMap;
+interface Single {
+    addEventListener<K extends SingleKey>(type: K, listener: ((this: Single, event: (K extends keyof SingleEvents ? SingleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof SingleEvents ? SingleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends SingleKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends SingleKey>(type: K, listener: ((this: Single, event: (K extends keyof SingleEvents ? SingleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof SingleEvents ? SingleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends SingleKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
 type Data1 = {};
 type Data2 = {
     readonly value: string;
@@ -20,11 +33,22 @@ type Data3 = {
     readonly kind: "some";
     readonly value: string;
 };
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["none", "some"], $o)) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
 type Data4 = {
     readonly direction: string;
     readonly end: number;
     readonly start: number;
 };
+function readData4($v: unknown, $o: string): Data4 {
+    return (o => Object.freeze({ direction: readText(ownMember(o, "direction", $o), $o + ".direction"), end: readNumber(ownMember(o, "end", $o), $o + ".end"), start: readNumber(ownMember(o, "start", $o), $o + ".start") }))(readObject($v, $o));
+}
 type Data5 = {
     readonly value: Data4;
 };
@@ -34,6 +58,14 @@ type Data6 = {
     readonly kind: "some";
     readonly value: Data4;
 };
+function readData6($v: unknown, $o: string): Data6 {
+    return (o => {
+        switch (readEnum(ownMember(o, "kind", $o), ["none", "some"], $o)) {
+            case "none": return Object.freeze({ kind: "none" as const });
+            case "some": return Object.freeze({ kind: "some" as const, value: readData4(ownMember(o, "value", $o), $o + ".value") });
+        }
+    })(readObject($v, $o));
+}
 type Data7 = {
     readonly composing: boolean;
     readonly data: Data3;
@@ -42,231 +74,260 @@ type Data7 = {
     readonly type: string;
     readonly value: string;
 };
-function upgradeProperties(host: object, props: readonly string[]): void {
-  for (const name of props) {
-    const desc = Object.getOwnPropertyDescriptor(host, name);
-    if (desc?.configurable && "value" in desc) {
-      Reflect.deleteProperty(host, name);
-      (host as Record<string, unknown>)[name] = desc.value;
+function readData7($v: unknown, $o: string): Data7 {
+    return (o => Object.freeze({ composing: readBool(ownMember(o, "composing", $o), $o + ".composing"), data: readData3(ownMember(o, "data", $o), $o + ".data"), inputType: readData3(ownMember(o, "inputType", $o), $o + ".inputType"), selection: readData6(ownMember(o, "selection", $o), $o + ".selection"), type: readText(ownMember(o, "type", $o), $o + ".type"), value: readText(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
+}
+function name(fieldName_2: string, suffix_2: string): string {
+    return fieldName_2 + suffix_2;
+}
+function text_control_name(fieldName_2: string, suffix_2: string): string {
+    return name(fieldName_2, suffix_2);
+}
+export interface SingleProjection {
+}
+export interface SingleHandle extends SingleProjection {
+    rename(next: string): ActionDispatch<void>;
+    focusSelf(options?: FocusRequestOptions): void;
+}
+type SingleView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+    readonly handle: SingleHandle;
+};
+class Single extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "maxLength", "fieldName"]);
     }
-  }
-}
-
-interface SingleInputs {
-  readonly value: Data0;
-  readonly defaultValue: string;
-  readonly disabled: boolean;
-  readonly readOnly: boolean;
-  readonly placeholder: string;
-  readonly maxLength: number;
-  readonly fieldName: string;
-}
-export class Single extends HTMLElement {
-  constructor() { super(); upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "maxLength", "fieldName"]); }
-  #p: string | undefined;
-  #p_2: string | undefined;
-  #p_3: boolean | undefined;
-  #p_4: boolean | undefined;
-  #p_5: string | undefined;
-  #p_6: number | undefined;
-  #p_7: string | undefined;
-  #s!: boolean;
-  #s_2!: boolean;
-  #s_3!: string;
-  #_in: SingleInputs | undefined;
-  #_with<T>(v: SingleInputs, fn: () => T): T { const p = this.#_in; this.#_in = v; try { return fn(); } finally { this.#_in = p; } }
-  #_stale = false; #_ver = 0; #_created = false;
-  #_owner = this.#_newOwner(); #_newOwner() { return new LiveInputs<SingleInputs>(() => this.#_read()); }
-  #_foc = createFocusTarget();
-  #_nat = createTextControl(true);
-  #_root: HTMLElement | undefined;
-  #_bind = bindInputView((root, signal) => {
-    this.#_foc.attach(root, signal, (f, v) => { observeNativeAction(this.#a(f, v)); }, () => this.#_with(this.#_owner.read(), () => !(this.#m_3())));
-    this.#_nat.attach(root, signal, (f) => { observeNativeAction(this.#a_2(f)); });
-  });
-  #m(): string {
-    return "";
-  }
-  #m_2(): string {
-    return this.#_in!.fieldName + this.#s_3;
-  }
-  #m_3(): boolean {
-    return this.#_in!.disabled;
-  }
-  #m_4(): Data0 {
-    return this.#_in!.value;
-  }
-  #m_5(): string {
-    return this.#_in!.defaultValue;
-  }
-  #m_6(): boolean {
-    return this.#_in!.disabled;
-  }
-  #m_7(): boolean {
-    return this.#_in!.readOnly;
-  }
-  #m_8(): string {
-    return this.#_in!.placeholder;
-  }
-  #m_9(): number {
-    return this.#_in!.maxLength;
-  }
-  #m_10(): string {
-    return this.#m_2();
-  }
-  #m_11(): boolean {
-    return false;
-  }
-  #m_12(): boolean {
-    return false;
-  }
-  get value(): string | undefined { return this.#p; }
-  set value(value: string | undefined) { this.#p = value; this.#_inv(); }
-  get defaultValue(): string | undefined { return this.#p_2; }
-  set defaultValue(value: string | undefined) { this.#p_2 = value; this.#_inv(); }
-  get disabled(): boolean | undefined { return this.#p_3; }
-  set disabled(value: boolean | undefined) { this.#p_3 = value; this.#_inv(); }
-  get readOnly(): boolean | undefined { return this.#p_4; }
-  set readOnly(value: boolean | undefined) { this.#p_4 = value; this.#_inv(); }
-  get placeholder(): string | undefined { return this.#p_5; }
-  set placeholder(value: string | undefined) { this.#p_5 = value; this.#_inv(); }
-  get maxLength(): number | undefined { return this.#p_6; }
-  set maxLength(value: number | undefined) { this.#p_6 = value; this.#_inv(); }
-  get fieldName(): string | undefined { return this.#p_7; }
-  set fieldName(value: string | undefined) { this.#p_7 = value; this.#_inv(); }
-  rename(next: string): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const nextV = readText(next, "Single.rename.next");
-    const $run = ($inputs: SingleInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s_3;
-        this.#s_3 = nextV;
-        const $previous0 = before;
-        const $c0 = !($previous0 === this.#s_3);
-        if ($c0)
-            this.#_inv();
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #a(value0: boolean, value1: boolean): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const value0V = readBool(value0, "Single.publishFocus.value0");
-    const value1V = readBool(value1, "Single.publishFocus.value1");
-    const $run = ($inputs: SingleInputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const before = this.#s;
-        const before_2 = this.#s_2;
-        this.#s = value0V;
-        this.#s_2 = value1V;
-        const $previous0 = before;
-        const $previous1 = before_2;
-        const $c0 = !($previous0 === this.#s);
-        const $c1 = !($previous1 === this.#s_2);
-        return committed;
-      });
-    };
-    if (deferAction) return deferAction(this.#_owner, $run);
-    return $run(this.#_owner.read()) ?? committed;
-  }
-  #a_2(facts: Data7): ActionDispatch {
-    if (!this.#_owner.active()) return disposed;
-    const factsV = (o => Object.freeze({ composing: readBool(ownMember(o, "composing", "Single.publish.facts"), "Single.publish.facts" + ".composing"), data: (o => {
-        switch (readEnum(ownMember(o, "kind", "Single.publish.facts" + ".data"), ["none", "some"], "Single.publish.facts" + ".data")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "Single.publish.facts" + ".data"), "Single.publish.facts" + ".data" + ".value") });
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_value: string | undefined;
+    get value(): string | undefined {
+        return this.#in_value;
+    }
+    set value(value: string | undefined) {
+        this.#in_value = value;
+        this.#invalidate?.();
+    }
+    #in_defaultValue: string | undefined;
+    get defaultValue(): string | undefined {
+        return this.#in_defaultValue;
+    }
+    set defaultValue(value: string | undefined) {
+        this.#in_defaultValue = value;
+        this.#invalidate?.();
+    }
+    #in_disabled: boolean | undefined;
+    get disabled(): boolean | undefined {
+        return this.#in_disabled;
+    }
+    set disabled(value: boolean | undefined) {
+        this.#in_disabled = value;
+        this.#invalidate?.();
+    }
+    #in_readOnly: boolean | undefined;
+    get readOnly(): boolean | undefined {
+        return this.#in_readOnly;
+    }
+    set readOnly(value: boolean | undefined) {
+        this.#in_readOnly = value;
+        this.#invalidate?.();
+    }
+    #in_placeholder: string | undefined;
+    get placeholder(): string | undefined {
+        return this.#in_placeholder;
+    }
+    set placeholder(value: string | undefined) {
+        this.#in_placeholder = value;
+        this.#invalidate?.();
+    }
+    #in_maxLength: number | undefined;
+    get maxLength(): number | undefined {
+        return this.#in_maxLength;
+    }
+    set maxLength(value: number | undefined) {
+        this.#in_maxLength = value;
+        this.#invalidate?.();
+    }
+    #in_fieldName: string | undefined;
+    get fieldName(): string | undefined {
+        return this.#in_fieldName;
+    }
+    set fieldName(value: string | undefined) {
+        this.#in_fieldName = value;
+        this.#invalidate?.();
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: SingleView | undefined;
+    #open(): SingleView {
+        const $host = this;
+        const $owner = new LiveInputs(() => ({
+            value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "Single.value")),
+            defaultValue: this.#in_defaultValue as unknown === undefined ? "initial" : readText(this.#in_defaultValue, "Single.defaultValue"),
+            disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "Single.disabled"),
+            readOnly: this.#in_readOnly as unknown === undefined ? false : readBool(this.#in_readOnly, "Single.readOnly"),
+            placeholder: this.#in_placeholder as unknown === undefined ? "" : readText(this.#in_placeholder, "Single.placeholder"),
+            maxLength: this.#in_maxLength as unknown === undefined ? 64 : readNumber(this.#in_maxLength, "Single.maxLength"),
+            fieldName: this.#in_fieldName as unknown === undefined ? "" : readText(this.#in_fieldName, "Single.fieldName")
+        }));
+        let $renderInputs = $owner.read();
+        const $initialInputs = $owner.read();
+        let focused: boolean = false;
+        let focusVisible: boolean = false;
+        let suffix: string = "";
+        const $focusTarget = createFocusTarget();
+        const $nativeControl = createTextControl(true);
+        const $syncDeps = () => [$renderInputs.value, $renderInputs.defaultValue, $renderInputs.disabled, $renderInputs.readOnly, $renderInputs.placeholder, $renderInputs.maxLength, text_control_name($renderInputs.fieldName, suffix)];
+        const $syncEffect = () => {
+            $nativeControl.update({ value: $renderInputs.value, defaultValue: $renderInputs.defaultValue, disabled: $renderInputs.disabled, readOnly: $renderInputs.readOnly, placeholder: $renderInputs.placeholder, maxLength: $renderInputs.maxLength, name: text_control_name($renderInputs.fieldName, suffix) });
+        };
+        let $prevDeps = $syncDeps();
+        $syncEffect();
+        const $sync = () => {
+            const $nextDeps = $syncDeps();
+            if (Object.is($prevDeps[0], $nextDeps[0]) && Object.is($prevDeps[1], $nextDeps[1]) && Object.is($prevDeps[2], $nextDeps[2]) && Object.is($prevDeps[3], $nextDeps[3]) && Object.is($prevDeps[4], $nextDeps[4]) && Object.is($prevDeps[5], $nextDeps[5]) && Object.is($prevDeps[6], $nextDeps[6]))
+                return;
+            $prevDeps = $nextDeps;
+            $syncEffect();
+        };
+        function $updateNativeControl(): void {
+            const $inputs = $owner.read();
+            $nativeControl.update({ value: $inputs.value, defaultValue: $inputs.defaultValue, disabled: $inputs.disabled, readOnly: $inputs.readOnly, placeholder: $inputs.placeholder, maxLength: $inputs.maxLength, name: text_control_name($inputs.fieldName, suffix) });
         }
-    })(readObject(ownMember(o, "data", "Single.publish.facts"), "Single.publish.facts" + ".data")), inputType: (o => {
-        switch (readEnum(ownMember(o, "kind", "Single.publish.facts" + ".inputType"), ["none", "some"], "Single.publish.facts" + ".inputType")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: readText(ownMember(o, "value", "Single.publish.facts" + ".inputType"), "Single.publish.facts" + ".inputType" + ".value") });
+        function rename(next: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(next, "Single.rename.next");
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(suffix, suffix = next))
+                    $invalidate();
+                $updateNativeControl();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
         }
-    })(readObject(ownMember(o, "inputType", "Single.publish.facts"), "Single.publish.facts" + ".inputType")), selection: (o => {
-        switch (readEnum(ownMember(o, "kind", "Single.publish.facts" + ".selection"), ["none", "some"], "Single.publish.facts" + ".selection")) {
-            case "none": return Object.freeze({ kind: "none" as const });
-            case "some": return Object.freeze({ kind: "some" as const, value: (o => Object.freeze({ direction: readText(ownMember(o, "direction", "Single.publish.facts" + ".selection" + ".value"), "Single.publish.facts" + ".selection" + ".value" + ".direction"), end: readNumber(ownMember(o, "end", "Single.publish.facts" + ".selection" + ".value"), "Single.publish.facts" + ".selection" + ".value" + ".end"), start: readNumber(ownMember(o, "start", "Single.publish.facts" + ".selection" + ".value"), "Single.publish.facts" + ".selection" + ".value" + ".start") }))(readObject(ownMember(o, "value", "Single.publish.facts" + ".selection"), "Single.publish.facts" + ".selection" + ".value")) });
+        function publish(facts: Data7): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            facts = readData7(facts, "Single.publish.facts");
+            return dispatchAction($owner, () => {
+                const operand = facts;
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("edited", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
         }
-    })(readObject(ownMember(o, "selection", "Single.publish.facts"), "Single.publish.facts" + ".selection")), type: readText(ownMember(o, "type", "Single.publish.facts"), "Single.publish.facts" + ".type"), value: readText(ownMember(o, "value", "Single.publish.facts"), "Single.publish.facts" + ".value") }))(readObject(facts, "Single.publish.facts"));
-    return dispatchAction(this.#_owner, ($inputs) => {
-      return this.#_with($inputs, () => {
-        this.#_create();
-        const operand = factsV;
-        return sendSignals(this.#_owner, () => {
-            this.dispatchEvent(new (this.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("edited", { detail: operand, bubbles: true, cancelable: true }));
+        function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readBool(value0, "Single.publishFocus.value0");
+            readBool(value1, "Single.publishFocus.value1");
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(focused, focused = value0))
+                    $invalidate();
+                if (!Object.is(focusVisible, focusVisible = value1))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        this.#sync = () => {
+            $renderInputs = $owner.read();
+            $sync();
+        };
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
+                const $inputs = $owner.read();
+                return !$inputs.disabled;
+            });
+            $nativeControl.attach(_root_2, $signal, $facts => {
+                observeNativeAction(publish($facts));
+            });
         });
-      });
-    });
-  }
-  focusSelf(options?: FocusRequestOptions): void { this.#_foc.focusSelf(options); }
-  #_read(): SingleInputs {
-    return {
-      value: this.#p === undefined ? omittedInput : presentInput(readText(this.#p, "Single.value")),
-      defaultValue: this.#p_2 === undefined ? "initial" : readText(this.#p_2, "Single.defaultValue"),
-      disabled: this.#p_3 === undefined ? false : readBool(this.#p_3, "Single.disabled"),
-      readOnly: this.#p_4 === undefined ? false : readBool(this.#p_4, "Single.readOnly"),
-      placeholder: this.#p_5 === undefined ? "" : readText(this.#p_5, "Single.placeholder"),
-      maxLength: this.#p_6 === undefined ? 64 : readNumber(this.#p_6, "Single.maxLength"),
-      fieldName: this.#p_7 === undefined ? "" : readText(this.#p_7, "Single.fieldName"),
-    };
-  }
-  #_create(): void {
-    if (this.#_created) return;
-    this.#s = this.#m_11();
-    this.#s_2 = this.#m_12();
-    this.#s_3 = this.#m();
-    this.#_created = true;
-  }
-  connectedCallback(): void {
-    if (!this.isConnected) return;
-    if (!this.#_owner.active()) {
-      this.#_owner = this.#_newOwner();
-      this.#_created = false;
+        const _root = this.ownerDocument.createElement("input");
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            $renderInputs = $owner.read();
+            this.#sync?.();
+            _root.setAttribute("tabindex", String($renderInputs.disabled ? -1 : 0));
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                rename: rename,
+                focusSelf(options?: FocusRequestOptions): void {
+                    $focusTarget.focusSelf(options);
+                }
+            })
+        };
     }
-    this.#_create();
-    if (!this.#_root) {
-      const _root = this.ownerDocument.createElement("input");
-      this.#_root = _root;
-      this.append(_root);
-      this.#_render();
-    } else if (!(this.#_stale)) {
-      this.#_render();
+    rename(...args: Parameters<SingleHandle["rename"]>) {
+        return (this.#view ?? this.#open()).handle.rename(...args);
     }
-    this.#_bind(this.#_root!);
-  }
-  disconnectedCallback(): void {
-    if (!this.#_root) {  return; }
-    const v = ++this.#_ver;
-    queueMicrotask(() => {
-      if (v !== this.#_ver || this.isConnected) return;
-      this.#_bind(null); if (this.isConnected) return;
-      this.#_owner.release();
-      const root = this.#_root;
-      this.#_root = undefined;
-      this.#_stale = false;
-      root?.remove();
-    });
-  }
-  #_inv(): void { if (this.#_stale || !this.#_root) return; this.#_stale = true; const r = this.#_root; queueMicrotask(() => { if (r === this.#_root) { this.#_stale = false; this.#_render(); } }); }
-  #_render(): void {
-    this.#_with(this.#_owner.read(), () => {
-      this.#_root!.setAttribute("tabindex", this.#m_3() ? "-1" : "0");
-      this.#_nat.update({ value: this.#m_4(), defaultValue: this.#m_5(), disabled: this.#m_6(), readOnly: this.#m_7(), placeholder: this.#m_8(), maxLength: this.#m_9(), name: this.#m_10() });
-    });
-  }
+    focusSelf(...args: Parameters<SingleHandle["focusSelf"]>) {
+        return (this.#view ?? this.#open()).handle.focusSelf(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.bind(view.root);
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    _root.remove();
+                    view.retire();
+                }
+            }
+        });
+    }
 }
-interface SingleEvents {
-  readonly edited: globalThis.CustomEvent<Data7>;
-}
-type SingleKey = keyof SingleEvents | keyof globalThis.HTMLElementEventMap;
-export interface Single {
-  addEventListener<K extends SingleKey>(type: K, listener: ((this: Single, event: (K extends keyof SingleEvents ? SingleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof SingleEvents ? SingleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener<K extends string>(type: K extends SingleKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  addEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
-  removeEventListener<K extends SingleKey>(type: K, listener: ((this: Single, event: (K extends keyof SingleEvents ? SingleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | { readonly handleEvent: (event: (K extends keyof SingleEvents ? SingleEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener<K extends string>(type: K extends SingleKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
-  removeEventListener(type: string, listener: globalThis.EventListener | { readonly handleEvent: (event: globalThis.Event) => void } | null, options?: boolean | globalThis.EventListenerOptions): void;
-}
+export { Single };

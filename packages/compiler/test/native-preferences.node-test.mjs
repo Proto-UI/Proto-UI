@@ -8,6 +8,7 @@ import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
+import { emitWebComponents } from '../src/targets/web-components.ts';
 
 const entry = fileURLToPath(
   new URL('./fixtures/authoring-traits/controls.proto.ts.txt', import.meta.url)
@@ -101,6 +102,7 @@ test('the preference slice uses the shared TypeScript web host bindings', () => 
   for (const [target, emit] of [
     ['vue2', emitVue2],
     ['vue3', emitVue3],
+    ['web-components', emitWebComponents],
   ]) {
     assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
     const generated = emit(ir);
@@ -133,7 +135,10 @@ test('a root focus and preference domain pair composes through one native module
   const react = emitReact(ir);
   assert.match(react, /createFocusTarget/);
   assert.match(react, /PreferenceObserver/);
-  assert.match(react, /\.attach\(_root, \$signal, \(([A-Za-z0-9_$]+), ([A-Za-z0-9_$]+)\) => observeNativeAction\(publishFocus/);
+  assert.match(
+    react,
+    /\.attach\(_root, \$signal, \(([A-Za-z0-9_$]+), ([A-Za-z0-9_$]+)\) => observeNativeAction\(publishFocus/
+  );
   assert.match(react, /observeNativeAction\((?:act_)?publishPreferences/);
   assert.match(react, /\bref: \$bindView\b/);
   assert.doesNotMatch(react, /\bbindInputView\b/);
@@ -141,6 +146,7 @@ test('a root focus and preference domain pair composes through one native module
   for (const [target, emit] of [
     ['vue2', emitVue2],
     ['vue3', emitVue3],
+    ['web-components', emitWebComponents],
   ]) {
     assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
     const generated = emit(ir);
@@ -184,6 +190,7 @@ test('a view-only preference domain publishes through a native owner on the Web 
   for (const [target, emit] of [
     ['vue2', emitVue2],
     ['vue3', emitVue3],
+    ['web-components', emitWebComponents],
   ]) {
     assert.equal(supportsLocalModule(analyzeComponent(ir, target)), true, target);
     const generated = emit(ir);

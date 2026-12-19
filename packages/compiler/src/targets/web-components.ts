@@ -7,6 +7,7 @@ import { printFile } from '../emit/typescript-ast.ts';
 import { lowerLocalModule } from '../emit/typescript-local.ts';
 import { emitWebComponentsModule } from '../emit/web-components.ts';
 import {
+  WEB_COMPONENTS_ADMITTED_CAPABILITIES,
   WEB_COMPONENT_GLOBALS,
   nativeButtonModule,
   supportsWebComponentsLocal,
@@ -35,12 +36,7 @@ export function emitWebComponents(
     bindings: options.bindings,
     trustedHostTypes: options.trustedHostTypes,
     keyedChildren: true,
-    capabilities: [
-      'file-picker',
-      'image-view',
-      'text-control',
-      'control-label',
-    ],
+    capabilities: WEB_COMPONENTS_ADMITTED_CAPABILITIES,
     validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
   });
   if (!native) throw new TypeError('The admitted local Web Components module was not lowered.');

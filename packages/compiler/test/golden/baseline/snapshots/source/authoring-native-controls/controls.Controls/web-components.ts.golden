@@ -432,7 +432,6 @@ class Single extends HTMLElement {
         view.bind(view.root);
     }
     disconnectedCallback(): void {
-        this.#view?.bind(null);
         const _root_2 = this.#root;
         if (!_root_2)
             return;
@@ -441,10 +440,17 @@ class Single extends HTMLElement {
             if ($epoch_3 !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#sync = undefined;
-            this.#root = undefined;
-            _root_2.remove();
-            view.retire();
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    _root_2.remove();
+                    view.retire();
+                }
+            }
         });
     }
 }
@@ -680,7 +686,6 @@ class Multi extends HTMLElement {
         view_2.bind(view_2.root);
     }
     disconnectedCallback(): void {
-        this.#view?.bind(null);
         const _root_3 = this.#root;
         if (!_root_3)
             return;
@@ -689,10 +694,17 @@ class Multi extends HTMLElement {
             if ($epoch_5 !== this.#epoch || this.isConnected)
                 return;
             const view_2 = this.#view!;
-            this.#sync = undefined;
-            this.#root = undefined;
-            _root_3.remove();
-            view_2.retire();
+            try {
+                view_2.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    _root_3.remove();
+                    view_2.retire();
+                }
+            }
         });
     }
 }
