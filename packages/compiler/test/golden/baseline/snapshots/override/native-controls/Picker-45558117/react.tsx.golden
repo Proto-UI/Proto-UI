@@ -41,7 +41,7 @@ const Picker = forwardRef<PickerHandle, PickerProps>((props, ref) => {
         disabled: disabled,
         $signal_selected: readCallback(props.onSelected, "Picker.onSelected")
     });
-    const [$nativeControl] = useState(() => createFilePicker());
+    const [$nativeControl] = useState(() => createFilePicker(true));
     useLayoutEffect(() => {
         $nativeControl.update({ accept: accept, multiple: multiple, disabled: disabled });
     }, [accept, multiple, disabled]);

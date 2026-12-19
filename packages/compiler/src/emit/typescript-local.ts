@@ -240,6 +240,8 @@ export interface LocalHost {
     attributes: readonly [string, ts.Expression][],
     children: readonly ts.Expression[]
   ): ts.Expression;
+  /** React resets an unmanaged textarea's defaultValue on every commit; pass the current input. */
+  textareaDefaultValue?: boolean;
   flattenSlots?: boolean;
   /** Root ref for a view epoch with unmount cleanup, when the host's ref can detach and
    * reattach within one instance (React StrictMode, Activity). Such an epoch comes from
@@ -781,14 +783,15 @@ function supportsNativeCapabilities(
   unit: LoweredUnit,
   ir: ComponentBody,
   info: BodyAnalysis,
-  admitted: ReadonlySet<CapabilityKind>
+  admitted: ReadonlySet<CapabilityKind>,
+  composedChild = false
 ): boolean {
   if (!ir.capabilities.length) return true;
   const controls = ir.capabilities.filter(
     (cap) => cap.kind === 'file-picker' || cap.kind === 'text-control' || cap.kind === 'image-view'
   );
   if (
-    unit.ir.components.length ||
+    (unit.ir.components.length && !composedChild) ||
     controls.length !== 1 ||
     ir.view.kind !== 'element' ||
     ir.view.tag !== 'native-control' ||
@@ -1071,9 +1074,7 @@ export function supportsLocalModule(
         if (
           (staticKey === undefined && !dynamicKey) ||
           !child ||
-          (node.props.length
-            ? child.signals.length || hasSlot(child.view)
-            : child.props.length > 0 && child.signals.length > 0) ||
+          (node.props.length ? hasSlot(child.view) : false) ||
           unit.bodies.get(child.id)!.rendersWindow
         )
           return false;
@@ -1086,7 +1087,7 @@ export function supportsLocalModule(
             const { presence } = inputShape(ir, prop);
             if (supplied.has(prop.name)) {
               if (presence) return false;
-            } else if (!presence && prop.default === undefined) {
+            } else if (!presence && prop.default === undefined && !prop.controlMode) {
               return false;
             }
           }
@@ -1095,7 +1096,7 @@ export function supportsLocalModule(
           if (
             child.props.some((prop) => {
               const { presence } = inputShape(unit.ir, prop);
-              return !presence && prop.default === undefined;
+              return !presence && prop.default === undefined && !prop.controlMode;
             }) ||
             !admitChildren(child)
           )
@@ -1121,7 +1122,7 @@ export function supportsLocalModule(
         sharedControlledLocals,
         slotRootEnabled,
         capabilities,
-        richChild && body.id !== ir.id
+        body.id !== ir.id
       )
     )
   );
@@ -1180,7 +1181,7 @@ function supportsLocalBody(
               : use.kind === 'file-picker' ||
                   use.kind === 'image-view' ||
                   use.kind === 'text-control'
-                ? supportsNativeCapabilities(unit, ir, info, capabilities)
+                ? supportsNativeCapabilities(unit, ir, info, capabilities, composedChild)
                 : use.kind === 'accessible' || use.kind === 'control-label'
                   ? accessibilityCallback
                     ? supportsNativeAccessibility(unit, ir, info, capabilities)
@@ -2686,7 +2687,10 @@ function lowerLocalBody({
         .filter((input) => info.behaviors.get(input.fn)!.readsInputs)
         .map((input) => read(input.fn, rendered));
       body.push(
-        host.stable(nativeControlVar.text, call(nativeFactory)),
+        host.stable(
+          nativeControlVar.text,
+          call(nativeFactory, nativeRealization.containEvents ? [f.createTrue()] : [])
+        ),
         ...sync(
           dependencies,
           arrow(
@@ -4479,6 +4483,16 @@ function lowerLocalBody({
       if (node.tag === 'button') attributes.push(['type', f.createStringLiteral('button')]);
       if (node === ir.view && nativeInputType)
         attributes.push(['type', f.createStringLiteral(nativeInputType)]);
+      if (
+        node === ir.view &&
+        nativeControlTag === 'textarea' &&
+        host.textareaDefaultValue &&
+        nativeCap
+      ) {
+        const defaultValueInput = nativeCap.inputs.find((input) => input.name === 'defaultValue');
+        if (defaultValueInput)
+          attributes.push(['defaultValue', read(defaultValueInput.fn, rendered)]);
+      }
       // Rules contribute to the root in authored order; a withdrawn rule restores earlier tokens.
       const rules =
         node === ir.view ? ir.capabilities.filter((cap) => cap.kind === 'style-rule') : [];

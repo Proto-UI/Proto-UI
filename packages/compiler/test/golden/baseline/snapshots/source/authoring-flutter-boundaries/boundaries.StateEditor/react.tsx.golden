@@ -22,7 +22,7 @@ const StateEditor = forwardRef<StateEditorHandle, StateEditorProps>((_props, ref
     const $owner = useRetainedInputs(undefined);
     const [initial, set_initial] = useState<string>(() => "ready");
     const initialRef = useRef(initial);
-    const [$nativeControl] = useState(() => createTextControl());
+    const [$nativeControl] = useState(() => createTextControl(true));
     useLayoutEffect(() => {
         $nativeControl.update({ defaultValue: initial });
     }, []);
