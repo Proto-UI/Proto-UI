@@ -429,6 +429,7 @@ export function reactLocalBinding(
       },
     },
     reattachableRoot: (epoch) => member(epoch, 'view'),
+    textareaDefaultValue: true,
     element(tag, _svg, attributes, children) {
       return call(h, [
         f.createStringLiteral(tag),

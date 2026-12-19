@@ -36,7 +36,7 @@ class StateEditor extends HTMLElement {
     #open(): StateEditorView {
         const $owner = new LiveInputs(() => undefined);
         let initial: string = "ready";
-        const $nativeControl = createTextControl();
+        const $nativeControl = createTextControl(true);
         (() => {
             $nativeControl.update({ defaultValue: initial });
         })();

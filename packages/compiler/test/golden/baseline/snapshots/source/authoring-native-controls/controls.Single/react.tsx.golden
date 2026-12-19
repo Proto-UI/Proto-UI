@@ -117,7 +117,7 @@ const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
     const [suffix, set_suffix] = useState<string>(() => "");
     const suffixRef = useRef(suffix);
     const [$focusTarget] = useState(() => createFocusTarget());
-    const [$nativeControl] = useState(() => createTextControl());
+    const [$nativeControl] = useState(() => createTextControl(true));
     useLayoutEffect(() => {
         $nativeControl.update({ value: value, defaultValue: defaultValue, disabled: disabled, readOnly: readOnly, placeholder: placeholder, maxLength: maxLength, name: text_control_name(fieldName, suffix) });
     }, [value, defaultValue, disabled, readOnly, placeholder, maxLength, text_control_name(fieldName, suffix)]);

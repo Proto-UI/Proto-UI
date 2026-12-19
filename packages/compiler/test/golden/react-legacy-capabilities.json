@@ -8,12 +8,6 @@
       "reason": "material harness composes child graphs and sibling capabilities"
     },
     {
-      "id": "source/authoring-native-controls/controls.Controls",
-      "kinds": ["file-picker", "focus", "image-view", "text-control"],
-      "category": "composition",
-      "reason": "composed native-controls fixture mixes focus with image-view and other control children"
-    },
-    {
       "id": "source/authoring-overlay/overlay.Layers",
       "kinds": ["anatomy", "boundary", "focusScope", "overlay", "positioning", "presence", "style-rule", "trigger"],
       "category": "composition",

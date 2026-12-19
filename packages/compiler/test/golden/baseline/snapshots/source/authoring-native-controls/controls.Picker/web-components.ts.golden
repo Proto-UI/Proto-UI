@@ -87,7 +87,7 @@ class Picker extends HTMLElement {
         }));
         let $renderInputs = $owner.read();
         const $initialInputs = $owner.read();
-        const $nativeControl = createFilePicker();
+        const $nativeControl = createFilePicker(true);
         const $syncDeps = () => [$renderInputs.accept, $renderInputs.multiple, $renderInputs.disabled];
         const $syncEffect = () => {
             $nativeControl.update({ accept: $renderInputs.accept, multiple: $renderInputs.multiple, disabled: $renderInputs.disabled });

@@ -310,7 +310,7 @@ test('native React file-picker and text-control lowering', async (t) => {
     () => {
       assert.equal(reactTrap.calls, 0, 'admitted native controls reached legacy react emitter');
 
-      assert.match(pickerReact, /createFilePicker\(\)/);
+      assert.match(pickerReact, /createFilePicker\(true\)/);
       assert.match(pickerReact, /bindViewEpoch\(\(_root, \$signal\) => \{/);
       assert.match(pickerReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
       assert.match(
@@ -341,7 +341,7 @@ test('native React file-picker and text-control lowering', async (t) => {
       assert.match(pictureReact, /createElement\("img", \{/);
       assert.doesNotMatch(pictureReact, /\bbindInputView\b|\bFieldStore\b/);
 
-      assert.match(stateEditorReact, /createTextControl\(\)/);
+      assert.match(stateEditorReact, /createTextControl\(true\)/);
       assert.match(stateEditorReact, /\$nativeControl\.attach\(_root, \$signal\);/);
       assert.match(stateEditorReact, /function \$updateNativeControl\(\): void \{/);
       assert.match(
@@ -352,13 +352,13 @@ test('native React file-picker and text-control lowering', async (t) => {
       assert.match(stateEditorReact, /createElement\("input", \{/);
       assert.doesNotMatch(stateEditorReact, /type: "file"|\bbindInputView\b/);
 
-      assert.match(singleEditorReact, /createTextControl\(\)/);
+      assert.match(singleEditorReact, /createTextControl\(true\)/);
       assert.match(singleEditorReact, /const \$inputs = \$owner\.read\(\);/);
       assert.match(singleEditorReact, /\$nativeControl\.attach\(_root, \$signal, \$facts => \{/);
       assert.match(singleEditorReact, /observeNativeAction\(publish\(\$facts\)\);/);
       assert.match(singleEditorReact, /createElement\("input", \{/);
 
-      assert.match(multiEditorReact, /createTextControl\(\)/);
+      assert.match(multiEditorReact, /createTextControl\(true\)/);
       assert.match(multiEditorReact, /createElement\("textarea", \{/);
 
       for (const ir of [
@@ -547,17 +547,22 @@ test('native React file-picker and text-control lowering', async (t) => {
       assert.match(focusEditorReact, /focusSelf\(options\?: FocusRequestOptions\): void/);
       assert.equal(reactTrap.calls, 0, 'focus + text-control reached legacy react emitter');
       assert.equal(
-        supportsLocalModule(analyzeComponent(composedControlsIr, 'react'), opts),
-        false,
-        'composed Controls must remain outside this bounded slice'
+        supportsLocalModule(analyzeComponent(composedControlsIr, 'react'), {
+          ...opts,
+          keyedChildren: true,
+        }),
+        true,
+        'composed native controls now lower natively'
       );
       const beforeControls = reactTrap.calls;
-      assert.throws(
-        () => emitReact(composedControlsIr),
-        /unexpected legacy react emission/,
-        'composed Controls'
+      const composedControlsReact = emitReact(composedControlsIr);
+      assert.match(composedControlsReact, /createTextControl\(true\)/);
+      assert.doesNotMatch(composedControlsReact, /\bbindInputView\b/);
+      assert.equal(
+        reactTrap.calls,
+        beforeControls,
+        'composed Controls must not reach legacy react emitter'
       );
-      assert.equal(reactTrap.calls, beforeControls + 1, 'composed Controls trap count');
 
       assert.equal(supportsWebComponentsLocal(analyzeComponent(pickerIr, 'web-components')), true);
       assert.equal(
