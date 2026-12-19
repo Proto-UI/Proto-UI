@@ -1,93 +1,94 @@
-import { type ActionDispatch, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef } from "vue";
-
-interface PanelProjection {
-  readonly count: number;
-  readonly left: boolean;
+export interface PanelProjection {
+    readonly count: number;
+    readonly left: boolean;
 }
-interface PanelHandle extends PanelProjection {
-  bumped(): ActionDispatch;
-  focusSelf(options?: FocusRequestOptions): void;
-}
-interface PanelInputs {
-  readonly appearance?: (p: PanelProjection) => CSSProperties;
+export interface PanelHandle extends PanelProjection {
+    bumped(): ActionDispatch<void>;
+    focusSelf(options?: FocusRequestOptions): void;
 }
 const Panel = defineComponent({
-  name: "Panel",
-  props: {
-    appearance: { type: Function as PropType<(p: PanelProjection) => CSSProperties>, default: undefined },
-  },
-  emits: {
-    early: () => true,
-    " ": () => true,
-  },
-  setup($props, { emit: $emit, expose: $expose }) {
-    const emit_early = () => $emit("early");
-    const emit__ = () => $emit(" ");
-    const $read = (): PanelInputs => ({ appearance: readCallback($props.appearance, "Panel.appearance") });
-    const $published = $read; let $inputs!: PanelInputs;
-    const $owner = new (LiveInputs)($published);
-    const $focusTarget = createFocusTarget();
-    const init_focused: boolean = false;
-    const init_focusVisible: boolean = false;
-    const init_count: number = 0;
-    const st_left: boolean = false;
-    const st_focused = shallowRef<boolean>(init_focused);
-    const st_focusVisible = shallowRef<boolean>(init_focusVisible);
-    const st_count = shallowRef<number>(init_count);
-    const fn_proj_count = (): number => st_count.value;
-    const fn_proj_left = (): boolean => st_left;
-    const fn_text = (): string => "x";
-    const act_bumped = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        st_count.value = (st_count.value + 1);
-        return committed;
-      });
-    };
-    const act_publishFocus = (value0: boolean, value1: boolean): ActionDispatch => {
-      if ($owner.active()) {
-        readBool(value0, "Panel.publishFocus.value0");
-        readBool(value1, "Panel.publishFocus.value1");
-      }
-      if (!$owner.active()) return disposed;
-      const $run = () => {
-        st_focused.value = value0;
-        st_focusVisible.value = value1;
-        return committed;
-      };
-      if (deferAction) return deferAction($owner, $run);
-      $owner.read();
-      return $run() ?? committed;
-    };
-    const $inputRoot = shallowRef<HTMLElement | null>(null);
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(act_publishFocus(f, v)); }, undefined);
-    });
-    const $handle: PanelHandle = {
-      get count() {
-        $owner.read();
-        return fn_proj_count();
-      },
-      get left() {
-        $owner.read();
-        return fn_proj_left();
-      },
-      bumped() { return act_bumped(); },
-      focusSelf(options) { $focusTarget.focusSelf(options); },
-    };
-    const $render = () => {
-      $inputs = $published();
-      return h("span", { tabindex: "0", style: $inputs.appearance?.(Object.freeze({ count: fn_proj_count(), left: fn_proj_left() })), ref: $inputRoot }, [fn_text()]);
-    };
-    onMounted(() => { $bindInputs($inputRoot.value); });
-    onActivated(() => { $bindInputs($inputRoot.value); });
-    onDeactivated(() => { $bindInputs(null); });
-    onBeforeUnmount(() => { $bindInputs(null); $owner.release(); });
-    $expose($handle);
-    return $render;
-  },
+    name: "Panel",
+    props: {
+        appearance: {
+            type: null as unknown as PropType<(projection: PanelProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    emits: {
+        early: () => true,
+        " ": () => true
+    },
+    setup(_props, { emit: $emit, expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const focused = shallowRef<boolean>(false);
+        const focusVisible = shallowRef<boolean>(false);
+        const count = shallowRef<number>(0);
+        const left: boolean = false;
+        const $focusTarget = createFocusTarget();
+        function bump(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                count.value = count.value + 1;
+                return;
+            });
+        }
+        function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readBool(value0, "Panel.publishFocus.value0");
+            readBool(value1, "Panel.publishFocus.value1");
+            const $run = (): ActionResult<void> => {
+                focused.value = value0;
+                focusVisible.value = value1;
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), undefined);
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        $expose({
+            get count(): number {
+                $owner.read();
+                return count.value;
+            },
+            get left(): boolean {
+                $owner.read();
+                return left;
+            },
+            bumped: bump,
+            focusSelf(options?: FocusRequestOptions): void {
+                $focusTarget.focusSelf(options);
+            }
+        });
+        return () => h("span", {
+            ref: $bindView,
+            style: readCallback(_props.appearance, "Panel.appearance")?.(Object.freeze({
+                count: count.value,
+                left: left
+            })),
+            tabindex: String(0)
+        }, ["x"]);
+    }
 });
-export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };
+export { Panel };

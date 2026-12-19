@@ -1,72 +1,86 @@
-import { bindInputView } from "@proto.ui/compiler/support/elements";
-import { type ActionDispatch, committed, deferAction, disposed, observeNativeAction, readBool, readCallback } from "@proto.ui/compiler/support/react";
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { readBool, readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
-
-export interface PanelProjection {
-  readonly count: number;
-  readonly left: boolean;
-}
 export interface PanelProps {
-  readonly onEarly?: (value: void) => void;
-  readonly "on "?: (value: void) => void;
-  readonly appearance?: (projection: PanelProjection) => CSSProperties;
-  readonly ref?: Ref<PanelHandle>;
+    readonly onEarly?: (value: void) => void;
+    readonly "on "?: (value: void) => void;
+    readonly appearance?: (projection: PanelProjection) => CSSProperties;
+    readonly ref?: Ref<PanelHandle>;
+}
+export interface PanelProjection {
+    readonly count: number;
+    readonly left: boolean;
 }
 export interface PanelHandle extends PanelProjection {
-  readonly bumped: () => ActionDispatch;
-  readonly focusSelf: (options?: FocusRequestOptions) => void;
+    bumped(): ActionDispatch<void>;
+    focusSelf(options?: FocusRequestOptions): void;
 }
-function readPanelInputs($props: PanelProps) {
-  return { onEarly: readCallback($props.onEarly, "Panel.onEarly"), "on ": readCallback($props["on "], "Panel.on ") };
-}
-type PanelInputs = ReturnType<typeof readPanelInputs>;
-const Panel = forwardRef<PanelHandle, PanelProps>(function Panel($props, $ref) {
-  const [$focusTarget] = useState(() => createFocusTarget());
-  const $inputs = readPanelInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(publishFocus(f, v)); }, undefined);
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = useRetainedInputs($inputs);
-  const [focused] = useState<boolean>(() => false);
-  const [focusVisible] = useState<boolean>(() => false);
-  const [count, setCount] = useState<number>(() => 0);
-  const [left] = useState<boolean>(() => false);
-  const [$self] = useState(() => ({ focused, focusVisible, count, left }));
-  function bump(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      const next = $self.count + 1;
-      $self.count = next;
-      setCount(next);
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  function publishFocus(value0: boolean, value1: boolean): ActionDispatch {
-    if ($owner.active()) {
-      readBool(value0, "Panel.publishFocus.value0");
-      readBool(value1, "Panel.publishFocus.value1");
+const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), undefined);
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const $owner = useRetainedInputs({
+        $signal_early: readCallback(_props.onEarly, "Panel.onEarly"),
+        $signal__: readCallback(_props["on "], "Panel.on ")
+    });
+    const [focused, set_focused] = useState<boolean>(() => false);
+    const focusedRef = useRef(focused);
+    const [focusVisible, set_focusVisible] = useState<boolean>(() => false);
+    const focusVisibleRef = useRef(focusVisible);
+    const [count, set_count] = useState<number>(() => 0);
+    const countRef = useRef(count);
+    const [left] = useState<boolean>(() => false);
+    const [$focusTarget] = useState(() => createFocusTarget());
+    function bump(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            set_count(countRef.current = countRef.current + 1);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
     }
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      $self.focused = value0;
-      $self.focusVisible = value1;
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  const $view = createElement("span", { tabIndex: 0, ref: $bindInputs, style: readCallback($props.appearance, "Panel.appearance")?.(Object.freeze({ count: count, left: left })) }, "x");
-  const $handle = useRef<PanelHandle | null>(null);
-  return useRetainedHandle($owner, $ref, () => ($handle.current ??= Object.freeze({
-    get count() { $owner.read(); return $self.count; },
-    get left() { $owner.read(); return $self.left; },
-    bumped() { return bump(); },
-    focusSelf(options?: FocusRequestOptions) { $focusTarget.focusSelf(options); },
-  })), [$owner], $view);
+    function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readBool(value0, "Panel.publishFocus.value0");
+        readBool(value1, "Panel.publishFocus.value1");
+        const $run = (): ActionResult<void> => {
+            set_focused(focusedRef.current = value0);
+            set_focusVisible(focusVisibleRef.current = value1);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<PanelHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get count(): number {
+            $owner.read();
+            return countRef.current;
+        },
+        get left(): boolean {
+            $owner.read();
+            return left;
+        },
+        bumped: bump,
+        focusSelf(options?: FocusRequestOptions): void {
+            $focusTarget.focusSelf(options);
+        }
+    }), [$owner], createElement("span", {
+        ref: $bindView,
+        style: readCallback(_props.appearance, "Panel.appearance")?.(Object.freeze({
+            count: count,
+            left: left
+        })),
+        tabIndex: 0
+    }, "x"));
 });
 export { Panel };

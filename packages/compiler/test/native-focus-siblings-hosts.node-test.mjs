@@ -27,6 +27,12 @@ const disabledSource = `import { asFocusable, definePrototype } from '@proto.ui/
     focus.configure({ disabled: props.disabled });
     return (view) => view.el('div', {}, [view.get(focus.focused) ? 'focused' : 'idle']);
   } });`;
+const commandSource = `import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+  export default definePrototype({ name: 'focus-command', setup(def) {
+    const focus = asFocusable();
+    def.expose.method('focusSelf', focus.focusSelf);
+    return (view) => view.el('span', {}, [view.get(focus.focused) ? 'focused' : 'idle']);
+  } });`;
 
 function component(programSource = source, publicName = 'FocusSiblings') {
   const program = createProtoProgram({
@@ -127,6 +133,58 @@ async function traceDisabledFocus({ target, name }) {
   return out;
 }
 
+async function traceFocusCommand({ target, name }) {
+  const { createElement, createRoot, flushSync, createApp, h, ref, nextTick, Vue } =
+    window.consumer;
+  const FocusCommand = window.consumer[name];
+  const host = document.body.appendChild(document.createElement('main'));
+  let handle;
+  let dispose;
+  let settle = () => Promise.resolve();
+  if (target === 'react') {
+    const current = { current: null };
+    const root = createRoot(host);
+    flushSync(() => root.render(createElement(FocusCommand, { ref: current })));
+    handle = current.current;
+    dispose = () => flushSync(() => root.unmount());
+  } else if (target === 'vue2') {
+    const vm = new Vue({ render: (create) => create(FocusCommand, { ref: 'probe' }) }).$mount(
+      host.appendChild(document.createElement('div'))
+    );
+    handle = vm.$refs.probe.handle;
+    settle = () => Vue.nextTick();
+    dispose = () => {
+      vm.$destroy();
+      vm.$el.remove();
+    };
+  } else {
+    const current = ref(null);
+    const app = createApp({ render: () => h(FocusCommand, { ref: current }) });
+    app.mount(host);
+    handle = current.value;
+    settle = nextTick;
+    dispose = () => app.unmount();
+  }
+  const settleDom = async () => {
+    await settle();
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  };
+  await settleDom();
+  const element = host.firstElementChild;
+  const snap = () => [document.activeElement === element, element.textContent];
+  const steps = [snap()];
+  handle.focusSelf({ preventScroll: true });
+  await settleDom();
+  steps.push(snap());
+  element.blur();
+  await settleDom();
+  steps.push(snap());
+  dispose();
+  await settle();
+  host.remove();
+  return steps;
+}
+
 test('focus composes with callback-free accessible and label siblings on every native Web host', async (t) => {
   const ir = component();
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
@@ -164,6 +222,28 @@ test('focus eligibility input blocks focus publication when disabled on every na
           authored: [
             [0, 'idle'],
             [0, 'focused'],
+          ],
+        }
+      );
+    });
+});
+
+test('exposed focus commands work through native handles on every Web host', async (t) => {
+  const ir = component(commandSource, 'FocusCommand');
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of nativeInputTargets)
+    await t.test(target, async () => {
+      const authored = emitters[target](ir);
+      assert.doesNotMatch(authored, /\bbindInputView\b/, target);
+      typecheckNativeModule([authored], target);
+      assert.deepEqual(
+        await inputTraces(browser, target, 'FocusCommand', { authored }, traceFocusCommand),
+        {
+          authored: [
+            [false, 'idle'],
+            [true, 'focused'],
+            [false, 'idle'],
           ],
         }
       );

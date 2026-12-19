@@ -86,9 +86,19 @@ test('the focus slice uses the shared TypeScript web host bindings', () => {
   }
 });
 
-test('focus keeps exposed commands on the earlier emitters while admitting eligibility inputs and accessible siblings', () => {
+test('focus exposes configured commands, eligibility inputs and accessible siblings natively', () => {
   const command = focusProgram({ extra: `def.expose.method('focusSelf', focus.focusSelf);` });
-  assert.equal(supportsLocalModule(analyzeComponent(command, 'react')), false);
+  for (const [target, emit] of [
+    ['react', emitReact],
+    ['vue2', emitVue2],
+    ['vue3', emitVue3],
+  ]) {
+    assert.equal(supportsLocalModule(analyzeComponent(command, target)), true, target);
+    const generated = emit(command);
+    assert.match(generated, /focusSelf\(options\?: FocusRequestOptions\): void/, target);
+    assert.match(generated, /\$focusTarget\.focusSelf\(options\)/, target);
+    assert.doesNotMatch(generated, /\bbindInputView\b/, target);
+  }
   const sibling = structuredClone(command);
   sibling.capabilities = [
     { kind: 'focus', inputs: [], source: sibling.source },
