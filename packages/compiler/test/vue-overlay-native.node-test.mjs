@@ -360,7 +360,7 @@ test('standalone root overlay lowers natively on Vue 3 and Vue 2 without legacy 
         assert.match(code, /\$overlay\.target\(\$portalOwner\.value\)/, ir.name);
         assert.match(code, /flush: "post"/, ir.name);
         assert.match(code, /watch\(\$portalOwner,[\s\S]*\$commitView\(\);/, ir.name);
-        assert.match(code, /watch\(\$bindView,[\s\S]*\$commitView\(\);/, ir.name);
+        assert.match(code, /watch\(\$bindView,[\s\S]*\$viewEpoch\(\$el\);[\s\S]*\$commitView\(\);/, ir.name);
         assert.match(code, /\bonMounted\(/, ir.name);
         assert.match(code, /\bonUpdated\(/, ir.name);
         assert.match(code, /\bonActivated\(/, ir.name);
