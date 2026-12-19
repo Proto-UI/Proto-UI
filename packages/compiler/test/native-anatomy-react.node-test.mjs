@@ -456,20 +456,6 @@ test('anatomy admission has no predicate weakening across targets and excluded c
        } });`,
     ],
     [
-      'standalone root invoking anatomy.focusSelf',
-      `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
-       const fam = createAnatomyFamily('FocusCall', { roles: { root: {}, item: { focusSelf: true } } });
-       export default definePrototype({ name: 'focus-call-root', setup(def) {
-         def.anatomy.claim(fam, { role: 'root' });
-         const go = def.action('go', (run) => {
-           const items = run.anatomy.order.partsOf(fam, 'item');
-           if (items.length > 0) items.at(0).focusSelf();
-         });
-         def.expose.action('go', go);
-         return (view) => view.el('div', {}, []);
-       } });`,
-    ],
-    [
       'non-anatomy capability alongside anatomy',
       `import { asTrigger, createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
        const fam = createAnatomyFamily('TrigFam', { roles: { root: {} } });
@@ -538,6 +524,29 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     );
     assert.equal(reactTrap.calls, before + 1);
   }
+  const focusCall = await authored(
+    t,
+    `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+     const fam = createAnatomyFamily('FocusCall', { roles: { root: {}, item: { focusSelf: true } } });
+     export default definePrototype({ name: 'focus-call-root', setup(def) {
+       def.anatomy.claim(fam, { role: 'root' });
+       const go = def.action('go', (run) => {
+         const items = run.anatomy.order.partsOf(fam, 'item');
+         if (items.length > 0) items.at(0).focusSelf();
+       });
+       def.expose.action('go', go);
+       return (view) => view.el('div', {}, []);
+     } });`,
+    'FocusCallRoot'
+  );
+  assert.equal(
+    supportsLocalModule(analyzeComponent(focusCall, 'react'), true, true),
+    true,
+    'anatomy.focusSelf role call lowers natively'
+  );
+  const beforeFocusCall = reactTrap.calls;
+  assert.match(emitReact(focusCall), /\.focusSelf\(/);
+  assert.equal(reactTrap.calls, beforeFocusCall);
 });
 
 test('native React anatomy preserves shared owners, part calls, rollback, portals, and keyed lifetime in Chromium', async (t) => {
