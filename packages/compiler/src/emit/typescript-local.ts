@@ -705,8 +705,7 @@ function supportsNativeScroll(
   admitted: ReadonlySet<CapabilityKind>
 ): boolean {
   if (!admitted.has('scroll') || ir.capabilities.length !== 1) return false;
-  if (unit.ir.components.length || ir.view.kind !== 'element' || ir.view.tag === 'native-control')
-    return false;
+  if (ir.view.kind !== 'element' || ir.view.tag === 'native-control') return false;
   const scroll = capabilityOf(ir.capabilities, 'scroll');
   if (!scroll) return false;
   const realization = unit.description.realizations.scroll;
@@ -733,9 +732,9 @@ function supportsNativeScroll(
     if (
       !callback ||
       callback.phase !== 'action' ||
-      callback.params.length !== 1 ||
+      callback.params.length > 1 ||
       callback.binding.type !== 'unit' ||
-      !isScrollSampleType(unit.ir.types, callback.params[0]!.type)
+      (callback.params.length === 1 && !isScrollSampleType(unit.ir.types, callback.params[0]!.type))
     )
       return false;
   }
@@ -3097,13 +3096,14 @@ function lowerLocalBody({
       const reportScope = names.scope();
       const facts = reportScope.take('$facts');
       const callback = scroll.callback;
+      const callbackSample = callback ? functions.get(callback)?.params.length === 1 : false;
       const report = callback
         ? functionArrow(
             [param(facts)],
             block([
               exprStmt(
                 call(actions('observeNativeAction'), [
-                  invoke(callback, [id(facts)], snapshot),
+                  invoke(callback, callbackSample ? [id(facts)] : [], snapshot),
                 ])
               ),
             ])

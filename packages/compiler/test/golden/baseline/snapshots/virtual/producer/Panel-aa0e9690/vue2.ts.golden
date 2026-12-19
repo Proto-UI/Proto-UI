@@ -1,144 +1,188 @@
-import { type ActionDispatch, LiveInputs, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindInputView } from "@proto.ui/compiler/support/elements";
+import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { bindScroll } from "@proto.ui/compiler/support/viewport";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-
-const KidKey = Symbol();
-const readKidOwner = (vm: object) => (vm as {
-    [KidKey]: {
-        readonly render: (h: CreateElement) => VNode;
-    };
-})[KidKey];
+function mark(n_2: number): string {
+    if (n_2 > 0) {
+        return "y";
+    }
+    return "n";
+}
+function text_2(): string {
+    return mark(1);
+}
+export interface PanelProjection {
+    readonly bagged: number;
+}
+export interface PanelHandle extends PanelProjection {
+    on(): ActionDispatch<void>;
+}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
         readonly render: (h: CreateElement) => VNode;
         readonly handle: PanelHandle;
         readonly mounted: () => void;
+        readonly beforeUpdate: () => void;
         readonly updated: () => void;
         readonly activated: () => void;
         readonly deactivated: () => void;
         readonly beforeDestroy: () => void;
     };
 })[PanelKey];
-
-const Kid = Vue.extend({
-  name: "Kid",
-  data() {
-    const $vm = this;
-    const fn_text = (): string => "k";
-    const $render = (h: CreateElement): VNode => {
-      return h("i", {  }, [fn_text()]);
+const Panel = Vue.extend({
+    name: "Panel",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: "a"
+        },
+        size: {
+            type: Number as unknown as PropType<number>,
+            default: 2
+        },
+        appearance: {
+            type: null as unknown as PropType<(projection: PanelProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            label: $vm.label as unknown === undefined ? "a" : readText($vm.label, "Panel.label"),
+            size: $vm.size as unknown === undefined ? 2 : readNumber($vm.size, "Panel.size")
+        }));
+        const $initialInputs = $owner.read();
+        const n: number = 0;
+        const a: number = 0;
+        const $geometry = new ViewGeometry();
+        function on(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return;
+            });
+        }
+        let $revision = $geometry.revisionFor(true);
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $geometry.attach(_root, $signal, undefined);
+            const $inputs = $owner.read();
+            $geometry.publishInputs(true);
+            bindScroll($geometry, _root, $signal, "vertical", () => {
+                const $inputs = $owner.read();
+                return {
+                    preserveAnchor: true
+                };
+            }, $facts => {
+                observeNativeAction(on());
+            });
+        });
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => (() => {
+                    const $renderInputs = $owner.read();
+                    return h("span", {
+                        style: readCallback($vm.appearance, "Panel.appearance")?.(Object.freeze({
+                            bagged: a
+                        })),
+                        attrs: {
+                            tabindex: String(0)
+                        }
+                    }, ["x", h(Kid, { key: ":k" }), h("svg", {
+                            attrs: {
+                                viewBox: "0 0 1 1"
+                            }
+                        }, [h("path", {
+                                attrs: {
+                                    d: "M0 0"
+                                }
+                            }, [])]), h("span", {
+                            attrs: {
+                                tabindex: String(1)
+                            }
+                        }, [text_2()])]);
+                })(),
+                handle: Object.freeze({
+                    get bagged(): number {
+                        $owner.read();
+                        return a;
+                    },
+                    on: on
+                }),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                    $revision = $geometry.revisionFor(true);
+                    $geometry.publishInputs(true);
+                    $geometry.commit($revision);
+                },
+                beforeUpdate() {
+                    $revision = $geometry.revisionFor(true);
+                    $geometry.publishInputs(true);
+                },
+                updated() {
+                    $geometry.commit($revision);
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    computed: {
+        handle(): PanelHandle {
+            return readPanelOwner(this).handle;
+        }
+    },
+    mounted() {
+        readPanelOwner(this).mounted();
+    },
+    beforeUpdate() {
+        readPanelOwner(this).beforeUpdate();
+    },
+    updated() {
+        readPanelOwner(this).updated();
+    },
+    activated() {
+        readPanelOwner(this).activated();
+    },
+    deactivated() {
+        readPanelOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    }
+});
+export { Panel };
+const KidKey = Symbol();
+const readKidOwner = (vm: object) => (vm as {
+    [KidKey]: {
+        readonly render: (h: CreateElement) => VNode;
     };
-    Object.defineProperty($vm, KidKey, { value: { render: $render } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readKidOwner(this).render(h);
-  },
+})[KidKey];
+const Kid = Vue.extend({
+    name: "Kid",
+    data() {
+        const $vm_2 = this;
+        Object.defineProperty($vm_2, KidKey, {
+            value: {
+                render: (h_2: CreateElement): VNode => h_2("i", {}, ["k"])
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readKidOwner(this).render(h);
+    }
 });
 export { Kid };
-
-interface PanelProjection {
-  readonly bagged: number;
-}
-interface PanelHandle extends PanelProjection {
-  on(): ActionDispatch;
-}
-interface PanelInputs {
-  readonly label: string;
-  readonly size: number;
-  readonly appearance?: (p: PanelProjection) => Partial<CSSStyleDeclaration>;
-}
-const Panel = Vue.extend({
-  name: "Panel",
-  props: {
-    label: { type: String as unknown as PropType<string>, default: "a" },
-    size: { type: Number as unknown as PropType<number>, default: 2 },
-    appearance: { type: Function as PropType<(p: PanelProjection) => Partial<CSSStyleDeclaration>>, default: undefined },
-  },
-  data() {
-    const $vm = this;
-    const $read = (): PanelInputs => ({ label: ($vm.label as unknown === undefined ? "a" : readText($vm.label, "Panel.label")), size: ($vm.size as unknown === undefined ? 2 : readNumber($vm.size, "Panel.size")), appearance: readCallback($vm.appearance, "Panel.appearance") });
-    const $published = $read; let $inputs!: PanelInputs;
-    const $owner = new (LiveInputs)($published);
-    const $geometry = new (ViewGeometry)();
-    const st_n: number = 0;
-    const st_a: number = 0;
-    const fn_scroll_preserveAnchor = (): boolean => true;
-    const fn_proj_bagged = (): number => st_a;
-    const fn_text_2 = (): string => "x";
-    const fn_child_key = (): string => "k";
-    const fn_svg_viewBox = (): string => "0 0 1 1";
-    const fn_svg_d = (): string => "M0 0";
-    const fn_mark = (n: number): string => {
-      if (n > 0) {
-          return "y";
-      }
-      return "n";
-    };
-    const fn_text_3 = (): string => fn_mark(1);
-    const fn_tabIndex = (): number => 1;
-    const fn_tabIndex_2 = (): number => 0;
-    const $pubView = (): number => {
-      $inputs = $owner.read();
-      const $rev = $geometry.revisionFor(fn_scroll_preserveAnchor());
-      $geometry.publishInputs(fn_scroll_preserveAnchor());
-      return $rev;
-    };
-    const act_on = (): ActionDispatch => {
-      return dispatchAction($owner, () => {
-        return committed;
-      });
-    };
-    const $bindInputs = bindInputView(($root, $signal) => {
-      $geometry.attach($root, $signal, undefined);
-      const $rev = $pubView();
-      bindScroll($geometry, $root, $signal, "vertical", () => { $inputs = $owner.read(); return { preserveAnchor: fn_scroll_preserveAnchor() }; }, ($f) => { observeNativeAction(act_on($f)); });
-      $geometry.commit($rev);
-    });
-    const $handle: PanelHandle = {
-      get bagged() {
-        $owner.read();
-        return fn_proj_bagged();
-      },
-      on() { return act_on(); },
-    };
-    const $render = (h: CreateElement): VNode => {
-      $inputs = $published();
-      return h("span", { style: $inputs.appearance?.(Object.freeze({ bagged: fn_proj_bagged() })), attrs: { tabindex: String(fn_tabIndex_2()) } }, [fn_text_2(), h(Kid, { key: ":" + fn_child_key(), props: {  } }), h("svg", { attrs: { viewBox: fn_svg_viewBox() } }, [h("path", { attrs: { d: fn_svg_d() } }, [])]), h("span", { attrs: { tabindex: String(fn_tabIndex()) } }, [fn_text_3()])]);
-    };
-    const $syncPres = () => {
-      const $rev = $pubView();
-      $geometry.commit($rev);
-    };
-    Object.defineProperty($vm, PanelKey, { value: { render: $render, handle: $handle, mounted() { $bindInputs($vm.$el); }, updated() { $syncPres();  }, activated() { $bindInputs($vm.$el); }, deactivated() { $bindInputs(null); }, beforeDestroy() { $bindInputs(null); $owner.release(); } } });
-    return {};
-  },
-  render(h: CreateElement): VNode {
-      return readPanelOwner(this).render(h);
-  },
-  computed: {
-      handle(): PanelHandle {
-          return readPanelOwner(this).handle;
-      }
-  },
-  mounted() {
-      readPanelOwner(this).mounted();
-  },
-  updated() {
-      readPanelOwner(this).updated();
-  },
-  activated() {
-      readPanelOwner(this).activated();
-  },
-  deactivated() {
-      readPanelOwner(this).deactivated();
-  },
-  beforeDestroy() {
-      readPanelOwner(this).beforeDestroy();
-  },
-});
-export { Panel, type PanelProjection as PanelProjection, type PanelHandle as PanelHandle };

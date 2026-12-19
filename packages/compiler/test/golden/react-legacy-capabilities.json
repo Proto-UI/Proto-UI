@@ -90,12 +90,6 @@
       "kinds": ["accessible", "control-label", "focus", "style-rule", "trigger"],
       "category": "composition",
       "reason": "composed trait controls combine multiple capability-bearing children"
-    },
-    {
-      "id": "virtual/producer/Panel-aa0e9690",
-      "kinds": ["scroll"],
-      "category": "composition",
-      "reason": "scroll fixture composes a child component outside the standalone scroll admission"
     }
   ]
 }
