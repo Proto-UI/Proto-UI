@@ -916,7 +916,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
               ]
             : [];
         const mount = [
-          ...(publishMountedNative ? [f.createEmptyStatement()] : bindRoot(true)),
+          ...(publishMountedNative
+            ? [publishMountedNative(member(id(bind!.name), 'value'), member(portalOwnerRef!, 'value'))]
+            : bindRoot(true)),
           ...created,
           ...mountedGeometry,
         ];
@@ -1034,13 +1036,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                     block([
                       f.createIfStatement(
                         f.createBinaryExpression(
-                          el,
+                          f.createBinaryExpression(el, ts.SyntaxKind.AmpersandAmpersandToken, prev),
                           ts.SyntaxKind.AmpersandAmpersandToken,
-                          f.createBinaryExpression(
-                            f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, prev),
-                            ts.SyntaxKind.BarBarToken,
-                            f.createStrictInequality(el, prev)
-                          )
+                          f.createStrictInequality(el, prev)
                         ),
                         block(
                           publishMountedNative
@@ -1067,7 +1065,11 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                       block([
                         f.createIfStatement(
                           f.createBinaryExpression(
-                            owner,
+                            f.createBinaryExpression(
+                              owner,
+                              ts.SyntaxKind.AmpersandAmpersandToken,
+                              previousOwner
+                            ),
                             ts.SyntaxKind.AmpersandAmpersandToken,
                             f.createStrictInequality(owner, previousOwner)
                           ),
