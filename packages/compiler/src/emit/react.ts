@@ -1105,10 +1105,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         read: (id) => callPure(id, rH),
         action: (id) => actNames.get(id)!,
         renderText: (value) => value,
-        renderSlot: (node) =>
-          node === body.view
-            ? `${h}(${useR('Fragment')}, null, $props.children)`
-            : '$props.children',
+        renderSlot: () => '$props.children',
         renderChild: (node, key, props) => {
           const child = compNames.get(node.component)!;
           const ps = [
