@@ -17,6 +17,22 @@ Neither row is recorded as accepted by this compiler work. The [Shenko source in
 
 Verdant’s typed pressed/selected state drives appearance without another interaction owner. Continuous gesture previews and final commits preserve their declared action boundaries. Text, selection and scroll remain native host operations; cleanup ends stale input and async work.
 
+## Current compiler-fixture boundary
+
+The following links are fixture-level evidence on the current compiler tree. They do not replace an application revision pin, an application-source build or an interaction trace in the consumer repository.
+
+| Scenario | Existing compiler evidence | Remaining application boundary |
+| --- | --- | --- |
+| Shenko status props and appearance updates | [controlled Toggle](../../packages/compiler/test/handwritten-cost.node-test.mjs) and [Web Components lifetime](../../packages/compiler/test/wc-native-lifetime.node-test.mjs) | No pinned Shenko status component or real conversation shell was generated and run. |
+| Shenko controlled selection and owner acceptance | [Tabs source React](../../packages/compiler/test/tabs-source-react.node-test.mjs), [Tabs host builds](../../packages/compiler/test/tabs-source-hosts.node-test.mjs) and [Tabs teardown](../../packages/compiler/test/react-tabs-teardown.node-test.mjs) | Shenko’s own selection callbacks and Adapter wiring remain unmigrated; source intake is partial. |
+| Shenko context ancestry and conversation child identity | [Context source React](../../packages/compiler/test/context-source-react.node-test.mjs), [provider replacement](../../packages/compiler/test/context-provider-replacement-ancestry.node-test.mjs) and [Context host ownership](../../packages/compiler/test/context-host-react.node-test.mjs) | No real Shenko conversation tree or pinned local Prototype declaration was compiled. |
+| Shenko owned tasks and late results | [Keyed task lifetime](../../packages/compiler/test/keyed-task-lifetime-react.node-test.mjs), [owned tasks](../../packages/compiler/test/owned-tasks.node-test.mjs) and [Tabs host builds](../../packages/compiler/test/tabs-source-hosts.node-test.mjs) | No Shenko task wiring or application runtime trace was exercised. |
+| Verdant typed pressed/selected state and gestures | [React Pressable baseline](../../packages/compiler/test/handwritten-react-pressable-equivalence.node-test.mjs), [GPUI controlled source](../../packages/compiler/test/consumers/gpui/tests/controlled_source/mod.rs) and [GPUI native inputs](../../packages/compiler/test/consumers/gpui/tests/native_inputs/mod.rs) | Continuous gesture preview and commit behavior has no pinned Verdant source build or application trace. |
+| Verdant text, selection and scroll | [React scroll](../../packages/compiler/test/native-scroll-react.node-test.mjs), [Vue scroll](../../packages/compiler/test/vue-scroll-native.node-test.mjs) and [GPUI native button](../../packages/compiler/test/consumers/gpui/tests/native_button/mod.rs) | GPUI scroll/selection consumer coverage and the Verdant host shell remain unbound. |
+| Verdant cleanup and stale input/tasks | [GPUI keyed tasks](../../packages/compiler/test/consumers/gpui/tests/keyed_task_source/mod.rs) and [GPUI Tabs source](../../packages/compiler/test/consumers/gpui/tests/tabs_source/mod.rs) | No Verdant window teardown, stale gesture input or real application task cancellation trace was run. |
+
+Both applications still need their selected revision pinned, their shared authored sources migrated, and their ordinary host build and interaction traces recorded before either row in the scope table can become accepted. Library packages and compiler fixtures alone do not close those gaps.
+
 ## Existing shared workflow
 
 The Context/owned-async Tabs source already has [React consumer tests](../../packages/compiler/test/tabs-source-react.node-test.mjs) and [GPUI consumer tests](../../packages/compiler/test/consumers/gpui/tests/tabs_source/mod.rs). It combines controlled selection, Context, child panels, host loading and task ownership. Use it as the first application-tooling input instead of introducing a second implementation of those behaviors.
