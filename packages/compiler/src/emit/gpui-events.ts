@@ -8,12 +8,11 @@ interface NativeInputEmission {
   pure: (behavior: string, args: readonly string[]) => string;
   action: (behavior: string, args: readonly string[]) => string;
   pointerPayload: (connection: EventConnection, buttons: string) => string;
-  boundary?: { callback: string; when?: string };
 }
 
 /** Native listeners and immutable deadline decisions; action execution stays in the shared plan. */
 export function gpuiInputHandlers(options: NativeInputEmission) {
-  const { connections, activate, unavailable, pure, action, pointerPayload, boundary } = options;
+  const { connections, activate, unavailable, pure, action, pointerPayload } = options;
   const group = (event: string, global = false) =>
     connections.filter(
       (connection) => connection.event === event && Boolean(connection.scope) === global
@@ -50,7 +49,7 @@ export function gpuiInputHandlers(options: NativeInputEmission) {
     ['pointer.move', 'g::MouseMoveEvent', 'on_mouse_move'],
   ]) {
     const items = group(event!);
-    let code = calls(
+    const code = calls(
       items,
       event === 'pointer.move'
         ? '(if ev.pressed_button.is_some() { "active" } else { "none" })'
@@ -58,13 +57,6 @@ export function gpuiInputHandlers(options: NativeInputEmission) {
           ? '"active"'
           : '"unknown"'
     );
-    if (event === 'key.down' && boundary) {
-      if (boundary.when && items.length > 0) {
-        code = `let __pui_close_escape = ${pure(boundary.when, [])}; ${code} if ev.keystroke.key == "escape" && __pui_close_escape { ${action(boundary.callback, [])} }`;
-      } else {
-        code += ` if ${boundary.when ? `${pure(boundary.when, [])} && ` : ''}ev.keystroke.key == "escape" { ${action(boundary.callback, [])} }`;
-      }
-    }
     if (code) lines.push(`node = node.${method}(${callback(eventType!, code)});`);
   }
   const up = calls(group('pointer.up'));

@@ -238,7 +238,13 @@ function propOnlyObserver() {
     signals: [bind('sig:seen', 'number', 'seen')],
     behaviors: [
       beh('watch:count', 'number', 'pure', ['prop:count'], [ret(ref('prop', 'prop:count'))]),
-      beh('obs:seen', 'unit', 'action', ['prop:count'], [emit('sig:seen', ref('prop', 'prop:count'))]),
+      beh(
+        'obs:seen',
+        'unit',
+        'action',
+        ['prop:count'],
+        [emit('sig:seen', ref('prop', 'prop:count'))]
+      ),
       beh('view:label', 'text', 'pure', [], [ret(text('prop-only'))]),
     ],
     observers: [{ watched: ['watch:count'], fn: 'obs:seen', source }],
@@ -423,14 +429,17 @@ test('generated native observer modules pass rustfmt --edition 2021 --check', (t
   }
 });
 
-test('out-of-cohort observer shapes remain on the legacy GPUI fallback', () => {
+test('Context-keyed observerProbe lowers natively and out-of-cohort observer shapes stay legacy', () => {
+  const beforeProbe = old.calls;
+  assert.match(emitGpui(observerProbe()), /observer_value_0/);
+  assert.equal(old.calls, beforeProbe, 'Context-keyed observerProbe must lower natively');
+
   const valueReturning = propOnlyObserver();
   const callback = valueReturning.behaviors.find((fn) => fn.binding.id === 'obs:seen');
   callback.binding.type = 'number';
   callback.body.push(ret(num('3ff0000000000000')));
   for (const [label, ir, options] of [
     ['value-returning observer callback', valueReturning, undefined],
-    ['Context-keyed observerProbe', observerProbe(), undefined],
     [
       'task + observer observedTask',
       observedTask(),

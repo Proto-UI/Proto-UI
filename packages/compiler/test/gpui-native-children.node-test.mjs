@@ -471,7 +471,7 @@ test('multi-body keyed child composition lowers natively without legacy emitter 
     }
   }
 
-  // 6. Negative controls: unsupported multi-body shapes stay on the legacy fallback.
+  // 6. Stateful serialized multi-body parent now lowers natively via PublicationQueue.
   const reentrantParent = keyedPairUnit();
   reentrantParent.fields.push({
     kind: 'state',
@@ -486,17 +486,18 @@ test('multi-body keyed child composition lowers natively without legacy emitter 
     body: [{ kind: 'set', target: 'st_flag', value: litBool(true), source }],
   });
   reentrantParent.actions.push({ name: 'flip', fn: 'act_flip' });
-  assert.equal(supportsRustModule(analyzeComponent(reentrantParent, 'gpui')), false);
-  assert.throws(() => emitGpui(reentrantParent), /unexpected legacy GPUI emission/);
-  assert.equal(old.calls, 1);
+  assert.equal(supportsRustModule(analyzeComponent(reentrantParent, 'gpui')), true);
+  assert.match(emitGpui(reentrantParent), /PublicationQueue/);
+  assert.equal(old.calls, 0);
 
+  // Negative controls: unsupported multi-body shapes stay on the legacy fallback.
   const missingRequiredProp = keyedPairUnit();
   missingRequiredProp.view.children[0].props = missingRequiredProp.view.children[0].props.filter(
     (p) => p.name !== 'label'
   );
   assert.equal(supportsRustModule(analyzeComponent(missingRequiredProp, 'gpui')), false);
   assert.throws(() => emitGpui(missingRequiredProp), /unexpected legacy GPUI emission/);
-  assert.equal(old.calls, 2);
+  assert.equal(old.calls, 1);
 
   const withContextKey = keyedPairUnit();
   withContextKey.keys.push({
@@ -506,5 +507,5 @@ test('multi-body keyed child composition lowers natively without legacy emitter 
   });
   assert.equal(supportsRustModule(analyzeComponent(withContextKey, 'gpui')), false);
   assert.throws(() => emitGpui(withContextKey), /unexpected legacy GPUI emission/);
-  assert.equal(old.calls, 3);
+  assert.equal(old.calls, 2);
 });

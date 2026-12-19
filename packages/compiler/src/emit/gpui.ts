@@ -1,16 +1,13 @@
 /**
- * Direct TypeScript -> GPUI Rust emitter over Structured HIR v6 + CodeWriter.
- * Uses BehaviorFacts.lastUse for Rust move/clone selection and emits native
- * GPUI structs, Render impls, nominal ContextScope, owned async tasks, and
- * Waves 1-3 UI capability lowering.
+ * Fallback TypeScript -> GPUI Rust emitter over Structured HIR v6 + CodeWriter.
+ * Uses BehaviorFacts.lastUse for Rust move/clone selection and emits GPUI
+ * structs, Render impls, nominal ContextScope, and owned async tasks for
+ * legacy programs outside `rust-local.ts`.
  */
 import {
-  capabilityOf,
   componentBodies,
   lookupDataType,
   viewNodes,
-  type CapabilityKind,
-  type CapabilityUse,
   type ChildView,
   type ComponentIR,
   type DataType,
@@ -113,10 +110,8 @@ function diffExpr(type: ValueType, a: string, b: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Unit linking & capability / requirement propagation
+// Unit linking & requirement propagation
 // ---------------------------------------------------------------------------
-
-const cin = (c: CapabilityUse | undefined, k: string) => c?.inputs.find((i) => i.name === k)?.fn;
 
 function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
   const { ir } = unit;
@@ -130,7 +125,7 @@ function buildLink(unit: LoweredUnit, extPaths: ReadonlyMap<string, string>) {
     const sites: ChildView[] = [];
     const obs: string[] = [];
     const acts: string[] = [];
-    let styleSpan = body.capabilities.find((c) => c.kind === 'style-rule')?.source;
+    let styleSpan: SourceSpan | undefined;
     for (const node of viewNodes(body.view)) {
       if (node.kind === 'text') {
         obs.push(node.value);
@@ -456,14 +451,12 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   const hasFixed = body.props.some((p) => p.controlMode === 'fixed-instance');
   const hasUnmounted = (body.unmounted?.length ?? 0) > 0;
   const inactive = hasUnmounted ? 'self.retired || self.ending' : 'self.retired';
-  const hasFocus = an.realizations.has('focus');
   const observed = new Set<string>();
   const obsFns = [
     ...body.projections.map((p) => p.fn),
     ...body.provides.map((p) => p.fn),
     ...(body.observers?.flatMap((o) => o.watched) ?? []),
     ...(body.connections?.flatMap((c) => (c.response ? [c.response.when] : [])) ?? []),
-    ...body.capabilities.flatMap((c) => c.inputs.map((i) => i.fn)),
     ...viewObs[idx]!,
   ];
   for (const id of obsFns) {
@@ -478,7 +471,6 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     ...(body.unmounted ?? []),
     ...(body.observers?.map((o) => o.fn) ?? []),
     ...(body.connections?.map((c) => c.fn) ?? []),
-    ...body.capabilities.flatMap((c) => (c.callback ? [c.callback] : [])),
     ...viewActs[idx]!,
   ]);
   const anyFails = [...entries].some((id) => facts(id).mayFail);
@@ -1359,10 +1351,6 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
       'cleanup_owner: None'
     );
   }
-  if (hasFocus) {
-    sFields.push('focus_handle: g::FocusHandle');
-    initF.push('focus_handle: cx.focus_handle()');
-  }
   if (styleSpans[idx] && !scoped) {
     sFields.push('resolve_token: Box<dyn Fn(&str, &mut Sty)>');
     initF.push('resolve_token: Box::new(resolve_token)');
@@ -1678,8 +1666,7 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     );
   } else {
     const rp = styleSpans[idx] ? ", resolve_token: impl Fn(&str, &mut Sty) + 'static" : '';
-    const cpP = hasFocus ? ', cx: &mut Cx<Self>' : '';
-    m.block(`pub fn new(props: ${N}Props${rp}${cpP}) -> Self {`, () => {
+    m.block(`pub fn new(props: ${N}Props${rp}) -> Self {`, () => {
       inits.forEach((s) => m.line(s));
       m.line(`Self { props, appearance: None${initF.length ? `, ${initF.join(', ')}` : ''} }`);
     });
@@ -1924,12 +1911,11 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
   taskSegs.forEach((s) => m.raw(s));
   w.block(`impl ${N} {`, () => w.raw(m.toString().trimEnd()));
 
-  // --- GPUI Render impl (Waves 1-3 native capabilities) ---
+  // --- GPUI Render impl ---
 
   const texts: string[] = [];
   let nSeq = 0;
   let cSeq = 0;
-  const cap = <K extends CapabilityKind>(k: K) => capabilityOf(body.capabilities, k);
 
   const emitNode = (node: ViewNode, inBtn: boolean, labels: string[]): string => {
     const i = nSeq++;
@@ -1947,12 +1933,8 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
     const el = node as HtmlView;
     const isRoot = i === 0;
     const connections = isRoot ? (body.connections ?? []) : [];
-    const bnd = isRoot ? cap('boundary') : undefined;
-    const acc = isRoot ? cap('accessible') : undefined;
-    const pos = isRoot ? cap('positioning') : undefined;
-    const ov = isRoot ? cap('overlay') : undefined;
-    const disFn = el.disabled ?? cin(acc, 'disabled');
-    const isBtn = hasButtonRole(el, acc, connections);
+    const disFn = el.disabled;
+    const isBtn = hasButtonRole(el, undefined, connections);
     const l0 = labels.length;
 
     const chL = el.children.map(
@@ -1960,22 +1942,14 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         `node = node.${c.kind === 'child' ? 'children' : 'child'}(${emitNode(c, isBtn || inBtn, labels)});`
     );
     let base = el.tag === 'span' || el.tag === 'i' ? 'g::div().flex().flex_row()' : 'g::div()';
-    if (isBtn || el.tag === 'section' || (isRoot && (connections.length > 0 || bnd || hasFocus))) {
+    if (isBtn || el.tag === 'section' || (isRoot && connections.length > 0)) {
       base += `.id((${rStr(elId)}, cx.entity_id()))`;
       if (isBtn) base += '.role(g::Role::Button)';
       else if (el.tag === 'section') base += '.role(g::Role::Section)';
     }
 
     const lines = [`let mut node = ${base};`];
-    const pressed = cin(acc, 'pressed');
-    if (pressed)
-      lines.push(
-        `node = node.aria_toggled(if ${pureOn(pressed, 'self')} { g::Toggled::True } else { g::Toggled::False });`
-      );
-    const accName = cin(acc, 'name');
-    if (accName) {
-      lines.push(`node = node.aria_label(Str::from(${pureOn(accName, 'self')}));`);
-    } else if (isBtn) {
+    if (isBtn) {
       const sl = labels.slice(l0);
       if (sl.length === 1) lines.push(`node = node.aria_label(${sl[0]}.clone());`);
       else if (sl.length > 1)
@@ -1990,22 +1964,6 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         ? `if let Some(r) = &self.scope.resolve_token { for t in (${ex}).iter() { r(t.as_str(), node.style()); } }`
         : `for t in (${ex}).iter() { (self.resolve_token)(t.as_str(), node.style()); }`;
     if (el.style) lines.push(tok(pureOn(el.style, 'self')));
-    if (isRoot) {
-      for (const r of body.capabilities) {
-        const wFn = cin(r, 'when');
-        const sFn = cin(r, 'style');
-        if (r.kind === 'style-rule' && wFn && sFn)
-          lines.push(`if ${pureOn(wFn, 'self')} { ${tok(pureOn(sFn, 'self'))} }`);
-      }
-    }
-    if (pos) {
-      lines.push('node = node.absolute();');
-      if (cin(pos, 'x'))
-        lines.push(`node = node.left(g::px((${pureOn(cin(pos, 'x')!, 'self')}) as f32));`);
-      if (cin(pos, 'y'))
-        lines.push(`node = node.top(g::px((${pureOn(cin(pos, 'y')!, 'self')}) as f32));`);
-    }
-    if (isRoot && hasFocus) lines.push('node = node.track_focus(&self.focus_handle);');
     if (isRoot)
       lines.push('if let Some(a) = &self.appearance { a(&self.projection(), node.style()); }');
     if (el.tabIndex)
@@ -2030,9 +1988,6 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
         const record = ir.types[index] as Extract<DataType, { kind: 'record' }>;
         return `${dataNames[index]} { ${record.fields.map((field, j) => `${recMembers[index]![j]}: String::from(${field.name === 'pointerButtons' ? buttons : connection.event === 'pointer.enter' || connection.event === 'pointer.leave' ? '"unknown"' : '"mouse"'})`).join(', ')} }`;
       },
-      boundary: bnd?.callback
-        ? { callback: bnd.callback, when: cin(bnd, 'closeOnEscape') }
-        : undefined,
     });
     inp.push(...inputs.lines);
     if (disFn) {
@@ -2042,19 +1997,12 @@ function emitBody(link: UnitLink, idx: number, w: CodeWriter): void {
       lines.push(...inp);
     }
     lines.push(...chL);
-    if (cin(ov, 'open'))
-      lines.push(`if !(${pureOn(cin(ov, 'open')!, 'self')}) { node = node.invisible(); }`);
     const available = disFn ? 'p::button_availability(node, disabled)' : 'node';
     let fin = inputs.boundary
       ? `p::input_boundary::pointer_boundary(${available}, ${inputs.boundary})`
       : available;
     if (inputs.global) fin = `p::input_boundary::global_pointer_input(${fin}, ${inputs.global})`;
-    const port = cin(ov, 'portal');
-    lines.push(
-      port
-        ? `if ${pureOn(port, 'self')} { g::deferred(${fin}).into_any_element() } else { ${fin}.into_any_element() }`
-        : fin
-    );
+    lines.push(fin);
     return `{\n${lines.map((l) => `      ${l}`).join('\n')}\n    }`;
   };
 

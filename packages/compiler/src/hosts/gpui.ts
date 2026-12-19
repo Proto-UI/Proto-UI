@@ -282,7 +282,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
   const self = rPath('self');
   const items: Item[] = [];
   // A serialized body runs every entry and input publication behind one queue.
-  const queued = !scoped && b.info.serialized;
+  const queued = b.info.serialized;
   const command = rType(`${N}Command`);
   const variant = (name: string, args: Expr[]) =>
     args.length ? rCall(`${N}Command::${name}`, args) : rPath(`${N}Command::${name}`);
@@ -450,6 +450,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
         { name: 'props', type: rType(`${N}Props`) },
         { name: 'appearance', type: rType('Option', [rType('Box', [appearance])]) },
         ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
+        ...b.observerFields,
+        ...(queued ? [{ name: 'publication', type: rType('p::PublicationQueue', [command]) }] : []),
         ...(focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
         { name: 'scope', type: rType('ContextScope') },
         { name: 'retired', type: rType('bool') },
@@ -505,7 +507,16 @@ function component(b: RustBody, mod: RustModule): Item[] {
             return pubFn(a.name, ps, outcome, {
               stmts: [],
               tail: rCall('p::dispatch_action', [
-                scoped ? { kind: 'unary', op: '!', expr: rField(owner, 'retired') } : idle(owner),
+                scoped
+                  ? queued
+                    ? {
+                        kind: 'binary',
+                        op: '&&',
+                        left: { kind: 'unary', op: '!', expr: rField(owner, 'retired') },
+                        right: idle(owner),
+                      }
+                    : { kind: 'unary', op: '!', expr: rField(owner, 'retired') }
+                  : idle(owner),
                 owner,
                 ctx,
                 closure(['__pui_v', '__pui_c'], run, true),
@@ -669,6 +680,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           })
         ),
         ...b.fieldInits(),
+        ...b.observerInits(),
         ...b.provides.map(
           (pr): Stmt => ({
             kind: 'let',
@@ -693,6 +705,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           { name: 'props' },
           { name: 'appearance', value: rPath('None') },
           ...body.fields.map((_, i) => ({ name: `field_${i}` })),
+          ...b.observerFields.map(({ name }) => ({ name })),
           ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
           ...(cleanup
             ? [{ name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') }]
@@ -1098,6 +1111,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         cond: rCall('::core::mem::replace', [mutBorrow(rField(self, 'retired')), rBool(true)]),
         then: { stmts: [returnStmt()] },
       }),
+      ...(queued ? [stmt(rMethod(rField(self, 'publication'), 'retire', [app]))] : []),
       ...sites.map((_, si) =>
         stmt({
           kind: 'if',
@@ -1140,6 +1154,10 @@ function component(b: RustBody, mod: RustModule): Item[] {
                   { name: 'props' },
                   { name: 'appearance', value: rPath('None') },
                   ...body.fields.map((_, i) => ({ name: `field_${i}` })),
+                  ...b.observerFields.map(({ name }) => ({ name })),
+                  ...(queued
+                    ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }]
+                    : []),
                   ...(focus ? [{ name: 'focus_handle', value: rMethod(cx, 'focus_handle') }] : []),
                   { name: 'scope', value: rMethod(rPath('scope'), 'clone') },
                   { name: 'retired', value: rBool(false) },
@@ -1279,11 +1297,20 @@ function component(b: RustBody, mod: RustModule): Item[] {
               then: {
                 stmts: [
                   stmt(
-                    rMethod(self, '__pui_sync', [
-                      rCall('Some', [rPath('scope')]),
-                      rPath('None'),
-                      cx,
-                    ])
+                    queued
+                      ? enqueue(
+                          self,
+                          variant('Sync', [
+                            rCall('Some', [rMethod(rPath('scope'), 'clone')]),
+                            rPath('None'),
+                          ]),
+                          cx
+                        )
+                      : rMethod(self, '__pui_sync', [
+                          rCall('Some', [rPath('scope')]),
+                          rPath('None'),
+                          cx,
+                        ])
                   ),
                 ],
               },
@@ -1350,11 +1377,20 @@ function component(b: RustBody, mod: RustModule): Item[] {
               kind: 'if',
               cond: rPath('changed'),
               then: {
-                stmts: [
-                  ...b.acceptInputs(),
-                  stmt(rMethod(self, '__pui_refresh', [rPath('moved'), cx])),
-                  notify,
-                ],
+                stmts: queued
+                  ? [
+                      stmt(rCall('p::begin_delivery', [cx])),
+                      ...b.acceptInputs(),
+                      ...b.observeInputs(),
+                      stmt(rMethod(self, '__pui_refresh', [rPath('moved'), cx])),
+                      notify,
+                      mark(self, true),
+                    ]
+                  : [
+                      ...b.acceptInputs(),
+                      stmt(rMethod(self, '__pui_refresh', [rPath('moved'), cx])),
+                      notify,
+                    ],
               },
             }),
           ],
@@ -1613,11 +1649,20 @@ function component(b: RustBody, mod: RustModule): Item[] {
         {
           stmts: [
             stmt(
-              rMethod(self, '__pui_sync', [
-                rCall('Some', [rPath('scope')]),
-                rCall('Some', [rPath('props')]),
-                cx,
-              ])
+              queued
+                ? enqueue(
+                    self,
+                    variant('Sync', [
+                      rCall('Some', [rMethod(rPath('scope'), 'clone')]),
+                      rCall('Some', [rPath('props')]),
+                    ]),
+                    cx
+                  )
+                : rMethod(self, '__pui_sync', [
+                    rCall('Some', [rPath('scope')]),
+                    rCall('Some', [rPath('props')]),
+                    cx,
+                  ])
             ),
           ],
         }
@@ -1626,14 +1671,25 @@ function component(b: RustBody, mod: RustModule): Item[] {
       pubFn(
         'set_props',
         [selfRef(true), param('props', rType(`${N}Props`)), param('cx', cxType)],
-        hasEntries ? outcome : undefined,
-        {
-          stmts: [
-            retiredGuard(hasEntries ? rPath('ActionOutcome::Disposed') : undefined),
-            stmt(rMethod(self, '__pui_sync', [rPath('None'), rCall('Some', [rPath('props')]), cx])),
-          ],
-          tail: hasEntries ? rPath('ActionOutcome::Committed') : undefined,
-        }
+        queued || hasEntries ? outcome : undefined,
+        queued
+          ? {
+              stmts: [],
+              tail: enqueue(
+                self,
+                variant('Sync', [rPath('None'), rCall('Some', [rPath('props')])]),
+                cx
+              ),
+            }
+          : {
+              stmts: [
+                retiredGuard(hasEntries ? rPath('ActionOutcome::Disposed') : undefined),
+                stmt(
+                  rMethod(self, '__pui_sync', [rPath('None'), rCall('Some', [rPath('props')]), cx])
+                ),
+              ],
+              tail: hasEntries ? rPath('ActionOutcome::Committed') : undefined,
+            }
       )
     );
   } else {
@@ -1750,6 +1806,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       [
         ...b.actions,
         ...b.created,
+        ...(body.observers ?? []).map((o) => b.entry(o.fn)),
         ...(body.connections ?? []).map((c) => b.entry(c.fn)),
         ...[...viewNodes(body.view)].flatMap((n) =>
           n.kind === 'element' && n.activate ? [b.entry(n.activate)] : []
@@ -1768,7 +1825,15 @@ function component(b: RustBody, mod: RustModule): Item[] {
       kind: 'enum',
       name: `${N}Command`,
       variants: [
-        { name: 'Props', fields: tuple(rType(`${N}Props`)) },
+        scoped
+          ? {
+              name: 'Sync',
+              fields: tuple(
+                rType('Option', [rType('ContextScope')]),
+                rType('Option', [rType(`${N}Props`)])
+              ),
+            }
+          : { name: 'Props', fields: tuple(rType(`${N}Props`)) },
         ...(keyed ? [{ name: 'Scope', fields: tuple(rType('ContextScope')) }] : []),
         ...b.contexts.map((k) => ({ name: `Provider${k}`, fields: tuple(provType(k)) })),
         ...hooks.map((i) => ({ name: `Unmounted${i}`, fields: { kind: 'unit' as const } })),
@@ -1798,6 +1863,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
     methods.push(
       fn('__pui_submit', [selfRef(true), param('cmd', command), param('cx', cxType)], outcome, {
         stmts: [
+          ...(scoped ? [retiredGuard(rPath('ActionOutcome::Disposed'))] : []),
           stmt({
             kind: 'if',
             cond: publishing(self),
@@ -1813,6 +1879,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       }),
       fn('__pui_resume', [selfRef(true), param('cx', cxType)], undefined, {
         stmts: [
+          ...(scoped ? [retiredGuard()] : []),
           assign(publishing(self), { kind: 'bool', value: false }),
           stmt({
             kind: 'while',
@@ -1851,13 +1918,32 @@ function component(b: RustBody, mod: RustModule): Item[] {
           kind: 'match',
           on: cmd,
           arms: [
-            {
-              pat: pattern('Props', [rIdent('props')]),
-              body: {
-                kind: 'block',
-                block: { stmts: accept(true), tail: rPath('ActionOutcome::Committed') },
-              },
-            },
+            scoped
+              ? {
+                  pat: pattern('Sync', [rIdent('s'), rIdent('p')]),
+                  body: {
+                    kind: 'block',
+                    block: {
+                      stmts: [
+                        stmt(
+                          rMethod(self, '__pui_sync', [
+                            rMethod(rPath('s'), 'as_ref'),
+                            rPath('p'),
+                            cx,
+                          ])
+                        ),
+                      ],
+                      tail: rPath('ActionOutcome::Committed'),
+                    },
+                  },
+                }
+              : {
+                  pat: pattern('Props', [rIdent('props')]),
+                  body: {
+                    kind: 'block',
+                    block: { stmts: accept(true), tail: rPath('ActionOutcome::Committed') },
+                  },
+                },
             ...(keyed
               ? [
                   {
@@ -2089,9 +2175,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const el = view as HtmlView;
     const rootConnections = root ? (body.connections ?? []) : [];
     const presses = rootConnections.filter((c) => c.event === 'press.commit');
-    const pointerConnections = !scoped
-      ? rootConnections.filter((c) => NATIVE_POINTER_EVENTS.has(c.event))
-      : [];
+    const pointerConnections = rootConnections.filter((c) => NATIVE_POINTER_EVENTS.has(c.event));
     const button = gpuiElementButtonRole(el, root, presses, caps);
     const disabledFn = gpuiDisabledFn(el, root, caps);
     const named = labels.length;
@@ -2146,7 +2230,13 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const lines: Stmt[] = [{ kind: 'let', pat: rIdent('node', true), init: base }];
     const pointerInputs = (): Stmt[] => {
       if (!root || !pointerConnections.length) return [];
-      const guard = disabledFn ? b.value(disabledFn, 'view').e : undefined;
+      const unavailable: Expr[] = [
+        ...(scoped ? [rField(rPath('view'), 'retired')] : []),
+        ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
+      ];
+      const guard = unavailable.length
+        ? unavailable.reduce((a, c) => ({ kind: 'binary', op: '||', left: a, right: c }))
+        : undefined;
       const inputs: Stmt[] = [];
       const pointerListener = (
         event: string,
@@ -2175,11 +2265,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         const connections = pointerConnections.filter((c) => c.event === event);
         if (connections.length)
           inputs.push(
-            setNode(
-              rMethod(node, method, [
-                pointerListener(event, rType(eventType), connections),
-              ])
-            )
+            setNode(rMethod(node, method, [pointerListener(event, rType(eventType), connections)]))
           );
       }
       const up = pointerConnections.filter((c) => c.event === 'pointer.up');
@@ -2326,6 +2412,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         };
         inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
       }
+      inputs.push(...pointerInputs());
       if (el.disabled) {
         lines.push({ kind: 'let', pat: rIdent('disabled'), init: b.value(el.disabled, 'self').e });
         if (inputs.length)
@@ -2345,7 +2432,13 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const enters = pointerConnections.filter((c) => c.event === 'pointer.enter');
     const leaves = pointerConnections.filter((c) => c.event === 'pointer.leave');
     if (enters.length || leaves.length) {
-      const guard = disabledFn ? b.value(disabledFn, 'view').e : undefined;
+      const unavailable: Expr[] = [
+        ...(scoped ? [rField(rPath('view'), 'retired')] : []),
+        ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
+      ];
+      const guard = unavailable.length
+        ? unavailable.reduce((a, c) => ({ kind: 'binary', op: '||', left: a, right: c }))
+        : undefined;
       const boundary = rMethod(cx, 'listener', [
         {
           kind: 'closure',

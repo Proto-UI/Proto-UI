@@ -450,7 +450,8 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
       brk: true,
     })!;
     const text = `${lead}${tail}${close}`;
-    if (tail.includes('\n') && firstFits(text, c)) return text;
+    const reserve = (c.trail ?? 0) + close.length + (inner.kind === 'closure' ? 1 : 0);
+    if (tail.includes('\n') && start(c) + text.split('\n')[0]!.length + reserve <= MAX) return text;
   }
   return vertical(items, c, open, close);
 }

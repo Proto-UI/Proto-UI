@@ -55,9 +55,13 @@ export const NATIVE_POINTER_EVENTS = new Set([
 ]);
 
 /** Whether one event connection is inside the native Rust cohort; decided from structure only. */
-function supportsRustConnection(ir: ComponentIR, connection: EventConnection): boolean {
+function supportsRustConnection(
+  ir: ComponentIR,
+  body: ComponentBody,
+  connection: EventConnection
+): boolean {
   if (connection.scope) return false;
-  const fn = ir.behaviors.find((behavior) => behavior.binding.id === connection.fn);
+  const fn = body.behaviors.find((behavior) => behavior.binding.id === connection.fn);
   if (!fn) return false;
   if (connection.event === 'press.commit')
     return !connection.payload && !connection.response && fn.params.length === 0;
@@ -70,8 +74,7 @@ function supportsRustConnection(ir: ComponentIR, connection: EventConnection): b
       new Set(payload.fields.map((field) => field.name)).size !== 2 ||
       payload.fields.some(
         (field) =>
-          field.type !== 'text' ||
-          (field.name !== 'pointerType' && field.name !== 'pointerButtons')
+          field.type !== 'text' || (field.name !== 'pointerType' && field.name !== 'pointerButtons')
       )
     )
       return false;
@@ -83,7 +86,9 @@ function supportsRustConnection(ir: ComponentIR, connection: EventConnection): b
   } else if (fn.params.length) return false;
   if (connection.response) {
     if (connection.event === 'pointer.enter' || connection.event === 'pointer.leave') return false;
-    const when = ir.behaviors.find((behavior) => behavior.binding.id === connection.response!.when);
+    const when = body.behaviors.find(
+      (behavior) => behavior.binding.id === connection.response!.when
+    );
     if (!when || when.params.length > 1) return false;
     if (
       when.params.length === 1 &&
@@ -98,10 +103,7 @@ function supportsRustConnection(ir: ComponentIR, connection: EventConnection): b
 export function supportsRustModule(unit: LoweredUnit): boolean {
   const ir = unit.ir;
   const bodies = componentBodies(ir);
-  if (
-    ir.families?.length ||
-    ir.types.some((t) => t.kind === 'part' || t.kind === 'parts')
-  )
+  if (ir.families?.length || ir.types.some((t) => t.kind === 'part' || t.kind === 'parts'))
     return false;
   if (bodies.length === 1) {
     const info = unit.bodies.get(ir.id)!;
@@ -121,11 +123,9 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       ![...ir.created, ...(ir.unmounted ?? [])].every(plainEntry) ||
       (rooted &&
         (ir.capabilities.length ||
-          ir.props.some((p) => p.controlMode === 'fixed-instance') ||
           [...viewNodes(ir.view)].some((n) => n.kind === 'element' && n.style))) ||
       ir.connections?.some(
-        (c) =>
-          !supportsRustConnection(ir, c) || (info.serialized && valueEntry(c.fn))
+        (c) => !supportsRustConnection(ir, ir, c) || (info.serialized && valueEntry(c.fn))
       ) ||
       ir.capabilities.some(
         (c) =>
@@ -160,6 +160,8 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
   return bodies.every((body) => {
     const info = unit.bodies.get(body.id);
     if (!info) return false;
+    const valueEntry = (id: string) =>
+      body.behaviors.some((fn) => fn.binding.id === id && fn.binding.type !== 'unit');
     if (
       body.consumes.length ||
       body.provides.length ||
@@ -168,12 +170,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       body.unmounted?.length ||
       body.observers?.length ||
       body.connections?.some(
-        (c) =>
-          c.event !== 'press.commit' ||
-          c.scope ||
-          c.payload ||
-          c.response ||
-          body.behaviors.some((fn) => fn.binding.id === c.fn && fn.params.length)
+        (c) => !supportsRustConnection(ir, body, c) || (info.serialized && valueEntry(c.fn))
       ) ||
       body.props.some((p) => p.controlMode === 'fixed-instance') ||
       body.capabilities.some((c) => !CAPABILITIES.has(c.kind) || c.callback)
@@ -202,10 +199,12 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       if (!facts) return true;
       if (![...facts.capOps].every((op) => OPERATIONS.has(op))) return false;
       if (fn.phase === 'pure' || fn.phase === 'init') return true;
+      const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
       return (
         fn.phase === 'action' &&
-        !facts.execution.reenter &&
-        !facts.execution.stageWrites
+        !facts.starts.size &&
+        !facts.cancels.size &&
+        [...facts.capOps].every((op) => sites.has(op))
       );
     });
   });
@@ -529,11 +528,7 @@ function lowerBody(
           else tests.push(test);
         }
       }
-      const test = stagedObserved
-        ? changed
-        : tests.length
-          ? orExprs(tests)
-          : undefined;
+      const test = stagedObserved ? changed : tests.length ? orExprs(tests) : undefined;
       const obs = prepareObservers(fields);
       out.push(...obs.checks);
       const publish = (cond: Expr, stmts: Stmt[]): Stmt => ({
