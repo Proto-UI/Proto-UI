@@ -64,6 +64,14 @@ export function admitGpui(unit: LoweredUnit): void {
     }
     const accessible = capabilityOf(body.capabilities, 'accessible');
     const pressed = accessible?.inputs.find((input) => input.name === 'pressed');
+    const checked = accessible?.inputs.find((input) => input.name === 'checked');
+    if (pressed && checked)
+      reject(
+        'host-lowering',
+        checked.source,
+        'GPUI: accessible pressed and checked cannot both target aria_toggled on the same root.',
+        [body.id, pressed.fn, checked.fn]
+      );
     if (pressed && !hasButtonRole(body.view, accessible, body.connections))
       reject(
         'host-lowering',

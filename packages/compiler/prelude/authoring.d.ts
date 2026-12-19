@@ -419,11 +419,47 @@ export interface Focusable {
   configure(options: { disabled: BoolIn }): void;
 }
 export declare function asFocusable(): Focusable;
+export type AccessibleCheckedValue = 'true' | 'false' | 'mixed';
+export type AccessibleHasPopupValue =
+  | 'false'
+  | 'true'
+  | 'menu'
+  | 'listbox'
+  | 'tree'
+  | 'grid'
+  | 'dialog';
+export type AccessibleLiveValue = 'off' | 'polite' | 'assertive';
+export type AccessibleStateValues = Ro<{
+  pressed: boolean;
+  disabled: boolean;
+  checked: boolean | AccessibleCheckedValue;
+  readOnly: boolean;
+  required: boolean;
+  expanded: boolean;
+  hasPopup: boolean | AccessibleHasPopupValue;
+  selected: boolean;
+  modal: boolean;
+  busy: boolean;
+  live: AccessibleLiveValue;
+  atomic: boolean;
+  rowCount: number;
+  columnCount: number;
+  rowIndex: number;
+  columnIndex: number;
+  rowSpan: number;
+  columnSpan: number;
+}>;
+export type AccessibleStateKey = keyof AccessibleStateValues;
+type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
+  ? ReadHandle<boolean> | ReadHandle<AccessibleCheckedValue>
+  : K extends 'hasPopup'
+    ? ReadHandle<boolean> | ReadHandle<AccessibleHasPopupValue>
+    : ReadHandle<AccessibleStateValues[K]>;
 export interface Accessible {
   role(role: string): void;
   nameFromContent(): void;
   name(name: StrIn): void;
-  state(key: 'pressed' | 'disabled', value: ReadHandle<boolean>): void;
+  state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
   action(key: 'activate', action: ActionHandle<[], void>): void;
 }
 export declare function asAccessible(): Accessible;

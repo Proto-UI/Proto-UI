@@ -529,7 +529,7 @@ test('native React accessible activation and control-label target lowering', asy
           actionButtonIr,
           (ir) => {
             ir.capabilities[0].inputs.push({
-              name: 'checked',
+              name: 'bogusState',
               fn: ir.capabilities[0].inputs[1].fn,
               source: ir.source,
             });

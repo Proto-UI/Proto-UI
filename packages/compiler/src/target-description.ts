@@ -124,7 +124,7 @@ const gpui = {
   focus: { ...native, inputs: [], metadata: [] },
   accessible: {
     ...native,
-    inputs: ['name', 'pressed', 'disabled'],
+    inputs: ['name', 'pressed', 'disabled', 'checked', 'selected'],
     metadata: ['nameFromContent'],
     callback: 'none',
   },
@@ -162,7 +162,11 @@ const flutter = {
   'image-view': { ...native, callback: 'none' },
   'file-picker': missing('There is no native file selection binding.'),
   focus: native,
-  accessible: { ...native, metadataValues: { role: ['button'] } },
+  accessible: {
+    ...native,
+    inputs: ['name', 'pressed', 'disabled', 'checked', 'readOnly', 'expanded', 'selected'],
+    metadataValues: { role: ['button'] },
+  },
   trigger: missing('There is no shared activation surface binding.'),
   'control-label': missing('There is no label association binding.'),
   preferences: translated('Translate ambient platform preferences to portable values.'),

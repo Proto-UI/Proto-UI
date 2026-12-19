@@ -1284,7 +1284,33 @@ export function webComponentsLocalBinding({
                 ])
               )
             );
-          else if (key === 'role' || key === 'data-pui-a11y-actions' || key.startsWith('aria-'))
+          else if (
+            key === 'aria-rowcount' ||
+            key === 'aria-colcount' ||
+            key === 'aria-rowindex' ||
+            key === 'aria-colindex' ||
+            key === 'aria-rowspan' ||
+            key === 'aria-colspan'
+          ) {
+            const tmp = names.take('$aria');
+            patch.push(
+              variable(tmp, value),
+              f.createIfStatement(
+                f.createBinaryExpression(
+                  id(tmp),
+                  ts.SyntaxKind.EqualsEqualsEqualsToken,
+                  id('undefined')
+                ),
+                stmt(call(member(node, 'removeAttribute'), [f.createStringLiteral(key)])),
+                stmt(
+                  call(member(node, 'setAttribute'), [
+                    f.createStringLiteral(key),
+                    call(id('String'), [id(tmp)]),
+                  ])
+                )
+              )
+            );
+          } else if (key === 'role' || key === 'data-pui-a11y-actions' || key.startsWith('aria-'))
             (key === 'role' || key === 'data-pui-a11y-actions' ? build : patch).push(
               stmt(call(member(node, 'setAttribute'), [f.createStringLiteral(key), value]))
             );

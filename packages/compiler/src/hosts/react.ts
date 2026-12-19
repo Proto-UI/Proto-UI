@@ -445,11 +445,27 @@ export function reactLocalBinding(
     reattachableRoot: (epoch) => member(epoch, 'view'),
     textareaDefaultValue: true,
     element(tag, _svg, attributes, children) {
+      const narrowAriaEnum = (name: string, value: ts.Expression): ts.Expression => {
+        if (
+          (name === 'aria-checked' || name === 'aria-haspopup' || name === 'aria-live') &&
+          !ts.isConditionalExpression(value) &&
+          !ts.isStringLiteral(value)
+        ) {
+          return f.createAsExpression(
+            value,
+            f.createIndexedAccessTypeNode(
+              f.createTypeReferenceNode(react('AriaAttributes', true)),
+              f.createLiteralTypeNode(f.createStringLiteral(name))
+            )
+          );
+        }
+        return value;
+      };
       return call(h, [
         f.createStringLiteral(tag),
         attributes.length
           ? f.createObjectLiteralExpression(
-              attributes.map(([n, v]) => property(n, v)),
+              attributes.map(([n, v]) => property(n, narrowAriaEnum(n, v))),
               true
             )
           : f.createNull(),

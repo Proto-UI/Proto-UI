@@ -18,7 +18,12 @@ import type { ScrollSurfaceHandle } from './scroll';
 import type { StyleHandle } from './spec/feedback/style';
 import type { TemplateChildrenInput } from './spec/template';
 import type { TextControlEvent, TextControlHandle } from './text-control';
-import { AUTHORING_PREFERENCE_KEYS, type AuthoringPreferenceKey } from './authoring-contract.ts';
+import {
+  AUTHORING_ACCESSIBLE_STATE_SPECS,
+  AUTHORING_PREFERENCE_KEYS,
+  type AuthoringAccessibleStateKey,
+  type AuthoringPreferenceKey,
+} from './authoring-contract.ts';
 import {
   createAnatomyFamily,
   getAnatomyRoles,
@@ -30,6 +35,11 @@ import {
 } from './authoring-capabilities.ts';
 import type {
   Accessible,
+  AccessibleCheckedValue,
+  AccessibleHasPopupValue,
+  AccessibleLiveValue,
+  AccessibleStateKey,
+  AccessibleStateValues,
   ActionContext,
   ActionHandle,
   AnatomyDefinition,
@@ -153,6 +163,11 @@ export function equals<Value>(left: Value, right: Value): boolean {
 export { createAnatomyFamily };
 export type {
   Accessible,
+  AccessibleCheckedValue,
+  AccessibleHasPopupValue,
+  AccessibleLiveValue,
+  AccessibleStateKey,
+  AccessibleStateValues,
   ActionContext,
   ActionHandle,
   AnatomyDefinition,
@@ -444,6 +459,7 @@ function installOwner(
   const focusFacts: { handle: object; read: () => boolean }[] = [];
   const claimedRoles = new Map<object, string>();
   const declaredCaps = new Set<string>();
+  const declaredAccessibleStates = new Set<AuthoringAccessibleStateKey>();
   const disposers: Effect[] = [];
   let nativeControlKind: 'text-control' | 'image-view' | 'file-picker' | undefined;
   let textControlMultiline = false;
@@ -483,6 +499,45 @@ function installOwner(
   }
   function addSync(compute: (read: ReadContext) => unknown, apply: (value: unknown) => void): void {
     syncs.push({ compute, apply });
+  }
+  function isOwnedReadHandle(value: unknown): value is ReadHandle<unknown> {
+    if (typeof value !== 'object' || value === null) return false;
+    if (initializers.has(value) || derivations.has(value) || consumed.has(value)) return true;
+    for (const entry of inputs.values()) if (entry.key === value) return true;
+    for (const pref of preferences.values()) if (pref === value) return true;
+    return focusFacts.some((fact) => fact.handle === value);
+  }
+  function projectAccessibleStateValue(key: AuthoringAccessibleStateKey, raw: unknown): unknown {
+    const spec = AUTHORING_ACCESSIBLE_STATE_SPECS[key];
+    if (spec.kind === 'boolean') {
+      if (typeof raw !== 'boolean') {
+        throw new TypeError(
+          `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires a boolean value`
+        );
+      }
+      return raw;
+    }
+    if (spec.kind === 'enum') {
+      if (typeof raw !== 'string' || !(spec.values as readonly string[]).includes(raw)) {
+        throw new TypeError(
+          `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires one of: ${spec.values.join(', ')}`
+        );
+      }
+      return raw;
+    }
+    if (spec.kind === 'bool-or-enum') {
+      if (typeof raw === 'boolean') return raw ? 'true' : 'false';
+      if (typeof raw === 'string' && (spec.values as readonly string[]).includes(raw)) return raw;
+      throw new TypeError(
+        `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires a boolean or one of: ${spec.values.join(', ')}`
+      );
+    }
+    if (typeof raw !== 'number') {
+      throw new TypeError(
+        `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires a number value`
+      );
+    }
+    return Number.isSafeInteger(raw) ? raw : 0;
   }
   function readView(writes?: Changes, valid: () => boolean = () => alive): ReadContext {
     const resolving = new Set<object>();
@@ -821,18 +876,50 @@ function installOwner(
           );
         }
       },
-      state(key: 'pressed' | 'disabled', value: ReadHandle<boolean>) {
+      state(key: AccessibleStateKey, value: ReadHandle<unknown>) {
         ensureSetup('asAccessible.state');
-        if (key !== 'pressed' && key !== 'disabled')
-          throw new TypeError('[Authoring] asAccessible().state requires pressed or disabled');
-        if (a11y && def.state?.bool) {
-          const bridge = def.state.bool(`__authoring_a11y_${key}_${bridgeSeq++}`, false);
-          a11y.state(key, bridge);
-          addSync(
-            (read) => Boolean(read.get(value)),
-            (next) => bridge.set(Boolean(next))
+        if (typeof key !== 'string' || !Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, key)) {
+          throw new TypeError(`[Authoring] unsupported asAccessible().state key: ${String(key)}`);
+        }
+        const stateKey = key as AuthoringAccessibleStateKey;
+        if (declaredAccessibleStates.has(stateKey)) {
+          throw new Error(`[Authoring] duplicate asAccessible().state key: ${stateKey}`);
+        }
+        if (!isOwnedReadHandle(value)) {
+          throw new TypeError(
+            `[Authoring] asAccessible().state(${JSON.stringify(stateKey)}) requires an owned read handle`
           );
         }
+        declaredAccessibleStates.add(stateKey);
+        const spec = AUTHORING_ACCESSIBLE_STATE_SPECS[stateKey];
+        const compute = (read: ReadContext) =>
+          projectAccessibleStateValue(stateKey, read.get(value));
+        if (spec.kind === 'boolean') {
+          if (a11y && def.state?.bool) {
+            const bridge = def.state.bool(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, false);
+            a11y.state(stateKey, bridge);
+            addSync(compute, (next) => bridge.set(next as boolean));
+            return;
+          }
+        } else if (spec.kind === 'enum' || spec.kind === 'bool-or-enum') {
+          if (a11y && def.state?.string) {
+            const fallback = spec.kind === 'enum' ? spec.values[0] : 'false';
+            const bridge = def.state.string(
+              `__authoring_a11y_${stateKey}_${bridgeSeq++}`,
+              fallback,
+              { options: [...spec.values] }
+            );
+            a11y.state(stateKey, bridge);
+            addSync(compute, (next) => bridge.set(next as string));
+            return;
+          }
+        } else if (a11y && def.state?.numberDiscrete) {
+          const bridge = def.state.numberDiscrete(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, 0);
+          a11y.state(stateKey, bridge);
+          addSync(compute, (next) => bridge.set(next as number));
+          return;
+        }
+        addSync(compute, () => undefined);
       },
       action(key: 'activate', actionHandle: ActionHandle<[], void>) {
         ensureSetup('asAccessible.action');

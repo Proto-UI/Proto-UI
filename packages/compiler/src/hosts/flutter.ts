@@ -824,10 +824,47 @@ export function lowerFlutterLibrary(
           const label = capInput(cap, 'name');
           const toggled = capInput(cap, 'pressed');
           const disabled = capInput(cap, 'disabled');
+          const checkedInput = cap.inputs.find((input) => input.name === 'checked');
+          const checked = capInput(cap, 'checked');
+          const readOnly = capInput(cap, 'readOnly');
+          const expanded = capInput(cap, 'expanded');
+          const selected = capInput(cap, 'selected');
           if (cap.meta?.role === 'button')
             args.push(named('button', { kind: 'bool', value: true }));
           if (label) args.push(named('label', label));
           if (toggled) args.push(named('toggled', toggled));
+          if (checked && checkedInput) {
+            const checkedType = body.behaviors.find((fn) => fn.binding.id === checkedInput.fn)
+              ?.binding.type;
+            if (checkedType === 'bool') {
+              args.push(named('checked', checked));
+            } else {
+              const isMixed: Expr = {
+                kind: 'binary',
+                op: '==',
+                left: checked,
+                right: { kind: 'string', value: 'mixed' },
+              };
+              const isTrue: Expr = {
+                kind: 'binary',
+                op: '==',
+                left: checked,
+                right: { kind: 'string', value: 'true' },
+              };
+              args.push(
+                named('checked', {
+                  kind: 'cond',
+                  test: isMixed,
+                  then: { kind: 'null' },
+                  else: isTrue,
+                }),
+                named('mixed', isMixed)
+              );
+            }
+          }
+          if (readOnly) args.push(named('readOnly', readOnly));
+          if (expanded) args.push(named('expanded', expanded));
+          if (selected) args.push(named('selected', selected));
           if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
           if (cap.callback)
             args.push(named('onTap', { kind: 'arrow', value: call(lowered.entry(cap.callback)) }));
