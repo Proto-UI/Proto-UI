@@ -384,7 +384,8 @@ function supportsNativeFocus(
 
 /** A root trigger whose press routing uses the shared TriggerRoute surface. */
 function supportsNativeTrigger(unit: LoweredUnit, body: ComponentBody): boolean {
-  if (unit.ir.components.length) return false;
+  if (unit.ir.components.length && !unit.ir.components.some((child) => child.id === body.id))
+    return false;
   const triggers = body.capabilities.filter((cap) => cap.kind === 'trigger');
   if (triggers.length !== 1) return false;
   const trigger = triggers[0]!;
@@ -509,7 +510,11 @@ function supportsNativeAccessibility(
     (cap) => cap.kind === 'accessible' || cap.kind === 'control-label'
   );
   if (!accessibility.length) return true;
-  if (unit.ir.components.length || ir.view.kind !== 'element' || ir.view.tag === 'native-control')
+  if (
+    (unit.ir.components.length && !unit.ir.components.some((child) => child.id === ir.id)) ||
+    ir.view.kind !== 'element' ||
+    ir.view.tag === 'native-control'
+  )
     return false;
   if (!accessibility.some((cap) => Boolean(cap.callback))) return false;
   for (const cap of accessibility) {
@@ -856,7 +861,9 @@ function isStandaloneNativeRoot(body: ComponentBody): boolean {
 
 /** A capability without an activation callback, attached to the HTML root of an uncomposed module. */
 const rootTrait = (use: CapabilityUse, body: ComponentBody, unit: LoweredUnit) =>
-  !use.callback && body.view.kind === 'element' && !unit.ir.components.length;
+  !use.callback &&
+  body.view.kind === 'element' &&
+  (!unit.ir.components.length || unit.ir.components.some((child) => child.id === body.id));
 /** Capability shapes the native backend realises, by kind. Every other use keeps the earlier emitter. */
 export const NATIVE_CAPABILITIES: {
   readonly [K in CapabilityKind]?: (
@@ -2316,6 +2323,14 @@ function lowerLocalBody({
   const actions = (name: string, typeOnly = false) =>
     id(imports.add('@proto.ui/compiler/support/actions', name, name, typeOnly));
   const triggerRoute = hasTrigger ? id(names.take('$triggerRoute')) : undefined;
+  const triggerChild = viewNodes(ir.view).some(
+    (node) =>
+      node.kind === 'child' &&
+      childBodies.get(node.component)?.capabilities.some((cap) => cap.kind === 'trigger')
+  );
+  const triggerLeaf = !triggerChild;
+  const hasTriggerChild = hasTrigger && triggerChild;
+  let focusTarget: ts.Identifier | undefined;
   if (triggerRoute)
     body.push(
       host.stable(
@@ -2383,7 +2398,6 @@ function lowerLocalBody({
         )
       );
     }
-    let focusTarget: ts.Identifier | undefined;
     if (focus) {
       focusTarget = id(names.take('$focusTarget'));
       body.push(
@@ -3500,6 +3514,7 @@ function lowerLocalBody({
               ])
             ),
             ...(enabled ? [enabled] : [id('undefined')]),
+            ...(triggerRoute ? [triggerRoute] : []),
           ])
         )
       );
@@ -3611,7 +3626,7 @@ function lowerLocalBody({
                 id(root),
                 id(signal),
                 member(readOwner(), 'puiTriggerParent'),
-                f.createTrue(),
+                triggerLeaf ? f.createTrue() : f.createFalse(),
                 f.createObjectLiteralExpression(presses),
                 ...enabled,
               ])
@@ -4287,7 +4302,9 @@ function lowerLocalBody({
     const activation = label.callback
       ? (() => {
           const curScope = names.scope();
-          const curName = curScope.take('cur');
+          const curName = curScope.take('cur'),
+            sourceName = curScope.take('src'),
+            withFocus = Boolean(focus && focusTarget);
           const guards: ts.Statement[] = [
             f.createIfStatement(
               publicOwner
@@ -4319,12 +4336,41 @@ function lowerLocalBody({
                 f.createReturnStatement()
               )
             );
+          if (withFocus)
+            guards.push(
+              exprStmt(
+                call(member(focusTarget!, 'focusSelf'), [
+                  f.createObjectLiteralExpression(
+                    [
+                      property(
+                        'reason',
+                        f.createConditionalExpression(
+                          f.createBinaryExpression(
+                            id(sourceName),
+                            ts.SyntaxKind.EqualsEqualsEqualsToken,
+                            f.createStringLiteral('pointer')
+                          ),
+                          undefined,
+                          f.createStringLiteral('pointer'),
+                          undefined,
+                          f.createStringLiteral('programmatic')
+                        )
+                      ),
+                    ],
+                    true
+                  ),
+                ])
+              )
+            );
           guards.push(
             exprStmt(
               call(actions('observeNativeAction'), [invoke(label.callback!, [], accepted)])
             )
           );
-          return functionArrow([param(curName)], block(guards));
+          return functionArrow(
+            withFocus ? [param(curName), param(sourceName)] : [param(curName)],
+            block(guards)
+          );
         })()
       : undefined;
     const attachArgs: ts.Expression[] = [
@@ -4336,6 +4382,8 @@ function lowerLocalBody({
       ]),
     ];
     if (activation) attachArgs.push(activation);
+    else if (triggerRoute) attachArgs.push(id('undefined'));
+    if (triggerRoute) attachArgs.push(triggerRoute);
     viewGroups.push(
       exprStmt(call(member(participant, 'attach'), attachArgs))
     );
@@ -4438,6 +4486,12 @@ function lowerLocalBody({
             : value,
         ];
       });
+      if (
+        hasTrigger &&
+        triggerRoute &&
+        childBody.capabilities.some((cap) => cap.kind === 'trigger')
+      )
+        props.push(['puiTriggerParent', triggerRoute]);
       if (key !== undefined && host.keyedChild)
         return host.keyedChild(id(name), key, props);
       if (!node.props.length && host.keyedChild)
@@ -4549,7 +4603,7 @@ function lowerLocalBody({
         ]);
       if (node.disabled) attributes.push(['disabled', read(node.disabled)]);
       if (node.tabIndex) attributes.push(['tabIndex', read(node.tabIndex)]);
-      else if (node === ir.view && focus && node.tag !== 'button')
+      else if (node === ir.view && focus && node.tag !== 'button' && !hasTriggerChild)
         attributes.push([
           'tabIndex',
           node.disabled
@@ -4562,7 +4616,24 @@ function lowerLocalBody({
               )
             : f.createNumericLiteral(0),
         ]);
-      if (node === ir.view)
+      else if (
+        node === ir.view &&
+        focus &&
+        node.tag === 'button' &&
+        !hasTriggerChild &&
+        capInputFn(focus, 'disabled')
+      )
+        attributes.push([
+          'tabIndex',
+          f.createConditionalExpression(
+            read(capInputFn(focus, 'disabled')!),
+            undefined,
+            f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(1)),
+            undefined,
+            f.createNumericLiteral(0)
+          ),
+        ]);
+      if (node === ir.view && !hasTriggerChild)
         for (const { name, text, fn, flag } of rootA11yFacts(accessible))
           attributes.push([
             name,

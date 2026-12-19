@@ -121,7 +121,7 @@ test('input observers and undeclared task externs compile without the old React 
     assert.throws(() => emit(pair), { code: 'extern-unbound', message: /target vue[23]/ });
   assert.deepEqual(calls(), [0, 0]);
   // Control: a program outside this cohort still reaches both traps.
-  const controls = produced('authoring-traits', 'controls.proto.ts.txt', 'TraitControls', 'default');
+  const controls = produced('authoring-overlay', 'overlay.proto.ts.txt', 'Layers', 'default');
   for (const emit of emitters) assert.throws(() => emit(controls), /unexpected legacy emission/);
   assert.deepEqual(calls(), [1, 2]);
 });

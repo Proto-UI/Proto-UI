@@ -169,6 +169,7 @@
       "source/authoring-task-policies/owner.PolicyReader",
       "source/authoring-traits/controls.Label",
       "source/authoring-traits/controls.Toggle",
+      "source/authoring-traits/controls.TraitControls",
       "source/authoring-transition/transition.AuthoringTransition",
       "source/authoring-utf16-order/order.Utf16Order",
       "source/examples/context-owned-async-tabs.AsyncTabPanel",
@@ -319,8 +320,7 @@
       "source/authoring-overlay/overlay.Layers",
       "source/authoring-overlay/overlay.Panel",
       "source/authoring-presentation/presentation.Presentation",
-      "source/authoring-presentation/presentation.Rows",
-      "source/authoring-traits/controls.TraitControls"
+      "source/authoring-presentation/presentation.Rows"
     ],
     "diagnostic": [
       {

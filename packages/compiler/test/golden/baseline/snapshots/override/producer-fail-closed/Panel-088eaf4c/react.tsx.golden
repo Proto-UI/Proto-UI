@@ -22,11 +22,14 @@ function Panel(props: PanelProps) {
                 }] }, () => {
             return !flag;
         });
-        $labelParticipant.attach(_root, $signal, { naming: false, activation: false }, cur => {
+        $labelParticipant.attach(_root, $signal, { naming: false, activation: false }, (cur, src) => {
             if (!cur() || !$owner.active())
                 return;
             if (flag)
                 return;
+            $focusTarget.focusSelf({
+                reason: src === "pointer" ? "pointer" : "programmatic"
+            });
             observeNativeAction(activate());
         });
     }));
