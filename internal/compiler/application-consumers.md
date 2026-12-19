@@ -67,7 +67,7 @@ The [cost test](../../packages/compiler/test/handwritten-cost.node-test.mjs) che
 
 Both component artifacts use the same production esbuild configuration with React and React DOM external. Retained compiler support remains inside the generated artifact and is reported separately from the component source. Measurements include minified, gzip and Brotli bytes.
 
-The real Chromium consumer uses production React and measures seven warmed samples of 40 keyed mounts and 400 individually flushed actions. The appearance callback counts host renders; it does not count compositor paints or allocations. Timings are reported rather than used as brittle pass/fail thresholds.
+The real Chromium consumer uses production React and measures seven warmed samples of 40 keyed mounts, 200 prop updates where the fixture has mutable inputs, and 400 individually flushed actions. It also reports one forced-GC retained-heap delta after 60 Toggle mount/unmount cycles. The appearance callback counts host renders; it does not count compositor paints or allocations. Timings are reported rather than used as brittle pass/fail thresholds; the retained-heap sample is a bounded leverage check, not an allocation profile.
 
 The measured React 19.2.6 / Chromium 158 run produces the following retained artifacts; the test rebuilds both entries rather than using these values as fixed expectations. Both implementations perform one host render per measured mount and per individually flushed activation.
 
@@ -84,7 +84,7 @@ PUI_CHROMIUM_EXECUTABLE=/path/to/chromium \
   node --test packages/compiler/test/handwritten-cost.node-test.mjs
 ```
 
-The compiler reports fresh-Program and shared-Program timing separately. Process-cold and edit-incremental compilation, allocation counts, whole-library costs and equivalent GPUI host costs remain unmeasured by this baseline. This is one authored Toggle scenario, not full Base Toggle acceptance or a zero-overhead result for arbitrary components. The historical handwritten 735-byte constant is no longer used as measurement evidence.
+The compiler reports fresh-Program and shared-Program timing separately. Process-cold and edit-incremental compilation, allocation counts, whole-library costs and equivalent GPUI host costs remain unmeasured by this baseline; the task workload reports task publication/commit cost rather than a separate prop-update sample. This is one authored Toggle scenario, not full Base Toggle acceptance or a zero-overhead result for arbitrary components. The historical handwritten 735-byte constant is no longer used as measurement evidence.
 
 ## Migration and retained targets
 
