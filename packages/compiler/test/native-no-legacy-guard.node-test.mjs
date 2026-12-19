@@ -223,9 +223,6 @@ test('admitted web targets lower orthogonally with no legacy emitters or CodeWri
         `./golden/baseline/snapshots/${entry.id}/${target.file}`,
         import.meta.url
       );
-      if (entry.id === 'source/authoring-overlay/overlay.Layers' && target.id === 'vue3') {
-        console.log(`__PUI_VUE3_GOLDEN__\n${output}\n__PUI_VUE3_GOLDEN_END__`);
-      }
       assert.equal(
         normalize(output),
         normalize(readFileSync(goldenUrl, 'utf8')),
