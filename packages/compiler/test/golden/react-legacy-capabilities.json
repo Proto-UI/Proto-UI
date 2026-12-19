@@ -110,12 +110,6 @@
       "reason": "composed trait controls combine multiple capability-bearing children"
     },
     {
-      "id": "virtual/producer/Panel-20117d5e",
-      "kinds": ["preferences"],
-      "category": "capability-shape",
-      "reason": "bare preference capability has no publisher domain/meta and stays on the fallback path"
-    },
-    {
       "id": "virtual/producer/Panel-48d71ace",
       "kinds": ["focus"],
       "category": "capability-shape",

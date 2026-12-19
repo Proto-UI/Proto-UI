@@ -320,6 +320,7 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
     ir.capabilities.some(
       (cap) =>
         cap.kind === 'overlay' ||
+        cap.kind === 'preferences' ||
         cap.kind === 'geometry' ||
         cap.kind === 'positioning' ||
         cap.kind === 'focusScope' ||
