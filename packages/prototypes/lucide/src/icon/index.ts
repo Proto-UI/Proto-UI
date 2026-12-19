@@ -18,5 +18,8 @@ export type {
   LucideFixedIconProps,
   LucideFixedIconExposes,
   LucideFixedIconAsHookContract,
+  LucideFixedIconAsHook,
+  LucideFixedIconBundle,
 } from './fixed';
+export type { LucideIconAsHook } from './icon.proto';
 export { createLucideFixedIcon } from './fixed';

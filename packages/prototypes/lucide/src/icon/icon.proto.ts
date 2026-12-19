@@ -1,7 +1,12 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { LUCIDE_ICON_NAMES, type LucideIconName } from './icons';
-import { renderLucideIcon } from './render-icon';
-import type { LucideIconAsHookContract, LucideIconExposes, LucideIconProps } from './types';
+import {
+  defineAsHook,
+  definePrototype,
+  type AsHook,
+  type Definition,
+  type Prototype,
+} from '@proto.ui/core/authoring';
+import { LUCIDE_ICON_NAMES, LUCIDE_ICON_REGISTRY, type LucideIconName } from './icons';
+import { renderResolvedLucideShape } from './render';
 
 const DEFAULT_ICON_NAME: LucideIconName = 'circle';
 const DEFAULT_ICON_SIZE = 24;
@@ -9,54 +14,38 @@ const DEFAULT_STROKE_WIDTH = 2;
 const DEFAULT_STROKE = 'currentColor';
 const DEFAULT_FILL = 'none';
 
-function setupLucideIcon(def: DefHandle<LucideIconProps, LucideIconExposes>): void {
+export interface LucideIconAsHook extends AsHook<void> {}
+
+function setupLucideIcon(def: Definition) {
   // P-LUCIDE-ICON-NAME-BASED-PROPS
-  def.props.define({
-    name: { type: 'enum', empty: 'fallback', options: [...LUCIDE_ICON_NAMES] },
-    size: { type: 'number', empty: 'fallback' },
-    strokeWidth: { type: 'number', empty: 'fallback' },
-    stroke: { type: 'string', empty: 'fallback' },
-    fill: { type: 'string', empty: 'fallback' },
-  });
-
-  def.props.setDefaults({
-    name: DEFAULT_ICON_NAME,
-    size: DEFAULT_ICON_SIZE,
-    strokeWidth: DEFAULT_STROKE_WIDTH,
-    stroke: DEFAULT_STROKE,
-    fill: DEFAULT_FILL,
-  });
-
-  def.props.watch(['name', 'size', 'strokeWidth', 'stroke', 'fill'], (run) => {
-    run.update();
+  return def.props.define({
+    name: { type: 'enum', options: LUCIDE_ICON_NAMES, default: DEFAULT_ICON_NAME },
+    size: { type: 'number', default: DEFAULT_ICON_SIZE },
+    strokeWidth: { type: 'number', default: DEFAULT_STROKE_WIDTH },
+    stroke: { type: 'string', default: DEFAULT_STROKE },
+    fill: { type: 'string', default: DEFAULT_FILL },
   });
 }
 
-export const asLucideIcon = defineAsHook<
-  LucideIconProps,
-  LucideIconExposes,
-  LucideIconAsHookContract
->({
+export const asLucideIcon: LucideIconAsHook = defineAsHook({
   name: 'as-lucide-icon',
-  setup: setupLucideIcon,
+  setup(def) {
+    setupLucideIcon(def);
+  },
 });
 
-const lucideIcon = definePrototype<LucideIconProps, LucideIconExposes>({
+const lucideIcon: Prototype = definePrototype({
   name: 'lucide-icon',
   setup(def) {
     // P-LUCIDE-ICON-AUTHORING-ENTRIES
-    setupLucideIcon(def);
-    return (renderer) => {
-      const props = renderer.read.props.get();
-      return renderLucideIcon(renderer, {
-        name: (props.name ?? DEFAULT_ICON_NAME) as LucideIconName,
-        size: typeof props.size === 'number' ? props.size : DEFAULT_ICON_SIZE,
-        strokeWidth:
-          typeof props.strokeWidth === 'number' ? props.strokeWidth : DEFAULT_STROKE_WIDTH,
-        stroke: typeof props.stroke === 'string' ? props.stroke : DEFAULT_STROKE,
-        fill: typeof props.fill === 'string' ? props.fill : DEFAULT_FILL,
+    const props = setupLucideIcon(def);
+    return (renderer) =>
+      renderResolvedLucideShape(renderer, LUCIDE_ICON_REGISTRY[renderer.get(props.name)], {
+        size: renderer.get(props.size),
+        strokeWidth: renderer.get(props.strokeWidth),
+        stroke: renderer.get(props.stroke),
+        fill: renderer.get(props.fill),
       });
-    };
   },
 });
 

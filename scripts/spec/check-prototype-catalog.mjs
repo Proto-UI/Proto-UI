@@ -47,7 +47,12 @@ function importedDeclarationBindings(sourceFile) {
   for (const statement of sourceFile.statements) {
     if (!ts.isImportDeclaration(statement)) continue;
     if (!ts.isStringLiteral(statement.moduleSpecifier)) continue;
-    if (statement.moduleSpecifier.text !== '@proto.ui/core') continue;
+    if (
+      statement.moduleSpecifier.text !== '@proto.ui/core' &&
+      statement.moduleSpecifier.text !== '@proto.ui/core/authoring'
+    ) {
+      continue;
+    }
     const clause = statement.importClause;
     if (!clause?.namedBindings) continue;
     if (ts.isNamespaceImport(clause.namedBindings)) {

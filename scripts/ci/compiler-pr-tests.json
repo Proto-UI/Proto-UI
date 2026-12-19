@@ -117,6 +117,11 @@
       "file": "packages/compiler/test/collection-hit-semantics.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard: portable collection, roving focus, typeahead, table structure, and hit participation semantics (FR-4) across Menu, Listbox/Tree, Data Table, and Overlay composition on Web targets plus fail-closed non-web and negative diagnostics."
+    },
+    {
+      "file": "packages/compiler/test/lucide-authoring-parity.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for PU-2 Lucide 0.4 migration: official measureEntry across all 7 SVG tags and dynamic 1,695-case lucide-icon, strict 4-Web typecheck, GPUI/Flutter fail-closed checks, and live Adapter vs compiled React/WC parity."
     }
   ],
   "prGates": [
@@ -980,6 +985,10 @@
     {
       "file": "packages/compiler/test/wc-native-no-legacy.node-test.mjs",
       "reason": "Full golden corpus/archive verification deferred to test:compiler-analysis in test-governance and compiler-04-consumers; pr-typecheck enforces native-no-legacy-guard."
+    },
+    {
+      "file": "packages/compiler/test/lucide-full-inventory.node-test.mjs",
+      "reason": "Full 1,696-identity Lucide official export verification across source analysis, IR production, upstream geometry parity, and all 5 official targets plus Flutter; runs in full compiler lanes while PR CI runs lucide-authoring-parity."
     },
     {
       "file": "packages/compiler/test/wc-native-slot.node-test.mjs",

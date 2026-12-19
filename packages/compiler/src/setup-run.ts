@@ -9,17 +9,50 @@ import { AUTHORING_DECLARATIONS, unwrap } from './frontend.ts';
 const f = ts.factory;
 /** The name JavaScript gives a function where it is written, which the hook around it would hide; null when a computed key gives it. */
 const nameOf = (n: ts.Node): string | null | undefined => {
-  let c = n, p = n.parent;
-  while (ts.isParenthesizedExpression(p) || ts.isAssertionExpression(p) || ts.isSatisfiesExpression(p) || ts.isNonNullExpression(p)) [c, p] = [p, p.parent];
+  let c = n,
+    p = n.parent;
+  while (
+    ts.isParenthesizedExpression(p) ||
+    ts.isAssertionExpression(p) ||
+    ts.isSatisfiesExpression(p) ||
+    ts.isNonNullExpression(p)
+  )
+    [c, p] = [p, p.parent];
   if (ts.isFunctionExpression(n) && n.name) return undefined;
   if (ts.isExportAssignment(p) || (ts.isFunctionDeclaration(n) && !n.name)) return 'default';
-  const k = ts.isMethodDeclaration(n) ? n.name
-    : (ts.isVariableDeclaration(p) || ts.isParameter(p) || ts.isBindingElement(p) || ts.isPropertyAssignment(p) || ts.isPropertyDeclaration(p)) && p.initializer === c ? p.name
-    : ts.isShorthandPropertyAssignment(p) ? p.name
-    : ts.isBinaryExpression(p) && p.right === c && /^(&&|\|\||\?\?)?=$/.test(p.operatorToken.getText()) ? p.left : undefined;
-  return k && ts.isComputedPropertyName(k) ? null : k && (ts.isIdentifier(k) || ts.isPrivateIdentifier(k) || ts.isStringLiteral(k) || ts.isNumericLiteral(k)) ? k.text : undefined;
+  const k = ts.isMethodDeclaration(n)
+    ? n.name
+    : (ts.isVariableDeclaration(p) ||
+          ts.isParameter(p) ||
+          ts.isBindingElement(p) ||
+          ts.isPropertyAssignment(p) ||
+          ts.isPropertyDeclaration(p)) &&
+        p.initializer === c
+      ? p.name
+      : ts.isShorthandPropertyAssignment(p)
+        ? p.name
+        : ts.isBinaryExpression(p) &&
+            p.right === c &&
+            /^(&&|\|\||\?\?)?=$/.test(p.operatorToken.getText())
+          ? p.left
+          : undefined;
+  return k && ts.isComputedPropertyName(k)
+    ? null
+    : k &&
+        (ts.isIdentifier(k) ||
+          ts.isPrivateIdentifier(k) ||
+          ts.isStringLiteral(k) ||
+          ts.isNumericLiteral(k))
+      ? k.text
+      : undefined;
 };
-const usesSuper = (n: ts.Node): boolean => !!ts.forEachChild(n, (c) => c.kind === ts.SyntaxKind.SuperKeyword || (!(ts.isFunctionLike(c) && !ts.isArrowFunction(c)) && !ts.isClassLike(c) && usesSuper(c)));
+const usesSuper = (n: ts.Node): boolean =>
+  !!ts.forEachChild(
+    n,
+    (c) =>
+      c.kind === ts.SyntaxKind.SuperKeyword ||
+      (!(ts.isFunctionLike(c) && !ts.isArrowFunction(c)) && !ts.isClassLike(c) && usesSuper(c))
+  );
 const LIMIT_MS = 2000;
 // What reads the clock, randomness, the machine's locale or the collector refuses, since the runtime would read its
 // own; `console` does nothing, so logging in setup changes nothing the compiler reads. No accessor is made, as none is
@@ -55,11 +88,21 @@ export class SetupRun {
   private readonly objs = new WeakMap<object, ts.ObjectLiteralExpression>();
   private readonly shots = new Map<object, { at?: ts.Node; was: unknown[] }>();
   private moved?: ts.Node | null;
-  private readonly mods = new Map<ts.SourceFile, { exports: Record<string, unknown>; done?: boolean }>();
+  private readonly mods = new Map<
+    ts.SourceFile,
+    { exports: Record<string, unknown>; done?: boolean }
+  >();
+  private readonly compiled = new Map<
+    ts.SourceFile,
+    { fn: unknown; specifiers: Map<string, ts.StringLiteral> }
+  >();
   private readonly ctx: vm.Context;
   private readonly globals: Set<string>;
   /** Realm-local errors distinguish author failures from compiler faults. */
-  private readonly raise: (kind: 'Error' | 'TypeError' | 'ReferenceError', message: string) => Error;
+  private readonly raise: (
+    kind: 'Error' | 'TypeError' | 'ReferenceError',
+    message: string
+  ) => Error;
   /** Handles each promise of setup's realm with the `then` setup started with, and tells such a promise. */
   private readonly seal: (ps: unknown[]) => object[];
   private readonly ours: (p: object) => boolean;
@@ -85,56 +128,101 @@ export class SetupRun {
     this.checker = checker;
     this.symOf = symOf;
     this.ctx = vm.createContext({}, { microtaskMode: 'afterEvaluate' });
-    [this.fn, this.obj, this.list, this.member] = vm.runInContext(`((O, E, apply) => (fault) => [
+    [this.fn, this.obj, this.list, this.member] = vm.runInContext(
+      `((O, E, apply) => (fault) => [
       (f) => ({ fn(...a) { try { return apply(f, this, a); } catch (e) { throw fault(e) ? new E(e.message) : e; } } }).fn,
       (o, open) => (o = O.assign({}, o), open ? o : O.freeze(o)),
       (...a) => a,
       (o, k) => o[k],
-    ])(Object, Error, Reflect.apply)`, this.ctx)((e: unknown) => e instanceof Error && (e instanceof RangeError || (this.issue ??= e), true));
+    ])(Object, Error, Reflect.apply)`,
+      this.ctx
+    )((e: unknown) => e instanceof Error && (e instanceof RangeError || (this.issue ??= e), true));
     Object.assign(this.ctx, {
-      __pui_u: this.fn((id: number) => this.refuse(this.nodes[id]!, `${this.nodes[id]!.getText()} has no value while the compiler runs setup.`)),
+      __pui_u: this.fn((id: number) =>
+        this.refuse(
+          this.nodes[id]!,
+          `${this.nodes[id]!.getText()} has no value while the compiler runs setup.`
+        )
+      ),
       __pui_x: this.fn((message: string) => this.refuse(this.site, message)),
-      __pui_e: this.fn(() => { this.ended = true; }),
+      __pui_e: this.fn(() => {
+        this.ended = true;
+      }),
       __pui_f: this.fn((id: number, fn: object, reads: (() => unknown)[]) => {
         const value = nameOf(this.nodes[id]!);
         if (value != null) Object.defineProperty(fn, 'name', { value });
-        return this.fns.set(fn, { id, reads }), fn;
+        return (this.fns.set(fn, { id, reads }), fn);
       }),
       // The compiler reads a literal from its source, so the literal must still hold that when setup ends.
-      __pui_o: this.fn((id: number, o: object) => (ts.isObjectLiteralExpression(this.nodes[id]!) && this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression), this.watch(o, this.nodes[id], false), o)),
+      __pui_o: this.fn(
+        (id: number, o: object) => (
+          ts.isObjectLiteralExpression(this.nodes[id]!) &&
+            this.objs.set(o, this.nodes[id] as ts.ObjectLiteralExpression),
+          this.watch(o, this.nodes[id], false),
+          o
+        )
+      ),
       __pui_c: this.fn((id: number, ...ref: unknown[]) => {
-        const member = ref.length === 2, recv = member ? ref[0] : undefined;
+        const member = ref.length === 2,
+          recv = member ? ref[0] : undefined;
         const fn = member ? this.member(recv, ref[1]) : ref[0];
         // Resolve the reference before arguments, but enter its source site only when the call starts.
         return this.fn((...args: unknown[]) => {
           const outer = [this.site, this.callee] as const;
-          if (typeof fn !== 'function') throw this.raise('TypeError', `${(this.nodes[id] as ts.CallExpression).expression.getText()} is not a function.`);
+          if (typeof fn !== 'function')
+            throw this.raise(
+              'TypeError',
+              `${(this.nodes[id] as ts.CallExpression).expression.getText()} is not a function.`
+            );
           [this.site, this.callee] = [this.nodes[id] as ts.CallExpression, fn];
-          try { return Reflect.apply(fn, recv, args); } finally { [this.site, this.callee] = outer; }
+          try {
+            return Reflect.apply(fn, recv, args);
+          } finally {
+            [this.site, this.callee] = outer;
+          }
         });
       }),
     });
     vm.runInContext(PRELUDE, this.ctx);
     this.globals = new Set(vm.runInContext('Object.getOwnPropertyNames(globalThis)', this.ctx));
     this.raise = vm.runInContext('(kind, message) => new globalThis[kind](message)', this.ctx);
-    this.seal = vm.runInContext('((t, a) => (ps) => { const own = []; for (let i = 0; i < ps.length; i++) own[i] = a(t, ps[i], [undefined, () => {}]); return own; })(Promise.prototype.then, Reflect.apply)', this.ctx);
+    this.seal = vm.runInContext(
+      '((t, a) => (ps) => { const own = []; for (let i = 0; i < ps.length; i++) own[i] = a(t, ps[i], [undefined, () => {}]); return own; })(Promise.prototype.then, Reflect.apply)',
+      this.ctx
+    );
     this.ours = Object.prototype.isPrototypeOf.bind(vm.runInContext('Promise.prototype', this.ctx));
   }
 
   fnInfo(v: unknown) {
     const m = this.fns.get(v as object);
-    return m && { decl: this.nodes[m.id] as ts.FunctionLikeDeclaration, captures: new Map(this.free[m.id]!.map((s, i) => [s, m.reads[i]!])) };
+    return (
+      m && {
+        decl: this.nodes[m.id] as ts.FunctionLikeDeclaration,
+        captures: new Map(this.free[m.id]!.map((s, i) => [s, m.reads[i]!])),
+      }
+    );
   }
-  objNode(v: unknown) { return this.objs.get(v as object); }
+  objNode(v: unknown) {
+    return this.objs.get(v as object);
+  }
 
   call(fn: unknown, ...args: unknown[]): unknown {
     Object.assign(this.ctx, { __pui_t: fn, __pui_a: this.list(...args) });
-    const ended = this.ended, outerSite = this.site, outerCallee = this.callee, pending = new Set<object>();
-    const stop = promiseHooks.onInit((p) => { if (this.ours(p)) pending.add(p); });
+    const ended = this.ended,
+      outerSite = this.site,
+      outerCallee = this.callee,
+      pending = new Set<object>();
+    const stop = promiseHooks.onInit((p) => {
+      if (this.ours(p)) pending.add(p);
+    });
     let returned = false;
     this.ended = false;
     try {
-      const result = vm.runInContext('(() => { try { return __pui_t(...__pui_a); } finally { __pui_e(); } })()', this.ctx, { timeout: LIMIT_MS });
+      const result = vm.runInContext(
+        '(() => { try { return __pui_t(...__pui_a); } finally { __pui_e(); } })()',
+        this.ctx,
+        { timeout: LIMIT_MS }
+      );
       returned = true;
       return result;
     } finally {
@@ -145,7 +233,11 @@ export class SetupRun {
         while (pending.size) {
           const batch = this.list(...pending);
           pending.clear();
-          const own = vm.runInContext('__pui_t(__pui_a)', Object.assign(this.ctx, { __pui_t: this.seal, __pui_a: batch }), { timeout: LIMIT_MS }) as object[];
+          const own = vm.runInContext(
+            '__pui_t(__pui_a)',
+            Object.assign(this.ctx, { __pui_t: this.seal, __pui_a: batch }),
+            { timeout: LIMIT_MS }
+          ) as object[];
           for (let i = 0; i < own.length; i++) pending.delete(own[i]!);
         }
       } catch (error) {
@@ -165,14 +257,20 @@ export class SetupRun {
    * kept, since restoring it before setup ends would hide the change. Nothing is frozen, so setup sees what the runtime
    * gives it, and `changed` compares descriptors by identity, so no getter runs. Literal registration skips known data.
    */
-  watch(v: unknown, at?: ts.Node, check = true, seen = check ? new Set<object>() : undefined): void {
+  watch(
+    v: unknown,
+    at?: ts.Node,
+    check = true,
+    seen = check ? new Set<object>() : undefined
+  ): void {
     if (!v || typeof v !== 'object' || seen?.has(v)) return;
     const shot = this.shots.get(v);
     if (shot && !check) return;
     seen?.add(v);
     if (!shot) this.shots.set(v, { at, was: this.shape(v) });
     else if (this.differs(v, shot.was)) this.moved ??= at ?? shot.at ?? null;
-    for (const d of Object.values(Object.getOwnPropertyDescriptors(v) as PropertyDescriptorMap)) this.watch(d.value, at, check, seen);
+    for (const d of Object.values(Object.getOwnPropertyDescriptors(v) as PropertyDescriptorMap))
+      this.watch(d.value, at, check, seen);
     if (check) this.watch(Object.getPrototypeOf(v), at, true, seen);
   }
   changed(): ts.Node | null | undefined {
@@ -184,10 +282,14 @@ export class SetupRun {
     return now.length !== was.length || now.some((x, i) => !Object.is(x, was[i]));
   }
   private shape(v: object): unknown[] {
-    return [Object.getPrototypeOf(v), Object.isExtensible(v), ...Reflect.ownKeys(v).flatMap((k) => {
-      const d = Object.getOwnPropertyDescriptor(v, k)!;
-      return [k, d.value, d.get, d.set, d.writable, d.enumerable, d.configurable];
-    })];
+    return [
+      Object.getPrototypeOf(v),
+      Object.isExtensible(v),
+      ...Reflect.ownKeys(v).flatMap((k) => {
+        const d = Object.getOwnPropertyDescriptor(v, k)!;
+        return [k, d.value, d.get, d.set, d.writable, d.enumerable, d.configurable];
+      }),
+    ];
   }
 
   private refuse(at: ts.Node | undefined, message: string): never {
@@ -196,30 +298,90 @@ export class SetupRun {
     throw error;
   }
 
+  private compileModule(
+    sf: ts.SourceFile,
+    seen = new Set<ts.SourceFile>()
+  ): {
+    fn: unknown;
+    specifiers: Map<string, ts.StringLiteral>;
+  } {
+    const existing = this.compiled.get(sf);
+    if (existing) return existing;
+    seen.add(sf);
+    const specifiers = new Map<string, ts.StringLiteral>();
+    for (const statement of sf.statements) {
+      if (
+        (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) &&
+        statement.moduleSpecifier &&
+        ts.isStringLiteral(statement.moduleSpecifier) &&
+        !specifiers.has(statement.moduleSpecifier.text)
+      ) {
+        specifiers.set(statement.moduleSpecifier.text, statement.moduleSpecifier);
+      }
+    }
+    const js = ts.transpileModule(
+      ts.createPrinter().printFile(ts.transform(sf, [this.tagger]).transformed[0]!),
+      { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }
+    ).outputText;
+    const fn = vm.runInContext(`(function (exports, require, module) {${js}\n})`, this.ctx, {
+      filename: sf.fileName,
+    });
+    const entry = { fn, specifiers };
+    this.compiled.set(sf, entry);
+    for (const ms of specifiers.values()) {
+      const dep = this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
+      if (
+        dep &&
+        !dep.isDeclarationFile &&
+        dep.fileName !== AUTHORING_DECLARATIONS &&
+        !seen.has(dep)
+      ) {
+        this.compileModule(dep, seen);
+      }
+    }
+    return entry;
+  }
+
   exportsOf(sf: ts.SourceFile): Record<string, unknown> {
     const done = this.mods.get(sf);
     if (done) return done.exports;
-    const mod: { exports: Record<string, unknown>; done?: boolean } = vm.runInContext('__pui_m()', this.ctx);
+    const { fn, specifiers } = this.compileModule(sf);
+    const mod: { exports: Record<string, unknown>; done?: boolean } = vm.runInContext(
+      '__pui_m()',
+      this.ctx
+    );
     this.mods.set(sf, mod);
-    const js = ts.transpileModule(ts.createPrinter().printFile(ts.transform(sf, [this.tagger]).transformed[0]!), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
     const require = this.fn((spec: string) => {
-      const ms = sf.statements.flatMap((s) => (ts.isImportDeclaration(s) || ts.isExportDeclaration(s)) && s.moduleSpecifier && ts.isStringLiteral(s.moduleSpecifier) && s.moduleSpecifier.text === spec ? [s.moduleSpecifier] : [])[0];
+      const ms = specifiers.get(spec);
       const dep = ms && this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
       if (dep?.fileName === AUTHORING_DECLARATIONS) return this.library;
-      if (!dep || dep.isDeclarationFile) throw this.raise('Error', `The compiler cannot run module ${spec}.`);
-      const out = this.exportsOf(dep), m = this.mods.get(dep)!;
+      if (!dep || dep.isDeclarationFile)
+        throw this.raise('Error', `The compiler cannot run module ${spec}.`);
+      const out = this.exportsOf(dep),
+        m = this.mods.get(dep)!;
       // An import cycle: until that module finishes, an export it has not set yet throws, as an ES binding would.
-      return m.done ? out : new Proxy(out, { get: (o, k) => {
-        if (m.done || o[k as string] !== undefined || typeof k === 'symbol') return o[k as string];
-        return this.refuse(ms, `${k} is read before ${spec} finishes initializing, in an import cycle.`);
-      } });
+      return m.done
+        ? out
+        : new Proxy(out, {
+            get: (o, k) => {
+              if (m.done || o[k as string] !== undefined || typeof k === 'symbol')
+                return o[k as string];
+              return this.refuse(
+                ms,
+                `${k} is read before ${spec} finishes initializing, in an import cycle.`
+              );
+            },
+          });
     });
-    this.call(vm.runInContext(`(function (exports, require, module) {${js}\n})`, this.ctx, { filename: sf.fileName }), mod.exports, require, mod);
+    this.call(fn, mod.exports, require, mod);
     mod.done = true;
     return mod.exports;
   }
 
-  private id(n: ts.Node, free: ts.Symbol[] = []) { this.free.push(free); return this.nodes.push(n) - 1; }
+  private id(n: ts.Node, free: ts.Symbol[] = []) {
+    this.free.push(free);
+    return this.nodes.push(n) - 1;
+  }
 
   private unsetRead(n: ts.Node): boolean {
     if (!ts.isIdentifier(n)) return false;
@@ -247,16 +409,35 @@ export class SetupRun {
     return !!(ts.getCombinedModifierFlags(d as ts.Declaration) & ts.ModifierFlags.Ambient);
   }
 
-
   private freeOf(fn: ts.Node): [string, ts.Symbol][] {
     const out = new Map<string, ts.Symbol>();
     const visit = (n: ts.Node): void => {
       if (ts.isTypeNode(n)) return;
       const p = n.parent;
-      if (ts.isIdentifier(n) && !this.unsetRead(n) && !((ts.isPropertyAccessExpression(p) || ts.isPropertyAssignment(p) || ts.isMethodDeclaration(p) || ts.isBindingElement(p)) && p.name === n) && !(ts.isBindingElement(p) && p.propertyName === n)) {
-        const raw = ts.isShorthandPropertyAssignment(p) ? this.checker.getShorthandAssignmentValueSymbol(p) : this.checker.getSymbolAtLocation(n);
-        const d = raw?.valueDeclaration ?? raw?.declarations?.[0], sym = this.symOf(n);
-        if (d && sym && d.getSourceFile() === fn.getSourceFile() && !(d.pos >= fn.pos && d.end <= fn.end)) out.set(n.text, sym);
+      if (
+        ts.isIdentifier(n) &&
+        !this.unsetRead(n) &&
+        !(
+          (ts.isPropertyAccessExpression(p) ||
+            ts.isPropertyAssignment(p) ||
+            ts.isMethodDeclaration(p) ||
+            ts.isBindingElement(p)) &&
+          p.name === n
+        ) &&
+        !(ts.isBindingElement(p) && p.propertyName === n)
+      ) {
+        const raw = ts.isShorthandPropertyAssignment(p)
+          ? this.checker.getShorthandAssignmentValueSymbol(p)
+          : this.checker.getSymbolAtLocation(n);
+        const d = raw?.valueDeclaration ?? raw?.declarations?.[0],
+          sym = this.symOf(n);
+        if (
+          d &&
+          sym &&
+          d.getSourceFile() === fn.getSourceFile() &&
+          !(d.pos >= fn.pos && d.end <= fn.end)
+        )
+          out.set(n.text, sym);
       }
       ts.forEachChild(n, visit);
     };
@@ -264,41 +445,131 @@ export class SetupRun {
     return [...out];
   }
 
-  private readonly tagger = (ctx: ts.TransformationContext) => (sf: ts.SourceFile): ts.SourceFile => {
-    const hook = (name: string, id: number, ...a: ts.Expression[]) => f.createCallExpression(f.createIdentifier(name), undefined, [f.createNumericLiteral(id), ...a]);
-    const reg = (n: ts.Node, fn: ts.Expression) => {
-      const free = this.freeOf(n);
-      return hook('__pui_f', this.id(n, free.map((e) => e[1])), fn, f.createArrayLiteralExpression(free.map(([name]) => f.createArrowFunction(undefined, undefined, [], undefined, undefined, f.createIdentifier(name)))));
+  private readonly tagger =
+    (ctx: ts.TransformationContext) =>
+    (sf: ts.SourceFile): ts.SourceFile => {
+      const hook = (name: string, id: number, ...a: ts.Expression[]) =>
+        f.createCallExpression(f.createIdentifier(name), undefined, [
+          f.createNumericLiteral(id),
+          ...a,
+        ]);
+      const reg = (n: ts.Node, fn: ts.Expression) => {
+        const free = this.freeOf(n);
+        return hook(
+          '__pui_f',
+          this.id(
+            n,
+            free.map((e) => e[1])
+          ),
+          fn,
+          f.createArrayLiteralExpression(
+            free.map(([name]) =>
+              f.createArrowFunction(
+                undefined,
+                undefined,
+                [],
+                undefined,
+                undefined,
+                f.createIdentifier(name)
+              )
+            )
+          )
+        );
+      };
+      // A function declaration is hoisted, so its registration runs first in its block.
+      const nodes = ((list: ts.NodeArray<ts.Node> | undefined, ...rest: [ts.Visitor]) => {
+        // `export default function () {}` gets a binding to register by; its name stays `default`.
+        const named = list?.map((d) =>
+          ts.isFunctionDeclaration(d) && !d.name && d.body
+            ? f.updateFunctionDeclaration(
+                d,
+                d.modifiers,
+                d.asteriskToken,
+                f.createUniqueName('default'),
+                d.typeParameters,
+                d.parameters,
+                d.type,
+                d.body
+              )
+            : d
+        );
+        const regs =
+            named?.flatMap((d, i) =>
+              ts.isFunctionDeclaration(d) && d.body
+                ? [f.createExpressionStatement(reg(list![i]!, d.name!))]
+                : []
+            ) ?? [],
+          out = ts.visitNodes(named && f.createNodeArray(named), ...rest);
+        return regs.length ? f.createNodeArray([...regs, ...out!]) : out;
+      }) as typeof ts.visitNodes;
+      const each = <T extends ts.Node>(x: T) => ts.visitEachChild(x, visit, ctx, nodes)!,
+        sub = (x: ts.Node) => ts.visitNode(x, visit) as ts.Expression;
+      const visit = (n: ts.Node): ts.Node => {
+        if (ts.isGetAccessor(n) || ts.isSetAccessor(n) || ts.isAutoAccessorPropertyDeclaration(n))
+          this.refuse(n, ACCESSOR);
+        if (this.unsetRead(n)) return hook('__pui_u', this.id(n));
+        if ((ts.isArrowFunction(n) || ts.isFunctionExpression(n)) && nameOf(n) !== null)
+          return reg(n, each(n));
+        // A method that reads `super` or a function named by a computed key stays as written, so it keeps its home object
+        // and name; the compiler cannot lower it.
+        if (
+          ts.isMethodDeclaration(n) &&
+          ts.isObjectLiteralExpression(n.parent) &&
+          n.body &&
+          !usesSuper(n) &&
+          nameOf(n) !== null
+        ) {
+          const v = each(n);
+          return f.createPropertyAssignment(
+            nameOf(n) === '__proto__'
+              ? f.createComputedPropertyName(f.createStringLiteral('__proto__'))
+              : v.name,
+            reg(
+              n,
+              f.createFunctionExpression(
+                v.modifiers?.filter(ts.isModifier),
+                v.asteriskToken,
+                undefined,
+                undefined,
+                v.parameters,
+                undefined,
+                v.body!
+              )
+            )
+          );
+        }
+        if (ts.isObjectLiteralExpression(n) || ts.isArrayLiteralExpression(n))
+          return hook('__pui_o', this.id(n), each(n));
+        if (
+          ts.isCallExpression(n) &&
+          !n.questionDotToken &&
+          n.expression.kind !== ts.SyntaxKind.SuperKeyword &&
+          n.expression.kind !== ts.SyntaxKind.ImportKeyword &&
+          !ts.isOptionalChain(n)
+        ) {
+          const c = unwrap(n.expression);
+          if (
+            ts.isOptionalChain(c) ||
+            ((ts.isPropertyAccessExpression(c) || ts.isElementAccessExpression(c)) &&
+              c.expression.kind === ts.SyntaxKind.SuperKeyword) ||
+            (ts.isPropertyAccessExpression(c) && ts.isPrivateIdentifier(c.name))
+          )
+            return each(n);
+          const args = n.arguments.map(sub),
+            id = this.id(n);
+          const ref =
+            ts.isPropertyAccessExpression(c) || ts.isElementAccessExpression(c)
+              ? [
+                  sub(c.expression),
+                  ts.isPropertyAccessExpression(c)
+                    ? f.createStringLiteral(c.name.text)
+                    : sub(c.argumentExpression),
+                ]
+              : [sub(c)];
+          return f.createCallExpression(hook('__pui_c', id, ...ref), undefined, args);
+        }
+        return each(n);
+      };
+      return f.updateSourceFile(sf, nodes(sf.statements, visit) as ts.NodeArray<ts.Statement>);
     };
-    // A function declaration is hoisted, so its registration runs first in its block.
-    const nodes = ((list: ts.NodeArray<ts.Node> | undefined, ...rest: [ts.Visitor]) => {
-      // `export default function () {}` gets a binding to register by; its name stays `default`.
-      const named = list?.map((d) => (ts.isFunctionDeclaration(d) && !d.name && d.body ? f.updateFunctionDeclaration(d, d.modifiers, d.asteriskToken, f.createUniqueName('default'), d.typeParameters, d.parameters, d.type, d.body) : d));
-      const regs = named?.flatMap((d, i) => (ts.isFunctionDeclaration(d) && d.body ? [f.createExpressionStatement(reg(list![i]!, d.name!))] : [])) ?? [], out = ts.visitNodes(named && f.createNodeArray(named), ...rest);
-      return regs.length ? f.createNodeArray([...regs, ...out!]) : out;
-    }) as typeof ts.visitNodes;
-    const each = <T extends ts.Node>(x: T) => ts.visitEachChild(x, visit, ctx, nodes)!, sub = (x: ts.Node) => ts.visitNode(x, visit) as ts.Expression;
-    const visit = (n: ts.Node): ts.Node => {
-      if (ts.isGetAccessor(n) || ts.isSetAccessor(n) || ts.isAutoAccessorPropertyDeclaration(n)) this.refuse(n, ACCESSOR);
-      if (this.unsetRead(n)) return hook('__pui_u', this.id(n));
-      if ((ts.isArrowFunction(n) || ts.isFunctionExpression(n)) && nameOf(n) !== null) return reg(n, each(n));
-      // A method that reads `super` or a function named by a computed key stays as written, so it keeps its home object
-      // and name; the compiler cannot lower it.
-      if (ts.isMethodDeclaration(n) && ts.isObjectLiteralExpression(n.parent) && n.body && !usesSuper(n) && nameOf(n) !== null) {
-        const v = each(n);
-        return f.createPropertyAssignment(nameOf(n) === '__proto__' ? f.createComputedPropertyName(f.createStringLiteral('__proto__')) : v.name, reg(n, f.createFunctionExpression(v.modifiers?.filter(ts.isModifier), v.asteriskToken, undefined, undefined, v.parameters, undefined, v.body!)));
-      }
-      if (ts.isObjectLiteralExpression(n) || ts.isArrayLiteralExpression(n)) return hook('__pui_o', this.id(n), each(n));
-      if (ts.isCallExpression(n) && !n.questionDotToken && n.expression.kind !== ts.SyntaxKind.SuperKeyword && n.expression.kind !== ts.SyntaxKind.ImportKeyword && !ts.isOptionalChain(n)) {
-        const c = unwrap(n.expression);
-        if (ts.isOptionalChain(c) || ((ts.isPropertyAccessExpression(c) || ts.isElementAccessExpression(c)) && c.expression.kind === ts.SyntaxKind.SuperKeyword) || (ts.isPropertyAccessExpression(c) && ts.isPrivateIdentifier(c.name))) return each(n);
-        const args = n.arguments.map(sub), id = this.id(n);
-        const ref = ts.isPropertyAccessExpression(c) || ts.isElementAccessExpression(c)
-          ? [sub(c.expression), ts.isPropertyAccessExpression(c) ? f.createStringLiteral(c.name.text) : sub(c.argumentExpression)] : [sub(c)];
-        return f.createCallExpression(hook('__pui_c', id, ...ref), undefined, args);
-      }
-      return each(n);
-    };
-    return f.updateSourceFile(sf, nodes(sf.statements, visit) as ts.NodeArray<ts.Statement>);
-  };
 }
