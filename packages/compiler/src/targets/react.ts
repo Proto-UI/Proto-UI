@@ -46,6 +46,10 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
       'presence',
       'overlay',
       'scroll',
+      'window',
+      'preferences',
+      'material',
+      'material-rule',
     ],
   });
   return native ? printFile(native) : emitReactModule(unit, options);

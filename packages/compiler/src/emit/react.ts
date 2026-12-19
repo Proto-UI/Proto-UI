@@ -25,7 +25,6 @@ import {
   hostExpression,
 } from './typescript-ast.ts';
 import { tsVariable, tsBlock, tsParam, type TsDelivery } from './typescript-flow.ts';
-import { PREFERENCE_KEYS } from '../capabilities.ts';
 import {
   affectedObservers,
   mapExpr,
@@ -57,7 +56,6 @@ import {
   allocDataUsage,
   bodyFacts,
   buildAnatomyFamilies,
-  capInputFn,
   capObjLiteral,
   collectAnatomyClaims,
   collectPresViewVals,
@@ -85,7 +83,6 @@ import {
   moduleTsContext,
   observeDiff,
   overlayKeepsExpr,
-  rootA11yEntries,
   spanLit,
   emitStmtList,
   type StmtOps,
@@ -104,9 +101,7 @@ const VERSIONED = /^use(?:PublishedInputs|ProvidedContext|Retained)/;
 const SUP = '@proto.ui/compiler/support/';
 const PRES_CTRLS = [
   ['overlay', 'overlay', 'OverlaySurface', '$overlay'],
-  ['window', 'viewport', 'WindowCoordinator', '$window'],
   ['presence', 'structural-presence', 'StructuralPresence', '$presence'],
-  ['material', 'material', 'MaterialSurface', '$material'],
 ] as const;
 
 const isData = (t: ValueType): t is DataRef => t.startsWith('data:');
@@ -150,7 +145,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
 
   const names = new NameAllocator();
   const reservedNames =
-    'RangeError Object Number Symbol ReturnType HTMLElement $props $ref $inputs $self $owner $handle $signal $before $after $bindInputs $geometry $overlay $window $presence $material $preferences $focusTarget $triggerRoute $labelParticipant $portalOwner $setPortalOwner $refresh $revision $windowRequest $publishView'.split(
+    'RangeError Object Number Symbol ReturnType HTMLElement $props $ref $inputs $self $owner $handle $signal $before $after $bindInputs $geometry $overlay $presence $triggerRoute $portalOwner $setPortalOwner $refresh $revision $publishView'.split(
       ' '
     );
   for (const r of reservedNames) names.take(r);
@@ -251,21 +246,14 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     const {
       hasPres,
       styleRules,
-      matRules,
       conns,
       focusCmd,
       hasHandle,
       composesTrigger,
     } = component;
-    const focusCap = cap('focus'),
-      accCap = cap('accessible'),
-      trigCap = cap('trigger');
-    const labelCap = cap('control-label'),
-      prefCap = cap('preferences'),
-      ovCap = cap('overlay');
-    const winCap = cap('window'),
-      presCap = cap('presence'),
-      matCap = cap('material');
+    const trigCap = cap('trigger'),
+      ovCap = cap('overlay'),
+      presCap = cap('presence');
 
     const claims = collectAnatomyClaims(body, families, (family) => `$inj_${family.slot}`);
 
@@ -278,13 +266,10 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     const hasTriggerChild = Boolean(trigCap) && composesTrigger;
 
     const hasAttachSteps =
-      hasPres ||
-      Boolean(focusCap || prefCap || trigCap || labelCap || accCap?.callback) ||
-      conns.length > 0 ||
-      claims.length > 0;
+      hasPres || Boolean(trigCap) || conns.length > 0 || claims.length > 0;
     const needsInputView = hasAttachSteps || Boolean(body.unmounted?.length);
     const endViewEarly =
-      needsInputView && Boolean(body.unmounted?.length || focusCap || prefCap || hasPres);
+      needsInputView && Boolean(body.unmounted?.length || hasPres);
 
     const traitProps = collectTraitPropTypes(info.reservedProps, useMod);
     const hasHostIn =
@@ -496,9 +481,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     w.blank();
     emitProjectionInterface(w, true, projT, body, (fn) => tsType(fns.get(fn)!.binding.type));
     emitPropsInterface(tsCtx, w, propsT, [
-      ...(info.rendersWindow
-        ? [`readonly renderItem: (key: string) => ${useR('ReactNode', true)};`]
-        : []),
       ...(hasSlot(body.view) ? [`readonly children?: ${useR('ReactNode', true)};`] : []),
       ...traitProps.map(([k, t]) => `readonly ${pk(k)}?: ${t};`),
       ...(body.projections.length
@@ -618,27 +600,17 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         for (const [k, mod, ctor, v] of PRES_CTRLS)
           if (cap(k)) ctrl(v, `new (${useMod(mod, ctor)})()`);
       }
-      if (prefCap) {
-        const items = prefCap.meta?.items?.map((item) => item.key) ?? PREFERENCE_KEYS;
-        ctrl(
-          '$preferences',
-          `new (${useMod('preferences', 'PreferenceObserver')})([${items.map(q).join(', ')}])`
-        );
-      }
       for (const c of claims)
         ctrl(
           `$${c.family.slot}`,
           `new (${useMod('anatomy', 'PartParticipant')})<${c.family.table}, ${q(c.role)}>(${q(c.role)}, ${c.role === 'root'})`
         );
-      if (focusCap) ctrl('$focusTarget', `${useMod('traits', 'createFocusTarget')}()`);
       if (trigCap) ctrl('$triggerRoute', `new (${useMod('traits', 'TriggerRoute')})()`);
-      if (labelCap)
-        ctrl('$labelParticipant', `${useMod('control-label', 'createLabelParticipant')}()`);
       if (ovCap)
         w.line(
           `const [$portalOwner, $setPortalOwner] = ${useR('useState')}<HTMLElement | null>(null);`
         );
-      if (winCap || presCap)
+      if (presCap)
         w.line(`const [, $refresh] = ${useR('useReducer')}((v: number) => v + 1, 0);`);
       for (const c of claims)
         if (c.role !== 'root') {
@@ -647,18 +619,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
             `${useR('useLayoutEffect')}(() => $${c.family.slot}.bind(${c.injected}), [${c.injected}]);`
           );
         }
-      if (labelCap)
-        w.line(
-          `${useR('useLayoutEffect')}(() => $labelParticipant.update($props.instanceAssociations), [$props.instanceAssociations, $props.instanceAssociations?.controlLabel]);`
-        );
-      if (prefCap)
-        w.line(
-          `${useR('useLayoutEffect')}(() => $preferences.update($props.preferenceSource), [$props.preferenceSource]);`
-        );
-      if (matCap)
-        w.line(
-          `${useR('useLayoutEffect')}(() => $material.update($props.preferenceSource, $props.materialProvider), [$props.preferenceSource, $props.materialProvider]);`
-        );
 
       // 2. Snapshot consumed contexts and validate host props.
       const inVal = hasIn ? '$inputs' : 'undefined',
@@ -725,8 +685,8 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       const presVals = (h: ExprHooks, inE: string): string[] =>
         collectPresViewVals(
           body,
-          matCap,
-          matRules,
+          undefined,
+          [],
           () => (body.view.kind === 'element' ? styleExpr(body.view, h) : undefined),
           (fnId) => callPure(fnId, h),
           `${inE}.preferenceSource`,
@@ -769,15 +729,8 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
             const pre = gs.some((g) => info.behaviors.get(g)?.readsInputs) ? readInStmt : '';
             return `() => { ${pre}return !(${gs.map((g) => callPure(g, lH)).join(' || ')}); }`;
           };
-          const baseDis = [
-              body.view.kind === 'element' ? body.view.disabled : undefined,
-              capInputFn(accCap, 'disabled'),
-            ],
+          const baseDis = [body.view.kind === 'element' ? body.view.disabled : undefined],
             en = elig(baseDis);
-          for (const id of new Set([accCap?.callback])) {
-            if (id && !conns.some((c) => c.event === 'press.commit' && c.fn === id))
-              addP('commit', `() => { ${obsCall(id)}; }`);
-          }
           emitTraitAttachments(w, {
             presses,
             trigCap,
@@ -785,12 +738,8 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
             hasTriggerChild,
             bindPress: () => useMod('elements', 'bindPress'),
             enabledExpr: en,
-            focusCap,
-            focusEnabled: elig([...baseDis, capInputFn(focusCap, 'disabled')]),
-            prefCap,
-            prefItems: prefCap?.meta?.items?.map((item) => item.key) ?? PREFERENCE_KEYS,
-            prefSource: '$owner.read().preferenceSource',
-            labelCap,
+            prefItems: [],
+            prefSource: '',
             actionCall: obsCall,
           });
           if (hasPres) {
@@ -803,7 +752,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
             w.line(`$geometry.attach($root, $signal, ${rep('geometry')});`);
             if (hasIn) w.line('const $inputs = $owner.read();');
             w.line(pubGeoCall(presVals(lH, '$inputs')));
-            emitPresentationAttachments(w, body, matRules, {
+            emitPresentationAttachments(w, body, [], {
               overlayOwner: '$overlay.owner as HTMLElement',
               presKeeps: keepsExpr(lH),
               families,
@@ -873,7 +822,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
                 identifier(useSup('useInputState')),
                 cell,
                 loc,
-                prior.get(id),
+                undefined,
                 identifier(inVal),
                 hostExpression(init),
                 select
@@ -951,7 +900,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         publish?.();
         diff();
       };
-
       // 7. Emit entry action functions closing over stable refs, setters, $owner, and $self.
       const entries = new Set<string>([
         ...body.actions.map((a) => a.fn),
@@ -1081,12 +1029,10 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
         const vals = presVals(rH, '$inputs'),
           g = cap('geometry');
         w.line(`const $revision = ${g ? vals[0]! : `$geometry.revisionFor(${vals.join(', ')})`};`);
-        if (winCap) w.line('const $windowRequest = $window.request;');
         w.line(`${useR('useInsertionEffect')}(() => { ${pubGeoCall(vals)} });`);
         const lay = [
           ...(ovCap ? ['$overlay.project();'] : []),
           '$geometry.commit($revision);',
-          ...(winCap ? ['$window.commitDOM($windowRequest, Boolean($props.renderItem));'] : []),
         ];
         w.line(`${useR('useLayoutEffect')}(() => { ${lay.join(' ')} });`);
       }
@@ -1106,9 +1052,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
               const value = options ? `(${p.value}) as ${emitTextOptions(options)}` : p.value;
               return `${pk(p.name)}: ${value}`;
             }),
-            ...(unit.bodies.get(node.component)!.rendersWindow
-              ? ['renderItem: $props.renderItem']
-              : []),
             ...(trigCap && triggerBodies.has(node.component)
               ? ['puiTriggerParent: $triggerRoute']
               : []),
@@ -1121,18 +1064,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
             tag = node.tag;
           if (node.tag === 'button') a.push('type: "button"');
           if (node.tabIndex) a.push(`tabIndex: Number(${callPure(node.tabIndex, rH)})`);
-          else if (
-            isRoot &&
-            !hasTriggerChild &&
-            focusCap &&
-            (node.tag !== 'button' || capInputFn(focusCap, 'disabled'))
-          ) {
-            const fd = capInputFn(focusCap, 'disabled');
-            a.push(fd ? `tabIndex: ${callPure(fd, rH)} ? -1 : 0` : 'tabIndex: 0');
-          }
-          if (isRoot && !hasTriggerChild)
-            for (const { name, value } of rootA11yEntries(accCap, (id) => callPure(id, rH)))
-              a.push(`${pk(name)}: ${value}`);
           const cls = styleExpr(node, rH);
           if (cls) {
             const sFn = node.style ? fns.get(node.style) : undefined,
@@ -1157,13 +1088,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
               `style: ${cb}?.(Object.freeze({ ${body.projections.map(({ name, fn }) => `${pk(name)}: ${callPure(fn, rH)}`).join(', ')} }))`
             );
           }
-          let ks = renderChildren();
-          if (isRoot && winCap) {
-            const row = `${h}("div", { key: $k, "data-window-key": $k, style: $window.rowStyle($windowRequest.start + $i) }, $props.renderItem?.($k))`;
-            ks = [
-              `${h}("div", { style: $window.trackStyle }, $windowRequest ? $windowRequest.keys.map(($k, $i) => ${row}) : [])`,
-            ];
-          }
+          const ks = renderChildren();
           const kArg =
             isRoot && (presCap || ovCap)
               ? `...(${keepsExpr(rH)} ? [${ks.join(', ')}] : [])`
@@ -1212,10 +1137,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
                 `${pk(name)}(${b.params.map((x, i) => `${ps[i]!}: ${tsType(x.type)}`).join(', ')}) { return ${actNames.get(fn)!}(${ps.join(', ')}); },`
               );
             }
-            if (focusCmd)
-              w.line(
-                `${pk(focusCmd)}(options?: ${useMod('traits', 'FocusRequestOptions', true)}) { $focusTarget.focusSelf(options); },`
-              );
           },
           `})), [$owner], $view);`
         );

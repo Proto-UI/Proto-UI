@@ -139,6 +139,7 @@
       "source/authoring-keyed-tasks/owner.KeyedTaskOwner",
       "source/authoring-material/material.BlurPanel",
       "source/authoring-material/material.GlassButton",
+      "source/authoring-material/material.MaterialHarness",
       "source/authoring-material/material.SceneSurface",
       "source/authoring-native-controls/controls.Controls",
       "source/authoring-native-controls/controls.Countdown",
@@ -157,7 +158,9 @@
       "source/authoring-presentation/presentation.Axis",
       "source/authoring-presentation/presentation.Exact",
       "source/authoring-presentation/presentation.Fade",
+      "source/authoring-presentation/presentation.Presentation",
       "source/authoring-presentation/presentation.Quiet",
+      "source/authoring-presentation/presentation.Rows",
       "source/authoring-sync-retirement/owner.SyncTree",
       "source/authoring-sync-retirement/owner.default~packages/compiler",
       "source/authoring-target-symbols/owner.StateNames",
@@ -169,6 +172,7 @@
       "source/authoring-task-policies/owner.PolicyReader",
       "source/authoring-traits/controls.Label",
       "source/authoring-traits/controls.Toggle",
+      "source/authoring-traits/controls.TraitControls",
       "source/authoring-transition/transition.AuthoringTransition",
       "source/authoring-utf16-order/order.Utf16Order",
       "source/examples/context-owned-async-tabs.AsyncTabPanel",
@@ -315,12 +319,8 @@
       "virtual/wave9-probes-regressions/default-dcb92a65"
     ],
     "legacy": [
-      "source/authoring-material/material.MaterialHarness",
       "source/authoring-overlay/overlay.Layers",
-      "source/authoring-overlay/overlay.Panel",
-      "source/authoring-presentation/presentation.Presentation",
-      "source/authoring-presentation/presentation.Rows",
-      "source/authoring-traits/controls.TraitControls"
+      "source/authoring-overlay/overlay.Panel"
     ],
     "diagnostic": [
       {

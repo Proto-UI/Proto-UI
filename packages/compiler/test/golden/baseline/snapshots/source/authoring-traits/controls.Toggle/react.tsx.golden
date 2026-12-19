@@ -50,7 +50,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
         $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
             const $inputs = $owner.read();
             return !($inputs.disabled || $inputs.disabled || $inputs.focusDisabled);
-        });
+        }, $triggerRoute);
         $triggerRoute.attach(_root, $signal, $owner.read().puiTriggerParent, true, { start: [() => {
                     observeNativeAction(press());
                 }], end: [() => {
@@ -69,14 +69,22 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
             const $inputs = $owner.read();
             return !($inputs.disabled || $inputs.disabled);
         });
-        $labelParticipant.attach(_root, $signal, { naming: false, activation: false }, cur => {
+        $labelParticipant.attach(_root, $signal, { naming: false, activation: false }, (cur, src) => {
             if (!cur() || !$owner.active())
                 return;
-            const $inputs = $owner.read();
+            let $inputs = $owner.read();
+            if ($inputs.disabled || $inputs.disabled)
+                return;
+            $focusTarget.focusSelf({
+                reason: src === "pointer" ? "pointer" : "programmatic"
+            });
+            if (!cur() || !$owner.active())
+                return;
+            $inputs = $owner.read();
             if ($inputs.disabled || $inputs.disabled)
                 return;
             observeNativeAction(activate());
-        });
+        }, $triggerRoute);
     }, () => observeCallback(clear(dispatchViewCleanup))));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const disabled_2 = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Toggle.disabled") : false;
@@ -209,6 +217,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
             pressed: pressed
         })),
         disabled: disabled_2,
+        tabIndex: focusDisabled ? -1 : 0,
         role: "button",
         "aria-pressed": active ? "true" : "false",
         "aria-disabled": disabled_2 ? "true" : "false",

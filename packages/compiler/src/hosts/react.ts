@@ -220,6 +220,20 @@ export function reactLocalBinding(
       };
     },
     slot: () => member(id(props), 'children'),
+    windowRenderItem() {
+      inputProperties.push(
+        prop(
+          'renderItem',
+          f.createFunctionTypeNode(
+            undefined,
+            [param('key', f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))],
+            f.createTypeReferenceNode(react('ReactNode', true))
+          ),
+          false
+        )
+      );
+      return member(id(props), 'renderItem');
+    },
     publicOwner: {
       expression: ownerExpr,
       admit(read, check) {

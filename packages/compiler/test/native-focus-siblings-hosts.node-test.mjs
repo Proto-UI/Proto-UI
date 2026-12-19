@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { fileURLToPath } from 'node:url';
 import { createProtoProgram } from '../src/frontend.ts';
@@ -338,12 +339,105 @@ test('focus eligibility input blocks focus publication when disabled on every na
         await inputTraces(browser, target, 'FocusDisabled', { authored }, traceDisabledFocus),
         {
           authored: [
-            [0, 'idle'],
+            [-1, 'idle'],
             [0, 'focused'],
           ],
         }
       );
     });
+});
+
+test('disabled non-button focus roots leave React Tab order while keeping programmatic focus', async (t) => {
+  const ir = component(disabledSource, 'FocusDisabled');
+  const authored = emitters.react(ir);
+  typecheckNativeModule([authored], 'react');
+  const resolveDir = fileURLToPath(new URL('../', import.meta.url));
+  const bundle = await build({
+    stdin: {
+      contents: `
+        import { FocusDisabled } from 'generated:focus';
+        export { FocusDisabled };
+        export { createElement } from 'react';
+        export { createRoot } from 'react-dom/client';
+        export { flushSync } from 'react-dom';
+      `,
+      loader: 'ts',
+      resolveDir,
+    },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    globalName: 'consumer',
+    define: { 'process.env.NODE_ENV': '"production"' },
+    plugins: [
+      {
+        name: 'focus-disabled',
+        setup(builder) {
+          builder.onResolve({ filter: /^generated:/ }, () => ({
+            path: 'focus',
+            namespace: 'generated',
+          }));
+          builder.onLoad({ filter: /.*/, namespace: 'generated' }, () => ({
+            contents: authored,
+            loader: 'ts',
+            resolveDir,
+          }));
+        },
+      },
+    ],
+  });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.setContent(
+    '<button id="before">Before</button><main id="host"></main><button id="after">After</button>'
+  );
+  await page.addScriptTag({ content: bundle.outputFiles[0].text });
+  await page.evaluate(() => {
+    const { FocusDisabled, createElement, createRoot, flushSync } = window.consumer;
+    const host = document.getElementById('host');
+    const root = createRoot(host);
+    window.__focusDisabled = {
+      render(disabled) {
+        flushSync(() => root.render(createElement(FocusDisabled, { disabled })));
+      },
+    };
+  });
+  const settle = () =>
+    page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    );
+  const activeId = () => page.evaluate(() => document.activeElement.id);
+  const root = page.locator('#host > *');
+
+  await page.evaluate(() => window.__focusDisabled.render(true));
+  await settle();
+  assert.equal(await root.evaluate((el) => el.tabIndex), -1);
+  await page.locator('#before').focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await activeId(), 'after');
+  await page.locator('#after').focus();
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await activeId(), 'before');
+  assert.deepEqual(
+    await root.evaluate((el) => {
+      el.focus();
+      return [document.activeElement === el, el.tabIndex, el.textContent];
+    }),
+    [true, -1, 'idle']
+  );
+
+  await page.evaluate(() => window.__focusDisabled.render(false));
+  await settle();
+  assert.equal(await root.evaluate((el) => el.tabIndex), 0);
+  await page.locator('#before').focus();
+  await page.keyboard.press('Tab');
+  assert.ok(await root.evaluate((el) => document.activeElement === el));
+  await page.keyboard.press('Tab');
+  assert.equal(await activeId(), 'after');
+  assert.deepEqual(errors, []);
 });
 
 test('exposed focus commands work through native handles on every Web host', async (t) => {
@@ -383,23 +477,17 @@ test('focus composes with a native text-control root on React', async (t) => {
   typecheckNativeModule([authored], 'react');
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  assert.deepEqual(
-    await inputTraces(browser, 'react', 'Single', { authored }, traceFocusControl),
-    {
-      authored: [
-        [false, 'initial'],
-        [true, 'initial'],
-        [true, 'typed', true],
-      ],
-    }
-  );
+  assert.deepEqual(await inputTraces(browser, 'react', 'Single', { authored }, traceFocusControl), {
+    authored: [
+      [false, 'initial'],
+      [true, 'initial'],
+      [true, 'typed', true],
+    ],
+  });
 });
 
 test('native trigger composes with focus, style-rule, accessibility and label on React', async (t) => {
-  const fixture = new URL(
-    './fixtures/authoring-traits/controls.proto.ts.txt',
-    import.meta.url
-  );
+  const fixture = new URL('./fixtures/authoring-traits/controls.proto.ts.txt', import.meta.url);
   const result = authoredSource(fixture, 'Toggle', 'Toggle');
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   const authored = emitters.react(result.component);
@@ -426,7 +514,9 @@ test('anatomy focusSelf role calls focus the native root in Chromium', async (t)
   const { loadProgram } = await import('./golden/harness.mjs');
   const ir = (
     await loadProgram(
-      MANIFEST.find((entry) => entry.id === 'override/producer-evaluation-provenance/Probe-05447789')
+      MANIFEST.find(
+        (entry) => entry.id === 'override/producer-evaluation-provenance/Probe-05447789'
+      )
     )
   ).component;
   const authored = emitters.react(ir);
@@ -434,8 +524,7 @@ test('anatomy focusSelf role calls focus the native root in Chromium', async (t)
   assert.match(authored, /focusSelf: \(\$options\?: FocusRequestOptions\)/);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  assert.deepEqual(
-    await inputTraces(browser, 'react', 'Probe', { authored }, traceProbe),
-    { authored: [false, true, true] }
-  );
+  assert.deepEqual(await inputTraces(browser, 'react', 'Probe', { authored }, traceProbe), {
+    authored: [false, true, true],
+  });
 });

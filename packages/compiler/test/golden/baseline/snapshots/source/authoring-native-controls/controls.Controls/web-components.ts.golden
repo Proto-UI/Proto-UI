@@ -392,7 +392,7 @@ class Single extends HTMLElement {
         const $render_2 = () => {
             $renderInputs_2 = $owner_2.read();
             this.#sync?.();
-            _root_2.setAttribute("tabindex", String(0));
+            _root_2.setAttribute("tabindex", String($renderInputs_2.disabled ? -1 : 0));
         };
         return this.#view = {
             root: _root_2,
@@ -640,7 +640,7 @@ class Multi extends HTMLElement {
         const $render_3 = () => {
             $renderInputs_3 = $owner_3.read();
             this.#sync?.();
-            _root_3.setAttribute("tabindex", String(0));
+            _root_3.setAttribute("tabindex", String($renderInputs_3.disabled ? -1 : 0));
         };
         return this.#view = {
             root: _root_3,

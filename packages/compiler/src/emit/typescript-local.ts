@@ -223,6 +223,8 @@ export interface LocalHost {
    * changed what it reads. A host without it notifies on its own. */
   publishProvider?(index: number): ts.Statement;
   slot(): ts.Expression;
+  /** Window root materializer input; React exposes a keyed renderer prop. */
+  windowRenderItem?(): ts.Expression;
   keyedChild?(
     component: ts.Expression,
     key: string | ts.Expression,
@@ -332,6 +334,7 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
         cap.kind === 'material' ||
         cap.kind === 'trigger' ||
         cap.kind === 'scroll' ||
+        cap.kind === 'window' ||
         ((cap.kind === 'accessible' || cap.kind === 'control-label') && Boolean(cap.callback)) ||
         isNativeControl(cap)
     ) ||
@@ -384,7 +387,8 @@ function supportsNativeFocus(
 
 /** A root trigger whose press routing uses the shared TriggerRoute surface. */
 function supportsNativeTrigger(unit: LoweredUnit, body: ComponentBody): boolean {
-  if (unit.ir.components.length) return false;
+  if (unit.ir.components.length && !unit.ir.components.some((child) => child.id === body.id))
+    return false;
   const triggers = body.capabilities.filter((cap) => cap.kind === 'trigger');
   if (triggers.length !== 1) return false;
   const trigger = triggers[0]!;
@@ -441,8 +445,18 @@ function supportsAnatomyCapabilities(unit: LoweredUnit, body: ComponentBody): bo
 /** A root material slot with optional material-rule candidates and optional onSample
  * callback, without sibling capabilities or composed children. Admission reads the
  * selected target description rather than branching on a target name. */
-function supportsNativeMaterial(unit: LoweredUnit, body: ComponentBody): boolean {
-  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+function supportsNativeMaterial(
+  unit: LoweredUnit,
+  body: ComponentBody,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
+  if (
+    (unit.ir.components.length &&
+      (!unit.ir.components.some((child) => child.id === body.id) ||
+        !capabilities.has('material'))) ||
+    body.view.kind !== 'element'
+  )
+    return false;
   if (body.view.tag === 'native-control') return false;
   const material = capabilityOf(body.capabilities, 'material');
   if (
@@ -509,7 +523,11 @@ function supportsNativeAccessibility(
     (cap) => cap.kind === 'accessible' || cap.kind === 'control-label'
   );
   if (!accessibility.length) return true;
-  if (unit.ir.components.length || ir.view.kind !== 'element' || ir.view.tag === 'native-control')
+  if (
+    (unit.ir.components.length && !unit.ir.components.some((child) => child.id === ir.id)) ||
+    ir.view.kind !== 'element' ||
+    ir.view.tag === 'native-control'
+  )
     return false;
   if (!accessibility.some((cap) => Boolean(cap.callback))) return false;
   for (const cap of accessibility) {
@@ -657,7 +675,11 @@ function supportsNativeAxis(
   capabilities: ReadonlySet<CapabilityKind>
 ): boolean {
   if (!capabilities.has('axis')) return false;
-  if (unit.ir.components.length) return false;
+  if (
+    unit.ir.components.length &&
+    !unit.ir.components.some((child) => child.id === ir.id)
+  )
+    return false;
   if (!info.realizations.has('axis')) return false;
   const realization = unit.description.realizations.axis;
   if (realization.role === 'unsupported') return false;
@@ -716,7 +738,16 @@ function supportsNativeScroll(
   info: BodyAnalysis,
   admitted: ReadonlySet<CapabilityKind>
 ): boolean {
-  if (!admitted.has('scroll') || ir.capabilities.length !== 1) return false;
+  if (!admitted.has('scroll')) return false;
+  if (
+    ir.capabilities.length !== 1 &&
+    !(
+      ir.capabilities.length === 2 &&
+      ir.capabilities.some((cap) => cap.kind === 'scroll') &&
+      ir.capabilities.some((cap) => cap.kind === 'window')
+    )
+  )
+    return false;
   if (ir.view.kind !== 'element' || ir.view.tag === 'native-control') return false;
   const scroll = capabilityOf(ir.capabilities, 'scroll');
   if (!scroll) return false;
@@ -750,6 +781,48 @@ function supportsNativeScroll(
     )
       return false;
   }
+  return true;
+}
+
+function supportsNativeWindow(
+  unit: LoweredUnit,
+  body: ComponentBody,
+  info: BodyAnalysis,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!capabilities.has('window')) return false;
+  if (!info.realizations.has('window')) return false;
+  if (unit.description.realizations.window.role === 'unsupported') return false;
+  if (
+    (unit.ir.components.length &&
+      !unit.ir.components.some((child) => child.id === body.id)) ||
+    body.view.kind !== 'element' ||
+    body.view.tag === 'native-control'
+  )
+    return false;
+  const kinds = body.capabilities.map((cap) => cap.kind);
+  if (!kinds.includes('scroll') || kinds.some((kind) => kind !== 'scroll' && kind !== 'window'))
+    return false;
+  const win = capabilityOf(body.capabilities, 'window');
+  if (!win) return false;
+  if (win.mode !== undefined || win.policies || win.meta !== undefined) return false;
+  if (win.callback) {
+    const callback = body.behaviors.find((fn) => fn.binding.id === win.callback);
+    if (
+      !callback ||
+      callback.phase !== 'action' ||
+      callback.params.length > 1 ||
+      callback.binding.type !== 'unit'
+    )
+      return false;
+  }
+  const spec = CAPABILITY_REGISTRY.window;
+  const seen = new Set<string>();
+  for (const input of win.inputs) {
+    if (!Object.hasOwn(spec.inputs, input.name) || seen.has(input.name)) return false;
+    seen.add(input.name);
+  }
+  if (!seen.has('keys') || !seen.has('itemExtent')) return false;
   return true;
 }
 
@@ -856,7 +929,9 @@ function isStandaloneNativeRoot(body: ComponentBody): boolean {
 
 /** A capability without an activation callback, attached to the HTML root of an uncomposed module. */
 const rootTrait = (use: CapabilityUse, body: ComponentBody, unit: LoweredUnit) =>
-  !use.callback && body.view.kind === 'element' && !unit.ir.components.length;
+  !use.callback &&
+  body.view.kind === 'element' &&
+  (!unit.ir.components.length || unit.ir.components.some((child) => child.id === body.id));
 /** Capability shapes the native backend realises, by kind. Every other use keeps the earlier emitter. */
 export const NATIVE_CAPABILITIES: {
   readonly [K in CapabilityKind]?: (
@@ -961,9 +1036,19 @@ export function localModuleBlocker(unit: LoweredUnit): string | undefined {
 }
 
 /** A single root preference publisher, realized by the selected target binding. */
-function supportsNativePreferences(unit: LoweredUnit, body: ComponentBody): boolean {
+function supportsNativePreferences(
+  unit: LoweredUnit,
+  body: ComponentBody,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
   if (unit.description.realizations.preferences.role === 'unsupported') return false;
-  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+  if (
+    (unit.ir.components.length &&
+      (!unit.ir.components.some((child) => child.id === body.id) ||
+        !capabilities.has('preferences'))) ||
+    body.view.kind !== 'element'
+  )
+    return false;
   if (body.capabilities.filter((cap) => cap.kind === 'preferences').length !== 1) return false;
   if (
     body.capabilities.some(
@@ -1075,7 +1160,7 @@ export function supportsLocalModule(
           (staticKey === undefined && !dynamicKey) ||
           !child ||
           (node.props.length ? hasSlot(child.view) : false) ||
-          unit.bodies.get(child.id)!.rendersWindow
+          (unit.bodies.get(child.id)!.rendersWindow && !capabilities.has('window'))
         )
           return false;
         if (node.props.length) {
@@ -1153,7 +1238,8 @@ function supportsLocalBody(
   const sharedLocals =
     pairs.length > 1 && new Set(pairs.map((pair) => pair.local)).size !== pairs.length;
   const materialAllowed =
-    capabilityOf(ir.capabilities, 'material') !== undefined && supportsNativeMaterial(unit, ir);
+    capabilityOf(ir.capabilities, 'material') !== undefined &&
+    supportsNativeMaterial(unit, ir, capabilities);
   const accessibilityCallback = ir.capabilities.some(
     (cap) =>
       (cap.kind === 'accessible' || cap.kind === 'control-label') && Boolean(cap.callback)
@@ -1166,7 +1252,7 @@ function supportsLocalBody(
     (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
       (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
     (ir.capabilities.some((cap) => cap.kind === 'preferences') &&
-      !supportsNativePreferences(unit, ir)) ||
+      !supportsNativePreferences(unit, ir, capabilities)) ||
     !ir.capabilities
       .filter(
         (cap) =>
@@ -1196,6 +1282,8 @@ function supportsLocalBody(
                     ? supportsNativePresence(ir, info, capabilities)
                   : use.kind === 'scroll'
                     ? supportsNativeScroll(unit, ir, info, capabilities)
+                  : use.kind === 'window'
+                    ? supportsNativeWindow(unit, ir, info, capabilities)
                   : use.kind === 'overlay'
                     ? supportsNativeOverlay(unit, ir, info, capabilities)
                     : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
@@ -1654,6 +1742,21 @@ function lowerLocalBody({
   const scroll = capabilityOf(ir.capabilities, 'scroll');
   const scrollGeometryName = scroll ? names.take('$geometry') : undefined;
   const scrollRevisionName = scroll ? names.take('$revision') : undefined;
+  const windowCap = capabilityOf(ir.capabilities, 'window');
+  const windowName = windowCap ? names.take('$window') : undefined;
+  const windowRequestName = windowCap ? names.take('$windowRequest') : undefined;
+  const windowRenderItem =
+    info.rendersWindow && host.windowRenderItem
+      ? host.windowRenderItem()
+      : undefined;
+  if (info.rendersWindow && !windowRenderItem)
+    reject(
+      'host-lowering',
+      windowCap?.source ?? ir.source,
+      `${unit.description.name} host binding has no window materializer input.`,
+      [ir.id]
+    );
+  let windowRefresh: { trigger: ts.Expression } | undefined;
   const typeOf = (type: ValueType) => tsTypeNode(data, type);
   const support = (name: string) =>
     id(imports.add('@proto.ui/compiler/support/values', name, name));
@@ -2316,6 +2419,14 @@ function lowerLocalBody({
   const actions = (name: string, typeOnly = false) =>
     id(imports.add('@proto.ui/compiler/support/actions', name, name, typeOnly));
   const triggerRoute = hasTrigger ? id(names.take('$triggerRoute')) : undefined;
+  const triggerChild = [...viewNodes(ir.view)].some(
+    (node) =>
+      node.kind === 'child' &&
+      childBodies.get(node.component)?.capabilities.some((cap) => cap.kind === 'trigger')
+  );
+  const triggerLeaf = !triggerChild;
+  const hasTriggerChild = hasTrigger && triggerChild;
+  let focusTarget: ts.Identifier | undefined;
   if (triggerRoute)
     body.push(
       host.stable(
@@ -2383,7 +2494,28 @@ function lowerLocalBody({
         )
       );
     }
-    let focusTarget: ts.Identifier | undefined;
+    if (windowCap && windowName) {
+      if (!host.viewCommit?.refresh)
+        reject(
+          'host-lowering',
+          windowCap.source,
+          `${unit.description.name} host binding has no view refresh for window.`,
+          [ir.id]
+        );
+      const refresh = host.viewCommit.refresh();
+      body.push(
+        host.stable(
+          windowName,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/viewport', 'WindowCoordinator')),
+            undefined,
+            []
+          )
+        ),
+        ...refresh.setup
+      );
+      windowRefresh = refresh;
+    }
     if (focus) {
       focusTarget = id(names.take('$focusTarget'));
       body.push(
@@ -3163,9 +3295,65 @@ function lowerLocalBody({
             f.createStringLiteral(scroll.mode ?? ''),
             readScrollInputs,
             report,
+            ...(windowCap ? [f.createTrue()] : []),
           ])
         )
       );
+      if (windowCap && windowName && windowRequestName && windowRefresh && windowRenderItem) {
+        const windowId = id(windowName);
+        const callback = windowCap.callback;
+        const callbackSample = callback ? functions.get(callback)?.params.length === 1 : false;
+        const reportScope = names.scope();
+        const facts = reportScope.take('$facts');
+        const reportWindow = callback
+          ? functionArrow(
+              [param(facts)],
+              block([
+                exprStmt(
+                  call(actions('observeNativeAction'), [
+                    invoke(callback, callbackSample ? [id(facts)] : [], snapshot),
+                  ])
+                ),
+              ])
+            )
+          : id('undefined');
+        const readEnv = new Map(live);
+        for (const input of ir.props)
+          readEnv.set(input.id, member(id(current), input.name));
+        const preserveAnchor = capInputFn(scroll, 'preserveAnchor');
+        const readWindowInputs = functionArrow(
+          [],
+          block([
+            variable(id(current), readOwner()),
+            f.createReturnStatement(
+              f.createObjectLiteralExpression(
+                [
+                  ...windowCap.inputs.map((input) =>
+                    property(input.name, invoke(input.fn, [], readEnv))
+                  ),
+                  ...(preserveAnchor
+                    ? [property('preserveAnchor', invoke(preserveAnchor, [], readEnv))]
+                    : []),
+                ],
+                true
+              )
+            ),
+          ])
+        );
+        viewGroups.push(
+          exprStmt(
+            call(member(windowId, 'attach'), [
+              geometry,
+              id(root),
+              id(signal),
+              f.createStringLiteral(scroll.mode ?? 'vertical'),
+              readWindowInputs,
+              windowRefresh.trigger,
+              reportWindow,
+            ])
+          )
+        );
+      }
     }
     const viewPublisher = publishView;
     // Capture live values, never the segment draft. Reserve every changed observer
@@ -3500,6 +3688,7 @@ function lowerLocalBody({
               ])
             ),
             ...(enabled ? [enabled] : [id('undefined')]),
+            ...(triggerRoute ? [triggerRoute] : []),
           ])
         )
       );
@@ -3611,7 +3800,7 @@ function lowerLocalBody({
                 id(root),
                 id(signal),
                 member(readOwner(), 'puiTriggerParent'),
-                f.createTrue(),
+                triggerLeaf ? f.createTrue() : f.createFalse(),
                 f.createObjectLiteralExpression(presses),
                 ...enabled,
               ])
@@ -4287,8 +4476,10 @@ function lowerLocalBody({
     const activation = label.callback
       ? (() => {
           const curScope = names.scope();
-          const curName = curScope.take('cur');
-          const guards: ts.Statement[] = [
+          const curName = curScope.take('cur'),
+            sourceName = curScope.take('src'),
+            withFocus = Boolean(focus && focusTarget);
+          const guard = (): ts.Statement =>
             f.createIfStatement(
               publicOwner
                 ? f.createLogicalOr(
@@ -4306,25 +4497,74 @@ function lowerLocalBody({
                     call(id(curName))
                   ),
               f.createReturnStatement()
-            ),
-          ];
-          if (publicOwner && rootDisabled.some((fn) => info.behaviors.get(fn)!.readsInputs))
-            guards.push(variable(current, call(member(publicOwner.expression, 'read'))));
-          if (rootDisabled.length)
-            guards.push(
-              f.createIfStatement(
+            );
+          const disabledGuard = (): ts.Statement | undefined =>
+            rootDisabled.length
+              ? f.createIfStatement(
                 rootDisabled
                   .map((fn) => read(fn, accepted))
                   .reduce((left, right) => f.createLogicalOr(left, right)),
                 f.createReturnStatement()
               )
+              : undefined;
+          const needsCurrent = Boolean(
+            publicOwner && rootDisabled.some((fn) => info.behaviors.get(fn)!.readsInputs)
+          );
+          const guards: ts.Statement[] = [guard()];
+          if (needsCurrent)
+            guards.push(
+              variable(current, call(member(publicOwner!.expression, 'read')), undefined, withFocus)
             );
+          const initialDisabled = disabledGuard();
+          if (initialDisabled) guards.push(initialDisabled);
+          if (withFocus) {
+            guards.push(
+              exprStmt(
+                call(member(focusTarget!, 'focusSelf'), [
+                  f.createObjectLiteralExpression(
+                    [
+                      property(
+                        'reason',
+                        f.createConditionalExpression(
+                          f.createBinaryExpression(
+                            id(sourceName),
+                            ts.SyntaxKind.EqualsEqualsEqualsToken,
+                            f.createStringLiteral('pointer')
+                          ),
+                          undefined,
+                          f.createStringLiteral('pointer'),
+                          undefined,
+                          f.createStringLiteral('programmatic')
+                        )
+                      ),
+                    ],
+                    true
+                  ),
+                ])
+              )
+            );
+            guards.push(guard());
+            if (needsCurrent)
+              guards.push(
+                exprStmt(
+                  f.createAssignment(
+                    id(current),
+                    call(member(publicOwner!.expression, 'read'))
+                  )
+                )
+              );
+            const recheckedDisabled = disabledGuard();
+            if (recheckedDisabled) guards.push(recheckedDisabled);
+          }
           guards.push(
             exprStmt(
               call(actions('observeNativeAction'), [invoke(label.callback!, [], accepted)])
             )
           );
-          return functionArrow([param(curName)], block(guards));
+          return functionArrow(
+            withFocus ? [param(curName), param(sourceName)] : [param(curName)],
+            block(guards)
+          );
         })()
       : undefined;
     const attachArgs: ts.Expression[] = [
@@ -4336,6 +4576,8 @@ function lowerLocalBody({
       ]),
     ];
     if (activation) attachArgs.push(activation);
+    else if (triggerRoute) attachArgs.push(id('undefined'));
+    if (triggerRoute) attachArgs.push(triggerRoute);
     viewGroups.push(
       exprStmt(call(member(participant, 'attach'), attachArgs))
     );
@@ -4411,7 +4653,19 @@ function lowerLocalBody({
           ...(dynamicRevision ? [exprStmt(f.createAssignment(revision, revisionValue()))] : []),
           exprStmt(call(member(geometry, 'publishInputs'), renderedValues())),
         ],
-        afterLayout: [exprStmt(call(member(geometry, 'commit'), [revision]))],
+        afterLayout: [
+          exprStmt(call(member(geometry, 'commit'), [revision])),
+          ...(windowCap && windowName && windowRequestName && windowRenderItem
+            ? [
+                exprStmt(
+                  call(member(id(windowName), 'commitDOM'), [
+                    id(windowRequestName),
+                    call(id('Boolean'), [windowRenderItem]),
+                  ])
+                ),
+              ]
+            : []),
+        ],
       })
     );
   }
@@ -4438,6 +4692,17 @@ function lowerLocalBody({
             : value,
         ];
       });
+      if (unit.bodies.get(node.component)?.rendersWindow) {
+        if (!windowRenderItem)
+          throw new TypeError('Expected an admitted window renderer prop.');
+        props.push(['renderItem', windowRenderItem]);
+      }
+      if (
+        hasTrigger &&
+        triggerRoute &&
+        childBody.capabilities.some((cap) => cap.kind === 'trigger')
+      )
+        props.push(['puiTriggerParent', triggerRoute]);
       if (key !== undefined && host.keyedChild)
         return host.keyedChild(id(name), key, props);
       if (!node.props.length && host.keyedChild)
@@ -4549,20 +4814,45 @@ function lowerLocalBody({
         ]);
       if (node.disabled) attributes.push(['disabled', read(node.disabled)]);
       if (node.tabIndex) attributes.push(['tabIndex', read(node.tabIndex)]);
-      else if (node === ir.view && focus && node.tag !== 'button')
+      else if (node === ir.view && focus && node.tag !== 'button' && !hasTriggerChild) {
+        const focusDisabled = capInputFn(focus, 'disabled');
+        const disabled = [node.disabled, focusDisabled]
+          .filter((fn): fn is string => fn !== undefined)
+          .map((fn) => read(fn))
+          .filter((expr) => expr.kind !== ts.SyntaxKind.FalseKeyword);
         attributes.push([
           'tabIndex',
-          node.disabled
-            ? f.createConditionalExpression(
-                read(node.disabled),
-                undefined,
-                id('undefined'),
-                undefined,
-                f.createNumericLiteral(0)
-              )
-            : f.createNumericLiteral(0),
+          disabled.some((expr) => expr.kind === ts.SyntaxKind.TrueKeyword)
+            ? f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(1))
+            : disabled.length
+              ? f.createConditionalExpression(
+                  disabled.reduce((left, right) => f.createLogicalOr(left, right)),
+                  undefined,
+                  f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(1)),
+                  undefined,
+                  f.createNumericLiteral(0)
+                )
+              : f.createNumericLiteral(0),
         ]);
-      if (node === ir.view)
+      }
+      else if (
+        node === ir.view &&
+        focus &&
+        node.tag === 'button' &&
+        !hasTriggerChild &&
+        capInputFn(focus, 'disabled')
+      )
+        attributes.push([
+          'tabIndex',
+          f.createConditionalExpression(
+            read(capInputFn(focus, 'disabled')!),
+            undefined,
+            f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(1)),
+            undefined,
+            f.createNumericLiteral(0)
+          ),
+        ]);
+      if (node === ir.view && !hasTriggerChild)
         for (const { name, text, fn, flag } of rootA11yFacts(accessible))
           attributes.push([
             name,
@@ -4605,11 +4895,59 @@ function lowerLocalBody({
         attributes.push(['onClick', arrow(block(steps))]);
       }
     }
-    const children = node.children.map((child) =>
+    let children = node.children.map((child) =>
       child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
         ? f.createSpreadElement(view(child))
         : view(child)
     );
+    if (node === ir.view && windowCap && windowName && windowRequestName && windowRenderItem) {
+      const k = names.scope().take('$k');
+      const i = names.scope().take('$i');
+      const request = id(windowRequestName);
+      const row = host.element(
+        'div',
+        false,
+        [
+          ['key', id(k)],
+          ['data-window-key', id(k)],
+          [
+            'style',
+            call(member(id(windowName), 'rowStyle'), [
+              f.createBinaryExpression(
+                member(request, 'start'),
+                ts.SyntaxKind.PlusToken,
+                id(i)
+              ),
+            ]),
+          ],
+        ],
+        [
+          f.createCallChain(
+            windowRenderItem,
+            f.createToken(ts.SyntaxKind.QuestionDotToken),
+            undefined,
+            [id(k)]
+          ),
+        ]
+      );
+      const track = host.element(
+        'div',
+        false,
+        [['style', member(id(windowName), 'trackStyle')]],
+        [
+          f.createConditionalExpression(
+            request,
+            undefined,
+            call(member(member(request, 'keys'), 'map'), [
+              functionArrow([param(k), param(i)], row),
+            ]),
+            undefined,
+            f.createArrayLiteralExpression([])
+          ),
+        ]
+      );
+      children = [track];
+    }
     return host.element(
       node === ir.view && nativeControlTag ? nativeControlTag : node.tag,
       node.kind === 'svg',
@@ -4703,6 +5041,8 @@ function lowerLocalBody({
       ? [exprStmt(publicAppearance)]
       : []),
   ];
+  if (windowCap && windowName && windowRequestName)
+    body.push(variable(windowRequestName, member(id(windowName), 'request')));
   const result = !renderSetup.length
     ? wrappedView
     : (host.render?.(renderSetup, wrappedView) ??
