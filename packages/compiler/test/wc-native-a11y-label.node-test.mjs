@@ -127,7 +127,7 @@ test('accessible and control-label components lower natively on Web Components w
   assert.match(outputs.pressableLabel, /\bbindPress\(/);
   assert.doesNotMatch(outputs.pressableLabel, /addEventListener\("click"/);
 
-  // Controls: callback-bearing accessible/control-label or unrealized capabilities stay on legacy.
+  // Callback-bearing accessible roots lower natively with their static action attribute.
   const withCallback = {
     ...button,
     capabilities: button.capabilities.map((cap) => ({
@@ -135,10 +135,13 @@ test('accessible and control-label components lower natively on Web Components w
       callback: button.connections[0].fn,
     })),
   };
-  assert.equal(supportsWebComponentsLocal(analyzeComponent(withCallback, 'web-components')), false);
-  assert.throws(() => emitWebComponents(withCallback), /unexpected legacy Web Components emission/);
-  assert.equal(trap.calls, 1);
+  assert.equal(supportsWebComponentsLocal(analyzeComponent(withCallback, 'web-components')), true);
+  const callbackOutput = emitWebComponents(withCallback);
+  assert.equal(trap.calls, 0, 'callback-bearing accessible root reached legacy');
+  assert.match(callbackOutput, /setAttribute\("data-pui-a11y-actions", "activate"\)/);
+  typecheckNativeModule(callbackOutput, 'web-components');
 
+  // Control: unrealized or incompatible capability combinations stay on legacy.
   const withPreferences = {
     ...label,
     capabilities: [
@@ -154,7 +157,7 @@ test('accessible and control-label components lower natively on Web Components w
     () => emitWebComponents(withPreferences),
     /unexpected legacy Web Components emission/
   );
-  assert.equal(trap.calls, 2);
+  assert.equal(trap.calls, 1);
 });
 
 test('native Web Components accessible root enforces ARIA state, press guard, move and retirement in Chromium', async (t) => {

@@ -416,7 +416,11 @@ test('standalone root scroll lowers natively on Vue 3 and Vue 2 without legacy f
     const emitted = [];
     for (const ir of programs) {
       const unit = analyzeComponent(ir, target);
-      assert.equal(supportsLocalModule(unit), false, `${target} ${ir.name} requires explicit opt-in`);
+      assert.equal(
+        supportsLocalModule(unit),
+        false,
+        `${target} ${ir.name} requires explicit opt-in`
+      );
       assert.equal(
         supportsLocalModule(unit, { capabilities: ['scroll'] }),
         true,
@@ -424,7 +428,11 @@ test('standalone root scroll lowers natively on Vue 3 and Vue 2 without legacy f
       );
       const code = emit(ir);
       assert.doesNotMatch(code, /^  [^ ]/m, `${target} ${ir.name} uses legacy indentation`);
-      assert.doesNotMatch(code, /\bbindInputView\b/, `${target} ${ir.name} uses legacy bindInputView`);
+      assert.doesNotMatch(
+        code,
+        /\bbindInputView\b/,
+        `${target} ${ir.name} uses legacy bindInputView`
+      );
       assert.match(
         code,
         /import \{ ViewGeometry \} from "@proto\.ui\/compiler\/support\/view-geometry";/,
@@ -436,7 +444,11 @@ test('standalone root scroll lowers natively on Vue 3 and Vue 2 without legacy f
         `${target} ${ir.name}`
       );
       assert.match(code, /\bbindViewEpoch\(/, `${target} ${ir.name}`);
-      assert.match(code, /\$geometry\.attach\(_root, \$signal, undefined\);/, `${target} ${ir.name}`);
+      assert.match(
+        code,
+        /\$geometry\.attach\(_root, \$signal, undefined\);/,
+        `${target} ${ir.name}`
+      );
       assert.match(code, /\$geometry\.commit\(\$revision\);/, `${target} ${ir.name}`);
       if (target === 'vue3') {
         assert.match(code, /\bonMounted\(/, ir.name);
@@ -503,21 +515,27 @@ test('scroll admission follows TargetDescription realizations and fails closed',
     );
     assert.equal(
       supportsLocalModule(analyzeComponent(nullaryProbe, target), options),
-      false,
-      `${target} rejects a callback without a ScrollSample payload`
+      true,
+      `${target} admits a zero-argument scroll callback`
     );
   }
 
   // A host without the current geometry-effects hook fails closed at lowering time.
-  for (const [target, binding] of [['web-components', webComponentsLocalBinding]]) {
-    const unit = analyzeComponent(verticalProbe, target);
-    assert.equal(supportsLocalModule(unit), false, `${target} default admission unchanged`);
-    assert.throws(
-      () => lowerLocalModule(unit, binding, options),
-      (error) => error?.name === 'ComponentIRDiagnostic' && error?.code === 'host-lowering',
-      `${target} fails closed without viewCommit hook`
-    );
-  }
+  const withoutGeometryEffects = (ctx) => ({
+    ...webComponentsLocalBinding(ctx),
+    geometryEffects: undefined,
+  });
+  const wcUnit = analyzeComponent(verticalProbe, 'web-components');
+  assert.equal(supportsLocalModule(wcUnit), false, 'web-components default admission unchanged');
+  assert.throws(
+    () => lowerLocalModule(wcUnit, withoutGeometryEffects, options),
+    (error) => error?.name === 'ComponentIRDiagnostic' && error?.code === 'host-lowering',
+    'a host without geometryEffects fails closed'
+  );
+  assert.ok(
+    lowerLocalModule(wcUnit, webComponentsLocalBinding, options),
+    'Web Components provides the current geometry-effects hook'
+  );
   assert.ok(
     lowerLocalModule(analyzeComponent(verticalProbe, 'react'), reactLocalBinding, options),
     'React provides the current geometry-effects hook'
@@ -958,68 +976,71 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
       });
 
       // Case F: the generated updated hook is load-bearing for prop commits.
-      await t.test('negative control: dropping the updated geometry commit stalls prop updates', async (t) => {
-        const generated = emit(verticalIr);
-        let replaced = 0;
-        const updatedHook = target === 'vue3' ? 'onUpdated\\(\\(\\) => \\{' : 'updated\\(\\) \\{';
-        const mutated = generated.replace(
-          new RegExp(`(${updatedHook}[\\s\\S]*?)\\$geometry\\.commit\\(\\$revision\\);`),
-          (_match, prefix) => {
-            replaced += 1;
-            return `${prefix}/* dropped updated geometry commit */`;
+      await t.test(
+        'negative control: dropping the updated geometry commit stalls prop updates',
+        async (t) => {
+          const generated = emit(verticalIr);
+          let replaced = 0;
+          const updatedHook = target === 'vue3' ? 'onUpdated\\(\\(\\) => \\{' : 'updated\\(\\) \\{';
+          const mutated = generated.replace(
+            new RegExp(`(${updatedHook}[\\s\\S]*?)\\$geometry\\.commit\\(\\$revision\\);`),
+            (_match, prefix) => {
+              replaced += 1;
+              return `${prefix}/* dropped updated geometry commit */`;
+            }
+          );
+          assert.equal(replaced, 1, `${target} should emit one updated geometry commit`);
+
+          const { ScrollProbe } = loadModule(mutated, Vue);
+          const host = win.document.createElement('main');
+          win.document.body.append(host);
+          t.after(() => host.remove());
+          const events = [];
+          let setPosition;
+          let unmount;
+          if (target === 'vue3') {
+            const pos = Vue.ref(0);
+            const app = Vue.createApp({
+              render: () =>
+                Vue.h(ScrollProbe, { position: pos.value, onSampled: (s) => events.push(s) }, () =>
+                  Array.from({ length: 10 }, (_, i) => Vue.h('div', { key: String(i) }, String(i)))
+                ),
+            });
+            app.mount(host);
+            setPosition = (next) => {
+              pos.value = next;
+              return Vue.nextTick();
+            };
+            unmount = () => app.unmount();
+          } else {
+            const vm = new Vue({
+              data: () => ({ position: 0 }),
+              render(h) {
+                return h(
+                  ScrollProbe,
+                  { props: { position: this.position }, on: { sampled: (s) => events.push(s) } },
+                  Array.from({ length: 10 }, (_, i) => h('div', { key: String(i) }, String(i)))
+                );
+              },
+            }).$mount(host.appendChild(win.document.createElement('div')));
+            setPosition = (next) => {
+              vm.position = next;
+              return Vue.nextTick();
+            };
+            unmount = () => {
+              vm.$destroy();
+              vm.$el.remove();
+            };
           }
-        );
-        assert.equal(replaced, 1, `${target} should emit one updated geometry commit`);
+          t.after(unmount);
 
-        const { ScrollProbe } = loadModule(mutated, Vue);
-        const host = win.document.createElement('main');
-        win.document.body.append(host);
-        t.after(() => host.remove());
-        const events = [];
-        let setPosition;
-        let unmount;
-        if (target === 'vue3') {
-          const pos = Vue.ref(0);
-          const app = Vue.createApp({
-            render: () =>
-              Vue.h(ScrollProbe, { position: pos.value, onSampled: (s) => events.push(s) }, () =>
-                Array.from({ length: 10 }, (_, i) => Vue.h('div', { key: String(i) }, String(i)))
-              ),
-          });
-          app.mount(host);
-          setPosition = (next) => {
-            pos.value = next;
-            return Vue.nextTick();
-          };
-          unmount = () => app.unmount();
-        } else {
-          const vm = new Vue({
-            data: () => ({ position: 0 }),
-            render(h) {
-              return h(
-                ScrollProbe,
-                { props: { position: this.position }, on: { sampled: (s) => events.push(s) } },
-                Array.from({ length: 10 }, (_, i) => h('div', { key: String(i) }, String(i)))
-              );
-            },
-          }).$mount(host.appendChild(win.document.createElement('div')));
-          setPosition = (next) => {
-            vm.position = next;
-            return Vue.nextTick();
-          };
-          unmount = () => {
-            vm.$destroy();
-            vm.$el.remove();
-          };
+          const root = host.querySelector('section');
+          assert.equal(events.length, 1);
+          await setPosition(0.5);
+          assert.equal(root.scrollTop, 0);
+          assert.equal(events.length, 1);
         }
-        t.after(unmount);
-
-        const root = host.querySelector('section');
-        assert.equal(events.length, 1);
-        await setPosition(0.5);
-        assert.equal(root.scrollTop, 0);
-        assert.equal(events.length, 1);
-      });
+      );
     });
   }
 });

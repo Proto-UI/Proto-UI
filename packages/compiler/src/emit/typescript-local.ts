@@ -155,7 +155,10 @@ export interface NativeAnatomyHost {
 }
 export interface NativeLifecycle {
   /** `cleanup`: detaching the view runs authored cleanup actions. */
-  bind: { name: string; initializer: ts.Expression; cleanup: boolean } | undefined;
+  /** `deferDetach`: keep view bindings across synchronous DOM moves until retirement. */
+  bind:
+    | { name: string; initializer: ts.Expression; cleanup: boolean; deferDetach?: boolean }
+    | undefined;
   created: readonly ts.Statement[];
   retire: readonly ts.Statement[];
 }
@@ -211,6 +214,8 @@ export interface LocalHost {
   inputAbsence: 'own-property' | 'defined-value';
   /** Frameworks whose setup scope survives renders recompute view geometry per update hook. */
   dynamicGeometryRevision?: boolean;
+  /** Reactive hosts whose `sync` tracks property reads inside `owner.read()`. */
+  reactiveInputSync?: boolean;
   hasOwnInput?: (name: string) => ts.Expression;
   storage(
     name: string,
@@ -488,9 +493,11 @@ function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | unde
   return key?.kind === 'lit' && key.value.kind === 'text' ? key.value.value : undefined;
 }
 
-/** Whether the root component lowers with a public owner. */
-export const ownsPublicInstance = ({ ir, bodies }: LoweredUnit): boolean =>
-  !bodies.get(ir.id)!.localOnly && ownsInstance(ir);
+/** Whether the given component body (root by default) lowers with a public owner. */
+export const ownsPublicInstance = (
+  { ir, bodies }: LoweredUnit,
+  body: ComponentBody = ir
+): boolean => !bodies.get(body.id)!.localOnly && ownsInstance(body);
 
 export interface LocalAdmissionOptions {
   keyedChildren?: boolean;
@@ -2998,7 +3005,7 @@ function lowerLocalBody({
       const nativeFactory = id(
         imports.add('@proto.ui/compiler/support/native-controls', nativeRealization.factory)
       );
-      const dynamicSync = host.dynamicGeometryRevision === true;
+      const dynamicSync = host.reactiveInputSync === true;
       const readsInputs = nativeCap.inputs.some(
         (input) => info.behaviors.get(input.fn)!.readsInputs
       );
@@ -5017,11 +5024,15 @@ function lowerLocalBody({
     const cleanup =
       ir.unmounted?.map((key) => call(id(fnNames.get(key)!), [actions('dispatchViewCleanup')])) ??
       [];
+    const deferDetach = Boolean(
+      cleanup.length || focus || capabilityOf(ir.capabilities, 'preferences') || scroll
+    );
     const bind =
       viewGroups.length || cleanup.length
         ? {
             name: names.take('$bindView'),
             cleanup: cleanup.length > 0,
+            ...(deferDetach ? { deferDetach: true } : {}),
             initializer: call(
               id(
                 imports.add(
