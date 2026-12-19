@@ -62,6 +62,8 @@ import {
 } from '@proto.ui/adapter-base';
 import type { ExposeStateWebMode } from '@proto.ui/module-expose-state-web';
 import {
+  FILE_PICKER_DECLARATION,
+  resolveWebFilePickerLocalName,
   resolveWebTextControlLocalName,
   TEXT_CONTROL_DECLARATION,
 } from '@proto.ui/module-text-control';
@@ -241,13 +243,39 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
     const createVisualSink = opt.createVisualSink;
     const schedule = opt.schedule ?? ((task) => queueMicrotask(task));
     const getProps = opt.getProps ?? defaultGetProps;
-    const getMeta = opt.getMeta ?? createDefaultMetaGetter();
-    const colorSchemeSource = opt.getMeta ? undefined : createDefaultWebColorSchemeSource(getMeta);
-    const preferenceSource = opt.getMeta ? undefined : createDefaultWebPreferenceSource(getMeta);
+    const initialDoc = typeof document === 'undefined' ? undefined : document;
+    const getMeta = opt.getMeta ?? createDefaultMetaGetter(initialDoc);
+    const colorSchemeSource = opt.getMeta
+      ? undefined
+      : createDefaultWebColorSchemeSource(getMeta, initialDoc);
+    const preferenceSource = opt.getMeta
+      ? undefined
+      : createDefaultWebPreferenceSource(getMeta, initialDoc);
     const styleSupportSource = opt.getMeta
       ? undefined
-      : createDefaultWebStyleSupportSource(getMeta);
-    const viewportSource = opt.getMeta ? undefined : createDefaultWebViewportSource(getMeta);
+      : createDefaultWebStyleSupportSource(getMeta, initialDoc);
+    const viewportSource = opt.getMeta
+      ? undefined
+      : createDefaultWebViewportSource(getMeta, initialDoc);
+    const resolveDocMetaSources = (doc?: Document | null) => {
+      if (opt.getMeta || !doc || doc === initialDoc) {
+        return {
+          getMeta,
+          colorSchemeSource,
+          preferenceSource,
+          styleSupportSource,
+          viewportSource,
+        };
+      }
+      const docGetMeta = createDefaultMetaGetter(doc);
+      return {
+        getMeta: docGetMeta,
+        colorSchemeSource: createDefaultWebColorSchemeSource(docGetMeta, doc),
+        preferenceSource: createDefaultWebPreferenceSource(docGetMeta, doc),
+        styleSupportSource: createDefaultWebStyleSupportSource(docGetMeta, doc),
+        viewportSource: createDefaultWebViewportSource(docGetMeta, doc),
+      };
+    };
     const exposeStateWebMode = opt.exposeStateWebMode;
     const scrollProjection = opt.scrollProjection;
     const autoUpdate = opt.autoUpdateOnPropsChange ?? true;
@@ -257,24 +285,33 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       : undefined;
     const imageView = getModuleDeclaration(proto, IMAGE_VIEW_DECLARATION)?.config;
     const imageViewRootTag = imageView ? resolveWebImageLocalName() : undefined;
+    const filePicker = getModuleDeclaration(proto, FILE_PICKER_DECLARATION)?.config;
+    const filePickerRootTag = filePicker ? resolveWebFilePickerLocalName(filePicker) : undefined;
     const nativeLink = getModuleDeclaration(proto, NATIVE_LINK_DECLARATION)?.config;
     const nativeLinkRootTag = nativeLink ? resolveWebNativeLinkLocalName() : undefined;
-    if ([textControlRootTag, imageViewRootTag, nativeLinkRootTag].filter(Boolean).length > 1) {
+    if (
+      [textControlRootTag, imageViewRootTag, filePickerRootTag, nativeLinkRootTag].filter(Boolean)
+        .length > 1
+    ) {
       throw new Error(
-        '[React Adapter] text-control, image-view and native-link declarations cannot share a root.'
+        '[React Adapter] text-control, image-view, file-picker and native-link declarations cannot share a root.'
       );
     }
-    const declaredRootTag = textControlRootTag ?? imageViewRootTag ?? nativeLinkRootTag;
+    const declaredRootTag =
+      textControlRootTag ?? imageViewRootTag ?? filePickerRootTag ?? nativeLinkRootTag;
     if (declaredRootTag && opt.rootTag && opt.rootTag !== declaredRootTag) {
       const declarationName = textControlRootTag
         ? 'text-control'
         : imageViewRootTag
           ? 'image-view'
-          : 'native-link';
+          : filePickerRootTag
+            ? 'file-picker'
+            : 'native-link';
       throw new Error(
         `[React Adapter] ${declarationName} declaration conflicts with rootTag: ${opt.rootTag}`
       );
     }
+    const hasNativeControl = Boolean(textControlRootTag || imageViewRootTag || filePickerRootTag);
     const rootTag = declaredRootTag ?? opt.rootTag ?? 'div';
     const ownedDecoration =
       !declaredRootTag &&
@@ -717,6 +754,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
               authoredChild,
               decoration,
               paintRefs: null,
+              nativeControl: hasNativeControl,
             });
             if (
               decoration &&
@@ -924,6 +962,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         const rawPropsSource = rawPropsSourceRef.current as RawPropsSource<Props>;
         const modules = createReactModules({
           ...ownerModuleArgs(rawPropsSource),
+          ...resolveDocMetaSources(rootEl.ownerDocument),
           getPortalOrigin: () => portalOriginRef.current,
           el: rootEl,
           router,
@@ -1258,6 +1297,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         slot: props.children,
         decoration: renderCommit.decoration,
         paintRefs: paintRefsRef.current,
+        nativeControl: hasNativeControl,
       });
       // Template roots are a static child list. Passing that list as one array
       // makes React treat it as a dynamic collection and warn that anatomy
@@ -1297,6 +1337,7 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
                 ...(textControlRootTag
                   ? { defaultValue: textControlDefaultValue, name: textControlName }
                   : {}),
+                ...(filePickerRootTag ? { type: 'file' } : {}),
                 className: mergeHostClassName([
                   props.surfaceClassName,
                   props.hostClassName,

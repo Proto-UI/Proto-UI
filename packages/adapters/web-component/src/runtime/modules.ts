@@ -234,6 +234,7 @@ type WebComponentOwnerModulesArgs<Props extends PropsBaseType> = {
   rawPropsSource: RawPropsSource<Props>;
   textControlTarget: WebTextControl | null;
   imageViewTarget: HTMLImageElement | null;
+  filePickerTarget?: HTMLInputElement | null;
   nativeLinkTarget?: HTMLAnchorElement | null;
   getMeta: (key: string) => unknown;
   colorSchemeSource?: ColorSchemeInvalidationSource;
@@ -382,6 +383,7 @@ export function createWebComponentOwnerModules<Props extends PropsBaseType>(
   const getControlLabelSurface = () => {
     if (args.textControlTarget) return args.textControlTarget;
     if (args.imageViewTarget) return args.imageViewTarget;
+    if (args.filePickerTarget) return args.filePickerTarget;
     if (args.nativeLinkTarget) return args.nativeLinkTarget;
     return resolveWebComponentTriggerSurface(el, getLogicalTriggerSurfaceRoot(instanceToken));
   };
@@ -414,6 +416,7 @@ export function createWebComponentOwnerModules<Props extends PropsBaseType>(
       ...((!el.shadowRoot || args.splitSurface) &&
       !args.textControlTarget &&
       !args.imageViewTarget &&
+      !args.filePickerTarget &&
       !args.nativeLinkTarget
         ? [[OWNED_DECORATION_CAP, true] as const]
         : []),
@@ -470,6 +473,7 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
   materialBindingFactory?: MaterialBindingFactory;
   textControlTarget: WebTextControl | null;
   imageViewTarget: HTMLImageElement | null;
+  filePickerTarget?: HTMLInputElement | null;
   nativeLinkTarget?: HTMLAnchorElement | null;
   getMeta: (key: string) => unknown;
   colorSchemeSource?: ColorSchemeInvalidationSource;
@@ -557,7 +561,11 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
   // boundary while mirroring only the generated selector context needed by
   // translated feedback.style tokens on a split presentation surface.
   const presentationSurface =
-    args.textControlTarget ?? args.imageViewTarget ?? args.nativeLinkTarget ?? el;
+    args.textControlTarget ??
+    args.imageViewTarget ??
+    args.filePickerTarget ??
+    args.nativeLinkTarget ??
+    el;
   const portalMount = createWebComponentPortalMount();
   let releasePortalDirection: (() => void) | null = null;
 
@@ -638,6 +646,7 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
       ...((!el.shadowRoot || args.splitSurface) &&
       !args.textControlTarget &&
       !args.imageViewTarget &&
+      !args.filePickerTarget &&
       !args.nativeLinkTarget
         ? [[OWNED_DECORATION_CAP, true] as const]
         : []),

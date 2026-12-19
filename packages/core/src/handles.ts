@@ -197,6 +197,7 @@ export interface RunHandle<Props extends PropsBaseType> {
   /** Optional module-backed host/environment metadata. */
   meta?: {
     get(key: string): unknown;
+    subscribe?(keys: readonly string[], onInvalidate: () => void): () => void;
   };
 
   props: {
@@ -352,6 +353,11 @@ export interface DefHandle<Props extends PropsBaseType, Exposes = Record<string,
       onChange: (run: RunHandle<Props>, parts: readonly AnatomyPartView[]) => void
     ): Unsubscribe;
   };
+
+  /** Optional module-backed host/environment metadata subscriptions. */
+  meta?: {
+    subscribe(keys: readonly string[], onInvalidate: () => void): Unsubscribe;
+  };
 }
 
 export type ContextOnChange<P extends PropsBaseType, T extends JsonObject> = (
@@ -382,6 +388,7 @@ export interface ElementFactory {
 export interface RendererHandle<Props extends PropsBaseType> {
   el: ElementFactory;
   slot(): TemplateNode;
+  nativeControl(): TemplateNode;
   decoration(target: OwnedDecorationTarget): TemplateNode;
   paintReservation(target: MaterialPaintReservation, children: TemplateChildrenInput): TemplateNode;
   r: ReservedFactories;
@@ -391,6 +398,7 @@ export interface RendererHandle<Props extends PropsBaseType> {
 
 export interface ReservedFactories {
   slot(): TemplateNode;
+  nativeControl(): TemplateNode;
 }
 
 type IsAny<T> = 0 extends 1 & T ? true : false;

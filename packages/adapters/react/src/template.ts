@@ -26,6 +26,7 @@ export type RenderTemplateOptions = {
   slot?: any;
   decoration?: WebOwnedDecorationStage;
   paintRefs?: Map<object, (el: HTMLElement | null) => void> | null;
+  nativeControl?: boolean;
 };
 
 function isTemplateNode(x: unknown): x is TemplateNode {
@@ -74,21 +75,22 @@ export function renderTemplateToReact(
 ): any {
   collectWebOwnedDecorationTargets(children);
   let slotUsed = false;
-  const out = renderChildren(children);
+  const out = renderChildren(children, 0);
   if (out.length === 0) return null;
   if (out.length === 1) return out[0];
   return out;
 
-  function renderChildren(nodes: TemplateChildren): unknown[] {
+  function renderChildren(nodes: TemplateChildren, depth: number): unknown[] {
     if (nodes === null) return [];
-    return Array.isArray(nodes) ? nodes.map(renderChild) : [renderChild(nodes)];
+    const list = Array.isArray(nodes) ? nodes : [nodes];
+    return list.map((node) => renderChild(node, depth, list.length));
   }
 
-  function renderChild(child: TemplateChild): unknown {
+  function renderChild(child: TemplateChild, depth: number, siblingCount: number): unknown {
     if (child === null || typeof child === 'string' || typeof child === 'number') return child;
 
     if (isSvgTemplateNode(child)) {
-      const kids = renderChildren(child.children ?? null);
+      const kids = renderChildren(child.children ?? null, depth + 1);
       if (!svgTagAllowsChildren(child.tag) && kids.length > 0) {
         throw new Error(`[React Adapter] svg node <${child.tag}> must not have children.`);
       }
@@ -110,7 +112,7 @@ export function renderTemplateToReact(
         } else if (opt.paintRefs === undefined) {
           ref = createWebMaterialPaintReservationRef(t.target);
         }
-        const kids = renderChildren(child.children ?? null);
+        const kids = renderChildren(child.children ?? null, depth + 1);
         return runtime.createElement(
           'div',
           { key: getTargetKey('__pui_pr_', t.target), ref, 'data-pui-material-reservation': '' },
@@ -128,12 +130,36 @@ export function renderTemplateToReact(
           style: { pointerEvents: 'none' },
         });
       }
+      if (t.kind === 'native-control') {
+        if (
+          child.children != null ||
+          child.style != null ||
+          child.disabled !== undefined ||
+          child.tabIndex !== undefined
+        ) {
+          throw new Error(
+            '[React Adapter] nativeControl node must not have children, style, disabled, or tabIndex.'
+          );
+        }
+        if (!opt.nativeControl) {
+          throw new Error(
+            '[React Adapter] renderer.nativeControl() requires a native control capability.'
+          );
+        }
+        if (depth !== 0 || siblingCount !== 1) {
+          throw new Error('[React Adapter] renderer.nativeControl() must be the sole root node.');
+        }
+        return null;
+      }
       if (t.kind === 'slot') {
         if (child.children != null) {
           throw new Error('[React Adapter] slot node must not have children in v0.');
         }
         if (child.style != null) {
           throw new Error('[React Adapter] slot node must not have style in v0.');
+        }
+        if (child.disabled !== undefined || child.tabIndex !== undefined) {
+          throw new Error('[React Adapter] slot node must not have disabled or tabIndex.');
         }
         const slot: typeof t & { name?: unknown } = t;
         if (slot.name) {
@@ -160,8 +186,8 @@ export function renderTemplateToReact(
 
     if (typeof t !== 'string') return null;
 
-    const kids = renderChildren(child.children ?? null);
-    const props: Record<string, string> = {};
+    const kids = renderChildren(child.children ?? null, depth + 1);
+    const props: Record<string, unknown> = {};
     if (child.style && child.style.kind === 'tw') {
       const { tokens } = mergeTwTokensV0(child.style.tokens);
       const className = tokens.length > 0 && tokens.join(' ');
@@ -171,6 +197,8 @@ export function renderTemplateToReact(
         props['data-pui-style'] = className;
       }
     }
+    if (typeof child.disabled === 'boolean') props.disabled = child.disabled;
+    if (typeof child.tabIndex === 'number') props.tabIndex = child.tabIndex;
 
     return runtime.createElement(t, props, ...kids);
   }

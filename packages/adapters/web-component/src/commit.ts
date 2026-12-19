@@ -130,12 +130,29 @@ function appendCommittedChild(
     return;
   }
 
+  if (t && typeof t === 'object' && t.kind === 'native-control') {
+    if (
+      child.children != null ||
+      child.style != null ||
+      child.disabled !== undefined ||
+      child.tabIndex !== undefined
+    ) {
+      throw new Error(
+        '[WC Adapter] nativeControl node must not have children, style, disabled, or tabIndex.'
+      );
+    }
+    throw new Error('[WC Adapter] renderer.nativeControl() requires a native control capability.');
+  }
+
   if (isReservedType(t) && t.kind === 'slot') {
     if ((child as any).children != null) {
       throw new Error('slot:children');
     }
     if ((child as any).style != null) {
       throw new Error('slot:style');
+    }
+    if (child.disabled !== undefined || child.tabIndex !== undefined) {
+      throw new Error('slot:props');
     }
     if ((t as any).name) {
       throw new Error('slot:named');
@@ -177,6 +194,14 @@ function appendCommittedChild(
     const el = node as Element;
 
     applyTemplateStyle(el, child.style);
+    if (typeof child.disabled === 'boolean') {
+      if ('disabled' in el) (el as HTMLButtonElement).disabled = child.disabled;
+      else if (child.disabled) el.setAttribute('disabled', '');
+      else el.removeAttribute('disabled');
+    }
+    if (typeof child.tabIndex === 'number') {
+      el.setAttribute('tabindex', String(child.tabIndex));
+    }
     opt.recordStagedNode?.(parent, el);
 
     const kids = toArray(child.children ?? null);

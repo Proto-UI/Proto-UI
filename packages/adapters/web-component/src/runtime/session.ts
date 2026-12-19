@@ -474,6 +474,7 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
   viewOperations?: RuntimeHost<Props>['viewOperations'];
   textControlTarget: HTMLElement | null;
   imageViewTarget: HTMLImageElement | null;
+  filePickerTarget?: HTMLInputElement | null;
   wiring: ReturnType<typeof createHostWiring>;
   eventGate: {
     enable(): void;
@@ -505,6 +506,7 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
     wiring,
     textControlTarget,
     imageViewTarget,
+    filePickerTarget = null,
     eventGate,
     router,
     onLifecycleCheckpoint,
@@ -786,11 +788,47 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
       return;
     }
 
-    const nativeTarget = textControlTarget ?? imageViewTarget;
+    const nativeTarget = textControlTarget ?? imageViewTarget ?? filePickerTarget;
     if (nativeTarget) {
-      const hasChildren = Array.isArray(children) ? children.length > 0 : children != null;
+      const isNativeControlLeaf = (node: unknown): boolean => {
+        if (!node || typeof node !== 'object' || !('type' in node)) return false;
+        const candidate = node as {
+          type?: unknown;
+          children?: unknown;
+          style?: unknown;
+          disabled?: unknown;
+          tabIndex?: unknown;
+        };
+        if (
+          !candidate.type ||
+          typeof candidate.type !== 'object' ||
+          (candidate.type as { kind?: unknown }).kind !== 'native-control'
+        ) {
+          return false;
+        }
+        if (
+          candidate.children != null ||
+          candidate.style != null ||
+          candidate.disabled !== undefined ||
+          candidate.tabIndex !== undefined
+        ) {
+          throw new Error(
+            '[WC Adapter] nativeControl node must not have children, style, disabled, or tabIndex.'
+          );
+        }
+        return true;
+      };
+      const isNativeControlRoot = Array.isArray(children)
+        ? children.length === 1 && isNativeControlLeaf(children[0])
+        : isNativeControlLeaf(children);
+      const hasChildren =
+        !isNativeControlRoot && (Array.isArray(children) ? children.length > 0 : children != null);
       if (hasChildren) {
-        const role = textControlTarget ? 'text-control' : 'image-view';
+        const role = textControlTarget
+          ? 'text-control'
+          : imageViewTarget
+            ? 'image-view'
+            : 'file-picker';
         throw new Error(`[WC Adapter] ${role} prototypes must return empty Template children.`);
       }
       if (textControlTarget && shadowViewTarget) {

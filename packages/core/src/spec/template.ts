@@ -18,6 +18,8 @@ export type TemplateType = string | PrototypeRef | ReservedType;
 
 export type TemplateProps = {
   style?: TemplateStyleHandle;
+  disabled?: boolean;
+  tabIndex?: number;
 };
 
 export type SvgScalar = string | number;
@@ -102,12 +104,15 @@ export type SvgTemplateTag =
 
 export type ReservedType =
   | { kind: 'slot' }
+  | { kind: 'native-control' }
   | { kind: 'decoration'; target: OwnedDecorationTarget }
   | { kind: 'paint-reservation'; target: MaterialPaintReservation };
 
 export interface TemplateNode {
   type: TemplateType;
   style?: TemplateStyleHandle;
+  disabled?: boolean;
+  tabIndex?: number;
   children?: TemplateChildren;
 }
 
@@ -215,23 +220,33 @@ export function normalizeChildren(
   return out;
 }
 
+const ALLOWED_TEMPLATE_PROP_KEYS = new Set(['style', 'disabled', 'tabIndex']);
+
 function isTemplateProps(v: any): v is TemplateProps {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
-  // Only allowed key is "style"
   const keys = Object.keys(v);
-  return keys.length === 0 || (keys.length === 1 && keys[0] === 'style');
+  return keys.every((key) => ALLOWED_TEMPLATE_PROP_KEYS.has(key));
 }
 
 function assertTemplateProps(v: any) {
   if (!isTemplateProps(v)) {
     throw new Error(
-      `[Template] illegal template-props: only { style?: TemplateStyleHandle } is allowed.\n illegal template-props value: ${JSON.stringify(
+      `[Template] illegal template-props: only { style?: TemplateStyleHandle; disabled?: boolean; tabIndex?: number } is allowed.\n illegal template-props value: ${JSON.stringify(
         v
       )}`
     );
   }
   if (v.style !== undefined && !isTemplateStyleHandle(v.style)) {
     throw new Error(`[Template] style must be a TemplateStyleHandle.`);
+  }
+  if (v.disabled !== undefined && typeof v.disabled !== 'boolean') {
+    throw new Error(`[Template] disabled must be a boolean.`);
+  }
+  if (
+    v.tabIndex !== undefined &&
+    (typeof v.tabIndex !== 'number' || !Number.isFinite(v.tabIndex))
+  ) {
+    throw new Error(`[Template] tabIndex must be a finite number.`);
   }
 }
 
@@ -300,11 +315,14 @@ export function createRendererPrimitives(opt: RendererPrimitivesOptions = {}) {
       childrenInput = b;
     }
 
-    return {
+    const node: TemplateNode = {
       type,
       style: props?.style,
       children: normalizeChildren(childrenInput, normOpt),
     };
+    if (props?.disabled !== undefined) node.disabled = props.disabled;
+    if (props?.tabIndex !== undefined) node.tabIndex = props.tabIndex;
+    return node;
   };
 
   const r: ReservedFactories = {
@@ -317,9 +335,19 @@ export function createRendererPrimitives(opt: RendererPrimitivesOptions = {}) {
       }
       return el({ kind: 'slot' });
     },
+    nativeControl() {
+      if (arguments.length > 0) {
+        const args = Array.from(arguments);
+        throw new Error(
+          `[Template] nativeControl() takes no arguments.\n illegal nativeControl arguments: ${JSON.stringify(args)}`
+        );
+      }
+      return el({ kind: 'native-control' });
+    },
   };
 
   const slot = r.slot;
+  const nativeControl = r.nativeControl;
   const leaf =
     <TTag extends Exclude<SvgTemplateTag, 'svg' | 'g'>, TProps>(tag: TTag) =>
     (props: TProps) =>
@@ -356,7 +384,7 @@ export function createRendererPrimitives(opt: RendererPrimitivesOptions = {}) {
       children: normalizeChildren(children, normOpt),
     });
   };
-  return { el, slot, r, svg, decoration, paintReservation };
+  return { el, slot, nativeControl, r, svg, decoration, paintReservation };
 }
 
 export interface PrototypeRef {

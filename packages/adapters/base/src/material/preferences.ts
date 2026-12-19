@@ -45,8 +45,20 @@ export function createWebMaterialPreferences(window: Window): WebMaterialPrefere
     queries: (MediaQueryList | null)[],
     values: T[]
   ): T | 'unknown' => {
-    const matches = queries.flatMap((q, i) => (q?.matches ? [values[i]] : []));
-    return matches.length === 1 ? matches[0] : 'unknown';
+    let match: T | undefined;
+    try {
+      for (let i = 0; i < queries.length; i += 1) {
+        const q = queries[i];
+        if (!q) return 'unknown';
+        const matches = q.matches;
+        if (matches === false) continue;
+        if (matches !== true || match !== undefined) return 'unknown';
+        match = values[i];
+      }
+    } catch {
+      return 'unknown';
+    }
+    return match ?? 'unknown';
   };
   const preferences: WebMaterialPreferences = {
     current: () => ({

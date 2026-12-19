@@ -51,6 +51,8 @@ import {
   type OverlayZIndexLayerSchedulerOptions,
 } from '@proto.ui/module-overlay';
 import {
+  FILE_PICKER_DECLARATION,
+  resolveWebFilePickerLocalName,
   resolveWebTextControlLocalName,
   TEXT_CONTROL_DECLARATION,
   type WebTextControl,
@@ -193,6 +195,7 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
   assertKebabCase(tagName);
   const textControl = getModuleDeclaration(proto, TEXT_CONTROL_DECLARATION)?.config;
   const imageView = getModuleDeclaration(proto, IMAGE_VIEW_DECLARATION)?.config;
+  const filePicker = getModuleDeclaration(proto, FILE_PICKER_DECLARATION)?.config;
   const nativeLink = getModuleDeclaration(proto, NATIVE_LINK_DECLARATION)?.config;
 
   const profile = normalizeShadowProfile(opt.shadow);
@@ -201,6 +204,9 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
   if (split && nativeLink) throw new Error('shadow-split:native-link unsupported');
   if (split && imageView) {
     throw new Error('shadow-split:image-view');
+  }
+  if (split && filePicker) {
+    throw new Error('shadow-split:file-picker');
   }
   if (
     split &&
@@ -268,6 +274,7 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
     private _hostDisplay: HostDisplayController | null = null;
     private _textControlTarget: WebTextControl | null = null;
     private _imageViewTarget: HTMLImageElement | null = null;
+    private _filePickerTarget: HTMLInputElement | null = null;
     private _nativeLinkTarget: HTMLAnchorElement | null = null;
     private _surfaceProjection: HostSurfaceProjection<HTMLElement>;
     private readonly _a11yProjection: HostSurfaceProjection<HTMLElement>;
@@ -280,8 +287,8 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
       this._globalEventTarget.setTarget(this.ownerDocument.defaultView);
       this._overlayModal = createRebindableWebOverlayModal(this.ownerDocument);
       this._root = shadow ? (this.attachShadow({ mode: 'open' }) as ShadowRoot) : this;
-      if ([textControl, imageView, nativeLink].filter(Boolean).length > 1) {
-        throw new Error('WC:text/image/native-link conflict');
+      if ([textControl, imageView, filePicker, nativeLink].filter(Boolean).length > 1) {
+        throw new Error('WC:text/image/file-picker/native-link conflict');
       }
       if (textControl) {
         this._textControlTarget = this.ownerDocument.createElement(
@@ -293,6 +300,13 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
         this._imageViewTarget = this.ownerDocument.createElement(resolveWebImageLocalName());
         this._imageViewTarget.setAttribute('part', 'image');
       }
+      if (filePicker) {
+        this._filePickerTarget = this.ownerDocument.createElement(
+          resolveWebFilePickerLocalName(filePicker)
+        );
+        this._filePickerTarget.type = 'file';
+        this._filePickerTarget.setAttribute('part', 'control');
+      }
       if (nativeLink) {
         this._nativeLinkTarget = this.ownerDocument.createElement(resolveWebNativeLinkLocalName());
         this._nativeLinkTarget.setAttribute('part', 'link');
@@ -301,13 +315,17 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
         this,
         split
           ? null
-          : (this._textControlTarget ?? this._imageViewTarget ?? this._nativeLinkTarget ?? this)
+          : (this._textControlTarget ??
+              this._imageViewTarget ??
+              this._filePickerTarget ??
+              this._nativeLinkTarget ??
+              this)
       );
       // C-HOST-SURFACE-PROJECTION-0001-D: an ordinary split surface only
       // paints. Native controls retain Main's live physical a11y projection;
       // other controls retain their logical trigger/boundary target.
       this._a11yProjection =
-        split && !textControl && !imageView && !nativeLink
+        split && !textControl && !imageView && !filePicker && !nativeLink
           ? createHostSurfaceProjection<HTMLElement>(this)
           : this._surfaceProjection;
       bindElementSurfaceProjection(this, this._surfaceProjection);
@@ -324,6 +342,10 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
         this._textControlTarget.focus(options);
         return;
       }
+      if (this._filePickerTarget) {
+        this._filePickerTarget.focus(options);
+        return;
+      }
       super.focus(options);
     }
 
@@ -334,6 +356,10 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
       }
       if (this._textControlTarget) {
         this._textControlTarget.blur();
+        return;
+      }
+      if (this._filePickerTarget) {
+        this._filePickerTarget.blur();
         return;
       }
       super.blur();
@@ -428,6 +454,7 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
             callerProjectionRestored &&
             !textControl &&
             !imageView &&
+            !filePicker &&
             !nativeLink &&
             !this._mountedOnce
           ) {
@@ -769,6 +796,9 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
         if (this._imageViewTarget?.parentNode) {
           this._imageViewTarget.parentNode.removeChild(this._imageViewTarget);
         }
+        if (this._filePickerTarget?.parentNode) {
+          this._filePickerTarget.parentNode.removeChild(this._filePickerTarget);
+        }
 
         const projector = this._slotProjector;
         if (!projector) return;
@@ -809,6 +839,7 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
           viewOperations: { capture: () => owner.captureViewOperation() },
           textControlTarget: this._textControlTarget,
           imageViewTarget: this._imageViewTarget,
+          filePickerTarget: this._filePickerTarget,
           wiring,
           eventGate: {
             enable: () => {
@@ -1041,7 +1072,10 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
                   { onChange: () => this._hostDisplay?.sync() }
                 )
               : createOwnedTwTokenApplier(
-                  this._imageViewTarget ?? this._nativeLinkTarget ?? thisEl,
+                  this._imageViewTarget ??
+                    this._filePickerTarget ??
+                    this._nativeLinkTarget ??
+                    thisEl,
                   {
                     onChange: () => this._hostDisplay?.sync(),
                   }
@@ -1249,6 +1283,7 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
               viewportSource,
               textControlTarget: this._textControlTarget,
               imageViewTarget: this._imageViewTarget,
+              filePickerTarget: this._filePickerTarget,
               nativeLinkTarget,
               overlayModal: this._overlayModal,
               exposeStateWebMode,
@@ -1433,6 +1468,7 @@ export function AdaptToWebComponent<TProto extends Prototype<any, any>>(
         viewportSource,
         textControlTarget: this._textControlTarget,
         imageViewTarget: this._imageViewTarget,
+        filePickerTarget: this._filePickerTarget,
         nativeLinkTarget,
         exposeStateWebMode,
         setExposes,

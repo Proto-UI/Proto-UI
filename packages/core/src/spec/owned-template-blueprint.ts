@@ -149,6 +149,10 @@ export function snapshotOwnedTemplateBlueprint(input: unknown): TemplateChildren
         record(source, ['kind']);
         return Object.freeze({ kind: 'slot' as const });
       }
+      if (kind === 'native-control') {
+        record(source, ['kind']);
+        return Object.freeze({ kind: 'native-control' as const });
+      }
       if (kind !== 'decoration' && kind !== 'paint-reservation')
         return fail('unsupported template type');
       record(source, ['kind', 'target']);
@@ -194,7 +198,16 @@ export function snapshotOwnedTemplateBlueprint(input: unknown): TemplateChildren
       if (!Number.isFinite(value)) fail('non-finite text');
       return value;
     }
-    const [source, captured] = record(value, ['kind', 'tag', 'props', 'type', 'style', 'children']);
+    const [source, captured] = record(value, [
+      'kind',
+      'tag',
+      'props',
+      'type',
+      'style',
+      'disabled',
+      'tabIndex',
+      'children',
+    ]);
     return copy(source, 'node', () => {
       if (captured.has('kind')) {
         record(source, ['kind', 'tag', 'props', 'children']);
@@ -217,26 +230,44 @@ export function snapshotOwnedTemplateBlueprint(input: unknown): TemplateChildren
           children: capturedChildren,
         }) as SvgTemplateNode;
       }
-      record(source, ['type', 'style', 'children']);
+      record(source, ['type', 'style', 'disabled', 'tabIndex', 'children']);
       const nodeType = type(captured.read('type'));
       if (typeof nodeType === 'object' && nodeType.kind === 'decoration') {
         record(source, ['type']);
         return Object.freeze({ type: nodeType });
       }
       const rawStyle = captured.read('style');
+      const rawDisabled = captured.read('disabled');
+      const rawTabIndex = captured.read('tabIndex');
       const rawChildren = captured.read('children');
       if (typeof nodeType === 'object') {
         const paint = nodeType.kind === 'paint-reservation';
-        if (rawStyle !== undefined || (!paint && rawChildren !== null && rawChildren !== undefined))
+        if (
+          rawStyle !== undefined ||
+          rawDisabled !== undefined ||
+          rawTabIndex !== undefined ||
+          (!paint && rawChildren !== null && rawChildren !== undefined)
+        )
           fail(
             paint
               ? 'paint reservation is an unstyled owned part'
-              : 'slot must be an empty unstyled node'
+              : nodeType.kind === 'native-control'
+                ? 'native-control must be an empty unstyled node'
+                : 'slot must be an empty unstyled node'
           );
         return Object.freeze({ type: nodeType, children: paint ? children(rawChildren) : null });
       }
       const result: TemplateNode = { type: nodeType, children: children(rawChildren) };
       if (rawStyle !== undefined) result.style = style(rawStyle);
+      if (rawDisabled !== undefined) {
+        if (typeof rawDisabled !== 'boolean') fail('disabled must be a boolean');
+        result.disabled = rawDisabled;
+      }
+      if (rawTabIndex !== undefined) {
+        if (typeof rawTabIndex !== 'number' || !Number.isFinite(rawTabIndex))
+          fail('tabIndex must be a finite number');
+        result.tabIndex = rawTabIndex;
+      }
       return Object.freeze(result);
     });
   };

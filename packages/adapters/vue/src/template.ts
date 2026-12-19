@@ -5,10 +5,11 @@ import {
 } from '@proto.ui/adapter-base';
 import {
   mergeTwTokensV0,
+  type Prototype,
+  type PrototypeRef,
   type TemplateChildren,
   type TemplateChild,
   type TemplateNode,
-  type TemplateType,
   type ReservedType,
   type SvgTemplateNode,
   isSvgTemplateNode,
@@ -22,8 +23,11 @@ export type VueRuntime = {
 };
 
 export type RenderTemplateOptions = {
+  authoredChild?: (prototype: Prototype) => unknown;
   slot?: any;
   decoration?: WebOwnedDecorationStage;
+  paintRefs?: Map<object, (el: HTMLElement | null) => void> | null;
+  nativeControl?: boolean;
 };
 
 function isTemplateNode(x: any): x is TemplateNode {
@@ -39,8 +43,23 @@ function isReservedType(t: any): t is ReservedType {
   return t && typeof t === 'object' && t.kind === 'slot';
 }
 
-function isPrototypeRef(t: any): t is { kind: 'prototype'; name: string; ref?: any } {
-  return t && typeof t === 'object' && t.kind === 'prototype' && typeof t.name === 'string';
+function isAuthoredChild(t: PrototypeRef): t is PrototypeRef & {
+  ref: Prototype;
+  invocation: { key: unknown; props: object };
+} {
+  const { ref } = t;
+  if (typeof t.name !== 'string' || !ref || typeof ref !== 'object' || !('invocation' in t))
+    return false;
+  const { invocation } = t;
+  return (
+    'setup' in ref &&
+    typeof ref.setup === 'function' &&
+    invocation !== null &&
+    typeof invocation === 'object' &&
+    'props' in invocation &&
+    invocation.props !== null &&
+    typeof invocation.props === 'object'
+  );
 }
 
 const targetKeys = new WeakMap<object, string>();
@@ -80,7 +99,9 @@ function renderChild(
   runtime: VueRuntime,
   child: TemplateChild,
   opt: RenderTemplateOptions,
-  ctx: { slotUsed: boolean }
+  ctx: { slotUsed: boolean },
+  depth: number,
+  siblingCount: number
 ): any {
   if (child === null) return null;
 
@@ -89,7 +110,8 @@ function renderChild(
   }
 
   if (isSvgTemplateNode(child)) {
-    const kids = toArray(child.children ?? null).map((k) => renderChild(runtime, k, opt, ctx));
+    const svgKids = toArray(child.children ?? null);
+    const kids = svgKids.map((k) => renderChild(runtime, k, opt, ctx, depth + 1, svgKids.length));
     if (!svgTagAllowsChildren(child.tag) && kids.length > 0) {
       throw new Error(`[Vue Adapter] svg node <${child.tag}> must not have children.`);
     }
@@ -102,8 +124,18 @@ function renderChild(
 
   const t = child.type;
   if (t && typeof t === 'object' && t.kind === 'paint-reservation') {
-    const ref = createWebMaterialPaintReservationRef(t.target);
-    const kids = toArray(child.children ?? null).map((k) => renderChild(runtime, k, opt, ctx));
+    let ref: ((el: HTMLElement | null) => void) | undefined;
+    if (opt.paintRefs) {
+      ref = opt.paintRefs.get(t.target);
+      if (!ref) {
+        ref = createWebMaterialPaintReservationRef(t.target);
+        opt.paintRefs.set(t.target, ref);
+      }
+    } else if (opt.paintRefs === undefined) {
+      ref = createWebMaterialPaintReservationRef(t.target);
+    }
+    const prKids = toArray(child.children ?? null);
+    const kids = prKids.map((k) => renderChild(runtime, k, opt, ctx, depth + 1, prKids.length));
     return runtime.h(
       'div',
       { key: getTargetKey('__pui_pr_', t.target), ref, 'data-pui-material-reservation': '' },
@@ -123,12 +155,37 @@ function renderChild(
     });
   }
 
+  if (t && typeof t === 'object' && t.kind === 'native-control') {
+    if (
+      child.children != null ||
+      child.style != null ||
+      child.disabled !== undefined ||
+      child.tabIndex !== undefined
+    ) {
+      throw new Error(
+        '[Vue Adapter] nativeControl node must not have children, style, disabled, or tabIndex.'
+      );
+    }
+    if (!opt.nativeControl) {
+      throw new Error(
+        '[Vue Adapter] renderer.nativeControl() requires a native control capability.'
+      );
+    }
+    if (depth !== 0 || siblingCount !== 1) {
+      throw new Error('[Vue Adapter] renderer.nativeControl() must be the sole root node.');
+    }
+    return null;
+  }
+
   if (isReservedType(t) && t.kind === 'slot') {
     if ((child as any).children != null) {
       throw new Error('[Vue Adapter] slot node must not have children in v0.');
     }
     if ((child as any).style != null) {
       throw new Error('[Vue Adapter] slot node must not have style in v0.');
+    }
+    if (child.disabled !== undefined || child.tabIndex !== undefined) {
+      throw new Error('[Vue Adapter] slot node must not have disabled or tabIndex.');
     }
     if ((t as any).name) {
       throw new Error('[Vue Adapter] named slot is not supported in v0.');
@@ -140,13 +197,24 @@ function renderChild(
     return opt.slot ?? null;
   }
 
-  if (isPrototypeRef(t)) {
-    throw new Error(ERR_TEMPLATE_PROTOTYPE_REF_V0);
+  if (t && typeof t === 'object' && t.kind === 'prototype') {
+    if (!opt.authoredChild || !isAuthoredChild(t)) {
+      throw new Error(ERR_TEMPLATE_PROTOTYPE_REF_V0);
+    }
+    const { key, props } = t.invocation;
+    if (typeof key !== 'string' && typeof key !== 'number') {
+      throw new TypeError('[Vue Adapter] child key must be a string or number.');
+    }
+    return runtime.h(opt.authoredChild(t.ref), {
+      ...props,
+      key: `${typeof key}:${key}`,
+    });
   }
 
   if (typeof t !== 'string') return null;
 
-  const kids = toArray(child.children ?? null).map((k) => renderChild(runtime, k, opt, ctx));
+  const childList = toArray(child.children ?? null);
+  const kids = childList.map((k) => renderChild(runtime, k, opt, ctx, depth + 1, childList.length));
 
   let className: string | undefined;
   if (child.style && child.style.kind === 'tw') {
@@ -160,6 +228,8 @@ function renderChild(
     // Only this newly materialized ordinary Template element owns the carrier.
     props['data-pui-style'] = className;
   }
+  if (typeof child.disabled === 'boolean') props.disabled = child.disabled;
+  if (typeof child.tabIndex === 'number') props.tabindex = String(child.tabIndex);
 
   return runtime.h(t, props, kids as any);
 }
@@ -172,7 +242,7 @@ export function renderTemplateToVue(
   collectWebOwnedDecorationTargets(children);
   const arr = toArray(children);
   const ctx = { slotUsed: false };
-  const out = arr.map((c) => renderChild(runtime, c, opt, ctx));
+  const out = arr.map((c) => renderChild(runtime, c, opt, ctx, 0, arr.length));
   if (out.length === 0) return null;
   if (out.length === 1) return out[0];
   return out;

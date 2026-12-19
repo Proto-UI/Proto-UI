@@ -31,15 +31,33 @@ import {
 class RuleMetaModuleImpl extends ModuleBase {
   private readonly rulePort: RulePort<any>;
   private disposed = false;
-  private makeLease<Key extends string>(unkeyed = false) {
+  private readonly preferenceSubscribers = new Set<{
+    readonly keys: readonly PreferenceKey[];
+    readonly onInvalidate: () => void;
+  }>();
+  private makeLease<Key extends string>(unkeyed = false, onInvalidate?: () => void) {
     return createKeyedMetaLease<Key>(
       () => this.canSubscribe(),
-      () => this.rulePort.requestStyleReevaluation(),
+      () => {
+        this.rulePort.requestStyleReevaluation();
+        onInvalidate?.();
+      },
       unkeyed
     );
   }
   private readonly colorSchemeLease = this.makeLease<'colorScheme'>(true);
-  private readonly preferenceLease = this.makeLease<PreferenceKey>();
+  private readonly preferenceLease = this.makeLease<PreferenceKey>(false, () => {
+    for (const subscriber of [...this.preferenceSubscribers]) {
+      if (!this.preferenceSubscribers.has(subscriber) || this.disposed) continue;
+      try {
+        subscriber.onInvalidate();
+      } catch (error) {
+        queueMicrotask(() => {
+          throw error;
+        });
+      }
+    }
+  });
   private readonly styleSupportLease = this.makeLease<StyleSupportKey>();
   private readonly viewportLease = this.makeLease<ViewportKey>();
 
@@ -128,21 +146,43 @@ class RuleMetaModuleImpl extends ModuleBase {
   ): void {
     // Read separately for each capability: the first subscription/reconciliation
     // may synchronously replace the getter or the other source through host hooks.
-    const keys = [
-      ...new Set(
-        this.rulePort
-          .exportIR()
-          .flatMap((rule) =>
-            rule.deps.flatMap((dep) => (dep.kind === 'meta' && accepts(dep.key) ? [dep.key] : []))
-          )
-      ),
-    ].sort();
+    const ruleKeys = this.rulePort
+      .exportIR()
+      .flatMap((rule) =>
+        rule.deps.flatMap((dep) => (dep.kind === 'meta' && accepts(dep.key) ? [dep.key] : []))
+      );
+    const extraKeys =
+      lease === (this.preferenceLease as unknown)
+        ? [...this.preferenceSubscribers].flatMap((sub) => sub.keys as readonly Key[])
+        : [];
+    const keys = [...new Set([...ruleKeys, ...extraKeys])].sort();
     const getter = this.readCap(RULE_META_GET_CAP);
     lease.reconcile(keys, getter, this.readCap(sourceCap));
   }
 
+  subscribe(keys: readonly PreferenceKey[], onInvalidate: () => void): () => void {
+    const valid = [...new Set(keys)].filter(isPreferenceKey);
+    if (this.disposed || valid.length === 0) return () => {};
+    const entry = { keys: valid, onInvalidate };
+    this.preferenceSubscribers.add(entry);
+    this.reconcileKeyedLease(
+      this.preferenceLease,
+      isPreferenceKey,
+      RULE_META_PREFERENCE_SOURCE_CAP
+    );
+    return () => {
+      if (!this.preferenceSubscribers.delete(entry)) return;
+      this.reconcileKeyedLease(
+        this.preferenceLease,
+        isPreferenceKey,
+        RULE_META_PREFERENCE_SOURCE_CAP
+      );
+    };
+  }
+
   dispose(): void {
     this.disposed = true;
+    this.preferenceSubscribers.clear();
     runAllSteps([
       () => this.colorSchemeLease.release(),
       () => this.viewportLease.release(),
@@ -178,6 +218,7 @@ export function createRuleMetaModule(ctx: ModuleFactoryArgs): RuleMetaModule {
       return {
         facade: {
           get: (key: string) => impl.get(key),
+          subscribe: (keys, onInvalidate) => impl.subscribe(keys, onInvalidate),
         },
         hooks: {
           onProtoPhase: (p) => impl.onProtoPhase(p),

@@ -7,7 +7,7 @@ import {
   type TextControlSnapshot,
 } from '@proto.ui/core';
 import type { TextControlHost, TextControlHostConnection, TextControlHostLease } from './caps';
-import type { TextControlDeclaration } from './declaration';
+import type { FilePickerDeclaration, TextControlDeclaration } from './declaration';
 
 export type WebTextControl = HTMLTextAreaElement | HTMLInputElement;
 
@@ -25,6 +25,15 @@ function isWebTextArea(target: WebTextControl): target is HTMLTextAreaElement {
 // repeatedly project a value the host cannot retain, violating C-TEXT-CONTROL-0001-I.
 const TEXT_COMPATIBLE_INPUT_TYPES = new Set(['text', 'search', 'tel', 'password']);
 export type WebTextControlLocalName = 'textarea' | 'input';
+
+export type WebFilePickerLocalName = 'input';
+
+export function resolveWebFilePickerLocalName(
+  declaration: FilePickerDeclaration
+): WebFilePickerLocalName {
+  if (declaration.engine === 'host') return 'input';
+  throw new Error('[FilePicker] unsupported Web file-picker declaration.');
+}
 
 export function resolveWebTextControlLocalName(
   declaration: TextControlDeclaration
