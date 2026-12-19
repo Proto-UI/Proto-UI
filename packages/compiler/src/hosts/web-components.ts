@@ -3,7 +3,7 @@ import ts from 'typescript';
 import { viewNodes, type ComponentBody } from '../ir.ts';
 import { buttonCommit, type LoweredUnit } from '../middle.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
-import { checkViewChildParents } from '../emit/ts-common.ts';
+import { checkViewChildParents } from '../targets/host-props.ts';
 import { svgAttributeName } from '../capabilities.ts';
 import {
   supportsLocalModule,

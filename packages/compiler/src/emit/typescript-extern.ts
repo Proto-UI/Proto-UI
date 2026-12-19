@@ -13,6 +13,12 @@ import { call, factory as f, identifier as id } from './typescript-ast.ts';
 import { moduleValueReader, tsTypeNode, type DataContext } from './typescript-data.ts';
 import { tsParam, tsVariable, type TsTaskNodes } from './typescript-flow.ts';
 
+export interface TsEmitOptions {
+  bindings?: EsmExternBindings;
+  trustedHostTypes?: boolean;
+  componentName?: string;
+}
+
 export function moduleExports(unit: LoweredUnit) {
   const owners = new Map<string, string>();
   const claim = (name: string, owner: string, source: SourceSpan) => {

@@ -11,29 +11,28 @@ import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
-import { CodeWriter } from '@proto.ui/compiler/emit/code-writer';
-import {
-  createTsEmitContext,
-  emitDataDecls,
-  emitLiteral,
-  emitView,
-} from '@proto.ui/compiler/emit/ts-common';
 import { lookupDataType, walkStmts } from '@proto.ui/compiler/ir';
-import { emitBehavior } from './fixtures/emit-behavior.mjs';
+import {
+  createTestTsContext,
+  emitBehavior,
+  emitDataDecls,
+  emitLiteralText,
+  emitView,
+  printStmts,
+} from './fixtures/emit-behavior.mjs';
 
 const compiler = fileURLToPath(new URL('../', import.meta.url));
 
 function emitStage1TestModule(component) {
   const unit = analyzeComponent(component, 'react');
   const body = unit.ir;
-  const cw = new CodeWriter();
-  const ctx = createTsEmitContext(unit, body, {
+  const ctx = createTestTsContext(unit, body, {
     readProp: (p) => {
       const dt = lookupDataType(body.types, p.type);
       if (dt?.kind === 'presence')
         return `(props.${p.name} === undefined ? Object.freeze({ kind: "omitted" as const }) : Object.freeze({ kind: "present" as const, value: props.${p.name} }))`;
       if (p.default)
-        return `(props.${p.name} !== undefined ? props.${p.name} : ${emitLiteral(p.default)})`;
+        return `(props.${p.name} !== undefined ? props.${p.name} : ${emitLiteralText(p.default)})`;
       return `props.${p.name}`;
     },
     readState: (f) => `state_${f.binding.name}`,
@@ -54,16 +53,19 @@ function emitStage1TestModule(component) {
     renderSlot: () => '""',
     renderChild: () => '""',
   };
-  cw.block('export function Panel(props: Record<string, any> = {}): string {', () => {
-    for (const f of body.fields) cw.line(`let state_${f.binding.name}: any;`);
-    // This harness checks the initial render; action/task traces run through real host emitters.
-    for (const b of body.behaviors)
-      if (b.phase === 'init' || b.phase === 'pure') emitBehavior(ctx, b, cw);
-    for (const f of body.fields) cw.line(`state_${f.binding.name} = ${ctx.fnNames.get(f.init)}();`);
-    cw.line(`return ${emitView(body.view, viewBindings)};`);
-  });
-  emitDataDecls(ctx, cw);
-  return cw.toString();
+  const lines = ['export function Panel(props: Record<string, any> = {}): string {'];
+  for (const f of body.fields) lines.push(`  let state_${f.binding.name}: any;`);
+  // This harness checks the initial render; action/task traces run through real host emitters.
+  const fns = body.behaviors
+    .filter((b) => b.phase === 'init' || b.phase === 'pure')
+    .map((b) => emitBehavior(ctx, b));
+  lines.push(printStmts(fns));
+  for (const f of body.fields)
+    lines.push(`  state_${f.binding.name} = ${ctx.fnNames.get(f.init)}();`);
+  lines.push(`  return ${emitView(body.view, viewBindings)};`);
+  lines.push('}');
+  lines.push(printStmts(emitDataDecls(ctx)));
+  return lines.join('\n');
 }
 
 async function project(t) {
@@ -259,9 +261,15 @@ test('Web Components declares inputs for a parts-only provider projection', asyn
   component.created = component.created.filter((entry) => entry !== provider.binding.id);
   validateComponent(component);
   const generated = emitWebComponents(component);
-  assert.match(generated, /(?:type|interface) \w+Inputs\b/);
-  assert.match(generated, /#_in: \w+Inputs/);
-  assert.match(generated, /new ElementProvider\(this, [^,]+, \(\) => \{[\s\S]*?this\.#_with\(/);
+  assert.match(generated, /const \$owner = new LiveInputs\(/);
+  assert.match(
+    generated,
+    /this\.#provide0 = \(\) => \{[\s\S]*?\$owner\.read\(\)[\s\S]*?readCount\(/
+  );
+  assert.match(
+    generated,
+    /new ElementProvider\(this, [^,]+, \(\) => \{[\s\S]*?this\.#provide0!\(\)/
+  );
 });
 
 test('re-exported prototype and imported helper follow the actual source across revisions', async (t) => {

@@ -49,7 +49,7 @@ const RULES = [
     id: 'R4-printer-derives-facts',
     pattern: /walkStmts\(|stmtHas\(/g,
     scope: printers,
-    baseline: { 'src/emit/ts-common.ts': 0 },
+    baseline: {},
   },
 ];
 const DEFAULT_SCOPE = [

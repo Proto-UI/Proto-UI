@@ -4,21 +4,23 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
-import { CodeWriter, ImportBag, NameAllocator } from '@proto.ui/compiler/emit/code-writer';
+import { ImportBag, NameAllocator } from '@proto.ui/compiler/emit/code-writer';
+import {
+  identifier,
+  literalNode,
+  plainNode,
+  printExpression,
+  printFile,
+  printNode,
+  sourceFile,
+  textType,
+} from '../src/emit/typescript-ast.ts';
 import {
   allocDataUsage,
-  bodyTsContext,
-  createTsEmitContext,
-  emitDataDecls,
-  emitEquality,
-  emitExpr,
-  emitPropsInterface,
   emitTsType,
-  lowerTsLeaf,
-  moduleTsContext,
-  plainLit,
-  propPresence,
-} from '@proto.ui/compiler/emit/ts-common';
+  lowerDataDeclarations,
+  lowerEquality,
+} from '../src/emit/typescript-data.ts';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { emitVue2 } from '@proto.ui/compiler/targets/vue2';
@@ -254,12 +256,12 @@ test('child enum inputs follow helper parameters, branches, and locals', () => {
 });
 
 test('omitted inputs and checked metadata preserve binary64 values and escaped text', () => {
-  const ir = component([]);
-  const omitted = (value) =>
-    propPresence(ir, { default: value, type: value.kind }, 'origin', assert.fail).omitted();
+  const omitted = (value) => printExpression(literalNode(value));
   const numeric = (bits) => omitted({ kind: 'number', bits });
   const text = '雪\u{1d11e}"\\\n\0\u2028\u2029';
-  const metadata = plainLit({ ['__proto__']: { [text]: -0 }, values: [Infinity, -Infinity] });
+  const metadata = printNode(
+    plainNode({ ['__proto__']: { [text]: -0 }, values: [Infinity, -Infinity] })
+  );
   const generated = `
     export const zero = ${numeric('8000000000000000')};
     export const nan = ${numeric('7ff8000000000000')};
@@ -315,13 +317,22 @@ test('escaped structural keys narrow to readonly payloads in checked consumers',
   ]);
   ir.props.push({ id: 'choice', name: 'choice', type: 'text', options: [tag, 'empty'], source });
   const unit = analyzeComponent(ir);
-  const ctx = createTsEmitContext(unit, unit.ir, { target: 'react' });
+  const names = new NameAllocator();
+  const imports = new ImportBag(names);
+  const ctx = {
+    ir: unit.ir,
+    names,
+    imports,
+    dataUsage: allocDataUsage(unit.ir, names),
+    needSameTokens: false,
+  };
   const type = emitTsType(ctx, 'data:3');
-  const equal = emitEquality(ctx, 'data:3', 'a', 'b');
-  const out = new CodeWriter();
-  emitPropsInterface(ctx, out, 'Props');
-  emitDataDecls(ctx, out);
-  const generated = `${out}
+  const equal = printExpression(
+    lowerEquality(ctx, 'data:3', identifier('a'), identifier('b'), false)
+  );
+  const propsChoiceType = [tag, 'empty'].map((opt) => printNode(textType(opt))).join(' | ');
+  const decls = printFile(sourceFile(lowerDataDeclarations(ctx), 'escaped.ts'));
+  const generated = `export interface Props { readonly choice?: ${propsChoiceType}; }\n${decls}
     export function compare(a: ${type}, b: ${type}) { return ${equal}; }
     export function read(a: ${type}): Props['choice'] {
       if (a[${JSON.stringify(key)}] === ${JSON.stringify(tag)}) {
@@ -415,13 +426,24 @@ test('nested data helpers preserve language equality and commit sameness through
   for (let i = 0; i < depth; i++) types.push(record(field('value', `data:${types.length - 1}`)));
   const typeOnly = `data:${types.length - 1}`;
   const unit = analyzeComponent(component(types));
-  const ctx = createTsEmitContext(unit, unit.ir, { target: 'react' });
+  const names = new NameAllocator();
+  const imports = new ImportBag(names);
+  const ctx = {
+    ir: unit.ir,
+    names,
+    imports,
+    dataUsage: allocDataUsage(unit.ir, names),
+    needSameTokens: false,
+  };
   const type = emitTsType(ctx, compared),
     identityType = emitTsType(ctx, typeOnly);
-  const equal = emitEquality(ctx, compared, 'a', 'b');
-  const same = emitEquality(ctx, compared, 'a', 'b', true);
-  const declarations = new CodeWriter();
-  emitDataDecls(ctx, declarations);
+  const equal = printExpression(
+    lowerEquality(ctx, compared, identifier('a'), identifier('b'), false)
+  );
+  const same = printExpression(
+    lowerEquality(ctx, compared, identifier('a'), identifier('b'), true)
+  );
+  const declarations = printFile(sourceFile(lowerDataDeclarations(ctx), 'data-dependencies.ts'));
   const generated = `${declarations}
     export function compare(a: ${type}, b: ${type}) { return [${equal}, ${same}]; }
     export function identity(value: ${identityType}): ${identityType} { return value; }
@@ -499,69 +521,7 @@ test('multiple Web Component bodies preserve their hooks and module options', ()
   });
 });
 
-test('moduleTsContext fails closed on unbound host hooks until a body binds them', () => {
-  const ir = component([]);
-  ir.props.push({ id: 'p', name: 'label', type: 'text', source });
-  ir.behaviors.push({
-    binding: { id: 'initS', name: 'initS', type: 'bool', source },
-    phase: 'init',
-    params: [],
-    body: [
-      { kind: 'return', value: { kind: 'lit', value: { kind: 'bool', value: false } }, source },
-    ],
-    dependencies: [],
-  });
-  ir.fields.push({
-    kind: 'state',
-    binding: { id: 's', name: 'open', type: 'bool', source },
-    init: 'initS',
-  });
-  ir.keys.push({ binding: { id: 'k', name: 'theme', type: 'text', source }, debugName: 'theme' });
-  ir.consumes.push({ binding: { id: 'c', name: 'theme', type: 'text', source }, key: 'k' });
-
-  const unit = analyzeComponent(ir, 'react');
-  const names = new NameAllocator();
-  const imports = new ImportBag(names);
-  const mod = moduleTsContext(unit, names, imports, allocDataUsage(ir, names));
-  const unbound = bodyTsContext(mod, unit.ir);
-
-  for (const expr of [
-    { kind: 'prop', id: 'p' },
-    { kind: 'state', id: 's' },
-    { kind: 'capture', id: 's' },
-    { kind: 'context', id: 'c' },
-  ]) {
-    assert.throws(() => emitExpr(unbound, expr), { code: 'host-lowering' });
-  }
-  assert.throws(
-    () =>
-      lowerTsLeaf(unbound, {
-        kind: 'set',
-        target: 's',
-        value: { kind: 'lit', value: { kind: 'bool', value: true } },
-        source,
-      }),
-    { code: 'host-lowering' }
-  );
-
-  const bound = bodyTsContext(mod, unit.ir, {
-    readProp: (prop) => `props.${prop.name}`,
-    readState: (f) => `state.${f.binding.name}`,
-    readCapture: (f) => `cap.${f.binding.name}`,
-    readContext: (c) => `ctx.${c.binding.name}`,
-    writePlace: (id) => ts.factory.createIdentifier(`w_${id}`),
-  });
-  assert.equal(emitExpr(bound, { kind: 'prop', id: 'p' }), 'props.label');
-  assert.equal(
-    lowerTsLeaf(bound, {
-      kind: 'set',
-      target: 's',
-      value: { kind: 'lit', value: { kind: 'bool', value: true } },
-      source,
-    }).length,
-    1
-  );
-
+test('multiple React bodies preserve context task hooks and trustedHostTypes', () => {
   const produced = authoredContextTaskSource();
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   checkTypes({

@@ -32,7 +32,36 @@ import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { ImportBag, NameAllocator, IDENT_RE } from './code-writer.ts';
-import { capInputFn, rootA11yFacts, TRAIT_PROP_TYPES, type TraitProp } from './ts-common.ts';
+import type { ReservedHostProp } from '../target-description.ts';
+
+const capInputFn = (cap: CapabilityUse | undefined, name: string): string | undefined =>
+  cap?.inputs.find((i) => i.name === name)?.fn;
+
+/** Shared TypeScript support types. A caller renderer has a host-specific signature instead. */
+const TRAIT_PROP_TYPES = {
+  instanceAssociations: ['control-label', 'InstanceAssociations'],
+  puiTriggerParent: ['traits', 'TriggerRoute'],
+  preferenceSource: ['preferences', 'WebPreferenceSource'],
+  materialProvider: ['material', 'MaterialHostProvider'],
+} as const satisfies Record<Exclude<ReservedHostProp, 'renderItem'>, readonly [string, string]>;
+type TraitProp = keyof typeof TRAIT_PROP_TYPES;
+
+/** Root accessibility attributes: fixed text, a text input, or a boolean input shown as "true"/"false". */
+function rootA11yFacts(
+  acc: CapabilityUse<'accessible'> | undefined
+): { name: string; text?: string; fn?: string; flag?: true }[] {
+  if (!acc) return [];
+  const out: ReturnType<typeof rootA11yFacts> = [];
+  if (acc.meta?.role !== undefined) out.push({ name: 'role', text: acc.meta.role });
+  const nameFn = capInputFn(acc, 'name');
+  if (nameFn) out.push({ name: 'aria-label', fn: nameFn });
+  for (const st of ['pressed', 'disabled'] as const) {
+    const fn = capInputFn(acc, st);
+    if (fn) out.push({ name: `aria-${st}`, fn, flag: true });
+  }
+  if (acc.callback) out.push({ name: 'data-pui-a11y-actions', text: 'activate' });
+  return out;
+}
 import {
   lowerObserverDiff,
   lowerTsStatements,

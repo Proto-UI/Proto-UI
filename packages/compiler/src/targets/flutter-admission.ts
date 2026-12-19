@@ -14,7 +14,7 @@ import {
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { IDENT_RE } from '../emit/code-writer.ts';
-import { eventPropName } from '../emit/ts-common.ts';
+import { eventPropName } from './host-props.ts';
 import {
   checkDartName,
   CLASS_RESERVED,
