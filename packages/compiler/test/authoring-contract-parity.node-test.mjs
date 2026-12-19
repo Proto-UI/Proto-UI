@@ -153,6 +153,9 @@ import {
   type ImageStatus,
   type KeyFacts,
   type MaterialSample,
+  type NumberConstraints,
+  type NumberListConstraints,
+  type NumberListSortOrder,
   type PointerFacts,
   type PositionSample,
   type PresenceSample,
@@ -196,6 +199,16 @@ export const ParitySurface = definePrototype({
   name: 'parity-surface',
   setup(def) {
     const props = sharedHook();
+    const numProps = def.props.define({
+      meter: { type: 'number', default: 50, constraints: { min: 0, max: 100, step: 5 } },
+      thumbs: {
+        type: 'number-list',
+        default: [20, 80],
+        constraints: { min: 0, max: 100, step: 5, sorted: 'asc', unique: true, minLength: 2, maxLength: 4 },
+      },
+    });
+    const _nc: NumberConstraints = { integer: true, min: 0, max: 10, step: 2, stepBase: 0 };
+    const _nlc: NumberListConstraints = { sorted: 'asc' as NumberListSortOrder, unique: true };
     const selected = def.state.define<boolean>('selected', { initialize: () => false });
     const checked = def.state.define<AccessibleCheckedValue>('checked', {
       initialize: () => 'false',
@@ -207,6 +220,14 @@ export const ParitySurface = definePrototype({
     const count = def.state.define<number>('count', { initialize: () => 2 });
     const _stateKey: AccessibleStateKey = 'columnCount';
     const _stateVals: AccessibleStateValues['live'] = 'assertive';
+    const bounded = def.state.define<number>('bounded', {
+      initialize: (read) => read.get(numProps.meter),
+      constraints: { integer: true, min: 0, max: 100, step: 5 },
+    });
+    const range = def.state.define<readonly number[]>('range', {
+      initialize: (read) => read.get(numProps.thumbs),
+      constraints: { min: 0, max: 100, step: 5, sorted: 'asc', unique: true, minLength: 2 },
+    });
     const motion = def.meta.preference('preference.reducedMotion');
     const focus = asFocusable();
     focus.configure({ disabled: false });
@@ -301,6 +322,8 @@ export const ParitySurface = definePrototype({
     def.observe([focus.focused, motion, optConsumed, same], activate);
 
     def.expose.state('selected', selected);
+    def.expose.state('bounded', bounded);
+    def.expose.state('range', range);
     def.expose.action('choose', def.action<[string], void>('choose', () => undefined));
     def.expose.method('focusSelf', focus.focusSelf);
 
@@ -429,6 +452,36 @@ const NEGATIVE_TYPE_CASES = [
       export default definePrototype({ name: 'bad-opt-narrow', setup(def) {
         const opt = def.context.consumeOptional(key);
         def.derive('bad', (read) => read.get(opt).value);
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects numeric constraints on boolean state',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-bool-constraint', setup(def) {
+        def.state.define<boolean>('flag', { initialize: () => false, constraints: { min: 0 } });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects list-only constraint on scalar number state',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-scalar-list-constraint', setup(def) {
+        def.state.define<number>('n', { initialize: () => 0, constraints: { sorted: 'asc' } });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects function predicate inside constraints',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-fn-constraint', setup(def) {
+        def.state.define<number>('n', { initialize: () => 0, constraints: { validate: (v: number) => v > 0 } });
         return (r) => r.el('div');
       } });
     `,

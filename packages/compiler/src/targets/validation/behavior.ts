@@ -310,8 +310,17 @@ class BehaviorValidator {
     phase: Behavior['phase']
   ): ValueType {
     if (!e || typeof e !== 'object') this.context.fail('ir-shape', src, 'Expected an expression.');
-    if (e.kind === 'lit')
-      return literalType(e.value) ?? this.context.fail('ir-shape', src, 'Invalid literal value.');
+    if (e.kind === 'lit') {
+      const litKind =
+        literalType(e.value) ?? this.context.fail('ir-shape', src, 'Invalid literal value.');
+      if (litKind === 'numbers') {
+        const idx = this.ir.types.findIndex((dt) => dt.kind === 'number-list');
+        if (idx < 0)
+          this.context.fail('ir-shape', src, 'Numbers literal requires a number-list data type.');
+        return `data:${idx}`;
+      }
+      return litKind;
+    }
     if (e.kind === 'ref')
       return (
         scope.locals.get(e.id) ??
@@ -563,14 +572,20 @@ class BehaviorValidator {
       return 'text';
     }
     if (e.kind === 'list') {
-      if (!e.type || this.dataType(e.type)?.kind !== 'text-list')
-        this.context.fail('type-mismatch', src, 'List requires a text-list result type.');
+      const listKind = e.type ? this.dataType(e.type)?.kind : undefined;
+      if (!e.type || (listKind !== 'text-list' && listKind !== 'number-list'))
+        this.context.fail(
+          'type-mismatch',
+          src,
+          'List requires a text-list or number-list result type.'
+        );
       if (!Array.isArray(e.items))
         this.context.fail('ir-shape', src, 'List construction requires an item list.');
+      const itemType = listKind === 'number-list' ? 'number' : 'text';
       for (let i = 0; i < e.items.length; i++) {
         if (!Object.hasOwn(e.items, i))
           this.context.fail('ir-shape', src, `Missing list item ${i}.`);
-        this.requireType(e.items[i]!, 'text', scope, src, phase, 'List item');
+        this.requireType(e.items[i]!, itemType, scope, src, phase, 'List item');
       }
       return e.type;
     }

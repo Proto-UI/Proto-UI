@@ -745,6 +745,9 @@ function selectBody(
     capOpSites: Extract<Expr, { kind: 'capOp' }>[];
     lastUse: ReadonlySet<Expr>;
   };
+  const constrainedFields = new Set(
+    body.fields.filter((field) => field.constraints !== undefined).map((field) => field.binding.id)
+  );
   const rawMap = new Map<string, Raw>();
 
   for (const fn of body.behaviors) {
@@ -801,6 +804,7 @@ function selectBody(
         else if (stmt.kind === 'if') scanExpr(stmt.test);
         else if (stmt.kind === 'set') {
           raw.writes.add(stmt.target);
+          if (constrainedFields.has(stmt.target)) raw.mayFail = true;
           scanExpr(stmt.value);
         } else if (stmt.kind === 'emit') {
           raw.emits.add(stmt.target);

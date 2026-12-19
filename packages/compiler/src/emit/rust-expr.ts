@@ -123,6 +123,19 @@ export function rustExprs(
       return { e: { kind: 'bool', value: lit.value }, t: 'bool', owned: true };
     if (lit.kind === 'number') return { e: rNumber(lit.bits), t: 'number', owned: true };
     if (lit.kind === 'text') return { e: text(lit.value), t: 'text', owned: false };
+    if (lit.kind === 'numbers') {
+      const listIdx = types.ir.types.findIndex((dt) => dt.kind === 'number-list');
+      return {
+        e: {
+          kind: 'macro',
+          path: path('vec'),
+          brackets: true,
+          args: lit.values.map((bits) => rNumber(bits)),
+        },
+        t: listIdx >= 0 ? `data:${listIdx}` : 'number',
+        owned: true,
+      };
+    }
     const tokens = rType('Str');
     return {
       e: {

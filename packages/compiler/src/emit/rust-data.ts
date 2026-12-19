@@ -118,6 +118,26 @@ export class RustTypes {
       if (dt.kind === 'text-list') {
         out.push({ kind: 'type', vis: 'pub', name, type: rType('Vec', [rType('String')]) });
         changed = rBin('!=', l, r);
+      } else if (dt.kind === 'number-list') {
+        out.push({ kind: 'type', vis: 'pub', name, type: rType('Vec', [rType('f64')]) });
+        changed = rBin(
+          '||',
+          rBin('!=', rMethod(l, 'len'), rMethod(r, 'len')),
+          rMethod(rMethod(rMethod(l, 'iter'), 'zip', [rMethod(r, 'iter')]), 'any', [
+            {
+              kind: 'closure',
+              params: [
+                {
+                  pat: {
+                    kind: 'tuple',
+                    items: [rIdent('a'), rIdent('b')],
+                  },
+                },
+              ],
+              body: rCall('p::diff_f64', [rDeref(rPath('a')), rDeref(rPath('b'))]),
+            },
+          ])
+        );
       } else if (dt.kind === 'presence') {
         out.push({ kind: 'type', vis: 'pub', name, type: rType('Option', [this.type(dt.value)]) });
         const a = rPath('a'),

@@ -7,6 +7,7 @@
  * read in place; data types become value classes (`dart-data.ts`). A host binds the lowered
  * pieces to its framework.
  */
+import type { NumberConstraints, NumberListConstraints } from '@proto.ui/core/internal';
 import {
   bitsToNumber,
   capabilityOf,
@@ -143,10 +144,11 @@ function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
     if (SCALARS.has(t) || t === 'tokens') return true;
     const inner = lookupDataType(types, t);
     if (!inner || inner.kind === 'part' || inner.kind === 'parts') return false;
-    if (inner.kind === 'text-list') return true;
+    if (inner.kind === 'text-list' || inner.kind === 'number-list') return true;
     return inner.kind !== 'presence' || (optional && value(inner.value, false));
   };
-  if (dt.kind === 'text-literal' || dt.kind === 'text-list') return true;
+  if (dt.kind === 'text-literal' || dt.kind === 'text-list' || dt.kind === 'number-list')
+    return true;
   if (dt.kind === 'presence') return value(dt.value, false);
   if (dt.kind === 'record') return dt.fields.every((f) => value(f.type));
   if (dt.kind === 'tagged') {
@@ -342,7 +344,7 @@ export function lowerDartBody(
   const sameHelper = (t: ValueType): string => data.same(t);
   const snapshotListExpr = (value: Expr, t: ValueType): Expr => {
     const copy = call(
-      member({ kind: 'name', name: 'List', types: [{ name: 'String' }] }, 'unmodifiable'),
+      member({ kind: 'name', name: 'List', types: [data.listElementType(t)] }, 'unmodifiable'),
       [value]
     );
     return data.listKind(t) === 'opt'
@@ -361,14 +363,164 @@ export function lowerDartBody(
     type: { name: 'String' },
     items: values.map((value) => ({ kind: 'string', value })),
   });
+  const dartNumber = (v: number): Expr =>
+    v < 0 && Number.isFinite(v)
+      ? { kind: 'unary', op: '-', expr: { kind: 'double', value: -v } }
+      : { kind: 'double', value: v };
   const literal = (lit: LiteralValue): Expr => {
     if (lit.kind === 'bool') return { kind: 'bool', value: lit.value };
     if (lit.kind === 'text') return { kind: 'string', value: lit.value };
     if (lit.kind === 'tokens') return strings(lit.values);
-    const v = bitsToNumber(lit.bits);
-    return v < 0 && Number.isFinite(v)
-      ? { kind: 'unary', op: '-', expr: { kind: 'double', value: -v } }
-      : { kind: 'double', value: v };
+    if (lit.kind === 'numbers')
+      return {
+        kind: 'list',
+        const: true,
+        type: { name: 'double' },
+        items: lit.values.map((bits) => dartNumber(bitsToNumber(bits))),
+      };
+    return dartNumber(bitsToNumber(lit.bits));
+  };
+
+  const dartNumberInvalid = (val: Expr, spec: NumberConstraints): Expr => {
+    const checks: Expr[] = [{ kind: 'unary', op: '!', expr: member(val, 'isFinite') }];
+    if (spec.integer) {
+      checks.push(bin('!=', val, call(member(val, 'truncateToDouble'), [])));
+    }
+    if (spec.min !== undefined) {
+      checks.push(bin('<', val, dartNumber(spec.min)));
+    }
+    if (spec.max !== undefined) {
+      checks.push(bin('>', val, dartNumber(spec.max)));
+    }
+    if (spec.step !== undefined) {
+      const base = spec.stepBase ?? spec.min ?? 0;
+      const baseLit = dartNumber(base);
+      const stepLit = dartNumber(spec.step);
+      const nearest = call(member(bin('/', bin('-', val, baseLit), stepLit), 'roundToDouble'), []);
+      const aligned = bin('+', baseLit, bin('*', nearest, stepLit));
+      const tolA = bin('*', dartNumber(1e-9), call(member(stepLit, 'abs'), []));
+      const maxVb = {
+        kind: 'cond' as const,
+        test: bin('>', call(member(val, 'abs'), []), call(member(baseLit, 'abs'), [])),
+        then: call(member(val, 'abs'), []),
+        else: call(member(baseLit, 'abs'), []),
+      };
+      const scale = {
+        kind: 'cond' as const,
+        test: bin('>', maxVb, dartNumber(1)),
+        then: maxVb,
+        else: dartNumber(1),
+      };
+      const tolB = bin('*', dartNumber(1e-12), scale);
+      const tol = {
+        kind: 'cond' as const,
+        test: bin('>', tolA, tolB),
+        then: tolA,
+        else: tolB,
+      };
+      checks.push(bin('>', call(member(bin('-', val, aligned), 'abs'), []), tol));
+    }
+    return checks.slice(1).reduce((left, right) => bin('||', left, right), checks[0]!);
+  };
+
+  const dartNumberListInvalid = (list: Expr, spec: NumberListConstraints): Expr => {
+    const checks: Expr[] = [];
+    if (spec.minLength !== undefined) {
+      checks.push(bin('<', member(list, 'length'), { kind: 'int', value: spec.minLength }));
+    }
+    if (spec.maxLength !== undefined) {
+      checks.push(bin('>', member(list, 'length'), { kind: 'int', value: spec.maxLength }));
+    }
+    checks.push(
+      call(member(list, 'any'), [
+        {
+          kind: 'closure',
+          params: [{ name: 'item' }],
+          body: [{ kind: 'return', value: dartNumberInvalid(name('item'), spec) }],
+        },
+      ])
+    );
+    if (spec.sorted === 'asc' || spec.sorted === 'desc') {
+      checks.push(
+        call(
+          member(
+            call(member({ kind: 'name', name: 'Iterable', types: [{ name: 'int' }] }, 'generate'), [
+              {
+                kind: 'cond',
+                test: bin('>', member(list, 'length'), { kind: 'int', value: 1 }),
+                then: bin('-', member(list, 'length'), { kind: 'int', value: 1 }),
+                else: { kind: 'int', value: 0 },
+              },
+            ]),
+            'any'
+          ),
+          [
+            {
+              kind: 'closure',
+              params: [{ name: 'i' }],
+              body: [
+                {
+                  kind: 'return',
+                  value: bin(
+                    spec.sorted === 'asc' ? '>' : '<',
+                    call(member(list, 'elementAt'), [name('i')]),
+                    call(member(list, 'elementAt'), [
+                      bin('+', name('i'), { kind: 'int', value: 1 }),
+                    ])
+                  ),
+                },
+              ],
+            },
+          ]
+        )
+      );
+    }
+    if (spec.unique) {
+      checks.push(
+        call(
+          member(
+            call(member({ kind: 'name', name: 'Iterable', types: [{ name: 'int' }] }, 'generate'), [
+              member(list, 'length'),
+            ]),
+            'any'
+          ),
+          [
+            {
+              kind: 'closure',
+              params: [{ name: 'i' }],
+              body: [
+                {
+                  kind: 'return',
+                  value: call(
+                    member(
+                      call(member(list, 'skip'), [bin('+', name('i'), { kind: 'int', value: 1 })]),
+                      'any'
+                    ),
+                    [
+                      {
+                        kind: 'closure',
+                        params: [{ name: 'other' }],
+                        body: [
+                          {
+                            kind: 'return',
+                            value: bin(
+                              '==',
+                              call(member(list, 'elementAt'), [name('i')]),
+                              name('other')
+                            ),
+                          },
+                        ],
+                      },
+                    ]
+                  ),
+                },
+              ],
+            },
+          ]
+        )
+      );
+    }
+    return checks.slice(1).reduce((left, right) => bin('||', left, right), checks[0]!);
   };
 
   const { liveFields, liveLocals } = liveStorage(body, info);
@@ -420,6 +572,10 @@ export function lowerDartBody(
   const typeOf = (e: IrExpr, env: Env | undefined): ValueType | undefined => {
     switch (e.kind) {
       case 'lit':
+        if (e.value.kind === 'numbers') {
+          const idx = unit.ir.types.findIndex((dt) => dt.kind === 'number-list');
+          return idx >= 0 ? `data:${idx}` : undefined;
+        }
         return e.value.kind;
       case 'prop':
         return body.props.find((p) => p.id === e.id)?.type;
@@ -664,17 +820,19 @@ export function lowerDartBody(
         if (dataOf(e.type)?.kind === 'tagged')
           return call(name(data.variant(e.type, e.tag).name), [sub(e.payload)]);
         return e.tag === 'omitted' ? { kind: 'null' } : sub(e.payload);
-      case 'list':
+      case 'list': {
+        const isNumberList = dataOf(e.type)?.kind === 'number-list';
+        const elemType = { name: isNumberList ? 'double' : 'String' };
         return e.items.length
           ? {
               kind: 'call',
-              fn: member(
-                { kind: 'name', name: 'List', types: [{ name: 'String' }] },
-                'unmodifiable'
-              ),
-              args: [{ kind: 'list', type: { name: 'String' }, items: e.items.map(sub) }],
+              fn: member({ kind: 'name', name: 'List', types: [elemType] }, 'unmodifiable'),
+              args: [{ kind: 'list', type: elemType, items: e.items.map(sub) }],
             }
-          : strings([]);
+          : isNumberList
+            ? { kind: 'list', const: true, type: elemType, items: [] }
+            : strings([]);
+      }
       case 'cond': {
         // Dart reports the arm a constant test never takes as dead code.
         if (e.test.kind === 'lit' && e.test.value.kind === 'bool')
@@ -844,6 +1002,31 @@ export function lowerDartBody(
           ctx.out.push({ kind: 'break', label: ctx.labels.get(s.label)! });
         } else if (s.kind === 'set') {
           const value = expr(s.value, ctx);
+          const field = body.fields.find((f) => f.binding.id === s.target);
+          if (field?.constraints) {
+            const tmp = ctx.names.take('checkedVal');
+            const isList = dataOf(field.binding.type)?.kind === 'number-list';
+            ctx.out.push(
+              { kind: 'final', name: tmp, init: value },
+              {
+                kind: 'if',
+                cond: isList
+                  ? dartNumberListInvalid(name(tmp), field.constraints)
+                  : dartNumberInvalid(name(tmp), field.constraints),
+                then: [
+                  {
+                    kind: 'expr',
+                    expr: { kind: 'throw', expr: host.failure('constraint-violation') },
+                  },
+                ],
+              }
+            );
+            if (!ctx.discarded.has(s.target) && liveFields.has(s.target)) {
+              const target = ctx.staged.get(s.target) ?? memberName.get(s.target)!;
+              ctx.out.push({ kind: 'expr', expr: bin('=', name(target), name(tmp)) });
+            }
+            return;
+          }
           if (ctx.discarded.has(s.target) || !liveFields.has(s.target)) {
             if (!pureExpr(s.value, ctx)) ctx.out.push({ kind: 'expr', expr: value });
             return;

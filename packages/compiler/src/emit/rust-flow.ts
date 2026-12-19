@@ -2,12 +2,20 @@
  * Rust statements over the shared checked traversal (`emitFlow`) for synchronous behaviors:
  * pure helpers and directly committed actions. Owned tasks keep their own continuation printer.
  */
-import type { CommitEffect, Stmt as IrStmt, ValueType } from '../ir.ts';
+import type { NumberConstraints, NumberListConstraints } from '@proto.ui/core/internal';
+import { numberBits, type CommitEffect, type Stmt as IrStmt, type ValueType } from '../ir.ts';
 import type { BehaviorFacts } from '../middle.ts';
 import { path, type Arm, type Block, type Expr, type Stmt, type Type } from './rust-ast.ts';
 import { emitFlow, type FlowBranch } from './flow.ts';
-import type { NarrowedTags, RustEnv, RustExprs, RustPath, Val } from './rust-expr.ts';
-import { rCall, rIdent, rMethod, rPath, type RustTypes } from './rust-data.ts';
+import {
+  rNumber,
+  type NarrowedTags,
+  type RustEnv,
+  type RustExprs,
+  type RustPath,
+  type Val,
+} from './rust-expr.ts';
+import { rBin, rBool, rCall, rDeref, rIdent, rMethod, rPath, type RustTypes } from './rust-data.ts';
 
 export type FlowMode = 'pure' | 'direct' | 'value' | 'task';
 
@@ -72,12 +80,109 @@ export interface RustFlowHost {
   /** Terminal outcome for a directly committed action that reports a failure. */
   failed(reason: Expr): Expr;
   failure(reason: string, source: IrStmt['source']): Expr;
+  /** Optional declarative numeric / numeric-list constraint for a state field. */
+  fieldConstraints?(
+    field: string
+  ): { constraints: NumberConstraints | NumberListConstraints; isList: boolean } | undefined;
   /** Host bindings for CPS task segments when lowering a task behavior. */
   task?: RustFlowTaskHost;
 }
 
 const exprStmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
 export const returnStmt = (value?: Expr): Stmt => exprStmt({ kind: 'return', value });
+
+function rustNumberInvalid(val: Expr, spec: NumberConstraints): Expr {
+  const checks: Expr[] = [{ kind: 'unary', op: '!', expr: rMethod(val, 'is_finite') }];
+  if (spec.integer) {
+    checks.push(rBin('!=', rMethod(val, 'fract'), rNumber(numberBits(0))));
+  }
+  if (spec.min !== undefined) {
+    checks.push(rBin('<', val, rNumber(numberBits(spec.min))));
+  }
+  if (spec.max !== undefined) {
+    checks.push(rBin('>', val, rNumber(numberBits(spec.max))));
+  }
+  if (spec.step !== undefined) {
+    const base = spec.stepBase ?? spec.min ?? 0;
+    const baseLit = rNumber(numberBits(base));
+    const stepLit = rNumber(numberBits(spec.step));
+    const nearest = rMethod(rBin('/', rBin('-', val, baseLit), stepLit), 'round');
+    const aligned = rBin('+', baseLit, rBin('*', nearest, stepLit));
+    const tol = rMethod(rBin('*', rNumber(numberBits(1e-9)), rMethod(stepLit, 'abs')), 'max', [
+      rBin(
+        '*',
+        rNumber(numberBits(1e-12)),
+        rMethod(rMethod(rNumber(numberBits(1)), 'max', [rMethod(val, 'abs')]), 'max', [
+          rMethod(baseLit, 'abs'),
+        ])
+      ),
+    ]);
+    checks.push(rBin('>', rMethod(rBin('-', val, aligned), 'abs'), tol));
+  }
+  return checks.slice(1).reduce((left, right) => rBin('||', left, right), checks[0]!);
+}
+
+function rustNumberListInvalid(list: Expr, spec: NumberListConstraints): Expr {
+  const checks: Expr[] = [];
+  if (spec.minLength !== undefined) {
+    checks.push(rBin('<', rMethod(list, 'len'), { kind: 'int', value: spec.minLength }));
+  }
+  if (spec.maxLength !== undefined) {
+    checks.push(rBin('>', rMethod(list, 'len'), { kind: 'int', value: spec.maxLength }));
+  }
+  checks.push(
+    rMethod(rMethod(list, 'iter'), 'any', [
+      {
+        kind: 'closure',
+        params: [{ pat: rIdent('item') }],
+        body: rustNumberInvalid(rDeref(rPath('item')), spec),
+      },
+    ])
+  );
+  if (spec.sorted === 'asc' || spec.sorted === 'desc') {
+    checks.push(
+      rMethod(
+        rMethod(rMethod(list, 'iter'), 'zip', [
+          rMethod(rMethod(list, 'iter'), 'skip', [{ kind: 'int', value: 1 }]),
+        ]),
+        'any',
+        [
+          {
+            kind: 'closure',
+            params: [{ pat: { kind: 'tuple', items: [rIdent('a'), rIdent('b')] } }],
+            body: rBin(spec.sorted === 'asc' ? '>' : '<', rDeref(rPath('a')), rDeref(rPath('b'))),
+          },
+        ]
+      )
+    );
+  }
+  if (spec.unique) {
+    checks.push(
+      rMethod(rMethod(rMethod(list, 'iter'), 'enumerate'), 'any', [
+        {
+          kind: 'closure',
+          params: [{ pat: { kind: 'tuple', items: [rIdent('idx'), rIdent('left')] } }],
+          body: rMethod(
+            rMethod(rMethod(list, 'iter'), 'skip', [
+              rBin('+', rPath('idx'), { kind: 'int', value: 1 }),
+            ]),
+            'any',
+            [
+              {
+                kind: 'closure',
+                params: [{ pat: rIdent('right') }],
+                body: rBin('==', rDeref(rPath('left')), rDeref(rPath('right'))),
+              },
+            ]
+          ),
+        },
+      ])
+    );
+  }
+  return checks.length
+    ? checks.slice(1).reduce((left, right) => rBin('||', left, right), checks[0]!)
+    : rBool(false);
+}
 
 /** A trailing `return v;` becomes the block's value. */
 export function finishBlock(stmts: Stmt[], tail?: Expr): Block {
@@ -400,7 +505,30 @@ export function rustFlow(
           scopeExits.get(s.label)?.push(fork(ctx, []));
           ctx.out.push(exprStmt({ kind: 'break', label: ctx.labels.get(s.label)! }));
         } else if (s.kind === 'set') {
-          ctx.out.push(exprStmt(host.write(s.target, x.own(x.expr(s.value, ctx, true)))));
+          const val = x.own(x.expr(s.value, ctx, true));
+          const constrained = host.fieldConstraints?.(s.target);
+          if (constrained) {
+            const tmp = `__pui_checked_${++ctx.seq.n}`;
+            ctx.out.push(
+              { kind: 'let', pat: rIdent(tmp), init: val },
+              exprStmt({
+                kind: 'if',
+                cond: constrained.isList
+                  ? rustNumberListInvalid(rPath(tmp), constrained.constraints)
+                  : rustNumberInvalid(rPath(tmp), constrained.constraints),
+                then: {
+                  stmts: [
+                    returnStmt(
+                      outcome(ctx.mode, host.failure('constraint-violation', s.source), true)
+                    ),
+                  ],
+                },
+              }),
+              exprStmt(host.write(s.target, rPath(tmp)))
+            );
+          } else {
+            ctx.out.push(exprStmt(host.write(s.target, val)));
+          }
         } else if (s.kind === 'call' && (!s.effect || s.effect === 'invoke')) {
           const callee = fn(s.fn);
           if (callee.phase !== 'pure' && callee.phase !== 'init')

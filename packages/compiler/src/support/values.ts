@@ -19,18 +19,139 @@ export const readObject = (v: unknown, o: string): Readonly<Record<string, unkno
   v !== null && typeof v === 'object' && !Array.isArray(v)
     ? (v as Readonly<Record<string, unknown>>)
     : fail('a record', o);
-export const ownMember = (v: Readonly<Record<string, unknown>>, name: string, o: string): unknown =>
-  Object.hasOwn(v, name) ? v[name] : fail(`an own field ${JSON.stringify(name)}`, o);
+export const ownMember = (
+  v: Readonly<Record<string, unknown>>,
+  name: string,
+  o: string
+): unknown => (Object.hasOwn(v, name) ? v[name] : fail(`an own field ${JSON.stringify(name)}`, o));
 export const readText = (v: unknown, o: string): string =>
   isScalarText(v) ? v : fail('well-formed Unicode text', o);
 export const readEnum = <const K extends string>(v: unknown, opts: readonly K[], o: string): K =>
-  isScalarText(v) && opts.includes(v as K)
-    ? (v as K)
-    : fail('one of its declared text options', o);
+  isScalarText(v) && opts.includes(v as K) ? (v as K) : fail('one of its declared text options', o);
 export const readBool = (v: unknown, o: string): boolean =>
   typeof v === 'boolean' ? v : fail('a boolean', o);
 export const readNumber = (v: unknown, o: string): number =>
   typeof v === 'number' ? v : fail('a binary64 number', o);
+
+export type RuntimeNumberConstraints = Readonly<{
+  integer?: boolean;
+  min?: number;
+  max?: number;
+  step?: number;
+  stepBase?: number;
+}>;
+export type RuntimeNumberListConstraints = RuntimeNumberConstraints &
+  Readonly<{
+    sorted?: 'asc' | 'desc';
+    unique?: boolean;
+    minLength?: number;
+    maxLength?: number;
+  }>;
+
+function numberViolation(v: unknown, spec: RuntimeNumberConstraints): string | undefined {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return 'a finite number';
+  if (spec.integer && !Number.isInteger(v)) return 'an integer';
+  if (spec.min !== undefined && v < spec.min) return `a number >= ${spec.min}`;
+  if (spec.max !== undefined && v > spec.max) return `a number <= ${spec.max}`;
+  if (spec.step !== undefined) {
+    const base = spec.stepBase ?? spec.min ?? 0;
+    const nearest = Math.round((v - base) / spec.step);
+    const aligned = base + nearest * spec.step;
+    const tol = Math.max(
+      1e-9 * Math.abs(spec.step),
+      1e-12 * Math.max(1, Math.abs(v), Math.abs(base))
+    );
+    if (Math.abs(v - aligned) > tol) return `a number aligned to step ${spec.step} from ${base}`;
+  }
+  return undefined;
+}
+
+function numberListViolation(
+  v: unknown,
+  spec: RuntimeNumberListConstraints
+): { expected: string; index?: number } | undefined {
+  if (!Array.isArray(v)) return { expected: 'an ordered list of numbers' };
+  const length = v.length;
+  if (spec.minLength !== undefined && length < spec.minLength)
+    return { expected: `a list of length >= ${spec.minLength}` };
+  if (spec.maxLength !== undefined && length > spec.maxLength)
+    return { expected: `a list of length <= ${spec.maxLength}` };
+  const seen = spec.unique ? new Set<number>() : undefined;
+  let prev: number | undefined;
+  for (let i = 0; i < length; i++) {
+    const item: unknown = Object.hasOwn(v, i) ? v[i] : undefined;
+    const err = numberViolation(item, spec);
+    if (err) return { expected: err, index: i };
+    const num = item as number;
+    if (prev !== undefined) {
+      if (spec.sorted === 'asc' && prev > num)
+        return { expected: 'numbers sorted ascending', index: i };
+      if (spec.sorted === 'desc' && prev < num)
+        return { expected: 'numbers sorted descending', index: i };
+    }
+    if (seen) {
+      const normalized = num === 0 ? 0 : num;
+      if (seen.has(normalized)) return { expected: 'unique numbers', index: i };
+      seen.add(normalized);
+    }
+    prev = num;
+  }
+  return undefined;
+}
+
+export const readNumberList = (v: unknown, o: string): readonly number[] => {
+  if (!Array.isArray(v)) return fail('an ordered list of numbers', o);
+  const out: number[] = [];
+  for (let i = 0, length = v.length; i < length; i++) {
+    const item: unknown = Object.hasOwn(v, i) ? v[i] : undefined;
+    if (typeof item !== 'number') return fail('a binary64 number', `${o}[${i}]`);
+    out.push(item);
+  }
+  return Object.freeze(out);
+};
+
+export const readConstrainedNumber = (
+  v: unknown,
+  spec: RuntimeNumberConstraints,
+  o: string
+): number => {
+  const err = numberViolation(v, spec);
+  if (err) return fail(err, o);
+  return v as number;
+};
+
+export const readConstrainedNumberList = (
+  v: unknown,
+  spec: RuntimeNumberListConstraints,
+  o: string
+): readonly number[] => {
+  const err = numberListViolation(v, spec);
+  if (err) return fail(err.expected, err.index !== undefined ? `${o}[${err.index}]` : o);
+  return Object.freeze([...(v as readonly number[])]);
+};
+
+export const checkConstrainedNumber = (
+  v: number,
+  spec: RuntimeNumberConstraints,
+  o: string
+): number => {
+  const err = numberViolation(v, spec);
+  if (err) throw new RangeError(`${o} requires ${err}.`);
+  return v;
+};
+
+export const checkConstrainedNumberList = (
+  v: readonly number[],
+  spec: RuntimeNumberListConstraints,
+  o: string
+): readonly number[] => {
+  const err = numberListViolation(v, spec);
+  if (err)
+    throw new RangeError(
+      `${err.index !== undefined ? `${o}[${err.index}]` : o} requires ${err.expected}.`
+    );
+  return Object.freeze([...v]);
+};
 export const readUnit = (v: unknown, o: string): undefined =>
   v === undefined ? undefined : fail('undefined', o);
 function readList(
@@ -65,7 +186,8 @@ export const sameTokens = (a: readonly string[], b: readonly string[]): boolean 
 export const readCallback = <T extends (...args: never[]) => unknown>(
   cb: T | undefined,
   o: string
-): T | undefined => (cb === undefined || typeof cb === 'function' ? cb : fail('a callback or undefined', o));
+): T | undefined =>
+  cb === undefined || typeof cb === 'function' ? cb : fail('a callback or undefined', o);
 export const numberFromBits = (hi: number, lo: number): number => {
   const b = new DataView(new ArrayBuffer(8));
   b.setUint32(0, hi);
@@ -73,7 +195,9 @@ export const numberFromBits = (hi: number, lo: number): number => {
   return b.getFloat64(0);
 };
 
-export type InputPresence<T> = { readonly kind: 'omitted' } | { readonly kind: 'present'; readonly value: T };
+export type InputPresence<T> =
+  | { readonly kind: 'omitted' }
+  | { readonly kind: 'present'; readonly value: T };
 export const omittedInput = Object.freeze({ kind: 'omitted' } as const);
 export const presentInput = <T>(value: T) => Object.freeze({ kind: 'present' as const, value });
 

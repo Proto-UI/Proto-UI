@@ -12,6 +12,12 @@ import {
   AUTHORING_DEF_NAMESPACES,
   AUTHORING_TRAIT_EXPORTS,
   type AuthoringAccessibleStateKey,
+  numberConstraintViolation,
+  numberListConstraintViolation,
+  validateNumberConstraintsSpec,
+  validateNumberListConstraintsSpec,
+  type NumberConstraints,
+  type NumberListConstraints,
 } from '@proto.ui/core/internal';
 import {
   CAPABILITY_REGISTRY,
@@ -286,7 +292,9 @@ const literal = (v: unknown): IR.LiteralValue | undefined =>
         ? { kind: 'text', value: v }
         : TW.has(v as object)
           ? { kind: 'tokens', values: [...TW.get(v as object)!] }
-          : undefined;
+          : Array.isArray(v) && v.every((item) => typeof item === 'number')
+            ? { kind: 'numbers', values: v.map((item) => numberBits(item as number)) }
+            : undefined;
 const reads = (
   h: HandleValue
 ): h is {
@@ -764,6 +772,9 @@ class ModuleProducer {
   internTextList(source: IR.SourceSpan): IR.DataRef {
     return this.internType('text-list', () => ({ kind: 'text-list', source }));
   }
+  internNumberList(source: IR.SourceSpan): IR.DataRef {
+    return this.internType('number-list', () => ({ kind: 'number-list', source }));
+  }
 
   lowerObjectFields(
     type: ts.Type,
@@ -829,6 +840,7 @@ class ModuleProducer {
     if (ch.isArrayType(type)) {
       const elem = ch.getTypeArguments(type as ts.TypeReference)[0];
       if (elem && elem.flags & TF.String) return this.internTextList(sp());
+      if (elem && elem.flags & TF.Number) return this.internNumberList(sp());
       return bad('Unsupported array');
     }
     if (type.isUnion()) {
@@ -1141,11 +1153,13 @@ class ModuleProducer {
       value && {
         expr: { kind: 'lit', value },
         type:
-          value.kind !== 'text'
-            ? value.kind
-            : expected && lookupDataType(this.types, expected)?.kind === 'text-literal'
-              ? expected
-              : 'text',
+          value.kind === 'numbers'
+            ? this.internNumberList(this.spanOf(this.entryFile))
+            : value.kind !== 'text'
+              ? value.kind
+              : expected && lookupDataType(this.types, expected)?.kind === 'text-literal'
+                ? expected
+                : 'text',
       }
     );
   }
@@ -1549,11 +1563,25 @@ class ModuleProducer {
         return evaluatedCall('object_value', 'objectValue', expr, vt, evaluated, construct);
       }
       if (ts.isArrayLiteralExpression(expr)) {
-        const type = this.internTextList(this.spanOf(expr));
+        const expectedKind = expected ? lookupDataType(this.types, expected)?.kind : undefined;
+        const elemType = this.checker.getTypeAtLocation(expr);
+        const elemArg = this.checker.isArrayType(elemType)
+          ? this.checker.getTypeArguments(elemType as ts.TypeReference)[0]
+          : undefined;
+        const isNumberList =
+          expectedKind === 'number-list' ||
+          (expectedKind !== 'text-list' &&
+            ((elemArg !== undefined && Boolean(elemArg.flags & TF.NumberLike)) ||
+              (expr.elements.length > 0 &&
+                Boolean(this.checker.getTypeAtLocation(expr.elements[0]!).flags & TF.NumberLike))));
+        const type = isNumberList
+          ? this.internNumberList(this.spanOf(expr))
+          : this.internTextList(this.spanOf(expr));
+        const itemType = isNumberList ? 'number' : 'text';
         return typed(
           {
             kind: 'list',
-            items: expr.elements.map((x) => lowerExpr(x as ts.Expression, 'text').expr),
+            items: expr.elements.map((x) => lowerExpr(x as ts.Expression, itemType).expr),
             type,
           },
           type
@@ -3217,7 +3245,13 @@ class ModuleProducer {
       return;
     }
     if (path === 'state.define') {
-      this.setupOptions(a[1], ['initialize'], site.arguments[1] ?? site, 'state.define', false);
+      this.setupOptions(
+        a[1],
+        ['initialize', 'constraints'],
+        site.arguments[1] ?? site,
+        'state.define',
+        false
+      );
       const name = this.declName(a[0], site.arguments[0] ?? site, 'State'),
         init =
           this.optFn(a[1], 'initialize', site) ??
@@ -3225,11 +3259,43 @@ class ModuleProducer {
       const vt = this.lowerTypeArg(site, 0, () => this.returnType(init.decl)),
         id = comp.nextId(`st_${name}`),
         initId = comp.nextId(`init_${name}`);
+      const rawConstraints = pick(a[1], 'constraints');
+      let constraints: NumberConstraints | NumberListConstraints | undefined;
+      if (rawConstraints !== undefined) {
+        const cAt = this.at(a[1], 'constraints', site);
+        const isNum = vt === 'number';
+        const isNumList = lookupDataType(this.types, vt)?.kind === 'number-list';
+        if (!isNum && !isNumList) {
+          rejectSource(
+            'PUI_STATE_CONSTRAINT',
+            'state',
+            cAt,
+            `State ${name} constraints require a number or number-list state.`
+          );
+        }
+        const data = this.dataOf(rawConstraints, `State ${name}.constraints`, cAt);
+        if (data === undefined) {
+          rejectSource(
+            'PUI_STATE_CONSTRAINT',
+            'state',
+            cAt,
+            `State ${name}.constraints must be a static declarative constraint object without functions.`
+          );
+        }
+        try {
+          constraints = isNum
+            ? validateNumberConstraintsSpec(data, `State ${name}.constraints`)
+            : validateNumberListConstraintsSpec(data, `State ${name}.constraints`);
+        } catch (error) {
+          rejectSource('PUI_STATE_CONSTRAINT', 'state', cAt, (error as Error).message);
+        }
+      }
       this.lowerFn(comp, initId, `init_${name}`, 'init', init, vt);
       comp.fields.push({
         kind: 'state',
         binding: { id, name, type: vt, source: this.spanOf(site) },
         init: initId,
+        ...(constraints ? { constraints } : {}),
       });
       const stateTsType = site.typeArguments?.[0]
         ? this.checker.getTypeFromTypeNode(site.typeArguments[0])
@@ -3257,7 +3323,7 @@ class ModuleProducer {
           source = this.spanOf(at);
         this.setupOptions(
           pv,
-          ['type', 'optional', 'controlMode', 'default', 'options'],
+          ['type', 'optional', 'controlMode', 'default', 'options', 'constraints'],
           at,
           `Prop ${name}`,
           false
@@ -3268,6 +3334,7 @@ class ModuleProducer {
           controlMode: cm,
           default: d,
           options: o,
+          constraints: rawConstraints,
         } = (this.dataOf(pv, `Prop ${name}`, at) ??
           fail('producer/props', at, `Prop ${name} needs a spec.`)) as {
           type?: string;
@@ -3275,8 +3342,9 @@ class ModuleProducer {
           controlMode?: IR.InputBinding['controlMode'];
           default?: unknown;
           options?: string[];
+          constraints?: unknown;
         };
-        if (!['boolean', 'number', 'string', 'string-list', 'enum'].includes(pt!))
+        if (!['boolean', 'number', 'string', 'string-list', 'number-list', 'enum'].includes(pt!))
           rejectSource(
             'PUI_PROP_TYPE',
             'props',
@@ -3295,7 +3363,7 @@ class ModuleProducer {
             'PUI_PROP_SCHEMA',
             'props',
             this.at(pv, 'controlMode', at),
-            `Prop ${name}.controlMode requires an optional scalar and a declared policy.`
+            `Prop ${name}.controlMode requires an optional prop and a declared policy.`
           );
         if (
           pt === 'enum'
@@ -3313,8 +3381,42 @@ class ModuleProducer {
             'PUI_PROP_SCHEMA',
             'props',
             at,
-            `Optional prop ${name} must be a scalar with no default.`
+            `Optional prop ${name} must be a scalar or number-list with no default.`
           );
+        let constraints: NumberConstraints | NumberListConstraints | undefined;
+        if (rawConstraints !== undefined) {
+          const cAt = this.at(pv, 'constraints', at);
+          if (pt !== 'number' && pt !== 'number-list') {
+            rejectSource(
+              'PUI_PROP_SCHEMA',
+              'props',
+              cAt,
+              `Prop ${name}.constraints requires a number or number-list prop.`
+            );
+          }
+          try {
+            constraints =
+              pt === 'number'
+                ? validateNumberConstraintsSpec(rawConstraints, `Prop ${name}.constraints`)
+                : validateNumberListConstraintsSpec(rawConstraints, `Prop ${name}.constraints`);
+          } catch (error) {
+            rejectSource('PUI_PROP_SCHEMA', 'props', cAt, (error as Error).message);
+          }
+        }
+        if (constraints !== undefined && d !== undefined) {
+          const err =
+            pt === 'number'
+              ? numberConstraintViolation(d, constraints)
+              : numberListConstraintViolation(d, constraints);
+          if (err) {
+            rejectSource(
+              'PUI_PROP_SCHEMA',
+              'props',
+              this.at(pv, 'default', at),
+              `Prop ${name} default violates constraints: ${err}.`
+            );
+          }
+        }
         let vt: IR.ValueType =
           pt === 'boolean'
             ? 'bool'
@@ -3322,7 +3424,9 @@ class ModuleProducer {
               ? 'number'
               : pt === 'string-list'
                 ? this.internTextList(source)
-                : 'text';
+                : pt === 'number-list'
+                  ? this.internNumberList(source)
+                  : 'text';
         const options = pt === 'enum' ? o : undefined;
         if (optional)
           vt = this.internType(`pres:${vt}`, () => ({ kind: 'presence', value: vt, source }));
@@ -3340,6 +3444,7 @@ class ModuleProducer {
           ...(defVal ? { default: defVal } : {}),
           ...(options ? { options } : {}),
           ...(cm ? { controlMode: cm } : {}),
+          ...(constraints ? { constraints } : {}),
         });
         out[name] = this.handle({
           kind: 'prop',
@@ -3825,7 +3930,13 @@ class ModuleProducer {
       const lo = (n: string, v: StaticVal, rEnv: StaticEnv, t?: IR.ValueType) => {
         if (v.kind === 'value') {
           const value = literal(v.value),
-            type = t ?? (value?.kind === 'text' ? 'text' : value?.kind);
+            type: IR.ValueType | undefined =
+              t ??
+              (value?.kind === 'numbers'
+                ? this.internNumberList(this.spanOf(v.node))
+                : value?.kind === 'text'
+                  ? 'text'
+                  : value?.kind);
           if (!type)
             fail('producer/options', v.node, 'The compiler cannot infer this option value.');
           return this.readOf(comp, n, this.asHandle(v.value), type, v.node);

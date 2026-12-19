@@ -696,6 +696,14 @@ function lowerBody(
     failed: (reason) => host.failed(reason),
     failure: (reason, source) =>
       host.failure(x.text(reason), x.text(source.file), source.start, source.end),
+    fieldConstraints: (fieldId) => {
+      const f = body.fields.find((item) => item.binding.id === fieldId);
+      if (!f?.constraints) return undefined;
+      return {
+        constraints: f.constraints,
+        isList: types.data(f.binding.type)?.kind === 'number-list',
+      };
+    },
     task: taskHost,
   });
   const fnInfo = (id: string) => ({ phase: beh(id).phase, type: beh(id).binding.type });
