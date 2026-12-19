@@ -38,7 +38,6 @@ import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
 import { validateReactProps } from '../targets/host-props.ts';
 import {
   controlledInputs,
-  fixedInputCheck,
   inputSelector,
   lowerInputRead,
 } from './typescript-input.ts';
@@ -295,10 +294,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
     const hasCtx = body.consumes.length > 0,
       hasIn = hasHostIn || hasCtx,
       needsSync = info.needsSyncRecord;
-    const fixedProps = body.props.filter(
-      (p) =>
-        p.controlMode === 'fixed-instance' && lookupDataType(ir.types, p.type)?.kind === 'presence'
-    );
     const hasOwner =
       hasHandle ||
       body.provides.length > 0 ||
@@ -536,9 +531,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           }),
           ...traitProps.map(([k]) => `${pk(k)}: ${mem('$props', k)}`),
           ...claims.map((c) => `${pk(c.family.slot)}: $${c.family.slot}`),
-          ...(fixedProps.length && body.projections.length
-            ? [`appearance: ${callback('appearance')}`]
-            : []),
         ];
         w.line(`return { ${items.join(', ')} };`);
       });
@@ -664,9 +656,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
       const inVal = hasIn ? '$inputs' : 'undefined',
         claimArgs = claims.map((c) => `$${c.family.slot}`);
       const readCall = `${readInFn}(${['$props', ...claimArgs].join(', ')})`;
-      const hostExpr = fixedProps.length
-        ? `${useSup('useFixedInputs')}($props, () => ${readCall}, ${printExpression(fixedInputCheck(fixedProps, pub, support('HostValueError')))})`
-        : readCall;
+      const hostExpr = readCall;
       for (const c of ctxs.values()) {
         w.line(
           `const ${c.src} = ${useSup('useRequiredContext')}(${keys.get(c.keyId)!.name}, ${q(`${pub}.${c.binding.name}`)});`
@@ -1152,7 +1142,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           if (isRoot && needsInputView)
             a.push(body.unmounted?.length ? 'ref: $bindInputs.view' : 'ref: $bindInputs');
           if (isRoot && body.projections.length) {
-            const cb = fixedProps.length ? '$inputs.appearance' : callback('appearance');
+            const cb = callback('appearance');
             a.push(
               `style: ${cb}?.(Object.freeze({ ${body.projections.map(({ name, fn }) => `${pk(name)}: ${callPure(fn, rH)}`).join(', ')} }))`
             );
