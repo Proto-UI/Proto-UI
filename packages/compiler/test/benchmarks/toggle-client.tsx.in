@@ -205,20 +205,30 @@ function runtime() {
   hidden = false;
   props = {};
   channel = 'benchmark';
-  return measure(() => { key++; render(); }, () => { activate(); }, () => painted);
+  return measure(
+    () => { key++; render(); },
+    () => { activate(); },
+    () => painted,
+    400,
+    (i) => { props = { disabled: i % 2 === 0 }; render(); }
+  );
 }
 
 export async function measure(
   mount: () => void,
   act: (index: number) => void | Promise<void>,
   renders: () => number,
-  actions = 400
+  actions = 400,
+  update?: (index: number) => void
 ) {
   const mounts = 40;
+  const updates = 200;
   const samples: {
     mountMs: number;
+    updateMs?: number;
     actionMs: number;
     mountRenders: number;
+    updateRenders?: number;
     actionRenders: number;
   }[] = [];
   for (let repetition = 0; repetition < 8; repetition++) {
@@ -227,6 +237,15 @@ export async function measure(
     for (let i = 0; i < mounts; i++) mount();
     const mountMs = (performance.now() - start) / mounts;
     const mountRenders = (renders() - before) / mounts;
+    let updateMs: number | undefined;
+    let updateRenders: number | undefined;
+    if (update) {
+      before = renders();
+      start = performance.now();
+      for (let i = 0; i < updates; i++) update(i);
+      updateMs = (performance.now() - start) / updates;
+      updateRenders = (renders() - before) / updates;
+    }
     before = renders();
     start = performance.now();
     for (let i = 0; i < actions; i++) {
@@ -235,9 +254,17 @@ export async function measure(
     }
     const actionMs = (performance.now() - start) / actions;
     const actionRenders = (renders() - before) / actions;
-    if (repetition) samples.push({ mountMs, actionMs, mountRenders, actionRenders });
+    if (repetition) samples.push({ mountMs, updateMs, actionMs, mountRenders, updateRenders, actionRenders });
   }
-  return { mountsPerSample: mounts, actionsPerSample: actions, warmupSamples: 1, samples };
+  return { mountsPerSample: mounts, updatesPerSample: update ? updates : 0, actionsPerSample: actions, warmupSamples: 1, samples };
+}
+
+function churn(count: number) {
+  for (let i = 0; i < count; i++) {
+    key++;
+    render();
+    flushSync(() => root.render(null));
+  }
 }
 
 function prepareNativeClick(controlled = false) {
@@ -267,7 +294,8 @@ declare global {
       prepareNativeClick: typeof prepareNativeClick;
       nativeClickResult: typeof nativeClickResult;
       acceptNativeRequest: typeof acceptNativeRequest;
+      churn: typeof churn;
     };
   }
 }
-window.toggleCost = { trace, runtime, prepareNativeClick, nativeClickResult, acceptNativeRequest };
+window.toggleCost = { trace, runtime, prepareNativeClick, nativeClickResult, acceptNativeRequest, churn };
