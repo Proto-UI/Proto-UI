@@ -1128,13 +1128,6 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
           ];
           return `${h}(${child.local}, { ${ps.join(', ')} })`;
         },
-        renderSvg: (node, attrs, children) => {
-          const as = attrs.map((a) => `${pk(a.name)}: ${a.value}`),
-            ks = children.map((code, i) =>
-              node.children[i]!.kind === 'geometry-choice' ? `...${code}` : code
-            );
-          return `${h}(${q(node.tag)}, ${as.length ? `{ ${as.join(', ')} }` : 'null'}${ks.length ? `, ${ks.join(', ')}` : ''})`;
-        },
         renderElement: (node, _attrs, renderChildren) => {
           const isRoot = node === body.view,
             a: string[] = [],
@@ -1194,9 +1187,7 @@ export function emitReactModule(unit: LoweredUnit, options: ReactEmitOptions = {
               `style: ${cb}?.(Object.freeze({ ${body.projections.map(({ name, fn }) => `${pk(name)}: ${callPure(fn, rH)}`).join(', ')} }))`
             );
           }
-          let ks = renderChildren().map((code, i) =>
-            node.children[i]!.kind === 'geometry-choice' ? `...${code}` : code
-          );
+          let ks = renderChildren();
           if (isRoot && winCap) {
             const row = `${h}("div", { key: $k, "data-window-key": $k, style: $window.rowStyle($windowRequest.start + $i) }, $props.renderItem?.($k))`;
             ks = [

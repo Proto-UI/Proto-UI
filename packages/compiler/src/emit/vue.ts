@@ -2,7 +2,6 @@
  * Fallback Vue 3 (`defineComponent` + `setup`) and Vue 2.6 (`Vue.extend` Options API)
  * emitter for topologies and capabilities outside the native AST path.
  */
-import { svgAttributeName } from '../capabilities.ts';
 import {
   capabilityOf,
   hasSlot,
@@ -1231,9 +1230,7 @@ function emitComponent(
     const h = isVue3 ? vue('h') : 'h';
     const spread = (nodes: readonly { kind: string }[], codes: readonly string[]) =>
       codes
-        .map((c, i) =>
-          nodes[i]!.kind === 'slot' || nodes[i]!.kind === 'geometry-choice' ? `...${c}` : c
-        )
+        .map((c, i) => (nodes[i]!.kind === 'slot' ? `...${c}` : c))
         .join(', ');
     const viewBindings: ViewBindings = {
       read: (id) => `${fnName(id)}()`,
@@ -1253,19 +1250,6 @@ function emitComponent(
         return isVue3
           ? `${h}(${comp}, { key: ${key}${ps ? `, ${ps}` : ''} }${win ? ', { item: $slots.item }' : ''})`
           : `${h}(${comp}, { key: ":" + ${key}, props: { ${ps} }${win ? ', scopedSlots: { item: $vm.$scopedSlots.item }' : ''} })`;
-      },
-      renderSvg: (node, attrs, kids) => {
-        const at = attrs.map((x) => `${pk(svgAttributeName(x.name))}: ${x.value}`).join(', ');
-        const parts =
-          isVue3 && node === body.view && needsInputView
-            ? [...(at ? [at] : []), 'ref: $inputRoot']
-            : at
-              ? [at]
-              : [];
-        const ps = parts.join(', ');
-        return isVue3
-          ? `${h}(${q(node.tag)}, ${ps ? `{ ${ps} }` : 'null'}, [${spread(node.children, kids)}])`
-          : `${h}(${q(node.tag)}, { ${at ? `attrs: { ${at} }` : ''} }, [${spread(node.children, kids)}])`;
       },
       renderElement: (node, readAttrs, renderChildren) => {
         const attrs = readAttrs(),
