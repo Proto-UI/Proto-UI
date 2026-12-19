@@ -2323,7 +2323,7 @@ function lowerLocalBody({
   const actions = (name: string, typeOnly = false) =>
     id(imports.add('@proto.ui/compiler/support/actions', name, name, typeOnly));
   const triggerRoute = hasTrigger ? id(names.take('$triggerRoute')) : undefined;
-  const triggerChild = viewNodes(ir.view).some(
+  const triggerChild = [...viewNodes(ir.view)].some(
     (node) =>
       node.kind === 'child' &&
       childBodies.get(node.component)?.capabilities.some((cap) => cap.kind === 'trigger')
