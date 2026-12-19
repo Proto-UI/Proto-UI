@@ -1,60 +1,76 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindInputView, bindPress } from "@proto.ui/compiler/support/elements";
-import { type ActionDispatch, committed, deferAction, disposed, observeNativeAction, readBool } from "@proto.ui/compiler/support/react";
-import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
-import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
-
-type Data0 = "Control";
-
+import { readBool } from "@proto.ui/compiler/support/values";
+import { createElement, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 export interface PanelProps {
-  readonly instanceAssociations?: InstanceAssociations;
+    readonly instanceAssociations?: InstanceAssociations;
 }
-function readPanelInputs($props: PanelProps) {
-  return { instanceAssociations: $props.instanceAssociations };
-}
-type PanelInputs = ReturnType<typeof readPanelInputs>;
+type Data0 = "Control";
 function acc_name(): Data0 {
-  return "Control";
+    return "Control";
 }
-function Panel($props: PanelProps) {
-  const [$focusTarget] = useState(() => createFocusTarget());
-  const [$labelParticipant] = useState(() => createLabelParticipant());
-  useLayoutEffect(() => $labelParticipant.update($props.instanceAssociations), [$props.instanceAssociations, $props.instanceAssociations?.controlLabel]);
-  const $inputs = readPanelInputs($props);
-  const [$bindInputs] = useState(() => bindInputView(($root: HTMLElement, $signal: AbortSignal) => {
-    bindPress($root, $signal, { commit: [() => { observeNativeAction(activate()); }] }, () => { return !($self.flag); });
-    $focusTarget.attach($root, $signal, (f, v) => { observeNativeAction(publishFocus(f, v)); }, () => { return !($self.flag || false); });
-    $labelParticipant.attach($root, $signal, { naming: false, activation: false }, (cur, src) => { if ((cur() && (() => { return !($self.flag); })())) $focusTarget.focusSelf({ reason: src === "pointer" ? "pointer" : "programmatic" }); if ((cur() && (() => { return !($self.flag); })())) observeNativeAction(activate()); });
-  }));
-  useInsertionEffect(() => () => $bindInputs(null), [$bindInputs]);
-  const $owner = usePublishedInputs($inputs);
-  const [focused] = useState<boolean>(() => false);
-  const [focusVisible] = useState<boolean>(() => false);
-  const [flag] = useState<boolean>(() => false);
-  const [$self] = useState(() => ({ focused, focusVisible, flag }));
-  function publishFocus(value0: boolean, value1: boolean): ActionDispatch {
-    if ($owner.active()) {
-      readBool(value0, "Panel.publishFocus.value0");
-      readBool(value1, "Panel.publishFocus.value1");
+function Panel(props: PanelProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
+            return !(flag || false);
+        });
+        bindPress(_root, $signal, { commit: [() => {
+                    observeNativeAction(activate());
+                }] }, () => {
+            return !flag;
+        });
+        $labelParticipant.attach(_root, $signal, { naming: false, activation: false }, cur => {
+            if (!cur() || !$owner.active())
+                return;
+            if (flag)
+                return;
+            observeNativeAction(activate());
+        });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const $owner = useRetainedInputs(undefined);
+    const [focused, set_focused] = useState<boolean>(() => false);
+    const focusedRef = useRef(focused);
+    const [focusVisible, set_focusVisible] = useState<boolean>(() => false);
+    const focusVisibleRef = useRef(focusVisible);
+    const [flag] = useState<boolean>(() => false);
+    const [$focusTarget] = useState(() => createFocusTarget());
+    function activate(): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<void> => {
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
     }
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      $self.focused = value0;
-      $self.focusVisible = value1;
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  function activate(): ActionDispatch {
-    if (!$owner.active()) return disposed;
-    const $run = () => {
-      return;
-    };
-    if (deferAction) return deferAction($owner, $run);
-    return $run() ?? committed;
-  }
-  return createElement("div", { tabIndex: false ? -1 : 0, role: "heading", "aria-label": acc_name(), "aria-disabled": flag ? "true" : "false", "data-pui-a11y-actions": "activate", ref: $bindInputs });
+    function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readBool(value0, "Panel.publishFocus.value0");
+        readBool(value1, "Panel.publishFocus.value1");
+        const $run = (): ActionResult<void> => {
+            set_focused(focusedRef.current = value0);
+            set_focusVisible(focusVisibleRef.current = value1);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const [$labelParticipant] = useState(() => createLabelParticipant());
+    useLayoutEffect(() => $labelParticipant.update(props.instanceAssociations), [props.instanceAssociations, props.instanceAssociations?.controlLabel]);
+    return createElement("div", {
+        ref: $bindView,
+        tabIndex: 0,
+        role: "heading",
+        "aria-label": acc_name(),
+        "aria-disabled": flag ? "true" : "false",
+        "data-pui-a11y-actions": "activate"
+    });
 }
 export { Panel };
