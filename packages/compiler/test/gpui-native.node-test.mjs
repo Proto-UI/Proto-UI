@@ -10,18 +10,14 @@ import test from 'node:test';
 import { readBaseline } from './golden/archive.mjs';
 import { resolveRustTools } from './fixtures/rust-tools.mjs';
 
-test('programs with compiled GPUI consumers print without the old emitter or CodeWriter', async (t) => {
-  const legacy = new URL('../src/emit/gpui.ts', import.meta.url).href;
+test('programs with compiled GPUI consumers print without CodeWriter', async (t) => {
   const writer = new URL('../src/emit/code-writer.ts', import.meta.url).href;
-  const target = new URL('../src/targets/gpui.ts', import.meta.url).href;
-  let targetWired = false;
   const trap = (name, body) =>
     'data:text/javascript,' +
     encodeURIComponent(
       `export let calls = 0;\n${body.replace('TRAP', `calls++; throw new Error('unexpected ${name}');`)}`
     );
   const shims = new Map([
-    [legacy, trap('legacy GPUI emission', 'export function emitGpuiModule() { TRAP }')],
     [
       writer,
       trap(
@@ -35,7 +31,6 @@ test('programs with compiled GPUI consumers print without the old emitter or Cod
       const result = nextResolve(specifier, context);
       const shim = shims.get(result.url);
       if (shim && ![...shims.values()].includes(context.parentURL)) {
-        if (context.parentURL === target) targetWired = true;
         return { url: shim, shortCircuit: true };
       }
       if (result.url === `${writer}?real`) return { ...result, url: writer, shortCircuit: true };
@@ -43,9 +38,7 @@ test('programs with compiled GPUI consumers print without the old emitter or Cod
     },
   });
   t.after(() => hooks.deregister());
-  const old = await import(legacy);
   const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
-  assert.ok(targetWired, 'the guard intercepts the GPUI target import');
   const { latchedVersion, localCounter, mixedLedger, readonlyBadge } =
     await import('./fixtures/gpui-v6-programs.ts');
   const { contextReader, lifecycleCounter, nativeTaskCounter } =
@@ -89,14 +82,17 @@ test('programs with compiled GPUI consumers print without the old emitter or Cod
     ['LifecycleCounter', lifecycleCounter()],
     ['NativeTaskCounter', nativeTaskCounter()],
   ]) {
-    assert.ok(emitGpui(program).includes(`pub struct ${name} {`), name);
-    assert.equal(old.calls, 0, `${name} reached the old emitter`);
+    const rust = emitGpui(program);
+    assert.ok(rust.startsWith('#[allow(\n'), `${name} did not print via rust-ast`);
+    assert.ok(rust.includes(`pub struct ${name} {`), name);
   }
-  // Control: a program outside the cohort (task + unmounted hook) still takes the old emitter, so the trap is live.
+  // Task + unmounted hook lowers natively onto the orthogonal Rust AST backend.
   const taskWithUnmounted = structuredClone(nativeTaskCounter());
   taskWithUnmounted.unmounted = [taskWithUnmounted.actions[0].fn];
-  assert.throws(() => emitGpui(taskWithUnmounted), /unexpected legacy GPUI emission/);
-  assert.equal(old.calls, 1);
+  const taskUnmountedRust = emitGpui(taskWithUnmounted);
+  assert.ok(taskUnmountedRust.startsWith('#[allow(\n'));
+  assert.ok(taskUnmountedRust.includes('view_epoch'));
+  assert.ok(taskUnmountedRust.includes('cleanup_pending'));
 });
 
 test('every GPUI golden lowers natively and is rustfmt-stable', (t) => {

@@ -38,6 +38,7 @@ import {
 } from '../emit/rust-data.ts';
 import type { RustEnv, Val } from '../emit/rust-expr.ts';
 import {
+  NATIVE_GLOBAL_POINTER_EVENTS,
   NATIVE_POINTER_EVENTS,
   type RustBody,
   type RustHost,
@@ -348,6 +349,25 @@ function component(b: RustBody, mod: RustModule): Item[] {
   const cleanup = b.unmounted.length > 0;
   if (cleanup && !queued)
     throw new Error(`GPUI internal error: ${N} has unmounted hooks outside a publication queue.`);
+  const inactive = (on: Expr = self): Expr =>
+    cleanup
+      ? { kind: 'binary', op: '||', left: rField(on, 'retired'), right: rField(on, 'ending') }
+      : rField(on, 'retired');
+  const active = (on: Expr = self): Expr =>
+    cleanup
+      ? {
+          kind: 'binary',
+          op: '&&',
+          left: { kind: 'unary', op: '!', expr: rField(on, 'retired') },
+          right: { kind: 'unary', op: '!', expr: rField(on, 'ending') },
+        }
+      : { kind: 'unary', op: '!', expr: rField(on, 'retired') };
+  const retiredGuard = (value?: Expr, allowEnding = false): Stmt =>
+    stmt({
+      kind: 'if',
+      cond: allowEnding ? rField(self, 'retired') : inactive(self),
+      then: { stmts: [returnStmt(value)] },
+    });
   const repaint = repaintStmts(b.provides.some((p) => !p.fixed));
   // One accepted publication of new inputs, a new scope or a changed context value.
   const publish = (deliver: boolean): Stmt[] =>
@@ -450,7 +470,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
   }
   if (b.mayFail) items.push(emitter(rType('p::SegmentFailure'), N));
   if (sites.length > 1) items.push(emitter(rType('ChildKeyConflict'), N));
-  if (fixed.length)
+  if (fixed.length) {
     items.push({
       kind: 'struct',
       vis: 'pub',
@@ -469,6 +489,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
         ],
       },
     });
+    if (scoped) items.push(emitter(inputError, N));
+  }
 
   // Scoped state: the view epoch, the forwarded scope, bound contexts and own providers.
   const scopeFields = [
@@ -489,6 +511,17 @@ function component(b: RustBody, mod: RustModule): Item[] {
         ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
         ...b.observerFields,
         ...(queued ? [{ name: 'publication', type: rType('p::PublicationQueue', [command]) }] : []),
+        ...(cleanup
+          ? [
+              { name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') },
+              { name: 'ending', type: rType('bool') },
+              { name: 'cleanup_pending', type: rType('usize') },
+              {
+                name: 'cleanup_owner',
+                type: rType('Option', [rType('g::Entity', [rType('Self')])]),
+              },
+            ]
+          : []),
         ...(focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
         { name: 'scope', type: rType('ContextScope') },
         { name: 'retired', type: rType('bool') },
@@ -596,10 +629,10 @@ function component(b: RustBody, mod: RustModule): Item[] {
                     ? {
                         kind: 'binary',
                         op: '&&',
-                        left: { kind: 'unary', op: '!', expr: rField(owner, 'retired') },
+                        left: active(owner),
                         right: idle(owner),
                       }
-                    : { kind: 'unary', op: '!', expr: rField(owner, 'retired') }
+                    : active(owner)
                   : idle(owner),
                 owner,
                 ctx,
@@ -623,7 +656,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                 ? [
                     stmt({
                       kind: 'if',
-                      cond: rField(owner, 'retired'),
+                      cond: inactive(owner),
                       then: { stmts: [returnStmt(rPath('p::ValueOutcome::Disposed'))] },
                     }),
                   ]
@@ -1111,13 +1144,6 @@ function component(b: RustBody, mod: RustModule): Item[] {
     return out;
   }
 
-  const retiredGuard = (value?: Expr): Stmt =>
-    stmt({
-      kind: 'if',
-      cond: rField(self, 'retired'),
-      then: { stmts: [returnStmt(value)] },
-    });
-
   // Construction, appearance, scoped lifecycle, projection and props.
   const changed = b.propsChanged();
   const hasEntries = b.entries.length > 0;
@@ -1143,8 +1169,35 @@ function component(b: RustBody, mod: RustModule): Item[] {
           }),
         ]
       : [assign(rField(self, 'props'), rPath('props'))];
+  const fixedChecks = (onError: (err: Expr) => Stmt[]): Stmt[] =>
+    fixed.map(({ name, id }) => {
+      const present = (on: Expr) => rMethod(rField(on, id), 'is_some');
+      const was = present(rField(self, 'props'));
+      const requested = present(rPath('props'));
+      const err: Expr = {
+        kind: 'struct',
+        path: path(`${N}InputError`),
+        fields: [
+          { name: 'field', value: x.text(name) },
+          { name: 'was_present', value: was },
+          { name: 'requested_present', value: requested },
+        ],
+      };
+      return stmt({
+        kind: 'if',
+        cond: { kind: 'binary', op: '!=', left: was, right: requested },
+        then: { stmts: onError(err) },
+      });
+    });
+  const fixedResult = (value: Expr | undefined): Expr | undefined =>
+    fixed.length ? rCall('Ok', [value ?? rPath('ActionOutcome::Committed')]) : value;
+  const setPropsReturn = fixed.length
+    ? rType('Result', [outcome, inputError])
+    : queued || hasEntries
+      ? outcome
+      : undefined;
   if (scoped) {
-    const obsRel = sites.length > 0 || mod.unitStyled || b.tasks.length > 0;
+    const obsRel = sites.length > 0 || mod.unitStyled || b.tasks.length > 0 || cleanup;
     const preflight = (span: SourceSpan | undefined): Stmt[] => [
       ...b.requirements.map((req) =>
         stmt({
@@ -1305,6 +1358,14 @@ function component(b: RustBody, mod: RustModule): Item[] {
                   ...(queued
                     ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }]
                     : []),
+                  ...(cleanup
+                    ? [
+                        { name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') },
+                        { name: 'ending', value: rBool(false) },
+                        { name: 'cleanup_pending', value: { kind: 'int' as const, value: 0 } },
+                        { name: 'cleanup_owner', value: rPath('None') },
+                      ]
+                    : []),
                   ...(focus ? [{ name: 'focus_handle', value: rMethod(cx, 'focus_handle') }] : []),
                   { name: 'scope', value: rMethod(rPath('scope'), 'clone') },
                   { name: 'retired', value: rBool(false) },
@@ -1361,11 +1422,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                                           {
                                             kind: 'binary',
                                             op: '&&',
-                                            left: {
-                                              kind: 'unary',
-                                              op: '!',
-                                              expr: rField(rPath('o'), 'retired'),
-                                            },
+                                            left: active(rPath('o')),
                                             right: idle(rPath('o')),
                                           },
                                           rPath('o'),
@@ -1446,9 +1503,236 @@ function component(b: RustBody, mod: RustModule): Item[] {
       fn('__pui_release', [selfRef(true), param('app', appType)], undefined, {
         stmts: releaseStmts,
       }),
-      fn('__pui_retire', [selfRef(true), param('cx', cxType)], undefined, {
-        stmts: [stmt(rMethod(self, '__pui_release', [cx]))],
-      }),
+      ...(cleanup
+        ? [
+            fn('__pui_queue_unmounted', [selfRef(true), param('cx', cxType)], undefined, {
+              stmts: [
+                stmt({
+                  kind: 'binary',
+                  op: '-=',
+                  left: rField(self, 'cleanup_pending'),
+                  right: { kind: 'int', value: 1 },
+                }),
+                ...b.unmounted.map((e) =>
+                  stmt(
+                    rMethod(rField(rField(self, 'publication'), 'q'), 'push_back', [
+                      variant(`Unmounted${e.index}`, []),
+                    ])
+                  )
+                ),
+                stmt({
+                  kind: 'if',
+                  cond: { kind: 'unary', op: '!', expr: publishing(self) },
+                  then: { stmts: [stmt(rMethod(self, '__pui_resume', [cx]))] },
+                }),
+              ],
+            }),
+            fn('__pui_unmounted', [selfRef(true), param('cx', cxType)], undefined, {
+              stmts: [
+                retiredGuard(),
+                assign(rField(self, 'cleanup_owner'), rCall('Some', [rMethod(cx, 'entity')])),
+                stmt({
+                  kind: 'binary',
+                  op: '+=',
+                  left: rField(self, 'cleanup_pending'),
+                  right: { kind: 'int', value: 1 },
+                }),
+                stmt(
+                  rCall('p::dispatch_action', [
+                    rBool(true),
+                    self,
+                    cx,
+                    closure(['owner', 'cx'], {
+                      kind: 'block',
+                      block: {
+                        stmts: [stmt(rMethod(rPath('owner'), '__pui_queue_unmounted', [cx]))],
+                        tail: rPath('ActionOutcome::Committed'),
+                      },
+                    }),
+                    report(b.mayFail),
+                  ])
+                ),
+              ],
+            }),
+            fn('__pui_finish_cleanup', [selfRef(true), param('cx', cxType)], undefined, {
+              stmts: [
+                stmt({
+                  kind: 'if',
+                  cond: {
+                    kind: 'binary',
+                    op: '!=',
+                    left: rField(self, 'cleanup_pending'),
+                    right: { kind: 'int', value: 0 },
+                  },
+                  then: { stmts: [returnStmt()] },
+                }),
+                stmt({
+                  kind: 'if',
+                  cond: rField(self, 'ending'),
+                  then: { stmts: [stmt(rMethod(self, '__pui_release', [cx]))] },
+                }),
+                stmt(
+                  rCall('p::replace_opt', [
+                    cx,
+                    mutBorrow(rField(self, 'cleanup_owner')),
+                    rPath('None'),
+                  ])
+                ),
+              ],
+            }),
+            fn('__pui_retire', [selfRef(true), param('cx', cxType)], undefined, {
+              stmts: [
+                retiredGuard(),
+                assign(rField(self, 'ending'), rBool(true)),
+                ...b.tasks.map((t) =>
+                  stmt(rMethod(rField(self, `owned_task_${t.index}`), 'retire', [cx]))
+                ),
+                {
+                  kind: 'let',
+                  pat: tuplePat(rIdent('cleanup'), rIdent('discarded')),
+                  type: {
+                    kind: 'tuple',
+                    items: [
+                      rType('::std::collections::VecDeque', [rType('_')]),
+                      rType('::std::collections::VecDeque', [rType('_')]),
+                    ],
+                  },
+                  init: rMethod(
+                    rMethod(rField(rField(self, 'publication'), 'q'), 'drain', [
+                      { kind: 'path', path: { segments: [{ name: '..' }] } },
+                    ]),
+                    'partition',
+                    [
+                      closure(['command'], {
+                        kind: 'macro',
+                        path: path('matches'),
+                        args: [
+                          rPath('command'),
+                          [...new Set(b.unmounted.map((e) => e.index))]
+                            .map((i): Expr => rPath(`${N}Command::Unmounted${i}`))
+                            .reduce((l, r) => ({ kind: 'binary', op: '|', left: l, right: r })),
+                        ],
+                      }),
+                    ]
+                  ),
+                },
+                assign(rField(rField(self, 'publication'), 'q'), rPath('cleanup')),
+                stmt(rCall('p::release_after_update', [cx, rPath('discarded')])),
+                {
+                  kind: 'let',
+                  pat: rIdent('cleanup'),
+                  init: rMethod(rField(self, 'view_epoch'), 'end'),
+                },
+                stmt({
+                  kind: 'binary',
+                  op: '+=',
+                  left: rField(self, 'cleanup_pending'),
+                  right: { kind: 'int', value: 1 },
+                }),
+                { kind: 'let', pat: rIdent('owner'), init: rMethod(cx, 'entity') },
+                assign(
+                  rField(self, 'cleanup_owner'),
+                  rCall('Some', [rMethod(rPath('owner'), 'clone')])
+                ),
+                stmt(
+                  rMethod(cx, 'defer', [
+                    closure(
+                      ['app'],
+                      rMethod(rPath('owner'), 'update', [
+                        rPath('app'),
+                        closure(['owner', 'cx'], {
+                          kind: 'block',
+                          block: {
+                            stmts: [
+                              stmt(
+                                rCall('p::dispatch_action', [
+                                  rBool(true),
+                                  rPath('owner'),
+                                  cx,
+                                  closure(
+                                    ['owner', 'cx'],
+                                    {
+                                      kind: 'block',
+                                      block: {
+                                        stmts: [
+                                          stmt({
+                                            kind: 'if',
+                                            cond: rPath('cleanup'),
+                                            then: {
+                                              stmts: [
+                                                stmt(
+                                                  rMethod(rPath('owner'), '__pui_queue_unmounted', [
+                                                    cx,
+                                                  ])
+                                                ),
+                                              ],
+                                            },
+                                            else: {
+                                              stmts: [
+                                                stmt({
+                                                  kind: 'binary',
+                                                  op: '-=',
+                                                  left: rField(rPath('owner'), 'cleanup_pending'),
+                                                  right: { kind: 'int', value: 1 },
+                                                }),
+                                                stmt({
+                                                  kind: 'if',
+                                                  cond: {
+                                                    kind: 'binary',
+                                                    op: '&&',
+                                                    left: {
+                                                      kind: 'unary',
+                                                      op: '!',
+                                                      expr: publishing(rPath('owner')),
+                                                    },
+                                                    right: rMethod(
+                                                      rField(
+                                                        rField(rPath('owner'), 'publication'),
+                                                        'q'
+                                                      ),
+                                                      'is_empty'
+                                                    ),
+                                                  },
+                                                  then: {
+                                                    stmts: [
+                                                      stmt(
+                                                        rMethod(
+                                                          rPath('owner'),
+                                                          '__pui_finish_cleanup',
+                                                          [cx]
+                                                        )
+                                                      ),
+                                                    ],
+                                                  },
+                                                }),
+                                              ],
+                                            },
+                                          }),
+                                        ],
+                                        tail: rPath('ActionOutcome::Committed'),
+                                      },
+                                    },
+                                    true
+                                  ),
+                                  report(b.mayFail),
+                                ])
+                              ),
+                            ],
+                          },
+                        }),
+                      ]),
+                      true
+                    ),
+                  ])
+                ),
+              ],
+            }),
+          ]
+        : [
+            fn('__pui_retire', [selfRef(true), param('cx', cxType)], undefined, {
+              stmts: [stmt(rMethod(self, '__pui_release', [cx]))],
+            }),
+          ]),
       pubFn(
         'mount',
         [param('props', rType(`${N}Props`)), param('scope', scopeRef), param('app', appType)],
@@ -1484,7 +1768,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           stmts: [
             stmt({
               kind: 'if',
-              cond: rField(self, 'retired'),
+              cond: inactive(self),
               then: {
                 stmts: [stmt(rCall('p::release_after_update', [cx, rPath('style')])), returnStmt()],
               },
@@ -1544,7 +1828,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
             ...preflight(b.reqStyle),
             stmt({
               kind: 'if',
-              cond: { kind: 'unary', op: '!', expr: rField(self, 'retired') },
+              cond: active(self),
               then: {
                 stmts: [
                   stmt(
@@ -1715,11 +1999,26 @@ function component(b: RustBody, mod: RustModule): Item[] {
               ),
             ...(sites.length > 0
               ? b.reactiveChildren
-                ? [stmt(rMethod(self, '__pui_children', [cx]))]
+                ? cleanup
+                  ? [
+                      stmt({
+                        kind: 'if',
+                        cond: { kind: 'unary', op: '!', expr: rField(self, 'ending') },
+                        then: { stmts: [stmt(rMethod(self, '__pui_children', [cx]))] },
+                      }),
+                    ]
+                  : [stmt(rMethod(self, '__pui_children', [cx]))]
                 : [
                     stmt({
                       kind: 'if',
-                      cond: rPath('moved'),
+                      cond: cleanup
+                        ? {
+                            kind: 'binary',
+                            op: '&&',
+                            left: { kind: 'unary', op: '!', expr: rField(self, 'ending') },
+                            right: rPath('moved'),
+                          }
+                        : rPath('moved'),
                       then: { stmts: [stmt(rMethod(self, '__pui_children', [cx]))] },
                     }),
                   ]
@@ -2007,6 +2306,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         undefined,
         {
           stmts: [
+            ...fixedChecks((err) => [stmt(rMethod(cx, 'emit', [err])), returnStmt()]),
             stmt(
               queued
                 ? enqueue(
@@ -2030,24 +2330,25 @@ function component(b: RustBody, mod: RustModule): Item[] {
       pubFn(
         'set_props',
         [selfRef(true), param('props', rType(`${N}Props`)), param('cx', cxType)],
-        queued || hasEntries ? outcome : undefined,
+        setPropsReturn,
         queued
           ? {
-              stmts: [],
-              tail: enqueue(
-                self,
-                variant('Sync', [rPath('None'), rCall('Some', [rPath('props')])]),
-                cx
+              stmts: fixedChecks((err) => [returnStmt(rCall('Err', [err]))]),
+              tail: fixedResult(
+                enqueue(self, variant('Sync', [rPath('None'), rCall('Some', [rPath('props')])]), cx)
               ),
             }
           : {
               stmts: [
-                retiredGuard(hasEntries ? rPath('ActionOutcome::Disposed') : undefined),
+                retiredGuard(
+                  fixedResult(hasEntries ? rPath('ActionOutcome::Disposed') : undefined)
+                ),
+                ...fixedChecks((err) => [returnStmt(rCall('Err', [err]))]),
                 stmt(
                   rMethod(self, '__pui_sync', [rPath('None'), rCall('Some', [rPath('props')]), cx])
                 ),
               ],
-              tail: hasEntries ? rPath('ActionOutcome::Committed') : undefined,
+              tail: fixedResult(hasEntries ? rPath('ActionOutcome::Committed') : undefined),
             }
       )
     );
@@ -2080,53 +2381,21 @@ function component(b: RustBody, mod: RustModule): Item[] {
           ]),
       projectionFn
     );
-    const checks: Stmt[] = fixed.map(({ name, id }) => {
-      const present = (on: Expr) => rMethod(rField(on, id), 'is_some');
-      const was = present(rField(self, 'props')),
-        requested = present(rPath('props'));
-      return stmt({
-        kind: 'if',
-        cond: { kind: 'binary', op: '!=', left: was, right: requested },
-        then: {
-          stmts: [
-            stmt({
-              kind: 'return',
-              value: rCall('Err', [
-                {
-                  kind: 'struct',
-                  path: path(`${N}InputError`),
-                  fields: [
-                    { name: 'field', value: x.text(name) },
-                    { name: 'was_present', value: was },
-                    { name: 'requested_present', value: requested },
-                  ],
-                },
-              ]),
-            }),
-          ],
-        },
-      });
-    });
-    const result = (value: Expr | undefined): Expr | undefined =>
-      fixed.length ? rCall('Ok', [value ?? rPath('ActionOutcome::Committed')]) : value;
+    const checks = fixedChecks((err) => [returnStmt(rCall('Err', [err]))]);
     const setProps: Block = queued
       ? {
           stmts: checks,
-          tail: result(enqueue(self, variant('Props', [rPath('props')]), cx)),
+          tail: fixedResult(enqueue(self, variant('Props', [rPath('props')]), cx)),
         }
       : {
           stmts: [...checks, ...accept(false)],
-          tail: result(hasEntries ? rPath('ActionOutcome::Committed') : undefined),
+          tail: fixedResult(hasEntries ? rPath('ActionOutcome::Committed') : undefined),
         };
     methods.push(
       pubFn(
         'set_props',
         [selfRef(true), param('props', rType(`${N}Props`)), param('cx', cxType)],
-        fixed.length
-          ? rType('Result', [outcome, inputError])
-          : queued || hasEntries
-            ? outcome
-            : undefined,
+        setPropsReturn,
         setProps
       )
     );
@@ -2245,7 +2514,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       }),
       fn('__pui_resume', [selfRef(true), param('cx', cxType)], undefined, {
         stmts: [
-          ...(scoped ? [retiredGuard()] : []),
+          ...(scoped ? [retiredGuard(undefined, true)] : []),
           assign(publishing(self), { kind: 'bool', value: false }),
           stmt({
             kind: 'while',
@@ -2276,6 +2545,20 @@ function component(b: RustBody, mod: RustModule): Item[] {
               ],
             },
           }),
+          ...(scoped && cleanup
+            ? [
+                stmt({
+                  kind: 'if',
+                  cond: {
+                    kind: 'binary',
+                    op: '&&',
+                    left: { kind: 'unary', op: '!', expr: publishing(self) },
+                    right: rMethod(q, 'is_empty'),
+                  },
+                  then: { stmts: [stmt(rMethod(self, '__pui_finish_cleanup', [cx]))] },
+                }),
+              ]
+            : []),
         ],
       }),
       fn('__pui_run', [selfRef(true), param('cmd', command), param('cx', cxType)], outcome, {
@@ -2390,7 +2673,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
     if (a.type === 'unit') {
       const entryBody: Block = scoped
         ? {
-            stmts: [retiredGuard(rPath('ActionOutcome::Disposed')), ...a.body.stmts],
+            stmts: [retiredGuard(rPath('ActionOutcome::Disposed'), true), ...a.body.stmts],
             tail: a.body.tail,
           }
         : a.body;
@@ -2464,20 +2747,22 @@ function component(b: RustBody, mod: RustModule): Item[] {
   const texts: Stmt[] = [];
   const labels: string[] = [];
   let seq = 0;
-  const pointerButtons = (event: string): Expr =>
-    event === 'pointer.move'
-      ? {
-          kind: 'if',
-          cond: rMethod(rField(rPath('ev'), 'pressed_button'), 'is_some'),
-          then: { stmts: [], tail: rStr('active') },
-          else: { stmts: [], tail: rStr('none') },
-        }
-      : event === 'pointer.down'
-        ? rStr('active')
-        : event === 'pointer.up'
-          ? rStr('unknown')
-          : rField(rPath('ev'), 'buttons');
-  const pointerRecord = (event: string, payloadType: ValueType): Expr => {
+  const pointerButtons = (event: string, global = false): Expr =>
+    global
+      ? rField(rPath('ev'), 'buttons')
+      : event === 'pointer.move'
+        ? {
+            kind: 'if',
+            cond: rMethod(rField(rPath('ev'), 'pressed_button'), 'is_some'),
+            then: { stmts: [], tail: rStr('active') },
+            else: { stmts: [], tail: rStr('none') },
+          }
+        : event === 'pointer.down'
+          ? rStr('active')
+          : event === 'pointer.up'
+            ? rStr('unknown')
+            : rField(rPath('ev'), 'buttons');
+  const pointerRecord = (event: string, payloadType: ValueType, global = false): Expr => {
     const index = b.types.index(payloadType);
     const record = b.types.record(payloadType);
     const members = b.types.members[index]!;
@@ -2489,7 +2774,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       fields: record.fields.map((field, j) => ({
         name: members[j]!,
         value: rCall('String::from', [
-          field.name === 'pointerButtons' ? pointerButtons(event) : rStr(pointerType),
+          field.name === 'pointerButtons' ? pointerButtons(event, global) : rStr(pointerType),
         ]),
       })),
     };
@@ -2497,7 +2782,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
   const eventStatements = (
     event: string,
     connections: readonly EventConnection[],
-    guard?: Expr
+    guard?: Expr,
+    global = false
   ): Stmt[] => {
     const stmts: Stmt[] = [];
     if (guard)
@@ -2518,7 +2804,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       stmts.push({
         kind: 'let',
         pat: rIdent(name),
-        init: pointerRecord(event, connection.payload),
+        init: pointerRecord(event, connection.payload, global),
       });
       inputs.push({ e: rPath(name), t: connection.payload, owned: true });
     });
@@ -2548,8 +2834,15 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const id = i === 0 ? body.name : `${body.name}/${i}`;
     const el = view as HtmlView;
     const rootConnections = root ? (body.connections ?? []) : [];
-    const presses = rootConnections.filter((c) => c.event === 'press.commit');
-    const pointerConnections = rootConnections.filter((c) => NATIVE_POINTER_EVENTS.has(c.event));
+    const presses = rootConnections.filter((c) => !c.scope && c.event === 'press.commit');
+    const pointerConnections = rootConnections.filter(
+      (c) => !c.scope && NATIVE_POINTER_EVENTS.has(c.event)
+    );
+    const localKeyDowns = rootConnections.filter((c) => !c.scope && c.event === 'key.down');
+    const localKeyUps = rootConnections.filter((c) => !c.scope && c.event === 'key.up');
+    const globalPointers = rootConnections.filter(
+      (c) => Boolean(c.scope) && NATIVE_GLOBAL_POINTER_EVENTS.has(c.event)
+    );
     const button = gpuiElementButtonRole(el, root, presses, caps);
     const disabledFn = gpuiDisabledFn(el, root, caps);
     const named = labels.length;
@@ -2603,16 +2896,17 @@ function component(b: RustBody, mod: RustModule): Item[] {
     }
     const lines: Stmt[] = [{ kind: 'let', pat: rIdent('node', true), init: base }];
     const pointerInputs = (): Stmt[] => {
-      if (!root || !pointerConnections.length) return [];
+      if (!root || (!pointerConnections.length && !localKeyDowns.length && !localKeyUps.length))
+        return [];
       const unavailable: Expr[] = [
-        ...(scoped ? [rField(rPath('view'), 'retired')] : []),
+        ...(scoped ? [inactive(rPath('view'))] : []),
         ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
       ];
       const guard = unavailable.length
         ? unavailable.reduce((a, c) => ({ kind: 'binary', op: '||', left: a, right: c }))
         : undefined;
       const inputs: Stmt[] = [];
-      const pointerListener = (
+      const eventListener = (
         event: string,
         eventType: Type,
         connections: readonly EventConnection[]
@@ -2632,6 +2926,22 @@ function component(b: RustBody, mod: RustModule): Item[] {
             },
           },
         ]);
+      if (localKeyDowns.length && !(!scoped && caps.boundary?.callback))
+        inputs.push(
+          setNode(
+            rMethod(node, 'on_key_down', [
+              eventListener('key.down', rType('g::KeyDownEvent'), localKeyDowns),
+            ])
+          )
+        );
+      if (localKeyUps.length)
+        inputs.push(
+          setNode(
+            rMethod(node, 'on_key_up', [
+              eventListener('key.up', rType('g::KeyUpEvent'), localKeyUps),
+            ])
+          )
+        );
       for (const [event, method, eventType] of [
         ['pointer.down', 'on_any_mouse_down', 'g::MouseDownEvent'],
         ['pointer.move', 'on_mouse_move', 'g::MouseMoveEvent'],
@@ -2639,7 +2949,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         const connections = pointerConnections.filter((c) => c.event === event);
         if (connections.length)
           inputs.push(
-            setNode(rMethod(node, method, [pointerListener(event, rType(eventType), connections)]))
+            setNode(rMethod(node, method, [eventListener(event, rType(eventType), connections)]))
           );
       }
       const up = pointerConnections.filter((c) => c.event === 'pointer.up');
@@ -2647,7 +2957,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
         inputs.push(
           stmt(
             rMethod(rMethod(node, 'interactivity'), 'on_any_mouse_up', [
-              pointerListener('pointer.up', rType('g::MouseUpEvent'), up),
+              eventListener('pointer.up', rType('g::MouseUpEvent'), up),
             ])
           )
         );
@@ -2655,7 +2965,19 @@ function component(b: RustBody, mod: RustModule): Item[] {
     };
     if (!scoped) {
       lines.push(...applyGpuiPreChildCapabilities(b, el, root, button, label, caps));
-      lines.push(...bindGpuiElementEvents(b, el, root, button, disabledFn, presses, caps));
+      lines.push(
+        ...bindGpuiElementEvents(
+          b,
+          el,
+          root,
+          button,
+          disabledFn,
+          presses,
+          caps,
+          localKeyDowns,
+          (conns) => eventStatements('key.down', conns)
+        )
+      );
       lines.push(...pointerInputs());
     } else {
       if (button && label.length)
@@ -2755,7 +3077,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
       const clicks = [...presses.map((c) => c.fn), ...(el.activate ? [el.activate] : [])];
       if (clicks.length) {
         const unavailable: Expr[] = [
-          ...(scoped ? [rField(rPath('view'), 'retired')] : []),
+          ...(scoped ? [inactive(rPath('view'))] : []),
           ...(el.disabled ? [b.value(el.disabled, 'view').e] : []),
         ];
         const guard: Stmt[] = unavailable.length
@@ -2808,7 +3130,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const leaves = pointerConnections.filter((c) => c.event === 'pointer.leave');
     if (enters.length || leaves.length) {
       const unavailable: Expr[] = [
-        ...(scoped ? [rField(rPath('view'), 'retired')] : []),
+        ...(scoped ? [inactive(rPath('view'))] : []),
         ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
       ];
       const guard = unavailable.length
@@ -2852,6 +3174,70 @@ function component(b: RustBody, mod: RustModule): Item[] {
       ]);
       tail = rCall('p::input_boundary::pointer_boundary', [tail, boundary]);
     }
+    if (globalPointers.length) {
+      const unavailable: Expr[] = [
+        ...(scoped ? [inactive(rPath('view'))] : []),
+        ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
+      ];
+      const guard = unavailable.length
+        ? unavailable.reduce((a, c) => ({ kind: 'binary', op: '||', left: a, right: c }))
+        : undefined;
+      const globalListener = rMethod(cx, 'listener', [
+        {
+          kind: 'closure',
+          params: [
+            { pat: rIdent('view') },
+            {
+              pat: rIdent('ev'),
+              type: { kind: 'ref', to: rType('p::input_boundary::GlobalPointerEvent') },
+            },
+            { pat: rIdent('window') },
+            { pat: rIdent('cx') },
+          ],
+          body: {
+            kind: 'block',
+            block: {
+              stmts: [
+                ...(guard
+                  ? [
+                      stmt({
+                        kind: 'if',
+                        cond: guard,
+                        then: { stmts: [stmt({ kind: 'return' })] },
+                      }),
+                    ]
+                  : []),
+                stmt({
+                  kind: 'match',
+                  on: rField(rPath('ev'), 'kind'),
+                  arms: [
+                    ...[...NATIVE_GLOBAL_POINTER_EVENTS].map((event) => ({
+                      pat: { kind: 'lit' as const, value: { kind: 'str' as const, value: event } },
+                      body: {
+                        kind: 'block' as const,
+                        block: {
+                          stmts: eventStatements(
+                            event,
+                            globalPointers.filter((c) => c.event === event),
+                            undefined,
+                            true
+                          ),
+                        },
+                      },
+                    })),
+                    {
+                      pat: { kind: 'wild' as const },
+                      body: { kind: 'block', block: { stmts: [] } },
+                    },
+                  ],
+                }),
+              ],
+            },
+          },
+        },
+      ]);
+      tail = rCall('p::input_boundary::global_pointer_input', [tail, globalListener]);
+    }
     return {
       stmts: lines,
       tail,
@@ -2865,7 +3251,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const run: Expr =
       e.type === 'unit'
         ? queued
-          ? enqueue(v, variant(`Action${e.index}`, entryArgs(e, ...args)), c)
+          ? enqueue(v, variant(`Action${e.index}`, [...args]), c)
           : rMethod(v, `__pui_action_${e.index}`, [c, ...args])
         : {
             kind: 'if',
@@ -2882,7 +3268,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
             else: { stmts: [], tail: rPath('ActionOutcome::Committed') },
           };
     const call = rCall('p::dispatch_action', [
-      scoped ? { kind: 'unary', op: '!', expr: rField(rPath('view'), 'retired') } : rBool(true),
+      scoped ? active(rPath('view')) : rBool(true),
       rPath('view'),
       cx,
       closure(['__pui_v', '__pui_c'], run, true),
@@ -2939,12 +3325,30 @@ function component(b: RustBody, mod: RustModule): Item[] {
           ],
           // A view epoch reports when the rendered view leaves its window.
           tail: cleanup
-            ? rCall('p::view_epoch::view_epoch', [
-                root.tail!,
-                rMethod(rField(self, 'view_epoch'), 'clone'),
-                rMethod(cx, 'entity'),
-                rPath('Self::__pui_unmounted'),
-              ])
+            ? scoped
+              ? {
+                  kind: 'if',
+                  cond: inactive(self),
+                  then: { stmts: [], tail: rMethod(root.tail!, 'into_any_element') },
+                  else: {
+                    stmts: [],
+                    tail: rMethod(
+                      rCall('p::view_epoch::view_epoch', [
+                        root.tail!,
+                        rMethod(rField(self, 'view_epoch'), 'clone'),
+                        rMethod(cx, 'entity'),
+                        rPath('Self::__pui_unmounted'),
+                      ]),
+                      'into_any_element'
+                    ),
+                  },
+                }
+              : rCall('p::view_epoch::view_epoch', [
+                  root.tail!,
+                  rMethod(rField(self, 'view_epoch'), 'clone'),
+                  rMethod(cx, 'entity'),
+                  rPath('Self::__pui_unmounted'),
+                ])
             : root.tail,
         }
       ),

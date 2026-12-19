@@ -435,7 +435,9 @@ export function bindGpuiElementEvents(
   button: boolean,
   disabledFn: string | undefined,
   presses: readonly EventConnection[],
-  caps: GpuiCapabilities
+  caps: GpuiCapabilities,
+  keyDowns: readonly EventConnection[] = [],
+  renderKeyDownStmts?: (connections: readonly EventConnection[]) => Stmt[]
 ): Stmt[] {
   const guard = (): Stmt[] =>
     disabledFn
@@ -475,30 +477,47 @@ export function bindGpuiElementEvents(
   const dismiss = caps.boundary?.callback;
   if (root && dismiss) {
     const isEscape = rBin('==', rField(rField(rPath('ev'), 'keystroke'), 'key'), rStr('escape'));
-    const cond = caps.boundary?.closeOnEscape
-      ? rBin('&&', b.value(caps.boundary.closeOnEscape, 'view').e, isEscape)
-      : isEscape;
+    const hasKeyDowns = keyDowns.length > 0 && renderKeyDownStmts !== undefined;
+    const keyDownBody: Stmt[] = hasKeyDowns
+      ? [
+          ...guard(),
+          ...(caps.boundary?.closeOnEscape
+            ? [
+                {
+                  kind: 'let' as const,
+                  pat: rIdent('__pui_close_escape'),
+                  init: b.value(caps.boundary.closeOnEscape, 'view').e,
+                },
+              ]
+            : []),
+          ...renderKeyDownStmts!(keyDowns),
+          gpuiStmt({
+            kind: 'if',
+            cond: caps.boundary?.closeOnEscape
+              ? rBin('&&', isEscape, rPath('__pui_close_escape'))
+              : isEscape,
+            then: { stmts: [dispatchGpuiEntry(b, dismiss)] },
+          }),
+        ]
+      : [
+          ...guard(),
+          gpuiStmt({
+            kind: 'if',
+            cond: caps.boundary?.closeOnEscape
+              ? rBin('&&', b.value(caps.boundary.closeOnEscape, 'view').e, isEscape)
+              : isEscape,
+            then: { stmts: [dispatchGpuiEntry(b, dismiss)] },
+          }),
+        ];
     const listener: Expr = {
       kind: 'closure',
       params: [
         { pat: rIdent('view') },
         { pat: rIdent('ev'), type: { kind: 'ref', to: rType('g::KeyDownEvent') } },
-        { pat: { kind: 'wild' } },
+        { pat: hasKeyDowns ? rIdent('window') : { kind: 'wild' } },
         { pat: rIdent('cx') },
       ],
-      body: {
-        kind: 'block',
-        block: {
-          stmts: [
-            ...guard(),
-            gpuiStmt({
-              kind: 'if',
-              cond,
-              then: { stmts: [dispatchGpuiEntry(b, dismiss)] },
-            }),
-          ],
-        },
-      },
+      body: { kind: 'block', block: { stmts: keyDownBody } },
     };
     inputs.push(setNode(rMethod(node, 'on_key_down', [rMethod(gpuiCx, 'listener', [listener])])));
   }

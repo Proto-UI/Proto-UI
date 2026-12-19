@@ -52,7 +52,7 @@ const CAPABILITIES = new Set([
 ]);
 const OPERATIONS = new Set(['text.contains', 'clock.now']);
 
-/** Local pointer events a native host binds through mouse listeners; global and key stay legacy. */
+/** Local pointer events a native host binds through mouse listeners. */
 export const NATIVE_POINTER_EVENTS = new Set([
   'pointer.down',
   'pointer.move',
@@ -61,18 +61,37 @@ export const NATIVE_POINTER_EVENTS = new Set([
   'pointer.leave',
 ]);
 
+/** Window-scoped pointer events a native host binds through global pointer boundaries. */
+export const NATIVE_GLOBAL_POINTER_EVENTS = new Set(['pointer.down', 'pointer.move', 'pointer.up']);
+
+/** Local key events a native host binds through key listeners. */
+export const NATIVE_KEY_EVENTS = new Set(['key.down', 'key.up']);
+
 /** Whether one event connection is inside the native Rust cohort; decided from structure only. */
 function supportsRustConnection(
   ir: ComponentIR,
   body: ComponentBody,
   connection: EventConnection
 ): boolean {
-  if (connection.scope) return false;
   const fn = body.behaviors.find((behavior) => behavior.binding.id === connection.fn);
   if (!fn) return false;
-  if (connection.event === 'press.commit')
+  if (connection.scope) {
+    if (connection.scope !== 'global' || !NATIVE_GLOBAL_POINTER_EVENTS.has(connection.event))
+      return false;
+  } else if (connection.event === 'press.commit') {
     return !connection.payload && !connection.response && fn.params.length === 0;
-  if (!NATIVE_POINTER_EVENTS.has(connection.event)) return false;
+  } else if (NATIVE_KEY_EVENTS.has(connection.event)) {
+    if (connection.payload !== undefined || fn.params.length) return false;
+    if (connection.response) {
+      const when = body.behaviors.find(
+        (behavior) => behavior.binding.id === connection.response!.when
+      );
+      if (!when || when.params.length) return false;
+    }
+    return true;
+  } else if (!NATIVE_POINTER_EVENTS.has(connection.event)) {
+    return false;
+  }
   if (connection.payload !== undefined) {
     const payload = lookupDataType(ir.types, connection.payload);
     if (
@@ -127,7 +146,6 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
     const rooted =
       !ir.tasks.length && Boolean(ir.keys.length || ir.created.length || ir.unmounted?.length);
     if (
-      (ir.tasks.length && ir.unmounted?.length) ||
       ir.observers?.some((o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)) ||
       ![...ir.created, ...(ir.unmounted ?? [])].every(plainEntry) ||
       (rooted &&
@@ -172,15 +190,13 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       body.behaviors.some((fn) => fn.binding.id === id && fn.params.length);
     const plainEntry = (id: string) => !paramsOf(id) && !(info.serialized && valueEntry(id));
     if (
-      body.unmounted?.length ||
-      !body.created.every(plainEntry) ||
+      ![...body.created, ...(body.unmounted ?? [])].every(plainEntry) ||
       body.observers?.some(
         (o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)
       ) ||
       body.connections?.some(
         (c) => !supportsRustConnection(ir, body, c) || (info.serialized && valueEntry(c.fn))
       ) ||
-      body.props.some((p) => p.controlMode === 'fixed-instance') ||
       body.capabilities.some((c) => !CAPABILITIES.has(c.kind) || c.callback)
     )
       return false;

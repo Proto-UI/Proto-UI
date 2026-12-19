@@ -20,7 +20,7 @@ const IDENT_RE = /^[\p{XID_Start}_][\p{XID_Continue}]*$/u;
 /** Type-namespace identifiers already bound inside a generated GPUI module or required
  * unqualified from Rust's primitive types and 2021 prelude by generated declarations. */
 export const RESERVED_RUST_TYPE_NAMES: ReadonlySet<string> = new Set([
-  // Generated module imports and type aliases (hosts/gpui.ts and emit/gpui.ts).
+  // Generated module imports and type aliases (hosts/gpui.ts).
   'g',
   'p',
   'pc',

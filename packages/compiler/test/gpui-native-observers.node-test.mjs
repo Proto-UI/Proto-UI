@@ -1,7 +1,7 @@
 // Focused tests for native GPUI Rust lowering of change observers (rust-local.ts + hosts/gpui.ts).
-// Traps emit/gpui.ts and CodeWriter to ensure admitted observer components print from the Rust AST
-// alone, preserve observer ordering/baseline semantics, stay rustfmt-clean, and keep out-of-cohort
-// observer shapes on the legacy fallback.
+// Traps CodeWriter to ensure admitted observer components print from the Rust AST
+// alone, preserve observer ordering/baseline semantics, stay rustfmt-clean, and fail closed
+// on unsupported observer shapes.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,17 +11,13 @@ import path from 'node:path';
 import test from 'node:test';
 import { readBaseline } from './golden/archive.mjs';
 
-const legacy = new URL('../src/emit/gpui.ts', import.meta.url).href;
 const writer = new URL('../src/emit/code-writer.ts', import.meta.url).href;
-const target = new URL('../src/targets/gpui.ts', import.meta.url).href;
-let targetWired = false;
 const trap = (name, body) =>
   'data:text/javascript,' +
   encodeURIComponent(
     `export let calls = 0;\n${body.replace('TRAP', `calls++; throw new Error('unexpected ${name}');`)}`
   );
 const shims = new Map([
-  [legacy, trap('legacy GPUI emission', 'export function emitGpuiModule() { TRAP }')],
   [
     writer,
     trap(
@@ -35,7 +31,6 @@ registerHooks({
     const result = nextResolve(specifier, context);
     const shim = shims.get(result.url);
     if (shim && ![...shims.values()].includes(context.parentURL)) {
-      if (context.parentURL === target) targetWired = true;
       return { url: shim, shortCircuit: true };
     }
     if (result.url === `${writer}?real`) return { ...result, url: writer, shortCircuit: true };
@@ -43,7 +38,6 @@ registerHooks({
   },
 });
 
-const old = await import(legacy);
 const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
 const { loadProgram } = await import('./golden/harness.mjs');
 const { MANIFEST } = await import('./golden/manifest.mjs');
@@ -267,8 +261,7 @@ function sliceBetween(textSource, startToken, endToken) {
   return textSource.slice(from, to);
 }
 
-test('corpus observer programs print natively without legacy emitter and match goldens', async () => {
-  assert.ok(targetWired, 'the guard intercepts the GPUI target import');
+test('corpus observer programs print natively and match goldens', async () => {
   const baseline = readBaseline();
   for (const id of [
     'source/authoring-flutter-boundaries/boundaries.ControlledNumber',
@@ -277,9 +270,7 @@ test('corpus observer programs print natively without legacy emitter and match g
     const entry = MANIFEST.find((item) => item.id === id);
     const produced = await loadProgram(entry);
     assert.equal(produced.status, 'produced', id);
-    const before = old.calls;
     const rust = emitGpui(produced.component);
-    assert.equal(old.calls, before, `${id} reached legacy emitter`);
     assert.ok(rust.startsWith('#[allow(\n'), `${id} did not use native Rust AST printer`);
     assert.equal(rust, baseline.get(`${id}/gpui.rs.golden`), `${id} golden mismatch`);
   }
@@ -335,10 +326,8 @@ test('ControlledNumber and ScopedEffects reserve observers before repaint and si
 });
 
 test('multi-observer baselines, selective commits, failing observers and prop-only owners lower natively', () => {
-  const before = old.calls;
   const multi = emitGpui(multiObserverProbe());
   const propOnly = emitGpui(propOnlyObserver());
-  assert.equal(old.calls, before, 'synthetic observer probes reached legacy emitter');
 
   // Deduplicated watched baselines: watch:left is shared by obs:first and obs:second.
   assert.match(multi, /observer_value_0: f64,/);
@@ -429,7 +418,7 @@ test('generated native observer modules pass rustfmt --edition 2021 --check', (t
   }
 });
 
-test('Context-keyed observerProbe and task observers lower natively while value-returning observers stay legacy', () => {
+test('Context-keyed observerProbe and task observers lower natively while value-returning observers fail closed', () => {
   for (const [label, ir, options, pattern] of [
     ['Context-keyed observerProbe', observerProbe(), undefined, /observer_value_0/],
     [
@@ -440,20 +429,16 @@ test('Context-keyed observerProbe and task observers lower natively while value-
     ],
     ['task control', nativeTaskCounter(), undefined, /owned_task_0/],
   ]) {
-    const before = old.calls;
     assert.match(emitGpui(ir, options), pattern, label);
-    assert.equal(old.calls, before, `${label} must lower natively`);
   }
 
   const valueReturning = propOnlyObserver();
   const callback = valueReturning.behaviors.find((fn) => fn.binding.id === 'obs:seen');
   callback.binding.type = 'number';
   callback.body.push(ret(num('3ff0000000000000')));
-  const before = old.calls;
   assert.throws(
     () => emitGpui(valueReturning),
-    /unexpected legacy GPUI emission/,
-    'value-returning observer callback must stay on legacy fallback'
+    (err) => err?.code === 'host-lowering' && /no legacy fallback/.test(err.message),
+    'value-returning observer callback must fail closed without a legacy emitter'
   );
-  assert.equal(old.calls, before + 1);
 });

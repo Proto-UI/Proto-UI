@@ -7,17 +7,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
 
-const legacy = new URL('../src/emit/gpui.ts', import.meta.url).href;
 const writer = new URL('../src/emit/code-writer.ts', import.meta.url).href;
-const target = new URL('../src/targets/gpui.ts', import.meta.url).href;
-let targetWired = false;
 const trap = (name, body) => {
   const fail = `calls++; throw new Error('unexpected ${name}');`;
   const source = `export let calls = 0;\n${body.replace('TRAP', fail)}`;
   return `data:text/javascript,${encodeURIComponent(source)}`;
 };
 const shims = new Map([
-  [legacy, trap('legacy GPUI emission', 'export function emitGpuiModule() { TRAP }')],
   [
     writer,
     trap(
@@ -34,7 +30,6 @@ const hooks = registerHooks({
     const result = nextResolve(specifier, context);
     const shim = shims.get(result.url);
     if (shim && ![...shims.values()].includes(context.parentURL)) {
-      if (context.parentURL === target) targetWired = true;
       return { url: shim, shortCircuit: true };
     }
     if (result.url === `${writer}?real`) return { ...result, url: writer, shortCircuit: true };
@@ -43,7 +38,6 @@ const hooks = registerHooks({
 });
 after(() => hooks.deregister());
 
-const old = await import(legacy);
 const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
 const { analyzeComponent } = await import('../src/middle.ts');
 const { supportsRustModule } = await import('../src/emit/rust-local.ts');
@@ -327,8 +321,7 @@ function extractBlock(text, needle) {
   return text.slice(start, cursor);
 }
 
-test('staged transactional actions lower natively without the old emitter or CodeWriter', () => {
-  assert.ok(targetWired, 'the guard intercepts the GPUI target import');
+test('staged transactional actions lower natively without CodeWriter', () => {
   const ir = stagedTransactions();
   const unit = analyzeComponent(ir, 'gpui');
   const bodyFacts = unit.bodies.get(ir.id);
@@ -339,9 +332,7 @@ test('staged transactional actions lower natively without the old emitter or Cod
   assert.equal(bodyFacts.behaviors.get('directBump').execution.stageWrites, false);
   assert.equal(supportsRustModule(unit), true);
 
-  const before = old.calls;
   const rust = emitGpui(ir);
-  assert.equal(old.calls, before, 'staged component must not enter the old emitter');
   assert.ok(rust.startsWith('#[allow(\n'), 'the staged program prints via the native Rust AST');
   assert.match(rust, /impl g::EventEmitter<p::SegmentFailure> for StagedProbe \{\}/);
 
@@ -381,7 +372,6 @@ test('staged transactional actions lower natively without the old emitter or Cod
     assert.equal(supportsRustModule(analyzeComponent(fallback, 'gpui')), true);
     assert.ok(emitGpui(fallback).startsWith('#[allow(\n'), 'fallback fixture emits native Rust');
   }
-  assert.equal(old.calls, before);
 });
 
 test('emitted native staged module is rustfmt --edition 2021 --check clean', (t) => {
