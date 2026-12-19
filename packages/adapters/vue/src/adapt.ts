@@ -62,6 +62,8 @@ import {
 } from '@proto.ui/adapter-base';
 import type { ExposeStateWebMode } from '@proto.ui/module-expose-state-web';
 import {
+  FILE_PICKER_DECLARATION,
+  resolveWebFilePickerLocalName,
   resolveWebTextControlLocalName,
   TEXT_CONTROL_DECLARATION,
 } from '@proto.ui/module-text-control';
@@ -188,21 +190,72 @@ export function createVueAdapter(runtime: VueRuntime) {
   const sharedOverlayLayerScheduler = createZIndexOverlayLayerScheduler();
   const logicalOwnerKey = Symbol('@proto.ui/adapter-vue/logical-owner');
 
-  return function AdaptToVue<TProto extends Prototype<any, any>>(
+  function AdaptToVue<TProto extends Prototype<any, any>>(
     proto: TProto,
     opt: VueAdapterOptions<ProtoAdapterProps<TProto>> = {}
+  ): ProtoVueComponent<TProto> {
+    const { getProps: _getProps, rootTag: _rootTag, ...childOptions } = opt;
+    const overlayLayerScheduler = resolveOverlayLayerScheduler(
+      opt.overlayLayer,
+      createZIndexOverlayLayerScheduler,
+      sharedOverlayLayerScheduler
+    );
+    let childrenByPrototype: WeakMap<Prototype, ProtoVueComponent<Prototype>> | undefined;
+    function authoredChild(declaration: Prototype): ProtoVueComponent<Prototype> {
+      childrenByPrototype ??= new WeakMap();
+      let child = childrenByPrototype.get(declaration);
+      if (!child) {
+        child = createComponent(declaration, childOptions, overlayLayerScheduler, authoredChild);
+        childrenByPrototype.set(declaration, child);
+      }
+      return child;
+    }
+    return createComponent(proto, opt, overlayLayerScheduler, authoredChild);
+  }
+
+  function createComponent<TProto extends Prototype<any, any>>(
+    proto: TProto,
+    opt: VueAdapterOptions<ProtoAdapterProps<TProto>>,
+    overlayLayerScheduler: OverlayLayerScheduler,
+    authoredChild: (declaration: Prototype) => ProtoVueComponent<Prototype>
   ): ProtoVueComponent<TProto> {
     type Props = ProtoAdapterProps<TProto>;
     const createVisualSink = opt.createVisualSink;
     const schedule = opt.schedule ?? ((task) => queueMicrotask(task));
     const getProps = opt.getProps ?? defaultGetProps;
-    const getMeta = opt.getMeta ?? createDefaultMetaGetter();
-    const colorSchemeSource = opt.getMeta ? undefined : createDefaultWebColorSchemeSource(getMeta);
-    const preferenceSource = opt.getMeta ? undefined : createDefaultWebPreferenceSource(getMeta);
+    const initialDoc = typeof document === 'undefined' ? undefined : document;
+    const getMeta = opt.getMeta ?? createDefaultMetaGetter(initialDoc);
+    const colorSchemeSource = opt.getMeta
+      ? undefined
+      : createDefaultWebColorSchemeSource(getMeta, initialDoc);
+    const preferenceSource = opt.getMeta
+      ? undefined
+      : createDefaultWebPreferenceSource(getMeta, initialDoc);
     const styleSupportSource = opt.getMeta
       ? undefined
-      : createDefaultWebStyleSupportSource(getMeta);
-    const viewportSource = opt.getMeta ? undefined : createDefaultWebViewportSource(getMeta);
+      : createDefaultWebStyleSupportSource(getMeta, initialDoc);
+    const viewportSource = opt.getMeta
+      ? undefined
+      : createDefaultWebViewportSource(getMeta, initialDoc);
+    const resolveDocMetaSources = (doc?: Document | null) => {
+      if (opt.getMeta || !doc || doc === initialDoc) {
+        return {
+          getMeta,
+          colorSchemeSource,
+          preferenceSource,
+          styleSupportSource,
+          viewportSource,
+        };
+      }
+      const docGetMeta = createDefaultMetaGetter(doc);
+      return {
+        getMeta: docGetMeta,
+        colorSchemeSource: createDefaultWebColorSchemeSource(docGetMeta, doc),
+        preferenceSource: createDefaultWebPreferenceSource(docGetMeta, doc),
+        styleSupportSource: createDefaultWebStyleSupportSource(docGetMeta, doc),
+        viewportSource: createDefaultWebViewportSource(docGetMeta, doc),
+      };
+    };
     const exposeStateWebMode = opt.exposeStateWebMode;
     const scrollProjection = opt.scrollProjection;
     const autoUpdate = opt.autoUpdateOnPropsChange ?? true;
@@ -212,24 +265,33 @@ export function createVueAdapter(runtime: VueRuntime) {
       : undefined;
     const imageView = getModuleDeclaration(proto, IMAGE_VIEW_DECLARATION)?.config;
     const imageViewRootTag = imageView ? resolveWebImageLocalName() : undefined;
+    const filePicker = getModuleDeclaration(proto, FILE_PICKER_DECLARATION)?.config;
+    const filePickerRootTag = filePicker ? resolveWebFilePickerLocalName(filePicker) : undefined;
     const nativeLink = getModuleDeclaration(proto, NATIVE_LINK_DECLARATION)?.config;
     const nativeLinkRootTag = nativeLink ? resolveWebNativeLinkLocalName() : undefined;
-    if ([textControlRootTag, imageViewRootTag, nativeLinkRootTag].filter(Boolean).length > 1) {
+    if (
+      [textControlRootTag, imageViewRootTag, filePickerRootTag, nativeLinkRootTag].filter(Boolean)
+        .length > 1
+    ) {
       throw new Error(
-        '[Vue Adapter] text-control, image-view and native-link declarations cannot share a root.'
+        '[Vue Adapter] text-control, image-view, file-picker and native-link declarations cannot share a root.'
       );
     }
-    const declaredRootTag = textControlRootTag ?? imageViewRootTag ?? nativeLinkRootTag;
+    const declaredRootTag =
+      textControlRootTag ?? imageViewRootTag ?? filePickerRootTag ?? nativeLinkRootTag;
     if (declaredRootTag && opt.rootTag && opt.rootTag !== declaredRootTag) {
       const declarationName = textControlRootTag
         ? 'text-control'
         : imageViewRootTag
           ? 'image-view'
-          : 'native-link';
+          : filePickerRootTag
+            ? 'file-picker'
+            : 'native-link';
       throw new Error(
         `[Vue Adapter] ${declarationName} declaration conflicts with rootTag: ${opt.rootTag}`
       );
     }
+    const hasNativeControl = Boolean(textControlRootTag || imageViewRootTag || filePickerRootTag);
     const rootTag = declaredRootTag ?? opt.rootTag ?? 'div';
     const ownedDecoration =
       !declaredRootTag &&
@@ -252,12 +314,6 @@ export function createVueAdapter(runtime: VueRuntime) {
         'wbr',
       ].includes(rootTag);
 
-    const overlayLayerScheduler = resolveOverlayLayerScheduler(
-      opt.overlayLayer,
-      createZIndexOverlayLayerScheduler,
-      sharedOverlayLayerScheduler
-    );
-
     const Component = runtime.defineComponent({
       name: `Proto(${proto.name})`,
       inheritAttrs: false,
@@ -270,6 +326,7 @@ export function createVueAdapter(runtime: VueRuntime) {
       },
       setup(props: any, ctx: any) {
         const rootRef = runtime.ref<HTMLElement | null>(null);
+        const paintRefs = new Map<object, (el: HTMLElement | null) => void>();
         const portalOriginRef = runtime.ref<HTMLElement | null>(null);
         const portalDestination = runtime.shallowRef<HTMLElement | null>(null);
         let hostActive = true;
@@ -520,7 +577,12 @@ export function createVueAdapter(runtime: VueRuntime) {
                   };
                 }
               }
-              renderTemplateToVue({ h: () => null }, children, { decoration: stage });
+              renderTemplateToVue({ h: () => null }, children, {
+                authoredChild,
+                decoration: stage,
+                paintRefs: null,
+                nativeControl: hasNativeControl,
+              });
               if (
                 stage &&
                 (rootRef.value !== root ||
@@ -885,8 +947,10 @@ export function createVueAdapter(runtime: VueRuntime) {
                   retiredGeneration !== null &&
                   viewGeneration === retiredGeneration &&
                   lastInitRoot === rootEl
-                )
+                ) {
+                  paintRefs.clear();
                   lastInitRoot = null;
+                }
               },
             ];
             runAll(releases);
@@ -907,6 +971,7 @@ export function createVueAdapter(runtime: VueRuntime) {
 
           const modules = createVueModules({
             ...ownerModuleArgs,
+            ...resolveDocMetaSources(rootEl.ownerDocument),
             getPortalOrigin: () => portalOriginRef.value,
             el: rootEl,
             router,
@@ -1161,14 +1226,18 @@ export function createVueAdapter(runtime: VueRuntime) {
           const rendered =
             present && (!retainsChildren || commitVersion.value > 0)
               ? renderTemplateToVue(runtime, renderChildren.value, {
+                  authoredChild,
                   slot: slotNodes as any,
                   decoration: renderDecoration,
+                  paintRefs,
+                  nativeControl: hasNativeControl,
                 })
               : slotNodes;
 
           const content = runtime.h(
             rootTag,
             {
+              ...(filePickerRootTag ? { type: 'file' } : {}),
               // Native VNode hooks retain post-commit reconciliation when the
               // optional component-updated hook is absent, including renders
               // whose root, origin, presence and destination refs are unchanged.
@@ -1237,7 +1306,9 @@ export function createVueAdapter(runtime: VueRuntime) {
     }) as ProtoVueComponent<TProto>;
 
     return Component;
-  };
+  }
+
+  return AdaptToVue;
 }
 
 function mergeHostClass(input: unknown) {

@@ -65,7 +65,22 @@ export function serializeTemplate(children: TemplateChildren): TemplateSerializa
         children: visitChildren(child.children),
       };
       if (child.style?.kind === 'tw') node.style = { kind: 'tw', tokens: [...child.style.tokens] };
+      if (typeof child.disabled === 'boolean') node.disabled = child.disabled;
+      if (typeof child.tabIndex === 'number') node.tabIndex = child.tabIndex;
       return node;
+    }
+    if (type && typeof type === 'object' && (type as { kind?: string }).kind === 'native-control') {
+      if (
+        child.children != null ||
+        child.style != null ||
+        child.disabled !== undefined ||
+        child.tabIndex !== undefined
+      ) {
+        throw new Error(
+          '[gpui-peer] nativeControl node must not have children, style, disabled, or tabIndex.'
+        );
+      }
+      return { kind: 'native-control' };
     }
     if (type && typeof type === 'object' && (type as { kind?: string }).kind === 'slot') {
       if (slots.length > 0) throw new Error(ERR_TEMPLATE_MULTIPLE_SLOTS);

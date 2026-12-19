@@ -447,6 +447,7 @@ function installOwner(
   const disposers: Effect[] = [];
   let nativeControlKind: 'text-control' | 'image-view' | 'file-picker' | undefined;
   let textControlMultiline = false;
+  let nativeControlHosted = false;
   let bridgeSeq = 0;
   const { dispatch, enqueue } = createQueue();
   let runtime: RunHandle<PropsBaseType>;
@@ -997,6 +998,7 @@ function installOwner(
         if (options.onEdit !== undefined) actions.get(options.onEdit);
         const handle = (facades['text-control'] as TextControlRuntimeFacade | undefined)?.declare();
         if (!handle) return;
+        nativeControlHosted = true;
         if (options.onEdit) {
           const onEdit = options.onEdit;
           const eventTypes: TextControlEvent['type'][] = [
@@ -1054,6 +1056,7 @@ function installOwner(
         if (options.onStatus !== undefined) actions.get(options.onStatus);
         const handle = (facades['image-view'] as ImageViewRuntimeFacade | undefined)?.declare();
         if (!handle) return;
+        nativeControlHosted = true;
         if (options.onStatus) {
           const onStatus = options.onStatus;
           disposers.push(
@@ -1363,6 +1366,21 @@ function installOwner(
       }
       observeDelivery(dispatch(() => publish(next, [])));
     });
+  if (preferences.size > 0 && def.meta?.subscribe) {
+    const prefKeys = [...preferences.keys()];
+    disposers.push(
+      def.meta.subscribe(prefKeys, () => {
+        if (!alive || !runtime) return;
+        const ruleMeta = facades['rule-meta'] as RuleMetaRuntimeFacade | undefined;
+        const writes: Changes = new Map();
+        for (const [key, handle] of preferences) {
+          const raw = runtime.meta?.get(key) ?? ruleMeta?.get(key);
+          writes.set(handle, normalizePreferenceValue(key, raw));
+        }
+        observeDelivery(dispatch(() => publish(writes, [])));
+      })
+    );
+  }
   def.lifecycle.onCreated((run) => {
     runtime = run;
     const writes = inputChanges(run.props.getRaw());
@@ -1408,10 +1426,14 @@ function installOwner(
       return render({
         get: readView(undefined, () => rendering && alive).get,
         nativeControl() {
+          if (arguments.length > 0) {
+            return renderer.nativeControl(...(Array.from(arguments) as []));
+          }
           if (!nativeControlKind)
             throw new Error(
               '[Authoring] renderer.nativeControl() requires a def.native declaration'
             );
+          if (nativeControlHosted) return renderer.nativeControl();
           const tag =
             nativeControlKind === 'image-view'
               ? 'img'
@@ -1423,16 +1445,21 @@ function installOwner(
         svg: renderer.svg,
         slot: renderer.slot,
         el(tag, options, children) {
-          const style = options?.style;
           const childInput = (children ?? null) as TemplateChildrenInput;
-          // Legacy Template owns mutable tokens. Keep the author's read view immutable.
-          return style
-            ? renderer.el(
-                tag,
-                { style: { kind: style.kind, tokens: [...style.tokens] } },
-                childInput
-              )
-            : renderer.el(tag, childInput);
+          if (options === undefined) return renderer.el(tag, childInput);
+          if (!options || typeof options !== 'object' || Array.isArray(options)) {
+            return renderer.el(tag, options as never, childInput);
+          }
+          const props: Record<string, unknown> = { ...options };
+          if (options.style !== undefined) {
+            const style = options.style;
+            // Legacy Template owns mutable tokens. Keep the author's read view immutable.
+            props.style =
+              style && typeof style === 'object' && Array.isArray(style.tokens)
+                ? { kind: style.kind, tokens: [...style.tokens] }
+                : style;
+          }
+          return renderer.el(tag, props, childInput);
         },
         child(proto, { key, props }) {
           const child = bind(proto);

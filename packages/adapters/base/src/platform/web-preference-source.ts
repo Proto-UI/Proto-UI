@@ -20,9 +20,19 @@ function queries(doc: Document, key: WebPreferenceKey): Query[] {
   }
 }
 function sample(entries: readonly Query[]): string {
-  const matches = entries.filter((entry) => entry.media.matches);
-  // No match is unsupported/unknown. Conflicting matches are not affirmative evidence either.
-  return matches.length === 1 ? matches[0].value : 'unknown';
+  let match: string | undefined;
+  try {
+    for (const entry of entries) {
+      const matches = entry.media.matches;
+      if (matches === false) continue;
+      // No match, non-boolean, or conflicting matches are not affirmative evidence.
+      if (matches !== true || match !== undefined) return 'unknown';
+      match = entry.value;
+    }
+  } catch {
+    return 'unknown';
+  }
+  return match ?? 'unknown';
 }
 export function readWebPreference(doc: Document | undefined, key: string): string | undefined {
   if (!Object.prototype.hasOwnProperty.call(WEB_PREFERENCE_QUERIES, key)) return undefined;
@@ -91,7 +101,21 @@ function createDocumentSource(doc: Document) {
         });
       };
       observed.set(key, state);
-      for (const { media } of state.entries) media.addEventListener('change', state.onChange);
+      const registered: MediaQueryList[] = [];
+      try {
+        for (const { media } of state.entries) {
+          registered.push(media);
+          media.addEventListener('change', state.onChange);
+        }
+      } catch {
+        for (const media of registered) {
+          try {
+            media.removeEventListener('change', state.onChange);
+          } catch {}
+        }
+        state.entries = [];
+        state.value = 'unknown';
+      }
     }
   }
   return {

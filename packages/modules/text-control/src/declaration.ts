@@ -19,3 +19,16 @@ export function declareTextControl(
 ): PrototypeModuleDeclaration<TextControlDeclaration> {
   return declareModule(TEXT_CONTROL_DECLARATION, config);
 }
+
+export type FilePickerDeclaration = Readonly<{
+  engine: 'host';
+}>;
+
+export const FILE_PICKER_DECLARATION: ModuleDeclarationToken<FilePickerDeclaration> =
+  moduleDeclaration<FilePickerDeclaration>('@proto.ui/file-picker/declaration');
+
+export function declareFilePicker(
+  config: FilePickerDeclaration = { engine: 'host' }
+): PrototypeModuleDeclaration<FilePickerDeclaration> {
+  return declareModule(FILE_PICKER_DECLARATION, config);
+}

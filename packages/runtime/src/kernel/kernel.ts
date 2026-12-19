@@ -215,8 +215,18 @@ export function createKernel<P extends PropsBaseType>(
     },
   };
 
-  const { el, slot, r, svg, decoration, paintReservation } = createRendererPrimitives();
-  const renderer: RendererHandle<P> = { el, slot, r, svg, decoration, paintReservation, read };
+  const { el, slot, nativeControl, r, svg, decoration, paintReservation } =
+    createRendererPrimitives();
+  const renderer: RendererHandle<P> = {
+    el,
+    slot,
+    nativeControl,
+    r,
+    svg,
+    decoration,
+    paintReservation,
+    read,
+  };
 
   // render
   const renderOnce = () => {

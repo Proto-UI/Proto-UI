@@ -5,6 +5,8 @@ import {
 } from '@proto.ui/adapter-base';
 import {
   mergeTwTokensV0,
+  type Prototype,
+  type PrototypeRef,
   type TemplateChildren,
   type TemplateChild,
   type TemplateNode,
@@ -21,8 +23,11 @@ export type Vue2TemplateRuntime = {
 };
 
 export type RenderVue2TemplateOptions = {
+  authoredChild?: (prototype: Prototype) => unknown;
   slot?: any;
   decoration?: WebOwnedDecorationStage;
+  paintRefs?: Map<object, (el: HTMLElement | null) => void> | null;
+  nativeControl?: boolean;
 };
 
 function isTemplateNode(x: any): x is TemplateNode {
@@ -47,8 +52,23 @@ function isReservedType(t: any): t is ReservedType {
   return t && typeof t === 'object' && t.kind === 'slot';
 }
 
-function isPrototypeRef(t: any): t is { kind: 'prototype'; name: string; ref?: any } {
-  return t && typeof t === 'object' && t.kind === 'prototype' && typeof t.name === 'string';
+function isAuthoredChild(t: PrototypeRef): t is PrototypeRef & {
+  ref: Prototype;
+  invocation: { key: unknown; props: object };
+} {
+  const { ref } = t;
+  if (typeof t.name !== 'string' || !ref || typeof ref !== 'object' || !('invocation' in t))
+    return false;
+  const { invocation } = t;
+  return (
+    'setup' in ref &&
+    typeof ref.setup === 'function' &&
+    invocation !== null &&
+    typeof invocation === 'object' &&
+    'props' in invocation &&
+    invocation.props !== null &&
+    typeof invocation.props === 'object'
+  );
 }
 
 const targetKeys = new WeakMap<object, string>();
@@ -88,7 +108,9 @@ function renderChild(
   runtime: Vue2TemplateRuntime,
   child: TemplateChild,
   opt: RenderVue2TemplateOptions,
-  ctx: { slotUsed: boolean }
+  ctx: { slotUsed: boolean },
+  depth: number,
+  siblingCount: number
 ): any {
   if (child === null) return null;
 
@@ -97,9 +119,10 @@ function renderChild(
   }
 
   if (isSvgTemplateNode(child)) {
+    const svgKids = toArray(child.children ?? null);
     const kids: any[] = [];
-    for (const k of toArray(child.children ?? null))
-      pushRendered(kids, renderChild(runtime, k, opt, ctx));
+    for (const k of svgKids)
+      pushRendered(kids, renderChild(runtime, k, opt, ctx, depth + 1, svgKids.length));
     if (!svgTagAllowsChildren(child.tag) && kids.length > 0) {
       throw new Error(`[Vue2 Adapter] svg node <${child.tag}> must not have children.`);
     }
@@ -112,20 +135,34 @@ function renderChild(
 
   const t = child.type;
   if (t && typeof t === 'object' && t.kind === 'paint-reservation') {
-    const ref = createWebMaterialPaintReservationRef(t.target);
+    let ref: ((el: HTMLElement | null) => void) | undefined;
+    if (opt.paintRefs) {
+      ref = opt.paintRefs.get(t.target);
+      if (!ref) {
+        ref = createWebMaterialPaintReservationRef(t.target);
+        opt.paintRefs.set(t.target, ref);
+      }
+    } else if (opt.paintRefs === undefined) {
+      ref = createWebMaterialPaintReservationRef(t.target);
+    }
+    const prKids = toArray(child.children ?? null);
     const kids: any[] = [];
-    for (const k of toArray(child.children ?? null))
-      pushRendered(kids, renderChild(runtime, k, opt, ctx));
+    for (const k of prKids)
+      pushRendered(kids, renderChild(runtime, k, opt, ctx, depth + 1, prKids.length));
     return runtime.h(
       'div',
       {
         key: getTargetKey('__pui_pr_', t.target),
         attrs: { 'data-pui-material-reservation': '' },
-        hook: {
-          insert: (vnode: any) => ref(vnode.elm),
-          postpatch: (_old: any, vnode: any) => ref(vnode.elm),
-          destroy: () => ref(null),
-        },
+        ...(ref
+          ? {
+              hook: {
+                insert: (vnode: any) => ref(vnode.elm),
+                postpatch: (_old: any, vnode: any) => ref(vnode.elm),
+                destroy: () => ref(null),
+              },
+            }
+          : {}),
       },
       kids
     );
@@ -145,12 +182,37 @@ function renderChild(
     });
   }
 
+  if (t && typeof t === 'object' && t.kind === 'native-control') {
+    if (
+      child.children != null ||
+      child.style != null ||
+      child.disabled !== undefined ||
+      child.tabIndex !== undefined
+    ) {
+      throw new Error(
+        '[Vue2 Adapter] nativeControl node must not have children, style, disabled, or tabIndex.'
+      );
+    }
+    if (!opt.nativeControl) {
+      throw new Error(
+        '[Vue2 Adapter] renderer.nativeControl() requires a native control capability.'
+      );
+    }
+    if (depth !== 0 || siblingCount !== 1) {
+      throw new Error('[Vue2 Adapter] renderer.nativeControl() must be the sole root node.');
+    }
+    return null;
+  }
+
   if (isReservedType(t) && t.kind === 'slot') {
     if ((child as any).children != null) {
       throw new Error('[Vue2 Adapter] slot node must not have children in v0.');
     }
     if ((child as any).style != null) {
       throw new Error('[Vue2 Adapter] slot node must not have style in v0.');
+    }
+    if (child.disabled !== undefined || child.tabIndex !== undefined) {
+      throw new Error('[Vue2 Adapter] slot node must not have disabled or tabIndex.');
     }
     if ((t as any).name) {
       throw new Error('[Vue2 Adapter] named slot is not supported in v0.');
@@ -162,15 +224,26 @@ function renderChild(
     return opt.slot ?? null;
   }
 
-  if (isPrototypeRef(t)) {
-    throw new Error(ERR_TEMPLATE_PROTOTYPE_REF_V0);
+  if (t && typeof t === 'object' && t.kind === 'prototype') {
+    if (!opt.authoredChild || !isAuthoredChild(t)) {
+      throw new Error(ERR_TEMPLATE_PROTOTYPE_REF_V0);
+    }
+    const { key, props } = t.invocation;
+    if (typeof key !== 'string' && typeof key !== 'number') {
+      throw new TypeError('[Vue2 Adapter] child key must be a string or number.');
+    }
+    return runtime.h(opt.authoredChild(t.ref), {
+      key: `${typeof key}:${key}`,
+      attrs: { ...props },
+    });
   }
 
   if (typeof t !== 'string') return null;
 
+  const childList = toArray(child.children ?? null);
   const kids: any[] = [];
-  for (const k of toArray(child.children ?? null)) {
-    pushRendered(kids, renderChild(runtime, k, opt, ctx));
+  for (const k of childList) {
+    pushRendered(kids, renderChild(runtime, k, opt, ctx, depth + 1, childList.length));
   }
 
   let className: string | undefined;
@@ -180,11 +253,15 @@ function renderChild(
   }
 
   const props: Record<string, any> = {};
+  const attrs: Record<string, any> = {};
   if (className) {
     props.class = className;
     // Only this newly materialized ordinary Template element owns the carrier.
-    props.attrs = { 'data-pui-style': className };
+    attrs['data-pui-style'] = className;
   }
+  if (typeof child.disabled === 'boolean') attrs.disabled = child.disabled;
+  if (typeof child.tabIndex === 'number') attrs.tabindex = String(child.tabIndex);
+  if (Object.keys(attrs).length > 0) props.attrs = attrs;
 
   return runtime.h(t, props, kids as any);
 }
@@ -199,7 +276,7 @@ export function renderTemplateToVue2(
   const ctx = { slotUsed: false };
   const out: any[] = [];
   for (const c of arr) {
-    pushRendered(out, renderChild(runtime, c, opt, ctx));
+    pushRendered(out, renderChild(runtime, c, opt, ctx, 0, arr.length));
   }
   if (out.length === 0) return null;
   if (out.length === 1) return out[0];

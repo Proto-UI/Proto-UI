@@ -33,6 +33,9 @@ export const createRunHandle = <P extends PropsBaseType>(
     meta: meta
       ? {
           get: (key) => meta.get(key),
+          subscribe: meta.subscribe
+            ? (keys, onInvalidate) => meta.subscribe!(keys as any, onInvalidate)
+            : undefined,
         }
       : undefined,
     props: {

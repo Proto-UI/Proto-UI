@@ -24,6 +24,7 @@ import type { StateAccessibilityFacade } from '@proto.ui/module-state-accessibil
 import type { ContextFacade } from '@proto.ui/module-context';
 import { createExposeEventDeclaration, type ExposeFacade } from '@proto.ui/module-expose';
 import type { AnatomyFacade } from '@proto.ui/module-anatomy';
+import type { RuleMetaFacade } from '@proto.ui/module-rule-meta';
 import { RuntimeEventCallbacks } from '../event';
 
 export type LifecycleKind = 'created' | 'mounted' | 'updated' | 'unmounted' | 'beforeDispose';
@@ -82,6 +83,7 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
   const context = facades['context'] as ContextFacade;
   const expose = facades['expose'] as ExposeFacade;
   const anatomy = facades['anatomy'] as AnatomyFacade | undefined;
+  const meta = facades['rule-meta'] as RuleMetaFacade | undefined;
 
   const eventFacade = facades['event'] as EventChannelFacade;
   const exposeEventFacade = facades['expose-event'] as ExposeEventFacade;
@@ -463,6 +465,15 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
         );
       },
     },
+
+    meta: meta?.subscribe
+      ? {
+          subscribe(keys, onInvalidate) {
+            ensureSetup('def.meta.subscribe');
+            return meta.subscribe!(keys as any, onInvalidate);
+          },
+        }
+      : undefined,
   };
 
   return def;
