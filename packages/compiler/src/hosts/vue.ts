@@ -915,14 +915,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                 stmt(f.createAssignment(mountedNativeOwner, f.createNull())),
               ]
             : [];
-        const mount = [
-          ...(publishMountedNative ? [] : bindRoot(true)),
-          ...created,
-          ...mountedGeometry,
-          ...(publishMountedNative
-            ? [publishMountedNative(member(id(bind!.name), 'value'), member(portalOwnerRef!, 'value'))]
-            : []),
-        ];
+        const mount = [...(publishMountedNative ? [] : bindRoot(true)), ...created, ...mountedGeometry];
         const teardown = [...(hasOwner ? releaseOwner() : []), ...retire];
         // Failing view cleanup must still release the owner lease and retire owned tasks.
         const dispose =
@@ -1037,9 +1030,13 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                     block([
                       f.createIfStatement(
                         f.createBinaryExpression(
-                          f.createBinaryExpression(el, ts.SyntaxKind.AmpersandAmpersandToken, prev),
+                          el,
                           ts.SyntaxKind.AmpersandAmpersandToken,
-                          f.createStrictInequality(el, prev)
+                          f.createBinaryExpression(
+                            f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, prev),
+                            ts.SyntaxKind.BarBarToken,
+                            f.createStrictInequality(el, prev)
+                          )
                         ),
                         block(
                           publishMountedNative
