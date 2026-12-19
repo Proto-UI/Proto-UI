@@ -229,6 +229,7 @@
       "virtual/producer/Panel-8f6f8a7f",
       "virtual/producer/Panel-93f4d92a",
       "virtual/producer/Panel-95254a2d",
+      "virtual/producer/Panel-aa0e9690",
       "virtual/producer/Panel-adb83d42",
       "virtual/producer/Panel-b4e1fdc9",
       "virtual/producer/Panel-c9bc88cb",
@@ -319,8 +320,7 @@
       "source/authoring-overlay/overlay.Panel",
       "source/authoring-presentation/presentation.Presentation",
       "source/authoring-presentation/presentation.Rows",
-      "source/authoring-traits/controls.TraitControls",
-      "virtual/producer/Panel-aa0e9690"
+      "source/authoring-traits/controls.TraitControls"
     ],
     "diagnostic": [
       {
@@ -556,6 +556,7 @@
       "virtual/producer/Panel-8f6f8a7f",
       "virtual/producer/Panel-93f4d92a",
       "virtual/producer/Panel-95254a2d",
+      "virtual/producer/Panel-aa0e9690",
       "virtual/producer/Panel-adb83d42",
       "virtual/producer/Panel-b4e1fdc9",
       "virtual/producer/Panel-c9bc88cb",
@@ -665,7 +666,6 @@
       "source/authoring-traits/controls.TraitControls",
       "virtual/producer/Panel-4e56dcb1",
       "virtual/producer/Panel-5845bc31",
-      "virtual/producer/Panel-aa0e9690",
       "virtual/producer/Panel-cdeabbf7",
       "virtual/wave9-probes-regressions/default-16689d96"
     ],
@@ -931,6 +931,7 @@
       "virtual/producer/Panel-8f6f8a7f",
       "virtual/producer/Panel-93f4d92a",
       "virtual/producer/Panel-95254a2d",
+      "virtual/producer/Panel-aa0e9690",
       "virtual/producer/Panel-adb83d42",
       "virtual/producer/Panel-b4e1fdc9",
       "virtual/producer/Panel-c9bc88cb",
@@ -1039,7 +1040,6 @@
       "source/authoring-traits/controls.TraitControls",
       "virtual/producer/Panel-4e56dcb1",
       "virtual/producer/Panel-5845bc31",
-      "virtual/producer/Panel-aa0e9690",
       "virtual/producer/Panel-cdeabbf7",
       "virtual/wave9-probes-regressions/default-16689d96"
     ],

@@ -242,9 +242,10 @@ test('admission follows target realizations and preserves bounded fallback', () 
       capabilities: ['scroll'],
       keyedChildren: true,
     }),
-    false,
-    'composed child modules stay on the earlier emitter'
+    true,
+    'composed child modules lower natively'
   );
+  assert.doesNotMatch(emitReact(composed), /\bbindInputView\b/);
 
   assert.equal(
     supportsLocalModule(
@@ -461,4 +462,66 @@ test('Chromium runtime verifies scroll publication, callback sample, and view li
   assert.equal(retired.overflowAnchor, '');
   assert.equal(result.mutant.retired.overflowY, 'auto');
   assert.equal(result.mutant.retired.overflowAnchor, 'none');
+});
+
+test('root scroll with static keyed children lowers natively across web hosts', async (t) => {
+  const { MANIFEST } = await import('./golden/manifest.mjs');
+  const { loadProgram } = await import('./golden/harness.mjs');
+  const ir = (
+    await loadProgram(MANIFEST.find((entry) => entry.id === 'virtual/producer/Panel-aa0e9690'))
+  ).component;
+  for (const [target, emit] of [
+    ['react', emitReact],
+    ['vue2', emitVue2],
+    ['vue3', emitVue3],
+  ]) {
+    const generated = emit(ir);
+    assert.doesNotMatch(generated, /\bbindInputView\b/, target);
+    typecheckNativeModule([generated], target);
+  }
+
+  const generated = emitReact(ir);
+  const script = await bundleReactHarness({ panel: generated });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.setContent('<!doctype html><meta charset="utf-8"><body></body>');
+  await page.addScriptTag({ content: script });
+  const result = await page.evaluate(async () => {
+    const { createElement, createRoot, flushSync, panel } = window.harness;
+    const settle = () =>
+      new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const host = document.body.appendChild(document.createElement('main'));
+    const root = createRoot(host);
+    const ref = { current: null };
+    flushSync(() => root.render(createElement(panel.Panel, { ref })));
+    await settle();
+    const element = host.querySelector('span');
+    const mounted = {
+      text: element.textContent,
+      kid: Boolean(element.querySelector('i')),
+      svg: Boolean(element.querySelector('svg')),
+      overflowY: element.style.overflowY,
+      hasAction: typeof ref.current?.on === 'function',
+    };
+    element.scrollTop = 12;
+    element.dispatchEvent(new Event('scroll'));
+    await settle();
+    flushSync(() => root.unmount());
+    await settle();
+    const afterOverflowY = element.style.overflowY;
+    host.remove();
+    return { mounted, afterOverflowY };
+  });
+  assert.deepEqual(pageErrors, []);
+  assert.deepEqual(result.mounted, {
+    text: 'xky',
+    kid: true,
+    svg: true,
+    overflowY: 'auto',
+    hasAction: true,
+  });
+  assert.equal(result.afterOverflowY, '');
 });
