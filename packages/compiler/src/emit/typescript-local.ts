@@ -361,7 +361,8 @@ function supportsNativeFocus(unit: LoweredUnit, body: ComponentBody): boolean {
         cap.kind !== 'accessible' &&
         cap.kind !== 'control-label' &&
         cap.kind !== 'style-rule' &&
-        cap.kind !== 'text-control'
+        cap.kind !== 'text-control' &&
+        cap.kind !== 'trigger'
     )
   )
     return false;
@@ -376,8 +377,9 @@ function supportsNativeFocus(unit: LoweredUnit, body: ComponentBody): boolean {
 /** A root trigger whose press routing uses the shared TriggerRoute surface. */
 function supportsNativeTrigger(unit: LoweredUnit, body: ComponentBody): boolean {
   if (unit.ir.components.length) return false;
-  if (body.capabilities.length !== 1 || body.capabilities[0]!.kind !== 'trigger') return false;
-  const trigger = body.capabilities[0]!;
+  const triggers = body.capabilities.filter((cap) => cap.kind === 'trigger');
+  if (triggers.length !== 1) return false;
+  const trigger = triggers[0]!;
   if (
     trigger.inputs.length ||
     trigger.mode ||
