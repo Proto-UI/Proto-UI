@@ -33,7 +33,11 @@ const visit = (name) => {
   pkg.buildDeps.forEach(visit);
 };
 const manifest = new URL('packages/compiler/package.json', root);
-Object.keys(JSON.parse(readFileSync(manifest, 'utf8')).dependencies ?? {}).forEach(visit);
+const compilerDependencies = Object.keys(
+  JSON.parse(readFileSync(manifest, 'utf8')).dependencies ?? {}
+);
+// The native ownership consumer also imports the public Move host directly.
+[...compilerDependencies, '@proto.ui/adapter-base'].forEach(visit);
 const unbuilt = [...closure].filter((name) => {
   const { dir } = packages.get(name);
   const built = existsSync(join(dir, 'dist')) ? statSync(join(dir, 'dist')).mtimeMs : -1;

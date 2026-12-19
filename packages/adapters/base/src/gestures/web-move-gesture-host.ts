@@ -9,6 +9,15 @@ import type {
   MoveGestureSample,
 } from '@proto.ui/core';
 import {
+  consumePointerEvent,
+  isPointerAvailable,
+  ownsPointer,
+  reservePointer,
+  retirePointer,
+  withPointerCapture,
+  type PointerOwnership,
+} from '@proto.ui/module-base/web/pointer-ownership';
+import {
   beginDirectionalClickContact,
   observeDirectionalPointerUp,
 } from './web-move-click-arbitration';
@@ -20,6 +29,8 @@ type ActiveMove = {
   start: MoveGesturePoint;
   last: MoveGesturePoint;
   target: HTMLElement;
+  document: Document;
+  ownership: PointerOwnership;
   binding: MoveGestureHostBinding;
   started: boolean;
   down: PointerEvent;
@@ -31,25 +42,27 @@ type TargetStyleSnapshot = Readonly<{
   userSelect: string;
 }>;
 
-// Shared across host factories: one physical contact and one target have one owner.
-// Distinct targets may accept distinct contacts. A consumed down event cannot be
-// reacquired by an ancestor even if the first owner ends reentrantly.
-const contactOwners = new WeakMap<Document, Map<number, ActiveMove>>();
-const targetOwners = new WeakMap<HTMLElement, ActiveMove>();
-const acceptedDownEvents = new WeakSet<Event>();
 const targetStyles = new WeakMap<
   HTMLElement,
   { count: number; policy: string; original: TargetStyleSnapshot }
 >();
 
-function contacts(target: HTMLElement): Map<number, ActiveMove> {
-  let owners = contactOwners.get(target.ownerDocument);
-  if (!owners) {
-    owners = new Map();
-    contactOwners.set(target.ownerDocument, owners);
+function cleanup(...operations: (() => void)[]): void {
+  let failed = false;
+  let failure: unknown;
+  for (const operation of operations) {
+    try {
+      operation();
+    } catch (error) {
+      if (!failed) {
+        failed = true;
+        failure = error;
+      }
+    }
   }
-  return owners;
+  if (failed) throw failure;
 }
+
 function retainStyles(target: HTMLElement, policy: string): (() => void) | null {
   let entry = targetStyles.get(target);
   if (entry && entry.policy !== policy) return null;
@@ -120,6 +133,10 @@ function isPrimaryContact(event: PointerEvent): boolean {
   return event.isPrimary !== false;
 }
 
+function hasLostTarget(current: ActiveMove): boolean {
+  return !current.target.isConnected || current.target.ownerDocument !== current.document;
+}
+
 function recognize(
   current: ActiveMove,
   event: PointerEvent
@@ -165,62 +182,62 @@ export function createWebMoveGestureHost(): MoveGestureHost {
       let target = requireWebTarget(binding.target);
       let disposed = false;
       let revision = 0;
-      const handledSamples = new WeakSet<Event>();
       let active: ActiveMove | null = null;
       let detachObserver: MutationObserver | null = null;
-      let releaseStyles: (() => void) | null = null;
+      let releaseTargetListeners: (() => void) | null = null;
       let releaseGlobalListeners: (() => void) | null = null;
 
       const stopDetachObserver = () => {
-        detachObserver?.disconnect();
+        const observer = detachObserver;
         detachObserver = null;
-      };
-
-      const releaseCapture = (current: ActiveMove | null) => {
-        if (!current) return;
-        try {
-          if (current.target.hasPointerCapture?.(current.pointerId)) {
-            current.target.releasePointerCapture(current.pointerId);
-          }
-        } catch {
-          // The host may already have released ownership during teardown.
-        }
+        observer?.disconnect();
       };
 
       const releaseOwner = (current: ActiveMove) => {
-        const owners = contacts(current.target);
-        if (owners.get(current.pointerId) === current) owners.delete(current.pointerId);
-        if (targetOwners.get(current.target) === current) targetOwners.delete(current.target);
-        releaseGlobalListeners?.();
+        const observer = detachObserver;
+        const releaseListeners = releaseGlobalListeners;
+        detachObserver = null;
         releaseGlobalListeners = null;
+        cleanup(
+          () => observer?.disconnect(),
+          () => releaseListeners?.(),
+          () => retirePointer(current.ownership)
+        );
       };
 
       const cancel = (reason: MoveGestureCancelReason) => {
         const current = active;
         if (!current) return;
         active = null;
-        stopDetachObserver();
-        releaseOwner(current);
-        releaseCapture(current);
-        if (current.started) current.binding.onCancel(reason);
+        cleanup(
+          () => releaseOwner(current),
+          () => {
+            if (current.started) current.binding.onCancel(reason);
+          }
+        );
       };
 
-      const observeDetach = () => {
+      const observeDetach = (current: ActiveMove) => {
+        if (active !== current || disposed) return;
         stopDetachObserver();
-        detachObserver = observeDomDetach([target], () => {
-          if (!target.isConnected) cancel('target-detached');
+        if (active !== current || disposed) return;
+        const observer = observeDomDetach([current.target], () => {
+          if (active === current && hasLostTarget(current)) cancel('target-detached');
         });
+        if (active === current && !disposed) detachObserver = observer;
+        else observer?.disconnect();
       };
 
       const onPointerDown = (event: PointerEvent) => {
+        const downDocument = target.ownerDocument;
+        const dispatchDocument = event.composedPath().find((entry) => (entry as Node).nodeType === 9);
         if (
           disposed ||
           active ||
+          (dispatchDocument !== undefined && dispatchDocument !== downDocument) ||
           !target.isConnected ||
           !isPrimaryContact(event) ||
-          acceptedDownEvents.has(event) ||
-          targetOwners.has(target) ||
-          contacts(target).has(event.pointerId)
+          !isPointerAvailable(target, event.pointerId, event)
         )
           return;
         const startSample = sampleOf(event, undefined, binding.originTargets);
@@ -236,44 +253,78 @@ export function createWebMoveGestureHost(): MoveGestureHost {
           disposed ||
           active ||
           startingRevision !== revision ||
+          target.ownerDocument !== downDocument ||
           !target.isConnected ||
-          acceptedDownEvents.has(event) ||
-          targetOwners.has(target) ||
-          contacts(target).has(event.pointerId)
+          !isPointerAvailable(target, event.pointerId, event)
         )
           return;
 
-        if (startingBinding.activation !== 'directional') event.preventDefault();
-        acceptedDownEvents.add(event);
+        const startingTarget = target;
+        const doc = downDocument;
+        const pointerId = event.pointerId;
+        const ownership = reservePointer(
+          startingTarget,
+          pointerId,
+          () => {
+            try {
+              if (startingTarget.hasPointerCapture?.(pointerId)) {
+                startingTarget.releasePointerCapture(pointerId);
+              }
+            } catch {
+              // The host may already have released ownership during teardown.
+            }
+          },
+          event
+        );
+        if (!ownership) return;
+        if (!consumePointerEvent(ownership, event)) {
+          retirePointer(ownership);
+          return;
+        }
         const start = startSample.position;
         const current: ActiveMove = {
-          pointerId: event.pointerId,
+          pointerId,
           input: startSample.input,
           start,
           last: start,
-          target,
+          target: startingTarget,
+          document: doc,
+          ownership,
           binding: startingBinding,
           started: false,
           down: event,
           startSample,
         };
         active = current;
-        targetOwners.set(target, current);
-        contacts(target).set(event.pointerId, current);
-        const doc = target.ownerDocument;
+        if (startingBinding.activation !== 'directional') event.preventDefault();
+        if (active !== current || disposed) return;
         const win = doc.defaultView;
-        const onBlur = () => cancel('lost-ownership');
-        doc.addEventListener('pointermove', onPointerMove, true);
-        doc.addEventListener('pointerup', onPointerUp, true);
-        doc.addEventListener('pointercancel', onPointerCancel, true);
-        win?.addEventListener('blur', onBlur);
-        releaseGlobalListeners = () => {
-          doc.removeEventListener('pointermove', onPointerMove, true);
-          doc.removeEventListener('pointerup', onPointerUp, true);
-          doc.removeEventListener('pointercancel', onPointerCancel, true);
-          win?.removeEventListener('blur', onBlur);
+        const onDocumentMove = (sample: PointerEvent) => {
+          if (active === current) onPointerMove(sample);
         };
-        observeDetach();
+        const onDocumentUp = (sample: PointerEvent) => {
+          if (active === current) onPointerUp(sample);
+        };
+        const onDocumentCancel = (sample: PointerEvent) => {
+          if (active === current) onPointerCancel(sample);
+        };
+        const onBlur = () => {
+          if (active === current)
+            cancel(hasLostTarget(current) ? 'target-detached' : 'lost-ownership');
+        };
+        releaseGlobalListeners = () => {
+          cleanup(
+            () => doc.removeEventListener('pointermove', onDocumentMove, true),
+            () => doc.removeEventListener('pointerup', onDocumentUp, true),
+            () => doc.removeEventListener('pointercancel', onDocumentCancel, true),
+            () => win?.removeEventListener('blur', onBlur)
+          );
+        };
+        doc.addEventListener('pointermove', onDocumentMove, true);
+        doc.addEventListener('pointerup', onDocumentUp, true);
+        doc.addEventListener('pointercancel', onDocumentCancel, true);
+        win?.addEventListener('blur', onBlur);
+        observeDetach(current);
         if (startingBinding.activation !== 'directional') accept(current);
       };
 
@@ -281,13 +332,22 @@ export function createWebMoveGestureHost(): MoveGestureHost {
         if (active !== current || disposed) return;
         const startingRevision = revision;
         if (current.binding.activation === 'directional')
-          beginDirectionalClickContact(target, current.down);
+          beginDirectionalClickContact(current.target, current.down);
         try {
-          target.setPointerCapture?.(current.pointerId);
+          if (
+            !withPointerCapture(current.ownership, () =>
+              current.target.setPointerCapture?.(current.pointerId)
+            )
+          )
+            return;
         } catch {
           // Capture is a Web strategy, not a portable precondition.
         }
-        if (active !== current || disposed) return;
+        if (active !== current || disposed || !ownsPointer(current.ownership)) return;
+        if (hasLostTarget(current)) {
+          cancel('target-detached');
+          return;
+        }
         if (revision !== startingRevision) {
           cancel('target-replaced');
           return;
@@ -298,15 +358,15 @@ export function createWebMoveGestureHost(): MoveGestureHost {
 
       const onPointerMove = (event: PointerEvent) => {
         const current = active;
-        if (!current || event.pointerId !== current.pointerId || handledSamples.has(event)) return;
-        handledSamples.add(event);
-        if (!target.isConnected) {
+        if (!current || event.pointerId !== current.pointerId) return;
+        if (hasLostTarget(current)) {
           cancel('target-detached');
           return;
         }
+        if (!consumePointerEvent(current.ownership, event)) return;
         if (!current.started) {
           const decision = recognize(current, event);
-          if (decision === 'yield') beginDirectionalClickContact(target, current.down);
+          if (decision === 'yield') beginDirectionalClickContact(current.target, current.down);
           if (decision === 'yield' || decision === 'invalid') {
             cancel('host-cancel');
             return;
@@ -316,6 +376,7 @@ export function createWebMoveGestureHost(): MoveGestureHost {
           if (active !== current || !current.started || disposed) return;
         }
         event.preventDefault();
+        if (active !== current || disposed) return;
         const next = sampleOf(event, current);
         current.last = next.position;
         current.binding.onMove(next);
@@ -323,17 +384,17 @@ export function createWebMoveGestureHost(): MoveGestureHost {
 
       const onPointerUp = (event: PointerEvent) => {
         const current = active;
-        if (!current || event.pointerId !== current.pointerId || handledSamples.has(event)) return;
-        handledSamples.add(event);
-        if (!target.isConnected) {
+        if (!current || event.pointerId !== current.pointerId) return;
+        if (hasLostTarget(current)) {
           cancel('target-detached');
           return;
         }
+        if (!consumePointerEvent(current.ownership, event)) return;
         if (!current.started) {
           const decision = recognize(current, event);
           if (decision === 'yield') {
-            beginDirectionalClickContact(target, current.down);
-            observeDirectionalPointerUp(target, event);
+            beginDirectionalClickContact(current.target, current.down);
+            observeDirectionalPointerUp(current.target, event);
           }
           if (decision !== 'accept') {
             cancel('host-cancel');
@@ -343,23 +404,40 @@ export function createWebMoveGestureHost(): MoveGestureHost {
           if (active !== current || !current.started || disposed) return;
         }
         event.preventDefault();
+        if (active !== current || disposed) return;
         if (current.binding.activation === 'directional')
-          observeDirectionalPointerUp(target, event);
+          observeDirectionalPointerUp(current.target, event);
         const endSample = sampleOf(event, current);
         active = null;
-        stopDetachObserver();
         releaseOwner(current);
-        releaseCapture(current);
         current.binding.onEnd(endSample);
       };
 
       const onPointerCancel = (event: PointerEvent) => {
-        if (!active || event.pointerId !== active.pointerId) return;
+        const current = active;
+        if (!current || event.pointerId !== current.pointerId) return;
+        if (hasLostTarget(current)) {
+          cancel('target-detached');
+          return;
+        }
+        if (!consumePointerEvent(current.ownership, event)) return;
         cancel('host-cancel');
       };
 
       const onLostPointerCapture = (event: PointerEvent) => {
-        if (!active || event.pointerId !== active.pointerId) return;
+        const current = active;
+        if (!current || event.pointerId !== current.pointerId) return;
+        if (hasLostTarget(current)) {
+          cancel('target-detached');
+          return;
+        }
+        if (
+          event.target !== current.target ||
+          current.target.hasPointerCapture?.(current.pointerId) ||
+          active !== current
+        )
+          return;
+        if (!consumePointerEvent(current.ownership, event)) return;
         cancel('lost-ownership');
       };
 
@@ -372,25 +450,38 @@ export function createWebMoveGestureHost(): MoveGestureHost {
               ? 'pan-y'
               : 'pan-x'
             : 'none';
-        releaseStyles = retainStyles(target, policy);
+        const connectedTarget = target;
+        const releaseStyles = retainStyles(connectedTarget, policy);
         if (!releaseStyles) return;
-        target.addEventListener('pointerdown', onPointerDown);
-        target.addEventListener('pointermove', onPointerMove);
-        target.addEventListener('pointerup', onPointerUp);
-        target.addEventListener('pointercancel', onPointerCancel);
-        target.addEventListener('lostpointercapture', onLostPointerCapture);
-        target.addEventListener('dragstart', onNativeDragStart);
+        const onDown = (event: PointerEvent) => onPointerDown(event);
+        const onMove = (event: PointerEvent) => onPointerMove(event);
+        const onUp = (event: PointerEvent) => onPointerUp(event);
+        const onCancel = (event: PointerEvent) => onPointerCancel(event);
+        const onLostCapture = (event: PointerEvent) => onLostPointerCapture(event);
+        const onDragStart = (event: DragEvent) => onNativeDragStart(event);
+        releaseTargetListeners = () => {
+          cleanup(
+            () => connectedTarget.removeEventListener('pointerdown', onDown),
+            () => connectedTarget.removeEventListener('pointermove', onMove),
+            () => connectedTarget.removeEventListener('pointerup', onUp),
+            () => connectedTarget.removeEventListener('pointercancel', onCancel),
+            () => connectedTarget.removeEventListener('lostpointercapture', onLostCapture),
+            () => connectedTarget.removeEventListener('dragstart', onDragStart),
+            releaseStyles
+          );
+        };
+        connectedTarget.addEventListener('pointerdown', onDown);
+        connectedTarget.addEventListener('pointermove', onMove);
+        connectedTarget.addEventListener('pointerup', onUp);
+        connectedTarget.addEventListener('pointercancel', onCancel);
+        connectedTarget.addEventListener('lostpointercapture', onLostCapture);
+        connectedTarget.addEventListener('dragstart', onDragStart);
       };
 
       const disconnect = () => {
-        target.removeEventListener('pointerdown', onPointerDown);
-        target.removeEventListener('pointermove', onPointerMove);
-        target.removeEventListener('pointerup', onPointerUp);
-        target.removeEventListener('pointercancel', onPointerCancel);
-        target.removeEventListener('lostpointercapture', onLostPointerCapture);
-        target.removeEventListener('dragstart', onNativeDragStart);
-        releaseStyles?.();
-        releaseStyles = null;
+        const release = releaseTargetListeners;
+        releaseTargetListeners = null;
+        release?.();
       };
 
       connect();
@@ -418,6 +509,7 @@ export function createWebMoveGestureHost(): MoveGestureHost {
           cancel('target-replaced');
           if (disposed || currentRevision !== revision) return;
           disconnect();
+          if (disposed || currentRevision !== revision) return;
           binding = nextBinding;
           target = nextTarget;
           connect();
@@ -426,9 +518,7 @@ export function createWebMoveGestureHost(): MoveGestureHost {
           if (disposed) return;
           disposed = true;
           revision++;
-          cancel('disposed');
-          stopDetachObserver();
-          disconnect();
+          cleanup(() => cancel('disposed'), stopDetachObserver, disconnect);
         },
       };
     },
