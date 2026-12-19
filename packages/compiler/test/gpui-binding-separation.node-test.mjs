@@ -1,8 +1,8 @@
-// GPUI G3 binding separation: verifies that storage/outcome addressing is bound through
+// GPUI binding separation: verifies that storage/outcome addressing is bound through
 // RustHost rather than hardcoded in rust-local.ts, that all six GPUI capabilities and element
-// activation lower natively through the Rust AST without reaching emit/gpui.ts or CodeWriter,
+// activation lower natively through the Rust AST without reaching CodeWriter,
 // that GPUI SDK trait requirements (Stateful<Div> for StatefulInteractiveElement) hold, and
-// that unadmitted features preserve their legacy fallback without weakening diagnostics.
+// that invalid capability shapes fail closed at admission.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -124,18 +124,14 @@ test('rust-local delegates storage layout and outcomes to RustHost', () => {
   assert.doesNotMatch(explicitOutcomePrinted, /ActionOutcome::Committed|ActionOutcome::Failed/);
 });
 
-test('GPUI native capability and activation bindings avoid legacy emitter and CodeWriter', async (t) => {
-  const legacy = new URL('../src/emit/gpui.ts', import.meta.url).href;
+test('GPUI native capability and activation bindings avoid CodeWriter', async (t) => {
   const writer = new URL('../src/emit/code-writer.ts', import.meta.url).href;
-  const target = new URL('../src/targets/gpui.ts', import.meta.url).href;
-  let targetWired = false;
   const trap = (name, body) =>
     'data:text/javascript,' +
     encodeURIComponent(
       `export let calls = 0;\n${body.replace('TRAP', `calls++; throw new Error('unexpected ${name}');`)}`
     );
   const shims = new Map([
-    [legacy, trap('legacy GPUI emission', 'export function emitGpuiModule() { TRAP }')],
     [
       writer,
       trap(
@@ -149,7 +145,6 @@ test('GPUI native capability and activation bindings avoid legacy emitter and Co
       const result = nextResolve(specifier, context);
       const shim = shims.get(result.url);
       if (shim && ![...shims.values()].includes(context.parentURL)) {
-        if (context.parentURL === target) targetWired = true;
         return { url: shim, shortCircuit: true };
       }
       if (result.url === `${writer}?real`) return { ...result, url: writer, shortCircuit: true };
@@ -157,15 +152,11 @@ test('GPUI native capability and activation bindings avoid legacy emitter and Co
     },
   });
   t.after(() => hooks.deregister());
-  const old = await import(legacy);
   const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
-  assert.ok(targetWired, 'the guard must intercept the GPUI target import');
 
   const generated = [];
   const emitNative = (label, ir) => {
-    const before = old.calls;
     const rust = emitGpui(ir);
-    assert.equal(old.calls, before, `${label} reached the legacy GPUI emitter`);
     assert.ok(rust.startsWith('#[allow(\n'), `${label} must print via rust-ast`);
     generated.push([label, rust]);
     return rust;
@@ -424,8 +415,8 @@ test('GPUI native capability and activation bindings avoid legacy emitter and Co
     assert.match(rust, /p::ValueCompletion::Failed\(f\)/);
   }
 
-  // Negative controls: unadmitted programs must still route to legacy fallback (never broken),
-  // and invalid capability shapes must still be rejected before entering either printer.
+  // Negative controls: invalid capability shapes are rejected at admission, and
+  // previously deferred shapes (mixedLedger, fixed-instance, context-key, key.down) lower natively.
   {
     const badPressed = readonlyBadge();
     badPressed.capabilities = [
@@ -435,12 +426,10 @@ test('GPUI native capability and activation bindings avoid legacy emitter and Co
         source: badPressed.source,
       },
     ];
-    const beforeReject = old.calls;
     assert.throws(
       () => emitGpui(badPressed),
       (err) => err?.code === 'host-lowering' && /pressed.*button role/.test(err.message)
     );
-    assert.equal(old.calls, beforeReject, 'admission rejection must precede all printers');
 
     const keyed = readonlyBadge();
     keyed.keys = [
@@ -476,22 +465,15 @@ test('GPUI native capability and activation bindings avoid legacy emitter and Co
       ],
     };
 
-    // #2745 lowers staged writes, effects, re-entry and fixed-instance inputs natively, so
-    // mixedLedger, the fixed-instance counter and (since #2782 lowers GPUI context natively,
-    // 00e1ab85f6) a component exporting a context key are native GPUI programs, not fallbacks.
     for (const [label, nativeIr] of [
       ['mixedLedger', mixedLedger()],
       ['fixed-instance', fixed],
       ['context-key', keyed],
+      ['key.down', keyDown],
     ]) {
-      const before = old.calls;
-      assert.match(emitGpui(nativeIr), /pub struct \w+ \{/, label);
-      assert.equal(old.calls, before, `${label} must lower natively`);
-    }
-    for (const [label, fallbackIr] of [['key.down', keyDown]]) {
-      const before = old.calls;
-      assert.throws(() => emitGpui(fallbackIr), /unexpected legacy GPUI emission/, label);
-      assert.equal(old.calls, before + 1, `${label} must retain legacy fallback`);
+      const rust = emitGpui(nativeIr);
+      assert.ok(rust.startsWith('#[allow(\n'), `${label} must print via rust-ast`);
+      assert.match(rust, /pub struct \w+ \{/, label);
     }
   }
 

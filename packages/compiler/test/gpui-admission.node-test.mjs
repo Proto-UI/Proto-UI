@@ -2,27 +2,15 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 
-// The legacy GPUI printer is replaced by a counting trap and the native lowering is counted: a
-// program the GPUI target declines must be declined by its admission, before any printer runs.
-const printer = new URL('../src/emit/gpui.ts', import.meta.url).href;
+// Native lowering is replaced by a counting trap: a program the GPUI target declines must be
+// declined by its admission, before any Rust lowering or printing runs.
 const native = new URL('../src/emit/rust-local.ts', import.meta.url).href;
 const nativeShim =
   'data:text/javascript,' +
   encodeURIComponent(`
-    import * as real from '${native}?real';
+    export * from '${native}?real';
     export let calls = 0;
-    export const NATIVE_POINTER_EVENTS = real.NATIVE_POINTER_EVENTS;
-    export const supportsRustModule = real.supportsRustModule;
-    export function lowerRustModule(...args) {
-      calls++;
-      return real.lowerRustModule(...args);
-    }
-  `);
-const shim =
-  'data:text/javascript,' +
-  encodeURIComponent(`
-    export let calls = 0;
-    export function emitGpuiModule() {
+    export function lowerRustModule() {
       calls++;
       throw new Error('GPUI printer entered');
     }
@@ -30,11 +18,13 @@ const shim =
 registerHooks({
   resolve(specifier, context, nextResolve) {
     const result = nextResolve(specifier, context);
-    if (result.url === printer) return { url: shim, shortCircuit: true };
-    return result.url === native ? { url: nativeShim, shortCircuit: true } : result;
+    if (result.url === `${native}?real`) return { ...result, url: native, shortCircuit: true };
+    if (result.url === native && context.parentURL !== nativeShim) {
+      return { url: nativeShim, shortCircuit: true };
+    }
+    return result;
   },
 });
-const trap = await import(printer);
 const nativeTrap = await import(native);
 const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
 const { baselineDir, readBaseline } = await import('./golden/archive.mjs');
@@ -44,12 +34,12 @@ const { nativeInputs } = await import('./fixtures/native-inputs.mjs');
 
 const baseline = readBaseline(baselineDir);
 const rejected = (ir) => {
-  const before = trap.calls + nativeTrap.calls;
+  const before = nativeTrap.calls;
   const bindings = externBindings(ir, 'gpui');
   try {
     emitGpui(ir, Object.keys(bindings).length ? { bindings } : {});
   } catch (error) {
-    return { entered: trap.calls + nativeTrap.calls > before, error };
+    return { entered: nativeTrap.calls > before, error };
   }
   assert.fail('GPUI accepted a declined program');
 };

@@ -181,7 +181,7 @@ test('GPUI rejects event realizations it does not implement', () => {
   checkEscapeOrdering(keyedBoundary);
 
   // Negative control: reverting closeOnEscape to post-action evaluation must fail.
-  const mutated = keyedBoundary.replace(/let __pui_close_escape = [^;]+; /, '');
+  const mutated = keyedBoundary.replace(/let __pui_close_escape = [^;]+;\s+/, '');
   assert.notEqual(mutated, keyedBoundary);
   assert.throws(
     () => checkEscapeOrdering(mutated),
@@ -193,7 +193,7 @@ test('GPUI carry bindings do not shadow the continuation parameters they read', 
   const rust = emitGpui(capturedPair(), {
     bindings: { 'fixture.capture-step': { path: 'crate::keyed_loader::load_next_item' } },
   });
-  assert.match(rust, /cap_0: String, cap_1: String/);
+  assert.match(rust, /cap_0: String,\s+cap_1: String/);
   assert.doesNotMatch(rust, /let cap_[01]:/);
   assert.match(rust, /let carry_\d+: String = cap_0;/);
   assert.match(rust, /let carry_\d+: String = cap_1;/);

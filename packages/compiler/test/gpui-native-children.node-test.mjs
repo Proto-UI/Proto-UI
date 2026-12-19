@@ -1,6 +1,6 @@
 // Native GPUI lowering for multi-body keyed child composition: scoped lifecycle,
 // duplicate-key conflict emission, prop forwarding, bottom-up style resolver
-// propagation, retirement guards on child entries, and legacy fallback controls.
+// propagation, retirement guards on child entries, and fail-closed controls.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -322,18 +322,14 @@ function findRustfmt() {
   return undefined;
 }
 
-test('multi-body keyed child composition lowers natively without legacy emitter or CodeWriter', async (t) => {
-  const legacy = new URL('../src/emit/gpui.ts', import.meta.url).href;
+test('multi-body keyed child composition lowers natively without CodeWriter', async (t) => {
   const writer = new URL('../src/emit/code-writer.ts', import.meta.url).href;
-  const target = new URL('../src/targets/gpui.ts', import.meta.url).href;
-  let targetWired = false;
   const trap = (name, body) =>
     'data:text/javascript,' +
     encodeURIComponent(
       `export let calls = 0;\n${body.replace('TRAP', `calls++; throw new Error('unexpected ${name}');`)}`
     );
   const shims = new Map([
-    [legacy, trap('legacy GPUI emission', 'export function emitGpuiModule() { TRAP }')],
     [
       writer,
       trap(
@@ -347,7 +343,6 @@ test('multi-body keyed child composition lowers natively without legacy emitter 
       const result = nextResolve(specifier, context);
       const shim = shims.get(result.url);
       if (shim && ![...shims.values()].includes(context.parentURL)) {
-        if (context.parentURL === target) targetWired = true;
         return { url: shim, shortCircuit: true };
       }
       if (result.url === `${writer}?real`) return { ...result, url: writer, shortCircuit: true };
@@ -356,13 +351,11 @@ test('multi-body keyed child composition lowers natively without legacy emitter 
   });
   t.after(() => hooks.deregister());
 
-  const old = await import(legacy);
   const { analyzeComponent } = await import('@proto.ui/compiler/middle');
   const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
   const { supportsRustModule } = await import('../src/emit/rust-local.ts');
   const { loadProgram } = await import('./golden/harness.mjs');
   const { MANIFEST } = await import('./golden/manifest.mjs');
-  assert.ok(targetWired, 'the guard intercepts the GPUI target import');
 
   // 1. Corpus multi-body golden Panel-8f6f8a7f lowers natively.
   const panelEntry = MANIFEST.find((e) => e.id === 'virtual/producer/Panel-8f6f8a7f');
@@ -376,7 +369,6 @@ test('multi-body keyed child composition lowers natively without legacy emitter 
     panelRust.includes('node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));')
   );
   assert.ok(panelRust.includes('if moved {\n                self.__pui_children(cx);'));
-  assert.equal(old.calls, 0);
 
   // 2. Dynamic multi-child pair with conflict check, prop forwarding, and interactive leaf.
   const pairIr = keyedPairUnit();
@@ -415,7 +407,6 @@ test('multi-body keyed child composition lowers natively without legacy emitter 
   assert.ok(pairRust.includes('reply.complete(p::ValueCompletion::Disposed);'));
   assert.ok(pairRust.includes('if view.retired || view.props.disabled {'));
   assert.ok(pairRust.includes('!view.retired'));
-  assert.equal(old.calls, 0);
 
   // 3. 3-level nested styled tree propagates reqStyle from grandchild up to Root.
   const styledIr = nestedStyledTree();
@@ -443,7 +434,6 @@ test('multi-body keyed child composition lowers natively without legacy emitter 
     !styledRust.includes('resolve_token: Box<dyn Fn'),
     'scoped entities keep resolver in scope'
   );
-  assert.equal(old.calls, 0);
 
   // 4. Child body named __pui_generated shifts generated module name cleanly.
   const colliding = nestedStyledTree();
@@ -451,7 +441,6 @@ test('multi-body keyed child composition lowers natively without legacy emitter 
   const collidingRust = emitGpui(colliding);
   assert.ok(collidingRust.includes('mod __pui_generated_ {'));
   assert.ok(collidingRust.includes('pub use self::__pui_generated_::*;'));
-  assert.equal(old.calls, 0);
 
   // 5. rustfmt --edition 2021 --check stability on every emitted multi-body module.
   const rustfmt = findRustfmt();
@@ -488,16 +477,18 @@ test('multi-body keyed child composition lowers natively without legacy emitter 
   reentrantParent.actions.push({ name: 'flip', fn: 'act_flip' });
   assert.equal(supportsRustModule(analyzeComponent(reentrantParent, 'gpui')), true);
   assert.match(emitGpui(reentrantParent), /PublicationQueue/);
-  assert.equal(old.calls, 0);
 
-  // Negative controls: unsupported multi-body shapes stay on the legacy fallback.
+  // Negative controls: unsupported multi-body shapes fail closed with host-lowering diagnostics,
+  // while context keys, created hooks, and unmounted hooks lower natively.
   const missingRequiredProp = keyedPairUnit();
   missingRequiredProp.view.children[0].props = missingRequiredProp.view.children[0].props.filter(
     (p) => p.name !== 'label'
   );
   assert.equal(supportsRustModule(analyzeComponent(missingRequiredProp, 'gpui')), false);
-  assert.throws(() => emitGpui(missingRequiredProp), /unexpected legacy GPUI emission/);
-  assert.equal(old.calls, 1);
+  assert.throws(
+    () => emitGpui(missingRequiredProp),
+    (err) => err?.code === 'host-lowering' && /no legacy fallback/.test(err.message)
+  );
 
   const withContextKey = keyedPairUnit();
   withContextKey.keys.push({
@@ -507,7 +498,6 @@ test('multi-body keyed child composition lowers natively without legacy emitter 
   });
   assert.equal(supportsRustModule(analyzeComponent(withContextKey, 'gpui')), true);
   assert.match(emitGpui(withContextKey), /pub const K:/);
-  assert.equal(old.calls, 1);
 
   const withCreated = keyedPairUnit();
   withCreated.behaviors.push({
@@ -520,7 +510,6 @@ test('multi-body keyed child composition lowers natively without legacy emitter 
   withCreated.created.push('created_fn');
   assert.equal(supportsRustModule(analyzeComponent(withCreated, 'gpui')), true);
   assert.match(emitGpui(withCreated), /weak\.upgrade\(\)/);
-  assert.equal(old.calls, 1);
 
   const withUnmounted = keyedPairUnit();
   withUnmounted.behaviors.push({
@@ -531,7 +520,9 @@ test('multi-body keyed child composition lowers natively without legacy emitter 
     body: [],
   });
   withUnmounted.unmounted = ['unmounted_fn'];
-  assert.equal(supportsRustModule(analyzeComponent(withUnmounted, 'gpui')), false);
-  assert.throws(() => emitGpui(withUnmounted), /unexpected legacy GPUI emission/);
-  assert.equal(old.calls, 2);
+  assert.equal(supportsRustModule(analyzeComponent(withUnmounted, 'gpui')), true);
+  const unmountedRust = emitGpui(withUnmounted);
+  assert.ok(unmountedRust.startsWith('#[allow(\n'));
+  assert.match(unmountedRust, /view_epoch/);
+  assert.match(unmountedRust, /cleanup_pending/);
 });

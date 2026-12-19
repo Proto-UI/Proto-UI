@@ -1,6 +1,6 @@
-// Native GPUI Rust lowering (G3): local pointer connections bind GPUI mouse listeners with
-// PointerFacts payloads, response deadlines and disabled re-reads while global/key/hover
-// response connections retain their legacy fallback.
+// Native GPUI Rust lowering: local and global pointer connections and local key connections
+// bind GPUI listeners with PointerFacts payloads, response deadlines, and disabled re-reads,
+// while invalid hover response connections fail closed at admission.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { analyzeComponent } from '../src/middle.ts';
@@ -76,12 +76,20 @@ function pointerPanel() {
     components: [],
     behaviors: [
       behavior('initLast', 'text', 'init', [], [{ kind: 'return', value: text('idle'), source }]),
-      behavior('label', 'text', 'pure', [last.id], [
-        { kind: 'return', value: state(last.id), source },
-      ]),
-      behavior('locked', 'bool', 'pure', ['blocked'], [
-        { kind: 'return', value: prop('blocked'), source },
-      ]),
+      behavior(
+        'label',
+        'text',
+        'pure',
+        [last.id],
+        [{ kind: 'return', value: state(last.id), source }]
+      ),
+      behavior(
+        'locked',
+        'bool',
+        'pure',
+        ['blocked'],
+        [{ kind: 'return', value: prop('blocked'), source }]
+      ),
       behavior(
         'releaseEligible',
         'bool',
@@ -135,8 +143,10 @@ test('local pointer connections lower natively with payloads, deadlines and disa
   assert.match(rust, /\.interactivity\(\)\s*\.on_any_mouse_up/);
   assert.ok(rust.includes('p::input_boundary::pointer_boundary('));
   assert.ok(rust.includes('if !disabled'));
-  assert.ok(rust.includes('if view.props.blocked'),
-    'each pointer listener re-reads the disabled value from its delivered view');
+  assert.ok(
+    rust.includes('if view.props.blocked'),
+    'each pointer listener re-reads the disabled value from its delivered view'
+  );
 
   // Payload fields are mapped by name, not declaration order: the record declares
   // pointerButtons before pointerType.
@@ -154,8 +164,10 @@ test('local pointer connections lower natively with payloads, deadlines and disa
   const input = move.indexOf('let input_0');
   const deadline = move.indexOf('window.prevent_default()');
   const dispatch = move.indexOf('p::dispatch_action');
-  assert.ok(input >= 0 && deadline > input && dispatch > deadline,
-    'move payload is sampled, then the predicate deadline is decided, then actions run');
+  assert.ok(
+    input >= 0 && deadline > input && dispatch > deadline,
+    'move payload is sampled, then the predicate deadline is decided, then actions run'
+  );
   assert.ok(move.includes('&input_0'), 'the response predicate receives the sampled payload');
   assert.ok(move.indexOf('input_0', dispatch) > dispatch);
   assert.ok(move.indexOf('let input_1') > input && move.indexOf('let input_1') < dispatch);
@@ -163,18 +175,20 @@ test('local pointer connections lower natively with payloads, deadlines and disa
   assert.equal(move.match(/p::dispatch_action/g)?.length, 2);
 });
 
-test('unsupported pointer and key connection shapes keep their admitted fallbacks', () => {
+test('global pointer and local key connections lower natively while invalid hover responses fail closed', () => {
   const global = pointerPanel();
   global.connections[0] = { ...global.connections[0], scope: 'global' };
-  assert.equal(supportsRustModule(analyzeComponent(global, 'gpui')), false);
+  assert.equal(supportsRustModule(analyzeComponent(global, 'gpui')), true);
   const globalRust = emitGpui(global);
-  assert.ok(globalRust.startsWith('#[allow(non_snake_case'), 'global pointer input stays legacy');
+  assert.ok(globalRust.startsWith('#[allow(\n'), 'global pointer input lowers natively');
   assert.ok(globalRust.includes('global_pointer_input'));
 
   const keyed = pointerPanel();
   keyed.connections[0] = { event: 'key.down', fn: 'up', source };
-  assert.equal(supportsRustModule(analyzeComponent(keyed, 'gpui')), false);
-  assert.ok(emitGpui(keyed).startsWith('#[allow(non_snake_case'), 'key.down stays legacy');
+  assert.equal(supportsRustModule(analyzeComponent(keyed, 'gpui')), true);
+  const keyedRust = emitGpui(keyed);
+  assert.ok(keyedRust.startsWith('#[allow(\n'), 'key.down lowers natively');
+  assert.ok(keyedRust.includes('on_key_down'));
 
   const hover = pointerPanel();
   hover.connections[4] = {
