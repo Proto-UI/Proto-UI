@@ -122,6 +122,19 @@ test('programs in the native Flutter cohort print without the old emitter or Cod
     'source/authoring-feedback/feedback.OnlyContent',
     'virtual/react-ast/Content-3d3b8296',
     'virtual/react-ast/Reader-a5737087',
+    'override/native-controls/Clock-6260844c',
+    'source/authoring-controlled-switch/switch.ControlledSwitch',
+    'override/ownership/Changed-297d530e',
+    'source/authoring-ownership/owner.OwnershipButton',
+    'source/authoring-pointer/pressable.Pressable',
+    'ir/flutter-segment-programs/flutterGlobalPointerProbe',
+    'override/producer-fail-closed/Panel-3306007b',
+    'override/wave5-middle-producer-regressions/default-f1b56837',
+    'source/authoring-feedback/feedback.Wrapper',
+    'source/authoring-presentation/presentation.Quiet',
+    'virtual/producer/Panel-20117d5e',
+    'override/domain-lowering/DomainPanel-6890aa76',
+    'source/authoring-flutter-boundaries/boundaries.StateEditor',
   ]) {
     assert.ok(nativeIds.has(expected), `${expected} should take the native Flutter path`);
   }
@@ -135,9 +148,7 @@ test('programs in the native Flutter cohort print without the old emitter or Cod
     assert.equal(old.calls, 0, `${name} reached the old emitter`);
   }
   // Control: a program outside the cohort still takes the old emitter, so the trap is live.
-  const outside = programs.find(([, ir]) =>
-    ir.connections?.some((c) => c.event !== 'press.commit')
-  )[1];
+  const outside = program('source/authoring-native-controls/controls.Countdown');
   assert.throws(() => emitFlutter(outside), /unexpected legacy Flutter emission/);
   assert.equal(old.calls, 1);
   // Control: a union whose cases carry one field name needs a switch expression to read it, so
@@ -169,7 +180,11 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
   const span = multiKey.source;
   multiKey.types = [{ kind: 'presence', value: 'number', source: span }];
   multiKey.keys = [
-    { binding: { id: 'kNum', name: 'NUM', type: 'number', source: span }, debugName: 'num', exportName: 'NUM' },
+    {
+      binding: { id: 'kNum', name: 'NUM', type: 'number', source: span },
+      debugName: 'num',
+      exportName: 'NUM',
+    },
     {
       binding: { id: 'kOpt', name: 'OPT_NUM', type: 'data:0', source: span },
       debugName: 'optNum',
@@ -207,11 +222,23 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
     },
   ];
   const multiDart = emitFlutter(multiKey);
-  assert.match(multiDart, /const NUM = ProtoContextKey<ContextReaderContext0, double>\(\s*'num',\s*sameNumber,?\s*\);/);
-  assert.match(multiDart, /const OPT_NUM = ProtoContextKey<ContextReaderContext1, double\?>\(\s*'optNum',\s*sameOptNumber,?\s*\);/);
-  assert.match(multiDart, /const TOKENS = ProtoContextKey<ContextReaderContext2, List<String>>\(\s*'tokens',\s*sameTokens,?\s*\);/);
+  assert.match(
+    multiDart,
+    /const NUM = ProtoContextKey<ContextReaderContext0, double>\(\s*'num',\s*sameNumber,?\s*\);/
+  );
+  assert.match(
+    multiDart,
+    /const OPT_NUM = ProtoContextKey<ContextReaderContext1, double\?>\(\s*'optNum',\s*sameOptNumber,?\s*\);/
+  );
+  assert.match(
+    multiDart,
+    /const TOKENS = ProtoContextKey<ContextReaderContext2, List<String>>\(\s*'tokens',\s*sameTokens,?\s*\);/
+  );
   assert.match(multiDart, /final class _ContextMarker3 \{\n  const _ContextMarker3\._\(\);\n\}/);
-  assert.match(multiDart, /const _contextKey3 = ProtoContextKey<_ContextMarker3, bool>\(\s*'priv',\s*sameValue,?\s*\);/);
+  assert.match(
+    multiDart,
+    /const _contextKey3 = ProtoContextKey<_ContextMarker3, bool>\(\s*'priv',\s*sameValue,?\s*\);/
+  );
   assert.doesNotMatch(multiDart, /_ContextMarker4|_contextKey4|unused/);
 
   // Consuming Context in a field initializer initializes readOnce before fields, and Handle reads `_state._ctx_*`.
@@ -233,14 +260,18 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
       phase: 'init',
       params: [],
       dependencies: ['level'],
-      body: [{ kind: 'return', value: { kind: 'context', id: 'level' }, source: captureInit.source }],
+      body: [
+        { kind: 'return', value: { kind: 'context', id: 'level' }, source: captureInit.source },
+      ],
     },
     {
       binding: { id: 'readInitial', name: 'readInitial', type: 'text', source: captureInit.source },
       phase: 'pure',
       params: [],
       dependencies: ['initial'],
-      body: [{ kind: 'return', value: { kind: 'capture', id: 'initial' }, source: captureInit.source }],
+      body: [
+        { kind: 'return', value: { kind: 'capture', id: 'initial' }, source: captureInit.source },
+      ],
     }
   );
   const captureDart = emitFlutter(captureInit);
@@ -248,7 +279,10 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
     "_ctx_level = LEVEL.readOnce(context, 'ContextReader.level');"
   );
   const fieldInitAt = captureDart.indexOf('_initial = _ctx_level.read();');
-  assert.ok(readOnceAt >= 0 && fieldInitAt > readOnceAt, 'readOnce must precede field initializers in initState');
+  assert.ok(
+    readOnceAt >= 0 && fieldInitAt > readOnceAt,
+    'readOnce must precede field initializers in initState'
+  );
   assert.match(captureDart, /return _state\._ctx_level\.read\(\);/);
   assert.match(captureDart, /return _state\._initial;/);
 
@@ -256,7 +290,11 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
   const unreadCtx = structuredClone(program('ir/backend-programs/contextReader'));
   unreadCtx.behaviors[0].dependencies = [];
   unreadCtx.behaviors[0].body = [
-    { kind: 'return', value: { kind: 'lit', value: { kind: 'text', value: 'fixed' } }, source: unreadCtx.source },
+    {
+      kind: 'return',
+      value: { kind: 'lit', value: { kind: 'text', value: 'fixed' } },
+      source: unreadCtx.source,
+    },
   ];
   const unreadDart = emitFlutter(unreadCtx);
   assert.doesNotMatch(unreadDart, /ProtoContextSource/);
@@ -268,8 +306,16 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
   const multiProv = structuredClone(program('ir/backend-programs/contextProvider'));
   const pSpan = multiProv.source;
   multiProv.keys = [
-    { binding: { id: 'k0', name: 'p0', type: 'text', source: pSpan }, debugName: 'outer', exportName: 'p0' },
-    { binding: { id: 'k1', name: 'INNER', type: 'text', source: pSpan }, debugName: 'inner', exportName: 'INNER' },
+    {
+      binding: { id: 'k0', name: 'p0', type: 'text', source: pSpan },
+      debugName: 'outer',
+      exportName: 'p0',
+    },
+    {
+      binding: { id: 'k1', name: 'INNER', type: 'text', source: pSpan },
+      debugName: 'inner',
+      exportName: 'INNER',
+    },
   ];
   multiProv.props.push({ id: 'other', name: 'other', type: 'text', source: pSpan });
   multiProv.provides = [
@@ -301,7 +347,10 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
   for (const bad of ['class', 'sameValue', 'ContextReader']) {
     const invalidKey = structuredClone(program('ir/backend-programs/contextReader'));
     invalidKey.keys[0].exportName = bad;
-    assert.throws(() => emitFlutter(invalidKey), (err) => err.code === 'host-name');
+    assert.throws(
+      () => emitFlutter(invalidKey),
+      (err) => err.code === 'host-name'
+    );
   }
   const dupKey = structuredClone(program('ir/backend-programs/contextReader'));
   dupKey.keys.push({
@@ -309,16 +358,30 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
     debugName: 'dup',
     exportName: 'LEVEL',
   });
-  assert.throws(() => emitFlutter(dupKey), (err) => err.code === 'host-name');
+  assert.throws(
+    () => emitFlutter(dupKey),
+    (err) => err.code === 'host-name'
+  );
 
   const slotConflict = structuredClone(program('source/authoring-feedback/feedback.OnlyContent'));
-  slotConflict.props.push({ id: 'child', name: 'child', type: 'text', source: slotConflict.source });
-  assert.throws(() => emitFlutter(slotConflict), (err) => err.code === 'host-name');
+  slotConflict.props.push({
+    id: 'child',
+    name: 'child',
+    type: 'text',
+    source: slotConflict.source,
+  });
+  assert.throws(
+    () => emitFlutter(slotConflict),
+    (err) => err.code === 'host-name'
+  );
 
   // Admission negative controls stay outside native lowering.
   assert.equal(
     supportsDartModule(
-      analyzeComponent(program('override/wave5-middle-producer-regressions/default-9f654c05'), 'flutter')
+      analyzeComponent(
+        program('override/wave5-middle-producer-regressions/default-9f654c05'),
+        'flutter'
+      )
     ),
     true,
     'Context consumer with staged-write actions takes the native path'
@@ -342,7 +405,11 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
   unitKey.consumes = [];
   unitKey.behaviors[0].dependencies = [];
   unitKey.behaviors[0].body = [
-    { kind: 'return', value: { kind: 'lit', value: { kind: 'text', value: 'ok' } }, source: unitKey.source },
+    {
+      kind: 'return',
+      value: { kind: 'lit', value: { kind: 'text', value: 'ok' } },
+      source: unitKey.source,
+    },
   ];
   assert.equal(
     supportsDartModule(analyzeComponent(unitKey, 'flutter')),
@@ -729,7 +796,8 @@ void main() {${suite('native')}${suite('legacy')}${nativeTextOrder}
   // Compare scalar values instead of UTF-16 code units in this one native module.
   // Dart must compile the mutant; the widget's handle assertion is what should reject it.
   const scalarOrder = (text) =>
-    text.replaceAll('a.compareTo(b)', '_compareScalars(a, b)') + `
+    text.replaceAll('a.compareTo(b)', '_compareScalars(a, b)') +
+    `
 int _compareScalars(String a, String b) {
   final left = a.runes.toList();
   final right = b.runes.toList();
@@ -830,12 +898,8 @@ int _compareScalars(String a, String b) {
 test('native Flutter lowers transactional effects, pending helpers, observers, dynamic inputs and lifecycle', async () => {
   const { supportsDartModule } = await import('../src/emit/dart-local.ts');
   const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
-  const {
-    flutterLifecycleProbe,
-    flutterLocalCounter,
-    flutterTaskProbe,
-    flutterTransactionProbe,
-  } = await import('./fixtures/flutter-segment-programs.ts');
+  const { flutterLifecycleProbe, flutterLocalCounter, flutterTaskProbe, flutterTransactionProbe } =
+    await import('./fixtures/flutter-segment-programs.ts');
 
   const tx = flutterTransactionProbe();
   assert.equal(supportsDartModule(analyzeComponent(tx, 'flutter')), true);
@@ -852,8 +916,14 @@ test('native Flutter lowers transactional effects, pending helpers, observers, d
     'commit observers must reserve before signal effects run'
   );
   assert.match(txDart, /void _observeInputs\(\) \{/);
-  assert.match(txDart, /void didChangeDependencies\(\) \{\s*super\.didChangeDependencies\(\);\s*_observeInputs\(\);/);
-  assert.match(txDart, /void didUpdateWidget\(covariant FlutterTransactionProbe oldWidget\) \{\s*super\.didUpdateWidget\(oldWidget\);\s*_observeInputs\(\);/);
+  assert.match(
+    txDart,
+    /void didChangeDependencies\(\) \{\s*super\.didChangeDependencies\(\);\s*_observeInputs\(\);/
+  );
+  assert.match(
+    txDart,
+    /void didUpdateWidget\(covariant FlutterTransactionProbe oldWidget\) \{\s*super\.didUpdateWidget\(oldWidget\);\s*_observeInputs\(\);/
+  );
   assert.match(
     txDart,
     /ProtoActionDispatch<void> _queuedFailure\(\) \{\s*return _actions\.run<void>\(\(\) \{\s*throw const ProtoActionFailure\('rejected-segment'\);\s*\}\);\s*\}/
@@ -914,14 +984,26 @@ test('native Flutter lowers transactional effects, pending helpers, observers, d
         phase: 'init',
         params: [],
         dependencies: [],
-        body: [{ kind: 'return', value: { kind: 'lit', value: { kind: 'number', bits: '0000000000000000' } }, source: span }],
+        body: [
+          {
+            kind: 'return',
+            value: { kind: 'lit', value: { kind: 'number', bits: '0000000000000000' } },
+            source: span,
+          },
+        ],
       },
       {
         binding: bind('initTags', 'tokens'),
         phase: 'init',
         params: [],
         dependencies: [],
-        body: [{ kind: 'return', value: { kind: 'lit', value: { kind: 'tokens', values: ['a'] } }, source: span }],
+        body: [
+          {
+            kind: 'return',
+            value: { kind: 'lit', value: { kind: 'tokens', values: ['a'] } },
+            source: span,
+          },
+        ],
       },
       {
         binding: bind('readCount', 'number'),
@@ -1006,10 +1088,13 @@ test('native Flutter lowers transactional effects, pending helpers, observers, d
   const fixedCtrl = structuredClone(program('ir/backend-programs/passiveSelection'));
   delete fixedCtrl.controlled[0].local;
   fixedCtrl.props[0].controlMode = 'fixed-instance';
-  assert.equal(supportsDartModule(analyzeComponent(fixedCtrl, 'flutter')), false);
+  assert.equal(supportsDartModule(analyzeComponent(fixedCtrl, 'flutter')), true);
   const withCap = structuredClone(program('ir/backend-programs/passiveSelection'));
   withCap.capabilities = [{ kind: 'focusScope', inputs: [], source: withCap.source }];
-  assert.equal(supportsDartModule(analyzeComponent(withCap, 'flutter')), false);
+  assert.equal(supportsDartModule(analyzeComponent(withCap, 'flutter')), true);
+  const withResponse = structuredClone(flutterLocalCounter());
+  withResponse.connections[0].response = { kind: 'prevent-default', when: 'caption' };
+  assert.equal(supportsDartModule(analyzeComponent(withResponse, 'flutter')), false);
 });
 
 test('native Flutter defines lifecycle calls and context reads used only by input observers', async () => {
@@ -1206,7 +1291,9 @@ void main() {${suite('native')}${suite('legacy')}
   assert.equal(passed.status, 0, passed.stdout + passed.stderr);
   t.diagnostic(passed.stdout.trim().split('\n').at(-1));
   // Control 1: dropping commit-time observer baseline sync causes a duplicate input notification.
-  write((text, key) => (key === 'controlled' ? text.replace('_observed = afterCommit;', '') : text));
+  write((text, key) =>
+    key === 'controlled' ? text.replace('_observed = afterCommit;', '') : text
+  );
   const baselineFailed = flutterTest();
   assert.notEqual(baselineFailed.status, 0, 'the suite passed without observer baseline sync');
   assert.match(

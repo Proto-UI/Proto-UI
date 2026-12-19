@@ -43,6 +43,9 @@ export type Expr =
   | { kind: 'throw'; expr: Expr }
   /** A type test or a cast. */
   | { kind: 'is' | 'as'; expr: Expr; type: Type }
+  /** Collection-literal spread `...expr` and conditional element `if (cond) item`. */
+  | { kind: 'spread'; expr: Expr }
+  | { kind: 'ifItem'; cond: Expr; item: Expr }
   /** Inserted by the printer where precedence requires it; lowering never builds one. */
   | { kind: 'paren'; expr: Expr };
 
@@ -62,9 +65,7 @@ export type Stmt =
       cond: Expr;
       bind?: string;
       destructure?: string[];
-      pattern?:
-        | { kind: 'emptyRecord' }
-        | { kind: 'typedVar'; type: Type; name: string };
+      pattern?: { kind: 'emptyRecord' } | { kind: 'typedVar'; type: Type; name: string };
       then: Stmt[];
       else?: Stmt[];
     }
@@ -102,6 +103,7 @@ export type Member =
       getter?: boolean;
       params?: Param[];
       optionalParams?: Param[];
+      namedParams?: Param[];
       /** Absent for an abstract member. */
       body?: Stmt[] | Expr;
     };
@@ -295,6 +297,10 @@ function flat(e0: Expr): string {
     case 'is':
     case 'as':
       return `${flat(e.expr)} ${e.kind} ${printType(e.type)}`;
+    case 'spread':
+      return `...${flat(e.expr)}`;
+    case 'ifItem':
+      return `if (${flat(e.cond)}) ${flat(e.item)}`;
   }
 }
 
@@ -384,6 +390,12 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
     }
     case 'throw':
       return `throw ${layout(e.expr, indent, col + 6, tail)}`;
+    case 'spread':
+      return `...${layout(e.expr, indent, col + 3, tail)}`;
+    case 'ifItem': {
+      const head = `if (${layout(e.cond, indent, col + 4, 2)}) `;
+      return `${head}${layout(e.item, indent, col + head.length, tail)}`;
+    }
     default:
       return text;
   }
@@ -411,7 +423,10 @@ function hasBlock(e: Expr): boolean {
     case 'throw':
     case 'is':
     case 'as':
+    case 'spread':
       return hasBlock(e.expr);
+    case 'ifItem':
+      return hasBlock(e.cond) || hasBlock(e.item);
     case 'member':
       return hasBlock(e.on);
     default:
@@ -436,10 +451,7 @@ function assigned(e: Expr, indent: number, col: number, tail: number): string {
   const text = flat(e);
   if (fits(col, text, tail) && !hasBlock(e)) return ` ${text}`;
   // A call with arguments keeps its head after `=`, splitting the arguments when needed.
-  if (
-    (e.kind === 'call' && e.args.length > 0) ||
-    /^(cond|list|closure|record)$/.test(e.kind)
-  )
+  if ((e.kind === 'call' && e.args.length > 0) || /^(cond|list|closure|record)$/.test(e.kind))
     return ` ${layout(e, indent, col, tail)}`;
   const next = e.kind === 'call' ? indent + 4 : indent;
   return `\n${pad(indent + 4)}${layout(e, next, indent + 4, tail)}`;
@@ -579,13 +591,20 @@ function printMember(m: Member, indent: number): string {
       if (m.getter) sig = `${p}${head}`;
       else {
         const params = m.optionalParams
-          ? printOptionalParams(m.params ?? [], m.optionalParams, indent + head.length, arrow ? 3 : 2)
-          : printParams(m.params ?? [], undefined, indent + head.length, arrow ? 3 : 2);
+          ? printOptionalParams(
+              m.params ?? [],
+              m.optionalParams,
+              indent + head.length,
+              arrow ? 3 : 2
+            )
+          : printParams(m.params ?? [], m.namedParams, indent + head.length, arrow ? 3 : 2);
         sig = params.split
-          ? `${p}${head}(\n${params.list!.map((x) => `${pad(indent + 2)}${x},\n`).join('')}${
+          ? `${p}${head}${m.namedParams?.length && !m.params?.length ? '({' : '('}\n${params.list!.map((x) => `${pad(indent + 2)}${x},\n`).join('')}${
               m.optionalParams
                 ? `${pad(indent + 2)}[\n${params.opts!.map((x) => `${pad(indent + 4)}${x},\n`).join('')}${pad(indent + 2)}]\n${p})`
-                : `${p})`
+                : m.namedParams?.length
+                  ? `${params.opts!.map((x) => `${pad(indent + 2)}${x},\n`).join('')}${p}${m.params?.length ? '})' : '})'}`
+                  : `${p})`
             }`
           : `${p}${head}${params.text}`;
       }
@@ -619,7 +638,10 @@ function printClass(c: Class): string {
 function printDecl(d: Decl): string {
   if (d.kind === 'class') return printClass(d);
   if (d.kind === 'fn')
-    return printMember({ kind: 'method', ret: d.ret, name: d.name, params: d.params, body: d.body }, 0);
+    return printMember(
+      { kind: 'method', ret: d.ret, name: d.name, params: d.params, body: d.body },
+      0
+    );
   const decl = `const ${d.type ? `${printType(d.type)} ` : ''}${d.name}`;
   return `${decl} =${assigned(d.init, 0, decl.length + 3, 1)};\n`;
 }
