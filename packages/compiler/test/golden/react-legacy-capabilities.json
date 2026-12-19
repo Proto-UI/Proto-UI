@@ -1,11 +1,4 @@
 {
   "target": "react",
-  "entries": [
-    {
-      "id": "source/authoring-overlay/overlay.Layers",
-      "kinds": ["anatomy", "boundary", "focusScope", "overlay", "positioning", "presence", "style-rule", "trigger"],
-      "category": "composition",
-      "reason": "composed overlay tree combines multiple capabilities including kinds without native lowering"
-    }
-  ]
+  "entries": []
 }

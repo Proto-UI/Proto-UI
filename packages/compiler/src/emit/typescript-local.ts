@@ -423,7 +423,15 @@ function isSupportedOperation(op: string, anatomy: boolean): boolean {
 function supportsAnatomyCapabilities(unit: LoweredUnit, body: ComponentBody): boolean {
   const anatomyCaps = body.capabilities.filter((cap) => cap.kind === 'anatomy');
   if (!anatomyCaps.length) return true;
-  if (body.capabilities.some((cap) => cap.kind !== 'anatomy' && cap.kind !== 'focus')) return false;
+  if (
+    body.capabilities.some(
+      (cap) =>
+        cap.kind !== 'anatomy' &&
+        cap.kind !== 'focus' &&
+        !(cap.kind === 'trigger' && supportsNativeTrigger(unit, body))
+    )
+  )
+    return false;
   const families = new Map((unit.ir.families ?? []).map((fam) => [fam.id, fam]));
   return anatomyCaps.every((cap) => {
     if (
@@ -1293,37 +1301,47 @@ export function supportsLocalModule(
   // declare public signals) and pure keys that read live parent bindings on
   // React; direct keyed children may forward declared props (including pure
   // dynamic keys through the host child binding), and anatomy composition
-  // admits family-owned child props while retaining keyed lifetime and
-  // rejecting nested anatomy composition. A prop-free bare root-slot leaf and a
-  // child whose declared props are all defaulted without explicit forwarding
-  // are admitted. Static nested child graphs with declared props are admitted
-  // outside anatomy composition; prop-bearing child signals, non-defaulted
-  // omitted child props, anatomy-nested graphs and window inheritance remain
-  // outside this admission.
+  // admits family-owned child props while retaining keyed lifetime across
+  // recursively referenced children with cycle detection. A prop-free bare
+  // root-slot leaf and a child whose declared props are all defaulted without
+  // explicit forwarding are admitted. Static nested child graphs with declared
+  // props are admitted; prop-bearing child signals, non-defaulted omitted child
+  // props and window inheritance remain outside this admission.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
   const richChild = anatomyEnabled && Boolean(ir.families?.length);
   const referenced = new Set<string>();
   if (richChild) {
-    for (const node of viewNodes(ir.view)) {
-      if (node.kind !== 'child') continue;
-      const child = children.get(node.component);
-      if (!child || unit.bodies.get(child.id)!.rendersWindow) return false;
-      if ([...viewNodes(child.view)].some((nested) => nested.kind === 'child')) return false;
-      const supplied = new Set(node.props.map((item) => item.name));
-      for (const prop of node.props) {
-        if (!child.props.some((item) => item.name === prop.name)) return false;
-      }
-      for (const prop of child.props) {
-        const { presence } = inputShape(ir, prop);
-        if (supplied.has(prop.name)) {
-          if (presence) return false;
-        } else if (!presence && prop.default === undefined) {
-          return false;
+    const active = new Set<string>();
+    const admitted = new Set<string>();
+    const admitRich = (body: ComponentBody): boolean => {
+      if (active.has(body.id)) return false;
+      if (admitted.has(body.id)) return true;
+      active.add(body.id);
+      for (const node of viewNodes(body.view)) {
+        if (node.kind !== 'child') continue;
+        const child = children.get(node.component);
+        if (!child || unit.bodies.get(child.id)!.rendersWindow) return false;
+        const supplied = new Set(node.props.map((item) => item.name));
+        for (const prop of node.props) {
+          if (!child.props.some((item) => item.name === prop.name)) return false;
         }
+        for (const prop of child.props) {
+          const { presence } = inputShape(ir, prop);
+          if (supplied.has(prop.name)) {
+            if (presence) return false;
+          } else if (!presence && prop.default === undefined) {
+            return false;
+          }
+        }
+        if (!admitRich(child)) return false;
+        referenced.add(child.id);
       }
-      referenced.add(child.id);
-    }
+      active.delete(body.id);
+      admitted.add(body.id);
+      return true;
+    };
+    if (!admitRich(ir)) return false;
   } else {
     const active = new Set<string>();
     const admitted = new Set<string>();
@@ -4385,7 +4403,10 @@ function lowerLocalBody({
             )
           )
         );
+      } else if (triggerRoute) {
+        attachArgs.push(id('undefined'));
       }
+      if (triggerRoute) attachArgs.push(arrow(member(triggerRoute, 'surface')));
       viewGroups.push(exprStmt(call(member(id(claim.partName), 'attach'), attachArgs)));
     }
     if (material) {

@@ -457,29 +457,12 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     ],
     [
       'non-anatomy capability alongside anatomy',
-      `import { asTrigger, createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+      `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
        const fam = createAnatomyFamily('TrigFam', { roles: { root: {} } });
        export default definePrototype({ name: 'trig-root', setup(def) {
          def.anatomy.claim(fam, { role: 'root' });
-         asTrigger();
+         def.view.positioning({ x: 1, y: 2 });
          return (view) => view.el('button', {}, ['x']);
-       } });`,
-    ],
-    [
-      'nested child inside composed anatomy child',
-      `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
-       const fam = createAnatomyFamily('NestFam', { roles: { root: {}, mid: {}, leaf: {} } });
-       const Leaf = definePrototype({ name: 'nest-leaf', setup(def) {
-         def.anatomy.claim(fam, { role: 'leaf' });
-         return (view) => view.el('span', {}, ['leaf']);
-       } });
-       const Mid = definePrototype({ name: 'nest-mid', setup(def) {
-         def.anatomy.claim(fam, { role: 'mid' });
-         return (view) => view.el('div', {}, [view.child(Leaf, { key: 'l', props: {} })]);
-       } });
-       export default definePrototype({ name: 'nest-top', setup(def) {
-         def.anatomy.claim(fam, { role: 'root' });
-         return (view) => view.el('section', {}, [view.child(Mid, { key: 'm', props: {} })]);
        } });`,
     ],
   ];
@@ -507,6 +490,57 @@ test('anatomy admission has no predicate weakening across targets and excluded c
   assert.equal(reactTrap.calls, observedCalls, 'input observer on anatomy must lower natively');
   assert.match(observedCode, /useInputPublication\(/);
   assert.match(observedCode, /\.partsOf\("root"\)/);
+
+  const triggerAnatomy = await authored(
+    t,
+    `import { asTrigger, createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+     const fam = createAnatomyFamily('TrigFam', { roles: { root: {} } });
+     export default definePrototype({ name: 'trig-root', setup(def) {
+       def.anatomy.claim(fam, { role: 'root' });
+       asTrigger();
+       return (view) => view.el('button', {}, ['x']);
+     } });`,
+    'TriggerAnatomy'
+  );
+  assert.equal(
+    supportsLocalModule(analyzeComponent(triggerAnatomy, 'react'), true, true),
+    true,
+    'anatomy with a native trigger lowers natively'
+  );
+  const triggerCalls = reactTrap.calls;
+  const triggerCode = emitReact(triggerAnatomy);
+  assert.equal(reactTrap.calls, triggerCalls, 'anatomy trigger must not reach legacy');
+  assert.match(triggerCode, /new TriggerRoute\(\)/);
+  assert.match(triggerCode, /\.attach\([^;]*undefined, \(\) => \$triggerRoute\.surface\);/);
+
+  const nestedAnatomy = await authored(
+    t,
+    `import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+     const fam = createAnatomyFamily('NestFam', { roles: { root: {}, mid: {}, leaf: {} } });
+     const Leaf = definePrototype({ name: 'nest-leaf', setup(def) {
+       def.anatomy.claim(fam, { role: 'leaf' });
+       return (view) => view.el('span', {}, ['leaf']);
+     } });
+     const Mid = definePrototype({ name: 'nest-mid', setup(def) {
+       def.anatomy.claim(fam, { role: 'mid' });
+       return (view) => view.el('div', {}, [view.child(Leaf, { key: 'l', props: {} })]);
+     } });
+     export default definePrototype({ name: 'nest-top', setup(def) {
+       def.anatomy.claim(fam, { role: 'root' });
+       return (view) => view.el('section', {}, [view.child(Mid, { key: 'm', props: {} })]);
+     } });`,
+    'NestedAnatomy'
+  );
+  assert.equal(
+    supportsLocalModule(analyzeComponent(nestedAnatomy, 'react'), true, true),
+    true,
+    'recursive anatomy children lower natively'
+  );
+  const nestedCalls = reactTrap.calls;
+  const nestedCode = emitReact(nestedAnatomy);
+  assert.equal(reactTrap.calls, nestedCalls, 'recursive anatomy must not reach legacy');
+  assert.doesNotMatch(nestedCode, /\$bindInputs/);
+  assert.equal((nestedCode.match(/new PartParticipant/g) ?? []).length, 3);
 
   for (const [label, source] of cases) {
     const ir = await authored(t, source, 'Rejected');
