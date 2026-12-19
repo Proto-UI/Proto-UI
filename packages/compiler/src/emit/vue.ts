@@ -166,14 +166,10 @@ function emitComponent(
   const triggerBodies = triggerBodyIds([ctx.ir, ...ctx.ir.components]);
   const {
     hasPres,
-    nativeCap,
-    nativeControl,
-    nativeTag,
     styleRules,
     matRules,
     conns,
     focusCmd,
-    resetCmd,
     hasHandle,
     composesTrigger: hasTriggerChild,
   } = bodyFacts(body, triggerBodies);
@@ -185,7 +181,6 @@ function emitComponent(
   const readIn = hasInputs ? '$inputs = $owner.read(); ' : '';
   const needsInputView =
     hasPres ||
-    Boolean(nativeCap) ||
     body.tasks.some((t) => t.lifetime === 'view') ||
     conns.length > 0 ||
     Boolean(body.unmounted?.length) ||
@@ -410,7 +405,6 @@ function emitComponent(
     }
     diff();
     if (hasPres) w.line('$pubView();');
-    if (nativeCap) w.line('$syncNative();');
   };
 
   // Emit component-scoped interfaces and fixed-instance presence validator.
@@ -432,7 +426,7 @@ function emitComponent(
       },
       focusCmd,
       () => sup('traits', 'FocusRequestOptions', true),
-      resetCmd
+      undefined
     );
   }
   if (hasInputs) {
@@ -585,10 +579,6 @@ function emitComponent(
           `${vue('watch')}(() => [${propsSrc}.preferenceSource, ${propsSrc}.materialProvider] as const, ([ps, mp]) => $material.update(ps, mp));`
         );
     }
-    if (nativeControl) {
-      const { factory } = nativeControl;
-      w.line(`const $nativeControl = ${sup('native-controls', factory)}();`);
-    }
     if (isVue3) {
       for (const c of body.consumes) {
         const dbg = ctx.ir.keys.find((k) => k.binding.id === c.key)!.debugName;
@@ -702,19 +692,6 @@ function emitComponent(
             );
             w.line(`$geometry.${g ? 'publish' : 'publishInputs'}(${vals.join(', ')});`);
             w.line('return $rev;');
-          }),
-        '};'
-      );
-    }
-    if (nativeCap) {
-      w.block(
-        'const $syncNative = (): void => {',
-        () =>
-          withEnv(ctx, liveHooks, ctx.fnNames, () => {
-            if (hasInputs) w.line('$inputs = $owner.read();');
-            w.line(
-              `$nativeControl.update({ ${nativeCap.inputs.map((i) => `${pk(i.name)}: ${fnName(i.fn)}()`).join(', ')} });`
-            );
           }),
         '};'
       );
@@ -1024,7 +1001,6 @@ function emitComponent(
                         `${frameCell} = Object.freeze({ ...${frameCell}, ${values.join(', ')} });`
                       );
                       if (hasPres) w.line('$pubView();');
-                      if (nativeCap) w.line('$syncNative();');
                     }
                     if (obs.length) {
                       if (hasInputs) w.line('$inputs = $after;');
@@ -1124,8 +1100,6 @@ function emitComponent(
             prefItems,
             prefSource: '$owner.read().preferenceSource',
             labelCap,
-            nativeCap,
-            nativeSuffix: ' $syncNative();',
             actionCall: (fn, args) => `${obs}(${fnName(fn)}(${args}))`,
           });
           if (hasPres) {
@@ -1211,8 +1185,6 @@ function emitComponent(
           }
           if (typeof focusCmd === 'string')
             w.line(`${pk(focusCmd)}(options) { $focusTarget.focusSelf(options); },`);
-          if (typeof resetCmd === 'string')
-            w.line(`${pk(resetCmd)}() { $nativeControl.reset(); },`);
         },
         '};'
       );
@@ -1221,9 +1193,7 @@ function emitComponent(
     // Emit render function delegating node traversal to ts-common emitView.
     const h = isVue3 ? vue('h') : 'h';
     const spread = (nodes: readonly { kind: string }[], codes: readonly string[]) =>
-      codes
-        .map((c, i) => (nodes[i]!.kind === 'slot' ? `...${c}` : c))
-        .join(', ');
+      codes.map((c, i) => (nodes[i]!.kind === 'slot' ? `...${c}` : c)).join(', ');
     const viewBindings: ViewBindings = {
       read: (id) => `${fnName(id)}()`,
       renderText: (expr) => expr,
@@ -1269,7 +1239,7 @@ function emitComponent(
           if (!isVue3 && cap('overlay')) refAttr = '"overlaySurface"';
         }
         const cls = rootStyleCls(node);
-        const tag = nativeTag ?? node.tag;
+        const tag = node.tag;
         let kidExpr = `[${spread(node.children, kids)}]`;
         if (isRoot && hasPres) {
           if (cap('window')) {
@@ -1293,10 +1263,7 @@ function emitComponent(
           ...(refAttr ? [`ref: ${refAttr}`] : []),
         ];
         if (isVue3) {
-          const ps = [
-            ...at.map(([k, v]) => `${pk(k)}: ${v}`),
-            ...common,
-          ];
+          const ps = [...at.map(([k, v]) => `${pk(k)}: ${v}`), ...common];
           return `${h}(${q(tag)}, ${ps.length ? `{ ${ps.join(', ')} }` : 'null'}, ${kidExpr})`;
         }
         const data = [
@@ -1353,11 +1320,7 @@ function emitComponent(
       .filter(Boolean)
       .join(' ');
     const actStmts = (on: boolean) =>
-      [
-        needsInputView ? `$bindInputs(${on ? rootEl : 'null'});` : '',
-      ]
-        .filter(Boolean)
-        .join(' ');
+      [needsInputView ? `$bindInputs(${on ? rootEl : 'null'});` : ''].filter(Boolean).join(' ');
     const provExpr = (prov: { key: string; fn: string }) =>
       hasInputs && analysis.behaviors.get(prov.fn)?.readsInputs
         ? `() => { $inputs = $published(); return ${fnName(prov.fn)}(); }`
@@ -1371,10 +1334,7 @@ function emitComponent(
           );
         w.line(`${vue('onMounted')}(() => { ${mountStmts} });`);
       }
-      if (hasPres || nativeCap)
-        w.line(
-          `${vue('onUpdated')}(() => { ${hasPres ? '$syncPres(); ' : ''}${nativeCap ? '$syncNative();' : ''} });`
-        );
+      if (hasPres) w.line(`${vue('onUpdated')}(() => { $syncPres();  });`);
       if (hasAct) {
         w.line(`${vue('onActivated')}(() => { ${actStmts(true)} });`);
         w.line(`${vue('onDeactivated')}(() => { ${actStmts(false)} });`);
@@ -1406,8 +1366,7 @@ function emitComponent(
         api.push('created: $init');
       }
       if (hasMount) hook('mounted', mountStmts);
-      if (hasPres || nativeCap)
-        hook('updated', `${hasPres ? '$syncPres(); ' : ''}${nativeCap ? '$syncNative();' : ''}`);
+      if (hasPres) hook('updated', '$syncPres(); ');
       if (hasAct) {
         hook('activated', actStmts(true));
         hook('deactivated', actStmts(false));
@@ -1552,14 +1511,7 @@ export function emitVueModule(
 ): string {
   const names = new NameAllocator();
   // Module bindings must not shadow names referenced by the emitted host code.
-  for (const name of [
-    'Object',
-    'Boolean',
-    'String',
-    'Symbol',
-    'HTMLElement',
-  ])
-    names.take(name);
+  for (const name of ['Object', 'Boolean', 'String', 'Symbol', 'HTMLElement']) names.take(name);
   const imports = new ImportBag(names);
   const dataUsage = allocDataUsage(unit.ir, names);
   const baseCtx = moduleTsContext(unit, names, imports, dataUsage, options);
