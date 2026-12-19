@@ -7,7 +7,7 @@ import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { keyFacts, pointerFacts } from '@proto.ui/compiler/support/elements';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { call, factory as f, identifier, member, printNode } from '../src/emit/typescript-ast.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { emitters, inputTraces, nativeInputTargets } from './fixtures/input-consumer.mjs';
@@ -152,11 +152,8 @@ test('an input response can use a pure helper and receives only its own facts an
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const target of nativeInputTargets)
-    await t.test(target, async (t) => {
-      for (const method of ['line', 'raw', 'capture', 'toString'])
-        t.mock.method(CodeWriter.prototype, method, () => {
-          throw Error(`Unexpected legacy emitter for ${target} input responses`);
-        });
+    await t.test(target, async () => {
+      assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
       const modules = {};
       for (const [name, component] of Object.entries(cases))
         modules[name] = emitters[target](component);

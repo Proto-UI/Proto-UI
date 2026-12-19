@@ -5,7 +5,7 @@
  * `<Root>Data<n>` and `<Root>Data<n>_<tag>` so the public surface keeps its spelling.
  */
 import { lookupDataType, type ComponentIR, type DataType, type ValueType } from '../ir.ts';
-import { NameAllocator } from './code-writer.ts';
+import { NameAllocator } from './names.ts';
 import type { Class, Decl, Expr, Fn, Member, Param, Type } from './dart-ast.ts';
 import { checkDartName, CLASS_RESERVED, DATA_MEMBERS } from './dart-names.ts';
 

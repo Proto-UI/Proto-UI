@@ -5,7 +5,7 @@ import { Window } from 'happy-dom';
 import ts from 'typescript';
 import { numberBits } from '../src/ir.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
@@ -486,12 +486,7 @@ test('element-activate admission is opt-in, synthetic, fail-closed, and never hi
     true
   );
 
-  // Trap CodeWriter to prove React emits purely through synthetic TypeScript AST nodes.
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('Legacy React text emitter reached for admitted element-activate component');
-    });
-  }
+  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   const file = lowerLocalModule(unit, reactLocalBinding, {
     identifierExports: true,
     keyedChildren: true,
@@ -502,12 +497,8 @@ test('element-activate admission is opt-in, synthetic, fail-closed, and never hi
   assert.equal(emitReact(ir), printFile(file));
 });
 
-test('admitted element-activate React modules typecheck strictly across shapes and profiles', (t) => {
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('Legacy React text emitter reached during strict typecheck');
-    });
-  }
+test('admitted element-activate React modules typecheck strictly across shapes and profiles', () => {
+  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   const programs = [
     propSignalActivate(),
     signalOnlyActivate(),

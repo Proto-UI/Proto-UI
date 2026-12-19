@@ -1,7 +1,7 @@
 /** Dart names a generated Flutter library must not claim, shared by its printers. */
 import type { SourceSpan } from '../ir.ts';
 import { unsupportedHostName } from '../targets/validate.ts';
-import { IDENT_RE } from './code-writer.ts';
+import { IDENT_RE } from './names.ts';
 
 const wordSet = (words: string, extra?: Iterable<string>) =>
   new Set([...(extra ?? []), ...words.split(' ')]);

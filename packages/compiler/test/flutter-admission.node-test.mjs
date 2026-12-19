@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 
 // Intercept only the target -> host lowering import edge so every declined program is proven to
 // fail in admitFlutter before lowerFlutterLibrary runs, while direct imports of
-// lowerFlutterLibrary verify fail-closed negative controls and emit/flutter.ts proves legacy
-// retirement.
+// lowerFlutterLibrary verify fail-closed negative controls and absence of emit/flutter.ts proves
+// legacy retirement.
 const host = new URL('../src/hosts/flutter.ts', import.meta.url).href;
 const target = new URL('../src/targets/flutter.ts', import.meta.url).href;
 let targetWired = false;
@@ -33,7 +34,6 @@ registerHooks({
 
 const trap = await import(shim);
 const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
-const legacyModule = await import('../src/emit/flutter.ts');
 const { lowerFlutterLibrary } = await import('../src/hosts/flutter.ts');
 const { analyzeComponent } = await import('../src/middle.ts');
 const { inputFields } = await import('../src/ir.ts');
@@ -78,7 +78,11 @@ const fallbackSupportCase = (name, type, optional = false) => {
 
 test('every recorded Flutter rejection is decided before the Dart printer', () => {
   assert.ok(targetWired, 'guard intercepts targets/flutter.ts -> hosts/flutter.ts');
-  assert.equal('emitFlutterModule' in legacyModule, false, 'legacy emitFlutterModule is retired');
+  assert.equal(
+    existsSync(new URL('../src/emit/flutter.ts', import.meta.url)),
+    false,
+    'legacy emit/flutter.ts is deleted'
+  );
   let checked = 0;
   for (const [rel, text] of baseline) {
     if (!rel.endsWith('/flutter.rejected.json.golden')) continue;

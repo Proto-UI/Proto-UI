@@ -12,7 +12,7 @@ import { numberBits } from '../src/ir.ts';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { webComponentsLocalBinding } from '../src/hosts/web-components.ts';
@@ -386,12 +386,8 @@ function installDom(t) {
   return win;
 }
 
-test('standalone root scroll lowers natively on Vue 3 and Vue 2 without legacy fallback', (t) => {
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('Unexpected legacy CodeWriter emission for native Vue scroll');
-    });
-  }
+test('standalone root scroll lowers natively on Vue 3 and Vue 2 without legacy fallback', () => {
+  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
 
   const anchored = authoredPresentation('Anchored');
   const verticalProbe = produce(verticalProbeSource, 'ScrollProbe');

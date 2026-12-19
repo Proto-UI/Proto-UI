@@ -216,40 +216,18 @@ const flush = async () => {
 };
 
 test('preferences, focus, and scroll lower natively on Web Components without legacy fallback', async (t) => {
-  const legacy = new URL('../src/emit/web-components.ts', import.meta.url).href;
-  const target = new URL('../src/targets/web-components.ts', import.meta.url).href;
-  let targetWired = false;
-  const shim =
-    'data:text/javascript,' +
-    encodeURIComponent(`
-    export let calls = 0;
-    export function emitWebComponentsModule() {
-      calls++;
-      throw new Error('unexpected legacy Web Components emission');
-    }
-  `);
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
-      if (result.url === legacy) {
-        if (context.parentURL === target) targetWired = true;
-        return { url: shim, shortCircuit: true };
-      }
-      return result;
-    },
-  });
-  t.after(() => hooks.deregister());
-
-  const trap = await import(legacy);
+  const { existsSync } = await import('node:fs');
+  assert.equal(
+    existsSync(new URL('../src/emit/web-components.ts', import.meta.url)),
+    false,
+    'legacy emit/web-components.ts must stay deleted'
+  );
+  assert.equal(
+    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
+    false,
+    'legacy emit/code-writer.ts must stay deleted'
+  );
   const { emitWebComponents } = await import('@proto.ui/compiler/targets/web-components');
-  assert.equal(targetWired, false, 'Web Components target has no runtime legacy import');
-
-  const { CodeWriter } = await import('../src/emit/code-writer.ts');
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('Unexpected legacy CodeWriter emission');
-    });
-  }
 
   const { supportsWebComponentsLocal } = await import('../src/hosts/web-components.ts');
   const prefIr = produce(traitsEntry, traitsProject, preferenceSource, 'WcPreferenceProbe');
@@ -275,7 +253,6 @@ test('preferences, focus, and scroll lower natively on Web Components without le
     assert.doesNotMatch(code, /\bbindInputView\b/, `${ir.name} must not use legacy bindInputView`);
     emitted.push(code);
   }
-  assert.equal(trap.calls, 0, 'admitted capabilities must not reach legacy emission');
   typecheckNativeModule(emitted, 'web-components');
 
   // Focus command names colliding with HTMLElement members are rejected cleanly.
@@ -285,7 +262,6 @@ test('preferences, focus, and scroll lower natively on Web Components without le
     () => emitWebComponents(collidingFocus),
     (error) => error instanceof ComponentIRDiagnostic && error.code === 'host-name'
   );
-  assert.equal(trap.calls, 0);
 
   // Runtime execution in happy-dom: preferences, focus, scroll, move preservation, and retirement.
   const win = installDom(t);

@@ -28,7 +28,7 @@ const [
   load('middle.ts'),
   load('emit/typescript-data.ts'),
   load('emit/typescript-ast.ts'),
-  load('emit/code-writer.ts'),
+  load('emit/names.ts'),
   load('targets/validate.ts'),
 ]);
 

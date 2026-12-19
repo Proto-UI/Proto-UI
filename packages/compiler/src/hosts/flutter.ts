@@ -17,7 +17,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import { affectedObservers, type LoweredUnit } from '../middle.ts';
-import { NameAllocator } from '../emit/code-writer.ts';
+import { NameAllocator } from '../emit/names.ts';
 import type {
   Arg,
   Class,

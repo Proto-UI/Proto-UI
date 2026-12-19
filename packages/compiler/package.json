@@ -41,10 +41,6 @@
       "types": "./src/middle.ts",
       "default": "./src/middle.ts"
     },
-    "./emit/code-writer": {
-      "types": "./src/emit/code-writer.ts",
-      "default": "./src/emit/code-writer.ts"
-    },
     "./target-description": "./src/target-description.ts",
     "./targets/ir": "./src/ir.ts",
     "./targets/validate": "./src/targets/validate.ts",

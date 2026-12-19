@@ -4,7 +4,7 @@ import ts from 'typescript';
 import type { Binding, ChangeObserver, CommitEffect, Expr, Stmt, ValueType } from '../ir.ts';
 import type { TaskPlan } from '../middle.ts';
 import { reject } from '../targets/validate.ts';
-import type { NameAllocator } from './code-writer.ts';
+import type { NameAllocator } from './names.ts';
 import { emitFlow, type FlowAwait, type FlowLeaf } from './flow.ts';
 import { call, factory as f, identifier as id, member, plainNode } from './typescript-ast.ts';
 

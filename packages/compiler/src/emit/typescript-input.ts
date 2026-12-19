@@ -1,6 +1,6 @@
 /** Native input and host value admission shared by the TypeScript language paths. */
 import ts from 'typescript';
-import type { NameAllocator } from './code-writer.ts';
+import type { NameAllocator } from './names.ts';
 import type { BodyAnalysis } from '../middle.ts';
 import {
   lookupDataType,
@@ -46,8 +46,7 @@ const cond = (test: ts.Expression, yes: ts.Expression, no: ts.Expression) =>
 export function projectsInputs(body: ComponentBody, facts: BodyAnalysis): boolean {
   const readsInputs = ({ fn }: { readonly fn: string }) => facts.behaviors.get(fn)!.readsInputs;
   return (
-    body.props.length > 1 &&
-    (body.projections.some(readsInputs) || body.provides.some(readsInputs))
+    body.props.length > 1 && (body.projections.some(readsInputs) || body.provides.some(readsInputs))
   );
 }
 

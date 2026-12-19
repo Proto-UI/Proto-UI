@@ -118,39 +118,19 @@ function mixedObserverTask() {
   return ir;
 }
 
-test('input observers and undeclared task externs compile without the old React and Vue emitters', async (t) => {
-  const legacy = ['react', 'vue'].map((name) => new URL(`../src/emit/${name}.ts`, import.meta.url));
-  const shims = legacy.map(
-    ({ href }, index) =>
-      'data:text/javascript,' +
-      encodeURIComponent(`
-        ${index ? '' : `export { supportsEarlierReact } from ${JSON.stringify(href)};`}
-        export let calls = 0;
-        export function ${index ? 'emitVueModule' : 'emitReactModule'}() {
-          calls++;
-          throw new Error('unexpected legacy emission');
-        }
-      `)
-  );
-  const wired = new Set();
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
-      const index = legacy.findIndex(({ href }) => href === result.url);
-      if (index < 0 || shims.includes(context.parentURL)) return result;
-      wired.add(context.parentURL);
-      return { url: shims[index], shortCircuit: true };
-    },
-  });
-  t.after(() => hooks.deregister());
-  const traps = await Promise.all(legacy.map(({ href }) => import(href)));
-  const calls = () => traps.map((trap) => trap.calls);
+test('input observers and undeclared task externs compile without the old React and Vue emitters', async () => {
+  const { existsSync } = await import('node:fs');
+  for (const name of ['react', 'vue']) {
+    assert.equal(
+      existsSync(new URL(`../src/emit/${name}.ts`, import.meta.url)),
+      false,
+      `legacy emit/${name}.ts must stay deleted`
+    );
+  }
   const { emitReact } = await import('@proto.ui/compiler/targets/react');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
   const emitters = [emitReact, emitVue3, emitVue2];
-  assert.ok(wired.has(new URL('../src/targets/react.ts', import.meta.url).href), 'react');
-  assert.equal(wired.has(new URL('../src/targets/vue.ts', import.meta.url).href), false, 'vue');
   const ownership = () =>
     produced('authoring-ownership', 'owner.proto.ts.txt', 'OwnershipButton', 'default');
   const fixed = ownership();
@@ -175,11 +155,9 @@ test('input observers and undeclared task externs compile without the old React 
   assert.throws(() => emitReact(policies), { code: 'extern-unbound', message: /target react/ });
   for (const emit of [emitVue3, emitVue2])
     assert.throws(() => emit(pair), { code: 'extern-unbound', message: /target vue[23]/ });
-  assert.deepEqual(calls(), [0, 0]);
   // Control: overlay Layers now lowers natively on both Vue 3 and Vue 2 without legacy fallback.
   const controls = produced('authoring-overlay', 'overlay.proto.ts.txt', 'Layers', 'default');
   for (const emit of [emitVue3, emitVue2]) assert.doesNotMatch(emit(controls), /\bbindInputView\b/);
-  assert.deepEqual(calls(), [0, 0]);
 });
 
 async function traceInputs({ target, name }) {

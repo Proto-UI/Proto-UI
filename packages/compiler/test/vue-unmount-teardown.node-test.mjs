@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Window } from 'happy-dom';
 import ts from 'typescript';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
@@ -171,11 +171,7 @@ function mountVue(window, target, Vue, Component, { keepAlive = false } = {}) {
 }
 
 test('native Vue unmount releases owner and tasks when cleanup fails', async (t) => {
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('Unexpected legacy emitter for a native Vue lifecycle module');
-    });
-  }
+  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
 
   const window = new Window({ url: 'http://localhost/' });
   const names = ['window', 'document', 'HTMLElement', 'Element', 'SVGElement', 'Node'];

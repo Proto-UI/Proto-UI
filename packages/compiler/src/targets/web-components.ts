@@ -1,8 +1,8 @@
 /** Web Components (Custom Elements) target entrypoint. */
 import type { ComponentIR } from '../ir.ts';
 import { analyzeComponent } from '../middle.ts';
-import { NameAllocator } from '../emit/code-writer.ts';
-import type { WebComponentsEmitOptions } from '../emit/web-components.ts';
+import { NameAllocator } from '../emit/names.ts';
+import type { TsEmitOptions } from '../emit/typescript-extern.ts';
 import { printFile } from '../emit/typescript-ast.ts';
 import { localModuleBlocker, lowerLocalModule } from '../emit/typescript-local.ts';
 import { reject } from './validate.ts';
@@ -15,7 +15,7 @@ import {
   webComponentsLocalBinding,
 } from '../hosts/web-components.ts';
 
-export type { WebComponentsEmitOptions };
+export type WebComponentsEmitOptions = TsEmitOptions;
 
 /** Emit a typed Custom Elements module directly from Structured HIR v6. */
 export function emitWebComponents(

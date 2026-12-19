@@ -200,63 +200,14 @@ function assertSyntheticTree(file) {
 }
 
 test('native React accessible activation and control-label target lowering', async (t) => {
-  const legacyUrls = {
-    react: new URL('../src/emit/react.ts', import.meta.url).href,
-    vue: new URL('../src/emit/vue.ts', import.meta.url).href,
-    'web-components': new URL('../src/emit/web-components.ts', import.meta.url).href,
-  };
-  const targetUrls = {
-    react: new URL('../src/targets/react.ts', import.meta.url).href,
-    vue: new URL('../src/targets/vue.ts', import.meta.url).href,
-    'web-components': new URL('../src/targets/web-components.ts', import.meta.url).href,
-  };
-  const wired = { react: false, vue: false, 'web-components': false };
-  const shims = {
-    react:
-      'data:text/javascript,' +
-      encodeURIComponent(`
-        export { supportsEarlierReact } from ${JSON.stringify(legacyUrls.react)};
-        export let calls = 0;
-        export function emitReactModule() {
-          calls++;
-          throw new Error('unexpected legacy react emission');
-        }
-      `),
-    vue:
-      'data:text/javascript,' +
-      encodeURIComponent(`
-        export let calls = 0;
-        export function emitVueModule() {
-          calls++;
-          throw new Error('unexpected legacy vue emission');
-        }
-      `),
-    'web-components':
-      'data:text/javascript,' +
-      encodeURIComponent(`
-        export let calls = 0;
-        export function emitWebComponentsModule() {
-          calls++;
-          throw new Error('unexpected legacy web-components emission');
-        }
-      `),
-  };
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
-      for (const [id, legacy] of Object.entries(legacyUrls)) {
-        if (result.url !== legacy || context.parentURL === shims[id]) continue;
-        if (context.parentURL === targetUrls[id]) wired[id] = true;
-        return { url: shims[id], shortCircuit: true };
-      }
-      return result;
-    },
-  });
-  t.after(() => hooks.deregister());
-
-  const reactTrap = await import(legacyUrls.react);
-  const vueTrap = await import(legacyUrls.vue);
-  const wcTrap = await import(legacyUrls['web-components']);
+  const { existsSync } = await import('node:fs');
+  for (const retired of ['react.ts', 'vue.ts', 'web-components.ts', 'code-writer.ts']) {
+    assert.equal(
+      existsSync(new URL(`../src/emit/${retired}`, import.meta.url)),
+      false,
+      `legacy emit/${retired} must stay deleted`
+    );
+  }
   const { emitReact } = await import('@proto.ui/compiler/targets/react');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
@@ -267,16 +218,8 @@ test('native React accessible activation and control-label target lowering', asy
   const { lowerLocalModule, supportsLocalModule } = await import('../src/emit/typescript-local.ts');
   const { reactLocalBinding } = await import('../src/hosts/react.ts');
   const { supportsWebComponentsLocal } = await import('../src/hosts/web-components.ts');
-  const { CodeWriter } = await import('../src/emit/code-writer.ts');
   const { typecheckNativeModule } = await import('./fixtures/typecheck-native.mjs');
   const { HostValueError } = require('@proto.ui/compiler/support/values');
-  assert.deepEqual(wired, { react: true, vue: false, 'web-components': false });
-
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A retired text generator was reached by the native module path');
-    });
-  }
 
   function produce(
     source,
@@ -311,7 +254,6 @@ test('native React accessible activation and control-label target lowering', asy
   await t.test(
     'lowers NativeControlTarget, accessible activation, and paired target natively on React without legacy fallback',
     () => {
-      const before = reactTrap.calls;
       const targetReact = emitReact(targetIr);
       const targetReact19 = emitReact(targetIr, { minimumReact: '19.2' });
       const actionReact = emitReact(actionButtonIr);
@@ -321,7 +263,6 @@ test('native React accessible activation and control-label target lowering', asy
       const pairedReact19 = emitReact(pairedIr, { minimumReact: '19.2' });
       const focusTargetReact = emitReact(focusTargetIr);
       const focusTargetReact19 = emitReact(focusTargetIr, { minimumReact: '19.2' });
-      assert.equal(reactTrap.calls, before, 'admitted React capabilities reached legacy emitter');
 
       assert.match(targetReact, /readonly instanceAssociations\?: InstanceAssociations;/);
       assert.match(
@@ -525,9 +466,7 @@ test('native React accessible activation and control-label target lowering', asy
           true,
           `${label} keeps callback-free native admission`
         );
-        const before = reactTrap.calls;
         emitReact(ir);
-        assert.equal(reactTrap.calls, before, `${label} trap count`);
       }
 
       assert.equal(
@@ -535,11 +474,9 @@ test('native React accessible activation and control-label target lowering', asy
         true,
         'focus composes with accessible activation and control-label targets'
       );
-      const siblingTrapBefore = reactTrap.calls;
       assert.match(emitReact(siblingIr), /createFocusTarget/);
-      assert.equal(reactTrap.calls, siblingTrapBefore, 'sibling focus capability trap count');
 
-      // Composed modules, non-element roots and malformed callbacks remain on the fallback path.
+      // Composed modules, non-element roots and malformed callbacks fail closed without fallback.
       for (const [label, ir] of [
         ['composed module', composedIr],
         ['svg root', svgIr],
@@ -551,22 +488,18 @@ test('native React accessible activation and control-label target lowering', asy
           false,
           `${label} must stay out of this bounded slice`
         );
-        const before = reactTrap.calls;
         assert.throws(() => emitReact(ir), /no legacy fallback/, label);
-        assert.equal(reactTrap.calls, before, `${label} trap count`);
       }
 
       // Vue 3, Vue 2, and Web Components now lower NativeControlTarget natively without legacy fallback.
       assert.equal(supportsWebComponentsLocal(analyzeComponent(targetIr, 'web-components')), true);
-      for (const [name, emit, trap] of [
-        ['vue3', emitVue3, vueTrap],
-        ['vue2', emitVue2, vueTrap],
-        ['web-components', emitWebComponents, wcTrap],
+      for (const [name, emit] of [
+        ['vue3', emitVue3],
+        ['vue2', emitVue2],
+        ['web-components', emitWebComponents],
       ]) {
-        const before = trap.calls;
         const out = emit(targetIr);
         assert.doesNotMatch(out, /\bbindInputView\b/, name);
-        assert.equal(trap.calls, before, `${name} trap count`);
       }
     }
   );
@@ -576,12 +509,10 @@ test('native React accessible activation and control-label target lowering', asy
     () => {
       // Compile-time reserved host prop collision fails before emission without legacy fallback.
       const collidingIr = produce(reservedPropSource, 'ReservedTargetProp');
-      const beforeCollision = reactTrap.calls;
       assert.throws(
         () => emitReact(collidingIr),
         (error) => error.code === 'host-name' && error.category === 'backend-missing'
       );
-      assert.equal(reactTrap.calls, beforeCollision, 'reserved prop collision reached legacy');
 
       // Compile-time invalid IR cases fail closed with invalid-ir before emission.
       const malformedCases = [
@@ -645,13 +576,11 @@ test('native React accessible activation and control-label target lowering', asy
       for (const [label, baseIr, mutate, expectedCode] of malformedCases) {
         const malformed = structuredClone(baseIr);
         mutate(malformed);
-        const before = reactTrap.calls;
         assert.throws(
           () => emitReact(malformed),
           (error) => error.code === expectedCode && error.category === 'invalid-ir',
           label
         );
-        assert.equal(reactTrap.calls, before, `${label} reached legacy`);
       }
 
       // Runtime malformed React prop controls via SSR execution of generated output.

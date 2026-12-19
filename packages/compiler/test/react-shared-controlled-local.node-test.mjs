@@ -11,7 +11,7 @@ import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
@@ -205,12 +205,7 @@ test('multiple dynamic controlled props sharing one local state lower natively o
   assert.throws(() => emitVue2(sharedIr), { code: 'host-lowering' });
   assert.match(emitVue3(sharedIr), /SharedControlled/);
 
-  // Guard that React emission uses direct AST lowering without touching CodeWriter.
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('Legacy CodeWriter was reached for shared dynamic controlled local');
-    });
-  }
+  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
 
   const ast = lowerLocalModule(reactUnit, (ctx) => reactLocalBinding(ctx, true), {
     identifierExports: true,

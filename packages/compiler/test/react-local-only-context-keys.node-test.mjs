@@ -10,7 +10,7 @@ import { createProtoProgram } from '../src/frontend.ts';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '../src/producer.ts';
 import { numberBits } from '../src/ir.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
@@ -157,15 +157,21 @@ function localCounterWithKeys({ exported = true, record = false, exportName = 'S
           else: litText('zero'),
         },
       }),
-      beh('increment', 'unit', 'action', ['count'], [
-        {
-          kind: 'set',
-          target: 'count',
-          value: bin('add', ref('state', 'count'), litNum(1)),
-          source,
-        },
-        ret(),
-      ]),
+      beh(
+        'increment',
+        'unit',
+        'action',
+        ['count'],
+        [
+          {
+            kind: 'set',
+            target: 'count',
+            value: bin('add', ref('state', 'count'), litNum(1)),
+            source,
+          },
+          ret(),
+        ]
+      ),
     ],
     view: {
       kind: 'element',
@@ -202,12 +208,12 @@ function assertSyntheticTree(file) {
   assert.ok(statements > 5, 'expected synthetic statements for the lowered React module');
 }
 
-function trapLegacyWriter(t) {
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('Legacy React text emitter reached for admitted localOnly Context-key module');
-    });
-  }
+function trapLegacyWriter() {
+  assert.equal(
+    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
+    false,
+    'legacy emit/code-writer.ts must stay deleted'
+  );
 }
 
 function load(sourceText) {

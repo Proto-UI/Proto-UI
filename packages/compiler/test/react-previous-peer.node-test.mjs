@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { emitReact } from '@proto.ui/compiler/targets/react';
-import { CodeWriter } from '../src/emit/code-writer.ts';
 import { controlledSelection } from './fixtures/backend-programs.ts';
 
 const require = createRequire(import.meta.url);
@@ -72,12 +71,7 @@ test('previous React DOM retires a saved handle before sibling layout when delet
   const modules = path.join(directory, 'node_modules');
   await mkdir(path.join(modules, '@proto.ui'), { recursive: true });
   const program = controlledSelection();
-  for (const method of ['line', 'raw', 'capture', 'toString'])
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('Previous-peer generation reached the legacy React emitter');
-    });
   const generated = emitReact(program);
-  t.mock.restoreAll();
   await Promise.all([
     symlink(compiler, path.join(modules, '@proto.ui', 'compiler'), 'dir'),
     symlink(react.root, path.join(modules, 'pinned-peer-react'), 'dir'),

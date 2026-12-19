@@ -32,7 +32,7 @@ import {
   type LoweredUnit,
   type TaskPlan,
 } from '../middle.ts';
-import { NameAllocator } from './code-writer.ts';
+import { NameAllocator } from './names.ts';
 import type { Arg, Expr, Member, Param, Stmt, Type } from './dart-ast.ts';
 import { DartData } from './dart-data.ts';
 import { CLASS_RESERVED, LOCAL_RESERVED } from './dart-names.ts';

@@ -12,7 +12,7 @@ import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { supportsLocalModule } from '../src/emit/typescript-local.ts';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
 
@@ -294,8 +294,7 @@ async function afterDelivery(page, path) {
     return request?.state === 'returned';
   }, path);
   await page.evaluate(
-    () =>
-      new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   );
 }
 
@@ -303,11 +302,7 @@ test('dynamic keyed prop-free children lower through the native React AST path',
   const component = await authored(t, tabsSource, 'DynamicTabOwner');
   const unit = analyzeComponent(component, 'react');
   assert.equal(supportsLocalModule(unit, true), true);
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('A text generator was reached for a native keyed module');
-    });
-  }
+  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   const output = emitReact(component, { bindings });
   assert.doesNotMatch(output, /^  [^ ]/m, 'native output must not use legacy indentation');
   assert.match(output, /createElement\(TabPanel, \{\s*key:\s*selected\s*\}\)/);
@@ -330,20 +325,23 @@ test('dynamic keyed children keep owner lifetime across parent updates, key repl
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
 
-  await t.test('a stable key retains the child owner across an unrelated parent update', async (t) => {
-    const page = await openPage(t, browser, server.origin, original);
-    const alpha = server.resource('alpha', 'first tab');
-    await enqueue(page, 'alpha', alpha, false);
-    await page.evaluate(() => window.dynamicTrace.mount());
-    assert.equal(await alpha.requested(), 'alpha');
-    await waitForPanel(page, 'loading:alpha');
-    await waitForOwner(page, 'alpha:0loading:alpha');
-    await page.evaluate(() => window.dynamicTrace.remember());
-    assert.equal(await page.evaluate(() => window.dynamicTrace.bump()), 'committed');
-    await waitForOwner(page, 'alpha:1loading:alpha');
-    assert.equal(await page.evaluate(() => window.dynamicTrace.retained()), true);
-    assert.equal((await requests(page)).length, 1);
-  });
+  await t.test(
+    'a stable key retains the child owner across an unrelated parent update',
+    async (t) => {
+      const page = await openPage(t, browser, server.origin, original);
+      const alpha = server.resource('alpha', 'first tab');
+      await enqueue(page, 'alpha', alpha, false);
+      await page.evaluate(() => window.dynamicTrace.mount());
+      assert.equal(await alpha.requested(), 'alpha');
+      await waitForPanel(page, 'loading:alpha');
+      await waitForOwner(page, 'alpha:0loading:alpha');
+      await page.evaluate(() => window.dynamicTrace.remember());
+      assert.equal(await page.evaluate(() => window.dynamicTrace.bump()), 'committed');
+      await waitForOwner(page, 'alpha:1loading:alpha');
+      assert.equal(await page.evaluate(() => window.dynamicTrace.retained()), true);
+      assert.equal((await requests(page)).length, 1);
+    }
+  );
 
   await t.test(
     'changing the key retires the old owner, starts its replacement and rejects the late result',
@@ -434,8 +432,7 @@ test('dynamic keyed children keep owner lifetime across parent updates, key repl
     assert.equal(await page.evaluate(() => window.dynamicTrace.select('beta')), 'committed');
     await waitForOwner(page, 'beta:0loading:alpha');
     await page.evaluate(
-      () =>
-        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     );
     assert.equal(await page.evaluate(() => window.dynamicTrace.retained()), true);
     assert.equal(await page.evaluate(() => window.dynamicTrace.panelText()), 'loading:alpha');
@@ -443,23 +440,26 @@ test('dynamic keyed children keep owner lifetime across parent updates, key repl
     assert.equal((await requests(page)).length, 1);
   });
 
-  await t.test('a fresh-key-per-render mutant remounts the child on an unrelated update', async (t) => {
-    const page = await openPage(t, browser, server.origin, mutants.fresh);
-    const first = server.resource('alpha', 'first fresh-key tab');
-    const second = server.resource('alpha', 'second fresh-key tab');
-    await enqueue(page, 'alpha', first, false);
-    await enqueue(page, 'alpha', second, false);
-    await page.evaluate(() => window.dynamicTrace.mount());
-    assert.equal(await first.requested(), 'alpha');
-    await waitForPanel(page, 'loading:alpha');
-    await page.evaluate(() => window.dynamicTrace.remember());
-    assert.equal(await page.evaluate(() => window.dynamicTrace.bump()), 'committed');
-    assert.equal(await second.requested(), 'alpha');
-    await waitForRetired(page, first);
-    await waitForPanel(page, 'loading:alpha');
-    assert.equal(await page.evaluate(() => window.dynamicTrace.retained()), false);
-    const issued = await requests(page);
-    assert.equal(issued.length, 2);
-    assert.ok(issued.every((row) => row.key === 'alpha'));
-  });
+  await t.test(
+    'a fresh-key-per-render mutant remounts the child on an unrelated update',
+    async (t) => {
+      const page = await openPage(t, browser, server.origin, mutants.fresh);
+      const first = server.resource('alpha', 'first fresh-key tab');
+      const second = server.resource('alpha', 'second fresh-key tab');
+      await enqueue(page, 'alpha', first, false);
+      await enqueue(page, 'alpha', second, false);
+      await page.evaluate(() => window.dynamicTrace.mount());
+      assert.equal(await first.requested(), 'alpha');
+      await waitForPanel(page, 'loading:alpha');
+      await page.evaluate(() => window.dynamicTrace.remember());
+      assert.equal(await page.evaluate(() => window.dynamicTrace.bump()), 'committed');
+      assert.equal(await second.requested(), 'alpha');
+      await waitForRetired(page, first);
+      await waitForPanel(page, 'loading:alpha');
+      assert.equal(await page.evaluate(() => window.dynamicTrace.retained()), false);
+      const issued = await requests(page);
+      assert.equal(issued.length, 2);
+      assert.ok(issued.every((row) => row.key === 'alpha'));
+    }
+  );
 });

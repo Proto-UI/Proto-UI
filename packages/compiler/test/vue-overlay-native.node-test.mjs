@@ -11,7 +11,7 @@ import ts from 'typescript';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { CodeWriter } from '../src/emit/code-writer.ts';
+import { existsSync } from 'node:fs';
 import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { webComponentsLocalBinding } from '../src/hosts/web-components.ts';
@@ -294,12 +294,8 @@ function directSurface(parent, className = 'layer') {
   return null;
 }
 
-test('standalone root overlay lowers natively on Vue 3 and Vue 2 without legacy fallback', (t) => {
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('Unexpected legacy CodeWriter emission for native Vue overlay');
-    });
-  }
+test('standalone root overlay lowers natively on Vue 3 and Vue 2 without legacy fallback', () => {
+  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
 
   const propOverlay = produce(propOverlaySource, 'OverlayProbe');
   const stateOverlay = produce(stateOverlaySource, 'StateOverlay');

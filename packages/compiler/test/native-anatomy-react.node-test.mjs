@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
-import { createRequire, registerHooks } from 'node:module';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -11,49 +12,10 @@ import ts from 'typescript';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { CodeWriter } from '../src/emit/code-writer.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
 import { lowerLocalModule, supportsLocalModule } from '../src/emit/typescript-local.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
-
-const legacyReactUrl = new URL('../src/emit/react.ts', import.meta.url).href;
-const targetReactUrl = new URL('../src/targets/react.ts', import.meta.url).href;
-let wiredLegacyTrap = false;
-const legacyReactShim =
-  'data:text/javascript,' +
-  encodeURIComponent(`
-    export let calls = 0;
-    export function supportsEarlierReact(minimum) {
-      if (minimum === undefined) return true;
-      const match = /^(\\d+)\\.(\\d+)$/.exec(minimum);
-      if (!match) throw new TypeError('Invalid minimumReact: ' + JSON.stringify(minimum));
-      const major = Number(match[1]);
-      const minor = Number(match[2]);
-      if (major < 18 || (major === 18 && minor < 3)) {
-        throw new RangeError('minimumReact ' + minimum + ' is before React 18.3.');
-      }
-      return major < 19 || (major === 19 && minor < 2);
-    }
-    export function emitReactModule() {
-      calls++;
-      throw new Error('unexpected legacy react emission');
-    }
-  `);
-
-const hooks = registerHooks({
-  resolve(specifier, context, nextResolve) {
-    const result = nextResolve(specifier, context);
-    if (result.url === legacyReactUrl) {
-      if (context.parentURL === targetReactUrl) wiredLegacyTrap = true;
-      return { url: legacyReactShim, shortCircuit: true };
-    }
-    return result;
-  },
-});
-
-const reactTrap = await import(legacyReactUrl);
-const { emitReact } = await import('@proto.ui/compiler/targets/react');
-hooks.deregister();
+import { emitReact } from '@proto.ui/compiler/targets/react';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
@@ -380,13 +342,8 @@ async function typecheckAndBundle(root, files, entryFile) {
 }
 
 test('native React anatomy lowering produces synthetic TypeScript without legacy emitter or CodeWriter', async (t) => {
-  assert.equal(wiredLegacyTrap, true);
-  for (const method of ['line', 'raw', 'capture', 'toString']) {
-    t.mock.method(CodeWriter.prototype, method, () => {
-      throw new Error('CodeWriter was reached by native React anatomy lowering');
-    });
-  }
-  const beforeCalls = reactTrap.calls;
+  assert.equal(existsSync(new URL('../src/emit/react.ts', import.meta.url)), false);
+  assert.equal(existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)), false);
   const selectorIr = await authored(t, selectorSource, 'Selector');
   const deckIr = await authored(t, deckSource, 'Deck');
 
@@ -418,18 +375,12 @@ test('native React anatomy lowering produces synthetic TypeScript without legacy
     assert.match(printed, /createContext<PartDomain</);
     assert.match(printed, /bindViewEpoch/);
   }
-  assert.equal(
-    reactTrap.calls,
-    beforeCalls,
-    'Legacy emitReactModule must not run for admitted anatomy'
-  );
   // Verify the subscription `parts` alias uses valid parenthesized readonly function-array syntax.
   const selectorCode = emitReact(selectorIr);
   assert.match(selectorCode, /type Data\d+ = readonly \(\(\) => SelectorParts\["choice"\]\)\[\];/);
 });
 
 test('anatomy admission has no predicate weakening across targets and excluded capabilities', async (t) => {
-  assert.equal(wiredLegacyTrap, true);
   const selectorIr = await authored(t, selectorSource, 'Selector');
   for (const target of ['vue3', 'vue2', 'web-components']) {
     assert.equal(
@@ -485,9 +436,7 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     'Observed'
   );
   assert.equal(supportsLocalModule(analyzeComponent(observed, 'react'), true, true), true);
-  const observedCalls = reactTrap.calls;
   const observedCode = emitReact(observed);
-  assert.equal(reactTrap.calls, observedCalls, 'input observer on anatomy must lower natively');
   assert.match(observedCode, /useInputPublication\(/);
   assert.match(observedCode, /\.partsOf\("root"\)/);
 
@@ -507,9 +456,7 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     true,
     'anatomy with a native trigger lowers natively'
   );
-  const triggerCalls = reactTrap.calls;
   const triggerCode = emitReact(triggerAnatomy);
-  assert.equal(reactTrap.calls, triggerCalls, 'anatomy trigger must not reach legacy');
   assert.match(triggerCode, /new TriggerRoute\(\)/);
   assert.match(triggerCode, /\.attach\([^;]*undefined, \(\) => \$triggerRoute\.surface\);/);
 
@@ -536,9 +483,7 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     true,
     'recursive anatomy children lower natively'
   );
-  const nestedCalls = reactTrap.calls;
   const nestedCode = emitReact(nestedAnatomy);
-  assert.equal(reactTrap.calls, nestedCalls, 'recursive anatomy must not reach legacy');
   assert.doesNotMatch(nestedCode, /\$bindInputs/);
   assert.equal((nestedCode.match(/new PartParticipant/g) ?? []).length, 3);
 
@@ -550,7 +495,6 @@ test('anatomy admission has no predicate weakening across targets and excluded c
       false,
       `${label} must stay out of native admission`
     );
-    const before = reactTrap.calls;
     assert.throws(
       () => emitReact(ir),
       (error) =>
@@ -560,7 +504,6 @@ test('anatomy admission has no predicate weakening across targets and excluded c
         /no legacy fallback/.test(error.message),
       `${label} must be rejected without a legacy fallback`
     );
-    assert.equal(reactTrap.calls, before);
   }
   const focusCall = await authored(
     t,
@@ -582,14 +525,10 @@ test('anatomy admission has no predicate weakening across targets and excluded c
     true,
     'anatomy.focusSelf role call lowers natively'
   );
-  const beforeFocusCall = reactTrap.calls;
   assert.match(emitReact(focusCall), /\.focusSelf\(/);
-  assert.equal(reactTrap.calls, beforeFocusCall);
 });
 
 test('native React anatomy preserves shared owners, part calls, rollback, portals, and keyed lifetime in Chromium', async (t) => {
-  assert.equal(wiredLegacyTrap, true);
-  const beforeCalls = reactTrap.calls;
   const selectorIr = await authored(t, selectorSource, 'Selector');
   // Force discard() to fail after staging active and queuing target.call('mark').
   const ownerBody = selectorIr.components.find((body) => body.name === 'Group');
@@ -602,11 +541,6 @@ test('native React anatomy preserves shared owners, part calls, rollback, portal
   const deckIr = await authored(t, deckSource, 'Deck');
   const selectorTs = emitReact(selectorIr);
   const deckTs = emitReact(deckIr);
-  assert.equal(
-    reactTrap.calls,
-    beforeCalls,
-    'Runtime test modules must come from native React emission'
-  );
 
   const clientTsx = `import { createRef } from 'react';
 import { createRoot } from 'react-dom/client';

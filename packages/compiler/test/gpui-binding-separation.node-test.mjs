@@ -125,33 +125,12 @@ test('rust-local delegates storage layout and outcomes to RustHost', () => {
 });
 
 test('GPUI native capability and activation bindings avoid CodeWriter', async (t) => {
-  const writer = new URL('../src/emit/code-writer.ts', import.meta.url).href;
-  const trap = (name, body) =>
-    'data:text/javascript,' +
-    encodeURIComponent(
-      `export let calls = 0;\n${body.replace('TRAP', `calls++; throw new Error('unexpected ${name}');`)}`
-    );
-  const shims = new Map([
-    [
-      writer,
-      trap(
-        'CodeWriter',
-        `export * from ${JSON.stringify(`${writer}?real`)};\nexport class CodeWriter { constructor() { TRAP } }`
-      ),
-    ],
-  ]);
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      const result = nextResolve(specifier, context);
-      const shim = shims.get(result.url);
-      if (shim && ![...shims.values()].includes(context.parentURL)) {
-        return { url: shim, shortCircuit: true };
-      }
-      if (result.url === `${writer}?real`) return { ...result, url: writer, shortCircuit: true };
-      return result;
-    },
-  });
-  t.after(() => hooks.deregister());
+  const { existsSync } = await import('node:fs');
+  assert.equal(
+    existsSync(new URL('../src/emit/code-writer.ts', import.meta.url)),
+    false,
+    'legacy emit/code-writer.ts must stay deleted'
+  );
   const { emitGpui } = await import('@proto.ui/compiler/targets/gpui');
 
   const generated = [];

@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import { walkStmts } from '../src/ir.ts';
 import { analyzeComponent } from '../src/middle.ts';
-import { NameAllocator } from '../src/emit/code-writer.ts';
+import { NameAllocator } from '../src/emit/names.ts';
 import { identifier, printExpression, printNode } from '../src/emit/typescript-ast.ts';
 import {
   allocDataUsage,

@@ -12,7 +12,7 @@ import {
 } from '../ir.ts';
 import type { CheckedComponent } from '../passes.ts';
 import { reject } from '../targets/validate.ts';
-import type { NameAllocator } from './code-writer.ts';
+import type { NameAllocator } from './names.ts';
 import {
   call,
   factory as tsFactory,

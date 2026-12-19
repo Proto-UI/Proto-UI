@@ -16,7 +16,7 @@ import {
   call,
   member,
 } from '../src/emit/typescript-ast.ts';
-import { CodeWriter, ImportBag, NameAllocator } from '../src/emit/code-writer.ts';
+import { ImportBag, NameAllocator } from '../src/emit/names.ts';
 import { numberBits } from '../src/ir.ts';
 
 const number = (value) => ({ kind: 'lit', value: { kind: 'number', bits: numberBits(value) } });
@@ -310,8 +310,7 @@ test('ImportBag declarations type-check and erase type-only defaults while retai
   );
   const dashed = imports.add('mixed-fixture', 'with-dash', 'dashed');
   imports.addDefault('only-types', 'Only', true);
-  const writer = new CodeWriter();
-  imports.emit(writer);
+  const printedImports = printFile(sourceFile(imports.declarations(), 'imports.ts'));
   const initializer = f.createObjectLiteralExpression([
     f.createPropertyAssignment(
       'size',
@@ -362,7 +361,7 @@ test('ImportBag declarations type-check and erase type-only defaults while retai
   assert.deepEqual(requested, ['mixed-fixture']);
   const importFile = ts.createSourceFile(
     'imports.ts',
-    writer.toString(),
+    printedImports,
     ts.ScriptTarget.Latest,
     true
   );
