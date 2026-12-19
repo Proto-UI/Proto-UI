@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { chromium } from 'playwright-core';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
@@ -38,6 +43,87 @@ function overlayProgram({ portal = false, container = false, extra = '' } = {}) 
   const result = produceComponentIR(program, { fileName: entry, publicName: 'OverlayProbe' });
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   return result.component;
+}
+
+function compositeProgram() {
+  const source = `import { asFocusScope, definePrototype, tw, type DismissReason, type PositionSample } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'composite-overlay-probe', setup(def) {
+      const props = def.props.define({
+        open: { type: 'boolean', default: false },
+        destination: { type: 'string', default: '' },
+        exitMs: { type: 'number', default: 50 },
+      });
+      const positioned = def.expose.event<PositionSample>('positioned');
+      const dismissed = def.expose.event<DismissReason>('dismissed');
+      def.view.overlay({ open: props.open, portal: true, container: props.destination });
+      def.view.presence({ present: props.open, mode: 'transition', duration: props.exitMs });
+      def.view.boundary({
+        closeOnEscape: true,
+        closeOnOutsidePress: true,
+        closeOnFocusOutside: true,
+        onDismiss: def.action<[DismissReason], void>('dismiss', (run, reason) => {
+          run.emit(dismissed, reason);
+        }),
+      });
+      asFocusScope({ entry: 'first', restore: 'trigger', trap: false, loop: true });
+      def.view.positioning({
+        placement: 'bottom',
+        align: 'start',
+        sideOffset: 4,
+        collisionPadding: 8,
+        avoidCollisions: true,
+        strategy: 'fixed',
+        onSample: def.action<[PositionSample], void>('measure', (run, sample) => run.emit(positioned, sample)),
+      });
+      return (view) => view.el('section', { style: tw('layer') }, [view.el('button', {}, ['inside'])]);
+    } });`;
+  const program = createProtoProgram({
+    rootNames: [entry],
+    project,
+    sourceOverrides: { [entry]: source },
+  });
+  const result = produceComponentIR(program, { fileName: entry, publicName: 'CompositeOverlay' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  return result.component;
+}
+
+async function bundleComposite(moduleText) {
+  const resolveDir = fileURLToPath(new URL('../', import.meta.url));
+  const result = await build({
+    stdin: {
+      contents: `import { createElement } from "react";
+        import { createRoot } from "react-dom/client";
+        import { flushSync } from "react-dom";
+        import { CompositeOverlay } from "generated:composite";
+        const root = createRoot(document.getElementById("app"));
+        window.renderComposite = (props) => flushSync(() => root.render(createElement(CompositeOverlay, props)));
+        window.disposeComposite = () => root.unmount();`,
+      loader: 'ts',
+      resolveDir,
+    },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    globalName: 'harness',
+    define: { 'process.env.NODE_ENV': '"production"' },
+    plugins: [
+      {
+        name: 'composite-generated',
+        setup(builder) {
+          builder.onResolve({ filter: /^generated:/ }, ({ path: specifier }) => ({
+            path: specifier.slice('generated:'.length),
+            namespace: 'generated',
+          }));
+          builder.onLoad({ filter: /.*/, namespace: 'generated' }, () => ({
+            contents: moduleText,
+            loader: 'ts',
+            resolveDir,
+          }));
+        },
+      },
+    ],
+  });
+  return result.outputFiles[0].text;
 }
 
 test('a single root overlay lowers natively on React through the target realization', () => {
@@ -88,7 +174,7 @@ test('overlay readers include only the inputs declared on the capability', () =>
   assert.doesNotMatch(generated, /\bcontainer:/);
 });
 
-test('overlay falls back when another capability, region family or non-React host is involved', () => {
+test('overlay plus positioning needs every opt-in and unsupported companions still fall back', () => {
   const sibling = overlayProgram({ extra: 'def.view.positioning({ x: 1, y: 2 });' });
   assert.deepEqual(
     sibling.capabilities.map((cap) => cap.kind),
@@ -98,18 +184,17 @@ test('overlay falls back when another capability, region family or non-React hos
     supportsLocalModule(analyzeComponent(sibling, 'react'), { capabilities: ['overlay'] }),
     false
   );
-  assert.match(emitReact(sibling), /\$bindInputs/);
+  const generated = emitReact(sibling);
+  assert.match(generated, /position:\s*\{/);
+  assert.doesNotMatch(generated, /\$bindInputs/);
+  typecheckNativeModule(generated, 'react');
 
-  const panel = authoredSource(
-    new URL('./fixtures/authoring-overlay/overlay.proto.ts.txt', import.meta.url),
-    'Panel',
-    'Panel'
-  );
-  assert.equal(panel.status, 'produced', JSON.stringify(panel.diagnostics));
+  const unsupported = overlayProgram({ extra: 'def.view.geometry({ revision: 1 });' });
   assert.equal(
-    supportsLocalModule(analyzeComponent(panel.component, 'react'), { capabilities: ['overlay'] }),
+    supportsLocalModule(analyzeComponent(unsupported, 'react')),
     false
   );
+  assert.match(emitReact(unsupported), /\$bindInputs/);
 
   const ir = overlayProgram();
   for (const [target, emit] of [
@@ -119,4 +204,148 @@ test('overlay falls back when another capability, region family or non-React hos
     assert.equal(supportsLocalModule(analyzeComponent(ir, target)), false, target);
     assert.match(emit(ir), /OverlaySurface/, target);
   }
+});
+
+test('a composed React overlay surface lowers Panel natively with shared geometry and regions', () => {
+  const panel = authoredSource(
+    new URL('./fixtures/authoring-overlay/overlay.proto.ts.txt', import.meta.url),
+    'Panel',
+    'Panel'
+  );
+  assert.equal(panel.status, 'produced', JSON.stringify(panel.diagnostics));
+  const unit = analyzeComponent(panel.component, 'react');
+  const options = {
+    keyedChildren: true,
+    dynamicChildKeys: true,
+    localOnlyContextKeys: true,
+    elementActivate: true,
+    anatomy: true,
+    sharedControlledLocals: true,
+    capabilities: ['overlay', 'presence', 'positioning', 'focusScope', 'boundary'],
+  };
+  assert.equal(supportsLocalModule(unit, options), true);
+  for (const omitted of options.capabilities) {
+    assert.equal(
+      supportsLocalModule(unit, {
+        ...options,
+        capabilities: options.capabilities.filter((kind) => kind !== omitted),
+      }),
+      false,
+      `missing ${omitted}`
+    );
+  }
+  assert.equal(supportsLocalModule(unit, { capabilities: ['overlay'] }), false);
+
+  const generated = emitReact(panel.component);
+  assert.doesNotMatch(generated, /\$bindInputs/);
+  assert.equal((generated.match(/new ViewGeometry\(\)/g) ?? []).length, 1);
+  assert.match(generated, /new OverlaySurface\(\)/);
+  assert.match(generated, /new StructuralPresence\(\)/);
+  assert.match(generated, /new PartParticipant</);
+  assert.match(generated, /surfacesOf\("opener"\)/);
+  assert.match(generated, /shown:\s*[^,\n]+ \|\| \$presence\.keepsContent\(/);
+  assert.match(generated, /position:\s*\{/);
+  assert.match(generated, /scope:\s*\{/);
+  assert.match(generated, /boundary:\s*\{/);
+  assert.match(generated, /placement:\s*"bottom"/);
+  assert.match(generated, /entry:\s*"first"/);
+  assert.match(generated, /closeOnEscape:\s*true/);
+  assert.match(generated, /observeNativeAction\(dismiss\(\$sample\)\)/);
+  assert.match(generated, /observeNativeAction\(measure\(\$sample\)\)/);
+  assert.match(generated, /\$overlay\.project\(\);/);
+  assert.match(generated, /\$geometry\.commit\(\$revision\);/);
+  typecheckNativeModule(generated, 'react');
+
+  const dialog = authoredSource(
+    new URL('./fixtures/authoring-overlay/overlay.proto.ts.txt', import.meta.url),
+    'Dialog',
+    'Dialog'
+  );
+  assert.equal(dialog.status, 'produced', JSON.stringify(dialog.diagnostics));
+  assert.equal(
+    supportsLocalModule(analyzeComponent(dialog.component, 'react'), {
+      ...options,
+      capabilities: options.capabilities.filter((kind) => kind !== 'positioning'),
+    }),
+    true
+  );
+  const dialogGenerated = emitReact(dialog.component);
+  assert.doesNotMatch(dialogGenerated, /\$bindInputs/);
+  assert.doesNotMatch(dialogGenerated, /position:\s*\{/);
+  typecheckNativeModule(dialogGenerated, 'react');
+});
+
+test('native composite overlay executes portal, focus, boundary and positioning in Chromium', async (t) => {
+  const ir = compositeProgram();
+  const generated = emitReact(ir);
+  assert.doesNotMatch(generated, /\$bindInputs/);
+  assert.match(generated, /position:\s*\{/);
+  assert.match(generated, /scope:\s*\{/);
+  assert.match(generated, /boundary:\s*\{/);
+  typecheckNativeModule(generated, 'react');
+
+  const directory = await mkdtemp(path.join(tmpdir(), 'proto-composite-overlay-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const bundle = await bundleComposite(generated);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
+  page.setDefaultTimeout(3500);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.stack ?? error.message));
+  t.after(() => page.close());
+  await page.setContent(
+    '<style>.layer{width:160px;min-height:30px;background:white}</style><main id="app"></main><div id="destination"></div><button id="outside">outside</button>'
+  );
+  await page.addScriptTag({ content: bundle });
+  const settle = () =>
+    page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    );
+  const render = (open, destination = '') =>
+    page.evaluate(
+      ({ open, destination }) => {
+        window.positioned ??= [];
+        window.dismissed ??= [];
+        window.renderComposite({
+          open,
+          destination,
+          exitMs: 50,
+          onPositioned: (sample) => window.positioned.push(sample),
+          onDismissed: (reason) => window.dismissed.push(reason),
+        });
+      },
+      { open, destination }
+    );
+
+  await page.evaluate(() => {
+    window.positioned = [];
+    window.dismissed = [];
+  });
+  await render(false);
+  await settle();
+  assert.equal(await page.locator('body section.layer:not([hidden])').count(), 0);
+
+  await render(true);
+  await settle();
+  await settle();
+  assert.equal(await page.locator('body section.layer:not([hidden])').count(), 1);
+  assert.equal(await page.locator('section.layer button').textContent(), 'inside');
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'inside');
+  const sample = await page.evaluate(() => window.positioned.at(-1));
+  assert.ok(sample && typeof sample.x === 'number' && typeof sample.y === 'number');
+  assert.equal(sample.placement, 'bottom');
+
+  await page.keyboard.press('Escape');
+  await settle();
+  assert.deepEqual(await page.evaluate(() => window.dismissed), ['escape']);
+  await page.locator('#outside').click();
+  await settle();
+  assert.deepEqual(await page.evaluate(() => window.dismissed), ['escape', 'outside.press']);
+
+  await render(true, 'destination');
+  await settle();
+  await settle();
+  assert.equal(await page.locator('#destination section.layer:not([hidden])').count(), 1);
+  assert.deepEqual(errors, []);
 });

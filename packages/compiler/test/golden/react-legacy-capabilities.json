@@ -6,12 +6,6 @@
       "kinds": ["anatomy", "boundary", "focusScope", "overlay", "positioning", "presence", "style-rule", "trigger"],
       "category": "composition",
       "reason": "composed overlay tree combines multiple capabilities including kinds without native lowering"
-    },
-    {
-      "id": "source/authoring-overlay/overlay.Panel",
-      "kinds": ["anatomy", "boundary", "focusScope", "overlay", "positioning", "presence"],
-      "category": "composition",
-      "reason": "composed overlay panel combines overlay, presence and positioning/focusScope capabilities"
     }
   ]
 }
