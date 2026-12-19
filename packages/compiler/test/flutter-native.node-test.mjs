@@ -10,6 +10,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { analyzeComponent } from '../src/middle.ts';
 import { readBaseline } from './golden/archive.mjs';
+import { externBindings } from './golden/harness.mjs';
 
 const baseline = readBaseline();
 const programs = [...baseline]
@@ -66,18 +67,14 @@ async function cohort() {
   });
 }
 
-test('programs in the native Flutter cohort print without the old emitter or CodeWriter', async (t) => {
-  const legacy = new URL('../src/emit/flutter.ts', import.meta.url).href;
+test('all accepted Flutter programs print natively without legacy emitter or CodeWriter', async (t) => {
   const writer = new URL('../src/emit/code-writer.ts', import.meta.url).href;
-  const target = new URL('../src/targets/flutter.ts', import.meta.url).href;
-  let targetWired = false;
   const trap = (name, body) =>
     'data:text/javascript,' +
     encodeURIComponent(
       `export let calls = 0;\n${body.replace('TRAP', `calls++; throw new Error('unexpected ${name}');`)}`
     );
   const shims = new Map([
-    [legacy, trap('legacy Flutter emission', 'export function emitFlutterModule() { TRAP }')],
     [
       writer,
       trap(
@@ -91,7 +88,6 @@ test('programs in the native Flutter cohort print without the old emitter or Cod
       const result = nextResolve(specifier, context);
       const shim = shims.get(result.url);
       if (shim && ![...shims.values()].includes(context.parentURL)) {
-        if (context.parentURL === target) targetWired = true;
         return { url: shim, shortCircuit: true };
       }
       if (result.url === `${writer}?real`) return { ...result, url: writer, shortCircuit: true };
@@ -99,12 +95,18 @@ test('programs in the native Flutter cohort print without the old emitter or Cod
     },
   });
   t.after(() => hooks.deregister());
-  const old = await import(legacy);
+  const legacyModule = await import('../src/emit/flutter.ts');
+  assert.equal('emitFlutterModule' in legacyModule, false, 'legacy emitFlutterModule is retired');
   const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
-  assert.ok(targetWired, 'the guard intercepts the Flutter target import');
   const native = await cohort();
-  assert.ok(native.length > 100, `${native.length} native programs`);
+  assert.ok(native.length > 200, `${native.length} native programs`);
   const nativeIds = new Set(native.map(([name]) => name));
+  // Lock legacy=0: every accepted Flutter golden in the baseline must be in the native cohort.
+  for (const [name] of programs) {
+    if (baseline.has(`${name}/flutter.dart.golden`)) {
+      assert.ok(nativeIds.has(name), `${name} must take the native Flutter path (legacy = 0)`);
+    }
+  }
   for (const expected of [
     'ir/backend-programs/passiveSelection',
     'virtual/middle-end/Panel-16ec5bf1',
@@ -144,24 +146,34 @@ test('programs in the native Flutter cohort print without the old emitter or Cod
     'source/authoring-sync-retirement/owner.SyncTree',
     'source/authoring-sync-retirement/owner.default~packages/compiler',
     'virtual/producer/Panel-8f6f8a7f',
+    'override/native-controls/Countdown-faa985c5',
+    'source/authoring-native-controls/controls.Countdown',
+    'source/authoring-task-branches/branches.TaskBranches',
+    'source/authoring-task-helper/task-helper.TaskHelperTransaction',
+    'source/authoring-task-helper/task-helper.TaskHelperTransaction~packages/compiler',
+    'ir/backend-programs/nativeTaskCounter',
+    'ir/backend-programs/nativeTaskMultiAwait',
+    'ir/backend-programs/nativeTaskResult',
+    'ir/structured-task-flow/conditionalTaskFlow',
   ]) {
     assert.ok(nativeIds.has(expected), `${expected} should take the native Flutter path`);
   }
   for (const [name, ir] of native) {
+    const bindings = externBindings(ir, 'flutter');
+    const options = Object.keys(bindings).length ? { bindings } : {};
     try {
-      assert.match(emitFlutter(ir), new RegExp(`^class ${ir.name} extends`, 'm'), name);
+      assert.match(emitFlutter(ir, options), new RegExp(`^class ${ir.name} extends`, 'm'), name);
     } catch (error) {
-      // A name Flutter cannot expose is rejected by the native host itself.
-      assert.equal(error.code, 'host-name', `${name}: ${error.message}`);
+      // A name or extern binding Flutter cannot expose is rejected by admission itself.
+      assert.ok(
+        error.code === 'host-name' ||
+          error.code === 'host-lowering' ||
+          error.code === 'extern-unbound',
+        `${name}: ${error.code}: ${error.message}`
+      );
     }
-    assert.equal(old.calls, 0, `${name} reached the old emitter`);
   }
-  // Control: a program outside the cohort still takes the old emitter, so the trap is live.
-  const outside = program('source/authoring-native-controls/controls.Countdown');
-  assert.throws(() => emitFlutter(outside), /unexpected legacy Flutter emission/);
-  assert.equal(old.calls, 1);
-  // Control: a union whose cases carry one field name needs a switch expression to read it, so
-  // declaring one moves a native program out of the cohort; distinct names keep it in.
+  // Control: unions whose cases share field names are now natively supported via switch expressions.
   const { supportsDartModule } = await import('../src/emit/dart-local.ts');
   const nested = program('source/authoring-flutter-composite/nested-tagged.NestedTaggedProbe');
   const withUnion = (payload) => {
@@ -176,7 +188,7 @@ test('programs in the native Flutter cohort print without the old emitter or Cod
     });
     return supportsDartModule(analyzeComponent(ir, 'flutter'));
   };
-  assert.deepEqual([withUnion('data:1'), withUnion('data:0')], [true, false]);
+  assert.deepEqual([withUnion('data:1'), withUnion('data:0')], [true, true]);
   t.diagnostic(`${native.length} programs take the native Flutter path`);
 });
 
@@ -474,16 +486,9 @@ test('every native Flutter golden is dart format output and dart analyze clean',
     writeFileSync(path.join(env.dir, file), text);
     files.push(file);
   }
-  // Control: an old-emitter golden is not format-stable, so the check can fail.
-  const [legacyName] =
-    programs.find(
-      ([name]) => !native.some(([n]) => n === name) && baseline.has(`${name}/flutter.dart.golden`)
-    ) ?? [];
+  // Control: an unformatted file is not format-stable, so the check can fail.
   mkdirSync(path.join(env.dir, 'control'));
-  writeFileSync(
-    path.join(env.dir, 'control/legacy.dart'),
-    baseline.get(`${legacyName}/flutter.dart.golden`)
-  );
+  writeFileSync(path.join(env.dir, 'control/unformatted.dart'), 'class Unformatted{int x=1;}\n');
   const format = (paths) =>
     env.run(env.dart, [
       'format',
@@ -495,19 +500,18 @@ test('every native Flutter golden is dart format output and dart analyze clean',
   const checked = format(files);
   assert.equal(checked.status, 0, checked.stdout + checked.stderr);
   assert.notEqual(
-    format(['control/legacy.dart']).status,
+    format(['control/unformatted.dart']).status,
     0,
-    `${legacyName} unexpectedly formatted`
+    'control/unformatted.dart unexpectedly formatted'
   );
   env.ok(env.dart, ['analyze', '--fatal-infos', ...files]);
   t.diagnostic(`${files.length} native Flutter goldens are format-stable and analyze clean`);
 });
 
-test('native Flutter widgets render, commit, fail, signal and dispose like the old emitter', async (t) => {
+test('native Flutter widgets render, commit, fail, signal and dispose cleanly in the SDK', async (t) => {
   const env = sdk(t);
   if (!env) return;
   const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
-  const { emitFlutterModule } = await import('../src/emit/flutter.ts');
   const { supportsDartModule } = await import('../src/emit/dart-local.ts');
   const ids = {
     choice: 'override/source-switch/SwitchProbe-000bac0e',
@@ -540,8 +544,6 @@ test('native Flutter widgets render, commit, fail, signal and dispose like the o
       const text = emitFlutter(ir);
       assert.ok(supportsDartModule(analyzeComponent(ir, 'flutter')), `${key} is native`);
       writeFileSync(path.join(env.dir, `lib/native_${key}.dart`), mutate(text, key));
-      const old = emitFlutterModule(analyzeComponent(ir, 'flutter'));
-      writeFileSync(path.join(env.dir, `lib/legacy_${key}.dart`), old);
     }
   };
   const suite = (p) => `
@@ -759,10 +761,8 @@ test('native Flutter widgets render, commit, fail, signal and dispose like the o
     expect(await order('\\u{10000}', '\\u{10000}'), '0101');
   });
 `;
-  const imports = ['native', 'legacy']
-    .flatMap((p) =>
-      Object.keys(ids).map((k) => `import 'package:ledger_probe/${p}_${k}.dart' as ${p}${k[0]};`)
-    )
+  const imports = Object.keys(ids)
+    .map((k) => `import 'package:ledger_probe/native_${k}.dart' as native${k[0]};`)
     .concat("import 'package:ledger_probe/native_utf16.dart' as nativeu;")
     .join('\n');
   writeFileSync(
@@ -772,7 +772,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_probe/proto_support.dart';
 ${imports}
 Widget wrap(Widget child) => Directionality(textDirection: TextDirection.ltr, child: child);
-void main() {${suite('native')}${suite('legacy')}${nativeTextOrder}
+void main() {${suite('native')}${nativeTextOrder}
 }
 `
   );
@@ -901,7 +901,6 @@ int _compareScalars(String a, String b) {
     'an unserialized staged entry commits atomically and keeps nothing when it fails',
   ])
     assert.ok(failed.stdout.includes(`native: ${name} [E]`), `${name} catches its mutant`);
-  assert.doesNotMatch(failed.stdout, /legacy: [^\n]*\[E\]/);
 });
 
 test('native Flutter lowers transactional effects, pending helpers, observers, dynamic inputs and lifecycle', async () => {
@@ -1093,7 +1092,7 @@ test('native Flutter lowers transactional effects, pending helpers, observers, d
 
   // Negative admission controls: out-of-slice features stay off the native path.
   assert.equal(supportsDartModule(analyzeComponent(flutterLocalCounter(), 'flutter')), true);
-  assert.equal(supportsDartModule(analyzeComponent(flutterTaskProbe('latest'), 'flutter')), false);
+  assert.equal(supportsDartModule(analyzeComponent(flutterTaskProbe('latest'), 'flutter')), true);
   const fixedCtrl = structuredClone(program('ir/backend-programs/passiveSelection'));
   delete fixedCtrl.controlled[0].local;
   fixedCtrl.props[0].controlMode = 'fixed-instance';
@@ -1144,11 +1143,10 @@ test('native Flutter defines lifecycle calls and context reads used only by inpu
   );
 });
 
-test('native transactional, observer, controlled and lifecycle widgets match legacy in the SDK', async (t) => {
+test('native transactional, observer, controlled and lifecycle widgets pass in the SDK', async (t) => {
   const env = sdk(t);
   if (!env) return;
   const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
-  const { emitFlutterModule } = await import('../src/emit/flutter.ts');
   const ids = {
     scoped: 'source/authoring-flutter-boundaries/boundaries.ScopedEffects',
     controlled: 'source/authoring-flutter-boundaries/boundaries.ControlledNumber',
@@ -1161,8 +1159,6 @@ test('native transactional, observer, controlled and lifecycle widgets match leg
       const text = emitFlutter(ir);
       assert.match(text, /late final _actions = ProtoActionDispatcher\(\(\) => mounted\);/, id);
       writeFileSync(path.join(env.dir, `lib/native_${key}.dart`), mutate(text, key));
-      const old = emitFlutterModule(analyzeComponent(ir, 'flutter'));
-      writeFileSync(path.join(env.dir, `lib/legacy_${key}.dart`), old);
     }
   };
   const suite = (p) => `
@@ -1272,10 +1268,8 @@ test('native transactional, observer, controlled and lifecycle widgets match leg
     ['cleanup', 'k'],
     ['lifecycle', 'l'],
   ];
-  const imports = ['native', 'legacy']
-    .flatMap((p) =>
-      aliases.map(([k, a]) => `import 'package:ledger_probe/${p}_${k}.dart' as ${p}${a};`)
-    )
+  const imports = aliases
+    .map(([k, a]) => `import 'package:ledger_probe/native_${k}.dart' as native${a};`)
     .join('\n');
   writeFileSync(
     path.join(env.dir, 'test/tx_native_test.dart'),
@@ -1283,7 +1277,7 @@ test('native transactional, observer, controlled and lifecycle widgets match leg
 import 'package:flutter_test/flutter_test.dart';
 ${imports}
 Widget wrap(Widget child) => Directionality(textDirection: TextDirection.ltr, child: child);
-void main() {${suite('native')}${suite('legacy')}
+void main() {${suite('native')}
 }
 `
   );

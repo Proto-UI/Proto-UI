@@ -46,6 +46,12 @@ export type Expr =
   /** Collection-literal spread `...expr` and conditional element `if (cond) item`. */
   | { kind: 'spread'; expr: Expr }
   | { kind: 'ifItem'; cond: Expr; item: Expr }
+  | {
+      kind: 'switchExpr';
+      subject: Expr;
+      cases: { type: Type; field?: string; bind?: string; value: Expr }[];
+      fallback?: Expr;
+    }
   /** Inserted by the printer where precedence requires it; lowering never builds one. */
   | { kind: 'paren'; expr: Expr };
 
@@ -301,6 +307,14 @@ function flat(e0: Expr): string {
       return `...${flat(e.expr)}`;
     case 'ifItem':
       return `if (${flat(e.cond)}) ${flat(e.item)}`;
+    case 'switchExpr': {
+      const arms = e.cases.map(
+        (c) =>
+          `${printType(c.type)}(${c.field && c.bind ? `${c.field}: final ${c.bind}` : ''}) => ${flat(c.value)}`
+      );
+      if (e.fallback) arms.push(`_ => ${flat(e.fallback)}`);
+      return `switch (${flat(e.subject)}) { ${arms.join(', ')} }`;
+    }
   }
 }
 
@@ -329,7 +343,11 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
     case 'call': {
       const head = `${e.const ? 'const ' : ''}${callHead(e)}(`;
       const only = e.args.length === 1 ? e.args[0]! : undefined;
-      if (only && only.kind !== 'named' && (only.kind === 'list' || only.kind === 'closure'))
+      if (
+        only &&
+        only.kind !== 'named' &&
+        (only.kind === 'list' || (only.kind === 'closure' && Array.isArray(only.body)))
+      )
         return `${head}${layout(only, indent, col + head.length, tail + 1)})`;
       if (!e.args.length) return text;
       return `${head}\n${e.args.map((a) => `${pad(indent + 2)}${layoutArg(a, indent + 2)},\n`).join('')}${pad(indent)})`;
@@ -347,6 +365,8 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
         ? `${params} {\n${printStmts(e.body, indent + 2)}${pad(indent)}}`
         : `${params} =>${assigned(e.body, indent, col + params.length + 4, tail)}`;
     }
+    case 'arrow':
+      return `() =>${assigned(e.value, indent, col + 6, tail)}`;
     case 'cond': {
       // An else-if chain prints every test and arm at one indentation.
       const inner = indent + 4;
@@ -396,6 +416,16 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
       const head = `if (${layout(e.cond, indent, col + 4, 2)}) `;
       return `${head}${layout(e.item, indent, col + head.length, tail)}`;
     }
+    case 'switchExpr': {
+      const arms = e.cases.map((c) => {
+        const head = `${printType(c.type)}(${c.field && c.bind ? `${c.field}: final ${c.bind}` : ''}) => `;
+        return `${pad(indent + 2)}${head}${layout(c.value, indent + 2, indent + 2 + head.length, 1)},`;
+      });
+      if (e.fallback) {
+        arms.push(`${pad(indent + 2)}_ => ${layout(e.fallback, indent + 2, indent + 7, 1)},`);
+      }
+      return `switch (${flat(e.subject)}) {\n${arms.join('\n')}\n${pad(indent)}}`;
+    }
     default:
       return text;
   }
@@ -429,6 +459,8 @@ function hasBlock(e: Expr): boolean {
       return hasBlock(e.cond) || hasBlock(e.item);
     case 'member':
       return hasBlock(e.on);
+    case 'switchExpr':
+      return true;
     default:
       return false;
   }
@@ -515,7 +547,13 @@ function printStmt(s: Stmt, indent: number): string {
           : s.bind
             ? ` case final ${s.bind}?`
             : '';
-      let out = `${p}if (${layout(s.cond, indent, indent + 4, pattern.length + 3)}${pattern}) {`;
+      const condText = layout(s.cond, indent, indent + 4, pattern.length + 3);
+      let head = `${p}if (${condText}${pattern}) {`;
+      if (s.destructure && head.length > WIDTH) {
+        const items = s.destructure.map((n) => `${pad(indent + 2)}final ${n},\n`).join('');
+        head = `${p}if (${condText} case (\n${items}${p})) {`;
+      }
+      let out = head;
       out += s.then.length || s.else?.length ? `\n${printStmts(s.then, indent + 2)}${p}}` : '}';
       if (s.else?.length === 1 && s.else[0]!.kind === 'if')
         return `${out} else ${printStmt(s.else[0]!, indent).trimStart()}`;

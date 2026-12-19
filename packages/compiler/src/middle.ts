@@ -1262,7 +1262,7 @@ export function liveStorage(
           recordExpr(stmt.value, nextFields, nextLocals, origLocals);
         } else if (stmt.kind === 'prepare') {
           stmt.values.forEach((v) => recordExpr(v, nextFields, nextLocals, origLocals));
-        } else if (stmt.kind === 'call') {
+        } else if (stmt.kind === 'call' || stmt.kind === 'await') {
           stmt.args.forEach((a) => recordExpr(a, nextFields, nextLocals, origLocals));
         } else if (stmt.kind === 'commit') {
           for (const effect of stmt.effects) {

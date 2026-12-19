@@ -1,55 +1,79 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 import 'proto_externs.dart' as extern0;
 
-final class FlutterViewTaskProbeContext0 { const FlutterViewTaskProbeContext0._(); }
-const flutterTaskContext = ProtoContextKey<FlutterViewTaskProbeContext0, double>('FlutterTaskContext', sameNumber);
+final class FlutterViewTaskProbeContext0 {
+  const FlutterViewTaskProbeContext0._();
+}
+
+const flutterTaskContext = ProtoContextKey<FlutterViewTaskProbeContext0, double>(
+  'FlutterTaskContext',
+  sameNumber,
+);
 
 class FlutterViewTaskProbe extends StatefulWidget {
   const FlutterViewTaskProbe({super.key, this.present = true, this.onChanged});
+
   final bool present;
   final ValueChanged<String>? onChanged;
-  @override State<FlutterViewTaskProbe> createState() => FlutterViewTaskProbeState();
+
+  @override
+  State<FlutterViewTaskProbe> createState() => FlutterViewTaskProbeState();
 }
 
 class FlutterViewTaskProbeState extends State<FlutterViewTaskProbe> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
+  late final _actions = ProtoActionDispatcher(() => mounted);
   bool _viewRetiring = false;
-  late final OwnedTaskGroup<void> _tasks = OwnedTaskGroup(_actions, TaskPolicy.serial, ownerActive: false);
-  late final OwnedTaskGroup<void> _tasks_2 = OwnedTaskGroup(_actions, TaskPolicy.parallel);
-  late final FlutterViewTaskProbeHandle handle = FlutterViewTaskProbeHandle._(this);
+  late final OwnedTaskGroup<void> _tasks = OwnedTaskGroup(
+    _actions,
+    TaskPolicy.serial,
+    ownerActive: false,
+  );
+  late final OwnedTaskGroup<void> _tasks_2 = OwnedTaskGroup(
+    _actions,
+    TaskPolicy.parallel,
+  );
+  late final FlutterViewTaskProbeHandle handle = FlutterViewTaskProbeHandle._(
+    this,
+  );
   bool _created = false;
   late ProtoContextSource<double> _ctx_environment;
-  late String _value;
-  late String _phase;
-  late double _captured;
-  late double _fresh;
-  late double _observed;
-  late String _instanceValue;
-  late double _createdCount;
-  late double _endedCount;
+  String _value = '';
+  String _phase = '';
+  double _captured = 0.0;
+  double _fresh = 0.0;
+  double _observed = 0.0;
+  String _instanceValue = '';
+  double _createdCount = 0.0;
+  double _endedCount = 0.0;
   final GlobalKey _viewKey = GlobalKey();
   bool _viewMounted = false;
 
   @override
   void initState() {
     super.initState();
-    _ctx_environment = flutterTaskContext.readOnce(context, 'FlutterViewTaskProbe.environment');
-    _value = _empty();
-    _phase = _empty();
-    _captured = _zero();
-    _fresh = _zero();
-    _observed = _zero();
-    _instanceValue = _empty();
-    _createdCount = _zero();
-    _endedCount = _zero();
+    _ctx_environment = flutterTaskContext.readOnce(
+      context,
+      'FlutterViewTaskProbe.environment',
+    );
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _ctx_environment = flutterTaskContext.depend(context, 'FlutterViewTaskProbe.environment');
-    if (!_created) { _created = true; WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) { _created_2(); } }); }
+    _ctx_environment = flutterTaskContext.depend(
+      context,
+      'FlutterViewTaskProbe.environment',
+    );
+    if (!_created) {
+      _created = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _created_2();
+        }
+      });
+    }
   }
 
   @override
@@ -57,39 +81,69 @@ class FlutterViewTaskProbeState extends State<FlutterViewTaskProbe> {
     final errors = <FlutterErrorDetails>[];
     try {
       _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _tasks.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _tasks_2.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _endView(errors);
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     for (final error in errors) {
       FlutterError.reportError(error);
@@ -97,27 +151,43 @@ class FlutterViewTaskProbeState extends State<FlutterViewTaskProbe> {
   }
 
   void _beginView() {
-    if (!mounted || _viewRetiring) return;
-    if (_viewMounted) return;
+    if (!mounted || _viewRetiring) {
+      return;
+    }
+    if (_viewMounted) {
+      return;
+    }
     _viewMounted = true;
     _tasks.beginView();
   }
 
   void _endView([List<FlutterErrorDetails>? parentErrors]) {
-    if (!_viewMounted) return;
+    if (!_viewMounted) {
+      return;
+    }
     _viewMounted = false;
     final errors = parentErrors ?? <FlutterErrorDetails>[];
     try {
       _tasks.endView();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     try {
       _unmounted();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
     }
     if (parentErrors == null) {
       for (final error in errors) {
@@ -126,47 +196,19 @@ class FlutterViewTaskProbeState extends State<FlutterViewTaskProbe> {
     }
   }
 
-  String _empty() {
-    return '';
-  }
-
-  double _zero() {
-    return 0.0;
-  }
-
-  String _read_value() {
-    return _value;
-  }
-
-  String _read_phase() {
-    return _phase;
-  }
-
-  double _read_captured() {
-    return _captured;
-  }
-
-  double _read_fresh() {
-    return _fresh;
-  }
-
-  double _read_observed() {
-    return _observed;
-  }
-
   ProtoActionDispatch<void> _begin(String prefix, bool skip) {
     return _actions.run<void>(() {
       final operand = prefix;
       final operand_2 = skip;
-      _actions.effect(() { _work(operand, operand_2); });
+      _actions.effect(() {
+        _work(operand, operand_2);
+      });
       return;
     });
   }
 
   ProtoActionDispatch<void> _abortStart(String prefix, bool skip) {
     return _actions.run<void>(() {
-      { final _ = prefix; }
-      { final _ = skip; }
       throw const ProtoActionFailure('rejected-segment');
     });
   }
@@ -179,7 +221,9 @@ class FlutterViewTaskProbeState extends State<FlutterViewTaskProbe> {
 
   ProtoActionDispatch<void> _cancel() {
     return _actions.run<void>(() {
-      _actions.effect(() { _tasks.cancel(); });
+      _actions.effect(() {
+        _tasks.cancel();
+      });
       return;
     });
   }
@@ -187,7 +231,7 @@ class FlutterViewTaskProbeState extends State<FlutterViewTaskProbe> {
   ProtoActionDispatch<void> _observe() {
     return _actions.run<void>(() {
       var pending_observed = _observed;
-      pending_observed = (pending_observed + 1.0);
+      pending_observed = pending_observed + 1.0;
       _observed = pending_observed;
       return;
     });
@@ -202,112 +246,115 @@ class FlutterViewTaskProbeState extends State<FlutterViewTaskProbe> {
       (String,)? pendingEffect_3;
       final initialEnvironment = _ctx_environment.read();
       pending_phase = 'waiting-first';
-      pendingEffect = (('first:' + prefix),);
+      pendingEffect = ('first:' + prefix,);
       void continueTask(String pending_phase_2, String pending_value_2) {
         pending_phase_2 = 'waiting-second';
-        pendingEffect_2 = (('second:' + prefix),);
-        final operand = ('second:' + prefix);
-        final beforeCommit = _read_value();
+        pendingEffect_2 = ('second:' + prefix,);
+        final operand = 'second:' + prefix;
+        final beforeCommit = _value;
         _phase = pending_phase_2;
         _value = pending_value_2;
-        if (!_viewRetiring) setState(() {});
-        final afterCommit = _read_value();
+        if (!_viewRetiring) {
+          setState(() {});
+        }
+        final afterCommit = _value;
         final observerChanged = !sameValue(beforeCommit, afterCommit);
-        if (observerChanged) _observe();
+        if (observerChanged) {
+          _observe();
+        }
         final effectSnapshot = pendingEffect;
         pendingEffect = null;
-        if (effectSnapshot case final (String,) preparedEffect) {
-          _actions.effect(() { widget.onChanged?.call(preparedEffect.$1); });
+        if (effectSnapshot case (final prepared,)) {
+          _actions.effect(() {
+            widget.onChanged?.call(prepared);
+          });
         }
         final effectSnapshot_2 = pendingEffect_2;
         pendingEffect_2 = null;
-        if (effectSnapshot_2 case final (String,) preparedEffect_2) {
-          _actions.effect(() { widget.onChanged?.call(preparedEffect_2.$1); });
+        if (effectSnapshot_2 case (final prepared_2,)) {
+          _actions.effect(() {
+            widget.onChanged?.call(prepared_2);
+          });
         }
         _actions.checkpoint<void>();
-        task.wait<String>(() => extern0.fixtureFlutterRead(operand), (secondValue) {
-          var pending_value_3 = _value;
-          var pending_phase_3 = _phase;
-          var pending_captured = _captured;
-          var pending_fresh = _fresh;
-          if ((secondValue == 'fail')) {
-            pending_value_3 = 'unpublished';
-            throw const ProtoActionFailure('rejected-segment');
-          }
-          pending_value_3 = ((prefix + ':') + secondValue);
-          pending_phase_3 = 'complete';
-          pending_captured = initialEnvironment;
-          pending_fresh = _ctx_environment.read();
-          pendingEffect_3 = (('done:' + prefix),);
-          final beforeCommit_2 = _read_value();
-          _value = pending_value_3;
-          _phase = pending_phase_3;
-          _captured = pending_captured;
-          _fresh = pending_fresh;
-          if (!_viewRetiring) setState(() {});
-          final afterCommit_2 = _read_value();
-          final observerChanged_2 = !sameValue(beforeCommit_2, afterCommit_2);
-          if (observerChanged_2) _observe();
-          final effectSnapshot_3 = pendingEffect_3;
-          pendingEffect_3 = null;
-          if (effectSnapshot_3 case final (String,) preparedEffect_3) {
-            _actions.effect(() { widget.onChanged?.call(preparedEffect_3.$1); });
-          }
-          _actions.checkpoint<void>();
-          task.complete();
-          return;
-        });
+        task.wait<String>(
+          () => extern0.fixtureFlutterRead(operand),
+          (secondValue) {
+            var pending_value_3 = _value;
+            var pending_phase_3 = _phase;
+            var pending_captured = _captured;
+            var pending_fresh = _fresh;
+            if (secondValue == 'fail') {
+              pending_value_3 = 'unpublished';
+              throw const ProtoActionFailure('rejected-segment');
+            }
+            pending_value_3 = prefix + ':' + secondValue;
+            pending_phase_3 = 'complete';
+            pending_captured = initialEnvironment;
+            pending_fresh = _ctx_environment.read();
+            pendingEffect_3 = ('done:' + prefix,);
+            final beforeCommit_2 = _value;
+            _value = pending_value_3;
+            _phase = pending_phase_3;
+            _captured = pending_captured;
+            _fresh = pending_fresh;
+            if (!_viewRetiring) {
+              setState(() {});
+            }
+            final afterCommit_2 = _value;
+            final observerChanged_2 = !sameValue(beforeCommit_2, afterCommit_2);
+            if (observerChanged_2) {
+              _observe();
+            }
+            final effectSnapshot_3 = pendingEffect_3;
+            pendingEffect_3 = null;
+            if (effectSnapshot_3 case (final prepared_3,)) {
+              _actions.effect(() {
+                widget.onChanged?.call(prepared_3);
+              });
+            }
+            _actions.checkpoint<void>();
+            task.complete();
+            return;
+          },
+        );
         return;
       }
+
       if (skip) {
-        pending_value = ('skip:' + prefix);
+        pending_value = 'skip:' + prefix;
         continueTask(pending_phase, pending_value);
         return;
       } else {
-        final operand = ('first:' + prefix);
+        final operand = 'first:' + prefix;
         _phase = pending_phase;
         final effectSnapshot = pendingEffect;
         pendingEffect = null;
-        if (effectSnapshot case final (String,) preparedEffect) {
-          _actions.effect(() { widget.onChanged?.call(preparedEffect.$1); });
+        if (effectSnapshot case (final prepared,)) {
+          _actions.effect(() {
+            widget.onChanged?.call(prepared);
+          });
         }
         _actions.checkpoint<void>();
-        task.wait<String>(() => extern0.fixtureFlutterRead(operand), (firstValue) {
-          var pending_value_2 = _value;
-          var pending_phase_2 = _phase;
-          pending_value_2 = firstValue;
-          continueTask(pending_phase_2, pending_value_2);
-          return;
-        });
+        task.wait<String>(
+          () => extern0.fixtureFlutterRead(operand),
+          (firstValue) {
+            var pending_value_2 = _value;
+            var pending_phase_2 = _phase;
+            pending_value_2 = firstValue;
+            continueTask(pending_phase_2, pending_value_2);
+            return;
+          },
+        );
         return;
       }
     });
   }
 
-  bool _read_present() {
-    return widget.present;
-  }
-
-  double _zeroDuration() {
-    return 0.0;
-  }
-
-  String _read_instanceValue() {
-    return _instanceValue;
-  }
-
-  double _read_createdCount() {
-    return _createdCount;
-  }
-
-  double _read_endedCount() {
-    return _endedCount;
-  }
-
   ProtoActionDispatch<void> _created_2() {
     return _actions.run<void>(() {
       var pending_createdCount = _createdCount;
-      pending_createdCount = (pending_createdCount + 1.0);
+      pending_createdCount = pending_createdCount + 1.0;
       _createdCount = pending_createdCount;
       return;
     });
@@ -316,9 +363,11 @@ class FlutterViewTaskProbeState extends State<FlutterViewTaskProbe> {
   ProtoActionDispatch<void> _unmounted() {
     return _actions.run<void>(() {
       var pending_endedCount = _endedCount;
-      pending_endedCount = (pending_endedCount + 1.0);
+      pending_endedCount = pending_endedCount + 1.0;
       _endedCount = pending_endedCount;
-      _actions.effect(() { _work('cleanup', false); });
+      _actions.effect(() {
+        _work('cleanup', false);
+      });
       return;
     });
   }
@@ -326,45 +375,138 @@ class FlutterViewTaskProbeState extends State<FlutterViewTaskProbe> {
   ProtoActionDispatch<void> _beginInstance(String label) {
     return _actions.run<void>(() {
       final operand = label;
-      _actions.effect(() { _instanceWork(operand); });
+      _actions.effect(() {
+        _instanceWork(operand);
+      });
       return;
     });
   }
 
   ProtoTaskInvocation<void> _instanceWork(String label) {
     return _tasks_2.start((task) {
-      final operand = ('instance:' + label);
-      task.wait<String>(() => extern0.fixtureFlutterRead(operand), (answer) {
-        var pending_instanceValue = _instanceValue;
-        pending_instanceValue = answer;
-        _instanceValue = pending_instanceValue;
-        task.complete();
-        return;
-      });
+      final operand = 'instance:' + label;
+      task.wait<String>(
+        () => extern0.fixtureFlutterRead(operand),
+        (answer) {
+          var pending_instanceValue = _instanceValue;
+          pending_instanceValue = answer;
+          _instanceValue = pending_instanceValue;
+          task.complete();
+          return;
+        },
+      );
       return;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return ProtoPresenceTransition(present: _read_present(), milliseconds: _zeroDuration(), child: ProtoViewEpoch(key: _viewKey, onMounted: _beginView, onUnmounted: _endView, child: Text(_read_value())));
+    return ProtoPresenceTransition(
+      present: widget.present,
+      milliseconds: 0.0,
+      child: ProtoViewEpoch(
+        key: _viewKey,
+        onMounted: _beginView,
+        onUnmounted: _endView,
+        child: Text(_value),
+      ),
+    );
   }
 }
 
 class FlutterViewTaskProbeHandle {
   FlutterViewTaskProbeHandle._(this._state);
+
   final FlutterViewTaskProbeState _state;
-  String get value { if (!_state.mounted) throw StateError('Disposed.'); return _state._read_value(); }
-  String get phase { if (!_state.mounted) throw StateError('Disposed.'); return _state._read_phase(); }
-  double get captured { if (!_state.mounted) throw StateError('Disposed.'); return _state._read_captured(); }
-  double get fresh { if (!_state.mounted) throw StateError('Disposed.'); return _state._read_fresh(); }
-  double get observed { if (!_state.mounted) throw StateError('Disposed.'); return _state._read_observed(); }
-  String get instanceValue { if (!_state.mounted) throw StateError('Disposed.'); return _state._read_instanceValue(); }
-  double get createdCount { if (!_state.mounted) throw StateError('Disposed.'); return _state._read_createdCount(); }
-  double get endedCount { if (!_state.mounted) throw StateError('Disposed.'); return _state._read_endedCount(); }
-  ProtoActionDispatch<void> begin(String prefix, bool skip) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._begin(prefix, skip); }
-  ProtoActionDispatch<void> abortStart(String prefix, bool skip) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._abortStart(prefix, skip); }
-  ProtoActionDispatch<void> abortCancel() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._abortCancel(); }
-  ProtoActionDispatch<void> cancel() { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._cancel(); }
-  ProtoActionDispatch<void> beginInstance(String label) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._beginInstance(label); }
+
+  String get value {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._value;
+  }
+
+  String get phase {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._phase;
+  }
+
+  double get captured {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._captured;
+  }
+
+  double get fresh {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._fresh;
+  }
+
+  double get observed {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._observed;
+  }
+
+  String get instanceValue {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._instanceValue;
+  }
+
+  double get createdCount {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._createdCount;
+  }
+
+  double get endedCount {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._endedCount;
+  }
+
+  ProtoActionDispatch<void> begin(String prefix, bool skip) {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._begin(prefix, skip);
+  }
+
+  ProtoActionDispatch<void> abortStart(String prefix, bool skip) {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._abortStart(prefix, skip);
+  }
+
+  ProtoActionDispatch<void> abortCancel() {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._abortCancel();
+  }
+
+  ProtoActionDispatch<void> cancel() {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._cancel();
+  }
+
+  ProtoActionDispatch<void> beginInstance(String label) {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._beginInstance(label);
+  }
 }
