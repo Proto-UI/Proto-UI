@@ -467,16 +467,9 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
       return name;
     };
     const svgExpr = (shape: Geometry): string => {
-      const kids = (list: readonly Geometry[]) =>
-        list
-          .map((c) => (c.kind === 'geometry-choice' ? `...${svgExpr(c)}` : svgExpr(c)))
-          .join(', ');
-      if (shape.kind === 'geometry-choice') {
-        const cases = shape.cases
-          .map((c) => `case ${quoteStr(c.key)}: return [${kids(c.children)}];`)
-          .join(' ');
-        return `(() => { switch (${callFn(shape.selector)}) { ${cases} default: return []; } })()`;
-      }
+      if (shape.kind === 'geometry-choice')
+        throw new RangeError('Legacy Web Components geometry-choice is retired.');
+      const kids = (list: readonly Geometry[]) => list.map((c) => svgExpr(c)).join(', ');
       const lv = priv.take('g');
       const attrs = shape.attributes
         .map((a) => setAttr(lv, svgAttributeName(a.name), `String(${callFn(a.fn)})`))
@@ -608,11 +601,7 @@ export function emitWebComponentsModule(unit: LoweredUnit, options: TsEmitOption
           if (ch.kind === 'slot') {
             slotMarkers = [addTextMarker(loc, false), addTextMarker(loc, false)];
           } else if (ch.kind === 'geometry-choice') {
-            const s = addTextMarker(loc);
-            const e = addTextMarker(loc);
-            patch.push(
-              `{ const $s = ${svgExpr(ch)}, $r = this.ownerDocument.createRange(); $r.setStartAfter(this.#${s}!); $r.setEndBefore(this.#${e}!); $r.deleteContents(); this.#${e}!.before(...$s); }`
-            );
+            throw new RangeError('Legacy Web Components geometry-choice is retired.');
           } else if (ch.kind === 'element' || ch.kind === 'svg') {
             visit(ch, loc);
           } else {
