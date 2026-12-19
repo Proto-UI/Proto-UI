@@ -1613,17 +1613,11 @@ export function emitVueModule(
   const names = new NameAllocator();
   // Module bindings must not shadow names referenced by the emitted host code.
   for (const name of [
-    'Error',
-    'RangeError',
     'Object',
-    'Array',
     'Boolean',
-    'Number',
     'String',
     'Symbol',
     'HTMLElement',
-    'globalThis',
-    'performance',
   ])
     names.take(name);
   const imports = new ImportBag(names);
