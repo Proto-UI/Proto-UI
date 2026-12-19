@@ -379,7 +379,7 @@ export function supportsWebComponentsLocal(unit: LoweredUnit): boolean {
     ) &&
     supportsLocalModule(unit, {
       keyedChildren: true,
-      capabilities: NATIVE_CONTROL_CAPABILITIES,
+      capabilities: [...NATIVE_CONTROL_CAPABILITIES, 'control-label'],
     })
   );
 }
