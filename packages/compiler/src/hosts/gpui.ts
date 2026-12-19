@@ -2957,21 +2957,19 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const geometry = view.kind === 'svg' ? svgGeometry(view) : svgChoice(view);
     return rMethod(geometry, 'build');
   };
-  const svgHtmlView = (view: SvgView): HtmlView => ({
+  const svgHtmlView = (source: SourceSpan): HtmlView => ({
     kind: 'element',
     tag: 'div',
     children: [],
-    source: view.source,
+    source,
   });
   const element = (view: ViewNode, root: boolean, inButton: boolean): Block => {
-    if (view.kind === 'geometry-choice') {
-      const lines: Stmt[] = [{ kind: 'let', pat: rIdent('node', true), init: svgElement(view) }];
-      return { stmts: lines, tail: node };
-    }
     const svgView = view.kind === 'svg' ? view : undefined;
+    const geometryChoice = view.kind === 'geometry-choice' ? view : undefined;
+    const geometryView = svgView ?? geometryChoice;
     const i = seq++;
     const id = i === 0 ? body.name : `${body.name}/${i}`;
-    const el = svgView ? svgHtmlView(svgView) : (view as HtmlView);
+    const el = geometryView ? svgHtmlView(geometryView.source) : (view as HtmlView);
     const rootConnections = root ? (body.connections ?? []) : [];
     const presses = rootConnections.filter((c) => !c.scope && c.event === 'press.commit');
     const pointerConnections = rootConnections.filter(
@@ -2985,8 +2983,8 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const button = gpuiElementButtonRole(el, root, presses, caps);
     const disabledFn = gpuiDisabledFn(el, root, caps);
     const named = labels.length;
-    const children = svgView
-      ? [{ multi: false, expr: svgElement(svgView) }]
+    const children = geometryView
+      ? [{ multi: false, expr: svgElement(geometryView) }]
       : el.children.map((child): { multi: boolean; expr: Expr } => {
           if (child.kind === 'child') {
             seq++;

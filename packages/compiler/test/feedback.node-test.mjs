@@ -455,6 +455,13 @@ test('GPUI structurally lowers nested geometry-choice and preserves SVG root wir
   assert.match(rust, /on_click/);
   assert.match(rust, /\.child\(/);
   assert.doesNotMatch(rust, /text_color\(g::black\)/);
+
+  const choiceRoot = checked('Dynamic');
+  choiceRoot.view = choiceRoot.view.children[0];
+  choiceRoot.connections = [
+    { event: 'press.commit', fn: choiceRoot.behaviors[0].binding.id, source: choiceRoot.source },
+  ];
+  assert.match(emitGpui(choiceRoot), /on_click/);
 });
 
 test('GPUI rejects unsupported SVG clipRule before Rust lowering', () => {
