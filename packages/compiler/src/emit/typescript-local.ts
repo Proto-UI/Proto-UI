@@ -349,9 +349,13 @@ function ownsInstance(ir: ComponentBody, elementActivate = false): boolean {
 
 /** A root that publishes focus state, without disabled eligibility, an exposed
  * command or composed children. The host description must realize the focus trait. */
-function supportsNativeFocus(unit: LoweredUnit, body: ComponentBody): boolean {
+function supportsNativeFocus(
+  unit: LoweredUnit,
+  body: ComponentBody,
+  composedChild = false
+): boolean {
   if (unit.description.realizations.focus.role === 'unsupported') return false;
-  if (unit.ir.components.length || body.view.kind !== 'element') return false;
+  if ((unit.ir.components.length && !composedChild) || body.view.kind !== 'element') return false;
   if (body.capabilities.filter((cap) => cap.kind === 'focus').length !== 1) return false;
   if (
     body.capabilities.some(
@@ -371,6 +375,7 @@ function supportsNativeFocus(unit: LoweredUnit, body: ComponentBody): boolean {
   if (!focus) return false;
   if (focus.callback || focus.mode || focus.policies) return false;
   if (focus.inputs.some((input) => input.name !== 'disabled')) return false;
+  if (composedChild && !focus.inputs.some((input) => input.name === 'disabled')) return false;
   if (!focus.meta?.publish) return false;
   return ownsInstance(body);
 }
@@ -1115,7 +1120,8 @@ export function supportsLocalModule(
         localOnlyContextKeys,
         sharedControlledLocals,
         slotRootEnabled,
-        capabilities
+        capabilities,
+        richChild && body.id !== ir.id
       )
     )
   );
@@ -1129,7 +1135,8 @@ function supportsLocalBody(
   localOnlyContextKeys: boolean,
   sharedControlledLocals: boolean,
   slotRoot: boolean,
-  capabilities: ReadonlySet<CapabilityKind>
+  capabilities: ReadonlySet<CapabilityKind>,
+  composedChild = false
 ): boolean {
   const info = unit.bodies.get(ir.id)!;
   if (
@@ -1154,7 +1161,7 @@ function supportsLocalBody(
     (ir.capabilities.some((cap) => cap.kind === 'trigger') &&
       !supportsNativeTrigger(unit, ir)) ||
     (ir.capabilities.some((cap) => cap.kind === 'focus') &&
-      !supportsNativeFocus(unit, ir)) ||
+      !supportsNativeFocus(unit, ir, composedChild)) ||
     (ir.capabilities.some((cap) => cap.kind === 'anatomy') &&
       (!anatomy || !supportsAnatomyCapabilities(unit, ir))) ||
     (ir.capabilities.some((cap) => cap.kind === 'preferences') &&

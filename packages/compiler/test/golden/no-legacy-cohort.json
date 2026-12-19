@@ -112,6 +112,7 @@
       "override/wave5-middle-producer-regressions/default-9f654c05",
       "override/wave5-middle-producer-regressions/default-e8589f55",
       "override/wave5-middle-producer-regressions/default-f1b56837",
+      "source/authoring-anatomy/selector.Selector",
       "source/authoring-bidi-text/text.BidiText",
       "source/authoring-context-commit/owner.SpanOwner",
       "source/authoring-context-note/owner.NoteOwner",
@@ -313,7 +314,6 @@
       "virtual/wave9-probes-regressions/default-dcb92a65"
     ],
     "legacy": [
-      "source/authoring-anatomy/selector.Selector",
       "source/authoring-material/material.MaterialHarness",
       "source/authoring-native-controls/controls.Controls",
       "source/authoring-overlay/overlay.Layers",

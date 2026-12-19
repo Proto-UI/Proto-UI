@@ -2,12 +2,6 @@
   "target": "react",
   "entries": [
     {
-      "id": "source/authoring-anatomy/selector.Selector",
-      "kinds": ["anatomy", "focus"],
-      "category": "composition",
-      "reason": "composed anatomy family includes focusSelf parts and slot children outside the admitted graph"
-    },
-    {
       "id": "source/authoring-material/material.MaterialHarness",
       "kinds": ["material", "material-rule", "preferences", "style-rule"],
       "category": "composition",
