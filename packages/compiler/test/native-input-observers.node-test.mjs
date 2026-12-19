@@ -3,7 +3,11 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { authoredSource } from './fixtures/authoring-source.mjs';
-import { contextReader, localCounter } from './fixtures/backend-programs.ts';
+import {
+  contextReader,
+  localCounter,
+  nativeTaskCounter,
+} from './fixtures/backend-programs.ts';
 
 const fixture = (name) => new URL(`./fixtures/${name}/`, import.meta.url);
 const produced = (directory, file, name, selection) => {
@@ -59,6 +63,62 @@ function watchedContext() {
     ],
   });
   ir.observers = [{ watched: ['visibleLevel'], fn: 'increment', source }];
+  return ir;
+}
+
+// A task commit and a field observer share one owner and publication phase.
+function mixedObserverTask() {
+  const ir = nativeTaskCounter();
+  const source = ir.source;
+  const seen = { id: 'seen', name: 'seen', type: 'number', source };
+  ir.id = 'mixed-observer-task';
+  ir.name = 'MixedObserverTask';
+  ir.fields.push({ kind: 'state', binding: seen, init: 'initialSeen' });
+  ir.projections.push({ name: 'seen', fn: 'currentSeen' });
+  ir.behaviors.push(
+    {
+      binding: { id: 'initialSeen', name: 'initialSeen', type: 'number', source },
+      phase: 'init',
+      dependencies: [],
+      params: [],
+      body: [
+        {
+          kind: 'return',
+          value: { kind: 'lit', value: { kind: 'number', bits: '0000000000000000' } },
+          source,
+        },
+      ],
+    },
+    {
+      binding: { id: 'currentSeen', name: 'currentSeen', type: 'number', source },
+      phase: 'pure',
+      dependencies: ['seen'],
+      params: [],
+      body: [{ kind: 'return', value: { kind: 'state', id: 'seen' }, source }],
+    },
+    {
+      binding: { id: 'markSeen', name: 'markSeen', type: 'unit', source },
+      phase: 'action',
+      dependencies: ['seen'],
+      params: [],
+      body: [
+        {
+          kind: 'set',
+          target: 'seen',
+          value: {
+            kind: 'bin',
+            op: 'add',
+            left: { kind: 'state', id: 'seen' },
+            right: { kind: 'lit', value: { kind: 'number', bits: '3ff0000000000000' } },
+            operandType: 'number',
+          },
+          source,
+        },
+        { kind: 'return', source },
+      ],
+    }
+  );
+  ir.observers = [{ watched: ['currentStatus'], fn: 'markSeen', source }];
   return ir;
 }
 
@@ -191,6 +251,12 @@ async function traceInputs({ target, name }) {
   };
   const trace = [];
   try {
+    if (name === 'mixed') {
+      const before = [handle.status, handle.seen];
+      host.querySelector('button').click();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return [before, [handle.status, handle.seen]];
+    }
     if (provided) {
       for (const value of ['a', 'b', 'b', 'c']) {
         await publish(value);
@@ -249,12 +315,16 @@ test('accepted inputs notify observers of watched inputs and controlled locals',
         silent: emit(silent),
         watched: emit(watchedInput()).replaceAll('LocalCounter', 'ControlledNumber'),
         unwatched: emit(unwatched).replaceAll('LocalCounter', 'ControlledNumber'),
+        mixed: emit(mixedObserverTask()).replaceAll('MixedObserverTask', 'ControlledNumber'),
         context: emit(watchedContext()).replaceAll('LocalCounter', 'ControlledNumber'),
         contextSilent: emit(contextSilent).replaceAll('LocalCounter', 'ControlledNumber'),
         contextKey: "export { LEVEL as ControlledNumber } from 'generated:context';",
         contextSilentKey: "export { LEVEL as ControlledNumber } from 'generated:contextSilent';",
       };
-      typecheckNativeModule([modules.controlled, modules.watched, modules.context], target);
+      typecheckNativeModule(
+        [modules.controlled, modules.watched, modules.mixed, modules.context],
+        target
+      );
       const traces = await inputTraces(browser, target, 'ControlledNumber', modules, traceInputs);
       const request = (value) => ['request', value];
       const observed = (value) => ['observed', value];
@@ -281,5 +351,10 @@ test('accepted inputs notify observers of watched inputs and controlled locals',
       // Only a different provided value is a change.
       assert.deepEqual(traces.context, [0, 1, 1, 2]);
       assert.deepEqual(traces.contextSilent, [0, 0, 0, 0]);
+      // A task segment publishes its field before its observer commits another field.
+      assert.deepEqual(traces.mixed, [
+        ['idle', 0],
+        ['done', 1],
+      ]);
     });
 });
