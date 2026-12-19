@@ -777,7 +777,6 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           updated.push(callCommit());
           activatedGeometry.push(callCommit());
           if (legacy || !watchBindRoot) mountedGeometry.push(callCommit());
-          return [variable(commitViewName, arrow([], block(commitSteps))), ...setupPublish];
         },
       },
       ...(hasEvents
@@ -978,7 +977,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                           ts.SyntaxKind.AmpersandAmpersandToken,
                           f.createStrictInequality(el, prev)
                         ),
-                        stmt(call(epoch!, [el]))
+                        block([stmt(call(epoch!, [el])), ...mountedNativeViews])
                       ),
                     ])
                   ),
@@ -1003,7 +1002,10 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                             ts.SyntaxKind.AmpersandAmpersandToken,
                             f.createStrictInequality(owner, previousOwner)
                           ),
-                          stmt(call(epoch!, [member(id(bind.name), 'value')]))
+                          block([
+                            stmt(call(epoch!, [member(id(bind.name), 'value')])),
+                            ...mountedNativeViews,
+                          ])
                         ),
                       ])
                     ),

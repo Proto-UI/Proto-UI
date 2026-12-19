@@ -69,6 +69,16 @@
       "reason": "Focused PR test: native Vue 3/Vue 2 standalone root overlay lowering, portal host contract and view-commit behavior."
     },
     {
+      "file": "packages/compiler/test/native-axis-vue.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR regression: native Vue 3 axis uses the first physically mounted view, with real pointer capture and a generated-only negative control."
+    },
+    {
+      "file": "packages/compiler/test/native-axis-move-ownership.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR regression: generated Vue Axis and the public Move host share native pointer ownership across listener orders and reentrant cancellation."
+    },
+    {
       "file": "packages/compiler/test/react-legacy-capability-classification.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard: classifies every capability-bearing React legacy cohort entry and fails on classification drift."

@@ -148,14 +148,18 @@ const Panel = defineComponent({
         });
         const $bindView = shallowRef<HTMLElement | null>(null);
         watch($bindView, ($el, $prev) => {
-            if ($el && $prev && $el !== $prev)
+            if ($el && $prev && $el !== $prev) {
                 $viewEpoch($el);
+                $commitView();
+            }
         }, {
             flush: "post"
         });
         watch($portalOwner, ($owner_3, $previousOwner) => {
-            if ($owner_3 && $owner_3 !== $previousOwner)
+            if ($owner_3 && $owner_3 !== $previousOwner) {
                 $viewEpoch($bindView.value);
+                $commitView();
+            }
         }, {
             flush: "post"
         });

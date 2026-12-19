@@ -1,3 +1,13 @@
+import {
+  consumePointerEvent,
+  isPointerAvailable,
+  ownsPointer,
+  reservePointer,
+  retirePointer,
+  withPointerCapture,
+  type PointerOwnership,
+} from '@proto.ui/module-base/web/pointer-ownership';
+
 export interface AxisSample {
   readonly generation: number;
   readonly revision: number;
@@ -15,6 +25,7 @@ export interface AxisLayoutFrame {
   readonly revision: number;
   readonly bounds: DOMRect;
   readonly measurable: boolean;
+  readonly root?: HTMLElement;
 }
 export interface AxisGeometryHost {
   current(): AxisLayoutFrame | undefined;
@@ -29,9 +40,28 @@ export function bindAxis(
   config: () => { reverse?: boolean; disabled?: boolean },
   report: (sample: AxisSample) => void
 ) {
+  type FrameIdentity = {
+    generation: number;
+    revision: number;
+    root: HTMLElement | undefined;
+  };
+  type Pending = {
+    id: number;
+    lease?: PointerOwnership;
+    frame?: FrameIdentity;
+    invalidated: boolean;
+    captureAttempted: boolean;
+    inputDocument: Document | undefined;
+    geometryDocument: Document | undefined;
+  };
   type Contact = {
     id: number;
-    bounds: DOMRect;
+    lease: PointerOwnership;
+    bounds: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
+    generation: number;
+    inputDocument: Document;
+    geometryRoot: HTMLElement | undefined;
+    geometryDocument: Document | undefined;
     firstX: number;
     firstY: number;
     x: number;
@@ -39,64 +69,205 @@ export function bindAxis(
     reverse: boolean;
     last: AxisSample;
   };
+  let pending: Pending | undefined;
   let contact: Contact | undefined;
-  const release = (held: Contact) => {
-    contact = undefined;
-    try {
-      if (root.hasPointerCapture(held.id)) root.releasePointerCapture(held.id);
-    } catch {}
+  let releasing = false;
+  let geometryNotifications = 0;
+
+  const matchesFrame = (identity: FrameIdentity, frame: AxisLayoutFrame | undefined) =>
+    !!frame?.measurable &&
+    frame.generation === identity.generation &&
+    frame.revision === identity.revision &&
+    frame.root === identity.root;
+  const connected = (
+    inputDocument: Document,
+    geometryRoot: HTMLElement | undefined,
+    geometryDocument: Document | undefined
+  ) =>
+    root.isConnected &&
+    root.ownerDocument === inputDocument &&
+    (!geometryRoot ||
+      (geometryRoot.isConnected && geometryRoot.ownerDocument === geometryDocument));
+  const pendingIsLive = (attempt: Pending) =>
+    pending === attempt &&
+    !attempt.invalidated &&
+    !signal.aborted &&
+    !!attempt.lease &&
+    ownsPointer(attempt.lease);
+  const invalidatePending = (id?: number) => {
+    const attempt = pending;
+    if (!attempt || (id !== undefined && attempt.id !== id)) return;
+    attempt.invalidated = true;
+    if (attempt.lease) retirePointer(attempt.lease);
   };
-  const cancel = (reason: string) => {
-    const held = contact;
-    if (!held) return;
-    release(held);
+  const release = (held: Contact) => {
+    if (contact !== held) return false;
+    contact = undefined;
+    releasing = true;
+    try {
+      retirePointer(held.lease);
+    } finally {
+      releasing = false;
+    }
+    return true;
+  };
+  const cancel = (reason: string, held = contact) => {
+    if (!held || !release(held)) return;
     report({ ...held.last, phase: 'cancel', reason, deltaX: 0, deltaY: 0 });
   };
-  function sample(event: PointerEvent, phase: 'start' | 'move' | 'end') {
-    const frame = geometry.current();
-    const { disabled, reverse = false } = config();
-    if (contact && contact.id !== event.pointerId) return;
-    if (!frame?.measurable || disabled || (contact && contact.reverse !== reverse)) {
-      cancel(
-        disabled
-          ? 'disabled'
-          : contact && contact.reverse !== reverse
-            ? 'configuration-changed'
-            : 'invalid-geometry'
-      );
-      return;
+  const retireInvalidPending = (attempt: Pending) => {
+    const geometryRoot = attempt.frame?.root;
+    if (
+      !root.isConnected ||
+      (attempt.inputDocument !== undefined && root.ownerDocument !== attempt.inputDocument) ||
+      (geometryRoot &&
+        (!geometryRoot.isConnected ||
+          (attempt.geometryDocument !== undefined &&
+            geometryRoot.ownerDocument !== attempt.geometryDocument)))
+    ) {
+      if (pending === attempt) invalidatePending(attempt.id);
     }
-    const b = contact?.bounds ?? frame.bounds;
-    if ((mode !== 'vertical' && b.width <= 0) || (mode !== 'horizontal' && b.height <= 0)) {
-      cancel('invalid-geometry');
+  };
+  const cancelInvalidContact = (held: Contact) => {
+    if (!connected(held.inputDocument, held.geometryRoot, held.geometryDocument))
+      cancel('invalid-geometry', held);
+  };
+  const validAttempt = (
+    attempt: Pending,
+    frame: FrameIdentity,
+    reverse: boolean,
+    inputDocument: Document,
+    geometryDocument: Document | undefined
+  ) => {
+    if (!pendingIsLive(attempt) || !matchesFrame(frame, geometry.current())) return false;
+    if (!pendingIsLive(attempt)) return false;
+    const latest = config();
+    if (!pendingIsLive(attempt) || latest.disabled || (latest.reverse ?? false) !== reverse)
+      return false;
+    if (
+      !matchesFrame(frame, geometry.current()) ||
+      !connected(inputDocument, frame.root, geometryDocument) ||
+      !pendingIsLive(attempt)
+    )
+      return false;
+    const finalConfig = config();
+    return (
+      pendingIsLive(attempt) &&
+      !finalConfig.disabled &&
+      (finalConfig.reverse ?? false) === reverse
+    );
+  };
+
+  function start(event: PointerEvent) {
+    const downDocument = root.ownerDocument;
+    const dispatchPath =
+      typeof event.composedPath === 'function' ? event.composedPath() : undefined;
+    const dispatchDocument = dispatchPath?.find((entry) => (entry as Node).nodeType === 9);
+    if (dispatchDocument !== undefined && dispatchDocument !== downDocument) return;
+    if (signal.aborted || pending || contact || releasing || event.button !== 0 || !event.isPrimary)
       return;
-    }
-    const x = event.clientX;
-    const y = event.clientY;
-    const sign = reverse ? -1 : 1;
-    const ratio = (pos: number) => Math.max(0, Math.min(1, reverse ? 1 - pos : pos));
-    const facts: AxisSample = {
-      generation: frame.generation,
-      revision: frame.revision,
-      phase,
-      reason: '',
-      ratioX: mode === 'vertical' ? 0 : ratio((x - b.left) / b.width),
-      ratioY: mode === 'horizontal' ? 0 : ratio((y - b.top) / b.height),
-      deltaX: mode === 'vertical' ? 0 : (sign * (x - (contact?.x ?? x))) / b.width,
-      deltaY: mode === 'horizontal' ? 0 : (sign * (y - (contact?.y ?? y))) / b.height,
-      totalX: mode === 'vertical' ? 0 : (sign * (x - (contact?.firstX ?? x))) / b.width,
-      totalY: mode === 'horizontal' ? 0 : (sign * (y - (contact?.firstY ?? y))) / b.height,
+    const attempt: Pending = {
+      id: event.pointerId,
+      invalidated: false,
+      captureAttempted: false,
+      inputDocument: undefined,
+      geometryDocument: undefined,
     };
-    if (phase === 'start') {
-      if (contact || event.button !== 0 || !event.isPrimary) return;
+    pending = attempt;
+    try {
+      if (
+        root.ownerDocument !== downDocument ||
+        !isPointerAvailable(root, attempt.id, event) ||
+        pending !== attempt ||
+        attempt.invalidated ||
+        signal.aborted
+      )
+        return;
+      const lease = reservePointer(
+        root,
+        attempt.id,
+        () => {
+          try {
+            if (root.hasPointerCapture(attempt.id)) root.releasePointerCapture(attempt.id);
+          } catch {}
+        },
+        event
+      );
+      if (!lease) return;
+      attempt.lease = lease;
+      if (!pendingIsLive(attempt)) return;
+      const inputDocument = root.ownerDocument;
+      attempt.inputDocument = inputDocument;
+      const frame = geometry.current();
+      if (!pendingIsLive(attempt) || !frame?.measurable) return;
+      const identity: FrameIdentity = {
+        generation: frame.generation,
+        revision: frame.revision,
+        root: frame.root,
+      };
+      const geometryDocument = identity.root?.ownerDocument;
+      attempt.geometryDocument = geometryDocument;
+      attempt.frame = identity;
+      const { disabled, reverse = false } = config();
+      if (
+        !pendingIsLive(attempt) ||
+        disabled ||
+        !connected(inputDocument, identity.root, geometryDocument) ||
+        !pendingIsLive(attempt)
+      )
+        return;
+
+      // A view can move without a new frame. External hosts without a physical
+      // geometry root retain their supplied bounds instead.
+      const measured = identity.root ? identity.root.getBoundingClientRect() : frame.bounds;
+      const b = {
+        left: measured.left,
+        top: measured.top,
+        width: measured.width,
+        height: measured.height,
+      };
+      if (
+        !pendingIsLive(attempt) ||
+        (mode !== 'vertical' && b.width <= 0) ||
+        (mode !== 'horizontal' && b.height <= 0) ||
+        !validAttempt(attempt, identity, reverse, inputDocument, geometryDocument)
+      )
+        return;
+
+      const x = event.clientX;
+      const y = event.clientY;
+      const ratio = (pos: number) => Math.max(0, Math.min(1, reverse ? 1 - pos : pos));
+      const facts: AxisSample = {
+        generation: identity.generation,
+        revision: identity.revision,
+        phase: 'start',
+        reason: '',
+        ratioX: mode === 'vertical' ? 0 : ratio((x - b.left) / b.width),
+        ratioY: mode === 'horizontal' ? 0 : ratio((y - b.top) / b.height),
+        deltaX: 0,
+        deltaY: 0,
+        totalX: 0,
+        totalY: 0,
+      };
+      if (!pendingIsLive(attempt)) return;
       try {
-        root.setPointerCapture(event.pointerId);
+        if (!withPointerCapture(lease, () => {
+          attempt.captureAttempted = true;
+          root.setPointerCapture(attempt.id);
+        })) return;
       } catch {
         return;
       }
+      if (!validAttempt(attempt, identity, reverse, inputDocument, geometryDocument)) return;
+      if (!consumePointerEvent(lease, event)) return;
       contact = {
-        id: event.pointerId,
+        id: attempt.id,
+        lease,
         bounds: b,
+        generation: identity.generation,
+        inputDocument,
+        geometryRoot: identity.root,
+        geometryDocument,
         x,
         y,
         firstX: x,
@@ -104,41 +275,210 @@ export function bindAxis(
         reverse,
         last: facts,
       };
-    } else {
-      if (!contact) return;
-      contact.x = x;
-      contact.y = y;
-      contact.last = facts;
-      if (phase === 'end') release(contact);
+      pending = undefined;
+      report(Object.freeze(facts));
+    } finally {
+      if (pending === attempt) {
+        try {
+          if (attempt.lease) retirePointer(attempt.lease);
+        } finally {
+          pending = undefined;
+        }
+      }
     }
+  }
+
+  function sample(event: PointerEvent, phase: 'move' | 'end') {
+    const attempt = pending;
+    if (attempt?.id === event.pointerId) {
+      if (phase === 'move') {
+        retireInvalidPending(attempt);
+        return;
+      }
+      if (!attempt.lease || !consumePointerEvent(attempt.lease, event)) {
+        retireInvalidPending(attempt);
+        return;
+      }
+      invalidatePending(attempt.id);
+      return;
+    }
+    const held = contact;
+    if (!held || held.id !== event.pointerId) return;
+    if (!consumePointerEvent(held.lease, event)) {
+      cancelInvalidContact(held);
+      return;
+    }
+    if (signal.aborted) {
+      cancel('owner-ended', held);
+      return;
+    }
+    const x = event.clientX;
+    const y = event.clientY;
+    const frame = geometry.current();
+    if (contact !== held) return;
+    const identity: FrameIdentity | undefined = frame?.measurable
+      ? { generation: frame.generation, revision: frame.revision, root: frame.root }
+      : undefined;
+    const { disabled, reverse = false } = config();
+    if (contact !== held) return;
+    if (disabled || held.reverse !== reverse) {
+      cancel(disabled ? 'disabled' : 'configuration-changed', held);
+      return;
+    }
+    if (
+      !identity ||
+      identity.generation !== held.generation ||
+      identity.root !== held.geometryRoot ||
+      !matchesFrame(identity, geometry.current()) ||
+      !connected(held.inputDocument, held.geometryRoot, held.geometryDocument) ||
+      !ownsPointer(held.lease)
+    ) {
+      cancel('invalid-geometry', held);
+      return;
+    }
+    if (contact !== held) return;
+    const observedNotifications = geometryNotifications;
+    const finalConfig = config();
+    if (contact !== held) return;
+    if (finalConfig.disabled || (finalConfig.reverse ?? false) !== held.reverse) {
+      cancel(finalConfig.disabled ? 'disabled' : 'configuration-changed', held);
+      return;
+    }
+    if (geometryNotifications !== observedNotifications) {
+      const latest = geometry.current();
+      if (contact !== held) return;
+      if (
+        !matchesFrame(identity, latest) ||
+        !connected(held.inputDocument, held.geometryRoot, held.geometryDocument) ||
+        !ownsPointer(held.lease)
+      ) {
+        cancel('invalid-geometry', held);
+        return;
+      }
+      if (contact !== held) return;
+    }
+    const b = held.bounds;
+    const sign = reverse ? -1 : 1;
+    const ratio = (pos: number) => Math.max(0, Math.min(1, reverse ? 1 - pos : pos));
+    const facts: AxisSample = {
+      generation: identity.generation,
+      revision: identity.revision,
+      phase,
+      reason: '',
+      ratioX: mode === 'vertical' ? 0 : ratio((x - b.left) / b.width),
+      ratioY: mode === 'horizontal' ? 0 : ratio((y - b.top) / b.height),
+      deltaX: mode === 'vertical' ? 0 : (sign * (x - held.x)) / b.width,
+      deltaY: mode === 'horizontal' ? 0 : (sign * (y - held.y)) / b.height,
+      totalX: mode === 'vertical' ? 0 : (sign * (x - held.firstX)) / b.width,
+      totalY: mode === 'horizontal' ? 0 : (sign * (y - held.firstY)) / b.height,
+    };
+    held.x = x;
+    held.y = y;
+    held.last = facts;
+    if (phase === 'end') release(held);
     report(Object.freeze(facts));
   }
-  for (const [ev, phase] of [
-    ['pointerdown', 'start'],
-    ['pointermove', 'move'],
-    ['pointerup', 'end'],
-  ] as const)
-    root.addEventListener(ev, (e) => sample(e, phase), { signal });
+  root.addEventListener('pointerdown', start, { signal });
+  root.addEventListener('pointermove', (event) => sample(event, 'move'), { signal });
+  root.addEventListener('pointerup', (event) => sample(event, 'end'), { signal });
   for (const ev of ['pointercancel', 'lostpointercapture'] as const)
     root.addEventListener(
       ev,
-      (e) => {
-        if (contact?.id === e.pointerId) cancel(ev);
+      (event) => {
+        const attempt = pending;
+        if (attempt?.id === event.pointerId) {
+          // A queued loss from an older capture can arrive after a new capture.
+          if (ev === 'lostpointercapture' && !attempt.captureAttempted) {
+            invalidatePending(attempt.id);
+            return;
+          }
+          if (ev === 'lostpointercapture') {
+            if (!pendingIsLive(attempt)) return;
+            let captured = false;
+            try {
+              captured = root.hasPointerCapture(event.pointerId);
+            } catch {
+              retireInvalidPending(attempt);
+              return;
+            }
+            if (pending !== attempt || !pendingIsLive(attempt)) return;
+            if (captured) {
+              retireInvalidPending(attempt);
+              return;
+            }
+          }
+          if (!attempt.lease || !consumePointerEvent(attempt.lease, event)) {
+            retireInvalidPending(attempt);
+            return;
+          }
+          invalidatePending(attempt.id);
+          return;
+        }
+        const held = contact;
+        if (!held || held.id !== event.pointerId) return;
+        if (ev === 'lostpointercapture') {
+          let captured = false;
+          try {
+            captured = root.hasPointerCapture(event.pointerId);
+          } catch {
+            cancelInvalidContact(held);
+            return;
+          }
+          if (contact !== held) return;
+          if (captured) {
+            cancelInvalidContact(held);
+            return;
+          }
+        }
+        if (!consumePointerEvent(held.lease, event)) {
+          cancelInvalidContact(held);
+          return;
+        }
+        cancel(ev, held);
       },
       { signal }
     );
   geometry.listen(signal, (frame) => {
-    if (!contact) return;
+    geometryNotifications++;
+    const attempt = pending;
+    if (attempt && (!attempt.frame || !matchesFrame(attempt.frame, frame)))
+      invalidatePending(attempt.id);
+    const held = contact;
+    if (!held) return;
     const { disabled, reverse = false } = config();
-    if (disabled || contact.reverse !== reverse || !frame.measurable)
+    if (contact !== held) return;
+    if (
+      disabled ||
+      held.reverse !== reverse ||
+      !frame.measurable ||
+      frame.generation !== held.generation ||
+      frame.root !== held.geometryRoot ||
+      !connected(held.inputDocument, held.geometryRoot, held.geometryDocument) ||
+      !ownsPointer(held.lease)
+    )
       cancel(
         disabled
           ? 'disabled'
-          : contact.reverse !== reverse
+          : held.reverse !== reverse
             ? 'configuration-changed'
-            : 'invalid-geometry'
+            : 'invalid-geometry',
+        held
       );
   });
-  root.ownerDocument.defaultView?.addEventListener('blur', () => cancel('blur'), { signal });
-  signal.addEventListener('abort', () => cancel('owner-ended'), { once: true });
+  root.ownerDocument.defaultView?.addEventListener(
+    'blur',
+    () => {
+      invalidatePending();
+      cancel('blur');
+    },
+    { signal }
+  );
+  signal.addEventListener(
+    'abort',
+    () => {
+      invalidatePending();
+      cancel('owner-ended');
+    },
+    { once: true }
+  );
 }

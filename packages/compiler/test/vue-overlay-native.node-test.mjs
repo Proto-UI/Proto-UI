@@ -516,6 +516,16 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
 
       // Case A: prop-driven open, container, inline fallback, slot gating, and teardown.
       await t.test('prop-driven open, portal target, inline switch, and teardown', async (t) => {
+        const { ViewGeometry } = require('@proto.ui/module-positioning/web');
+        const originalCommit = ViewGeometry.prototype.commit;
+        let mountedCommits = 0;
+        ViewGeometry.prototype.commit = function (...args) {
+          mountedCommits++;
+          return originalCommit.apply(this, args);
+        };
+        t.after(() => {
+          ViewGeometry.prototype.commit = originalCommit;
+        });
         const { OverlayProbe } = loadModule(emit(propIr), Vue);
         const host = win.document.createElement('main');
         const destination = win.document.createElement('div');
@@ -586,6 +596,7 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
           };
         }
 
+        assert.ok(mountedCommits > 0, 'portal mount must commit its first physical geometry frame');
         assert.equal(handle.isOpen, false);
         assert.equal(directSurface(win.document.body), null);
         assert.equal(directSurface(destination), null);
