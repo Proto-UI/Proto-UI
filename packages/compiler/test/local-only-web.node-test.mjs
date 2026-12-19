@@ -222,6 +222,18 @@ const client = `
       return trace;
     } finally { first.dispose(); second.dispose(); }
   };
+  window.stressNativeLocal = async (cycles) => {
+    for (let i = 0; i < cycles; i++) {
+      const instance = mount();
+      try {
+        await expectText(instance, 'zero:+0:copied:idle');
+        const button = instance.host.querySelector('button');
+        button.click();
+        await expectText(instance, 'one:-0:copied:active');
+      } finally { instance.dispose(); }
+    }
+    return document.querySelectorAll('main').length;
+  };
 `;
 
 test('the shared local-only proof emits framework-native state with numeric and lifetime semantics', async (t) => {
@@ -277,6 +289,16 @@ test('the shared local-only proof emits framework-native state with numeric and 
           'four:+0:copied:idle',
           ...(target === 'web-components' ? ['initialized-after-retirement'] : []),
         ]);
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('HeapProfiler.collectGarbage');
+        const before = (await cdp.send('Runtime.getHeapUsage')).usedSize;
+        assert.equal(await page.evaluate(() => window.stressNativeLocal(40)), 0);
+        await cdp.send('HeapProfiler.collectGarbage');
+        const after = (await cdp.send('Runtime.getHeapUsage')).usedSize;
+        assert.ok(
+          after - before < 16 * 1024 * 1024,
+          `${target} retained ${after - before} bytes after 40 lifecycle cycles`
+        );
         assert.deepEqual(errors, []);
       } finally {
         await page.close();
