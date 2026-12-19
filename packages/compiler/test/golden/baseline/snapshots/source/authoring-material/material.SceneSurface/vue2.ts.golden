@@ -75,7 +75,7 @@ const SceneSurface = Vue.extend({
             $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
             return $rev_2;
         };
-        $geometry.publishInputs(true, "surface-regular", $vm.preferenceSource, $vm.materialProvider);
+        $pubView();
         function recordScene(value: Data4): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;

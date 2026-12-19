@@ -454,6 +454,7 @@ function supportsNativeMaterial(unit: LoweredUnit, body: ComponentBody): boolean
     return false;
   for (const cap of body.capabilities) {
     if (cap === material) continue;
+    if (cap.kind === 'preferences' || cap.kind === 'style-rule') continue;
     if (cap.kind !== 'material-rule') return false;
     if (unit.description.realizations['material-rule'].role === 'unsupported') return false;
     if (cap.callback || cap.mode || cap.policies) return false;
@@ -952,7 +953,16 @@ function supportsNativePreferences(unit: LoweredUnit, body: ComponentBody): bool
   if (unit.description.realizations.preferences.role === 'unsupported') return false;
   if (unit.ir.components.length || body.view.kind !== 'element') return false;
   if (body.capabilities.filter((cap) => cap.kind === 'preferences').length !== 1) return false;
-  if (body.capabilities.some((cap) => cap.kind !== 'preferences' && cap.kind !== 'focus'))
+  if (
+    body.capabilities.some(
+      (cap) =>
+        cap.kind !== 'preferences' &&
+        cap.kind !== 'focus' &&
+        cap.kind !== 'material' &&
+        cap.kind !== 'material-rule' &&
+        cap.kind !== 'style-rule'
+    )
+  )
     return false;
   const preferences = capabilityOf(body.capabilities, 'preferences');
   if (!preferences) return false;

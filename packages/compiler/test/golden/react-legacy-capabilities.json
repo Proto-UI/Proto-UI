@@ -44,12 +44,6 @@
       "reason": "composed anatomy family includes focusSelf parts and slot children outside the admitted graph"
     },
     {
-      "id": "source/authoring-material/material.GlassButton",
-      "kinds": ["material", "material-rule", "preferences", "style-rule"],
-      "category": "capability-shape",
-      "reason": "material and sibling preference/style rules with an onSample callback stay on the fallback path"
-    },
-    {
       "id": "source/authoring-material/material.MaterialHarness",
       "kinds": ["material", "material-rule", "preferences", "style-rule"],
       "category": "composition",

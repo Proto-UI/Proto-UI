@@ -500,11 +500,12 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         watchers.push(registration);
         return [];
       },
-      commitView({ commit, renderPublish, livePublish }) {
+      commitView({ commit, livePublish }) {
         const revision = names.take('$rev');
-        updated.push(variable(revision, livePublish()), commit(id(revision)));
+        const live = livePublish();
+        updated.push(variable(revision, live), commit(id(revision)));
         return {
-          setup: [renderPublish()],
+          setup: [stmt(live)],
           attachCommit: commit,
         };
       },
