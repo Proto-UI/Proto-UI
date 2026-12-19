@@ -149,6 +149,7 @@
       "source/authoring-native-traits/traits.NativeControlTarget",
       "source/authoring-native-traits/traits.NativeControlLabel",
       "source/authoring-native-traits/traits.NativeTrigger",
+      "source/authoring-overlay/overlay.Panel",
       "source/authoring-overlay/overlay.Search",
       "source/authoring-ownership/owner.LifecycleProbe",
       "source/authoring-ownership/owner.ObserverProbe",
@@ -319,8 +320,7 @@
       "virtual/wave9-probes-regressions/default-dcb92a65"
     ],
     "legacy": [
-      "source/authoring-overlay/overlay.Layers",
-      "source/authoring-overlay/overlay.Panel"
+      "source/authoring-overlay/overlay.Layers"
     ],
     "diagnostic": [
       {

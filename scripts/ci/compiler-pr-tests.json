@@ -540,7 +540,7 @@
     },
     {
       "file": "packages/compiler/test/native-overlay-react.node-test.mjs",
-      "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
       "file": "packages/compiler/test/native-preferences-hosts.node-test.mjs",

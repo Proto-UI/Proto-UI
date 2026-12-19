@@ -851,6 +851,192 @@ function supportsNativeOverlay(
   );
 }
 
+/**
+ * A composited overlay surface combines the portable overlay surface with its
+ * optional positioning, focus-scope, boundary and presence companions on one
+ * shared geometry. Keep this slice explicit: anything outside these kinds falls
+ * back to the legacy emitter rather than inheriting an unbounded combination.
+ */
+function supportsNativeOverlaySurface(
+  unit: LoweredUnit,
+  body: ComponentBody,
+  info: BodyAnalysis,
+  anatomy: boolean,
+  capabilities: ReadonlySet<CapabilityKind>
+): boolean {
+  if (!capabilities.has('overlay')) return false;
+  if (
+    body.view.kind !== 'element' ||
+    body.view.tag === 'native-control' ||
+    !(body.id === unit.ir.id || unit.ir.components.some((child) => child.id === body.id))
+  )
+    return false;
+  const allowed = new Set<CapabilityKind>([
+    'overlay',
+    'presence',
+    'positioning',
+    'focusScope',
+    'boundary',
+    'anatomy',
+  ]);
+  if (body.capabilities.some((cap) => !allowed.has(cap.kind))) return false;
+  const overlays = body.capabilities.filter((cap) => cap.kind === 'overlay');
+  if (overlays.length !== 1) return false;
+  const overlay = overlays[0]!;
+  const overlayBinding = info.realizations.get('overlay');
+  if (!overlayBinding) return false;
+  if (overlayBinding.roots && !overlayBinding.roots.includes('element')) return false;
+  if (
+    overlay.callback ||
+    overlay.mode ||
+    (overlay.policies && Object.keys(overlay.policies).length)
+  )
+    return false;
+  if (overlay.meta && Object.keys(overlay.meta).some((key) => key !== 'regions')) return false;
+  const overlayNames = new Set<string>();
+  for (const input of overlay.inputs) {
+    if (
+      input.name !== 'open' &&
+      input.name !== 'portal' &&
+      input.name !== 'container'
+    )
+      return false;
+    if (overlayNames.has(input.name)) return false;
+    overlayNames.add(input.name);
+  }
+  if (!overlayNames.has('open')) return false;
+  if (
+    overlayBinding.inputs &&
+    overlay.inputs.some((input) => !overlayBinding.inputs!.includes(input.name))
+  )
+    return false;
+  const regions = overlay.meta?.regions;
+  if (regions !== undefined) {
+    if (!regions || typeof regions !== 'object' || Array.isArray(regions)) return false;
+    const familyId = regions.family;
+    if (typeof familyId !== 'string') return false;
+    const family = unit.ir.families?.find((candidate) => candidate.id === familyId);
+    const trigger = regions.trigger;
+    const anchor = regions.anchor;
+    if (
+      !family ||
+      typeof trigger !== 'string' ||
+      !family.roles.some((role) => role.name === trigger) ||
+      (anchor !== undefined &&
+        (typeof anchor !== 'string' || !family.roles.some((role) => role.name === anchor)))
+    )
+      return false;
+    if (
+      !body.capabilities.some(
+        (cap) => cap.kind === 'anatomy' && cap.meta?.family === familyId
+      )
+    )
+      return false;
+  }
+
+  const anatomyCaps = body.capabilities.filter((cap) => cap.kind === 'anatomy');
+  if (anatomyCaps.length && !anatomy) return false;
+  if (
+    anatomyCaps.some(
+      (cap) =>
+        cap.kind !== 'anatomy' ||
+        cap.inputs.length ||
+        cap.callback ||
+        cap.mode ||
+        cap.policies ||
+        !cap.meta?.role
+    )
+  )
+    return false;
+  for (const cap of anatomyCaps) {
+    const family = unit.ir.families?.find((candidate) => candidate.id === cap.meta?.family);
+    if (!family?.roles.some((role) => role.name === cap.meta?.role)) return false;
+  }
+
+  const sliceFor = (
+    kind: 'presence' | 'positioning' | 'focusScope' | 'boundary'
+  ): CapabilityUse | undefined => {
+    const matches = body.capabilities.filter((cap) => cap.kind === kind);
+    if (matches.length > 1) return undefined;
+    return matches[0];
+  };
+  const validateBinding = (
+    kind: 'presence' | 'positioning' | 'focusScope' | 'boundary',
+    use: CapabilityUse
+  ): boolean => {
+    if (!capabilities.has(kind)) return false;
+    const binding = info.realizations.get(kind);
+    if (!binding) return false;
+    if (binding.roots && !binding.roots.includes('element')) return false;
+    if (binding.inputs && use.inputs.some((input) => !binding.inputs!.includes(input.name)))
+      return false;
+    if (binding.modes && use.mode && !binding.modes.includes(use.mode)) return false;
+    if (binding.policies && use.policies) {
+      for (const [key, value] of Object.entries(use.policies)) {
+        if (!binding.policies[key]?.includes(value)) return false;
+      }
+    }
+    if (binding.metadata && use.meta) {
+      if (Object.keys(use.meta).some((key) => !binding.metadata!.includes(key))) return false;
+    }
+    const spec = CAPABILITY_REGISTRY[kind];
+    const seen = new Set<string>();
+    for (const input of use.inputs) {
+      if (!Object.hasOwn(spec.inputs, input.name) || seen.has(input.name)) return false;
+      seen.add(input.name);
+    }
+    if (use.callback) {
+      if (binding.callback === 'none') return false;
+      const callback = body.behaviors.find((fn) => fn.binding.id === use.callback);
+      if (!callback || callback.params.length > 1) return false;
+      if (binding.callback === 'nullary' && callback.params.length !== 0) return false;
+    }
+    return true;
+  };
+
+  const presence = sliceFor('presence');
+  if (presence) {
+    if (
+      !validateBinding('presence', presence) ||
+      !presence.inputs.some((input) => input.name === 'present') ||
+      (presence.policies && Object.keys(presence.policies).length) ||
+      presence.meta !== undefined
+    )
+      return false;
+  }
+  const positioning = sliceFor('positioning');
+  if (positioning) {
+    if (
+      !validateBinding('positioning', positioning) ||
+      positioning.mode !== undefined ||
+      positioning.meta !== undefined
+    )
+      return false;
+  }
+  const focusScope = sliceFor('focusScope');
+  if (focusScope) {
+    if (
+      !validateBinding('focusScope', focusScope) ||
+      focusScope.callback ||
+      focusScope.mode !== undefined ||
+      focusScope.meta !== undefined
+    )
+      return false;
+  }
+  const boundary = sliceFor('boundary');
+  if (boundary) {
+    if (
+      !validateBinding('boundary', boundary) ||
+      !boundary.callback ||
+      boundary.mode !== undefined ||
+      boundary.meta !== undefined ||
+      (boundary.policies && Object.keys(boundary.policies).length)
+    )
+      return false;
+  }
+  return true;
+}
+
 /** Bounded native admission for standalone native-control roots. */
 function supportsNativeCapabilities(
   unit: LoweredUnit,
@@ -1244,7 +1430,18 @@ function supportsLocalBody(
     (cap) =>
       (cap.kind === 'accessible' || cap.kind === 'control-label') && Boolean(cap.callback)
   );
-  if (
+  const compositeOverlay =
+    ir.capabilities.some((cap) => cap.kind === 'overlay') &&
+    ir.capabilities.some(
+      (cap) =>
+        cap.kind === 'presence' ||
+        cap.kind === 'positioning' ||
+        cap.kind === 'focusScope' ||
+        cap.kind === 'boundary'
+    );
+  if (compositeOverlay) {
+    if (!supportsNativeOverlaySurface(unit, ir, info, anatomy, capabilities)) return false;
+  } else if (
     (ir.capabilities.some((cap) => cap.kind === 'trigger') &&
       !supportsNativeTrigger(unit, ir)) ||
     (ir.capabilities.some((cap) => cap.kind === 'focus') &&
@@ -1287,9 +1484,11 @@ function supportsLocalBody(
                   : use.kind === 'overlay'
                     ? supportsNativeOverlay(unit, ir, info, capabilities)
                     : (NATIVE_CAPABILITIES[use.kind as K]?.(use, ir, unit) ?? false)
-      ) ||
-    // Input acceptance can change a watched local even without an action commit.
-
+      )
+  )
+    return false;
+  // Input acceptance can change a watched local even without an action commit.
+  if (
     ir.props.some((input) => input.controlMode && !inputShape(unit.ir, input).presence) ||
     (sharedLocals && (!sharedControlledLocals || unit.description.publication !== 'deferred')) ||
     (pairs.length > 1 && new Set(pairs.map((pair) => pair.prop)).size !== pairs.length)
@@ -2863,9 +3062,13 @@ function lowerLocalBody({
         : [];
     const presenceCap = capabilityOf(ir.capabilities, 'presence');
     const geometryCap = capabilityOf(ir.capabilities, 'geometry');
-    const viewInputsCap =
-      capabilityOf(ir.capabilities, 'positioning') ??
-      capabilityOf(ir.capabilities, 'focusScope');
+    const positioningCap = capabilityOf(ir.capabilities, 'positioning');
+    const focusScopeCap = capabilityOf(ir.capabilities, 'focusScope');
+    const boundaryCap = capabilityOf(ir.capabilities, 'boundary');
+    const viewInputsCap = positioningCap ?? focusScopeCap;
+    const compositeOverlay = Boolean(
+      overlay && (presenceCap || positioningCap || focusScopeCap || boundaryCap)
+    );
     const axisCap = capabilityOf(ir.capabilities, 'axis');
     let publishView: ts.Identifier | undefined;
     let attachGeometry: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
@@ -2877,7 +3080,7 @@ function lowerLocalBody({
     let attachAxis: ((root: string, signal: string) => readonly ts.Statement[]) | undefined;
     let commitAxis: (() => readonly ts.Statement[]) | undefined;
     let presenceGeometry: ts.Identifier | undefined;
-    if (presenceCap) {
+    if (presenceCap && !compositeOverlay) {
       const viewCommit = host.viewCommit;
       if (!viewCommit?.refresh)
         reject(
@@ -3094,7 +3297,7 @@ function lowerLocalBody({
         );
       };
     }
-    if (viewInputsCap) {
+    if (viewInputsCap && !compositeOverlay) {
       if (!host.viewCommit)
         reject(
           'host-lowering',
@@ -3542,7 +3745,7 @@ function lowerLocalBody({
     const elements = (name: string) =>
       id(imports.add('@proto.ui/compiler/support/elements', name));
     const presses: ts.PropertyAssignment[] = [];
-    if (overlay) {
+    if (overlay && !compositeOverlay) {
       const portalHost = host.portal,
         viewCommit = host.viewCommit;
       if (!portalHost || !viewCommit)
@@ -3648,6 +3851,260 @@ function lowerLocalBody({
         )
       );
       overlayOpen = () => read(openInput.fn);
+      const track = overlay.inputs.map((input) => read(input.fn, rendered));
+      overlayWrap = (view) => portal.wrap(view, overlayController, track);
+    }
+    if (compositeOverlay && overlay) {
+      const portalHost = host.portal,
+        viewCommit = host.viewCommit;
+      if (!portalHost || !viewCommit || (presenceCap && !viewCommit.refresh))
+        reject(
+          'host-lowering',
+          overlay.source,
+          `${unit.description.name} host binding has no composite overlay realization.`,
+          [ir.id]
+        );
+      const portal = portalHost();
+      const refresh = presenceCap ? viewCommit.refresh!() : undefined;
+      const geometryName = names.take('$geometry'),
+        geometry = id(geometryName),
+        overlayName = names.take('$overlay'),
+        overlayController = id(overlayName);
+      const presenceName = presenceCap ? names.take('$presence') : undefined;
+      const presence = presenceName ? id(presenceName) : undefined;
+      body.push(
+        host.stable(
+          geometryName,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/view-geometry', 'ViewGeometry')),
+            undefined,
+            []
+          )
+        ),
+        host.stable(
+          overlayName,
+          f.createNewExpression(
+            id(imports.add('@proto.ui/compiler/support/overlay', 'OverlaySurface')),
+            undefined,
+            []
+          )
+        ),
+        ...(presenceName
+          ? [
+              host.stable(
+                presenceName,
+                f.createNewExpression(
+                  id(imports.add('@proto.ui/compiler/support/structural-presence', 'StructuralPresence')),
+                  undefined,
+                  []
+                )
+              ),
+            ]
+          : []),
+        ...portal.setup,
+        ...(refresh?.setup ?? [])
+      );
+      const presentationCaps = ir.capabilities.filter(
+        (cap) =>
+          cap.kind === 'overlay' ||
+          cap.kind === 'presence' ||
+          cap.kind === 'positioning' ||
+          cap.kind === 'focusScope' ||
+          cap.kind === 'boundary'
+      );
+      const inputValues = (environment: Environment) =>
+        presentationCaps.flatMap((cap) =>
+          cap.inputs.map((input) => read(input.fn, environment))
+        );
+      const presentationReadsInputs = presentationCaps.some((cap) =>
+        cap.inputs.some((input) => info.behaviors.get(input.fn)!.readsInputs)
+      );
+      const readFresh = (): readonly ts.Statement[] =>
+        presentationReadsInputs ? [variable(current, readOwner())] : [];
+      const findOverlayInput = (name: string) =>
+        overlay.inputs.find((input) => input.name === name);
+      const openInput = findOverlayInput('open')!;
+      const presentInput = presenceCap?.inputs.find((input) => input.name === 'present');
+      const keepsExpr = (environment: Environment): ts.Expression =>
+        presence && presentInput
+          ? f.createLogicalOr(
+              read(openInput.fn, environment),
+              call(member(presence, 'keepsContent'), [
+                read(presentInput.fn, environment),
+              ])
+            )
+          : read(openInput.fn, environment);
+      const capabilityObject = (cap: CapabilityUse, environment: Environment) =>
+        f.createObjectLiteralExpression(
+          [
+            ...cap.inputs.map((input) => property(input.name, read(input.fn, environment))),
+            ...Object.entries(cap.policies ?? {}).map(([key, value]) =>
+              property(key, f.createStringLiteral(String(value)))
+            ),
+          ],
+          true
+        );
+      const report = (cap: CapabilityUse | undefined): ts.Expression => {
+        const callback = cap?.callback;
+        if (!callback) return id('undefined');
+        const fn = functions.get(callback);
+        if (!fn) return id('undefined');
+        const callbackId = id(fnNames.get(callback)!);
+        if (fn.params.length === 0)
+          return arrow(
+            block([exprStmt(call(actions('observeNativeAction'), [call(callbackId)]))])
+          );
+        const sample = names.scope().take('$sample');
+        return functionArrow(
+          [param(sample)],
+          block([
+            exprStmt(
+              call(actions('observeNativeAction'), [call(callbackId, [id(sample)])])
+            ),
+          ])
+        );
+      };
+      const readOverlayInputs = arrow(
+        block([
+          ...readFresh(),
+          f.createReturnStatement(
+            f.createObjectLiteralExpression(
+              [
+                ...overlay.inputs.map((input) =>
+                  property(input.name, read(input.fn, snapshot))
+                ),
+                property('shown', keepsExpr(snapshot)),
+                ...(positioningCap
+                  ? [property('position', capabilityObject(positioningCap, snapshot))]
+                  : []),
+                ...(focusScopeCap
+                  ? [property('scope', capabilityObject(focusScopeCap, snapshot))]
+                  : []),
+                ...(boundaryCap
+                  ? [property('boundary', capabilityObject(boundaryCap, snapshot))]
+                  : []),
+              ],
+              true
+            )
+          ),
+        ])
+      );
+      const overlayOwner = portal.owner
+        ? portal.owner(overlayController)
+        : f.createAsExpression(
+            member(overlayController, 'owner'),
+            f.createTypeReferenceNode('HTMLElement')
+          );
+      const regionParts: ts.PropertyAssignment[] = [];
+      const regions = overlay.meta?.regions;
+      if (regions && typeof regions === 'object' && !Array.isArray(regions)) {
+        const familyId = (regions as Record<string, unknown>).family;
+        const participant = typeof familyId === 'string' ? bodyParts.get(familyId) : undefined;
+        const domain = participant ? member(participant, 'domain') : undefined;
+        if (domain) {
+          for (const key of ['trigger', 'anchor'] as const) {
+            const role = (regions as Record<string, unknown>)[key];
+            if (typeof role !== 'string') continue;
+            regionParts.push(
+              property(
+                key,
+                arrow(
+                  block([
+                    f.createReturnStatement(
+                      f.createConditionalExpression(
+                        domain,
+                        undefined,
+                        call(member(domain, 'surfacesOf'), [f.createStringLiteral(role)]),
+                        undefined,
+                        f.createArrayLiteralExpression([])
+                      )
+                    ),
+                  ])
+                )
+              )
+            );
+          }
+        }
+      }
+      viewGroups.push(
+        exprStmt(
+          call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])
+        ),
+        exprStmt(
+          call(member(overlayController, 'attach'), [
+            geometry,
+            id(root),
+            overlayOwner,
+            id(signal),
+            readOverlayInputs,
+            f.createObjectLiteralExpression(regionParts, true),
+            report(boundaryCap),
+            report(positioningCap),
+          ])
+        ),
+        ...(presence && presenceCap && refresh
+          ? [
+              exprStmt(
+                call(member(presence, 'attach'), [
+                  geometry,
+                  id(signal),
+                  f.createStringLiteral(presenceCap.mode ?? ''),
+                  arrow(
+                    block([
+                      ...readFresh(),
+                      f.createReturnStatement(
+                        f.createObjectLiteralExpression(
+                          presenceCap.inputs.map((input) =>
+                            property(input.name, read(input.fn, snapshot))
+                          ),
+                          true
+                        )
+                      ),
+                    ])
+                  ),
+                  refresh.trigger,
+                  report(presenceCap),
+                ])
+              ),
+            ]
+          : [])
+      );
+      if (info.writtenFields.size > 0) {
+        publishView = id(names.take('$publishView'));
+        body.push(
+          f.createFunctionDeclaration(
+            undefined,
+            undefined,
+            publishView,
+            undefined,
+            [],
+            f.createKeywordTypeNode(ts.SyntaxKind.VoidKeyword),
+            block([
+              ...readFresh(),
+              exprStmt(call(member(geometry, 'publishInputs'), inputValues(snapshot))),
+            ])
+          )
+        );
+      }
+      const revisionName = names.take('$revision');
+      const revision = id(revisionName);
+      body.push(
+        ...viewCommit.commit(
+          [exprStmt(call(member(geometry, 'publishInputs'), inputValues(rendered)))],
+          [
+            exprStmt(call(member(overlayController, 'project'), [])),
+            exprStmt(call(member(geometry, 'commit'), [revision])),
+          ],
+          {
+            name: revisionName,
+            render: () =>
+              call(member(geometry, 'revisionFor'), inputValues(rendered)),
+          },
+          [exprStmt(call(member(geometry, 'publishInputs'), inputValues(live)))]
+        )
+      );
+      if (presence && presentInput) presenceGate = keepsExpr(rendered);
+      else overlayOpen = () => read(openInput.fn);
       const track = overlay.inputs.map((input) => read(input.fn, rendered));
       overlayWrap = (view) => portal.wrap(view, overlayController, track);
     }
