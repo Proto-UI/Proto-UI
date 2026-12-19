@@ -1,5 +1,5 @@
 /** Experimental Flutter / Dart probe over Structured HIR v6 + CodeWriter. */
-import { bitsToNumber, componentBodies, lookupDataType, viewNodes } from '../ir.ts';
+import { bitsToNumber, lookupDataType, viewNodes } from '../ir.ts';
 import type * as IR from '../ir.ts';
 import {
   affectedObservers,
@@ -94,7 +94,6 @@ export function emitFlutterModule(
   options: EmitFlutterOptions = {}
 ): string {
   const ir = unit.ir;
-  const allBodies = componentBodies(ir);
   let emitsUnionCasts = false;
 
   const topNames = new NameAllocator([...CLASS_RESERVED, ...admitted.claimed]);
@@ -261,11 +260,8 @@ export function emitFlutterModule(
   };
 
   // Emit nominal InheritedWidget context keys with phantom marker classes.
-  const bodiesById = new Map(allBodies.map((body) => [body.id, body]));
   const contextKeyNames = new Map<string, string>();
-  const referencedKeys = new Set(
-    allBodies.flatMap((body) => [...body.consumes, ...body.provides].map((entry) => entry.key))
-  );
+  const referencedKeys = new Set(ir.consumes.map((entry) => entry.key));
   ir.keys.forEach((key, idx) => {
     if (!key.exportName && !referencedKeys.has(key.binding.id)) return;
     const marker = key.exportName
@@ -277,9 +273,10 @@ export function emitFlutterModule(
     contextWriter.w`final class ${marker} { const ${marker}._(); }\nconst ${constName} = ${useSupport('ProtoContextKey')}<${marker}, ${valType}>(${dartString(key.debugName)}, ${sameHelperFor(key.binding.type)});`.blank();
   });
 
-  // Lower each component body (root plus nested ChildView components).
+  // Lower the single remaining legacy component body (owned tasks only).
   const fnReserved = [...LOCAL_RESERVED, ...admitted.claimed];
-  for (const body of allBodies) {
+  const body = ir;
+  {
     const analysis = unit.bodies.get(body.id)!;
     const stateCls = `${body.name}State`;
     const handleCls = `${body.name}Handle`;
@@ -290,7 +287,6 @@ export function emitFlutterModule(
     const exitedScopes = new Set(
       [...analysis.behaviors.values()].flatMap((facts) => [...facts.exitedScopes])
     );
-    const connections = (body.connections ?? []).filter((connection) => !connection.scope);
     const fixedProps = body.props.filter((prop) => prop.controlMode === 'fixed-instance');
     const { controlled: dynamicControlled, bindings: inputBindings } = analysis.inputPublication;
 
@@ -349,12 +345,8 @@ export function emitFlutterModule(
         addReads(node.tabIndex);
       } else if (node.kind === 'text') {
         addReads(node.value);
-      } else if (node.kind === 'child') {
-        addReads(node.key);
-        node.props.forEach((prop) => addReads(prop.fn));
       }
     }
-    body.provides.forEach((prov) => addReads(prov.fn));
     body.capabilities.forEach((cap) => cap.inputs.forEach((inp) => addReads(inp.fn)));
     const retiring =
       dispatcher &&
@@ -1029,19 +1021,13 @@ export function emitFlutterModule(
       );
     };
 
-    // Lower view nodes and native controls (`TextField`, `Image.network`, `TokenStyle`, `ValueKey`).
+    // Lower view nodes for remaining legacy owned-task bodies.
     const renderView = (node: IR.ViewNode, isRoot: boolean): string => {
       if (node.kind === 'text') return `Text(${callNullary(node.value)})`;
-      if (node.kind === 'slot') return `widget.child ?? ${SHRINK}`;
-      if (node.kind === 'child') {
-        const targetName = bodiesById.get(node.component)?.name ?? node.component;
-        const args = [
-          `key: ValueKey<String>(${callNullary(node.key)})`,
-          ...node.props.map((prop) => `${prop.name}: ${callNullary(prop.fn)}`),
-        ];
-        return `${targetName}(${args.join(', ')})`;
-      }
       if (node.kind === 'svg' || node.kind === 'geometry-choice') {
+        throw new Error(`Flutter admission did not decline ${node.kind} view node.`);
+      }
+      if (node.kind !== 'element') {
         throw new Error(`Flutter admission did not decline ${node.kind} view node.`);
       }
       if (node.tabIndex !== undefined) {
@@ -1083,37 +1069,9 @@ export function emitFlutterModule(
       return widget;
     };
 
-    // Wrap the root widget with remaining legacy event connections and presence bindings.
+    // Wrap the root widget with view-epoch and presence bindings.
     const renderRoot = (): string => {
-      const invokeAll = (list: IR.EventConnection[]) =>
-        list.map((conn) => `${memberOf.get(conn.fn)!}();`).join(' ');
-      const rootDisabled =
-        body.view.kind === 'element' && body.view.disabled
-          ? callNullary(body.view.disabled)
-          : undefined;
       let tree = renderView(body.view, true);
-
-      const pressCommit = connections.filter((conn) => conn.event === 'press.commit');
-      if (pressCommit.length) {
-        const gate = rootDisabled ? `${rootDisabled} ? null : ` : '';
-        tree = wrapWidget(
-          'GestureDetector',
-          `behavior: HitTestBehavior.opaque, onTap: ${gate}() { ${invokeAll(pressCommit)} }`,
-          tree
-        );
-        if (body.view.kind === 'element' && body.view.tag === 'button' && !body.view.activate) {
-          tree = wrapWidget(
-            'Semantics',
-            `button: true${rootDisabled ? `, enabled: !(${rootDisabled})` : ''}`,
-            tree
-          );
-        }
-      }
-
-      const pointerDown = connections.filter((conn) => conn.event === 'pointer.down');
-      if (pointerDown.length) {
-        tree = wrapWidget('Listener', `onPointerDown: (e) { ${invokeAll(pointerDown)} }`, tree);
-      }
       if (hasViewEpoch)
         tree = `${useSupport('ProtoViewEpoch')}(key: ${viewKey}, onMounted: ${beginView}, onUnmounted: ${endView}, child: ${tree})`;
 
@@ -1439,17 +1397,7 @@ export function emitFlutterModule(
           .blank()
           .line('@override')
           .block('Widget build(BuildContext context) {', () => {
-            const provided = body.provides.map((prov, idx) => {
-              const snap = `p${idx}`;
-              const expr = callNullary(prov.fn);
-              line(`final ${snap} = ${expr};`);
-              return [contextKeyNames.get(prov.key)!, snap, expr] as const;
-            });
-            let tree = renderRoot();
-            for (const [keyConst, snap, expr] of [...provided].reverse()) {
-              tree = `${keyConst}.provideValue(sourceToken: this, value: ${snap}, read: () => mounted ? ${expr} : ${snap}, child: ${tree})`;
-            }
-            line(`return ${tree};`);
+            line(`return ${renderRoot()};`);
           });
       })
       .blank();

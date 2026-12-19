@@ -50,7 +50,7 @@ export function isSupportedFlutterCapOp(cap: string, op: string): boolean {
   );
 }
 
-function checkTopology(body: ComponentBody): void {
+export function checkFlutterTopology(body: ComponentBody): void {
   const seenParents = new Map<string, readonly [parent: number, key: string]>();
   let nextParent = 0;
   const walk = (node: ViewNode): void => {
@@ -178,7 +178,7 @@ export function admitFlutter(
         );
       }
     }
-    checkTopology(body);
+    checkFlutterTopology(body);
 
     const widgetFields = new Set<string>();
     for (const prop of body.props) {

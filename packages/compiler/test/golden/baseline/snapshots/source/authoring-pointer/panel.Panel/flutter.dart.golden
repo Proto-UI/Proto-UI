@@ -1,144 +1,88 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
 class Panel extends StatefulWidget {
   const Panel({super.key});
-  @override State<Panel> createState() => PanelState();
+
+  @override
+  State<Panel> createState() => PanelState();
 }
 
 class PanelState extends State<Panel> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
   late final PanelHandle handle = PanelHandle._(this);
-  late double _downs;
+  double _downs = 0.0;
 
-  @override
-  void initState() {
-    super.initState();
-    _downs = _init_downs();
-  }
-
-  @override
-  void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  double _init_downs() {
-    return 0.0;
-  }
-
-  ProtoActionDispatch<void> _down() {
-    return _actions.run<void>(() {
-      _downs = (_downs + 1.0);
-      return;
-    });
-  }
-
-  double _proj_downs() {
-    return _downs;
-  }
-
-  String _child_key() {
-    return 'knob';
-  }
-
-  List<String> _style() {
-    return const <String>['panel'];
+  void _down() {
+    _downs = _downs + 1.0;
+    return;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Listener(onPointerDown: (e) { _down(); }, child: TokenStyle(tokens: _style(), child: Knob(key: ValueKey<String>(_child_key()))));
+    return Listener(
+      onPointerDown: (_) {
+        _down();
+      },
+      child: TokenStyle(
+        tokens: const <String>['panel'],
+        child: Knob(key: ValueKey<String>('knob')),
+      ),
+    );
   }
 }
 
 class PanelHandle {
   PanelHandle._(this._state);
+
   final PanelState _state;
-  double get downs { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_downs(); }
+
+  double get downs {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._downs;
+  }
 }
 
 class Knob extends StatefulWidget {
   const Knob({super.key});
-  @override State<Knob> createState() => KnobState();
+
+  @override
+  State<Knob> createState() => KnobState();
 }
 
 class KnobState extends State<Knob> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
   late final KnobHandle handle = KnobHandle._(this);
-  late double _presses;
+  double _presses = 0.0;
 
-  @override
-  void initState() {
-    super.initState();
-    _presses = _init_presses();
-  }
-
-  @override
-  void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  double _init_presses() {
-    return 0.0;
-  }
-
-  ProtoActionDispatch<void> _press() {
-    return _actions.run<void>(() {
-      _presses = (_presses + 1.0);
-      return;
-    });
-  }
-
-  double _proj_presses() {
-    return _presses;
-  }
-
-  String _text() {
-    return 'knob';
-  }
-
-  List<String> _style() {
-    return const <String>['knob'];
+  void _press() {
+    _presses = _presses + 1.0;
+    return;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () { _press(); }, child: TokenStyle(tokens: _style(), child: Text(_text()))));
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _press,
+        child: TokenStyle(tokens: const <String>['knob'], child: Text('knob')),
+      ),
+    );
   }
 }
 
 class KnobHandle {
   KnobHandle._(this._state);
+
   final KnobState _state;
-  double get presses { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_presses(); }
+
+  double get presses {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._presses;
+  }
 }

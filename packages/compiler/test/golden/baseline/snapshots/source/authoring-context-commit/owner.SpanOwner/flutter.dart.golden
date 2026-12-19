@@ -1,95 +1,77 @@
 import 'package:flutter/widgets.dart';
+
 import 'proto_support.dart';
 
-final class SpanOwnerContext0 { const SpanOwnerContext0._(); }
+final class SpanOwnerContext0 {
+  const SpanOwnerContext0._();
+}
+
 const SPAN = ProtoContextKey<SpanOwnerContext0, String>('span', sameValue);
 
 class SpanOwner extends StatefulWidget {
   const SpanOwner({super.key});
-  @override State<SpanOwner> createState() => SpanOwnerState();
+
+  @override
+  State<SpanOwner> createState() => SpanOwnerState();
 }
 
 class SpanOwnerState extends State<SpanOwner> {
-  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(() => mounted);
-  bool _viewRetiring = false;
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
   late final SpanOwnerHandle handle = SpanOwnerHandle._(this);
-  late String _from;
-  late String _to;
-
-  @override
-  void initState() {
-    super.initState();
-    _from = _init_from();
-    _to = _init_to();
-  }
+  String _from = 'a';
+  String _to = 'a';
 
   @override
   void dispose() {
-    final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      _actions.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    try {
-      super.dispose();
-    }
-    catch (error, stack) {
-      errors.add(FlutterErrorDetails(exception: error, stack: stack, library: 'proto_ui'));
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
-  }
-
-  String _init_from() {
-    return 'a';
-  }
-
-  String _init_to() {
-    return 'a';
+    _actions.dispose();
+    super.dispose();
   }
 
   ProtoActionDispatch<void> _move(String next) {
     return _actions.run<void>(() {
       _from = next;
       _to = next;
-      if (!_viewRetiring) setState(() {});
+      setState(() {});
       return;
     });
   }
 
   String _provide_span() {
-    return ((_from + '..') + _to);
-  }
-
-  String _child_key() {
-    return 'reader';
+    return _from + '..' + _to;
   }
 
   @override
   Widget build(BuildContext context) {
     final p0 = _provide_span();
-    return SPAN.provideValue(sourceToken: this, value: p0, read: () => mounted ? _provide_span() : p0, child: SpanReader(key: ValueKey<String>(_child_key())));
+    return SPAN.provideValue(
+      sourceToken: this,
+      value: p0,
+      read: () => mounted ? _provide_span() : p0,
+      child: SpanReader(key: ValueKey<String>('reader')),
+    );
   }
 }
 
 class SpanOwnerHandle {
   SpanOwnerHandle._(this._state);
+
   final SpanOwnerState _state;
-  ProtoActionDispatch<void> move(String next) { if (!_state.mounted || _state._viewRetiring) throw StateError('Disposed.'); return _state._move(next); }
+
+  ProtoActionDispatch<void> move(String next) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._move(next);
+  }
 }
 
 class SpanReader extends StatefulWidget {
   const SpanReader({super.key});
-  @override State<SpanReader> createState() => SpanReaderState();
+
+  @override
+  State<SpanReader> createState() => SpanReaderState();
 }
 
 class SpanReaderState extends State<SpanReader> {
@@ -108,22 +90,21 @@ class SpanReaderState extends State<SpanReader> {
     _ctx_span = SPAN.depend(context, 'SpanReader.span');
   }
 
-  String _proj_current() {
-    return _ctx_span.read();
-  }
-
-  String _text() {
-    return _ctx_span.read();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_ctx_span.read());
   }
 }
 
 class SpanReaderHandle {
   SpanReaderHandle._(this._state);
+
   final SpanReaderState _state;
-  String get current { if (!_state.mounted) throw StateError('Disposed.'); return _state._proj_current(); }
+
+  String get current {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._ctx_span.read();
+  }
 }
