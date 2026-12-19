@@ -87,6 +87,16 @@ export function admitGpui(unit: LoweredUnit): void {
           `GPUI does not yet support native lowering for ${node.kind === 'element' ? node.tag : node.kind} view nodes.`,
           [body.id]
         );
+      if (node.kind === 'svg') {
+        const clipRule = node.attributes.find((attribute) => attribute.name === 'clipRule');
+        if (clipRule)
+          reject(
+            'host-lowering',
+            clipRule.source,
+            'GPUI does not support SVG clipRule without a structured clipping path.',
+            [body.id]
+          );
+      }
     }
   }
   for (const body of bodies) {

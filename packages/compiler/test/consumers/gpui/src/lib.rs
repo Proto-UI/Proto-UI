@@ -39,6 +39,7 @@ pub mod scoped_effects;
 pub mod selection_control;
 pub mod structured_task_flow;
 pub mod sync_tree;
+pub mod svg;
 pub mod tabs_loader;
 pub mod tabs_owner;
 pub mod utf16_order;

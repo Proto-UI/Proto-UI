@@ -2953,16 +2953,25 @@ function component(b: RustBody, mod: RustModule): Item[] {
       ],
     };
   };
-  const svgNode = (view: SvgView): Expr =>
-    rMethod(rMethod(svgGeometry(view), 'build'), 'text_color', [rCall('g::black')]);
+  const svgElement = (view: SvgView | GeometryChoice): Expr => {
+    const geometry = view.kind === 'svg' ? svgGeometry(view) : svgChoice(view);
+    return rMethod(geometry, 'build');
+  };
+  const svgHtmlView = (view: SvgView): HtmlView => ({
+    kind: 'element',
+    tag: 'div',
+    children: [],
+    source: view.source,
+  });
   const element = (view: ViewNode, root: boolean, inButton: boolean): Block => {
-    if (view.kind === 'svg') {
-      const lines: Stmt[] = [{ kind: 'let', pat: rIdent('node', true), init: svgNode(view) }];
+    if (view.kind === 'geometry-choice') {
+      const lines: Stmt[] = [{ kind: 'let', pat: rIdent('node', true), init: svgElement(view) }];
       return { stmts: lines, tail: node };
     }
+    const svgView = view.kind === 'svg' ? view : undefined;
     const i = seq++;
     const id = i === 0 ? body.name : `${body.name}/${i}`;
-    const el = view as HtmlView;
+    const el = svgView ? svgHtmlView(svgView) : (view as HtmlView);
     const rootConnections = root ? (body.connections ?? []) : [];
     const presses = rootConnections.filter((c) => !c.scope && c.event === 'press.commit');
     const pointerConnections = rootConnections.filter(
@@ -2976,43 +2985,45 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const button = gpuiElementButtonRole(el, root, presses, caps);
     const disabledFn = gpuiDisabledFn(el, root, caps);
     const named = labels.length;
-    const children = el.children.map((child): { multi: boolean; expr: Expr } => {
-      if (child.kind === 'child') {
-        seq++;
-        const ci = childSeq++;
-        return {
-          multi: true,
-          expr: rMethod(rMethod(rField(self, `child_${ci}`), 'as_ref'), 'map', [
-            {
-              kind: 'closure',
-              params: [{ pat: tuplePat({ kind: 'wild' }, rIdent('c')) }],
-              body: rMethod(rPath('c'), 'clone'),
-            },
-          ]),
-        };
-      }
-      if (child.kind === 'text') {
-        const t = seq++;
-        const name = `text_${t}`;
-        texts.push({
-          kind: 'let',
-          pat: rIdent(name),
-          init: rCall('Str::from', [b.value(child.value, 'self').e]),
+    const children = svgView
+      ? [{ multi: false, expr: svgElement(svgView) }]
+      : el.children.map((child): { multi: boolean; expr: Expr } => {
+          if (child.kind === 'child') {
+            seq++;
+            const ci = childSeq++;
+            return {
+              multi: true,
+              expr: rMethod(rMethod(rField(self, `child_${ci}`), 'as_ref'), 'map', [
+                {
+                  kind: 'closure',
+                  params: [{ pat: tuplePat({ kind: 'wild' }, rIdent('c')) }],
+                  body: rMethod(rPath('c'), 'clone'),
+                },
+              ]),
+            };
+          }
+          if (child.kind === 'text') {
+            const t = seq++;
+            const name = `text_${t}`;
+            texts.push({
+              kind: 'let',
+              pat: rIdent(name),
+              init: rCall('Str::from', [b.value(child.value, 'self').e]),
+            });
+            if (button || inButton) {
+              labels.push(name);
+              return { multi: false, expr: rPath(name) };
+            }
+            return {
+              multi: false,
+              expr: rCall('g::Text::new', [elementId(x.text(`${body.name}/${t}`)), rPath(name)]),
+            };
+          }
+          return {
+            multi: false,
+            expr: { kind: 'block', block: element(child, false, button || inButton) },
+          };
         });
-        if (button || inButton) {
-          labels.push(name);
-          return { multi: false, expr: rPath(name) };
-        }
-        return {
-          multi: false,
-          expr: rCall('g::Text::new', [elementId(x.text(`${body.name}/${t}`)), rPath(name)]),
-        };
-      }
-      return {
-        multi: false,
-        expr: { kind: 'block', block: element(child, false, button || inButton) },
-      };
-    });
     const label = labels.slice(named);
     if (!inButton) labels.length = named;
     let base: Expr = rCall('g::div');

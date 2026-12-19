@@ -89,6 +89,88 @@ const f64 = (value) => {
   view.setFloat64(0, value);
   return `f64::from_bits(0x${view.getBigUint64(0).toString(16).padStart(16, '0')}_u64)`;
 };
+const numberBits = (value) => {
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, value);
+  return view.getBigUint64(0).toString(16).padStart(16, '0');
+};
+const svgText = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
+const svgNumber = (value) => ({ kind: 'lit', value: { kind: 'number', bits: numberBits(value) } });
+
+function svgGeometryConsumerProbe(dynamic) {
+  const ir = readonlyBadge();
+  const source = ir.source;
+  let index = 0;
+  const behavior = (type, value) => {
+    const id = `svg_${index++}`;
+    ir.behaviors.push({
+      binding: { id, name: id, type, source },
+      phase: 'pure',
+      dependencies: [],
+      params: [],
+      body: [{ kind: 'return', value, source }],
+    });
+    return id;
+  };
+  const text = (value) => behavior('text', svgText(value));
+  const number = (value) => behavior('number', svgNumber(value));
+  const attr = (name, fn) => ({ name, fn, source });
+  const geometry = (tag, attributes) => ({ kind: 'svg', tag, attributes, children: [], source });
+  const line = geometry('line', [
+    attr('x1', number(1)),
+    attr('y1', number(1)),
+    attr('x2', number(12)),
+    attr('y2', number(12)),
+  ]);
+  const rootAttributes = [
+    attr('viewBox', text('0 0 24 24')),
+    attr('width', number(24)),
+    attr('height', number(24)),
+    attr('strokeWidth', number(2)),
+    attr('stroke', text('currentColor')),
+    attr('fill', text('none')),
+    attr('fillRule', text('evenodd')),
+    attr('opacity', text('0.75')),
+    attr('strokeLinecap', text('round')),
+    attr('strokeLinejoin', text('round')),
+  ];
+  const children = [
+    geometry('path', [attr('d', text('M1 2L9 10'))]),
+    geometry('circle', [attr('cx', number(5)), attr('cy', number(5)), attr('r', number(3))]),
+    geometry('ellipse', [
+      attr('cx', number(9)),
+      attr('cy', number(9)),
+      attr('rx', number(3)),
+      attr('ry', number(2)),
+    ]),
+    line,
+    geometry('polyline', [attr('points', text('0,0 2,3 4,1'))]),
+    geometry('polygon', [attr('points', text('0,0 2,3 4,1'))]),
+    geometry('rect', [
+      attr('x', number(1)),
+      attr('y', number(1)),
+      attr('width', number(8)),
+      attr('height', number(6)),
+      attr('rx', number(1)),
+      attr('ry', number(1)),
+    ]),
+  ];
+  if (dynamic) {
+    const selector = text('curve');
+    children.splice(0, children.length, {
+      kind: 'geometry-choice',
+      selector,
+      cases: [
+        { key: 'curve', children: [children[0], children[1]] },
+        { key: 'line', children: [line] },
+      ],
+      source,
+    });
+  }
+  ir.view = { kind: 'svg', tag: 'svg', attributes: rootAttributes, children, source };
+  return ir;
+}
+
 const optional = (value) =>
   value === undefined ? 'None' : `Some(${JSON.stringify(value)}.into())`;
 const flag = (holds) => JSON.stringify(holds ? '1' : '0');
@@ -610,6 +692,18 @@ test('external Rust consumer renders and interacts with generated views in headl
       { 'authoring.load-tab': { path: 'crate::tabs_loader::load_panel_tab' } },
     ],
   ];
+  const svgStatic = svgGeometryConsumerProbe(false);
+  const svgDynamic = svgGeometryConsumerProbe(true);
+  writeFileSync(
+    join(crate, 'src', 'svg.rs'),
+    [
+      ['static_svg', svgStatic],
+      ['dynamic_svg', svgDynamic],
+    ]
+      .map(([name, program]) => `pub mod ${name} {\n${emitGpui(program)}\n}\n`)
+      .join('\n'),
+    { flag: 'wx' }
+  );
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {

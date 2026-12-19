@@ -436,6 +436,43 @@ test('GPUI lowers static and dynamic SVG feedback views', () => {
   }
 });
 
+test('GPUI structurally lowers nested geometry-choice and preserves SVG root wiring', () => {
+  const nested = checked('Fixed');
+  const dynamic = checked('Dynamic');
+  nested.view = {
+    kind: 'element',
+    tag: 'div',
+    source: nested.view.source,
+    children: [dynamic.view.children[0]],
+  };
+  assert.doesNotThrow(() => emitGpui(nested), 'nested geometry-choice');
+
+  const root = checked('Fixed');
+  root.connections = [
+    { event: 'press.commit', fn: root.behaviors[0].binding.id, source: root.source },
+  ];
+  const rust = emitGpui(root);
+  assert.match(rust, /on_click/);
+  assert.match(rust, /\.child\(/);
+  assert.doesNotMatch(rust, /text_color\(g::black\)/);
+});
+
+test('GPUI rejects unsupported SVG clipRule before Rust lowering', () => {
+  const unit = checked('Fixed');
+  const source = unit.view.source;
+  const fill = unit.view.attributes.find((attribute) => attribute.name === 'fill');
+  unit.view.attributes.push({ name: 'clipRule', fn: fill.fn, source });
+  assert.throws(
+    () => emitGpui(unit),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.match(error.message, /clipRule/);
+      assert.deepEqual(error.source, source);
+      return true;
+    }
+  );
+});
+
 test('TypeScript rejects malformed view data across Fixed, Wrapper, and Dynamic components', async () => {
   const irs = new Map();
   for (const name of ['Fixed', 'Wrapper', 'Dynamic']) {

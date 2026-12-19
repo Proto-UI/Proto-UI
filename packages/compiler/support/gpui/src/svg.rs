@@ -1,6 +1,6 @@
 use gpui::{
-    black, canvas, point, px, rgb, Bounds, Hsla, Path, PathBuilder, PathStyle, Pixels,
-    StrokeOptions, Styled, Window,
+    black, canvas, point, px, rgb, Bounds, FillOptions, FillRule, Hsla, Path, PathBuilder,
+    PathStyle, Pixels, StrokeOptions, Styled, Window,
 };
 use lyon::tessellation::{LineCap, LineJoin};
 use std::fmt::Display;
@@ -27,6 +27,9 @@ struct Paint {
     stroke_width: f32,
     stroke_linecap: LineCap,
     stroke_linejoin: LineJoin,
+    fill_rule: FillRule,
+    opacity: f32,
+    current_color: Hsla,
 }
 
 #[derive(Clone, Copy)]
@@ -75,7 +78,9 @@ impl SvgBuilder {
             |_, _, _| (),
             move |bounds, _, window, _| {
                 let view = viewport_for(bounds, viewport);
-                draw_node(&self.node, view, Paint::default(), window);
+                let mut paint = Paint::default();
+                paint.current_color = window.text_style().color;
+                draw_node(&self.node, view, paint, window);
             },
         );
         if let Some(width) = width {
@@ -96,6 +101,9 @@ impl Default for Paint {
             stroke_width: 1.0,
             stroke_linecap: LineCap::Butt,
             stroke_linejoin: LineJoin::Miter,
+            fill_rule: FillRule::NonZero,
+            opacity: 1.0,
+            current_color: black(),
         }
     }
 }
@@ -150,7 +158,9 @@ fn draw_node(node: &SvgNode, inherited_view: Viewport, inherited: Paint, window:
                 paint.stroke_width,
                 paint.stroke_linecap,
                 paint.stroke_linejoin,
+                paint.fill_rule,
             ) {
+                let fill = fill.opacity(paint.opacity);
                 window.paint_path(path, fill);
             }
         }
@@ -162,7 +172,9 @@ fn draw_node(node: &SvgNode, inherited_view: Viewport, inherited: Paint, window:
                 paint.stroke_width,
                 paint.stroke_linecap,
                 paint.stroke_linejoin,
+                paint.fill_rule,
             ) {
+                let stroke = stroke.opacity(paint.opacity);
                 window.paint_path(path, stroke);
             }
         }
@@ -175,10 +187,10 @@ fn draw_node(node: &SvgNode, inherited_view: Viewport, inherited: Paint, window:
 fn paint_for(node: &SvgNode, inherited: Paint) -> Paint {
     let mut paint = inherited;
     if let Some(value) = attr(node, "fill") {
-        paint.fill = parse_color(value, inherited.fill);
+        paint.fill = parse_color(value, inherited.fill, inherited.current_color);
     }
     if let Some(value) = attr(node, "stroke") {
-        paint.stroke = parse_color(value, inherited.stroke);
+        paint.stroke = parse_color(value, inherited.stroke, inherited.current_color);
     }
     if let Some(value) = attr(node, "stroke-width").and_then(parse_number) {
         paint.stroke_width = value;
@@ -188,6 +200,12 @@ fn paint_for(node: &SvgNode, inherited: Paint) -> Paint {
     }
     if let Some(value) = attr(node, "stroke-linejoin") {
         paint.stroke_linejoin = parse_linejoin(value, inherited.stroke_linejoin);
+    }
+    if let Some(value) = attr(node, "fill-rule") {
+        paint.fill_rule = parse_fill_rule(value, inherited.fill_rule);
+    }
+    if let Some(value) = attr(node, "opacity").and_then(parse_number) {
+        paint.opacity = (inherited.opacity * value).clamp(0.0, 1.0);
     }
     paint
 }
@@ -265,15 +283,18 @@ fn build_path(
     stroke_width: f32,
     stroke_linecap: LineCap,
     stroke_linejoin: LineJoin,
+    fill_rule: FillRule,
 ) -> gpui::Result<Path<Pixels>> {
     let mut builder = if stroke {
+        let width = stroke_width * stroke_scale(view);
         let options = StrokeOptions::default()
-            .with_line_width(stroke_width)
+            .with_line_width(width)
             .with_line_cap(stroke_linecap)
             .with_line_join(stroke_linejoin);
-        PathBuilder::stroke(px(stroke_width)).with_style(PathStyle::Stroke(options))
+        PathBuilder::stroke(px(width)).with_style(PathStyle::Stroke(options))
     } else {
-        PathBuilder::fill()
+        let options = FillOptions::default().with_fill_rule(fill_rule);
+        PathBuilder::fill().with_style(PathStyle::Fill(options))
     };
     match data {
         PathData::Svg(value) => build_svg_path(&mut builder, &value),
@@ -301,6 +322,15 @@ fn build_path(
     }
     builder.transform(gpui::Transform::new(view.a, view.b, view.c, view.d, view.e, view.f));
     builder.build()
+}
+
+fn stroke_scale(view: Viewport) -> f32 {
+    let determinant = (view.a * view.d - view.b * view.c).abs();
+    if determinant.is_finite() && determinant > f32::EPSILON {
+        determinant.sqrt()
+    } else {
+        1.0
+    }
 }
 
 fn build_svg_path(builder: &mut PathBuilder, data: &str) {
@@ -541,17 +571,25 @@ fn parse_linejoin(value: &str, fallback: LineJoin) -> LineJoin {
     }
 }
 
-fn parse_color(value: &str, fallback: Option<Hsla>) -> Option<Hsla> {
+fn parse_fill_rule(value: &str, fallback: FillRule) -> FillRule {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "evenodd" => FillRule::EvenOdd,
+        "nonzero" => FillRule::NonZero,
+        _ => fallback,
+    }
+}
+
+fn parse_color(value: &str, fallback: Option<Hsla>, current_color: Hsla) -> Option<Hsla> {
     let value = value.trim();
     if value.eq_ignore_ascii_case("none") {
         return None;
     }
     if value.eq_ignore_ascii_case("currentcolor") {
-        return fallback.or(Some(black()));
+        return Some(current_color);
     }
     let hex = match value.strip_prefix('#') {
         Some(hex) => hex,
-        None => return fallback.or(Some(black())),
+        None => return fallback.or(Some(current_color)),
     };
     let parsed = match hex.len() {
         6 => u32::from_str_radix(hex, 16).ok(),
@@ -566,4 +604,47 @@ fn parse_color(value: &str, fallback: Option<Hsla>) -> Option<Hsla> {
         _ => None,
     }?;
     Some(rgb(parsed).into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stroke_scale_tracks_uniform_and_non_uniform_area_scale() {
+        assert!((stroke_scale(Viewport {
+            a: 2.0,
+            b: 0.0,
+            c: 0.0,
+            d: 2.0,
+            e: 0.0,
+            f: 0.0,
+        }) - 2.0)
+            .abs()
+            < f32::EPSILON);
+        assert!((stroke_scale(Viewport {
+            a: 2.0,
+            b: 0.0,
+            c: 0.0,
+            d: 4.0,
+            e: 0.0,
+            f: 0.0,
+        }) - 2.828427)
+            .abs()
+            < 0.00001);
+    }
+
+    #[test]
+    fn current_color_and_opacity_are_structured_paint_values() {
+        let color = rgb(0x336699).into();
+        assert_eq!(parse_color("currentColor", None, color).unwrap().to_rgb(), color.to_rgb());
+        let node = SvgNode {
+            tag: "path".into(),
+            attrs: vec![("opacity".into(), "0.5".into()), ("fill-rule".into(), "evenodd".into())],
+            children: Vec::new(),
+        };
+        let paint = paint_for(&node, Paint::default());
+        assert!((paint.opacity - 0.5).abs() < f32::EPSILON);
+        assert_eq!(paint.fill_rule, FillRule::EvenOdd);
+    }
 }
