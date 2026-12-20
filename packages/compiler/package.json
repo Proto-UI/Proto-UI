@@ -41,6 +41,10 @@
       "types": "./src/middle.ts",
       "default": "./src/middle.ts"
     },
+    "./sourcemap": {
+      "types": "./src/sourcemap.ts",
+      "default": "./src/sourcemap.ts"
+    },
     "./target-description": "./src/target-description.ts",
     "./targets/ir": "./src/ir.ts",
     "./targets/validate": "./src/targets/validate.ts",

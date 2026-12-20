@@ -799,9 +799,12 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         fail('unknown-binding', provided.source, `Unknown context key ${provided.key}.`);
       pureRef(provided.fn, provided.source, key.type);
     }
-    for (const projection of body.projections) pureRef(projection.fn, body.source);
-    for (const action of body.actions) actionRef(action.fn, body.source);
-    for (const created of body.created) actionRef(created, body.source, true);
+    for (const projection of body.projections)
+      pureRef(projection.fn, fns.get(projection.fn)?.binding.source ?? body.source);
+    for (const action of body.actions)
+      actionRef(action.fn, fns.get(action.fn)?.binding.source ?? body.source);
+    for (const created of body.created)
+      actionRef(created, fns.get(created)?.binding.source ?? body.source, true);
     for (const behavior of body.behaviors)
       for (const dependency of behavior.dependencies) {
         if (!bindingIds.has(dependency) || sigs.has(dependency))
@@ -885,8 +888,14 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       return slot && meta && slot in meta ? [{ name: meta[slot], source: cap.source }] : [];
     });
     for (const { name, source } of [
-      ...body.projections.map((p) => ({ name: p.name, source: body.source })),
-      ...body.actions.map((a) => ({ name: a.name, source: body.source })),
+      ...body.projections.map((p) => ({
+        name: p.name,
+        source: fns.get(p.fn)?.binding.source ?? body.source,
+      })),
+      ...body.actions.map((a) => ({
+        name: a.name,
+        source: fns.get(a.fn)?.binding.source ?? body.source,
+      })),
       ...body.signals,
       ...commands,
     ]) {
@@ -937,8 +946,9 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       const fn =
         fns.get(u) ?? fail('unknown-binding', body.source, `Unknown unmounted action ${u}.`);
       if (fn.phase !== 'action')
-        fail('invalid-phase', body.source, `Unmounted ${u} must be action.`);
-      if (fn.params.length) fail('wrong-arity', body.source, `Unmounted ${u} takes no params.`);
+        fail('invalid-phase', fn.binding.source ?? body.source, `Unmounted ${u} must be action.`);
+      if (fn.params.length)
+        fail('wrong-arity', fn.binding.source ?? body.source, `Unmounted ${u} takes no params.`);
     }
     const controlledProps = new Set<string>();
     for (const pair of body.controlled ?? []) {
