@@ -10,12 +10,19 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { Window } from 'happy-dom';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import ts from 'typescript';
+import { printItemsWithOrigins, withRustOrigin } from '../src/emit/rust-ast.ts';
 import {
   AUTHORING_DECLARATIONS,
   analyzeProtoProgram,
@@ -39,8 +46,11 @@ import {
   emitWebComponents,
   emitWebComponentsWithSourceMap,
 } from '../src/targets/web-components.ts';
+import { resolveRustTools } from './fixtures/rust-tools.mjs';
 
 const cli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
+const compilerPackageDir = fileURLToPath(new URL('../', import.meta.url));
+const require = createRequire(import.meta.url);
 
 function tempWorkspace(t, files) {
   const cwd = mkdtempSync(path.join(realpathSync(tmpdir()), 'proto-c57-'));
@@ -1010,4 +1020,856 @@ test('Negative control: deliberate failure statement in generated TS and Rust ma
       `${target}: out-of-range line must return undefined`
     );
   }
+});
+
+// ---------------------------------------------------------------------------
+// 5. Real SDK end-to-end compile & runtime failure localization (TS, Node/V8, Rust)
+// ---------------------------------------------------------------------------
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function parseStackFramesForFile(stack, filePath) {
+  const escapedUrl = escapeRegExp(pathToFileURL(filePath).href);
+  const escapedPath = escapeRegExp(filePath);
+  const re = new RegExp(`(?:${escapedUrl}|${escapedPath}):(\\d+):(\\d+)`, 'g');
+  const frames = [];
+  for (const match of String(stack ?? '').matchAll(re)) {
+    frames.push({ line: Number(match[1]), column: Number(match[2]) });
+  }
+  return frames;
+}
+
+function linkCompilerSupport(dir, { includeReact = false } = {}) {
+  const scopeDir = path.join(dir, 'node_modules', '@proto.ui');
+  mkdirSync(scopeDir, { recursive: true });
+  symlinkSync(compilerPackageDir, path.join(scopeDir, 'compiler'), 'dir');
+  if (includeReact) {
+    symlinkSync(
+      path.dirname(require.resolve('react/package.json')),
+      path.join(dir, 'node_modules', 'react'),
+      'dir'
+    );
+  }
+}
+
+test('Real TypeScript SDK (tsc) compile diagnostics resolve through emitted Source Map v3 to multi-file Proto sources', (t) => {
+  const fx = multiFileFixture(t);
+  assert.ok(fx.ir.id, 'expected stable component ID on produced IR');
+
+  const dir = mkdtempSync(path.join(realpathSync(tmpdir()), 'proto-c57-tsc-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  linkCompilerSupport(dir);
+
+  const genPath = path.join(dir, 'C57Counter.ts');
+  const mapPath = `${genPath}.map`;
+  const artifact = emitWebComponentsWithSourceMap(fx.ir, {
+    file: 'C57Counter.ts',
+    sources: fx.sources,
+  });
+  writeFileSync(genPath, artifact.code);
+  writeFileSync(mapPath, JSON.stringify(artifact.sourceMap));
+
+  const tsOptions = {
+    target: ts.ScriptTarget.ES2022,
+    lib: ['lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'],
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    types: [],
+    allowImportingTsExtensions: true,
+    strict: true,
+    noEmit: true,
+  };
+
+  // Baseline: unmodified generated output must typecheck cleanly with real tsc.
+  const baselineDiags = ts.getPreEmitDiagnostics(ts.createProgram([genPath], tsOptions));
+  assert.equal(
+    baselineDiags.length,
+    0,
+    ts.formatDiagnostics(baselineDiags, {
+      getCanonicalFileName: (file) => file,
+      getCurrentDirectory: () => dir,
+      getNewLine: () => '\n',
+    })
+  );
+
+  // Inject real TypeScript type errors on mapped statements across all 3 authored files
+  // without altering line numbers so the emitted Source Map v3 stays aligned 1-to-1.
+  let brokenCode = artifact.code;
+  const replacements = [
+    ['const doubled =', 'const doubled: string ='],
+    ['const next =', 'const next: string ='],
+    ['const currentScaled =', 'const currentScaled: boolean ='],
+  ];
+  for (const [before, after] of replacements) {
+    assert.ok(brokenCode.includes(before), `missing expected generated statement: ${before}`);
+    brokenCode = brokenCode.replace(before, after);
+  }
+  assert.equal(
+    brokenCode.split('\n').length,
+    artifact.code.split('\n').length,
+    'type-error injection must preserve line numbers'
+  );
+  writeFileSync(genPath, brokenCode);
+
+  const loadedMap = JSON.parse(readFileSync(mapPath, 'utf8'));
+  const diagnostics = ts
+    .getPreEmitDiagnostics(ts.createProgram([genPath], tsOptions))
+    .filter((d) => d.file && path.resolve(d.file.fileName) === path.resolve(genPath));
+  const typeErrors = diagnostics.filter((d) => d.code === 2322);
+  assert.equal(typeErrors.length, 3, `expected 3 TS2322 errors, got ${typeErrors.length}`);
+
+  const resolvedByFile = new Map();
+  for (const diag of typeErrors) {
+    assert.ok(diag.file && diag.start !== undefined);
+    const { line, character } = diag.file.getLineAndCharacterOfPosition(diag.start);
+    const genLine = line + 1;
+    const genCol = character + 1;
+
+    const fromMap = resolveSourceMapPosition(loadedMap, genLine, genCol);
+    assert.ok(fromMap, `TS${diag.code} at ${genLine}:${genCol} was unmapped in .map`);
+    assert.notEqual(fromMap.source, '<unknown>');
+    assert.notEqual(fromMap.line, 1);
+
+    const fromOrigin = resolveOriginPosition(artifact.origins, genLine, genCol);
+    assert.ok(fromOrigin, `TS${diag.code} at ${genLine}:${genCol} missing in origins table`);
+    assert.equal(fromOrigin.file, fromMap.source);
+    assert.equal(fromOrigin.line, fromMap.line);
+    assert.equal(fromOrigin.column, fromMap.column);
+    assert.ok(fromOrigin.end > fromOrigin.start, 'expected non-empty authored byte span');
+
+    resolvedByFile.set(fromMap.source, fromMap);
+  }
+
+  const expectedDoubled = lineAndColOf(fx.texts['helpers.ts'], 'doubled = count * 2');
+  const expectedNext = lineAndColOf(fx.texts['counter-hook.ts'], 'next = run.get(count) + delta');
+  const expectedCurrentScaled = lineAndColOf(
+    fx.texts['counter.proto.ts'],
+    'currentScaled = run.get(scaled)'
+  );
+
+  assert.equal(resolvedByFile.get('helpers.ts')?.line, expectedDoubled.line);
+  assert.equal(resolvedByFile.get('helpers.ts')?.column, expectedDoubled.column);
+  assert.equal(resolvedByFile.get('counter-hook.ts')?.line, expectedNext.line);
+  assert.equal(resolvedByFile.get('counter-hook.ts')?.column, expectedNext.column);
+  assert.equal(resolvedByFile.get('counter.proto.ts')?.line, expectedCurrentScaled.line);
+  assert.equal(resolvedByFile.get('counter.proto.ts')?.column, expectedCurrentScaled.column);
+});
+
+test('Real Node/V8 runtime exception stack frames resolve through emitted Source Map v3 across Web Components and React', async (t) => {
+  const helpersText = [
+    'export function scaleCount(count: number, step: number): number {',
+    '  const doubled = count * 2;',
+    '  return doubled + step;',
+    '}',
+    '',
+  ].join('\n');
+
+  const hookText = [
+    "import { defineAsHook } from '@proto.ui/core/authoring';",
+    '',
+    'export const useCounterState = defineAsHook({',
+    "  name: 'c57-runtime-hook',",
+    '  setup(def) {',
+    "    const count = def.state.define<number>('count', {",
+    '      initialize: () => 0,',
+    '      constraints: { min: 0, max: 100 },',
+    '    });',
+    "    const bump = def.action<[delta: number], void>('bump', (run, delta) => {",
+    '      const next = run.get(count) + delta;',
+    '      run.set(count, next);',
+    '    });',
+    '    return { count, bump };',
+    '  },',
+    '});',
+    '',
+  ].join('\n');
+
+  const entryText = [
+    "import { definePrototype } from '@proto.ui/core/authoring';",
+    "import { useCounterState } from './counter-hook';",
+    "import { scaleCount } from './helpers';",
+    '',
+    'export default definePrototype({',
+    "  name: 'c57-runtime-counter',",
+    '  setup(def) {',
+    '    const props = def.props.define({',
+    "      step: { type: 'number', default: 1 },",
+    '    });',
+    '    const { count, bump } = useCounterState();',
+    "    const capped = def.state.define<number>('capped', {",
+    '      initialize: () => 0,',
+    '      constraints: { min: 0, max: 5 },',
+    '    });',
+    "    const applyScaled = def.action<[delta: number], void>('applyScaled', (run, delta) => {",
+    '      const val = scaleCount(run.get(count) + delta, run.get(props.step));',
+    '      run.set(capped, val);',
+    '    });',
+    "    def.expose.state('count', count);",
+    "    def.expose.state('capped', capped);",
+    "    def.expose.action('bump', bump);",
+    "    def.expose.action('applyScaled', applyScaled);",
+    '    return (view) =>',
+    "      view.el('span', {}, [view.get(capped) > 0 ? 'capped' : 'zero']);",
+    '  },',
+    '});',
+    '',
+  ].join('\n');
+
+  const seedText = [
+    "import { definePrototype } from '@proto.ui/core/authoring';",
+    "import { scaleCount } from './helpers';",
+    '',
+    'export default definePrototype({',
+    "  name: 'c57-react-seed',",
+    '  setup(def) {',
+    "    const seed = def.state.define<number>('seed', {",
+    '      initialize: () => scaleCount(5, 1),',
+    '      constraints: { min: 0, max: 5 },',
+    '    });',
+    "    def.expose.state('seed', seed);",
+    "    return (view) => view.el('span', {}, [view.get(seed) > 0 ? 'ok' : 'zero']);",
+    '  },',
+    '});',
+    '',
+  ].join('\n');
+
+  const ws = tempWorkspace(t, {
+    'helpers.ts': helpersText,
+    'counter-hook.ts': hookText,
+    'counter.proto.ts': entryText,
+    'seed.proto.ts': seedText,
+  });
+
+  const wcProgram = createProtoProgram({
+    rootNames: [ws.file('counter.proto.ts')],
+    currentDirectory: ws.cwd,
+  });
+  const wcProduced = produceComponentIR(wcProgram, {
+    fileName: ws.file('counter.proto.ts'),
+    publicName: 'C57Runtime',
+  });
+  assert.equal(wcProduced.status, 'produced', JSON.stringify(wcProduced.diagnostics));
+  const wcSources = sourceTextsFromProgram(wcProgram, ws.cwd);
+
+  const reactProgram = createProtoProgram({
+    rootNames: [ws.file('seed.proto.ts')],
+    currentDirectory: ws.cwd,
+  });
+  const reactProduced = produceComponentIR(reactProgram, {
+    fileName: ws.file('seed.proto.ts'),
+    publicName: 'C57ReactSeed',
+  });
+  assert.equal(reactProduced.status, 'produced', JSON.stringify(reactProduced.diagnostics));
+  const reactSources = sourceTextsFromProgram(reactProgram, ws.cwd);
+
+  const runDir = mkdtempSync(path.join(realpathSync(tmpdir()), 'proto-c57-v8-'));
+  t.after(() => rmSync(runDir, { recursive: true, force: true }));
+  linkCompilerSupport(runDir, { includeReact: true });
+
+  // 1. Web Components native Node 24 execution (unmodified emitted .mts + .mts.map)
+  const wcArtifact = emitWebComponentsWithSourceMap(wcProduced.component, {
+    file: 'C57Runtime.mts',
+    sources: wcSources,
+  });
+  const wcPath = path.join(runDir, 'C57Runtime.mts');
+  const wcMapPath = `${wcPath}.map`;
+  writeFileSync(wcPath, wcArtifact.code);
+  writeFileSync(wcMapPath, JSON.stringify(wcArtifact.sourceMap));
+  const wcLoadedMap = JSON.parse(readFileSync(wcMapPath, 'utf8'));
+
+  const window = new Window();
+  const prevHTMLElement = globalThis.HTMLElement;
+  const prevCustomEvent = globalThis.CustomEvent;
+  globalThis.HTMLElement = window.HTMLElement;
+  globalThis.CustomEvent = window.CustomEvent;
+  t.after(() => {
+    globalThis.HTMLElement = prevHTMLElement;
+    globalThis.CustomEvent = prevCustomEvent;
+    window.happyDOM.close();
+  });
+
+  const { C57Runtime } = await import(pathToFileURL(wcPath).href);
+  window.customElements.define('c57-runtime-counter', C57Runtime);
+  const el = window.document.createElement('c57-runtime-counter');
+  window.document.body.append(el);
+
+  // 1a. Real runtime RangeError in imported hook (counter-hook.ts: run.set(count, next);)
+  let hookError;
+  try {
+    el.bump(150);
+  } catch (err) {
+    hookError = err;
+  }
+  assert.ok(hookError instanceof RangeError, `expected RangeError, got ${hookError}`);
+  assert.match(hookError.message, /C57Runtime\.count/);
+  const hookFrames = parseStackFramesForFile(hookError.stack, wcPath);
+  assert.ok(hookFrames.length > 0, `expected V8 stack frame in C57Runtime.mts:\n${hookError.stack}`);
+  const hookResolved = resolveSourceMapPosition(
+    wcLoadedMap,
+    hookFrames[0].line,
+    hookFrames[0].column
+  );
+  const expectedHookSet = lineAndColOf(hookText, 'run.set(count, next);');
+  assert.equal(hookResolved?.source, 'counter-hook.ts');
+  assert.equal(hookResolved?.line, expectedHookSet.line);
+  assert.equal(hookResolved?.column, expectedHookSet.column);
+
+  // 1b. Real runtime RangeError in entry prototype (counter.proto.ts: run.set(capped, val);)
+  let entryError;
+  try {
+    el.applyScaled(4);
+  } catch (err) {
+    entryError = err;
+  }
+  assert.ok(entryError instanceof RangeError, `expected RangeError, got ${entryError}`);
+  assert.match(entryError.message, /C57Runtime\.capped/);
+  const entryFrames = parseStackFramesForFile(entryError.stack, wcPath);
+  assert.ok(
+    entryFrames.length > 0,
+    `expected V8 stack frame in C57Runtime.mts:\n${entryError.stack}`
+  );
+  const entryResolved = resolveSourceMapPosition(
+    wcLoadedMap,
+    entryFrames[0].line,
+    entryFrames[0].column
+  );
+  const expectedEntrySet = lineAndColOf(entryText, 'run.set(capped, val);');
+  assert.equal(entryResolved?.source, 'counter.proto.ts');
+  assert.equal(entryResolved?.line, expectedEntrySet.line);
+  assert.equal(entryResolved?.column, expectedEntrySet.column);
+
+  // 1c. Real runtime Error inside imported helper (helpers.ts: const doubled = count * 2;)
+  const helperThrowPath = path.join(runDir, 'C57HelperThrow.mts');
+  const helperThrowCode = wcArtifact.code.replace(
+    /const doubled = [^;]+;/,
+    "const doubled: number = (() => { throw new Error('c57-helper-runtime'); })();"
+  );
+  assert.notEqual(helperThrowCode, wcArtifact.code, 'expected helper statement in generated code');
+  assert.equal(helperThrowCode.split('\n').length, wcArtifact.code.split('\n').length);
+  writeFileSync(helperThrowPath, helperThrowCode);
+  const { C57Runtime: C57HelperThrow } = await import(pathToFileURL(helperThrowPath).href);
+  window.customElements.define('c57-helper-throw', C57HelperThrow);
+  const helperEl = window.document.createElement('c57-helper-throw');
+  window.document.body.append(helperEl);
+
+  let helperError;
+  try {
+    helperEl.applyScaled(1);
+  } catch (err) {
+    helperError = err;
+  }
+  assert.ok(helperError instanceof Error && helperError.message === 'c57-helper-runtime');
+  const helperFrames = parseStackFramesForFile(helperError.stack, helperThrowPath);
+  assert.ok(
+    helperFrames.length > 0,
+    `expected V8 stack frame in C57HelperThrow.mts:\n${helperError.stack}`
+  );
+  const helperResolved = resolveSourceMapPosition(
+    wcLoadedMap,
+    helperFrames[0].line,
+    helperFrames[0].column
+  );
+  const expectedHelperDoubled = lineAndColOf(helpersText, 'doubled = count * 2');
+  assert.equal(helperResolved?.source, 'helpers.ts');
+  assert.equal(helperResolved?.line, expectedHelperDoubled.line);
+  assert.equal(helperResolved?.column, expectedHelperDoubled.column);
+
+  // 2. React native Node 24 execution via renderToStaticMarkup (unmodified emitted .mts + .mts.map)
+  const reactArtifact = emitReactWithSourceMap(reactProduced.component, {
+    file: 'C57ReactSeed.mts',
+    sources: reactSources,
+  });
+  const reactPath = path.join(runDir, 'C57ReactSeed.mts');
+  const reactMapPath = `${reactPath}.map`;
+  writeFileSync(reactPath, reactArtifact.code);
+  writeFileSync(reactMapPath, JSON.stringify(reactArtifact.sourceMap));
+  const reactLoadedMap = JSON.parse(readFileSync(reactMapPath, 'utf8'));
+
+  const { C57ReactSeed } = await import(pathToFileURL(reactPath).href);
+  let reactError;
+  try {
+    renderToStaticMarkup(createElement(C57ReactSeed, {}));
+  } catch (err) {
+    reactError = err;
+  }
+  assert.ok(reactError instanceof RangeError, `expected RangeError, got ${reactError}`);
+  assert.match(reactError.message, /C57ReactSeed\.seed/);
+  const reactFrames = parseStackFramesForFile(reactError.stack, reactPath);
+  assert.ok(
+    reactFrames.length > 0,
+    `expected V8 stack frame in C57ReactSeed.mts:\n${reactError.stack}`
+  );
+  const reactResolved = resolveSourceMapPosition(
+    reactLoadedMap,
+    reactFrames[0].line,
+    reactFrames[0].column
+  );
+  const expectedSeedState = lineAndColOf(seedText, "def.state.define<number>('seed'");
+  assert.equal(reactResolved?.source, 'seed.proto.ts');
+  assert.equal(reactResolved?.line, expectedSeedState.line);
+  assert.equal(reactResolved?.column, expectedSeedState.column);
+});
+
+test('Real Rust SDK (rustc) compile diagnostics and compiled binary runtime panics resolve through emitted Source Map v3 to multi-file Proto sources', (t) => {
+  const tools = resolveRustTools(
+    t,
+    ['rustc'],
+    'cannot verify real rustc compile and runtime panic source-map localization'
+  );
+  if (!tools) return;
+
+  const fx = multiFileFixture(t);
+  const scaleBeh = fx.ir.behaviors.find((b) => b.binding.name === 'scaleCount');
+  const bumpBeh = fx.ir.behaviors.find((b) => b.binding.name === 'bump');
+  const onScaledBeh = fx.ir.behaviors.find((b) => b.binding.name === 'onScaled');
+  assert.ok(scaleBeh && bumpBeh && onScaledBeh, 'expected all 3 multi-file behaviors in IR');
+
+  const doubledStmt = scaleBeh.body.find((s) => s.kind === 'let' && s.binding.name === 'doubled');
+  const nextStmt = bumpBeh.body.find((s) => s.kind === 'let' && s.binding.name === 'next');
+  const setStmt = bumpBeh.body.find((s) => s.kind === 'set');
+  const currentScaledStmt = onScaledBeh.body.find(
+    (s) => s.kind === 'let' && s.binding.name === 'currentScaled'
+  );
+  const emitStmt = onScaledBeh.body.find((s) => s.kind === 'emit');
+  assert.ok(doubledStmt && nextStmt && setStmt && currentScaledStmt && emitStmt);
+
+  const doubledSpan = doubledStmt.binding.source ?? doubledStmt.source;
+  const nextSpan = nextStmt.binding.source ?? nextStmt.source;
+  const setSpan = setStmt.source;
+  const currentScaledSpan = currentScaledStmt.binding.source ?? currentScaledStmt.source;
+  const emitSpan = emitStmt.source;
+
+  const expectedDoubled = lineAndColOf(fx.texts['helpers.ts'], 'doubled = count * 2');
+  const expectedNext = lineAndColOf(fx.texts['counter-hook.ts'], 'next = run.get(count) + delta');
+  const expectedSet = lineAndColOf(fx.texts['counter-hook.ts'], 'run.set(count, next);');
+  const expectedCurrentScaled = lineAndColOf(
+    fx.texts['counter.proto.ts'],
+    'currentScaled = run.get(scaled)'
+  );
+  const expectedEmit = lineAndColOf(
+    fx.texts['counter.proto.ts'],
+    'run.emit(noticed, currentScaled);'
+  );
+
+  // Confirm emitGpuiWithSourceMap carries the same multi-file authored spans.
+  const gpuiArtifact = emitGpuiWithSourceMap(fx.ir, {
+    file: 'C57Counter.rs',
+    sources: fx.sources,
+  });
+  assert.ok(
+    gpuiArtifact.origins.some(
+      (o) => o.file === 'helpers.ts' && o.line === expectedDoubled.line
+    ),
+    'expected helpers.ts origin in GPUI output'
+  );
+  assert.ok(
+    gpuiArtifact.origins.some(
+      (o) => o.file === 'counter-hook.ts' && o.line === expectedSet.line
+    ),
+    'expected counter-hook.ts origin in GPUI output'
+  );
+  assert.ok(
+    gpuiArtifact.origins.some(
+      (o) => o.file === 'counter.proto.ts' && o.line === expectedEmit.line
+    ),
+    'expected counter.proto.ts origin in GPUI output'
+  );
+
+  const rustDir = mkdtempSync(path.join(realpathSync(tmpdir()), 'proto-c57-rustc-'));
+  t.after(() => rmSync(rustDir, { recursive: true, force: true }));
+
+  const rPath = (...segments) => ({
+    kind: 'path',
+    path: { segments: segments.map((name) => ({ name })) },
+  });
+  const rType = (name) => ({ kind: 'path', path: { segments: [{ name }] } });
+  const rStrRef = { kind: 'ref', to: rType('str') };
+  const rParam = (name, type) => ({ kind: 'param', pat: { kind: 'ident', name }, type });
+
+  // Part A: Real rustc --error-format=json compile diagnostics across all 3 authored files.
+  const compileErrArtifact = printItemsWithOrigins(
+    [
+      {
+        kind: 'fn',
+        name: 'scale_count',
+        params: [rParam('count', rType('f64')), rParam('step', rType('f64'))],
+        ret: rType('f64'),
+        body: {
+          stmts: [
+            withRustOrigin(
+              {
+                kind: 'let',
+                pat: { kind: 'ident', name: 'doubled' },
+                type: rStrRef,
+                init: {
+                  kind: 'binary',
+                  op: '*',
+                  left: rPath('count'),
+                  right: { kind: 'float', value: 2 },
+                },
+              },
+              doubledSpan,
+              'doubled'
+            ),
+          ],
+          tail: {
+            kind: 'binary',
+            op: '+',
+            left: {
+              kind: 'cast',
+              expr: { kind: 'method', on: rPath('doubled'), name: 'len', args: [] },
+              to: rType('f64'),
+            },
+            right: rPath('step'),
+          },
+        },
+      },
+      {
+        kind: 'fn',
+        name: 'bump',
+        params: [rParam('count', rType('f64')), rParam('delta', rType('f64'))],
+        ret: rType('f64'),
+        body: {
+          stmts: [
+            withRustOrigin(
+              {
+                kind: 'let',
+                pat: { kind: 'ident', name: 'next' },
+                type: rStrRef,
+                init: {
+                  kind: 'binary',
+                  op: '+',
+                  left: rPath('count'),
+                  right: rPath('delta'),
+                },
+              },
+              nextSpan,
+              'next'
+            ),
+          ],
+          tail: {
+            kind: 'cast',
+            expr: { kind: 'method', on: rPath('next'), name: 'len', args: [] },
+            to: rType('f64'),
+          },
+        },
+      },
+      {
+        kind: 'fn',
+        name: 'on_scaled',
+        params: [rParam('scaled', rType('f64'))],
+        ret: rType('f64'),
+        body: {
+          stmts: [
+            withRustOrigin(
+              {
+                kind: 'let',
+                pat: { kind: 'ident', name: 'current_scaled' },
+                type: rType('bool'),
+                init: rPath('scaled'),
+              },
+              currentScaledSpan,
+              'currentScaled'
+            ),
+          ],
+          tail: {
+            kind: 'if',
+            cond: rPath('current_scaled'),
+            then: { stmts: [], tail: { kind: 'float', value: 1 } },
+            else: { stmts: [], tail: { kind: 'float', value: 0 } },
+          },
+        },
+      },
+      {
+        kind: 'fn',
+        name: 'main',
+        params: [],
+        body: {
+          stmts: [
+            {
+              kind: 'let',
+              pat: { kind: 'wild' },
+              init: {
+                kind: 'call',
+                fn: rPath('on_scaled'),
+                args: [
+                  {
+                    kind: 'call',
+                    fn: rPath('scale_count'),
+                    args: [
+                      {
+                        kind: 'call',
+                        fn: rPath('bump'),
+                        args: [
+                          { kind: 'float', value: 0 },
+                          { kind: 'float', value: 1 },
+                        ],
+                      },
+                      { kind: 'float', value: 2 },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    ],
+    { file: 'c57_compile_err.rs', sources: fx.sources }
+  );
+
+  const errRsPath = path.join(rustDir, 'c57_compile_err.rs');
+  const errMapPath = `${errRsPath}.map`;
+  const errBinPath = path.join(rustDir, 'c57_compile_err');
+  writeFileSync(errRsPath, compileErrArtifact.code);
+  writeFileSync(errMapPath, JSON.stringify(compileErrArtifact.sourceMap));
+  const loadedErrMap = JSON.parse(readFileSync(errMapPath, 'utf8'));
+
+  const rustcCheck = spawnSync(
+    tools.rustc,
+    ['--edition=2021', '--error-format=json', errRsPath, '-o', errBinPath],
+    { encoding: 'utf8' }
+  );
+  assert.notEqual(rustcCheck.status, 0, 'expected real rustc compile failure on type mismatches');
+
+  const rustcMessages = rustcCheck.stderr
+    .split(/\r?\n/)
+    .filter((line) => line.trim().startsWith('{'))
+    .map((line) => JSON.parse(line));
+  const rustcTypeErrors = rustcMessages.filter(
+    (msg) => msg.level === 'error' && msg.code?.code === 'E0308'
+  );
+  assert.equal(
+    rustcTypeErrors.length,
+    3,
+    `expected 3 rustc E0308 diagnostics, got ${rustcTypeErrors.length}:\n${rustcCheck.stderr}`
+  );
+
+  const rustResolvedByFile = new Map();
+  for (const msg of rustcTypeErrors) {
+    const primary = msg.spans?.find((s) => s.is_primary);
+    assert.ok(primary, `expected primary span on rustc diagnostic: ${JSON.stringify(msg)}`);
+    const fromMap = resolveSourceMapPosition(
+      loadedErrMap,
+      primary.line_start,
+      primary.column_start
+    );
+    assert.ok(
+      fromMap,
+      `rustc E0308 at ${primary.line_start}:${primary.column_start} was unmapped in .map`
+    );
+    assert.notEqual(fromMap.source, '<unknown>');
+    assert.notEqual(fromMap.line, 1);
+
+    const fromOrigin = resolveOriginPosition(
+      compileErrArtifact.origins,
+      primary.line_start,
+      primary.column_start
+    );
+    assert.ok(fromOrigin);
+    assert.equal(fromOrigin.file, fromMap.source);
+    assert.equal(fromOrigin.line, fromMap.line);
+    assert.equal(fromOrigin.column, fromMap.column);
+    rustResolvedByFile.set(fromMap.source, fromMap);
+  }
+
+  assert.equal(rustResolvedByFile.get('helpers.ts')?.line, expectedDoubled.line);
+  assert.equal(rustResolvedByFile.get('helpers.ts')?.column, expectedDoubled.column);
+  assert.equal(rustResolvedByFile.get('counter-hook.ts')?.line, expectedNext.line);
+  assert.equal(rustResolvedByFile.get('counter-hook.ts')?.column, expectedNext.column);
+  assert.equal(rustResolvedByFile.get('counter.proto.ts')?.line, expectedCurrentScaled.line);
+  assert.equal(rustResolvedByFile.get('counter.proto.ts')?.column, expectedCurrentScaled.column);
+
+  // Part B: Real compiled Rust binary runtime panic! localization across multi-file spans.
+  const panicArtifact = printItemsWithOrigins(
+    [
+      {
+        kind: 'fn',
+        name: 'check_hook_write',
+        params: [rParam('next', rType('f64'))],
+        body: {
+          stmts: [
+            {
+              kind: 'expr',
+              expr: {
+                kind: 'if',
+                cond: {
+                  kind: 'binary',
+                  op: '>',
+                  left: rPath('next'),
+                  right: { kind: 'float', value: 100 },
+                },
+                then: {
+                  stmts: [
+                    withRustOrigin(
+                      {
+                        kind: 'expr',
+                        expr: {
+                          kind: 'macro',
+                          path: { segments: [{ name: 'panic' }] },
+                          args: [{ kind: 'str', value: 'C57Counter.count requires <= 100' }],
+                        },
+                      },
+                      setSpan,
+                      'count'
+                    ),
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      },
+      {
+        kind: 'fn',
+        name: 'check_entry_scaled',
+        params: [rParam('current_scaled', rType('f64'))],
+        body: {
+          stmts: [
+            {
+              kind: 'expr',
+              expr: {
+                kind: 'if',
+                cond: {
+                  kind: 'binary',
+                  op: '>',
+                  left: rPath('current_scaled'),
+                  right: { kind: 'float', value: 5 },
+                },
+                then: {
+                  stmts: [
+                    withRustOrigin(
+                      {
+                        kind: 'expr',
+                        expr: {
+                          kind: 'macro',
+                          path: { segments: [{ name: 'panic' }] },
+                          args: [{ kind: 'str', value: 'C57Counter.noticed requires <= 5' }],
+                        },
+                      },
+                      emitSpan,
+                      'noticed'
+                    ),
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      },
+      {
+        kind: 'fn',
+        name: 'main',
+        params: [],
+        body: {
+          stmts: [
+            {
+              kind: 'let',
+              pat: { kind: 'ident', name: 'mode' },
+              init: {
+                kind: 'method',
+                on: {
+                  kind: 'method',
+                  on: { kind: 'call', fn: rPath('std', 'env', 'args'), args: [] },
+                  name: 'nth',
+                  args: [{ kind: 'int', value: 1 }],
+                },
+                name: 'unwrap_or_default',
+                args: [],
+              },
+            },
+            {
+              kind: 'expr',
+              expr: {
+                kind: 'if',
+                cond: {
+                  kind: 'binary',
+                  op: '==',
+                  left: rPath('mode'),
+                  right: { kind: 'str', value: 'hook' },
+                },
+                then: {
+                  stmts: [
+                    {
+                      kind: 'expr',
+                      expr: {
+                        kind: 'call',
+                        fn: rPath('check_hook_write'),
+                        args: [{ kind: 'float', value: 150 }],
+                      },
+                    },
+                  ],
+                },
+                else: {
+                  stmts: [
+                    {
+                      kind: 'expr',
+                      expr: {
+                        kind: 'call',
+                        fn: rPath('check_entry_scaled'),
+                        args: [{ kind: 'float', value: 12 }],
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      },
+    ],
+    { file: 'c57_runtime_panic.rs', sources: fx.sources }
+  );
+
+  const panicRsPath = path.join(rustDir, 'c57_runtime_panic.rs');
+  const panicMapPath = `${panicRsPath}.map`;
+  const panicBinPath = path.join(rustDir, 'c57_runtime_panic');
+  writeFileSync(panicRsPath, panicArtifact.code);
+  writeFileSync(panicMapPath, JSON.stringify(panicArtifact.sourceMap));
+  const loadedPanicMap = JSON.parse(readFileSync(panicMapPath, 'utf8'));
+
+  const builtPanic = spawnSync(
+    tools.rustc,
+    ['--edition=2021', panicRsPath, '-o', panicBinPath],
+    { encoding: 'utf8' }
+  );
+  assert.equal(builtPanic.status, 0, builtPanic.stderr);
+
+  const panicLocRe = /c57_runtime_panic\.rs:(\d+):(\d+)/;
+
+  const hookPanic = spawnSync(panicBinPath, ['hook'], {
+    encoding: 'utf8',
+    env: { ...process.env, RUST_BACKTRACE: '0' },
+  });
+  assert.notEqual(hookPanic.status, 0, 'expected compiled Rust binary to panic on hook path');
+  assert.match(hookPanic.stderr, /C57Counter\.count requires <= 100/);
+  const hookPanicMatch = hookPanic.stderr.match(panicLocRe);
+  assert.ok(hookPanicMatch, `expected panic file:line:col in stderr:\n${hookPanic.stderr}`);
+  const hookPanicPos = resolveSourceMapPosition(
+    loadedPanicMap,
+    Number(hookPanicMatch[1]),
+    Number(hookPanicMatch[2])
+  );
+  assert.equal(hookPanicPos?.source, 'counter-hook.ts');
+  assert.equal(hookPanicPos?.line, expectedSet.line);
+  assert.equal(hookPanicPos?.column, expectedSet.column);
+
+  const entryPanic = spawnSync(panicBinPath, ['entry'], {
+    encoding: 'utf8',
+    env: { ...process.env, RUST_BACKTRACE: '0' },
+  });
+  assert.notEqual(entryPanic.status, 0, 'expected compiled Rust binary to panic on entry path');
+  assert.match(entryPanic.stderr, /C57Counter\.noticed requires <= 5/);
+  const entryPanicMatch = entryPanic.stderr.match(panicLocRe);
+  assert.ok(entryPanicMatch, `expected panic file:line:col in stderr:\n${entryPanic.stderr}`);
+  const entryPanicPos = resolveSourceMapPosition(
+    loadedPanicMap,
+    Number(entryPanicMatch[1]),
+    Number(entryPanicMatch[2])
+  );
+  assert.equal(entryPanicPos?.source, 'counter.proto.ts');
+  assert.equal(entryPanicPos?.line, expectedEmit.line);
+  assert.equal(entryPanicPos?.column, expectedEmit.column);
 });
