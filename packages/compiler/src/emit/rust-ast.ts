@@ -586,9 +586,9 @@ function method(e: Extract<Expr, { kind: 'method' }>, c: Ctx): Out {
   if (c.flat) return undefined;
   if (!chained) {
     const receiver = operand(e.on, POSTFIX, { ...c, trail: 0, brk: false }, true)!;
-    // After a receiver call that spans lines, the method starts the next line.
+    // After a multiline receiver call or match expression, the method starts the next line.
     const broken =
-      receiver.includes('\n') && ['call', 'method', 'macro', 'array'].includes(e.on.kind)
+      receiver.includes('\n') && ['call', 'method', 'macro', 'array', 'match'].includes(e.on.kind)
         ? `\n${pad(c.ind)}`
         : '';
     const on = `${receiver}${broken}${suffix(e)}`;

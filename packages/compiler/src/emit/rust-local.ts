@@ -166,6 +166,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       return false;
     for (const node of viewNodes(ir.view)) {
       if (node.kind === 'text') continue;
+      if (node.kind === 'svg' || node.kind === 'geometry-choice') continue;
       if (node.kind !== 'element') return false;
       if (node.activate && !plainEntry(node.activate)) return false;
     }
@@ -217,6 +218,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
         }
         continue;
       }
+      if (node.kind === 'svg' || node.kind === 'geometry-choice') continue;
       if (node.kind !== 'element') return false;
       if (node.activate && !plainEntry(node.activate)) return false;
     }

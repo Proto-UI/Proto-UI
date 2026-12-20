@@ -9,6 +9,8 @@ import {
   viewNodes,
   type InputBinding,
   type HtmlView,
+  type SvgView,
+  type GeometryChoice,
   type SourceSpan,
   type ValueType,
   type ViewNode,
@@ -44,6 +46,7 @@ import {
   type RustHost,
   type RustModule,
 } from '../emit/rust-local.ts';
+import { svgAttributeName } from '../capabilities.ts';
 import { rustName } from '../emit/rust-names.ts';
 import {
   applyGpuiPostChildCapabilities,
@@ -2913,10 +2916,60 @@ function component(b: RustBody, mod: RustModule): Item[] {
     return stmts;
   };
   let childSeq = 0;
+  const svgGeometry = (view: SvgView): Expr => {
+    let out: Expr = rCall('p::SvgBuilder::new', [rStr(view.tag)]);
+    for (const attribute of view.attributes) {
+      out = rMethod(out, 'attr', [
+        rStr(svgAttributeName(attribute.name)),
+        b.value(attribute.fn, 'self').e,
+      ]);
+    }
+    for (const child of view.children) {
+      out = rMethod(out, 'child', [child.kind === 'svg' ? svgGeometry(child) : svgChoice(child)]);
+    }
+    return out;
+  };
+  const svgChoice = (view: GeometryChoice): Expr => {
+    const selector = b.value(view.selector, 'self');
+    const selected = selector.owned ? rMethod(selector.e, 'as_str') : selector.e;
+    const cases = view.cases.map((arm) => {
+      let out: Expr = rCall('p::SvgBuilder::new', [rStr('g')]);
+      for (const child of arm.children)
+        out = rMethod(out, 'child', [child.kind === 'svg' ? svgGeometry(child) : svgChoice(child)]);
+      return {
+        pat: { kind: 'lit' as const, value: { kind: 'str' as const, value: arm.key } },
+        body: out,
+      };
+    });
+    return {
+      kind: 'match',
+      on: selected,
+      arms: [
+        ...cases,
+        {
+          pat: { kind: 'wild' as const },
+          body: rCall('p::SvgBuilder::new', [rStr('g')]),
+        },
+      ],
+    };
+  };
+  const svgElement = (view: SvgView | GeometryChoice): Expr => {
+    const geometry = view.kind === 'svg' ? svgGeometry(view) : svgChoice(view);
+    return rMethod(geometry, 'build');
+  };
+  const svgHtmlView = (source: SourceSpan): HtmlView => ({
+    kind: 'element',
+    tag: 'div',
+    children: [],
+    source,
+  });
   const element = (view: ViewNode, root: boolean, inButton: boolean): Block => {
+    const svgView = view.kind === 'svg' ? view : undefined;
+    const geometryChoice = view.kind === 'geometry-choice' ? view : undefined;
+    const geometryView = svgView ?? geometryChoice;
     const i = seq++;
     const id = i === 0 ? body.name : `${body.name}/${i}`;
-    const el = view as HtmlView;
+    const el = geometryView ? svgHtmlView(geometryView.source) : (view as HtmlView);
     const rootConnections = root ? (body.connections ?? []) : [];
     const presses = rootConnections.filter((c) => !c.scope && c.event === 'press.commit');
     const pointerConnections = rootConnections.filter(
@@ -2930,43 +2983,45 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const button = gpuiElementButtonRole(el, root, presses, caps);
     const disabledFn = gpuiDisabledFn(el, root, caps);
     const named = labels.length;
-    const children = el.children.map((child): { multi: boolean; expr: Expr } => {
-      if (child.kind === 'child') {
-        seq++;
-        const ci = childSeq++;
-        return {
-          multi: true,
-          expr: rMethod(rMethod(rField(self, `child_${ci}`), 'as_ref'), 'map', [
-            {
-              kind: 'closure',
-              params: [{ pat: tuplePat({ kind: 'wild' }, rIdent('c')) }],
-              body: rMethod(rPath('c'), 'clone'),
-            },
-          ]),
-        };
-      }
-      if (child.kind === 'text') {
-        const t = seq++;
-        const name = `text_${t}`;
-        texts.push({
-          kind: 'let',
-          pat: rIdent(name),
-          init: rCall('Str::from', [b.value(child.value, 'self').e]),
+    const children = geometryView
+      ? [{ multi: false, expr: svgElement(geometryView) }]
+      : el.children.map((child): { multi: boolean; expr: Expr } => {
+          if (child.kind === 'child') {
+            seq++;
+            const ci = childSeq++;
+            return {
+              multi: true,
+              expr: rMethod(rMethod(rField(self, `child_${ci}`), 'as_ref'), 'map', [
+                {
+                  kind: 'closure',
+                  params: [{ pat: tuplePat({ kind: 'wild' }, rIdent('c')) }],
+                  body: rMethod(rPath('c'), 'clone'),
+                },
+              ]),
+            };
+          }
+          if (child.kind === 'text') {
+            const t = seq++;
+            const name = `text_${t}`;
+            texts.push({
+              kind: 'let',
+              pat: rIdent(name),
+              init: rCall('Str::from', [b.value(child.value, 'self').e]),
+            });
+            if (button || inButton) {
+              labels.push(name);
+              return { multi: false, expr: rPath(name) };
+            }
+            return {
+              multi: false,
+              expr: rCall('g::Text::new', [elementId(x.text(`${body.name}/${t}`)), rPath(name)]),
+            };
+          }
+          return {
+            multi: false,
+            expr: { kind: 'block', block: element(child, false, button || inButton) },
+          };
         });
-        if (button || inButton) {
-          labels.push(name);
-          return { multi: false, expr: rPath(name) };
-        }
-        return {
-          multi: false,
-          expr: rCall('g::Text::new', [elementId(x.text(`${body.name}/${t}`)), rPath(name)]),
-        };
-      }
-      return {
-        multi: false,
-        expr: { kind: 'block', block: element(child, false, button || inButton) },
-      };
-    });
     const label = labels.slice(named);
     if (!inButton) labels.length = named;
     let base: Expr = rCall('g::div');

@@ -1,0 +1,96 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug)]
+    pub struct StaticSvgProps {}
+
+    impl StaticSvgProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for StaticSvgProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct StaticSvgProjection {}
+
+    impl StaticSvgProjection {}
+
+    pub struct StaticSvg {
+        props: StaticSvgProps,
+        appearance: Option<Box<dyn Fn(&StaticSvgProjection, &mut Sty)>>,
+    }
+
+    impl StaticSvg {
+        pub fn new(props: StaticSvgProps) -> Self {
+            Self {
+                props,
+                appearance: None,
+            }
+        }
+
+        pub fn with_appearance(
+            mut self,
+            s: impl Fn(&StaticSvgProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.appearance = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> StaticSvgProjection {
+            StaticSvgProjection {}
+        }
+
+        pub fn set_props(&mut self, props: StaticSvgProps, cx: &mut Cx<Self>) {
+            self.props = props;
+        }
+    }
+
+    impl g::Render for StaticSvg {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div();
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(
+                p::SvgBuilder::new("svg")
+                    .attr("viewBox", "0 0 16 16")
+                    .attr("width", 12.0)
+                    .attr("height", 16.0)
+                    .attr("stroke-linecap", "round")
+                    .child(p::SvgBuilder::new("path").attr("d", "M0 0L12 12"))
+                    .build(),
+            );
+            node
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

@@ -409,12 +409,10 @@ test('invalid slots, geometry and unproved factory inputs have source locations'
   }
 });
 
-test('GPUI rejects unsupported view nodes with exact authored spans', () => {
+test('GPUI rejects unsupported slot view nodes with exact authored spans', () => {
   for (const [name, declaration] of [
     ['OnlyContent', /slot view nodes/],
     ['Wrapper', /slot view nodes/],
-    ['Fixed', /svg view nodes/],
-    ['Dynamic', /svg view nodes/],
   ]) {
     const unit = checked(name);
     const site = name === 'Wrapper' ? unit.view.children[1].children[0] : unit.view;
@@ -430,6 +428,61 @@ test('GPUI rejects unsupported view nodes with exact authored spans', () => {
       }
     );
   }
+});
+
+test('GPUI lowers static and dynamic SVG feedback views', () => {
+  for (const name of ['Fixed', 'Dynamic']) {
+    assert.doesNotThrow(() => emitGpui(checked(name)), name);
+  }
+});
+
+test('GPUI structurally lowers nested geometry-choice and preserves SVG root wiring', () => {
+  const nested = checked('Dynamic');
+  nested.view = {
+    kind: 'element',
+    tag: 'div',
+    source: nested.view.source,
+    children: [nested.view.children[0]],
+  };
+  assert.doesNotThrow(() => emitGpui(nested), 'nested geometry-choice');
+
+  const addPress = (unit) => {
+    const id = 'onPress';
+    unit.behaviors.push({
+      binding: { id, name: id, type: 'unit', source: unit.source },
+      phase: 'action',
+      dependencies: [],
+      params: [],
+      body: [{ kind: 'return', source: unit.source }],
+    });
+    unit.connections = [{ event: 'press.commit', fn: id, source: unit.source }];
+    return unit;
+  };
+
+  const root = addPress(checked('Fixed'));
+  const rust = emitGpui(root);
+  assert.match(rust, /on_click/);
+  assert.match(rust, /\.child\(/);
+  assert.doesNotMatch(rust, /text_color\(g::black\)/);
+
+  const choiceRoot = addPress(checked('Dynamic'));
+  assert.match(emitGpui(choiceRoot), /on_click/);
+});
+
+test('GPUI rejects unsupported SVG clipRule before Rust lowering', () => {
+  const unit = checked('Fixed');
+  const source = unit.view.source;
+  const fill = unit.view.attributes.find((attribute) => attribute.name === 'fill');
+  unit.view.attributes.push({ name: 'clipRule', fn: fill.fn, source });
+  assert.throws(
+    () => emitGpui(unit),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.match(error.message, /clipRule/);
+      assert.deepEqual(error.source, source);
+      return true;
+    }
+  );
 });
 
 test('TypeScript rejects malformed view data across Fixed, Wrapper, and Dynamic components', async () => {
