@@ -196,7 +196,11 @@ test('C19: all three language backends share emitFlow and remain free of framewo
     'src/emit/dart-local.ts',
   ]) {
     const code = stripComments(read(file));
-    assert.match(code, /\bemitFlow\(/, `${file} must drive control flow through shared emitFlow`);
+    assert.match(
+      code,
+      /\bemitFlow(?:<[^>]+>)?\(/,
+      `${file} must drive control flow through shared emitFlow`
+    );
   }
   for (const file of [
     'src/emit/typescript-local.ts',
