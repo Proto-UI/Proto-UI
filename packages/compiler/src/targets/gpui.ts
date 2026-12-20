@@ -1,5 +1,5 @@
 /** GPUI Rust target entry point over Structured HIR v6. */
-import type { ComponentIR } from '../ir.ts';
+import { componentBodies, type ComponentIR } from '../ir.ts';
 import type { EmittedArtifact, SourceMapEmitOptions } from '../sourcemap.ts';
 import { analyzeComponent } from '../middle.ts';
 import { printItems, printItemsWithOrigins } from '../emit/rust-ast.ts';
@@ -33,6 +33,28 @@ function lowerGpuiItems(authored: ComponentIR, options: EmitGpuiOptions) {
   }
   admitGpui(unit);
   if (!supportsRustModule(unit)) {
+    const bodies = componentBodies(unit.ir);
+    console.error(
+      '[gpui-debug] native lowering rejected',
+      JSON.stringify({
+        component: authored.name,
+        bodyCount: bodies.length,
+        capabilities: bodies.map((body) => ({ id: body.id, capabilities: body.capabilities })),
+        behaviors: bodies.map((body) => ({
+          id: body.id,
+          facts: body.behaviors.map((fn) => {
+            const facts = unit.bodies.get(body.id)?.behaviors.get(fn.binding.id);
+            return {
+              id: fn.binding.id,
+              capOps: facts ? [...facts.capOps] : [],
+              capOpSites: facts?.capOpSites ?? [],
+            };
+          }),
+        })),
+        types: unit.ir.types,
+        families: unit.ir.families ?? [],
+      })
+    );
     reject(
       'host-lowering',
       authored.source,
