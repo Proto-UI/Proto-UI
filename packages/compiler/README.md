@@ -13,7 +13,7 @@ The private 0.4 compiler records authored setup, lowers behavior into checked IR
 | Emitters | TypeScript factory expressions/imports and complete local React modules; general host shells, Rust and probe Dart still use `CodeWriter` |
 | Support | Reached host primitives for input boundaries, logical lifetime, reentry, Context and owned tasks |
 
-The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) and [authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) own the accepted direction. They remain draft while complete implementation and conformance are outstanding. [Current middle end](../../internal/compiler/middle-end.md) · [Simplification plan](../../internal/compiler/slim-90-plan.md)
+The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) and [authoring contract](../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml) own the accepted direction. They remain draft while complete implementation and conformance are outstanding. [Compatibility and migration](docs/compatibility-and-migration.md) · [Current middle end](../../internal/compiler/middle-end.md) · [Simplification plan](../../internal/compiler/slim-90-plan.md)
 
 TypeScript factory nodes now own shared expression construction, imports and complete scalar local React modules. That module path constructs declarations, statements and native component calls directly, then uses the official printer. General TypeScript host shells retain text construction and bridge host expression leaves. Rust and Dart still require real target AST migration; GPUI does not invoke a `syn`/`quote`/`prettyplease` generator.
 
