@@ -397,31 +397,13 @@ export function lowerDartBody(
     }
     if (spec.step !== undefined) {
       const base = spec.stepBase ?? spec.min ?? 0;
-      const baseLit = dartNumber(base);
-      const stepLit = dartNumber(spec.step);
-      const nearest = call(member(bin('/', bin('-', val, baseLit), stepLit), 'roundToDouble'), []);
-      const aligned = bin('+', baseLit, bin('*', nearest, stepLit));
-      const tolA = bin('*', dartNumber(1e-9), call(member(stepLit, 'abs'), []));
-      const maxVb = {
-        kind: 'cond' as const,
-        test: bin('>', call(member(val, 'abs'), []), call(member(baseLit, 'abs'), [])),
-        then: call(member(val, 'abs'), []),
-        else: call(member(baseLit, 'abs'), []),
-      };
-      const scale = {
-        kind: 'cond' as const,
-        test: bin('>', maxVb, dartNumber(1)),
-        then: maxVb,
-        else: dartNumber(1),
-      };
-      const tolB = bin('*', dartNumber(1e-12), scale);
-      const tol = {
-        kind: 'cond' as const,
-        test: bin('>', tolA, tolB),
-        then: tolA,
-        else: tolB,
-      };
-      checks.push(bin('>', call(member(bin('-', val, aligned), 'abs'), []), tol));
+      checks.push(
+        call(name(host.support('protoStepInvalid')), [
+          val,
+          dartNumber(base),
+          dartNumber(spec.step),
+        ])
+      );
     }
     return checks.slice(1).reduce((left, right) => bin('||', left, right), checks[0]!);
   };

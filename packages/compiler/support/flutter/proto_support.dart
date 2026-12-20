@@ -80,6 +80,17 @@ bool sameOptNumber(double? a, double? b) =>
 
 bool sameValue(Object? a, Object? b) => a == b;
 
+bool protoStepInvalid(double value, double base, double step) {
+  final nearest = ((value - base) / step).roundToDouble();
+  final aligned = base + nearest * step;
+  final tolA = 1e-9 * step.abs();
+  final maxVb = value.abs() > base.abs() ? value.abs() : base.abs();
+  final scale = maxVb > 1.0 ? maxVb : 1.0;
+  final tolB = 1e-12 * scale;
+  final tol = tolA > tolB ? tolA : tolB;
+  return (value - aligned).abs() > tol;
+}
+
 typedef ProtoContextSource<T> = ({T snapshot, T Function() read});
 
 final class MissingProviderError extends Error {
