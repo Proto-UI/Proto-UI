@@ -1,5 +1,5 @@
 /** GPUI Rust target entry point over Structured HIR v6. */
-import type { ComponentIR } from '../ir.ts';
+import { componentBodies, viewNodes, type ComponentIR } from '../ir.ts';
 import type { EmittedArtifact, SourceMapEmitOptions } from '../sourcemap.ts';
 import { analyzeComponent } from '../middle.ts';
 import { printItems, printItemsWithOrigins } from '../emit/rust-ast.ts';
@@ -33,6 +33,33 @@ function lowerGpuiItems(authored: ComponentIR, options: EmitGpuiOptions) {
   }
   admitGpui(unit);
   if (!supportsRustModule(unit)) {
+    if (authored.name === 'RecordEditor' || authored.name === 'RecordsWorkspace') {
+      const bodies = componentBodies(unit.ir);
+      console.error(
+        '[gpui-c45-debug]',
+        JSON.stringify({
+          component: authored.name,
+          bodyCount: bodies.length,
+          families: unit.ir.families?.length ?? 0,
+          typeKinds: unit.ir.types.map((type) => type.kind),
+          bodies: bodies.map((body) => ({
+            id: body.id,
+            capabilities: body.capabilities.map((capability) => ({
+              kind: capability.kind,
+              callback: capability.callback ?? null,
+            })),
+            connections: body.connections?.length ?? 0,
+            children: [...viewNodes(body.view)]
+              .filter((node) => node.kind === 'child')
+              .map((node) => node.component),
+            behaviorCapOps: body.behaviors.map((behavior) => {
+              const facts = unit.bodies.get(body.id)?.behaviors.get(behavior.binding.id);
+              return { id: behavior.binding.id, capOps: facts ? [...facts.capOps] : [] };
+            }),
+          })),
+        })
+      );
+    }
     reject(
       'host-lowering',
       authored.source,
