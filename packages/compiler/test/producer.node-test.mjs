@@ -13,10 +13,17 @@ import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { lookupDataType, walkStmts } from '@proto.ui/compiler/ir';
 import {
+  call,
+  factory as f,
+  identifier,
+  literalNode,
+  member,
+  property,
+} from '../src/emit/typescript-ast.ts';
+import {
   createTestTsContext,
   emitBehavior,
   emitDataDecls,
-  emitLiteralText,
   emitView,
   printStmts,
 } from './fixtures/emit-behavior.mjs';
@@ -26,21 +33,42 @@ const compiler = fileURLToPath(new URL('../', import.meta.url));
 function emitStage1TestModule(component) {
   const unit = analyzeComponent(component, 'react');
   const body = unit.ir;
+  const freeze = (value) => call(member(identifier('Object'), 'freeze'), [value]);
+  const asConst = (text) =>
+    f.createAsExpression(f.createStringLiteral(text), f.createTypeReferenceNode('const'));
   const ctx = createTestTsContext(unit, body, {
     readProp: (p) => {
+      const propRead = member(identifier('props'), p.name);
       const dt = lookupDataType(body.types, p.type);
       if (dt?.kind === 'presence')
-        return `(props.${p.name} === undefined ? Object.freeze({ kind: "omitted" as const }) : Object.freeze({ kind: "present" as const, value: props.${p.name} }))`;
+        return f.createConditionalExpression(
+          f.createStrictEquality(propRead, identifier('undefined')),
+          undefined,
+          freeze(f.createObjectLiteralExpression([property('kind', asConst('omitted'))])),
+          undefined,
+          freeze(
+            f.createObjectLiteralExpression([
+              property('kind', asConst('present')),
+              property('value', propRead),
+            ])
+          )
+        );
       if (p.default)
-        return `(props.${p.name} !== undefined ? props.${p.name} : ${emitLiteralText(p.default)})`;
-      return `props.${p.name}`;
+        return f.createConditionalExpression(
+          f.createStrictInequality(propRead, identifier('undefined')),
+          undefined,
+          propRead,
+          undefined,
+          literalNode(p.default)
+        );
+      return propRead;
     },
-    readState: (f) => `state_${f.binding.name}`,
-    readCapture: (f) => `cap_${f.binding.name}`,
-    readContext: (c) => `ctx_${c.binding.name}`,
+    readState: (field) => identifier(`state_${field.binding.name}`),
+    readCapture: (field) => identifier(`cap_${field.binding.name}`),
+    readContext: (c) => identifier(`ctx_${c.binding.name}`),
     writePlace: (id) =>
-      ts.factory.createIdentifier(
-        `state_${body.fields.find((f) => f.binding.id === id)?.binding.name ?? id}`
+      f.createIdentifier(
+        `state_${body.fields.find((field) => field.binding.id === id)?.binding.name ?? id}`
       ),
   });
   const viewBindings = {

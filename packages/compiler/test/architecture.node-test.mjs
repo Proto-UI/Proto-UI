@@ -7,6 +7,10 @@ import test from 'node:test';
 const at = (rel) => new URL(`../${rel}`, import.meta.url);
 const read = (rel) => readFileSync(at(rel), 'utf8');
 const printers = readdirSync(at('src/emit')).map((f) => `src/emit/${f}`);
+const hosts = readdirSync(at('src/hosts')).map((f) => `src/hosts/${f}`);
+const targets = readdirSync(at('src/targets'))
+  .filter((f) => f.endsWith('.ts'))
+  .map((f) => `src/targets/${f}`);
 
 const RULES = [
   // R1: a value is read through its declaration, never chosen by its type.
@@ -44,11 +48,31 @@ const RULES = [
     scope: ['src/producer.ts'],
     baseline: { 'src/producer.ts': 1 },
   },
-  // R4: printers print what the middle end decided; they do not search behavior bodies for facts.
+  // R4: printers print what the middle end decided; they do not search behavior bodies for facts
+  // or re-parse concatenated source strings into AST nodes.
   {
     id: 'R4-printer-derives-facts',
-    pattern: /walkStmts\(|stmtHas\(/g,
+    pattern: /walkStmts\(|stmtHas\(|stmtTerminates\(/g,
     scope: printers,
+    baseline: {},
+  },
+  {
+    id: 'R4-emit-reparses-source',
+    pattern: /ts\.createSourceFile\(/g,
+    scope: printers,
+    baseline: {},
+  },
+  {
+    id: 'R4-codewriter-retired',
+    pattern: /code-writer|class CodeWriter|new CodeWriter/g,
+    scope: [
+      'src/producer.ts',
+      'src/frontend.ts',
+      'src/middle.ts',
+      ...printers,
+      ...hosts,
+      ...targets,
+    ],
     baseline: {},
   },
 ];

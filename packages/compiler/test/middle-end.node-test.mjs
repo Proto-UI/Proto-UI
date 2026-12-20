@@ -530,10 +530,22 @@ test('emitted TypeScript from orthogonal AST executes analyzed behaviors and tag
 
   const unit = analyzeComponent(ir, 'react');
   const ctx = createTestTsContext(unit, unit.ir, {
-    readProp: (p) => `props[${JSON.stringify(p.name)}]`,
-    readState: (f) => `state[${JSON.stringify(f.binding.id)}]`,
-    readCapture: (f) => `state[${JSON.stringify(f.binding.id)}]`,
-    readContext: () => 'undefined',
+    readProp: (p) =>
+      ts.factory.createElementAccessExpression(
+        ts.factory.createIdentifier('props'),
+        ts.factory.createStringLiteral(p.name)
+      ),
+    readState: (field) =>
+      ts.factory.createElementAccessExpression(
+        ts.factory.createIdentifier('state'),
+        ts.factory.createStringLiteral(field.binding.id)
+      ),
+    readCapture: (field) =>
+      ts.factory.createElementAccessExpression(
+        ts.factory.createIdentifier('state'),
+        ts.factory.createStringLiteral(field.binding.id)
+      ),
+    readContext: () => ts.factory.createIdentifier('undefined'),
     writePlace: (id) =>
       ts.factory.createElementAccessExpression(
         ts.factory.createIdentifier('state'),

@@ -13,7 +13,7 @@ The [foundation contract](../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml) 
 | Setup | Reached author modules and setup execute with a recording definition; actual closure captures retain identity |
 | Runtime functions | Initializers, derivations, actions and renderers are statically lowered in their declared phases |
 | Middle end | Checked passes expand helpers, lower controlled inputs and realize commits before collecting host facts |
-| Output | Target descriptions select host mechanisms; printers consume shared facts; AST migration is partial |
+| Output | Target descriptions select host mechanisms; printers consume shared facts; all six targets emit through native ASTs with zero CodeWriter or string-reparse bridges |
 
 The remaining static readers must agree about what a binding holds, which body a call runs and how its arguments bind. Executing setup removed the old registration walker; it did not eliminate every runtime-function lowering gap.
 
@@ -93,7 +93,9 @@ The middle end owns reachability, reads and writes, effects, publication, observ
 
 | Rule | Forbids | Why |
 | --- | --- | --- |
-| `R4-printer-derives-facts` | Searching behavior bodies with `walkStmts` or `stmtHas` to rederive facts | Independent analyses can select different transaction or lifecycle behavior |
+| `R4-printer-derives-facts` | Searching behavior bodies with `walkStmts`, `stmtHas` or `stmtTerminates` to rederive facts | Independent analyses can select different transaction or lifecycle behavior |
+| `R4-emit-reparses-source` | Calling `ts.createSourceFile` inside `src/emit/` | Language backends build AST nodes directly instead of re-parsing concatenated source strings |
+| `R4-codewriter-retired` | Referencing `code-writer` or constructing `CodeWriter` in compiler source | Legacy text-concatenation emitters are permanently retired |
 
 Review also catches semantic decisions outside those counted searches: rebuilding dependency sets, choosing staged writes and classifying effects inside a printer.
 
