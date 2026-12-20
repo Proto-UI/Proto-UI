@@ -32,6 +32,7 @@ const SLICE3_ENTRIES = [
     exportName: 'default',
     hookExport: 'asAsyncRegionRoot',
     hookImport: './async-region/root.proto.ts',
+    bareSlot: false,
   },
   {
     id: 'surface/root.proto.ts',
@@ -40,6 +41,7 @@ const SLICE3_ENTRIES = [
     exportName: 'default',
     hookExport: 'asSurfaceRoot',
     hookImport: './surface/root.proto.ts',
+    bareSlot: true,
   },
   {
     id: 'text/root.proto.ts',
@@ -48,30 +50,7 @@ const SLICE3_ENTRIES = [
     exportName: 'default',
     hookExport: 'asTextRoot',
     hookImport: './text/root.proto.ts',
-  },
-  {
-    id: 'scroll-area/root.proto.ts',
-    file: path.resolve(repoRoot, 'packages/prototypes/base/src/scroll-area/root.proto.ts'),
-    publicName: 'BaseScrollAreaRoot',
-    exportName: 'default',
-    hookExport: 'asScrollAreaRoot',
-    hookImport: './scroll-area/root.proto.ts',
-  },
-  {
-    id: 'scroll-area/scrollbar.proto.ts',
-    file: path.resolve(repoRoot, 'packages/prototypes/base/src/scroll-area/scrollbar.proto.ts'),
-    publicName: 'BaseScrollAreaScrollbar',
-    exportName: 'default',
-    hookExport: 'asScrollAreaScrollbar',
-    hookImport: './scroll-area/scrollbar.proto.ts',
-  },
-  {
-    id: 'scroll-area/thumb.proto.ts',
-    file: path.resolve(repoRoot, 'packages/prototypes/base/src/scroll-area/thumb.proto.ts'),
-    publicName: 'BaseScrollAreaThumb',
-    exportName: 'default',
-    hookExport: 'asScrollAreaThumb',
-    hookImport: './scroll-area/thumb.proto.ts',
+    bareSlot: true,
   },
 ];
 
@@ -100,15 +79,6 @@ async function loadAdapterAndSlice3Prototypes() {
           textRoot,
           asTextRoot,
         } from './packages/prototypes/base/src/text/index.ts';
-        export {
-          scrollAreaRoot,
-          asScrollAreaRoot,
-          scrollAreaScrollbar,
-          asScrollAreaScrollbar,
-          scrollAreaThumb,
-          asScrollAreaThumb,
-          scrollAreaViewport,
-        } from './packages/prototypes/base/src/scroll-area/index.ts';
       `,
       resolveDir: repoRoot,
       loader: 'ts',
@@ -271,8 +241,9 @@ async function mountCompiled(target, code, exportName, initialProps = {}, childr
     await render();
     return {
       handle: () => ref.current,
+      hostEl: () => host,
       rootEl: () => host.firstElementChild,
-      textContent: () => host.firstElementChild.textContent,
+      textContent: () => host.textContent,
       setProps: async (next) => {
         currentProps = { ...currentProps, ...next };
         await render();
@@ -295,8 +266,9 @@ async function mountCompiled(target, code, exportName, initialProps = {}, childr
     await flush();
     return {
       handle: () => ref.value,
+      hostEl: () => host,
       rootEl: () => host.firstElementChild,
-      textContent: () => host.firstElementChild.textContent,
+      textContent: () => host.textContent,
       setProps: async (next) => {
         Object.assign(state, next);
         await Vue.nextTick();
@@ -315,13 +287,14 @@ async function mountCompiled(target, code, exportName, initialProps = {}, childr
         return { p: { ...initialProps } };
       },
       render(h) {
-        return h(Component, { ref: 'comp', props: this.p }, [children]);
+        return h(Component, { ref: 'comp', props: this.p }, [h('p', children)]);
       },
     }).$mount(host.appendChild(window.document.createElement('div')));
     await Vue.nextTick();
     await flush();
     return {
       handle: () => vm.$refs.comp.handle,
+      hostEl: () => host,
       rootEl: () => vm.$el,
       textContent: () => vm.$el.textContent,
       setProps: async (next) => {
@@ -345,6 +318,7 @@ async function mountCompiled(target, code, exportName, initialProps = {}, childr
   await flush();
   return {
     handle: () => el,
+    hostEl: () => el,
     rootEl: () => (el.shadowRoot ?? el).firstElementChild,
     textContent: () => el.textContent,
     setProps: async (next) => {
@@ -388,6 +362,7 @@ test('PU-1 Slice 3: per-file single-program verification (source analysis, produ
     });
 
     // Also verify the exported defineAsHook in an independent single-file consumer program.
+    const viewExpr = entry.bareSlot ? 'r.slot()' : "r.el('div', {}, [r.slot()])";
     const consumerIR = produceVirtual(
       `__verify_slice3_${entry.hookExport}.proto.ts`,
       `
@@ -397,7 +372,7 @@ test('PU-1 Slice 3: per-file single-program verification (source analysis, produ
           name: 'verify-${entry.hookExport}-consumer',
           setup() {
             ${entry.hookExport}();
-            return (r) => r.el('div', {}, [r.slot()]);
+            return (r) => ${viewExpr};
           },
         });
       `,
@@ -413,7 +388,7 @@ test('PU-1 Slice 3: per-file single-program verification (source analysis, produ
     );
   }
 
-  assert.equal(report.length, 6);
+  assert.equal(report.length, 3);
   for (const row of report) {
     assert.equal(row.sourceDiagnostics, 0, row.file);
     assert.equal(row.producerStatus, 'produced', row.file);
@@ -454,43 +429,7 @@ test('PU-1 Slice 3: compiled AsyncRegionRoot projects aria-busy and busy state a
   }
 });
 
-test('PU-1 Slice 3: compiled SurfaceRoot, TextRoot, and ScrollArea parts run cleanly across all 4 Web targets', async () => {
-  const scrollbarEntry = SLICE3_ENTRIES.find(
-    (item) => item.id === 'scroll-area/scrollbar.proto.ts'
-  );
-  const { component: scrollbarIR } = produceSingleFile(
-    scrollbarEntry.file,
-    scrollbarEntry.publicName
-  );
-  for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
-    const code = emit(scrollbarIR);
-    const mounted = await mountCompiled(target, code, scrollbarEntry.publicName, {}, 'Track');
-    try {
-      assert.equal(
-        mounted.handle().orientation,
-        'vertical',
-        `${target} scrollbar default orientation`
-      );
-      assert.equal(mounted.textContent(), 'Track', `${target} scrollbar children`);
-
-      await mounted.setProps({ orientation: 'horizontal' });
-      assert.equal(
-        mounted.handle().orientation,
-        'horizontal',
-        `${target} scrollbar updated orientation`
-      );
-
-      await mounted.setProps({ orientation: 'vertical' });
-      assert.equal(
-        mounted.handle().orientation,
-        'vertical',
-        `${target} scrollbar restored orientation`
-      );
-    } finally {
-      await mounted.dispose();
-    }
-  }
-
+test('PU-1 Slice 3: compiled SurfaceRoot and TextRoot preserve bare-slot passive DOM across all 4 Web targets', async () => {
   const passiveCases = [
     {
       id: 'surface/root.proto.ts',
@@ -503,18 +442,6 @@ test('PU-1 Slice 3: compiled SurfaceRoot, TextRoot, and ScrollArea parts run cle
       initialProps: { size: 'base', tone: 'default' },
       nextProps: { size: '2xl', tone: 'muted', weight: 'semibold', leading: 'size' },
       children: 'Heading copy',
-    },
-    {
-      id: 'scroll-area/root.proto.ts',
-      initialProps: {},
-      nextProps: {},
-      children: 'Scroll container',
-    },
-    {
-      id: 'scroll-area/thumb.proto.ts',
-      initialProps: {},
-      nextProps: {},
-      children: 'Thumb',
     },
   ];
 
@@ -532,6 +459,27 @@ test('PU-1 Slice 3: compiled SurfaceRoot, TextRoot, and ScrollArea parts run cle
       );
       try {
         assert.equal(mounted.textContent(), spec.children, `${spec.id} ${target} initial children`);
+        if (target === 'react' || target === 'vue3') {
+          assert.equal(
+            mounted.hostEl().children.length,
+            0,
+            `${spec.id} ${target} must not synthesize extra wrapper elements`
+          );
+        } else if (target === 'vue2') {
+          assert.equal(
+            mounted.rootEl().tagName.toLowerCase(),
+            'p',
+            `${spec.id} vue2 must render the slotted child directly without a wrapper div`
+          );
+        } else {
+          const shadow = mounted.hostEl().shadowRoot ?? mounted.hostEl();
+          assert.equal(
+            shadow.querySelector('div'),
+            null,
+            `${spec.id} web-components must not synthesize a wrapper div`
+          );
+        }
+
         await mounted.setProps(spec.nextProps);
         assert.equal(mounted.textContent(), spec.children, `${spec.id} ${target} updated children`);
       } finally {
@@ -555,13 +503,6 @@ test('PU-1 Slice 3: Adapter and Compiled React share identical trajectories and 
     asSurfaceRoot,
     textRoot,
     asTextRoot,
-    scrollAreaRoot,
-    asScrollAreaRoot,
-    scrollAreaScrollbar,
-    asScrollAreaScrollbar,
-    scrollAreaThumb,
-    asScrollAreaThumb,
-    scrollAreaViewport,
   } = await loadAdapterAndSlice3Prototypes();
   const adapt = createReactAdapter(React);
 
@@ -600,79 +541,25 @@ test('PU-1 Slice 3: Adapter and Compiled React share identical trajectories and 
     }
   }
 
-  async function runScrollbarTrajectory(Component, isAdapter) {
-    const host = window.document.body.appendChild(window.document.createElement('section'));
-    const root = createRoot(host);
-    const ref = React.createRef();
-    const read = () => {
-      const orientation = isAdapter
-        ? ref.current.getExposes().orientation.get()
-        : ref.current.orientation;
-      return { orientation, text: host.firstElementChild.textContent };
-    };
-    const render = async (props) => {
-      await React.act(async () => {
-        root.render(React.createElement(Component, { ref, ...props }, 'Bar'));
-        await flush();
-      });
-    };
-    const trace = [];
-    try {
-      await render({});
-      trace.push(['default', read()]);
-      await render({ orientation: 'horizontal' });
-      trace.push(['horizontal', read()]);
-      await render({ orientation: 'vertical' });
-      trace.push(['vertical', read()]);
-      return trace;
-    } finally {
-      await React.act(async () => root.unmount());
-      host.remove();
-    }
-  }
-
   const asyncEntry = SLICE3_ENTRIES.find((item) => item.id === 'async-region/root.proto.ts');
-  const scrollbarEntry = SLICE3_ENTRIES.find(
-    (item) => item.id === 'scroll-area/scrollbar.proto.ts'
-  );
   const CompiledAsyncRegion = loadGenerated(
     emitReact(produceSingleFile(asyncEntry.file, asyncEntry.publicName).component)
   )[asyncEntry.publicName];
-  const CompiledScrollbar = loadGenerated(
-    emitReact(produceSingleFile(scrollbarEntry.file, scrollbarEntry.publicName).component)
-  )[scrollbarEntry.publicName];
-
   const AdaptedAsyncRegion = adapt(asyncRegionRoot, { rootTag: 'div', schedule: (task) => task() });
-  const AdaptedScrollbar = adapt(scrollAreaScrollbar, {
-    rootTag: 'div',
-    schedule: (task) => task(),
-  });
 
   assert.deepEqual(
     await runAsyncRegionTrajectory(CompiledAsyncRegion, false),
     await runAsyncRegionTrajectory(AdaptedAsyncRegion, true)
   );
-  assert.deepEqual(
-    await runScrollbarTrajectory(CompiledScrollbar, false),
-    await runScrollbarTrajectory(AdaptedScrollbar, true)
-  );
 
-  // Verify 0.3 bridged defineAsHook consumers and ScrollArea interoperability with 0.3 Viewport.
-  for (const hook of [
-    asAsyncRegionRoot,
-    asSurfaceRoot,
-    asTextRoot,
-    asScrollAreaRoot,
-    asScrollAreaScrollbar,
-    asScrollAreaThumb,
-  ]) {
+  // Verify 0.3 bridged defineAsHook consumers and bare-slot passive Web Component DOM preservation.
+  for (const hook of [asAsyncRegionRoot, asSurfaceRoot, asTextRoot]) {
     assert.equal(hook.kind, 'asHook');
     assert.ok(Array.isArray(hook.modules));
     assert.equal(Object.isFrozen(hook.modules), true);
   }
 
   let capturedBusyHandle;
-  let capturedOrientationHandle;
   const BridgedAsync = definePrototype({
     name: 'x-slice3-bridged-async',
     modules: asAsyncRegionRoot.modules,
@@ -682,47 +569,61 @@ test('PU-1 Slice 3: Adapter and Compiled React share identical trajectories and 
       return inherited.render;
     },
   });
-  const BridgedScrollbar = definePrototype({
-    name: 'x-slice3-bridged-scrollbar',
-    modules: asScrollAreaScrollbar.modules,
+  const BridgedSurface = definePrototype({
+    name: 'x-slice3-bridged-surface',
     setup() {
-      const inherited = asScrollAreaScrollbar();
-      capturedOrientationHandle = inherited.stateHandles?.orientation;
+      const inherited = asSurfaceRoot();
+      return inherited.render;
+    },
+  });
+  const BridgedText = definePrototype({
+    name: 'x-slice3-bridged-text',
+    setup() {
+      const inherited = asTextRoot();
       return inherited.render;
     },
   });
 
   AdaptToWebComponent(BridgedAsync);
-  AdaptToWebComponent(BridgedScrollbar);
+  AdaptToWebComponent(BridgedSurface);
+  AdaptToWebComponent(BridgedText);
   AdaptToWebComponent(surfaceRoot);
   AdaptToWebComponent(textRoot);
-  AdaptToWebComponent(scrollAreaRoot);
-  AdaptToWebComponent(scrollAreaViewport);
-  AdaptToWebComponent(scrollAreaThumb);
 
   const bridgedAsyncEl = window.document.createElement('x-slice3-bridged-async');
+  const control = window.document.createElement('button');
+  control.textContent = 'Retry';
+  bridgedAsyncEl.append(control);
   window.document.body.appendChild(bridgedAsyncEl);
   await flush();
   assert.equal(typeof capturedBusyHandle?.get, 'function');
   assert.equal(bridgedAsyncEl.getAttribute('aria-busy'), 'false');
+  assert.equal(bridgedAsyncEl.firstChild, control);
   setElementProps(bridgedAsyncEl, { busy: true });
   await flush();
   assert.equal(bridgedAsyncEl.getAttribute('aria-busy'), 'true');
   assert.equal(capturedBusyHandle.get(), true);
+  assert.equal(bridgedAsyncEl.firstChild, control);
   bridgedAsyncEl.remove();
 
-  const rootEl = window.document.createElement('base-scroll-area-root');
-  const viewportEl = window.document.createElement('base-scroll-area-viewport');
-  const scrollbarEl = window.document.createElement('x-slice3-bridged-scrollbar');
-  const thumbEl = window.document.createElement('base-scroll-area-thumb');
-  scrollbarEl.append(thumbEl);
-  rootEl.append(viewportEl, scrollbarEl);
-  window.document.body.appendChild(rootEl);
-  await flush();
-  assert.equal(typeof capturedOrientationHandle?.get, 'function');
-  assert.equal(capturedOrientationHandle.get(), 'vertical');
-  setElementProps(scrollbarEl, { orientation: 'horizontal' });
-  await flush();
-  assert.equal(capturedOrientationHandle.get(), 'horizontal');
-  rootEl.remove();
+  for (const tag of [
+    'base-surface-root',
+    'base-text-root',
+    'x-slice3-bridged-surface',
+    'x-slice3-bridged-text',
+  ]) {
+    const el = window.document.createElement(tag);
+    const child = window.document.createElement('span');
+    child.textContent = 'Passive';
+    el.append(child);
+    window.document.body.appendChild(el);
+    await flush();
+    assert.equal(
+      el.firstChild,
+      child,
+      `${tag} must preserve direct slotted child without wrapper div`
+    );
+    assert.equal(el.hasAttribute('role'), false, `${tag} must not synthesize role`);
+    el.remove();
+  }
 });

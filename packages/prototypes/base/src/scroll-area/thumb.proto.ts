@@ -1,26 +1,31 @@
-import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
 import { SCROLL_AREA_FAMILY } from './shared';
+import type {
+  ScrollAreaThumbAsHookContract,
+  ScrollAreaThumbExposes,
+  ScrollAreaThumbProps,
+} from './types';
 
-export interface ScrollAreaThumbHookResult {}
+function setupScrollAreaThumb(def: DefHandle<ScrollAreaThumbProps, ScrollAreaThumbExposes>): void {
+  def.anatomy.claim(SCROLL_AREA_FAMILY, { role: 'thumb' });
+}
 
 /*
  * P-BASE-SCROLL-AREA-THUMB-NO-BEHAVIOR: absence of event, state, and focus syntax is the implementation.
  */
-export const asScrollAreaThumb: AsHook<ScrollAreaThumbHookResult> =
-  defineAsHook<ScrollAreaThumbHookResult>({
-    name: 'as-scroll-area-thumb',
-    setup(def) {
-      def.anatomy.claim(SCROLL_AREA_FAMILY, { role: 'thumb' });
-      return {};
-    },
-  });
+
+export const asScrollAreaThumb = defineAsHook<
+  ScrollAreaThumbProps,
+  ScrollAreaThumbExposes,
+  ScrollAreaThumbAsHookContract
+>({
+  name: 'as-scroll-area-thumb',
+  setup: setupScrollAreaThumb,
+});
 
 const scrollAreaThumb = definePrototype({
   name: 'base-scroll-area-thumb',
-  setup() {
-    asScrollAreaThumb();
-    return (r) => r.el('div', {}, [r.slot()]);
-  },
+  setup: setupScrollAreaThumb,
 });
 
 export default scrollAreaThumb;

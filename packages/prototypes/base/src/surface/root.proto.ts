@@ -40,8 +40,8 @@ export const surfaceRoot = definePrototype({
   name: 'base-surface-root',
   setup() {
     asSurfaceRoot();
-    // No semantic role, focus, activation, native property, or host event channel.
-    return (r) => r.el('div', {}, [r.slot()]);
+    // P-BASE-SURFACE-PASSIVE: preserve authored content slot without synthesizing host elements.
+    return (r) => r.slot();
   },
 });
 

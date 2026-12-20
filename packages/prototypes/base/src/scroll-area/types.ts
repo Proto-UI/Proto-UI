@@ -1,4 +1,5 @@
-import type { ExposeState, ObservedStateHandle, State } from '@proto.ui/core';
+import type { ObservedStateHandle } from '@proto.ui/core';
+import { ExposeState, State } from '@proto.ui/core';
 
 export interface ScrollAreaRootProps {}
 

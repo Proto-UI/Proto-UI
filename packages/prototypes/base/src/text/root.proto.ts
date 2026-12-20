@@ -40,8 +40,8 @@ const textRoot = definePrototype({
   name: 'base-text-root',
   setup() {
     asTextRoot();
-    // P-BASE-TEXT-CONTENT, P-BASE-TEXT-PASSIVE: preserve content; never synthesize host semantics.
-    return (r) => r.el('div', {}, [r.slot()]);
+    // P-BASE-TEXT-CONTENT, P-BASE-TEXT-PASSIVE: preserve content slot without synthesizing host elements.
+    return (r) => r.slot();
   },
 });
 

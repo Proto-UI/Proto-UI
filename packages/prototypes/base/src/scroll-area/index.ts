@@ -1,28 +1,4 @@
-import type { Prototype } from '@proto.ui/core';
-import scrollAreaRootProto, { asScrollAreaRoot, type ScrollAreaRootHookResult } from './root.proto';
-import scrollAreaScrollbarProto, {
-  asScrollAreaScrollbar,
-  type ScrollAreaScrollbarHookResult,
-} from './scrollbar.proto';
-import scrollAreaThumbProto, {
-  asScrollAreaThumb,
-  type ScrollAreaThumbHookResult,
-} from './thumb.proto';
-import type {
-  ScrollAreaRootExposes,
-  ScrollAreaRootProps,
-  ScrollAreaScrollbarExposes,
-  ScrollAreaScrollbarProps,
-  ScrollAreaThumbExposes,
-  ScrollAreaThumbProps,
-} from './types';
-
-const scrollAreaRoot: Prototype<ScrollAreaRootProps, ScrollAreaRootExposes> =
-  scrollAreaRootProto as Prototype<ScrollAreaRootProps, ScrollAreaRootExposes>;
-const scrollAreaScrollbar: Prototype<ScrollAreaScrollbarProps, ScrollAreaScrollbarExposes> =
-  scrollAreaScrollbarProto as Prototype<ScrollAreaScrollbarProps, ScrollAreaScrollbarExposes>;
-const scrollAreaThumb: Prototype<ScrollAreaThumbProps, ScrollAreaThumbExposes> =
-  scrollAreaThumbProto as Prototype<ScrollAreaThumbProps, ScrollAreaThumbExposes>;
+import scrollAreaRoot from './root.proto';
 
 export type {
   ScrollAreaRootAsHookContract,
@@ -42,12 +18,11 @@ export type {
   ScrollAreaViewportProps,
   ScrollAreaViewportStateHandles,
 } from './types';
-export type { ScrollAreaRootHookResult, ScrollAreaScrollbarHookResult, ScrollAreaThumbHookResult };
 
 export { SCROLL_AREA_FAMILY } from './shared';
-export { asScrollAreaRoot, scrollAreaRoot };
+export { asScrollAreaRoot, default as scrollAreaRoot } from './root.proto';
 export { asScrollAreaViewport, default as scrollAreaViewport } from './viewport.proto';
-export { asScrollAreaScrollbar, scrollAreaScrollbar };
-export { asScrollAreaThumb, scrollAreaThumb };
+export { asScrollAreaScrollbar, default as scrollAreaScrollbar } from './scrollbar.proto';
+export { asScrollAreaThumb, default as scrollAreaThumb } from './thumb.proto';
 
 export default scrollAreaRoot;
