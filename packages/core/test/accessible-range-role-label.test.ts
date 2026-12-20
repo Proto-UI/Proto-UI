@@ -224,7 +224,7 @@ describe('0.4 Authoring a11y expansion: range/orientation states, dynamic role, 
           'toggleActivation',
           def.action('toggleActivation', (run) => run.set(activation, !run.get(activation)))
         );
-        return (r) => r.el('label');
+        return (r) => r.el('span');
       },
     });
 
@@ -320,7 +320,7 @@ describe('0.4 Authoring a11y expansion: range/orientation states, dynamic role, 
       setup(def) {
         const bad = def.state.define<string>('bad', { initialize: () => 'yes' });
         asControlLabel().label({ naming: bad as any, activation: true });
-        return (r) => r.el('label');
+        return (r) => r.el('span');
       },
     });
     expect(() => mountAuthoring(nonBoolControlLabel)).toThrow(/naming requires a boolean value/);
@@ -331,7 +331,7 @@ describe('0.4 Authoring a11y expansion: range/orientation states, dynamic role, 
         const cl = asControlLabel();
         cl.label({ naming: true, activation: true });
         cl.label({ naming: false, activation: false });
-        return (r) => r.el('label');
+        return (r) => r.el('span');
       },
     });
     expect(() => mountAuthoring(duplicateControlLabel)).toThrow(

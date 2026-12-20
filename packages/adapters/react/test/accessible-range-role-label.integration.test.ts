@@ -168,7 +168,7 @@ describe('0.4 Authoring React adapter: range/orientation, dynamic role, and dyna
           activation: { type: 'boolean', default: true },
         });
         asControlLabel().label({ naming: props.naming, activation: props.activation });
-        return (r) => r.el('label', {}, ['Volume']);
+        return (r) => r.el('span', {}, ['Volume']);
       },
     });
 

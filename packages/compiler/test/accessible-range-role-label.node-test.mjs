@@ -400,7 +400,7 @@ const ARCHETYPES = {
           activation: { type: 'boolean', default: true },
         });
         asControlLabel().label({ naming: props.naming, activation: props.activation });
-        return (r) => r.el('label', {}, [r.slot()]);
+        return (r) => r.el('span', {}, [r.slot()]);
       },
     });
   `,
@@ -419,7 +419,7 @@ const ARCHETYPES = {
             run.set(activation, nextActivation);
           })
         );
-        return (r) => r.el('label', {}, [r.slot()]);
+        return (r) => r.el('span', {}, [r.slot()]);
       },
     });
   `,
