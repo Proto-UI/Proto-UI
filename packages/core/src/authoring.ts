@@ -295,6 +295,7 @@ interface Installation {
   hooks: Map<object, unknown>;
   active: Set<object>;
   traits: Map<string, unknown>;
+  sourceName: string;
   focusable(): Focusable;
   accessible(): Accessible;
   trigger(): void;
@@ -302,6 +303,15 @@ interface Installation {
   focusScope(options: FocusScopeOptions): void;
 }
 let installation: Installation | undefined;
+const bridgedOwners = new WeakMap<
+  object,
+  {
+    owner: Installation;
+    setDeclaring(next: boolean): void;
+    installLifecycle(): void;
+    lifecycleInstalled: boolean;
+  }
+>();
 
 function requireSetup(name: string): Installation {
   if (!installation) throw new Error(`[Authoring] ${name} requires setup`);
@@ -348,21 +358,127 @@ export function defineAsHook<T>(declaration: {
   setup(def: Definition): T;
 }): AsHook<T> {
   function install(): T {
-    const owner = requireSetup(declaration.name);
-    if (owner.hooks.has(install)) return owner.hooks.get(install) as T;
+    if (installation) {
+      const owner = installation;
+      if (owner.hooks.has(install)) return owner.hooks.get(install) as T;
+      if (owner.active.has(install))
+        throw new Error(`[Authoring] recursive hook ${declaration.name}`);
+      owner.active.add(install);
+      const prevSource = owner.sourceName;
+      owner.sourceName = declaration.name;
+      try {
+        const result = declaration.setup(owner.def);
+        owner.hooks.set(install, result);
+        return result;
+      } finally {
+        owner.sourceName = prevSource;
+        owner.active.delete(install);
+      }
+    }
+    const ctx = tryGetActiveAsHookContext();
+    if (!ctx) throw new Error(`[Authoring] ${declaration.name} requires setup`);
+    ctx.rt.ensureSetup(`asHook(${declaration.name})`);
+    const reg = ctx.rt.register(declaration.name, { privileged: false, mode: 'once' });
+    let bridge = bridgedOwners.get(ctx.def);
+    if (!bridge) {
+      const created = createAuthoringOwner(
+        ctx.def,
+        declaration.name,
+        (child) => child,
+        undefined,
+        true
+      );
+      bridge = {
+        owner: created.owner,
+        setDeclaring: created.setDeclaring,
+        installLifecycle: created.installLifecycle,
+        lifecycleInstalled: false,
+      };
+      bridgedOwners.set(ctx.def, bridge);
+    }
+    const { owner } = bridge;
+    if (owner.hooks.has(install)) {
+      const cached = owner.hooks.get(install) as T;
+      ctx.rt.recordAsHookResult({
+        name: declaration.name,
+        order: reg.order,
+        privileged: false,
+        mode: 'once',
+        result: (reg.state.result ?? {}) as never,
+        handle: cached,
+      });
+      return cached;
+    }
     if (owner.active.has(install))
       throw new Error(`[Authoring] recursive hook ${declaration.name}`);
     owner.active.add(install);
+    const prevSource = owner.sourceName;
+    owner.sourceName = declaration.name;
+    ctx.rt.beginCapture(declaration.name, {
+      order: reg.order,
+      privileged: false,
+      mode: 'once',
+    });
+    let captureOpen = true;
+    const prevInstallation = installation;
+    installation = owner;
+    bridge.setDeclaring(true);
     try {
-      const result = declaration.setup(owner.def);
-      owner.hooks.set(install, result);
-      return result;
+      const hookResult = declaration.setup(owner.def);
+      const rawCaptured = ctx.rt.endCapture(undefined);
+      captureOpen = false;
+      const publicStateHandles = rawCaptured.stateHandles
+        ? Object.fromEntries(
+            Object.entries(rawCaptured.stateHandles).filter(
+              ([key]) => !key.startsWith('__authoring_')
+            )
+          )
+        : undefined;
+      const captured = {
+        ...rawCaptured,
+        ...(publicStateHandles && Object.keys(publicStateHandles).length > 0
+          ? { stateHandles: Object.freeze(publicStateHandles) }
+          : { stateHandles: undefined }),
+        ...(rawCaptured.getState
+          ? {
+              getState(name: string) {
+                return name.startsWith('__authoring_') ? undefined : rawCaptured.getState?.(name);
+              },
+            }
+          : {}),
+      };
+      reg.state.result = captured;
+      const merged = (
+        hookResult && typeof hookResult === 'object'
+          ? Object.assign(Object.create(null), captured, hookResult)
+          : captured
+      ) as T;
+      owner.hooks.set(install, merged);
+      ctx.rt.recordAsHookResult({
+        name: declaration.name,
+        order: reg.order,
+        privileged: false,
+        mode: 'once',
+        result: captured,
+        handle: merged,
+      });
+      if (!bridge.lifecycleInstalled) {
+        bridge.lifecycleInstalled = true;
+        bridge.installLifecycle();
+      }
+      return merged;
+    } catch (error) {
+      if (captureOpen) ctx.rt.abortCapture();
+      throw error;
     } finally {
+      installation = prevInstallation;
+      owner.sourceName = prevSource;
       owner.active.delete(install);
     }
   }
   Object.defineProperty(install, 'kind', { value: 'asHook' });
   Object.defineProperty(install, 'definition', { value: declaration });
+  Object.defineProperty(install, 'modules', { value: Object.freeze([]) });
   return install as AsHook<T>;
 }
 
@@ -465,14 +581,24 @@ function resolveInput<T>(read: ReadContext, input: T | ReadHandle<T>): T {
     : (input as T);
 }
 
-function installOwner(
+function createAuthoringOwner(
   def: DefHandle<PropsBaseType>,
-  decl: Declaration,
+  ownerName: string,
   bind: Bridge,
-  host?: AuthoringHost
+  host?: AuthoringHost,
+  bridged = false
 ) {
   const activeContext = tryGetActiveAsHookContext();
   const facades = activeContext?.facades ?? {};
+  const statePort = (activeContext?.ports as Record<string, unknown> | undefined)?.state as
+    | {
+        set?(handle: unknown, value: unknown): void;
+        watch?(
+          handle: unknown,
+          cb: (ctx: unknown, ev: { type: string; next?: unknown }) => void
+        ): () => void;
+      }
+    | undefined;
   const inputs = new Map<string, { spec: Field; key: object }>();
   const cells: Changes = new Map();
   const initializers = new Map<object, (read: ReadContext) => unknown>();
@@ -495,6 +621,9 @@ function installOwner(
   const exposedCommands = new Set<object>();
   const preferences = new Map<AuthoringPreferenceKey, PreferenceHandle>();
   const focusFacts: { handle: object; read: () => boolean }[] = [];
+  const coreFocusStates = new Map<object, unknown>();
+  let installedFocusable: FocusableHandle<PropsBaseType> | undefined;
+  let focusDisabled = false;
   const claimedRoles = new Map<object, string>();
   const declaredCaps = new Set<string>();
   const declaredAccessibleStates = new Set<AuthoringAccessibleStateKey>();
@@ -508,6 +637,8 @@ function installOwner(
   let alive = false;
   let epoch: AbortController | undefined;
   let declaring = true;
+  let hasRendered = false;
+  let renderReads = new Set<object>();
 
   function ensureSetup(op: string): void {
     if (!declaring) throw new Error(`[Authoring] ${op} requires setup`);
@@ -599,10 +730,15 @@ function installOwner(
     }
     return Number.isSafeInteger(raw) ? raw : 0;
   }
-  function readView(writes?: Changes, valid: () => boolean = () => alive): ReadContext {
+  function readView(
+    writes?: Changes,
+    valid: () => boolean = () => alive,
+    track?: Set<object>
+  ): ReadContext {
     const resolving = new Set<object>();
     const get = (key: object): unknown => {
       if (!valid()) throw new Error('[Authoring] expired read context');
+      if (track) track.add(key);
       if (writes?.has(key)) return writes.get(key);
       if (cells.has(key)) return cells.get(key);
       const compute = derivations.get(key);
@@ -633,10 +769,11 @@ function installOwner(
   function publish(writes: Changes, effects: Effect[], value?: unknown, initial = false): Outcome {
     if (!alive) return { status: 'disposed' };
     let changed = initial;
+    const changedKeys: object[] = [];
     for (const [key, next] of writes) {
       if (!unchanged(cells.get(key), next)) {
         changed = true;
-        break;
+        changedKeys.push(key);
       }
     }
     if (!changed) return deliver(effects, value);
@@ -680,7 +817,9 @@ function installOwner(
     }
     for (const [index, projection] of projections.entries())
       projection.publish(projected[index], initial, notifications);
-    if (!initial) notifications.push(() => runtime.update());
+    const needsRender =
+      !initial && (!hasRendered ? !bridged : changedKeys.some((key) => renderReads.has(key)));
+    if (needsRender) notifications.push(() => runtime.update());
     notifications.push(...effects);
     return deliver(notifications, value);
   }
@@ -804,6 +943,10 @@ function installOwner(
         check();
         const name = events.get(event);
         if (name === undefined) throw new TypeError('[Authoring] foreign event');
+        if (data === undefined) {
+          stage(() => runtime.expose.emit(name));
+          return;
+        }
         const payload = snapshot(data);
         stage(() => runtime.expose.emit(name, payload));
       },
@@ -852,11 +995,25 @@ function installOwner(
       },
     };
   }
-  function inputChanges(raw: Readonly<Record<string, unknown>>): Changes {
+  function inputChanges(
+    raw: Readonly<Record<string, unknown>>,
+    resolved?: Readonly<Record<string, unknown>>
+  ): Changes {
     const writes: Changes = new Map();
     for (const [name, input] of inputs) {
       const previous = cells.get(input.key);
-      const next = inputValue(name, input.spec, raw, previous);
+      let effectiveRaw = raw;
+      if (
+        bridged &&
+        resolved &&
+        (!Object.hasOwn(raw, name) || raw[name] === undefined) &&
+        Object.hasOwn(resolved, name) &&
+        resolved[name] !== undefined &&
+        resolved[name] !== null
+      ) {
+        effectiveRaw = { ...raw, [name]: resolved[name] };
+      }
+      const next = inputValue(name, input.spec, effectiveRaw, previous);
       writes.set(input.key, next);
       const pair = controlled.get(input.key);
       if (
@@ -897,7 +1054,8 @@ function installOwner(
   function listen(
     eventType: string,
     action: ActionHandle<any, any>,
-    response?: InputResponse<any>
+    response?: InputResponse<any>,
+    sourceName = ownerName
   ) {
     const impl = actions.get(action);
     const isPointer = eventType.startsWith('pointer.');
@@ -918,10 +1076,25 @@ function installOwner(
           if (shouldPrevent) {
             const raw = ev as {
               preventDefault?: () => void;
-              control?: { preventDefault?: () => void };
+              detail?: { preventDefault?: () => void };
+              control?: {
+                preventDefault?: () => void;
+                requestDefaultActionPrevention?: (options?: {
+                  reason?: string;
+                  source?: string;
+                }) => void;
+              };
             } | null;
-            raw?.preventDefault?.();
-            raw?.control?.preventDefault?.();
+            if (raw?.control?.requestDefaultActionPrevention) {
+              raw.control.requestDefaultActionPrevention({
+                reason: `${eventType}.prevent-default`,
+                source: sourceName,
+              });
+            } else {
+              raw?.control?.preventDefault?.();
+              raw?.preventDefault?.();
+              raw?.detail?.preventDefault?.();
+            }
           }
         } finally {
           reading = false;
@@ -963,9 +1136,14 @@ function installOwner(
   function installFocusable(): Focusable {
     ensureSetup('asFocusable');
     const focusable = (facades.focus as FocusRuntimeFacade | undefined)?.getFocusable();
+    installedFocusable = focusable;
     const focused = make<Focusable['focused']>();
     const focusVisible = make<Focusable['focusVisible']>();
     const focusSelf = make<Focusable['focusSelf']>();
+    if (focusable) {
+      coreFocusStates.set(focused, focusable.focused);
+      coreFocusStates.set(focusVisible, focusable.focusVisible);
+    }
     focusFacts.push(
       { handle: focused, read: () => Boolean(focusable?.focused.get()) },
       { handle: focusVisible, read: () => Boolean(focusable?.focusVisible.get()) }
@@ -992,10 +1170,12 @@ function installOwner(
         ensureSetup('asFocusable.configure');
         if (!options || !Object.hasOwn(options, 'disabled'))
           throw new TypeError('[Authoring] asFocusable().configure requires { disabled }');
-        if (!focusable) return;
         addSync(
           (read) => Boolean(resolveInput(read, options.disabled)),
-          (disabled) => focusable.setDisabled(Boolean(disabled))
+          (disabled) => {
+            focusDisabled = Boolean(disabled);
+            focusable?.setDisabled(focusDisabled);
+          }
         );
       },
     });
@@ -1052,7 +1232,10 @@ function installOwner(
           if (a11y && def.state?.bool) {
             const bridge = def.state.bool(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, false);
             a11y.state(stateKey, bridge);
-            addSync(compute, (next) => bridge.set(next as boolean));
+            addSync(compute, (next) => {
+              if (typeof statePort?.set === 'function') statePort.set(bridge, next);
+              else bridge.set(next as boolean);
+            });
             return;
           }
         } else if (spec.kind === 'enum' || spec.kind === 'bool-or-enum') {
@@ -1064,13 +1247,19 @@ function installOwner(
               { options: [...spec.values] }
             );
             a11y.state(stateKey, bridge);
-            addSync(compute, (next) => bridge.set(next as string));
+            addSync(compute, (next) => {
+              if (typeof statePort?.set === 'function') statePort.set(bridge, next);
+              else bridge.set(next as string);
+            });
             return;
           }
         } else if (a11y && def.state?.numberDiscrete) {
           const bridge = def.state.numberDiscrete(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, 0);
           a11y.state(stateKey, bridge);
-          addSync(compute, (next) => bridge.set(next as number));
+          addSync(compute, (next) => {
+            if (typeof statePort?.set === 'function') statePort.set(bridge, next);
+            else bridge.set(next as number);
+          });
           return;
         }
         addSync(compute, () => undefined);
@@ -1080,13 +1269,15 @@ function installOwner(
         if (key !== 'activate')
           throw new TypeError('[Authoring] asAccessible().action requires activate');
         actions.get(actionHandle);
-        a11y?.action('activate', {});
+        const eventName = events.size === 1 ? [...events.values()][0] : undefined;
+        a11y?.action('activate', eventName ? { event: eventName } : {});
       },
     });
   }
 
   function installTrigger(): void {
     ensureSetup('asTrigger');
+    activeContext?.rt?.register?.('asTrigger', { privileged: true, mode: 'once' });
     (facades['as-trigger'] as TriggerRuntimeFacade | undefined)?.apply();
   }
 
@@ -1115,7 +1306,16 @@ function installOwner(
       target(actionHandle: ActionHandle<[], void>) {
         ensureSetup('asControlLabel.target');
         actions.get(actionHandle);
-        facade?.target(() => observeDelivery(submit(actionHandle)));
+        facade?.target((_run, request) => {
+          if (request && typeof request.isCurrent === 'function' && !request.isCurrent()) return;
+          if (installedFocusable && !focusDisabled) {
+            installedFocusable.focusSelf({
+              reason: request?.source === 'pointer' ? 'pointer' : 'programmatic',
+            });
+          }
+          if (request && typeof request.isCurrent === 'function' && !request.isCurrent()) return;
+          observeDelivery(submit(actionHandle));
+        });
       },
     });
   }
@@ -1434,6 +1634,20 @@ function installOwner(
         if (existing) return existing as PreferenceHandle<K>;
         const handle = make<PreferenceHandle<K>>();
         preferences.set(key, handle as PreferenceHandle);
+        if (def.meta?.subscribe) {
+          disposers.push(
+            def.meta.subscribe([key], () => {
+              if (!alive || !runtime) return;
+              const ruleMeta = facades['rule-meta'] as RuleMetaRuntimeFacade | undefined;
+              const raw = runtime.meta?.get(key) ?? ruleMeta?.get(key);
+              observeDelivery(
+                dispatch(() =>
+                  publish(new Map([[handle as object, normalizePreferenceValue(key, raw)]]), [])
+                )
+              );
+            })
+          );
+        }
         return handle;
       },
     },
@@ -1448,7 +1662,11 @@ function installOwner(
       if (hasStyle) {
         const style = spec.style as StyleHandle;
         const copied: StyleHandle = { kind: style.kind, tokens: [...style.tokens] };
-        if (def.state?.bool && def.rule) {
+        if (spec.when.length === 0) {
+          if (Boolean(spec.when(undefined as never))) {
+            def.feedback?.style?.use?.(copied);
+          }
+        } else if (def.state?.bool && def.rule) {
           const active = def.state.bool(`__authoring_rule_style_${bridgeSeq++}`, false);
           def.rule({
             when: (w) => w.state(active).eq(true),
@@ -1456,7 +1674,10 @@ function installOwner(
           });
           addSync(
             (read) => Boolean(spec.when(read)),
-            (matched) => active.set(Boolean(matched))
+            (matched) => {
+              if (typeof statePort?.set === 'function') statePort.set(active, Boolean(matched));
+              else active.set(Boolean(matched));
+            }
           );
         }
       } else {
@@ -1648,6 +1869,33 @@ function installOwner(
       },
       state(name, handle) {
         claimExposeName(name);
+        if (coreFocusStates.has(handle) && def.expose?.state) {
+          def.expose.state(name, coreFocusStates.get(handle) as never);
+          return;
+        }
+        if (statePort && def.state?.bool && def.expose?.state) {
+          const coreState = def.state.bool(name, false);
+          def.expose.state(name, coreState as never);
+          if (initializers.has(handle) && typeof statePort.watch === 'function') {
+            disposers.push(
+              statePort.watch(coreState, (_ctx, ev) => {
+                if (ev.type === 'next' && alive && !unchanged(cells.get(handle), ev.next)) {
+                  observeDelivery(
+                    dispatch(() => publish(new Map([[handle, snapshot(ev.next)]]), []))
+                  );
+                }
+              })
+            );
+          }
+          addSync(
+            (read) => snapshot(read.get(handle)),
+            (next) => {
+              if (typeof statePort.set === 'function') statePort.set(coreState, next);
+              else coreState.set(next as boolean);
+            }
+          );
+          return;
+        }
         const projection = createProjection(handle);
         projections.push(projection);
         def.expose.value(name, projection.value);
@@ -1674,11 +1922,14 @@ function installOwner(
     event: {
       on(type: string, action: ActionHandle<any, any>, response?: InputResponse<any>) {
         ensureSetup('event.on');
-        def.event.on(type as SemanticEventType, listen(type, action, response));
+        def.event.on(type as SemanticEventType, listen(type, action, response, owner.sourceName));
       },
       onGlobal(type: string, action: ActionHandle<any, any>, response?: InputResponse<any>) {
         ensureSetup('event.onGlobal');
-        def.event.onGlobal(type as SemanticEventType, listen(type, action, response));
+        def.event.onGlobal(
+          type as SemanticEventType,
+          listen(type, action, response, owner.sourceName)
+        );
       },
     },
     lifecycle: {
@@ -1694,31 +1945,27 @@ function installOwner(
       },
     },
   };
-  const parent = installation;
-  installation = {
+  const owner: Installation = {
     def: definition,
     hooks: new Map(),
     active: new Set(),
     traits: new Map(),
+    sourceName: ownerName,
     focusable: installFocusable,
     accessible: installAccessible,
     trigger: installTrigger,
     controlLabel: installControlLabel,
     focusScope: installFocusScope,
   };
-  let render: ReturnType<Declaration['setup']>;
-  try {
-    render = decl.setup(definition);
-  } finally {
-    declaring = false;
-    installation = parent;
-  }
-  if (inputs.size)
-    def.props.watchRawAll((_run, raw) => {
-      if (!alive) return;
+  let lifecycleInstalled = false;
+  function installLifecycle() {
+    if (lifecycleInstalled) return;
+    lifecycleInstalled = true;
+    def.props.watchRawAll((run, raw) => {
+      if (!alive || !inputs.size) return;
       let next: Changes;
       try {
-        next = inputChanges(raw);
+        next = inputChanges(raw, bridged ? run?.props?.get?.() : undefined);
       } catch (error) {
         if (!(error instanceof InputRejection) || !host?.onInputRejection) throw error;
         host.onInputRejection(error);
@@ -1726,127 +1973,148 @@ function installOwner(
       }
       observeDelivery(dispatch(() => publish(next, [])));
     });
-  if (preferences.size > 0 && def.meta?.subscribe) {
-    const prefKeys = [...preferences.keys()];
-    disposers.push(
-      def.meta.subscribe(prefKeys, () => {
-        if (!alive || !runtime) return;
-        const ruleMeta = facades['rule-meta'] as RuleMetaRuntimeFacade | undefined;
-        const writes: Changes = new Map();
-        for (const [key, handle] of preferences) {
-          const raw = runtime.meta?.get(key) ?? ruleMeta?.get(key);
-          writes.set(handle, normalizePreferenceValue(key, raw));
-        }
-        observeDelivery(dispatch(() => publish(writes, [])));
-      })
-    );
-  }
-  def.lifecycle.onCreated((run) => {
-    runtime = run;
-    const writes = inputChanges(run.props.getRaw());
-    for (const [field, entry] of consumed)
-      writes.set(
-        field,
-        entry.optional ? consumeOptionalValue(entry.key, run) : consumeRequired(entry.key, run)
-      );
-    const ruleMeta = facades['rule-meta'] as RuleMetaRuntimeFacade | undefined;
-    for (const [key, handle] of preferences) {
-      const raw = run.meta?.get(key) ?? ruleMeta?.get(key);
-      writes.set(handle, normalizePreferenceValue(key, raw));
-    }
-    for (const fact of focusFacts) writes.set(fact.handle, fact.read());
-    let initializing = true;
-    const read = readView(writes, () => initializing);
-    try {
-      for (const [key, initialize] of initializers) {
-        const nextValue = snapshot(initialize(read));
-        checkConstrainedStateValue(key, nextValue);
-        writes.set(key, nextValue);
+    def.lifecycle.onCreated((run) => {
+      declaring = false;
+      runtime = run;
+      const writes = inputChanges(run.props.getRaw(), bridged ? run.props.get?.() : undefined);
+      for (const [field, entry] of consumed)
+        writes.set(
+          field,
+          entry.optional ? consumeOptionalValue(entry.key, run) : consumeRequired(entry.key, run)
+        );
+      const ruleMeta = facades['rule-meta'] as RuleMetaRuntimeFacade | undefined;
+      for (const [key, handle] of preferences) {
+        const raw = run.meta?.get(key) ?? ruleMeta?.get(key);
+        writes.set(handle, normalizePreferenceValue(key, raw));
       }
-    } finally {
-      initializing = false;
-    }
-    alive = true;
-    observeDelivery(dispatch(() => publish(writes, [], undefined, true)));
-    for (const signal of created) observeDelivery(submit(signal));
-  });
-  if (tasks.size)
-    def.lifecycle.onMounted(() => {
-      epoch?.abort();
-      epoch = new AbortController();
-      for (const task of tasks.values()) task.bindView(epoch.signal);
+      for (const fact of focusFacts) writes.set(fact.handle, fact.read());
+      let initializing = true;
+      const read = readView(writes, () => initializing);
+      try {
+        for (const [key, initialize] of initializers) {
+          const nextValue = snapshot(initialize(read));
+          checkConstrainedStateValue(key, nextValue);
+          writes.set(key, nextValue);
+        }
+      } finally {
+        initializing = false;
+      }
+      alive = true;
+      observeDelivery(dispatch(() => publish(writes, [], undefined, true)));
+      for (const signal of created) observeDelivery(submit(signal));
     });
-  if (consumed.size) {
-    def.lifecycle.onMounted?.((run) => syncConsumed(run));
-    def.lifecycle.onUpdated?.((run) => syncConsumed(run));
+    def.lifecycle.onMounted((run) => {
+      if (tasks.size) {
+        epoch?.abort();
+        epoch = new AbortController();
+        for (const task of tasks.values()) task.bindView(epoch.signal);
+      }
+      if (consumed.size) syncConsumed(run);
+    });
+    def.lifecycle.onUpdated?.((run) => {
+      if (consumed.size) syncConsumed(run);
+    });
+    def.lifecycle.onUnmounted(() => {
+      epoch?.abort();
+      epoch = undefined;
+      if (alive) for (const signal of cleanup) observeDelivery(submit(signal));
+    });
+    def.lifecycle.onBeforeDispose(() => {
+      alive = false;
+      const effects: Effect[] = [...disposers];
+      disposers.length = 0;
+      for (const task of tasks.values()) effects.push(() => task.dispose());
+      for (const projection of projections) projection.disconnect(effects);
+      observeDelivery(deliver(effects));
+    });
   }
-  def.lifecycle.onUnmounted(() => {
-    epoch?.abort();
-    epoch = undefined;
-    if (alive) for (const signal of cleanup) observeDelivery(submit(signal));
-  });
-  def.lifecycle.onBeforeDispose(() => {
-    alive = false;
-    const effects: Effect[] = [...disposers];
-    disposers.length = 0;
-    for (const task of tasks.values()) effects.push(() => task.dispose());
-    for (const projection of projections) projection.disconnect(effects);
-    observeDelivery(deliver(effects));
-  });
-  return <P extends PropsBaseType>(renderer: RendererHandle<P>) => {
-    let rendering = true;
-    try {
-      return render({
-        get: readView(undefined, () => rendering && alive).get,
-        nativeControl() {
-          if (arguments.length > 0) {
-            return renderer.nativeControl(...(Array.from(arguments) as []));
-          }
-          if (!nativeControlKind)
-            throw new Error(
-              '[Authoring] renderer.nativeControl() requires a def.native declaration'
-            );
-          if (nativeControlHosted) return renderer.nativeControl();
-          const tag =
-            nativeControlKind === 'image-view'
-              ? 'img'
-              : nativeControlKind === 'text-control' && textControlMultiline
-                ? 'textarea'
-                : 'input';
-          return renderer.el(tag);
-        },
-        svg: renderer.svg,
-        slot: renderer.slot,
-        el(tag, options, children) {
-          const childInput = (children ?? null) as TemplateChildrenInput;
-          if (options === undefined) return renderer.el(tag, childInput);
-          if (!options || typeof options !== 'object' || Array.isArray(options)) {
-            return renderer.el(tag, options as never, childInput);
-          }
-          const props: Record<string, unknown> = { ...options };
-          if (options.style !== undefined) {
-            const style = options.style;
-            // Legacy Template owns mutable tokens. Keep the author's read view immutable.
-            props.style =
-              style && typeof style === 'object' && Array.isArray(style.tokens)
-                ? { kind: style.kind, tokens: [...style.tokens] }
-                : style;
-          }
-          return renderer.el(tag, props, childInput);
-        },
-        child(proto, { key, props }) {
-          const child = bind(proto);
-          const type = {
-            kind: 'prototype' as const,
-            name: child.name,
-            ref: child,
-            invocation: { key, props: snapshot(props) },
-          };
-          return renderer.el(type);
-        },
-      });
-    } finally {
-      rendering = false;
-    }
+  function renderWith(render: ReturnType<Declaration['setup']>) {
+    return <P extends PropsBaseType>(renderer: RendererHandle<P>) => {
+      let rendering = true;
+      const reads = new Set<object>();
+      try {
+        return render({
+          get: readView(undefined, () => rendering && alive, reads).get,
+          nativeControl() {
+            if (arguments.length > 0) {
+              return renderer.nativeControl(...(Array.from(arguments) as []));
+            }
+            if (!nativeControlKind)
+              throw new Error(
+                '[Authoring] renderer.nativeControl() requires a def.native declaration'
+              );
+            if (nativeControlHosted) return renderer.nativeControl();
+            const tag =
+              nativeControlKind === 'image-view'
+                ? 'img'
+                : nativeControlKind === 'text-control' && textControlMultiline
+                  ? 'textarea'
+                  : 'input';
+            return renderer.el(tag);
+          },
+          svg: renderer.svg,
+          slot: renderer.slot,
+          el(tag, options, children) {
+            const childInput = (children ?? null) as TemplateChildrenInput;
+            if (options === undefined) return renderer.el(tag, childInput);
+            if (!options || typeof options !== 'object' || Array.isArray(options)) {
+              return renderer.el(tag, options as never, childInput);
+            }
+            const props: Record<string, unknown> = { ...options };
+            if (options.style !== undefined) {
+              const style = options.style;
+              // Legacy Template owns mutable tokens. Keep the author's read view immutable.
+              props.style =
+                style && typeof style === 'object' && Array.isArray(style.tokens)
+                  ? { kind: style.kind, tokens: [...style.tokens] }
+                  : style;
+            }
+            return renderer.el(tag, props, childInput);
+          },
+          child(proto, { key, props }) {
+            const child = bind(proto);
+            const type = {
+              kind: 'prototype' as const,
+              name: child.name,
+              ref: child,
+              invocation: { key, props: snapshot(props) },
+            };
+            return renderer.el(type);
+          },
+        });
+      } finally {
+        rendering = false;
+        hasRendered = true;
+        renderReads = reads;
+      }
+    };
+  }
+  return {
+    owner,
+    setDeclaring(next: boolean) {
+      declaring = next;
+    },
+    installLifecycle,
+    renderWith,
   };
+}
+
+function installOwner(
+  def: DefHandle<PropsBaseType>,
+  decl: Declaration,
+  bind: Bridge,
+  host?: AuthoringHost
+) {
+  const created = createAuthoringOwner(def, decl.name, bind, host);
+  const parent = installation;
+  installation = created.owner;
+  let render: ReturnType<Declaration['setup']>;
+  try {
+    render = decl.setup(created.owner.def);
+  } finally {
+    created.setDeclaring(false);
+    installation = parent;
+  }
+  created.installLifecycle();
+  return created.renderWith(render);
 }

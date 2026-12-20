@@ -132,6 +132,11 @@
       "file": "packages/compiler/test/lucide-authoring-parity.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for PU-2 Lucide 0.4 migration: official measureEntry across all 7 SVG tags and dynamic 1,695-case lucide-icon, strict 4-Web typecheck, GPUI/Flutter fail-closed checks, and live Adapter vs compiled React/WC parity."
+    },
+    {
+      "file": "packages/compiler/test/base-button-toggle-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for PU-1 Slice 1: real Base Button, Toggle, and FocusRetainedVisibility 0.4 compilation, strict typecheck, live 4-Web-target execution, Adapter parity, GPUI fail-closed diagnostics, and unit void-event negative guard."
     }
   ],
   "prGates": [

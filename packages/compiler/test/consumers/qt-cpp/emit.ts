@@ -99,6 +99,8 @@ function cppNumber(bits: string): string {
 
 function cppLiteral(value: LiteralValue): string {
   switch (value.kind) {
+    case 'unit':
+      return '{}';
     case 'bool':
       return value.value ? 'true' : 'false';
     case 'number':

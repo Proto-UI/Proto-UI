@@ -1,175 +1,156 @@
-import type { DefHandle, RunHandle } from '@proto.ui/core';
-import { defineAsHook, definePrototype, tw } from '@proto.ui/core';
-import { asAccessible, asControlLabel, asFocusable, asTrigger } from '@proto.ui/hooks';
-import type { ButtonAsHookContract, ButtonExposes, ButtonProps, ButtonStateHandles } from './types';
+import {
+  asAccessible,
+  asControlLabel,
+  asFocusable,
+  asTrigger,
+  defineAsHook,
+  definePrototype,
+  tw,
+  type AsHook,
+  type EventHandle,
+  type Focusable,
+  type KeyFacts,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
 
-export type { ButtonProps, ButtonExposes, ButtonStateHandles, ButtonAsHookContract } from './types';
-
-function setupButton(def: DefHandle<ButtonProps, ButtonExposes>): void {
-  // P-BASE-BUTTON-CONTENT-SELECTION: action-subject affordance, not visual paint.
-  // C-CONTENT-SELECTION-AFFORDANCE-0001 preserves explicit select-text restoration,
-  // host range/copy behavior and useful neighboring content. No event cancellation.
-  def.feedback.style.use(tw('select-none'));
-  const accessible = asAccessible();
-  // P-BASE-BUTTON-TRIGGER-SEMANTICS, P-BASE-BUTTON-NESTED-TRIGGER-ROUTE
-  asTrigger();
-
-  // P-BASE-BUTTON-PROP-DISABLED
-  def.props.define({
-    disabled: { type: 'boolean', empty: 'fallback' },
-  });
-  def.props.setDefaults({
-    disabled: false,
-  });
-
-  // P-BASE-BUTTON-DISABLED-EXPOSE
-  const disabled = def.state.bool('disabled', false);
-  def.expose.state('disabled', disabled);
-  accessible.state('disabled', disabled);
-
-  // P-BASE-BUTTON-POINTER-HOVER
-  const hovered = def.state.bool('hovered', false);
-  def.expose.state('hovered', hovered);
-
-  // P-BASE-BUTTON-FOCUSABLE, P-BASE-BUTTON-DISABLED-REJECT-FOCUS
-  const focusable = asFocusable<ButtonProps>();
-  focusable.configure({ disabled: false });
-
-  const focused = focusable.focused;
-  const focusVisible = focusable.focusVisible;
-
-  // P-BASE-BUTTON-FOCUSABLE
-  def.expose.state('focused', focused);
-  def.expose.state('focusVisible', focusVisible);
-
-  // P-BASE-BUTTON-REQUEST-FOCUS, P-BASE-BUTTON-DISABLED-REJECT-FOCUS
-  def.expose.method('focusSelf', (options) => {
-    if (disabled.get()) return;
-    focusable.focusSelf(options);
-  });
-
-  // P-BASE-BUTTON-PRESS-LIFECYCLE
-  const pressed = def.state.bool('pressed', false);
-  def.expose.state('pressed', pressed);
-
-  const clearTransientInteraction = (reason: string) => {
-    hovered.set(false, reason);
-    pressed.set(false, reason);
-  };
-
-  // P-BASE-BUTTON-PRESS-LIFECYCLE, P-BASE-BUTTON-POINTER-HOVER
-  def.lifecycle.onUnmounted(() => {
-    clearTransientInteraction('reason: button view unmounted => reset transient interaction');
-  });
-
-  // P-BASE-BUTTON-PROP-DISABLED-CONTROLLED, P-BASE-BUTTON-DISABLED-CLEAR-TRANSIENT
-  const syncDisabled = (nextDisabled: boolean) => {
-    disabled.set(nextDisabled, 'reason: sync disabled');
-    focusable.setDisabled(nextDisabled);
-    if (nextDisabled) {
-      clearTransientInteraction('reason: button disabled => reset transient interaction');
-    }
-  };
-  def.lifecycle.onCreated((run) => {
-    syncDisabled(run.props.get().disabled);
-  });
-  def.props.watch(['disabled'], (_run, next) => {
-    syncDisabled(next.disabled);
-  });
-
-  // P-BASE-BUTTON-CLICK-SIGNAL, P-BASE-BUTTON-CLICK-PROTOCOL-NAME
-  def.expose.event('click', { payload: 'void' });
-  // P-BASE-BUTTON-ROLE-COMMAND
-  accessible.action('activate', { event: 'click' });
-
-  // P-BASE-BUTTON-ACCESSIBLE-ROLE
-  accessible.role('button');
-
-  // P-BASE-BUTTON-ACCESSIBLE-NAME, P-BASE-BUTTON-CONTENT-LABEL-SOURCE
-  accessible.nameFromContent();
-
-  const activate = (run: RunHandle<ButtonProps>, isCurrent: () => boolean = () => true) => {
-    if (disabled.get() || !isCurrent()) return;
-    pressed.set(false, 'reason: button activation => pressed');
-    if (disabled.get() || !isCurrent()) return;
-    run.expose.emit('click');
-  };
-  asControlLabel().target<ButtonProps>((run, request) => {
-    const isCurrent = () => !disabled.get() && request.isCurrent();
-    if (!isCurrent()) return;
-    focusable.focusSelf({ reason: request.source === 'pointer' ? 'pointer' : 'programmatic' });
-    if (isCurrent()) activate(run, isCurrent);
-  });
-
-  // P-BASE-BUTTON-KEYBOARD-ACTIVATION, P-BASE-BUTTON-KEYBOARD-SPACE-PREVENT-DEFAULT,
-  // HC-DEFAULT-ACTION-0001: prevention is requested through the portable
-  // control facade, never through a raw host preventDefault function.
-  def.event.onGlobal('key.down', (_run, event) => {
-    if (disabled.get() || !focused.get() || event.key !== ' ') return;
-    event.control.requestDefaultActionPrevention({
-      reason: 'button.space-activation',
-      source: 'base-button',
-    });
-  });
-
-  // P-BASE-BUTTON-POINTER-HOVER
-  def.event.on('pointer.enter', () => {
-    if (disabled.get()) return;
-    hovered.set(true, 'reason: button pointer.enter => hovered');
-  });
-  def.event.on('pointer.leave', () => {
-    hovered.set(false, 'reason: button pointer.leave => hovered');
-    pressed.set(false, 'reason: button pointer.leave => pressed');
-  });
-  def.event.on('pointer.cancel', () => {
-    hovered.set(false, 'reason: button pointer.cancel => hovered');
-    pressed.set(false, 'reason: button pointer.cancel => pressed');
-  });
-
-  def.event.on('press.cancel', () => {
-    clearTransientInteraction('reason: button press.cancel => reset transient interaction');
-  });
-
-  // P-BASE-BUTTON-PRESS-LIFECYCLE
-  def.event.on('pointer.down', () => {
-    if (disabled.get()) return;
-    pressed.set(true, 'reason: button pointer.down => pressed');
-  });
-  def.event.on('pointer.up', () => {
-    pressed.set(false, 'reason: button pointer.up => pressed');
-  });
-
-  // P-BASE-BUTTON-ROLE-COMMAND, P-BASE-BUTTON-DISABLED-SUPPRESS-ACTIVATION
-  def.event.on('press.commit', (run) => {
-    pressed.set(false, 'reason: button press.commit => pressed');
-    activate(run);
-  });
-
-  /*
-   * P-BASE-BUTTON-PROP-LABEL-DEFERRED: independent naming uses InstanceAssociations.controlLabel.
-   * TODO(P-BASE-BUTTON-A11Y-ENHANCEMENT): practice optional a11y enhancements through the future a11y syntax.
-   */
+export interface ButtonHookResult {
+  readonly disabled: StateHandle<boolean>;
+  readonly hovered: StateHandle<boolean>;
+  readonly focused: Focusable['focused'];
+  readonly focusVisible: Focusable['focusVisible'];
+  readonly pressed: StateHandle<boolean>;
+  readonly focusSelf: Focusable['focusSelf'];
+  readonly click: EventHandle<void>;
 }
 
-/*
- * P-BASE-BUTTON criteria outside Button-internal prototype syntax:
- * - P-BASE-BUTTON-NO-VISUAL-VARIANT-CORE: absence of visual props is the implementation.
- * - P-BASE-BUTTON-PROP-VISUAL-DEFERRED: owned by feedback/style or visual variants.
- * - P-BASE-BUTTON-ICON-CONTENT: content/styling convention, not a Button structure API.
- * - P-BASE-BUTTON-PROP-FORM-DEFERRED: awaits Form prototype cataloging.
- * - P-BASE-BUTTON-FORM-EXTENSION: awaits Form prototype cataloging.
- * - P-BASE-BUTTON-PROP-COMMAND-DEFERRED: awaits command/overlay capability cataloging.
- */
-
 // P-BASE-BUTTON-AUTHORING-ENTRIES
-export const asButton = defineAsHook<ButtonProps, ButtonExposes, ButtonAsHookContract>({
+export const asButton: AsHook<ButtonHookResult> = defineAsHook<ButtonHookResult>({
   name: 'as-button',
-  setup: setupButton,
+  setup(def) {
+    // P-BASE-BUTTON-CONTENT-SELECTION: action-subject affordance, not visual paint.
+    // C-CONTENT-SELECTION-AFFORDANCE-0001 preserves explicit select-text restoration,
+    // host range/copy behavior and useful neighboring content. No event cancellation.
+    def.rule({ when: () => true, style: tw('select-none') });
+
+    // P-BASE-BUTTON-TRIGGER-SEMANTICS, P-BASE-BUTTON-NESTED-TRIGGER-ROUTE
+    asTrigger();
+
+    // P-BASE-BUTTON-PROP-DISABLED
+    const props = def.props.define({
+      disabled: { type: 'boolean', default: false },
+    });
+
+    // P-BASE-BUTTON-DISABLED-EXPOSE, P-BASE-BUTTON-POINTER-HOVER, P-BASE-BUTTON-PRESS-LIFECYCLE
+    const disabled = def.state.define<boolean>('disabled', {
+      initialize: (read) => read.get(props.disabled),
+    });
+    const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
+    const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+
+    // P-BASE-BUTTON-FOCUSABLE, P-BASE-BUTTON-DISABLED-REJECT-FOCUS
+    const focus = asFocusable();
+    focus.configure({ disabled: props.disabled });
+
+    // P-BASE-BUTTON-CLICK-SIGNAL, P-BASE-BUTTON-CLICK-PROTOCOL-NAME
+    const click = def.expose.event<void>('click');
+
+    const clearTransient = def.action('clearTransient', (run) => {
+      run.set(hovered, false);
+      run.set(pressed, false);
+    });
+
+    // P-BASE-BUTTON-PROP-DISABLED-CONTROLLED, P-BASE-BUTTON-DISABLED-CLEAR-TRANSIENT
+    const syncDisabled = def.action('syncDisabled', (run) => {
+      const next = run.get(props.disabled);
+      run.set(disabled, next);
+      if (next) {
+        run.set(hovered, false);
+        run.set(pressed, false);
+      }
+    });
+
+    // P-BASE-BUTTON-ROLE-COMMAND, P-BASE-BUTTON-DISABLED-SUPPRESS-ACTIVATION
+    const activate = def.action('activate', (run) => {
+      if (run.get(disabled)) return;
+      run.set(pressed, false);
+      run.emit(click, undefined);
+    });
+
+    def.observe(props.disabled, syncDisabled);
+    def.lifecycle.onUnmounted(clearTransient);
+
+    // P-BASE-BUTTON-ACCESSIBLE-ROLE, P-BASE-BUTTON-ACCESSIBLE-NAME, P-BASE-BUTTON-ROLE-COMMAND
+    const accessible = asAccessible();
+    accessible.role('button');
+    accessible.nameFromContent();
+    accessible.state('disabled', disabled);
+    accessible.action('activate', activate);
+
+    asControlLabel().target(activate);
+
+    // P-BASE-BUTTON-KEYBOARD-ACTIVATION, P-BASE-BUTTON-KEYBOARD-SPACE-PREVENT-DEFAULT,
+    // HC-DEFAULT-ACTION-0001
+    def.event.onGlobal(
+      'key.down',
+      def.action<[KeyFacts], void>('onKeyDown', () => {}),
+      {
+        preventDefault: (read, event) =>
+          !read.get(disabled) && read.get(focus.focused) && event.key === ' ',
+      }
+    );
+
+    // P-BASE-BUTTON-POINTER-HOVER, P-BASE-BUTTON-PRESS-LIFECYCLE
+    def.event.on(
+      'pointer.enter',
+      def.action('onPointerEnter', (run) => {
+        if (run.get(disabled)) return;
+        run.set(hovered, true);
+      })
+    );
+    def.event.on('pointer.leave', clearTransient);
+    def.event.on('pointer.cancel', clearTransient);
+    def.event.on('press.cancel', clearTransient);
+    def.event.on(
+      'pointer.down',
+      def.action('onPointerDown', (run) => {
+        if (run.get(disabled)) return;
+        run.set(pressed, true);
+      })
+    );
+    def.event.on(
+      'pointer.up',
+      def.action('onPointerUp', (run) => {
+        run.set(pressed, false);
+      })
+    );
+    def.event.on('press.commit', activate);
+
+    // P-BASE-BUTTON-DISABLED-EXPOSE, P-BASE-BUTTON-FOCUSABLE, P-BASE-BUTTON-REQUEST-FOCUS
+    def.expose.state('disabled', disabled);
+    def.expose.state('hovered', hovered);
+    def.expose.state('focused', focus.focused);
+    def.expose.state('focusVisible', focus.focusVisible);
+    def.expose.state('pressed', pressed);
+    def.expose.method('focusSelf', focus.focusSelf);
+
+    return {
+      disabled,
+      hovered,
+      focused: focus.focused,
+      focusVisible: focus.focusVisible,
+      pressed,
+      focusSelf: focus.focusSelf,
+      click,
+    };
+  },
 });
 
 const button = definePrototype({
   name: 'base-button',
-  setup: setupButton,
+  setup() {
+    asButton();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
 
 export default button;
