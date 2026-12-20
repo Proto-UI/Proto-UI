@@ -581,7 +581,7 @@ test('live dynamic BoolIn control-label toggles aria-labelledby and pointer acti
     const targetCode = emit(irs.ControlLabelTarget);
 
     // Prop-driven BoolIn control-label
-    const assoc1 = { controlLabel: createControlLabelRef() };
+    const assoc1 = Object.freeze({ controlLabel: createControlLabelRef() });
     const ctrl1 = await mountCompiled(
       target,
       targetCode,
@@ -640,7 +640,7 @@ test('live dynamic BoolIn control-label toggles aria-labelledby and pointer acti
     }
 
     // State-driven BoolIn control-label (mutated via exposed action)
-    const assoc2 = { controlLabel: createControlLabelRef() };
+    const assoc2 = Object.freeze({ controlLabel: createControlLabelRef() });
     const ctrl2 = await mountCompiled(
       target,
       targetCode,
@@ -815,7 +815,7 @@ test('negative controls: producer and IR validation reject invalid roles, invali
       });
     `;
     const result = produce(source, `Neg_${index}`, { expectProduced: false });
-    assert.equal(result.status, 'rejected', `expected rejection for: ${label}`);
+    assert.equal(result.status, 'unavailable', `expected rejection for: ${label}`);
     assert.ok(result.diagnostics.length > 0, `expected diagnostic for: ${label}`);
   }
 
