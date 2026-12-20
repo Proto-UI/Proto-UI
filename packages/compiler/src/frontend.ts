@@ -13,9 +13,14 @@ export { PROTO_TARGETS, type ProtoTarget };
 const LANGUAGE_VERSION = '0.4' as const;
 const RULE_SET_VERSION = '0.4.0';
 const COMPILER_VERSION = '0.4.0';
-export const PRELUDE_PATH = fileURLToPath(new URL('../prelude/proto.d.ts', import.meta.url));
-export const AUTHORING_DECLARATIONS = fileURLToPath(
-  new URL('../prelude/authoring.d.ts', import.meta.url)
+export const normalizeTsPath = (file: string): string => file.replaceAll('\\', '/');
+export const isCanonicalTsPath = (file: string, expected: string): boolean =>
+  normalizeTsPath(file) === expected;
+export const PRELUDE_PATH = normalizeTsPath(
+  fileURLToPath(new URL('../prelude/proto.d.ts', import.meta.url))
+);
+export const AUTHORING_DECLARATIONS = normalizeTsPath(
+  fileURLToPath(new URL('../prelude/authoring.d.ts', import.meta.url))
 );
 
 const AUTH_MODULE = '@proto.ui/core/authoring';
@@ -191,7 +196,7 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     if (!path.isAbsolute(key)) throw new TypeError('sourceOverrides keys must be absolute paths.');
     overrides.set(abs(key), text);
   }
-  if (overrides.has(PRELUDE_PATH)) throw new TypeError('Prelude cannot be overridden.');
+  if (overrides.has(abs(PRELUDE_PATH))) throw new TypeError('Prelude cannot be overridden.');
 
   const files = new Map<string, FileSnapshot>(),
     missing: ProtoMissingSource[] = [],
@@ -339,10 +344,12 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   if (options.baseUrl) options.baseUrl = abs(options.baseUrl);
   options = JSON.parse(canonicalJson(options)) as ts.CompilerOptions;
 
-  const stdlibDir = path.dirname(ts.getDefaultLibFilePath(options));
+  const stdlibDir = path.resolve(path.dirname(ts.getDefaultLibFilePath(options)));
   const isAmbient = (file: string): boolean => {
     const absPath = abs(file),
-      real = ts.sys.fileExists(absPath) ? (ts.sys.realpath?.(absPath) ?? absPath) : absPath;
+      real = path.resolve(
+        ts.sys.fileExists(absPath) ? (ts.sys.realpath?.(absPath) ?? absPath) : absPath
+      );
     return (
       (path.dirname(real) === stdlibDir && /^lib(?:\..*)?\.d\.ts$/.test(path.basename(real))) ||
       (real.includes(`${path.sep}node_modules${path.sep}`) &&
@@ -382,9 +389,9 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
       return undefined;
     }
     const absPath = abs(name),
-      sourceFile = ts.createSourceFile(absPath, text, languageVersion, true);
+      sourceFile = ts.createSourceFile(normalizeTsPath(absPath), text, languageVersion, true);
     for (const ref of sourceFile.referencedFiles) {
-      const target = path.resolve(path.dirname(absPath), ref.fileName),
+      const target = normalizeTsPath(path.resolve(path.dirname(absPath), ref.fileName)),
         exists = host.fileExists(target);
       record.resolutions.push({
         from: absPath,
@@ -476,10 +483,12 @@ function getProtoSourceClosure(program: ts.Program): ProtoSourceClosure {
   const stripText = ({ text: _, ...meta }: FileSnapshot) => meta;
   const files: ProtoClosureFile[] = [],
     missing = [...record.missing];
+  const preludeResolved = path.resolve(PRELUDE_PATH);
   for (const filePath of [...loaded].sort()) {
     const snap = record.files.get(filePath);
     if (!snap) missing.push({ path: filePath, reason: 'No snapshot.' });
-    else files.push({ ...stripText(snap), role: filePath === PRELUDE_PATH ? 'prelude' : 'source' });
+    else
+      files.push({ ...stripText(snap), role: filePath === preludeResolved ? 'prelude' : 'source' });
   }
   for (const res of record.resolutions)
     if (res.resolvedPath && !loaded.has(res.resolvedPath))
@@ -568,8 +577,8 @@ export const isAuthHandle = (type: ts.Type, checker: ts.TypeChecker) =>
     .some(
       (prop) =>
         String(prop.escapedName).startsWith('__@kind@') &&
-        prop.declarations?.some(
-          (decl) => decl.getSourceFile().fileName === AUTHORING_DECLARATIONS
+        prop.declarations?.some((decl) =>
+          isCanonicalTsPath(decl.getSourceFile().fileName, AUTHORING_DECLARATIONS)
         ) === true
     );
 
@@ -690,7 +699,9 @@ function sourceBinding(
       checker.getTypeAtLocation(receiver),
       name
     )?.valueDeclaration;
-    return decl?.getSourceFile().fileName === AUTHORING_DECLARATIONS ? decl : undefined;
+    return isCanonicalTsPath(decl?.getSourceFile().fileName ?? '', AUTHORING_DECLARATIONS)
+      ? decl
+      : undefined;
   }
   function read(expr: ts.Expression): ts.Node | undefined {
     const inner = unwrap(expr);
@@ -716,7 +727,7 @@ export function getAuthoringName(
   const d = sourceBinding(checker, expr);
   if (
     !d ||
-    d.getSourceFile().fileName !== AUTHORING_DECLARATIONS ||
+    !isCanonicalTsPath(d.getSourceFile().fileName, AUTHORING_DECLARATIONS) ||
     !(ts.isFunctionDeclaration(d) || ts.isVariableDeclaration(d)) ||
     !d.name
   )
@@ -1358,7 +1369,7 @@ function checkPureCallable(
         );
       if (ts.isCallExpression(node)) {
         const callee = sourceBinding(checker, node.expression);
-        if (callee?.getSourceFile().fileName === AUTHORING_DECLARATIONS) {
+        if (callee && isCanonicalTsPath(callee.getSourceFile().fileName, AUTHORING_DECLARATIONS)) {
           const iface =
             ts.isMethodSignature(callee) && ts.isInterfaceDeclaration(callee.parent)
               ? callee.parent.name.text
@@ -1452,7 +1463,7 @@ export function analyzeProtoProgram(
     return sym
       ? {
           relatedLocations: (sym.declarations ?? [])
-            .filter((d) => d.getSourceFile().fileName !== PRELUDE_PATH)
+            .filter((d) => !isCanonicalTsPath(d.getSourceFile().fileName, PRELUDE_PATH))
             .map(nodeLoc),
           callChain: [sym.getName()],
         }
@@ -1469,7 +1480,7 @@ export function analyzeProtoProgram(
     const rawRelated = extra?.relatedNodes?.length
       ? [
           ...extra.relatedNodes
-            .filter((n) => n.getSourceFile().fileName !== PRELUDE_PATH)
+            .filter((n) => !isCanonicalTsPath(n.getSourceFile().fileName, PRELUDE_PATH))
             .map(nodeLoc),
           ...(ctx.relatedLocations ?? []),
         ]
@@ -1537,14 +1548,17 @@ export function analyzeProtoProgram(
   const isStringType = (type: ts.Type) =>
     isOnly(typeDomains(type, checker), 'string') ||
     (type.symbol?.getName() === 'String' &&
-      type.symbol.declarations?.some((d) => d.getSourceFile().fileName === PRELUDE_PATH) === true);
+      type.symbol.declarations?.some((d) =>
+        isCanonicalTsPath(d.getSourceFile().fileName, PRELUDE_PATH)
+      ) === true);
   const setups = collectSetupFunctions(program, getAuthoringExports(program));
 
   const visit = (node: ts.Node) => {
     if (ts.isCallExpression(node)) {
       const decl = sourceBinding(checker, node.expression);
       if (
-        decl?.getSourceFile().fileName === AUTHORING_DECLARATIONS &&
+        decl &&
+        isCanonicalTsPath(decl.getSourceFile().fileName, AUTHORING_DECLARATIONS) &&
         ts.isMethodSignature(decl) &&
         ts.isInterfaceDeclaration(decl.parent)
       ) {
@@ -1733,7 +1747,7 @@ export function analyzeProtoProgram(
     node.forEachChild(visit);
   };
   for (const file of program.getSourceFiles())
-    if (file.fileName !== PRELUDE_PATH && !file.isDeclarationFile) visit(file);
+    if (!isCanonicalTsPath(file.fileName, PRELUDE_PATH) && !file.isDeclarationFile) visit(file);
 
   const syntactic = new Set<ts.Diagnostic>(program.getSyntacticDiagnostics());
   const nodeAt = (file: ts.SourceFile, start: number) => {
@@ -1773,10 +1787,16 @@ export function analyzeProtoProgram(
         !parts.every(
           (part) =>
             checker.isTupleType(part) ||
-            part.symbol?.declarations?.some((d) => d.getSourceFile().fileName === PRELUDE_PATH)
+            part.symbol?.declarations?.some((d) =>
+              isCanonicalTsPath(d.getSourceFile().fileName, PRELUDE_PATH)
+            )
         );
     }
-    if (!file || file.fileName === PRELUDE_PATH || (file.isDeclarationFile && !syntactic.has(diag)))
+    if (
+      !file ||
+      isCanonicalTsPath(file.fileName, PRELUDE_PATH) ||
+      (file.isDeclarationFile && !syntactic.has(diag))
+    )
       isErr = false;
     diagnostics.push({
       code: `PUI_TYPESCRIPT_${diag.code}`,
