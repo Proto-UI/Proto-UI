@@ -147,6 +147,11 @@
       "file": "packages/compiler/test/base-button-toggle-04.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for PU-1 Slice 1: real Base Button, Toggle, and FocusRetainedVisibility 0.4 compilation, strict typecheck, live 4-Web-target execution, Adapter parity, GPUI fail-closed diagnostics, and unit void-event negative guard."
+    },
+    {
+      "file": "packages/compiler/test/stage5-systematic-verification.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard for #2519 Stage 5 (C47-C51): deterministic seeded AST program generation, multi-target differential execution (independent model, Reference, React Adapter, React, Vue 3, Vue 2, Web Components, GPUI/Flutter audit), metamorphic transforms, multi-axis counterexample minimization, and AST generated-code mutation testing."
     }
   ],
   "prGates": [
@@ -1034,6 +1039,10 @@
     {
       "file": "packages/compiler/test/web-component-action-alias-property.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
+    },
+    {
+      "file": "packages/compiler/test/stage5-native-and-deep-fuzz.node-test.mjs",
+      "reason": "Deep 12-seed Stage 5 fuzzing plus real Rust/GPUI (rustfmt) and Flutter/Dart (dart format) verification deferred to full test:compiler-analysis and compiler-04-consumers where native toolchains are installed."
     }
   ]
 }
