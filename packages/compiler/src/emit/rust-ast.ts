@@ -476,7 +476,7 @@ function assign(lhs: string, e: Expr, c: Ctx, field = false): string {
     }
     return `${lhs} ${same}`;
   };
-  if (same !== undefined && fits(`${lhs} ${same}`, c)) return finishSame();
+  if (same !== undefined && (fits(`${lhs} ${same}`, c) || lhs.includes('\n'))) return finishSame();
   const nextCtx: Ctx = { ind: c.ind + 1, trail: c.trail };
   const next = expr(e, nextCtx)!;
   const nextMarks = takeMarks();
