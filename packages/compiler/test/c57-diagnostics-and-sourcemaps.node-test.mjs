@@ -693,8 +693,17 @@ test('TypeScript/Web targets emit valid Source Map v3 and round-trip multi-file 
     assert.equal(derivedPos?.source, 'counter.proto.ts', target);
     assert.equal(derivedPos?.line, fx.expectedLines.entryScaled, target);
 
-    // 4. Observer reservation (counter.proto.ts)
-    const obsLine = findGeneratedLine(artifact.code, /observeCallback\(/);
+    // 4. Observer publication & callback reservation (counter.proto.ts)
+    const pubObsLine = findGeneratedLine(artifact.code, /observeCallback\(dispatchAction\(/);
+    assert.ok(pubObsLine, `${target}: missing input observer publication line`);
+    const pubObsPos = resolveSourceMapPosition(sm, pubObsLine.line, pubObsLine.column);
+    assert.equal(pubObsPos?.source, 'counter.proto.ts', target);
+    assert.equal(pubObsPos?.line, fx.expectedLines.entryObserve, target);
+
+    const obsLine = findGeneratedLine(
+      artifact.code,
+      /observeCallback\((?!dispatchAction\()[\w$]+\(/
+    );
     assert.ok(obsLine, `${target}: missing observer callback reservation`);
     const obsPos = resolveSourceMapPosition(sm, obsLine.line, obsLine.column);
     assert.equal(obsPos?.source, 'counter.proto.ts', target);

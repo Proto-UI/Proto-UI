@@ -18,9 +18,11 @@ import {
 import {
   call,
   factory as f,
+  getOrigin,
   identifier as id,
   member,
   propertyName,
+  withOrigin,
 } from '../emit/typescript-ast.ts';
 import {
   tsVariable as variable,
@@ -1216,9 +1218,10 @@ export function webComponentsLocalBinding({
               if (!shape) return ts.visitEachChild(node, visit, context);
               if (!shape.svg) refuse('an HTML element inside a geometry choice');
               const local = names.take('g');
+              const origin = getOrigin(node);
               return call(
                 arrow([
-                  variable(local, make(shape.tag, true)),
+                  withOrigin(variable(local, make(shape.tag, true)), origin?.source, origin?.name),
                   ...shape.attributes.map(([key, value]) =>
                     key === 'ref'
                       ? refuse('a reference inside SVG')
@@ -1264,7 +1267,10 @@ export function webComponentsLocalBinding({
               ]),
             ])
           : undefined;
-        build.push(variable(name, make(tag, svg), nodeType));
+        const origin = getOrigin(handle);
+        build.push(
+          withOrigin(variable(name, make(tag, svg), nodeType), origin?.source, origin?.name)
+        );
         for (const [key, value] of attributes)
           if (key === 'ref') continue;
           else if (svg) patch.push(setAttribute(node, key, value));

@@ -19,6 +19,7 @@ import {
   type ComponentBody,
   type ContextKeyIR,
   type PartSubscription,
+  type SourceSpan,
   type Stmt,
   type ViewNode,
   type ValueType,
@@ -2564,15 +2565,23 @@ function lowerLocalBody({
         };
       },
     });
-  const checkFieldWrite = (targetId: string, value: ts.Expression): ts.Expression => {
+  const checkFieldWrite = (
+    targetId: string,
+    value: ts.Expression,
+    source?: SourceSpan
+  ): ts.Expression => {
     const entry = fields.get(targetId);
     if (!entry?.field.constraints) return value;
     const isList = lookupDataType(ir.types, entry.field.binding.type)?.kind === 'number-list';
-    return call(support(isList ? 'checkConstrainedNumberList' : 'checkConstrainedNumber'), [
-      value,
-      constraintLiteral(entry.field.constraints),
-      f.createStringLiteral(`${publicName}.${entry.field.binding.name}`),
-    ]);
+    return withOrigin(
+      call(support(isList ? 'checkConstrainedNumberList' : 'checkConstrainedNumber'), [
+        value,
+        constraintLiteral(entry.field.constraints),
+        f.createStringLiteral(`${publicName}.${entry.field.binding.name}`),
+      ]),
+      source ?? entry.field.binding.source,
+      entry.field.binding.name
+    );
   };
   const statements = (
     list: readonly Stmt[],
@@ -2598,7 +2607,7 @@ function lowerLocalBody({
       labelHint: (label) => label,
       leaf: (stmt, inner) => {
         if (stmt.kind === 'set') {
-          const checked = checkFieldWrite(stmt.target, ex(stmt.value));
+          const checked = checkFieldWrite(stmt.target, ex(stmt.value), stmt.source);
           return extensions.set
             ? extensions.set(stmt.target, checked, inner)
             : fields.get(stmt.target)!.storage.write(checked);
@@ -3096,22 +3105,25 @@ function lowerLocalBody({
         for (const key of fields.keys()) values.set(key, field?.(key) ?? live.get(key)!);
         return values;
       };
-      return call(actions('observeCallback'), [
-        call(actions('dispatchAction'), [
-          owner,
-          arrow(
-            block(
-              observeChanges(
-                inputObservers,
-                environment(before, fieldsBefore),
-                environment(after, fieldsAfter),
-                commit,
-                names.scope()
+      return withOrigin(
+        call(actions('observeCallback'), [
+          call(actions('dispatchAction'), [
+            owner,
+            arrow(
+              block(
+                observeChanges(
+                  inputObservers,
+                  environment(before, fieldsBefore),
+                  environment(after, fieldsAfter),
+                  commit,
+                  names.scope()
+                )
               )
-            )
-          ),
+            ),
+          ]),
         ]),
-      ]);
+        inputObservers[0]?.source ?? ir.source
+      );
     };
     if (reader) {
       const storage = joined ? cells.get(joined[0]!)!.storage : undefined;
@@ -3242,9 +3254,12 @@ function lowerLocalBody({
                 ),
                 variable(after.text, call(member(owner, 'read'))),
                 exprStmt(
-                  call(actions('observeCallback'), [
-                    call(actions('dispatchAction'), [owner, commit]),
-                  ])
+                  withOrigin(
+                    call(actions('observeCallback'), [
+                      call(actions('dispatchAction'), [owner, commit]),
+                    ]),
+                    fields.get(key)?.field.binding.source ?? ir.source
+                  )
                 ),
               ])
             )
