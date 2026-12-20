@@ -78,6 +78,7 @@ export function scalarType(value: ValueType): ts.TypeNode {
 const freeze = (value: ts.Expression) => call(member(identifier('Object'), 'freeze'), [value]);
 
 export function literalNode(value: LiteralValue): ts.Expression {
+  if (value.kind === 'unit') return identifier('undefined');
   if (value.kind === 'bool') return value.value ? f.createTrue() : f.createFalse();
   if (value.kind === 'text') return f.createStringLiteral(value.value);
   if (value.kind === 'tokens')

@@ -1,0 +1,316 @@
+import { createWebMoveGestureHost } from '@proto.ui/adapter-base';
+import { createApp, h, withDirectives, type Directive } from 'vue';
+import { Axis } from './Axis';
+
+type Sample = { phase: string; reason: string };
+type Trace = { axis: string[]; move: string[] };
+type Case = 'axis-first' | 'move-first' | 'ancestor' | 'disabled-ancestor';
+
+const traces: Record<Case, Trace> = {
+  'axis-first': { axis: [], move: [] },
+  'move-first': { axis: [], move: [] },
+  ancestor: { axis: [], move: [] },
+  'disabled-ancestor': { axis: [], move: [] },
+};
+const lifecycle: string[] = [];
+const host = createWebMoveGestureHost();
+const leases = new Map<HTMLElement, ReturnType<typeof host.attach>>();
+const targets: Partial<Record<Case, HTMLElement>> = {};
+
+function attach(target: HTMLElement, name: Case) {
+  targets[name] = target;
+  leases.set(target, host.attach({
+    target,
+    axis: 'both',
+    activation: 'immediate',
+    onStart: () => { traces[name].move.push('start'); },
+    onMove: () => { traces[name].move.push('move'); },
+    onEnd: () => { traces[name].move.push('end'); },
+    onCancel: (reason) => { traces[name].move.push(`cancel:${reason}`); },
+  }));
+}
+
+const beforeAxis: Directive<HTMLElement> = {
+  beforeMount(element) {
+    lifecycle.push('move-first:beforeMount');
+    attach(element, 'move-first');
+  },
+  unmounted(element) {
+    leases.get(element)?.dispose();
+    leases.delete(element);
+  },
+};
+
+const witness = {
+  setupError: '',
+  downTrusted: false,
+  downPrimary: false,
+  downPointerType: '',
+  downPointerId: -1,
+  downAtAxis: false,
+  capturedBeforeCancel: false,
+  connectedBeforeCancel: false,
+  syntheticSent: false,
+  syntheticTrusted: true,
+  syntheticPointerId: -1,
+  syntheticReturned: false,
+  cancelReason: '',
+  bubbled: false,
+  bubbleTrusted: false,
+  sameDown: false,
+  connectedAtBubble: false,
+};
+let ancestor: HTMLElement | null = null;
+let ancestorAxis: HTMLElement | null = null;
+let originalDown: PointerEvent | null = null;
+
+function ancestorSample(sample: Sample) {
+  traces.ancestor.axis.push(sample.phase);
+  if (sample.phase === 'cancel') witness.cancelReason = sample.reason;
+  if (sample.phase !== 'start') return;
+  const root = ancestorAxis;
+  const parent = ancestor;
+  const down = originalDown;
+  if (!root || !parent || !down) {
+    witness.setupError = 'Axis start did not follow the observed native pointerdown';
+    return;
+  }
+  witness.capturedBeforeCancel = root.hasPointerCapture(down.pointerId);
+  witness.connectedBeforeCancel = root.isConnected && parent.isConnected && parent.contains(root);
+  // Only the reentrant cancellation is synthetic. The down that invokes this
+  // callback, and which then continues bubbling, is the real browser event.
+  const cancellation = new PointerEvent('pointercancel', {
+    bubbles: true,
+    cancelable: true,
+    pointerId: down.pointerId,
+    pointerType: down.pointerType,
+    isPrimary: down.isPrimary,
+  });
+  witness.syntheticSent = true;
+  witness.syntheticTrusted = cancellation.isTrusted;
+  witness.syntheticPointerId = cancellation.pointerId;
+  root.dispatchEvent(cancellation);
+  witness.syntheticReturned = true;
+}
+
+const style = document.createElement('style');
+style.textContent = '#app section { width: 160px; height: 60px; touch-action: none; } #ancestor, #disabled-ancestor { width: 160px; }';
+document.head.append(style);
+const app = createApp({
+  setup: () => () => h('div', [
+    h('div', { id: 'axis-first' }, [h(Axis, {
+      onDragged: (sample: Sample) => { traces['axis-first'].axis.push(sample.phase); },
+      onVnodeMounted: () => { lifecycle.push('axis-first:mounted'); },
+    })]),
+    h('div', { id: 'move-first' }, [withDirectives(h(Axis, {
+      onDragged: (sample: Sample) => { traces['move-first'].axis.push(sample.phase); },
+      onVnodeMounted: () => { lifecycle.push('move-first:mounted'); },
+    }), [[beforeAxis]])]),
+    h('div', { id: 'ancestor' }, [h(Axis, { onDragged: ancestorSample })]),
+    h('div', { id: 'disabled-ancestor' }, [h(Axis, {
+      disabled: true,
+      onDragged: (sample: Sample) => { traces['disabled-ancestor'].axis.push(sample.phase); },
+    })]),
+  ]),
+});
+app.mount('#app');
+lifecycle.push('app:mounted');
+const axisFirst = document.querySelector<HTMLElement>('#axis-first section');
+ancestor = document.querySelector<HTMLElement>('#ancestor');
+ancestorAxis = document.querySelector<HTMLElement>('#ancestor section');
+const disabledAncestor = document.querySelector<HTMLElement>('#disabled-ancestor');
+if (!axisFirst || !ancestor || !ancestorAxis || !disabledAncestor)
+  throw new Error('Axis roots did not mount');
+attach(axisFirst, 'axis-first');
+lifecycle.push('axis-first:attach');
+
+const ancestorTarget = ancestor;
+const ancestorRoot = ancestorAxis;
+ancestorTarget.addEventListener('pointerdown', (event) => {
+  originalDown = event;
+  witness.downTrusted = event.isTrusted;
+  witness.downPrimary = event.isPrimary;
+  witness.downPointerType = event.pointerType;
+  witness.downPointerId = event.pointerId;
+  witness.downAtAxis = event.target === ancestorRoot;
+}, { capture: true });
+attach(ancestorTarget, 'ancestor');
+ancestorTarget.addEventListener('pointerdown', (event) => {
+  witness.bubbled = true;
+  witness.bubbleTrusted = event.isTrusted;
+  witness.sameDown = event === originalDown;
+  witness.connectedAtBubble = ancestorTarget.isConnected && ancestorRoot.isConnected &&
+    ancestorTarget.contains(ancestorRoot);
+});
+attach(disabledAncestor, 'disabled-ancestor');
+
+function documentAdoptionProbe() {
+  const parentDocument = document;
+  const frame = parentDocument.createElement('iframe');
+  parentDocument.body.append(frame);
+  let target: HTMLElement | undefined;
+  let lease: ReturnType<typeof host.attach> | undefined;
+  let capture: ((event: PointerEvent) => void) | undefined;
+  try {
+    const frameDocument = frame.contentDocument;
+    const frameWindow = frame.contentWindow;
+    if (!frameDocument || !frameWindow || !frameDocument.body)
+      throw new Error('same-origin iframe did not initialize');
+    const sameOrigin = frameWindow.document === frameDocument &&
+      frameWindow.parent.document === parentDocument;
+    target = parentDocument.createElement('div');
+    const moveTarget = target;
+    parentDocument.body.append(moveTarget);
+    const phases: string[] = [];
+    lease = host.attach({
+      target: moveTarget,
+      axis: 'both',
+      activation: 'immediate',
+      onStart: () => { phases.push('start'); },
+      onMove: () => { phases.push('move'); },
+      onEnd: () => { phases.push('end'); },
+      onCancel: (reason) => { phases.push(`cancel:${reason}`); },
+    });
+
+    // These events are deliberately synthetic; the documents and dispatch are
+    // native Chromium DOM operations. All three use the same pointer identity.
+    const pointer = {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      pointerId: 77,
+      pointerType: 'mouse',
+      isPrimary: true,
+      button: 0,
+    };
+    const staleDown = new PointerEvent('pointerdown', pointer);
+    const freshDown = new PointerEvent('pointerdown', pointer);
+    const freshUp = new PointerEvent('pointerup', pointer);
+    const captures: Array<{
+      trusted: boolean;
+      currentIsParentDocument: boolean;
+      targetIsMoveTarget: boolean;
+      oldOwner: boolean;
+      oldConnected: boolean;
+      oldContainsTarget: boolean;
+      adoptedSameTarget: boolean;
+      newOwner: boolean;
+      newConnected: boolean;
+      newContainsTarget: boolean;
+      oldStillContainsTarget: boolean;
+    }> = [];
+    const observations: Array<{
+      kind: string;
+      trusted: boolean;
+      currentIsTarget: boolean;
+      targetIsMoveTarget: boolean;
+      newOwner: boolean;
+      connected: boolean;
+      oldDocumentInPath: boolean;
+      newDocumentInPath: boolean;
+      defaultPrevented: boolean;
+    }> = [];
+    capture = (event) => {
+      if (event !== staleDown) return;
+      const oldOwner = moveTarget.ownerDocument === parentDocument;
+      const oldConnected = moveTarget.isConnected;
+      const oldContainsTarget = parentDocument.documentElement.contains(moveTarget);
+      const adopted = frameDocument.adoptNode(moveTarget);
+      frameDocument.body.append(moveTarget);
+      captures.push({
+        trusted: event.isTrusted,
+        currentIsParentDocument: event.currentTarget === parentDocument,
+        targetIsMoveTarget: event.target === moveTarget,
+        oldOwner,
+        oldConnected,
+        oldContainsTarget,
+        adoptedSameTarget: adopted === moveTarget,
+        newOwner: moveTarget.ownerDocument === frameDocument,
+        newConnected: moveTarget.isConnected,
+        newContainsTarget: frameDocument.body.contains(moveTarget),
+        oldStillContainsTarget: parentDocument.documentElement.contains(moveTarget),
+      });
+    };
+    parentDocument.addEventListener('pointerdown', capture, { capture: true });
+    const observe = (event: PointerEvent) => {
+      const path = event.composedPath();
+      observations.push({
+        kind: event === staleDown ? 'stale-down' : event === freshDown ? 'fresh-down' : 'fresh-up',
+        trusted: event.isTrusted,
+        currentIsTarget: event.currentTarget === moveTarget,
+        targetIsMoveTarget: event.target === moveTarget,
+        newOwner: moveTarget.ownerDocument === frameDocument,
+        connected: moveTarget.isConnected,
+        oldDocumentInPath: path.includes(parentDocument),
+        newDocumentInPath: path.includes(frameDocument),
+        defaultPrevented: event.defaultPrevented,
+      });
+    };
+    moveTarget.addEventListener('pointerdown', observe);
+    moveTarget.addEventListener('pointerup', observe);
+
+    const staleAccepted = moveTarget.dispatchEvent(staleDown);
+    const stalePhases = phases.slice();
+    const freshDownAccepted = moveTarget.dispatchEvent(freshDown);
+    const freshDownPhases = phases.slice();
+    const freshUpAccepted = moveTarget.dispatchEvent(freshUp);
+    const freshUpPhases = phases.slice();
+    return {
+      sameOrigin,
+      differentDocuments: parentDocument !== frameDocument,
+      frameConnected: frame.isConnected,
+      captures,
+      observations,
+      stale: {
+        synthetic: !staleDown.isTrusted,
+        accepted: staleAccepted,
+        defaultPrevented: staleDown.defaultPrevented,
+        phases: stalePhases,
+      },
+      fresh: {
+        downSynthetic: !freshDown.isTrusted,
+        upSynthetic: !freshUp.isTrusted,
+        downAccepted: freshDownAccepted,
+        upAccepted: freshUpAccepted,
+        downDefaultPrevented: freshDown.defaultPrevented,
+        upDefaultPrevented: freshUp.defaultPrevented,
+        downPhases: freshDownPhases,
+        upPhases: freshUpPhases,
+      },
+    };
+  } finally {
+    if (capture) parentDocument.removeEventListener('pointerdown', capture, true);
+    lease?.dispose();
+    target?.remove();
+    frame.remove();
+  }
+}
+
+declare global {
+  interface Window {
+    axisMoveOwnership: {
+      traces: Record<Case, Trace>;
+      lifecycle: string[];
+      witness: typeof witness;
+      documentAdoptionProbe(): ReturnType<typeof documentAdoptionProbe>;
+      sameTargets(): {
+        axisFirst: boolean;
+        moveFirst: boolean;
+        ancestor: boolean;
+        disabledAncestor: boolean;
+      };
+    };
+  }
+}
+window.axisMoveOwnership = {
+  traces,
+  lifecycle,
+  witness,
+  documentAdoptionProbe,
+  sameTargets: () => ({
+    axisFirst: targets['axis-first'] === document.querySelector('#axis-first section'),
+    moveFirst: targets['move-first'] === document.querySelector('#move-first section'),
+    ancestor: targets.ancestor === document.querySelector('#ancestor'),
+    disabledAncestor: targets['disabled-ancestor'] === document.querySelector('#disabled-ancestor'),
+  }),
+};

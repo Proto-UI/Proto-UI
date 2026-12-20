@@ -7,7 +7,8 @@ import type {
   NumberListSortOrder,
 } from './authoring-constraints';
 import type { TaskContext, TaskHandle } from './authoring-task.ts';
-import type { Prototype } from './prototype';
+import type { Prototype, PrototypeModuleDeclaration, RenderFn } from './prototype';
+import type { BorrowedStateHandle, ObservedStateHandle } from './state';
 import type { StyleHandle } from './spec/feedback/style';
 import type {
   SvgFactories,
@@ -523,10 +524,31 @@ export interface ControlLabel {
   target(action: ActionHandle<[], void>): void;
 }
 
+type AuthoringHookStateHandles<T> = {
+  readonly [K in keyof T as T[K] extends ReadHandle<any> ? K : never]: T[K] extends StateHandle<
+    infer V
+  >
+    ? BorrowedStateHandle<V, any>
+    : T[K] extends ReadHandle<infer V>
+      ? ObservedStateHandle<V, any>
+      : never;
+};
+
+type AuthoringHookBridgeResult<T> = T extends object
+  ? T & {
+      readonly stateHandles?: AuthoringHookStateHandles<T>;
+      readonly getState?: <K extends keyof AuthoringHookStateHandles<T>>(
+        key: K
+      ) => AuthoringHookStateHandles<T>[K] | undefined;
+      readonly render?: RenderFn;
+    }
+  : T;
+
 export interface AsHook<T> extends Handle<'as-hook'> {
-  (): T;
+  (): AuthoringHookBridgeResult<T>;
   readonly kind: 'asHook';
   readonly definition: Readonly<{ name: string }>;
+  readonly modules?: readonly PrototypeModuleDeclaration[];
 }
 
 export interface ExposeDefinition {

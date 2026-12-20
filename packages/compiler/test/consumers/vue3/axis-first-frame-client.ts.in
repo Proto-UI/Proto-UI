@@ -1,0 +1,112 @@
+import { createApp, defineComponent, h, KeepAlive, nextTick, ref } from 'vue';
+import { Axis } from './Axis';
+
+type Point = {
+  phase: string;
+  ratioX: number;
+  ratioY: number;
+  deltaX: number;
+  deltaY: number;
+  totalX: number;
+  totalY: number;
+};
+type Sample = Point & { generation: number; revision: number; reason: string };
+
+const native: Sample[] = [];
+const cached: Sample[] = [];
+const reference: Point[] = [];
+const disabled = ref(false);
+const reverse = ref(false);
+const visible = ref(true);
+const cachedVisible = ref(true);
+let updates = 0;
+
+// This handwritten Vue component derives pointer coordinates from the physical DOM.
+// It does not import the compiler or the Axis/geometry support modules.
+const Reference = defineComponent({
+  setup() {
+    let contact: { id: number; firstX: number; firstY: number; x: number; y: number } | undefined;
+    const sample = (event: PointerEvent, phase: 'start' | 'move' | 'end') => {
+      const root = event.currentTarget as HTMLElement;
+      if (phase === 'start') {
+        if (contact || event.button !== 0 || !event.isPrimary) return;
+        root.setPointerCapture(event.pointerId);
+        contact = {
+          id: event.pointerId,
+          firstX: event.clientX,
+          firstY: event.clientY,
+          x: event.clientX,
+          y: event.clientY,
+        };
+      }
+      if (!contact || contact.id !== event.pointerId) return;
+      const bounds = root.getBoundingClientRect();
+      reference.push({
+        phase,
+        ratioX: (event.clientX - bounds.left) / bounds.width,
+        ratioY: (event.clientY - bounds.top) / bounds.height,
+        deltaX: (event.clientX - contact.x) / bounds.width,
+        deltaY: (event.clientY - contact.y) / bounds.height,
+        totalX: (event.clientX - contact.firstX) / bounds.width,
+        totalY: (event.clientY - contact.firstY) / bounds.height,
+      });
+      contact.x = event.clientX;
+      contact.y = event.clientY;
+      if (phase === 'end') {
+        root.releasePointerCapture(event.pointerId);
+        contact = undefined;
+      }
+    };
+    return () => h('section', {
+      onPointerdown: (event: PointerEvent) => sample(event, 'start'),
+      onPointermove: (event: PointerEvent) => sample(event, 'move'),
+      onPointerup: (event: PointerEvent) => sample(event, 'end'),
+    });
+  },
+});
+
+const style = document.createElement('style');
+style.textContent = '#app section { width: 160px; height: 60px; touch-action: none; }';
+document.head.append(style);
+const app = createApp({
+  setup: () => () => h('div', [
+    h('div', { id: 'native' }, visible.value ? [h(Axis, {
+      disabled: disabled.value,
+      reverse: reverse.value,
+      onDragged: (sample: Sample) => { native.push(sample); },
+      onVnodeUpdated: () => { updates++; },
+    })] : []),
+    h('div', { id: 'reference' }, [h(Reference)]),
+    h('div', { id: 'cached' }, [h(KeepAlive, null, {
+      default: () => cachedVisible.value
+        ? h(Axis, { key: 'cached', onDragged: (sample: Sample) => { cached.push(sample); } })
+        : null,
+    })]),
+  ]),
+});
+app.mount('#app');
+
+declare global {
+  interface Window {
+    axisFirstFrame: {
+      native: Sample[];
+      cached: Sample[];
+      reference: Point[];
+      updates(): number;
+      setDisabled(value: boolean): Promise<void>;
+      setReverse(value: boolean): Promise<void>;
+      setVisible(value: boolean): Promise<void>;
+      setCached(value: boolean): Promise<void>;
+    };
+  }
+}
+window.axisFirstFrame = {
+  native,
+  cached,
+  reference,
+  updates: () => updates,
+  async setDisabled(value) { disabled.value = value; await nextTick(); },
+  async setReverse(value) { reverse.value = value; await nextTick(); },
+  async setVisible(value) { visible.value = value; await nextTick(); },
+  async setCached(value) { cachedVisible.value = value; await nextTick(); },
+};

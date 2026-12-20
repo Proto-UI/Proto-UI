@@ -440,7 +440,8 @@ function gpuiScenario(directory, { owner = gpuiOwner, panel = gpuiPanel } = {}) 
 }
 
 const reactStaleGuard = /\bif \(!\(current === requested\)\)/g;
-const gpuiStaleGuard = 'if (local_1.as_str() != cap_0.as_str())';
+// The Rust printer emits conditions without JavaScript-style parentheses.
+const gpuiStaleGuard = 'if local_1.as_str() != cap_0.as_str() {';
 
 test('React and GPUI keep one authored Proto longitudinal trace and reject generated-artifact mutation', async (t) => {
   const expected = expectedTrace();
@@ -452,7 +453,7 @@ test('React and GPUI keep one authored Proto longitudinal trace and reject gener
   );
   const gpuiMutant = gpuiPanel.replace(
     gpuiStaleGuard,
-    'if (local_1.as_str() == cap_0.as_str())'
+    'if local_1.as_str() == cap_0.as_str() {'
   );
   assert.notEqual(reactMutant, reactPanel);
   assert.notEqual(gpuiMutant, gpuiPanel);

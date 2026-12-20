@@ -119,6 +119,7 @@ export function rustExprs(
   const base = (e: R): R => (e.kind === 'unary' && e.op === '&' ? e.expr : e);
 
   const literal = (lit: LiteralValue): Val => {
+    if (lit.kind === 'unit') return { e: { kind: 'tuple', items: [] }, t: 'unit', owned: true };
     if (lit.kind === 'bool')
       return { e: { kind: 'bool', value: lit.value }, t: 'bool', owned: true };
     if (lit.kind === 'number') return { e: rNumber(lit.bits), t: 'number', owned: true };
