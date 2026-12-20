@@ -99,7 +99,10 @@ const WEB_EMITTERS = {
   'web-components': emitWebComponents,
 };
 
-const flush = () => new Promise((resolve) => setImmediate(resolve));
+const flush = () =>
+  new Promise((resolve) => setTimeout(resolve, 0)).then(
+    () => new Promise((resolve) => setImmediate(resolve))
+  );
 
 function inspectSingleFile(fileName, publicName, exportName = 'default') {
   const program = createProtoProgram({
