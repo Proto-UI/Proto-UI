@@ -108,7 +108,7 @@ test('Stage 5 native GPUI verification: emitted Rust source passes rustfmt --che
     emittedCount += 1;
     const outFile = path.join(dir, `${entry.spec.publicName}.rs`);
     writeFileSync(outFile, rustCode, 'utf8');
-    const fmt = spawnSync(tools.rustfmt, ['--edition', '2024', '--check', outFile], {
+    const fmt = spawnSync(tools.rustfmt, ['--edition', '2021', '--check', outFile], {
       encoding: 'utf8',
     });
     assert.equal(
