@@ -21,7 +21,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { build as appBuild, check as appCheck, loadProject, watch as appWatch } from '../../app/src/index.ts';
+import {
+  build as appBuild,
+  check as appCheck,
+  loadProject,
+  watch as appWatch,
+} from '../../app/src/index.ts';
 import { runCli as runAppCli } from '../../app/src/cli.ts';
 import {
   C45_EXPECTED,
@@ -136,7 +141,11 @@ function createInbox() {
           deadline.addEventListener(
             'abort',
             () =>
-              reject(new Error(`Timed out after ${ms} ms waiting for watch event. Seen: ${JSON.stringify(items)}`)),
+              reject(
+                new Error(
+                  `Timed out after ${ms} ms waiting for watch event. Seen: ${JSON.stringify(items)}`
+                )
+              ),
             { once: true }
           );
         });
@@ -857,8 +866,18 @@ appendFileSync('stages.log', stage + '\\n');
     minimumReact: '19.2',
     components: [
       { source: 'src/tabs.proto.ts', export: 'default', name: 'AsyncTabsOwner', target: 'react' },
-      { source: 'src/tabs.proto.ts', export: 'AsyncTabPanel', name: 'AsyncTabPanel', target: 'react' },
-      { source: 'src/tabs.proto.ts', export: 'default', name: 'AsyncTabsOwnerGpui', target: 'gpui' },
+      {
+        source: 'src/tabs.proto.ts',
+        export: 'AsyncTabPanel',
+        name: 'AsyncTabPanel',
+        target: 'react',
+      },
+      {
+        source: 'src/tabs.proto.ts',
+        export: 'default',
+        name: 'AsyncTabsOwnerGpui',
+        target: 'gpui',
+      },
     ],
     bindings: {
       react: { 'authoring.load-tab': { module: '../tabs-loader', export: 'loadTab' } },
@@ -907,8 +926,18 @@ test('incremental build, watch closure invalidation on rules.ts edit, zero leake
     components: [
       { source: 'src/app.proto.ts', export: 'default', name: 'RecordsWorkspace', target: 'react' },
       { source: 'src/app.proto.ts', export: 'RecordEditor', name: 'RecordEditor', target: 'react' },
-      { source: 'src/app.proto.ts', export: 'default', name: 'RecordsWorkspaceGpui', target: 'gpui' },
-      { source: 'src/app.proto.ts', export: 'RecordEditor', name: 'RecordEditorGpui', target: 'gpui' },
+      {
+        source: 'src/app.proto.ts',
+        export: 'default',
+        name: 'RecordsWorkspaceGpui',
+        target: 'gpui',
+      },
+      {
+        source: 'src/app.proto.ts',
+        export: 'RecordEditor',
+        name: 'RecordEditorGpui',
+        target: 'gpui',
+      },
       { source: 'src/badge.proto.ts', export: 'default', name: 'StatusBadge', target: 'react' },
     ],
     bindings: {
@@ -982,7 +1011,9 @@ test('incremental build, watch closure invalidation on rules.ts edit, zero leake
     false
   );
   // Both React and GPUI outputs now carry the mutated shared rule from rules.ts v2.
-  assert.ok(readFileSync(path.join(root, 'src/generated/RecordEditor.ts'), 'utf8').includes('[ship]'));
+  assert.ok(
+    readFileSync(path.join(root, 'src/generated/RecordEditor.ts'), 'utf8').includes('[ship]')
+  );
   assert.ok(
     readFileSync(path.join(root, 'src/generated/RecordEditorGpui.rs'), 'utf8').includes('[ship]')
   );
@@ -1009,7 +1040,10 @@ test('incremental build, watch closure invalidation on rules.ts edit, zero leake
   let watchOut = '';
   let watchErr = '';
   const watchReady = new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error(`pui watch timed out:\n${watchOut}\n${watchErr}`)), 20_000);
+    const timeout = setTimeout(
+      () => reject(new Error(`pui watch timed out:\n${watchOut}\n${watchErr}`)),
+      20_000
+    );
     watchChild.stdout.on('data', (chunk) => {
       watchOut += String(chunk);
       if (watchOut.includes('ready  watching ')) {
@@ -1154,7 +1188,9 @@ test('React real application builds (strict tsc), packages (esbuild), executes f
   // 1. Build + Package + Run under rules.ts v1.
   const pkgV1 = await runPui(root, 'package');
   assert.equal(pkgV1.status, 0, `pui package v1 failed:\n${pkgV1.stdout}\n${pkgV1.stderr}`);
-  const manifestV1 = JSON.parse(readFileSync(path.join(root, 'dist/package-manifest.json'), 'utf8'));
+  const manifestV1 = JSON.parse(
+    readFileSync(path.join(root, 'dist/package-manifest.json'), 'utf8')
+  );
   assert.ok(manifestV1.minifiedBytes > 0, JSON.stringify(manifestV1));
   assert.ok(manifestV1.gzipBytes > 0 && manifestV1.brotliBytes > 0);
   t.diagnostic(
@@ -1196,7 +1232,10 @@ test('React real application builds (strict tsc), packages (esbuild), executes f
 
   assert.equal(traceV1.ruleProbe.probeCanSave, true);
   assert.equal(traceV1.ruleProbe.probeFeedbackKind, 'saved');
-  assert.equal(traceV1.ruleProbe.probeSavedSummary, C45_EXPECTED.crossRuleProbeDraft.v1SavedSummary);
+  assert.equal(
+    traceV1.ruleProbe.probeSavedSummary,
+    C45_EXPECTED.crossRuleProbeDraft.v1SavedSummary
+  );
   assert.equal(traceV1.ruleProbe.probeSaveCalls, 1);
 
   // 2. Mutate ONLY src/rules.ts (v1 -> v2), leaving src/app.proto.ts untouched!
@@ -1207,7 +1246,9 @@ test('React real application builds (strict tsc), packages (esbuild), executes f
 
   const pkgV2 = await runPui(root, 'package');
   assert.equal(pkgV2.status, 0, `pui package v2 failed:\n${pkgV2.stdout}\n${pkgV2.stderr}`);
-  const manifestV2 = JSON.parse(readFileSync(path.join(root, 'dist/package-manifest.json'), 'utf8'));
+  const manifestV2 = JSON.parse(
+    readFileSync(path.join(root, 'dist/package-manifest.json'), 'utf8')
+  );
   assert.notEqual(
     manifestV2.sha256,
     manifestV1.sha256,
@@ -1221,14 +1262,20 @@ test('React real application builds (strict tsc), packages (esbuild), executes f
   // Exact same probe draft that v1 accepted is now rejected by rules.ts v2!
   assert.equal(traceV2.ruleProbe.probeCanSave, false);
   assert.equal(traceV2.ruleProbe.probeFeedbackKind, 'validation_error');
-  assert.equal(traceV2.ruleProbe.probeFeedbackCode, C45_EXPECTED.crossRuleProbeDraft.v2ExpectedCode);
+  assert.equal(
+    traceV2.ruleProbe.probeFeedbackCode,
+    C45_EXPECTED.crossRuleProbeDraft.v2ExpectedCode
+  );
   assert.equal(
     traceV2.ruleProbe.probeFeedbackMessage,
     C45_EXPECTED.crossRuleProbeDraft.v2ExpectedMessage
   );
   assert.equal(traceV2.ruleProbe.probeSaveCalls, 0);
   assert.equal(traceV2.ruleProbe.lowPriorityCode, C45_EXPECTED.v2LowPriorityDraft.expectedCode);
-  assert.equal(traceV2.ruleProbe.lowPriorityMessage, C45_EXPECTED.v2LowPriorityDraft.expectedMessage);
+  assert.equal(
+    traceV2.ruleProbe.lowPriorityMessage,
+    C45_EXPECTED.v2LowPriorityDraft.expectedMessage
+  );
   assert.equal(traceV2.ruleProbe.lowPrioritySaveCalls, 0);
   assert.equal(traceV2.ruleProbe.validV2Summary, C45_EXPECTED.v2ValidDraft.expectedSummary);
   assert.equal(traceV2.ruleProbe.validV2SaveCalls, 1);
@@ -1281,16 +1328,23 @@ test('GPUI application compiles via @proto.ui/app, propagates shared rules.ts ed
 
   const editorRsV1 = readFileSync(path.join(root, 'src/generated/RecordEditor.rs'), 'utf8');
   assert.ok(editorRsV1.includes('"[spec]"'), 'v1 GPUI RecordEditor must contain [spec] rule');
-  assert.ok(editorRsV1.includes('Title must contain '), 'v1 GPUI RecordEditor must emit validation message');
+  assert.ok(
+    editorRsV1.includes('Title must contain '),
+    'v1 GPUI RecordEditor must emit validation message'
+  );
 
   const rustfmt = isRustToolsRequired()
     ? resolveRustTools(t, ['rustfmt', 'cargo'], 'C45 GPUI app build/run/package')?.rustfmt
     : findRustTool('rustfmt').bin;
   if (rustfmt) {
-    const fmt = spawnSync(rustfmt, ['--edition', '2021', '--check', path.join(root, 'src/generated/RecordEditor.rs')], {
-      encoding: 'utf8',
-    });
-    assert.equal(fmt.status, 0, `rustfmt --check failed:\n${fmt.stderr}`);
+    const fmt = spawnSync(
+      rustfmt,
+      ['--edition', '2021', '--check', path.join(root, 'src/generated/RecordEditor.rs')],
+      {
+        encoding: 'utf8',
+      }
+    );
+    assert.equal(fmt.status, 0, `rustfmt --check failed:\n${fmt.stdout}\n${fmt.stderr}`);
   }
 
   // Mutate ONLY src/rules.ts to v2 and rebuild via pui build.
@@ -1298,7 +1352,10 @@ test('GPUI application compiles via @proto.ui/app, propagates shared rules.ts ed
   const builtV2 = await runPui(root, 'build');
   assert.equal(builtV2.status, 0, builtV2.stderr);
   const editorRsV2 = readFileSync(path.join(root, 'src/generated/RecordEditor.rs'), 'utf8');
-  assert.ok(editorRsV2.includes('"[ship]"'), 'v2 GPUI RecordEditor must contain mutated [ship] rule');
+  assert.ok(
+    editorRsV2.includes('"[ship]"'),
+    'v2 GPUI RecordEditor must contain mutated [ship] rule'
+  );
   assert.notEqual(
     createHash('sha256').update(editorRsV1).digest('hex'),
     createHash('sha256').update(editorRsV2).digest('hex')
@@ -1499,14 +1556,30 @@ fn executes_generated_gpui_app_against_active_shared_rule() {
   writeFileSync(path.join(root, 'src/rules.ts'), C45_RULES_V1, 'utf8');
   writeFileSync(path.join(root, 'rule-mode.txt'), 'v1\n', 'utf8');
   const gpuiRunV1 = await runPui(root, 'run');
-  assert.equal(gpuiRunV1.status, 0, `GPUI pui run v1 failed:\n${gpuiRunV1.stdout}\n${gpuiRunV1.stderr}`);
+  assert.equal(
+    gpuiRunV1.status,
+    0,
+    `GPUI pui run v1 failed:\n${gpuiRunV1.stdout}\n${gpuiRunV1.stderr}`
+  );
   const gpuiPkgV1 = await runPui(root, 'package');
-  assert.equal(gpuiPkgV1.status, 0, `GPUI pui package v1 failed:\n${gpuiPkgV1.stdout}\n${gpuiPkgV1.stderr}`);
+  assert.equal(
+    gpuiPkgV1.status,
+    0,
+    `GPUI pui package v1 failed:\n${gpuiPkgV1.stdout}\n${gpuiPkgV1.stderr}`
+  );
 
   writeFileSync(path.join(root, 'src/rules.ts'), C45_RULES_V2, 'utf8');
   writeFileSync(path.join(root, 'rule-mode.txt'), 'v2\n', 'utf8');
   const gpuiRunV2 = await runPui(root, 'run');
-  assert.equal(gpuiRunV2.status, 0, `GPUI pui run v2 failed:\n${gpuiRunV2.stdout}\n${gpuiRunV2.stderr}`);
+  assert.equal(
+    gpuiRunV2.status,
+    0,
+    `GPUI pui run v2 failed:\n${gpuiRunV2.stdout}\n${gpuiRunV2.stderr}`
+  );
   const gpuiPkgV2 = await runPui(root, 'package');
-  assert.equal(gpuiPkgV2.status, 0, `GPUI pui package v2 failed:\n${gpuiPkgV2.stdout}\n${gpuiPkgV2.stderr}`);
+  assert.equal(
+    gpuiPkgV2.status,
+    0,
+    `GPUI pui package v2 failed:\n${gpuiPkgV2.stdout}\n${gpuiPkgV2.stderr}`
+  );
 });
