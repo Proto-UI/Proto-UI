@@ -231,7 +231,7 @@ export function createContextRequestEvent<T>(
   subscribe = true
 ): ContextRequestEvent<T> {
   const ViewEvent = dispatcher.ownerDocument?.defaultView?.Event;
-  if (typeof ViewEvent === 'function' && ViewEvent !== Event) {
+  if (typeof ViewEvent === 'function' && ViewEvent !== Object.getPrototypeOf(ContextRequestEvent)) {
     return Object.assign(new ViewEvent(CTX_REQ, { bubbles: true, composed: true }), {
       context,
       contextTarget,
