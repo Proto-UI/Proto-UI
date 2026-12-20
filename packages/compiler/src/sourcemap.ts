@@ -88,24 +88,27 @@ const BASE64_DECODE = new Map<string, number>([...BASE64].map((ch, idx) => [ch, 
 const compareCanonical = (left: string, right: string): number =>
   left < right ? -1 : left > right ? 1 : 0;
 
+const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+
 /** Encode a signed integer as a Base64 VLQ string per Source Map v3. */
 export function encodeVlq(value: number): string {
   if (!Number.isSafeInteger(value)) throw new RangeError(`VLQ requires a safe integer: ${value}`);
-  let vlq = value < 0 ? (-value << 1) + 1 : value << 1;
+  const mag = value < 0 ? -BigInt(value) : BigInt(value);
+  let vlq = (mag << 1n) | (value < 0 ? 1n : 0n);
   let out = '';
   do {
-    let digit = vlq & 0x1f;
-    vlq >>>= 5;
-    if (vlq > 0) digit |= 0x20;
+    let digit = Number(vlq & 0x1fn);
+    vlq >>= 5n;
+    if (vlq > 0n) digit |= 0x20;
     out += BASE64[digit]!;
-  } while (vlq > 0);
+  } while (vlq > 0n);
   return out;
 }
 
 /** Decode one signed Base64 VLQ integer starting at `start`. */
 export function decodeVlq(input: string, start: number): [value: number, nextIndex: number] {
-  let result = 0;
-  let shift = 0;
+  let result = 0n;
+  let shift = 0n;
   let index = start;
   for (;;) {
     if (index >= input.length) throw new Error('Unexpected end of Base64 VLQ sequence.');
@@ -113,13 +116,17 @@ export function decodeVlq(input: string, start: number): [value: number, nextInd
     const digit = BASE64_DECODE.get(ch);
     if (digit === undefined) throw new Error(`Invalid Base64 VLQ character: ${JSON.stringify(ch)}`);
     const continuation = (digit & 0x20) !== 0;
-    result += (digit & 0x1f) << shift;
-    shift += 5;
+    result |= BigInt(digit & 0x1f) << shift;
+    shift += 5n;
     if (!continuation) break;
+    if (shift >= 60n) throw new RangeError('Base64 VLQ sequence exceeds safe integer range.');
   }
-  const negative = (result & 1) === 1;
-  const magnitude = result >>> 1;
-  return [negative ? -magnitude : magnitude, index];
+  const negative = (result & 1n) === 1n;
+  const magnitude = result >> 1n;
+  if (magnitude > MAX_SAFE_BIGINT) {
+    throw new RangeError(`Decoded Base64 VLQ exceeds safe integer range: ${magnitude}`);
+  }
+  return [Number(negative ? -magnitude : magnitude), index];
 }
 
 /** Compute 0-based UTF-16 character offsets of every line start in `text`. */

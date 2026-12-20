@@ -605,14 +605,35 @@ function multiFileFixture(t) {
 }
 
 test('VLQ encoder/decoder round-trips signed integers and rejects malformed inputs', () => {
-  for (const n of [0, 1, -1, 15, -15, 16, -16, 31, -32, 1024, -65535, 1_000_000]) {
+  for (const n of [
+    0,
+    1,
+    -1,
+    15,
+    -15,
+    16,
+    -16,
+    31,
+    -32,
+    1024,
+    -65535,
+    1_000_000,
+    2 ** 31 - 1,
+    2 ** 31,
+    -(2 ** 31),
+    -(2 ** 31) + 1,
+    Number.MAX_SAFE_INTEGER,
+    Number.MIN_SAFE_INTEGER,
+  ]) {
     const encoded = encodeVlq(n);
     const [decoded, next] = decodeVlq(encoded, 0);
     assert.equal(decoded, n, `round-trip mismatch for ${n}`);
     assert.equal(next, encoded.length);
   }
+  assert.notEqual(encodeVlq(2 ** 31), encodeVlq(0));
   assert.throws(() => decodeVlq('!', 0), /Invalid Base64 VLQ/);
   assert.throws(() => decodeVlq('g', 0), /Unexpected end of Base64 VLQ/);
+  assert.throws(() => decodeVlq('ggggggggggggA', 0), /exceeds safe integer range/);
 });
 
 test('TypeScript/Web targets emit valid Source Map v3 and round-trip multi-file actions, writes, observers, derived helpers, and views', (t) => {
