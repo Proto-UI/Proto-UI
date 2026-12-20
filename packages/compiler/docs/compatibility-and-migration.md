@@ -1,0 +1,230 @@
+# Compiler Version Compatibility and Migration
+
+This document specifies the supported authoring API, emitted host ABI, toolchain version matrix, fail-closed rejection rules, and 0.3-to-0.4 migration path for `@proto.ui/compiler`. Existing `v0.3` prototypes continue running unchanged on `v0.3` runtime Adapters (`@proto.ui/core` and `@proto.ui/adapter-*`), while the private `0.4` compiler consumes `@proto.ui/core/authoring` and emits native host source without silent semantic drift.
+
+## Scope & Limits
+
+- **Release boundary**: `v0.3` is the official published Proto UI runtime and Adapter release train; `@proto.ui/compiler` (`"private": true`) implements the `0.4` closed-world compiler contract (`COMPILER_STATUS.implementation === 'partial'`, `frontend.analysisComplete === false`).
+- **Normative authority**: [C-COMPILER-FOUNDATION-0001](../../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml), [C-COMPILER-AUTHORING-0001](../../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml), and [C-COMPILER-LINT-0001](../../../spec/contracts/C-COMPILER-LINT-0001.yaml) govern compiler semantics; this page documents the implemented compatibility surface and migration boundary.
+- **Official vs. probe separation**: React, Vue 3, Vue 2, Web Components, and GPUI are the five official compiler targets. Flutter (`COMPILER_STATUS.targets.flutter === 'probe'`) and Qt Widgets C++ (`qt-cpp`) are experimental probes and never substitute for official targets.
+
+## Version Envelopes
+
+Language, rule set, compiler, analysis report, and IR versions evolve independently so host additions never redefine source semantics silently.
+
+| Surface | Version / Value | Source of Truth | Change Policy |
+| --- | --- | --- | --- |
+| Official runtime & Adapter train | `v0.3` | Published `@proto.ui/core` & `@proto.ui/adapter-*` | Preserved for legacy 0.3 prototypes alongside 0.4 authoring |
+| Compiler language version | `0.4` | `COMPILER_STATUS.frontend.languageVersion` | Breaking language narrowing requires migration notes |
+| Lint rule set version | `0.4.0` | `ProtoAnalysis.ruleSetVersion` | Versioned independently from host target coverage |
+| Compiler version | `0.4.0` | `ProtoAnalysis.compilerVersion` | Tracks frontend/producer/middle-end contract |
+| Analysis report schema | `1` | `ProtoAnalysis.schemaVersion` | Additive fields only within schema `1` |
+| Structured HIR envelope | `6` | `ComponentIR.version` (`src/ir.ts`) | `validateComponent` rejects any `version !== 6` with `ir-shape` |
+| Legacy compiler emitters | `retired` | `COMPILER_STATUS.legacyImplementation` | Permanently removed; zero fallback paths |
+
+## Supported Authoring API Boundary (`@proto.ui/core/authoring`)
+
+Portable `.proto.ts` modules compile under a closed-world TypeScript program (`noLib: true`) backed by `packages/compiler/prelude/proto.d.ts` and `packages/compiler/prelude/authoring.d.ts`. Parity with `@proto.ui/core/authoring` is enforced by `packages/compiler/test/authoring-contract-parity.node-test.mjs`.
+
+### Portable Surface
+
+- **14 portable value exports**: `tw`, `equals`, `text`, `createContextKey`, `createAnatomyFamily`, `declareExtern`, `delay`, `asFocusScope`, `asFocusable`, `asAccessible`, `asTrigger`, `asControlLabel`, `defineAsHook`, `definePrototype`.
+- **3 host-only exports** (valid in host bootstrap code, rejected inside portable `.proto.ts`): `bindAuthoring`, `bindTaskExtern`, `InputRejection`.
+- **`Definition` namespaces**: `view`, `native`, `anatomy`, `props`, `state`, `expose`, `event`, `lifecycle`, `context`, `meta`.
+- **`Definition` methods**: `rule`, `observe`, `derive`, `action`, `task`.
+- **Portable view nodes**: HTML elements (`span`, `i`, `section`, `div`, `button`, plus `native-control` exclusively via `renderer.nativeControl()`), SVG geometry (`svg`, `g`, `path`, `circle`, `rect`, `line`, `polyline`, `ellipse`, `polygon`), `renderer.slot()`, and `renderer.child()`.
+
+### Explicit Rejection Boundaries
+
+The compiler rejects invalid or legacy source fail-closed with located diagnostics instead of guessing defaults or dropping declarations:
+
+- Importing `@proto.ui/core` 0.3 runtime APIs inside closed-world `.proto.ts` source.
+- Ambient host globals (`window`, `document`, `globalThis`, `console`, `setTimeout`, `Math.random`).
+- Persistent mutable `let` captures written across actions, tasks, or callbacks (`proto/persistent-capture-state`).
+- Reference equality `===` on records, lists, `Option`, `Presence`, or `Result` (`proto/composite-value-semantics`; use `equals`).
+- Implicit coercions and non-boolean conditions (`proto/explicit-bool-condition`, `proto/no-implicit-coercion`).
+- `null` or `undefined` as business values (express absence with `Option<T>` or `Presence<T>`).
+- Dynamic or unsupported element tags, unknown prop schemas, forged handles, unknown lifecycle hooks (such as `onMounted`), or extra option keys asserted through `as any`.
+
+## Emitted ABI Guarantees (5 Official Targets)
+
+Each official target in `TARGET_DESCRIPTIONS` (`packages/compiler/src/target-description.ts`) locks a stable host-facing ABI. Breaking changes to exported names, prop/event conventions, or handle signatures fail `packages/compiler/test/c59-version-compat-migration.node-test.mjs`.
+
+| Target | Status | Language & Ext | Publication | Events | Ownership | Public Host ABI Contract |
+| --- | --- | --- | --- | --- | --- | --- |
+| `react` | Official (`partial`) | `typescript` (`.ts`) | `deferred` | `listener-props` | `managed` | Exports `<Name>Props`, `<Name>Handle` (when exposed), and `<Name>` (`forwardRef` when handle exists, else function); signals map to `on<CamelName>`; actions return `ActionDispatch<T>`. |
+| `vue3` | Official (`partial`) | `typescript` (`.ts`) | `synchronous` | `emit` | `managed` | Exports `defineComponent({ name, props, emits, setup })`; camelCase signals plus `update:<prop>` for controlled pairs; public state/actions exported via `expose(...)`. |
+| `vue2` | Official (`partial`) | `typescript` (`.ts`) | `synchronous` | `emit` | `managed` | Exports `Vue.extend({ name, props, data, render, computed })`; kebab-case `$emit` events; private closure state isolated on a hidden `Symbol` (`data()` returns `{}`); frozen `handle` computed property. |
+| `web-components` | Official (`partial`) | `typescript` (`.ts`) | `deferred` | `dom-events` | `managed` | Exports `class <Name> extends HTMLElement` with `connectedCallback`/`disconnectedCallback`, typed property getters/setters, readonly state getters, action methods, and `CustomEvent` signal dispatch. |
+| `gpui` | Official (`partial`) | `rust` (`.rs`) | `deferred` | `native-callbacks` | `move` | Exports `<Name>Props` (`new`, `Default` when defaulted), `<Name>Projection`, `<Name>Signal` + `EventEmitter`, `<Name>Actions<'a, 'app>` + `actions(...)`, `new` / `new_in_scope`, and `set_props`. |
+| `flutter` | Experimental (`probe`) | `dart` (`.dart`) | `deferred` | `listener-props` | `managed` | Probe-only Dart widget emitter; unsupported capabilities diagnose fail-closed. |
+
+### Target-Specific ABI Boundaries
+
+- **React `minimumReact` floor**: `--minimum-react <major.minor>` accepts `18.3` or higher. Releases below `19.2` (the default when omitted) bind `@proto.ui/compiler/support/react/earlier`; `19.2` and newer bind `@proto.ui/compiler/support/react/retained`. Versions below `18.3` throw `RangeError`; malformed version strings throw `TypeError`.
+- **Vue 2 single-model limit**: Vue 2 allows at most one controlled pair per component and rejects additional controlled pairs with `host-lowering`.
+- **Web Components member safety**: Public props, projections, and actions cannot collide with `HTMLElement` members, lifecycle callbacks (`connectedCallback`, `disconnectedCallback`, `attributeChangedCallback`, `adoptedCallback`, `connectedMoveCallback`, `constructor`), or reserved host properties (`host-name`).
+- **CLI exit codes and atomic writes**: `proto-compiler compile` exits `0` on success, `1` on invalid source or IR, `2` on missing backend/compiler support or unbound externs, and `64` on CLI usage or project configuration errors. `--out` writes via temporary file and atomic rename only after emission succeeds; failed compilations never truncate or overwrite an existing output file, and overwriting any file in `sourceClosure` is rejected.
+
+## Supported Host, SDK, and Toolchain Version Matrix
+
+Locked workspace versions are verified by `packages/compiler/test/c55-cross-os-matrix.node-test.mjs` and `packages/compiler/test/c59-version-compat-migration.node-test.mjs`.
+
+| Host / Toolchain | Supported Range / Pin | Locked Workspace Reference | Notes |
+| --- | --- | --- | --- |
+| Node.js | `>=24` | `packages/compiler/package.json` (`engines.node`) | Required for compiler CLI, frontend, and Node test suites |
+| TypeScript | `5.9.3` | `packages/compiler/package.json` (`dependencies.typescript`) | Powers `createProtoProgram`, checker, and TS AST emitter |
+| React / React DOM | `^18.3.0 \|\| ^19.0.0` | `peerDependencies`; dev locked `19.2.6` + previous `18.3.x` | Use `--minimum-react 19.2` to omit 18.3–19.1 shims |
+| Vue 3 | `3.5.31` | `packages/compiler/package.json` (`devDependencies.vue`) | Composition API `defineComponent` target |
+| Vue 2 | `2.6.14` | `packages/compiler/package.json` (`devDependencies.vue2`) | Options API `Vue.extend` target |
+| Web Components | Custom Elements v1 DOM | Standard `HTMLElement` + `CustomEvent` + `MutationObserver` | Native element lifecycle without framework runtime |
+| Rust / GPUI | Rust edition `2021`, `gpui` `0.2.2` | `packages/compiler/support/gpui/Cargo.toml` (`0.4.0`, rev `62e5991dd0f0`) | Emitting `.rs` needs only Node; compiling needs Rust + GPUI crate |
+| Flutter / Qt probes | Non-official probes | Optional SDK verification lanes | Reported separately from the 5 official targets |
+
+## Deprecation and Fail-Closed Policy
+
+1. **No legacy emitter fallback**: Legacy compiler emitters are `retired`. Any component reaching an unsupported capability on a target throws `ComponentIRDiagnostic` (`backend-missing` / `host-lowering`) instead of falling back to an older emitter.
+2. **Strict IR envelope rejection**: `validateComponent` requires `ComponentIR.version === 6` and exact structural shapes. Unknown or older IR versions fail closed with `ComponentIRDiagnostic` (`code: 'ir-shape'`, `category: 'invalid-ir'`).
+3. **Zero silent semantic drift**: Rule-set tightenings never silently coerce values or drop declarations. Historical draft rule migrations (`draft.2` and `draft.3`) are cataloged in [source-compatibility-and-lint.md](../../../internal/compiler/source-compatibility-and-lint.md).
+4. **Coexistence during incremental migration**: Applications can keep unmigrated `v0.3` prototypes running through `v0.3` Adapters while migrating components to `@proto.ui/core/authoring` module by module.
+
+## Migrating a 0.3 Prototype Project to 0.4 Authoring
+
+Migrated 0.4 prototypes execute on **both** existing runtime Adapters (`@proto.ui/adapter-react`, etc.) and the 0.4 compiler targets from one shared source file.
+
+### API Mapping (0.3 `@proto.ui/core` -> 0.4 `@proto.ui/core/authoring`)
+
+| Concern | 0.3 Prototype (`@proto.ui/core`) | 0.4 Authoring (`@proto.ui/core/authoring`) |
+| --- | --- | --- |
+| Entry imports | `import { definePrototype, tw } from '@proto.ui/core'` + `@proto.ui/hooks` | `import { definePrototype, tw, asAccessible, ... } from '@proto.ui/core/authoring'` |
+| Props & defaults | `def.props.define({ x: { type: 'boolean', empty: 'fallback' } })` + `def.props.setDefaults({ x: false })` | `const props = def.props.define({ x: { type: 'boolean', default: false } })` (use `optional: true` for `Presence<T>`) |
+| State declarations | `def.state.bool('on', false)`, `def.state.numberDiscrete('n', 0)`, `def.state.enum(...)` | `def.state.define<boolean>('on', { initialize: (read) => ... })` (add `constraints` for bounded numbers) |
+| Derived values | Ad-hoc helper reads inside callbacks | `def.derive('label', (read) => ...)` |
+| Style rules | `def.rule({ when: (w) => w.state(on).eq(true), intent: (i) => i.feedback.style.use(tw('bg-primary')) })` | `def.rule({ when: (read) => read.get(on), style: tw('bg-primary') })` |
+| Event & state writes | `def.event.on('press.commit', (run) => { on.set(!on.get()); run.expose.emit('change', ...); })` | `const toggle = def.action('toggle', (run) => { run.set(on, !run.get(on)); run.emit(change, ...); }); def.event.on('press.commit', toggle);` |
+| Prop / state watching | `def.props.watch(['active'], cb)` and `s.watch(cb)` | `def.observe(props.active, syncAction)` and `def.observe(s, syncAction)` |
+| Exposed surface | `def.expose.state`, `def.expose.event('e', { payload: 'json' })`, `def.expose.method` | `def.expose.state`, `const e = def.expose.event<T>('e')`, `def.expose.action`, `def.expose.controlled` |
+| Context | `def.context.provide(KEY, init)` + `run.context.update` + `def.context.subscribe` | `createContextKey<T>(name)` + `def.context.provide(KEY, (read) => ...)` + `def.context.consume` / `consumeOptional` |
+| Persistent `let` flags | `let controlled = false` mutated in `props.watch` | Check `run.get(props.active).kind === 'present'` or store in `def.state.define` |
+
+### Before and After Example
+
+**Before (0.3 `@proto.ui/core`)**:
+
+```ts
+import { definePrototype, tw } from '@proto.ui/core';
+
+export const LegacyToggle = definePrototype({
+  name: 'legacy-toggle',
+  setup(def) {
+    def.props.define({
+      active: { type: 'boolean', empty: 'fallback' },
+      defaultActive: { type: 'boolean', empty: 'fallback' },
+      disabled: { type: 'boolean', empty: 'fallback' },
+    });
+    def.props.setDefaults({ defaultActive: false, disabled: false });
+    const active = def.state.bool('active', false);
+    const disabled = def.state.bool('disabled', false);
+    def.expose.state('active', active);
+    def.expose.state('disabled', disabled);
+    def.expose.event('activeChange', { payload: 'json' });
+    def.lifecycle.onCreated((run) => {
+      const p = run.props.get();
+      active.set(run.props.isProvided('active') ? Boolean(p.active) : Boolean(p.defaultActive));
+      disabled.set(Boolean(p.disabled));
+    });
+    def.props.watch(['active', 'disabled'], (run) => {
+      const p = run.props.get();
+      if (run.props.isProvided('active')) active.set(Boolean(p.active));
+      disabled.set(Boolean(p.disabled));
+    });
+    def.rule({ when: (w) => w.state(active).eq(true), intent: (i) => i.feedback.style.use(tw('bg-primary')) });
+    def.rule({ when: (w) => w.state(active).eq(false), intent: (i) => i.feedback.style.use(tw('bg-muted')) });
+    def.rule({ when: (w) => w.state(disabled).eq(true), intent: (i) => i.feedback.style.use(tw('opacity-50')) });
+    def.event.on('press.commit', (run) => {
+      if (disabled.get()) return;
+      const next = !active.get();
+      if (!run.props.isProvided('active')) active.set(next);
+      run.expose.emit('activeChange', { active: next });
+    });
+    return (r) => r.slot();
+  },
+});
+```
+
+**After (0.4 `@proto.ui/core/authoring`)**:
+
+```ts
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+
+export const MigratedToggle = definePrototype({
+  name: 'migrated-toggle',
+  setup(def) {
+    const props = def.props.define({
+      active: { type: 'boolean', optional: true },
+      defaultActive: { type: 'boolean', default: false },
+      disabled: { type: 'boolean', default: false },
+    });
+    const active = def.state.define<boolean>('active', {
+      initialize: (read) => {
+        const controlled = read.get(props.active);
+        return controlled.kind === 'present' ? controlled.value : read.get(props.defaultActive);
+      },
+    });
+    const disabled = def.state.define<boolean>('disabled', {
+      initialize: (read) => read.get(props.disabled),
+    });
+    const activeChange = def.expose.event<{ active: boolean }>('activeChange');
+    def.expose.state('active', active);
+    def.expose.state('disabled', disabled);
+    def.observe(
+      props.active,
+      def.action('syncActive', (run) => {
+        const controlled = run.get(props.active);
+        if (controlled.kind === 'present') run.set(active, controlled.value);
+      })
+    );
+    def.observe(
+      props.disabled,
+      def.action('syncDisabled', (run) => {
+        run.set(disabled, run.get(props.disabled));
+      })
+    );
+    def.rule({ when: (read) => read.get(active), style: tw('bg-primary') });
+    def.rule({ when: (read) => !read.get(active), style: tw('bg-muted') });
+    def.rule({ when: (read) => read.get(disabled), style: tw('opacity-50') });
+    def.event.on(
+      'press.commit',
+      def.action('toggle', (run) => {
+        if (run.get(disabled)) return;
+        const next = !run.get(active);
+        if (run.get(props.active).kind === 'omitted') run.set(active, next);
+        run.emit(activeChange, { active: next });
+      })
+    );
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+```
+
+### Migration Verification Checklist
+
+1. Run `lint` on each migrated `.proto.ts` entry and confirm zero `source-invalid` diagnostics:
+   ```sh
+   node packages/compiler/src/cli-entry.mjs lint path/to/component.proto.ts --target react --json
+   ```
+2. Compile the migrated component across all required official targets (add `--sourcemap` when verifying source mapping, and `--minimum-react 19.2` if targeting React 19.2+ only):
+   ```sh
+   node packages/compiler/src/cli-entry.mjs compile path/to/component.proto.ts --target react --out dist/Component.react.ts
+   node packages/compiler/src/cli-entry.mjs compile path/to/component.proto.ts --target vue3 --out dist/Component.vue3.ts
+   node packages/compiler/src/cli-entry.mjs compile path/to/component.proto.ts --target vue2 --out dist/Component.vue2.ts
+   node packages/compiler/src/cli-entry.mjs compile path/to/component.proto.ts --target web-components --out dist/Component.wc.ts
+   node packages/compiler/src/cli-entry.mjs compile path/to/component.proto.ts --target gpui --out dist/component.rs
+   ```
+3. Execute identical interaction traces (initial defaults, interactive updates, controlled vs. uncontrolled transitions, disabled guards, style rule tokens, and emitted payloads) against the original 0.3 prototype on the Adapter, the migrated 0.4 prototype on the Adapter, and each compiled target output.
+4. Confirm compiler compatibility and ABI gates stay green:
+   ```sh
+   node --test packages/compiler/test/c59-version-compat-migration.node-test.mjs
+   ```
+
+See also [Compiler README](../README.md), [Authoring surface](../../../internal/compiler/authoring-surface.md), and [0.3 prototype compiler gap map](../../../internal/compiler/prototype-03-gap-map.md).
