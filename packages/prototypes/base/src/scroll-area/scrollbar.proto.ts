@@ -1,51 +1,46 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
+import {
+  defineAsHook,
+  definePrototype,
+  type AsHook,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
 import { SCROLL_AREA_FAMILY } from './shared';
-import type {
-  ScrollAreaScrollbarAsHookContract,
-  ScrollAreaScrollbarExposes,
-  ScrollAreaScrollbarProps,
-} from './types';
 
-function setupScrollAreaScrollbar(
-  def: DefHandle<ScrollAreaScrollbarProps, ScrollAreaScrollbarExposes>
-): void {
-  def.anatomy.claim(SCROLL_AREA_FAMILY, { role: 'scrollbar' });
-
-  def.props.define({
-    orientation: { type: 'enum', empty: 'fallback', options: ['horizontal', 'vertical'] },
-  });
-  def.props.setDefaults({ orientation: 'vertical' });
-
-  const orientation = def.state.string('orientation', 'vertical');
-  def.expose.state('orientation', orientation);
-
-  def.lifecycle.onCreated((run) => {
-    orientation.set(
-      run.props.get().orientation ?? 'vertical',
-      'reason: scroll-area scrollbar init orientation'
-    );
-  });
-
-  def.props.watch(['orientation'], (_run, next) => {
-    orientation.set(
-      next.orientation ?? 'vertical',
-      'reason: scroll-area scrollbar prop orientation'
-    );
-  });
+export interface ScrollAreaScrollbarHookResult {
+  readonly orientation: StateHandle<string>;
 }
 
-export const asScrollAreaScrollbar = defineAsHook<
-  ScrollAreaScrollbarProps,
-  ScrollAreaScrollbarExposes,
-  ScrollAreaScrollbarAsHookContract
->({
-  name: 'as-scroll-area-scrollbar',
-  setup: setupScrollAreaScrollbar,
-});
+export const asScrollAreaScrollbar: AsHook<ScrollAreaScrollbarHookResult> =
+  defineAsHook<ScrollAreaScrollbarHookResult>({
+    name: 'as-scroll-area-scrollbar',
+    setup(def) {
+      def.anatomy.claim(SCROLL_AREA_FAMILY, { role: 'scrollbar' });
+
+      const props = def.props.define({
+        orientation: { type: 'enum', options: ['horizontal', 'vertical'], default: 'vertical' },
+      });
+
+      const orientation = def.state.define<string>('orientation', {
+        initialize: (read) => read.get(props.orientation),
+      });
+
+      const syncOrientation = def.action('syncOrientation', (run) => {
+        run.set(orientation, run.get(props.orientation));
+      });
+      def.observe(props.orientation, syncOrientation);
+
+      def.expose.state('orientation', orientation);
+
+      return { orientation };
+    },
+  });
 
 const scrollAreaScrollbar = definePrototype({
   name: 'base-scroll-area-scrollbar',
-  setup: setupScrollAreaScrollbar,
+  setup() {
+    asScrollAreaScrollbar();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
 
 export default scrollAreaScrollbar;
