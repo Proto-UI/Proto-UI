@@ -3,11 +3,11 @@ import { isPlaceholderColorTokenV0 } from './placeholder.ts';
 // Arbitrary values may legitimately contain punctuation (calc, var, quoted
 // content, colors). Only unescaped structure outside those values is a selector.
 function selectionPayloadHasSelectorSyntax(token: string): boolean {
+  const characters = Array.from(token);
   let bracketDepth = 0;
   let quote: string | undefined;
   let escaped = false;
-  for (let index = 0; index < token.length; index += 1) {
-    const character = token[index];
+  for (const [index, character] of characters.entries()) {
     if (escaped) {
       escaped = false;
       continue;
@@ -17,7 +17,7 @@ function selectionPayloadHasSelectorSyntax(token: string): boolean {
       continue;
     }
     if (bracketDepth > 0) {
-      if (quote) {
+      if (quote !== undefined) {
         if (character === quote) quote = undefined;
       } else if (character === "'" || character === '"') {
         quote = character;
@@ -30,7 +30,7 @@ function selectionPayloadHasSelectorSyntax(token: string): boolean {
     }
     if (character === '[') {
       // Utility arbitrary values use `-[...]`; a bare attribute selector does not.
-      if (index === 0 || token[index - 1] !== '-') return true;
+      if (index === 0 || characters[index - 1] !== '-') return true;
       bracketDepth = 1;
       continue;
     }
@@ -38,7 +38,7 @@ function selectionPayloadHasSelectorSyntax(token: string): boolean {
     if (/[&>+~,*|#]/.test(character)) return true;
     if (
       character === '.' &&
-      !(/[0-9]/.test(token[index - 1] ?? '') && /[0-9]/.test(token[index + 1] ?? ''))
+      !(/[0-9]/.test(characters[index - 1] ?? '') && /[0-9]/.test(characters[index + 1] ?? ''))
     ) {
       return true;
     }
@@ -59,9 +59,9 @@ function selectionPayloadHasSelectorSyntax(token: string): boolean {
  *   introduce `:` variant syntax.
  */
 export function assertTwTokenV0(token: string, ctx?: string): void {
-  const where = ctx ? ` (${ctx})` : '';
+  const where = ctx !== undefined && ctx !== '' ? ` (${ctx})` : '';
 
-  if (typeof token !== 'string' || !token.trim()) {
+  if (typeof token !== 'string' || token.trim() === '') {
     throw new Error(`[feedback] invalid tw token${where}: empty`);
   }
 
@@ -81,18 +81,20 @@ export function assertTwTokenV0(token: string, ctx?: string): void {
 
   if (token.includes(':')) {
     const selectionPrefix = 'selection:';
-    if (token.startsWith(selectionPrefix) && !token.slice(selectionPrefix.length).includes(':')) {
-      if (/^select-(auto|text|none)$/.test(token.slice(selectionPrefix.length))) {
+    const selectionPrefixCharacters = Array.from(selectionPrefix);
+    const selectionPayload = token.slice(selectionPrefixCharacters.length);
+    if (token.startsWith(selectionPrefix) && !selectionPayload.includes(':')) {
+      if (/^select-(auto|text|none)$/.test(selectionPayload)) {
         throw new Error(
           `[feedback] invalid tw token${where}: content-selection affordances require the subject, not its selection highlight: "${token}"`
         );
       }
-      if (selectionPayloadHasSelectorSyntax(token.slice(selectionPrefix.length))) {
+      if (selectionPayloadHasSelectorSyntax(selectionPayload)) {
         throw new Error(
           `[feedback] invalid tw token${where}: selector-like selection payload is forbidden in "${token}"`
         );
       }
-      assertTwTokenV0(token.slice(selectionPrefix.length), ctx);
+      assertTwTokenV0(selectionPayload, ctx);
       return;
     }
     throw new Error(`[feedback] invalid tw token${where}: forbidden character ":" in "${token}"`);
@@ -110,7 +112,7 @@ export function assertTwTokenV0(token: string, ctx?: string): void {
 
     const inside = token.slice(left + 1, right);
 
-    if (!inside.length) {
+    if (inside === '') {
       throw new Error(`[feedback] invalid tw token${where}: empty bracket value in "${token}"`);
     }
 
