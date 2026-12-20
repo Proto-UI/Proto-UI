@@ -102,75 +102,50 @@ const notify = stmt(rMethod(cx, 'notify'));
 const node = rPath('node');
 const setNode = (value: Expr) => assign(node, value);
 
-function collectSupportUses(items: readonly Item[], hasKeys: boolean) {
-  let usesP = false,
-    usesPc = hasKeys,
-    usesOt = false,
-    usesOutcome = false;
+function gpuiSupportUse(items: readonly Item[], hasKeys: boolean): Item[] {
+  const hits = new Set<string>(hasKeys ? ['pc'] : []);
   const visit = (value: unknown): void => {
     if (!value || typeof value !== 'object') return;
     if (Array.isArray(value)) {
       for (const entry of value) visit(entry);
       return;
     }
-    if ('segments' in value && Array.isArray(value.segments) && value.segments.length > 0) {
-      const global = 'global' in value && value.global === true;
-      const head: unknown = value.segments[0];
-      const first =
-        head && typeof head === 'object' && 'name' in head && typeof head.name === 'string'
-          ? head.name
-          : undefined;
-      if (!global && first !== undefined) {
-        if (value.segments.length > 1) {
-          if (first === 'p') usesP = true;
-          else if (first === 'pc') usesPc = true;
-          else if (first === 'ot') usesOt = true;
-        }
-        if (first === 'ActionOutcome') usesOutcome = true;
+    if (
+      'segments' in value &&
+      Array.isArray(value.segments) &&
+      !('global' in value && value.global === true)
+    ) {
+      const first = value.segments[0];
+      if (first && typeof first === 'object' && 'name' in first && typeof first.name === 'string') {
+        if (
+          value.segments.length > 1 &&
+          (first.name === 'p' || first.name === 'pc' || first.name === 'ot')
+        )
+          hits.add(first.name);
+        if (first.name === 'ActionOutcome') hits.add('ActionOutcome');
       }
     }
     for (const entry of Object.values(value)) visit(entry);
   };
   visit(items);
-  return { usesP, usesPc, usesOt, usesOutcome };
-}
-
-function gpuiSupportUse(items: readonly Item[], hasKeys: boolean): Item[] {
-  const { usesP, usesPc, usesOt, usesOutcome } = collectSupportUses(items, hasKeys);
+  // rustfmt order: `self`, then lower-case names, then types.
   const group: { path: string[]; alias?: string }[] = [
-    ...(usesP ? [{ path: ['self'], alias: 'p' }] : []),
-    ...(usesPc ? [{ path: ['context'], alias: 'pc' }] : []),
-    ...(usesOt ? [{ path: ['owned_tasks'], alias: 'ot' }] : []),
-    ...(usesOutcome ? [{ path: ['ActionOutcome'] }] : []),
+    ...(hits.has('p') ? [{ path: ['self'], alias: 'p' }] : []),
+    ...(hits.has('pc') ? [{ path: ['context'], alias: 'pc' }] : []),
+    ...(hits.has('ot') ? [{ path: ['owned_tasks'], alias: 'ot' }] : []),
+    ...(hits.has('ActionOutcome') ? [{ path: ['ActionOutcome'] }] : []),
   ];
   if (!group.length) return [];
-  if (group.length === 1) {
-    const only = group[0]!;
-    return [
-      {
-        kind: 'use',
-        global: true,
-        tree:
-          only.path[0] === 'self'
-            ? { path: ['proto_ui_gpui_support'], alias: only.alias }
-            : {
-                path: ['proto_ui_gpui_support', ...only.path],
-                ...(only.alias ? { alias: only.alias } : {}),
-              },
-      },
-    ];
-  }
-  return [
-    {
-      kind: 'use',
-      global: true,
-      tree: {
-        path: ['proto_ui_gpui_support'],
-        // rustfmt order: `self`, then lower-case names, then types.
-        group,
-      },
-    },
-  ];
+  const tree =
+    group.length === 1
+      ? group[0]!.path[0] === 'self'
+        ? { path: ['proto_ui_gpui_support'], alias: 'p' }
+        : {
+            path: ['proto_ui_gpui_support', ...group[0]!.path],
+            ...(group[0]!.alias ? { alias: group[0]!.alias } : {}),
+          }
+      : { path: ['proto_ui_gpui_support'], group };
+  return [{ kind: 'use', global: true, tree }];
 }
 
 function scopeItems(mod: RustModule): Item[] {

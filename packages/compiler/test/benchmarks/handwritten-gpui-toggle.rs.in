@@ -1,9 +1,16 @@
 use ::gpui as g;
+use std::collections::VecDeque;
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ControlledToggleData1 {
+    pub active: bool,
+}
+
+#[allow(non_snake_case)]
 #[derive(Clone, Debug)]
 pub struct ControlledToggleProps {
     pub active: Option<bool>,
-    pub default_active: bool,
+    pub defaultActive: bool,
     pub disabled: bool,
 }
 
@@ -11,7 +18,7 @@ impl ControlledToggleProps {
     pub fn new() -> Self {
         Self {
             active: None,
-            default_active: false,
+            defaultActive: false,
             disabled: false,
         }
     }
@@ -39,9 +46,10 @@ impl ControlledToggleProjection {
     }
 }
 
+#[allow(non_camel_case_types)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ControlledToggleSignal {
-    ActiveChange { active: bool },
+    activeChange(ControlledToggleData1),
 }
 
 impl g::EventEmitter<ControlledToggleSignal> for ControlledToggle {}
@@ -53,11 +61,36 @@ pub struct ControlledToggleInputError {
     pub requested_present: bool,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ToggleOutcome {
+    Committed,
+    Queued,
+    Disposed,
+}
+
+enum ToggleCommand {
+    Props(ControlledToggleProps),
+    Activate,
+}
+
 pub struct ControlledToggle {
     props: ControlledToggleProps,
     appearance: Option<Box<dyn Fn(&ControlledToggleProjection, &mut g::StyleRefinement)>>,
     local_active: bool,
+    publishing: bool,
+    queue: VecDeque<ToggleCommand>,
     resolve_token: Box<dyn Fn(&str, &mut g::StyleRefinement)>,
+}
+
+pub struct ControlledToggleActions<'a, 'app> {
+    owner: &'a mut ControlledToggle,
+    cx: &'a mut g::Context<'app, ControlledToggle>,
+}
+
+impl ControlledToggleActions<'_, '_> {
+    pub fn activate(&mut self) -> ToggleOutcome {
+        self.owner.submit(ToggleCommand::Activate, self.cx)
+    }
 }
 
 impl ControlledToggle {
@@ -65,11 +98,13 @@ impl ControlledToggle {
         props: ControlledToggleProps,
         resolve_token: impl Fn(&str, &mut g::StyleRefinement) + 'static,
     ) -> Self {
-        let local_active = props.default_active;
+        let local_active = props.defaultActive;
         Self {
             props,
             appearance: None,
             local_active,
+            publishing: false,
+            queue: VecDeque::new(),
             resolve_token: Box::new(resolve_token),
         }
     }
@@ -97,7 +132,7 @@ impl ControlledToggle {
         &mut self,
         props: ControlledToggleProps,
         cx: &mut g::Context<Self>,
-    ) -> Result<(), ControlledToggleInputError> {
+    ) -> Result<ToggleOutcome, ControlledToggleInputError> {
         if self.props.active.is_some() != props.active.is_some() {
             return Err(ControlledToggleInputError {
                 field: "active",
@@ -105,24 +140,72 @@ impl ControlledToggle {
                 requested_present: props.active.is_some(),
             });
         }
-        let changed = self.props.active != props.active || self.props.disabled != props.disabled;
-        self.props = props;
-        if changed {
-            cx.notify();
-        }
-        Ok(())
+        Ok(self.submit(ToggleCommand::Props(props), cx))
     }
 
-    pub fn activate(&mut self, cx: &mut g::Context<Self>) {
-        if self.props.disabled {
-            return;
+    pub fn actions<'a, 'app>(
+        &'a mut self,
+        cx: &'a mut g::Context<'app, Self>,
+    ) -> ControlledToggleActions<'a, 'app> {
+        ControlledToggleActions { owner: self, cx }
+    }
+
+    fn submit(&mut self, command: ToggleCommand, cx: &mut g::Context<Self>) -> ToggleOutcome {
+        if self.publishing {
+            self.queue.push_back(command);
+            return ToggleOutcome::Queued;
         }
-        let next = !self.is_active();
-        if self.props.active.is_none() && self.local_active != next {
-            self.local_active = next;
-            cx.notify();
+        self.run_command(command, cx)
+    }
+
+    fn mark_publishing(&mut self, cx: &mut g::Context<Self>) {
+        self.publishing = true;
+        let weak = cx.weak_entity();
+        cx.defer(move |app| {
+            if let Some(entity) = weak.upgrade() {
+                entity.update(app, Self::resume);
+            }
+        });
+    }
+
+    fn resume(&mut self, cx: &mut g::Context<Self>) {
+        self.publishing = false;
+        while !self.publishing {
+            let Some(command) = self.queue.pop_front() else {
+                break;
+            };
+            self.run_command(command, cx);
         }
-        cx.emit(ControlledToggleSignal::ActiveChange { active: next });
+    }
+
+    fn run_command(&mut self, command: ToggleCommand, cx: &mut g::Context<Self>) -> ToggleOutcome {
+        match command {
+            ToggleCommand::Props(props) => {
+                let changed =
+                    self.props.active != props.active || self.props.disabled != props.disabled;
+                self.props = props;
+                if changed {
+                    cx.notify();
+                    self.mark_publishing(cx);
+                }
+                ToggleOutcome::Committed
+            }
+            ToggleCommand::Activate => {
+                if self.props.disabled {
+                    return ToggleOutcome::Committed;
+                }
+                let next = !self.is_active();
+                if self.props.active.is_none() && self.local_active != next {
+                    self.local_active = next;
+                    cx.notify();
+                }
+                cx.emit(ControlledToggleSignal::activeChange(
+                    ControlledToggleData1 { active: next },
+                ));
+                self.mark_publishing(cx);
+                ToggleOutcome::Committed
+            }
+        }
     }
 }
 
@@ -133,7 +216,6 @@ impl g::Render for ControlledToggle {
         cx: &mut g::Context<Self>,
     ) -> impl g::IntoElement {
         use g::InteractiveElement as _;
-        use g::IntoElement as _;
         use g::ParentElement as _;
         use g::StatefulInteractiveElement as _;
         use g::Styled as _;
@@ -148,7 +230,7 @@ impl g::Render for ControlledToggle {
             appearance(&self.projection(), node.style());
         }
         node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
-            view.activate(cx);
+            view.submit(ToggleCommand::Activate, cx);
         }));
         node.child(label)
     }

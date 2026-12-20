@@ -20,7 +20,7 @@ impl g::Render for EmptyBox {
         _window: &mut g::Window,
         _cx: &mut g::Context<Self>,
     ) -> impl g::IntoElement {
-        use g::IntoElement as _;
+        use g::Styled as _;
         g::div().flex().flex_row()
     }
 }

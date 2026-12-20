@@ -1202,7 +1202,9 @@ test('C37: ControlledToggle matches independent handwritten native baselines acr
   );
   assert.notDeepEqual(unguardedTrace, EXPECTED_TOGGLE_TRACE);
 
-  // GPUI (Rust) ControlledToggle baseline comparison.
+  // GPUI (Rust) ControlledToggle & readonly AuthoringBadge baseline comparison
+  // (behavioral equivalence in pinned GPUI TestAppContext is executed by gpui-target.node-test.mjs
+  // via consumers/gpui/tests/handwritten_baseline/mod.rs).
   const hwGpuiToggle = await readFile(new URL('handwritten-gpui-toggle.rs.in', benchmarkDir), 'utf8');
   assert.doesNotMatch(hwGpuiToggle, /proto_ui_gpui_support/, 'handwritten GPUI toggle must be independent');
   assertStaticRustValid(emitted.gpui, 'generated/gpui-toggle');
@@ -1211,11 +1213,17 @@ test('C37: ControlledToggle matches independent handwritten native baselines acr
     ['generated/gpui-toggle', emitted.gpui],
     ['handwritten/gpui-toggle', hwGpuiToggle],
   ]) {
+    assert.match(src, /pub struct ControlledToggleData1\b/, `${label}: Data1 payload struct`);
     assert.match(src, /pub struct ControlledToggleProps\b/, `${label}: Props struct`);
+    assert.match(src, /pub defaultActive:\s*bool\b/, `${label}: defaultActive prop`);
     assert.match(src, /pub struct ControlledToggleProjection\b/, `${label}: Projection struct`);
     assert.match(src, /pub enum ControlledToggleSignal\b/, `${label}: Signal enum`);
+    assert.match(src, /activeChange\(ControlledToggleData1\)/, `${label}: activeChange signal`);
     assert.match(src, /impl g::EventEmitter<ControlledToggleSignal> for ControlledToggle\b/, `${label}: EventEmitter`);
     assert.match(src, /pub struct ControlledToggleInputError\b/, `${label}: InputError struct`);
+    assert.match(src, /pub struct ControlledToggleActions\b/, `${label}: Actions facade`);
+    assert.match(src, /pub fn actions\b/, `${label}: actions(cx) accessor`);
+    assert.match(src, /pub fn activate\b/, `${label}: activate action`);
     assert.match(src, /pub fn set_props\b/, `${label}: set_props`);
     assert.match(src, /g::Role::Button\b/, `${label}: Button role`);
     assert.match(src, /\.on_click\(/, `${label}: click listener`);
@@ -1228,12 +1236,61 @@ test('C37: ControlledToggle matches independent handwritten native baselines acr
   assert.deepEqual(hwGpui.supportImports, []);
   assert.deepEqual(genGpui.crateDeps, ['gpui', 'proto_ui_gpui_support']);
   assert.deepEqual(hwGpui.crateDeps, ['gpui']);
+
+  // GPUI readonly AuthoringBadge baseline comparison (ZERO support imports on both!).
+  const badgeIrForGpui = produceAuthored(badgeSource, 'AuthoringBadge', { project: examplesProject });
+  const genGpuiBadgeSrc = emitGpui(badgeIrForGpui);
+  const hwGpuiBadgeSrc = await readFile(new URL('handwritten-gpui-badge.rs.in', benchmarkDir), 'utf8');
+  assert.doesNotMatch(hwGpuiBadgeSrc, /proto_ui_gpui_support/, 'handwritten GPUI badge must be independent');
+  assertStaticRustValid(genGpuiBadgeSrc, 'generated/gpui-badge');
+  assertStaticRustValid(hwGpuiBadgeSrc, 'handwritten/gpui-badge');
+  for (const [label, src] of [
+    ['generated/gpui-badge', genGpuiBadgeSrc],
+    ['handwritten/gpui-badge', hwGpuiBadgeSrc],
+  ]) {
+    assert.match(src, /pub struct AuthoringBadgeProps\b/, `${label}: Props struct`);
+    assert.match(src, /pub struct AuthoringBadgeProjection\b/, `${label}: Projection struct`);
+    assert.match(src, /pub fn set_props\b/, `${label}: set_props`);
+    assert.match(src, /pub fn projection\b/, `${label}: projection`);
+  }
+  const genGpuiBadge = measureRustFootprint(genGpuiBadgeSrc, 'AuthoringBadge');
+  const hwGpuiBadge = measureRustFootprint(hwGpuiBadgeSrc, 'AuthoringBadge');
+  assert.deepEqual(genGpuiBadge.supportImports, []);
+  assert.deepEqual(hwGpuiBadge.supportImports, []);
+  assert.deepEqual(genGpuiBadge.crateDeps, ['gpui']);
+  assert.deepEqual(hwGpuiBadge.crateDeps, ['gpui']);
+
+  // Verify the pinned GPUI Cargo TestAppContext harness binds both generated and handwritten modules.
+  const gpuiBaselineHarness = await readFile(
+    new URL('./consumers/gpui/tests/handwritten_baseline/mod.rs', import.meta.url),
+    'utf8'
+  );
+  const gpuiTargetRunner = await readFile(new URL('./gpui-target.node-test.mjs', import.meta.url), 'utf8');
+  assert.match(gpuiBaselineHarness, /trait ToggleSubject\b/);
+  assert.match(gpuiBaselineHarness, /impl ToggleSubject for gen_toggle::ControlledToggle\b/);
+  assert.match(gpuiBaselineHarness, /impl ToggleSubject for hw_toggle::ControlledToggle\b/);
+  assert.match(gpuiBaselineHarness, /struct BrokenToggle\b/);
+  assert.match(gpuiBaselineHarness, /trait BadgeSubject\b/);
+  assert.match(gpuiBaselineHarness, /gpui_generated_and_handwritten_empty_views_mount_and_render_identically\b/);
+  assert.match(gpuiTargetRunner, /handwritten-gpui-toggle\.rs\.in/);
+  assert.match(gpuiTargetRunner, /handwritten-gpui-empty\.rs\.in/);
+  assert.match(gpuiTargetRunner, /handwritten-gpui-badge\.rs\.in/);
+  assert.match(
+    gpuiTargetRunner,
+    /handwritten_baseline::gpui_generated_and_handwritten_toggle_match_independent_uncontrolled_and_controlled_traces/
+  );
+
   await checkRustfmtIfAvailable(t, {
     'gen_toggle.rs': emitted.gpui,
     'hw_toggle.rs': hwGpuiToggle,
+    'gen_badge.rs': genGpuiBadgeSrc,
+    'hw_badge.rs': hwGpuiBadgeSrc,
   });
   t.diagnostic(
     `C37 toggle/gpui: gen(lines=${genGpui.lines} bytes=${genGpui.sourceBytes}B gzip=${genGpui.gzipBytes}B fields=${genGpui.structFields} support=${JSON.stringify(genGpui.supportImports)}) vs hw(lines=${hwGpui.lines} bytes=${hwGpui.sourceBytes}B gzip=${hwGpui.gzipBytes}B fields=${hwGpui.structFields} support=[])`
+  );
+  t.diagnostic(
+    `C37 badge/gpui: gen(lines=${genGpuiBadge.lines} bytes=${genGpuiBadge.sourceBytes}B gzip=${genGpuiBadge.gzipBytes}B fields=${genGpuiBadge.structFields} support=[]) vs hw(lines=${hwGpuiBadge.lines} bytes=${hwGpuiBadge.sourceBytes}B gzip=${hwGpuiBadge.gzipBytes}B fields=${hwGpuiBadge.structFields} support=[])`
   );
   t.diagnostic(
     `C37 compile (5 targets): fresh-program=${freshProgramMs.toFixed(2)}ms shared-program-median=${sharedProgramMedianMs.toFixed(2)}ms`
@@ -1604,4 +1661,197 @@ test('C38: positive and negative support closure proofs hold across all 5 offici
   );
 
   t.diagnostic('C38 closure proofs passed across all 5 official targets (positive + negative)');
+});
+
+// ============================================================================
+// Test 5: C38 — Whole-Tree Compiler Source Inventory & base..head Net Delta
+// ============================================================================
+
+const SOURCE_SKIP_EXT = /\.(?:md|json|toml|lock)$/i;
+
+function countBufferLines(buf) {
+  if (buf.length === 0) return 0;
+  let lines = 0;
+  for (let i = 0; i < buf.length; i++) {
+    if (buf[i] === 0x0a) lines++;
+  }
+  if (buf[buf.length - 1] !== 0x0a) lines++;
+  return lines;
+}
+
+function runGit(args, { binary = false, input } = {}) {
+  const res = spawnSync('git', args, {
+    cwd: repoRoot,
+    encoding: binary ? undefined : 'utf8',
+    input,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (res.error || res.status !== 0) return null;
+  return res.stdout;
+}
+
+function collectWorkingTreeInventory(scopes) {
+  const relFiles = new Set();
+  const gitOut = runGit(['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', ...scopes]);
+  if (gitOut !== null) {
+    for (const rel of gitOut.split('\0')) {
+      if (rel && !SOURCE_SKIP_EXT.test(rel)) relFiles.add(rel);
+    }
+  } else {
+    for (const scope of scopes) {
+      const stack = [path.join(repoRoot, scope)];
+      while (stack.length) {
+        const cur = stack.pop();
+        for (const ent of readdirSync(cur, { withFileTypes: true })) {
+          const full = path.join(cur, ent.name);
+          if (ent.isDirectory()) stack.push(full);
+          else if (!SOURCE_SKIP_EXT.test(ent.name)) relFiles.add(path.relative(repoRoot, full));
+        }
+      }
+    }
+  }
+  let lines = 0;
+  let bytes = 0;
+  for (const rel of relFiles) {
+    const buf = readFileSync(path.join(repoRoot, rel));
+    lines += countBufferLines(buf);
+    bytes += buf.length;
+  }
+  return { files: relFiles.size, lines, bytes };
+}
+
+function collectGitTreeInventory(rev, scopes) {
+  const out = runGit(['ls-tree', '-r', '-z', rev, '--', ...scopes]);
+  if (out === null) return null;
+  const oids = [];
+  for (const entry of out.split('\0')) {
+    if (!entry) continue;
+    const tab = entry.indexOf('\t');
+    if (tab === -1) continue;
+    const rel = entry.slice(tab + 1);
+    if (SOURCE_SKIP_EXT.test(rel)) continue;
+    const oid = entry.slice(0, tab).split(' ')[2];
+    if (oid) oids.push(oid);
+  }
+  if (oids.length === 0) return { files: 0, lines: 0, bytes: 0 };
+  const batch = runGit(['cat-file', '--batch'], {
+    binary: true,
+    input: `${oids.join('\n')}\n`,
+  });
+  if (batch === null) return null;
+  let offset = 0;
+  let lines = 0;
+  let bytes = 0;
+  let parsed = 0;
+  while (offset < batch.length) {
+    const nl = batch.indexOf(0x0a, offset);
+    assert.notEqual(nl, -1, `malformed git cat-file header at offset ${offset}`);
+    const header = batch.subarray(offset, nl).toString('utf8');
+    const size = Number(header.split(' ')[2]);
+    assert.ok(Number.isInteger(size) && size >= 0, `invalid blob size in header: ${header}`);
+    const start = nl + 1;
+    const end = start + size;
+    const content = batch.subarray(start, end);
+    lines += countBufferLines(content);
+    bytes += content.length;
+    parsed++;
+    offset = end + 1;
+  }
+  assert.equal(parsed, oids.length, 'git cat-file parsed every tree blob');
+  return { files: oids.length, lines, bytes };
+}
+
+function collectGitNumstat(baseRev, headRev, scopes) {
+  const out = runGit(['diff', '--numstat', '-z', '--no-renames', `${baseRev}..${headRev}`, '--', ...scopes]);
+  if (out === null) return null;
+  let added = 0;
+  let deleted = 0;
+  for (const entry of out.split('\0')) {
+    if (!entry) continue;
+    const [addStr, delStr, rel] = entry.split('\t');
+    if (!rel || SOURCE_SKIP_EXT.test(rel)) continue;
+    if (addStr !== '-') added += Number(addStr);
+    if (delStr !== '-') deleted += Number(delStr);
+  }
+  return { added, deleted, netLines: added - deleted };
+}
+
+function resolveInventoryBase(headSha) {
+  const explicit = process.env.PROTO_UI_INVENTORY_BASE;
+  if (explicit) {
+    const resolved = runGit(['rev-parse', '--verify', `${explicit}^{commit}`]);
+    if (resolved) return resolved.trim();
+  }
+  for (const ref of ['origin/main', 'main']) {
+    const mb = runGit(['merge-base', headSha, ref]);
+    if (mb && mb.trim() && mb.trim() !== headSha) return mb.trim();
+  }
+  const parent = runGit(['rev-parse', '--verify', `${headSha}~1^{commit}`]);
+  if (parent) return parent.trim();
+  return null;
+}
+
+test('C38: whole-tree compiler source inventory reports packages/compiler/src, support, and prelude with reproducible base..head net deltas', (t) => {
+  const rows = [
+    { label: 'packages/compiler/src', scopes: ['packages/compiler/src'] },
+    { label: 'packages/compiler/src/support', scopes: ['packages/compiler/src/support'] },
+    { label: 'packages/compiler/support', scopes: ['packages/compiler/support'] },
+    { label: 'packages/compiler/prelude', scopes: ['packages/compiler/prelude'] },
+    {
+      label: 'combined(src+support+prelude)',
+      scopes: ['packages/compiler/src', 'packages/compiler/support', 'packages/compiler/prelude'],
+    },
+  ];
+
+  const current = new Map();
+  for (const row of rows) {
+    const inv = collectWorkingTreeInventory(row.scopes);
+    assert.ok(inv.files > 0, `${row.label} must contain tracked source files`);
+    assert.ok(inv.lines > 0 && inv.bytes > 0, `${row.label} must have positive line/byte counts`);
+    current.set(row.label, inv);
+  }
+  // Subtree accounting invariant: src/support is strictly a subset of src, and combined equals src + support + prelude.
+  assert.ok(
+    current.get('packages/compiler/src/support').bytes < current.get('packages/compiler/src').bytes
+  );
+  assert.equal(
+    current.get('combined(src+support+prelude)').bytes,
+    current.get('packages/compiler/src').bytes +
+      current.get('packages/compiler/support').bytes +
+      current.get('packages/compiler/prelude').bytes
+  );
+  assert.equal(
+    current.get('combined(src+support+prelude)').lines,
+    current.get('packages/compiler/src').lines +
+      current.get('packages/compiler/support').lines +
+      current.get('packages/compiler/prelude').lines
+  );
+
+  const headSha = runGit(['rev-parse', 'HEAD'])?.trim() ?? null;
+  const baseSha = headSha ? resolveInventoryBase(headSha) : null;
+
+  for (const row of rows) {
+    const cur = current.get(row.label);
+    if (headSha && baseSha) {
+      const baseInv = collectGitTreeInventory(baseSha, row.scopes);
+      const headInv = collectGitTreeInventory(headSha, row.scopes);
+      const numstat = collectGitNumstat(baseSha, headSha, row.scopes);
+      assert.ok(baseInv && headInv && numstat, `git inventory failed for ${row.label}`);
+      const netFiles = headInv.files - baseInv.files;
+      const netLines = headInv.lines - baseInv.lines;
+      const netBytes = headInv.bytes - baseInv.bytes;
+      assert.equal(
+        netLines,
+        numstat.netLines,
+        `${row.label}: tree line delta (${netLines}) must match git diff --numstat (${numstat.netLines})`
+      );
+      t.diagnostic(
+        `C38 inventory ${row.label} (${baseSha.slice(0, 10)}..${headSha.slice(0, 10)}): cur=${cur.files}f/${cur.lines}L/${cur.bytes}B | head=${headInv.files}f/${headInv.lines}L/${headInv.bytes}B | delta=${netFiles >= 0 ? '+' : ''}${netFiles}f +${numstat.added}/-${numstat.deleted} (${netLines >= 0 ? '+' : ''}${netLines}L, ${netBytes >= 0 ? '+' : ''}${netBytes}B)`
+      );
+    } else {
+      t.diagnostic(
+        `C38 inventory ${row.label} (head=${headSha ? headSha.slice(0, 10) : 'none'}, base=unavailable): cur=${cur.files}f/${cur.lines}L/${cur.bytes}B`
+      );
+    }
+  }
 });
