@@ -4,6 +4,7 @@ pub mod input_boundary;
 pub mod owned_tasks;
 pub mod svg;
 pub mod view_epoch;
+pub mod view_geometry;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
 pub use svg::SvgBuilder;
 

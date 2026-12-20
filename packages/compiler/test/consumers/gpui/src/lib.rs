@@ -15,6 +15,8 @@ pub mod equals_parity;
 pub mod failure_reader;
 pub mod focused_badge;
 pub mod generated_empty;
+pub mod geometry_exact;
+pub mod geometry_later;
 pub mod handwritten_badge;
 pub mod handwritten_empty;
 pub mod handwritten_toggle;

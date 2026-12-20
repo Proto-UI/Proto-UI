@@ -113,7 +113,12 @@ const gpui = {
   positioning: { ...native, inputs: ['x', 'y'], policies: {}, callback: 'none' },
   boundary: { ...native, inputs: ['closeOnEscape'], callback: 'nullary' },
   focusScope: missing('Focus tracking does not implement scoped entry or restoration.'),
-  geometry: missing('There is no revision-bound measurement binding.'),
+  geometry: {
+    ...native,
+    inputs: ['revision', 'request'],
+    modes: ['exact', 'at-least'],
+    callback: 'declared',
+  },
   axis: missing('Native mouse listeners do not implement captured axis gestures.'),
   scroll: missing('There is no scroll sampling or anchor binding.'),
   window: missing('There is no keyed viewport materializer.'),

@@ -77,6 +77,11 @@ function loadSourceFixtures() {
         'Presentation',
         'default'
       ),
+      presentationExact: compileFixture(
+        'authoring-presentation/presentation.proto.ts.txt',
+        'Exact',
+        'Exact'
+      ),
       nativeLabel: compileFixture(
         'authoring-native-traits/traits.proto.ts.txt',
         'NativeControlLabel',
@@ -285,9 +290,7 @@ function readGpuiSupportModel() {
     for (const raw of list.split(',')) {
       const item = raw.trim();
       if (!item) continue;
-      const parsed = /^([A-Za-z_][A-Za-z0-9_]*)(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?$/.exec(
-        item
-      );
+      const parsed = /^([A-Za-z_][A-Za-z0-9_]*)(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?$/.exec(item);
       if (!parsed) throw new Error(`[gpui] unsupported support re-export ${item}`);
       const [, name, alias] = parsed;
       if (name === 'self') {
@@ -589,7 +592,9 @@ function isFlutterSupportFamily(name) {
 
 function dartDeclaredNames(stripped) {
   const names = new Set();
-  for (const match of stripped.matchAll(/\b(?:class|enum|typedef|mixin|extension)\s+([A-Za-z_][A-Za-z0-9_]*)/g)) {
+  for (const match of stripped.matchAll(
+    /\b(?:class|enum|typedef|mixin|extension)\s+([A-Za-z_][A-Za-z0-9_]*)/g
+  )) {
     names.add(match[1]);
   }
   for (const match of stripped.matchAll(/\b(?:get|set)\s+([A-Za-z_][A-Za-z0-9_]*)/g)) {
@@ -694,7 +699,11 @@ test('runtime helper identifiers in generated native outputs resolve to each tar
       'bindAxis',
       'createTextControl',
     ]) {
-      assert.equal(tsReferenced.get(target).has(helper), true, `${target} must reference ${helper}`);
+      assert.equal(
+        tsReferenced.get(target).has(helper),
+        true,
+        `${target} must reference ${helper}`
+      );
     }
   }
   assert.equal(tsReferenced.get('vue3').has('requireContextReader'), true);
@@ -723,6 +732,7 @@ test('runtime helper identifiers in generated native outputs resolve to each tar
     latchedVersion(),
     localCounter(),
     orderedSignalLedger(),
+    sources.presentationExact,
   ];
   const gpuiReferenced = new Set();
   for (const ir of gpuiFixtures) {
@@ -734,6 +744,10 @@ test('runtime helper identifiers in generated native outputs resolve to each tar
     'p::SegmentFailure',
     'pc::Provider',
     'p::view_epoch::ViewEpoch',
+    'p::view_geometry::ViewGeometry',
+    'p::view_geometry::GeometryMode::Exact',
+    'p::view_geometry::GeometrySample',
+    'p::view_geometry::view_geometry',
     'ot::OwnedTaskGroup',
     'p::diff_f64',
   ]) {
@@ -787,8 +801,7 @@ test('negative controls reject a missing helper and a mismatched target spelling
   const reactCode = emitFor(emitReact, contextReader(), 'react');
   assert.ok(reactCode.includes('readText'));
   await assert.rejects(
-    () =>
-      validateTypeScriptSupport(reactCode.replaceAll('readText', 'readTextMissing'), 'react'),
+    () => validateTypeScriptSupport(reactCode.replaceAll('readText', 'readTextMissing'), 'react'),
     /missing support helper readTextMissing/
   );
   await assert.rejects(

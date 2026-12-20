@@ -540,6 +540,14 @@ test('external Rust consumer renders and interacts with generated views in headl
     'ScopedEffects'
   );
   assert.equal(scopedEffects.status, 'produced', JSON.stringify(scopedEffects.diagnostics));
+  const presentationFile = new URL(
+    './fixtures/authoring-presentation/presentation.proto.ts.txt',
+    import.meta.url
+  );
+  const geometryExact = authoredSource(presentationFile, 'Exact', 'Exact');
+  assert.equal(geometryExact.status, 'produced', JSON.stringify(geometryExact.diagnostics));
+  const geometryLater = authoredSource(presentationFile, 'Later', 'Later');
+  assert.equal(geometryLater.status, 'produced', JSON.stringify(geometryLater.diagnostics));
   writeFileSync(
     join(crate, 'tests', 'equals_parity', 'cases.rs'),
     equalsCases([
@@ -697,6 +705,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['delivery_badge', readonlyBadge()],
     ['focused_badge', focused],
     ['generated_empty', emptyBox],
+    ['geometry_exact', geometryExact.component],
+    ['geometry_later', geometryLater.component],
     ['selection_control', controlledSelection()],
     ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
@@ -886,6 +896,12 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test handwritten_baseline::gpui_toggle_baseline_harness_rejects_broken_negative_control \.\.\. ok\r?$/m,
     /^test handwritten_baseline::gpui_generated_and_handwritten_empty_views_mount_and_render_identically \.\.\. ok\r?$/m,
     /^test handwritten_baseline::gpui_generated_and_handwritten_readonly_badge_match_independent_trace \.\.\. ok\r?$/m,
+    /^test view_geometry::exact_revision_returns_real_laid_out_gpui_bounds_after_frame_commit \.\.\. ok\r?$/m,
+    /^test view_geometry::exact_v1_is_superseded_while_at_least_resolves_with_v2_on_coalesced_commit \.\.\. ok\r?$/m,
+    /^test view_geometry::no_duplicate_commit_on_unrelated_parent_rerender_or_window_refresh \.\.\. ok\r?$/m,
+    /^test view_geometry::disposed_and_unmounted_owner_cancels_pending_geometry_requests_cleanly \.\.\. ok\r?$/m,
+    /^test view_geometry::detached_geometry_lease_clears_pending_requests_before_remount \.\.\. ok\r?$/m,
+    /^test view_geometry::rapid_detach_and_remount_before_executor_flush_clears_pending_and_advances_generation \.\.\. ok\r?$/m,
   ]) {
     assert.match(result.stdout, passedCase);
   }
