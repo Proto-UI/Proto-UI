@@ -1032,17 +1032,19 @@ mod tests {
             1e-5,
         );
 
+        // Pinned lyon_tessellation 1.0.23 uses FillOptions::DEFAULT_TOLERANCE = 0.1 px, so
+        // chord flattening slightly understates curved-shape bounds/area relative to analytic values.
         let paths = svg.tessellate_fill_paths().expect("circle tessellation");
         assert_eq!(paths.len(), 1);
         let path = &paths[0];
-        assert_near(path.bounds.origin.x.as_f32(), 2.0, 0.05, "circle.bounds.x");
-        assert_near(path.bounds.origin.y.as_f32(), 12.0, 0.05, "circle.bounds.y");
-        assert_near(path.bounds.size.width.as_f32(), 16.0, 0.05, "circle.bounds.w");
-        assert_near(path.bounds.size.height.as_f32(), 16.0, 0.05, "circle.bounds.h");
+        assert_near(path.bounds.origin.x.as_f32(), 2.0, 0.15, "circle.bounds.x");
+        assert_near(path.bounds.origin.y.as_f32(), 12.0, 0.15, "circle.bounds.y");
+        assert_near(path.bounds.size.width.as_f32(), 16.0, 0.15, "circle.bounds.w");
+        assert_near(path.bounds.size.height.as_f32(), 16.0, 0.15, "circle.bounds.h");
         assert_near(
             triangle_area(path),
             std::f32::consts::PI * 8.0 * 8.0,
-            1.0,
+            6.0,
             "circle.area",
         );
     }
@@ -1092,14 +1094,14 @@ mod tests {
         let paths = svg.tessellate_fill_paths().expect("ellipse tessellation");
         assert_eq!(paths.len(), 1);
         let path = &paths[0];
-        assert_near(path.bounds.origin.x.as_f32(), 2.0, 0.05, "ellipse.bounds.x");
-        assert_near(path.bounds.origin.y.as_f32(), 12.0, 0.05, "ellipse.bounds.y");
-        assert_near(path.bounds.size.width.as_f32(), 20.0, 0.05, "ellipse.bounds.w");
-        assert_near(path.bounds.size.height.as_f32(), 12.0, 0.05, "ellipse.bounds.h");
+        assert_near(path.bounds.origin.x.as_f32(), 2.0, 0.15, "ellipse.bounds.x");
+        assert_near(path.bounds.origin.y.as_f32(), 12.0, 0.15, "ellipse.bounds.y");
+        assert_near(path.bounds.size.width.as_f32(), 20.0, 0.15, "ellipse.bounds.w");
+        assert_near(path.bounds.size.height.as_f32(), 12.0, 0.15, "ellipse.bounds.h");
         assert_near(
             triangle_area(path),
             std::f32::consts::PI * 10.0 * 6.0,
-            1.0,
+            6.0,
             "ellipse.area",
         );
     }
@@ -1155,14 +1157,14 @@ mod tests {
         let paths = svg.tessellate_fill_paths().expect("rounded rect tessellation");
         assert_eq!(paths.len(), 1);
         let path = &paths[0];
-        assert_near(path.bounds.origin.x.as_f32(), 10.0, 0.05, "rect.bounds.x");
-        assert_near(path.bounds.origin.y.as_f32(), 20.0, 0.05, "rect.bounds.y");
-        assert_near(path.bounds.size.width.as_f32(), 40.0, 0.05, "rect.bounds.w");
-        assert_near(path.bounds.size.height.as_f32(), 30.0, 0.05, "rect.bounds.h");
+        assert_near(path.bounds.origin.x.as_f32(), 10.0, 0.15, "rect.bounds.x");
+        assert_near(path.bounds.origin.y.as_f32(), 20.0, 0.15, "rect.bounds.y");
+        assert_near(path.bounds.size.width.as_f32(), 40.0, 0.15, "rect.bounds.w");
+        assert_near(path.bounds.size.height.as_f32(), 30.0, 0.15, "rect.bounds.h");
         assert_near(
             triangle_area(path),
             40.0 * 30.0 - (4.0 - std::f32::consts::PI) * 6.0 * 4.0,
-            1.0,
+            4.0,
             "rect.area",
         );
 
@@ -1251,18 +1253,18 @@ mod tests {
             SvgBuilder::new("path").attr("d", "M 0 0 C 0 10 10 10 10 0 L 0 0 Z"),
         );
         let cubic_paths = cubic_arch.tessellate_fill_paths().expect("cubic tessellation");
-        assert_near(cubic_paths[0].bounds.origin.x.as_f32(), 0.0, 0.05, "cubic.bounds.x");
-        assert_near(cubic_paths[0].bounds.origin.y.as_f32(), 0.0, 0.05, "cubic.bounds.y");
-        assert_near(cubic_paths[0].bounds.size.width.as_f32(), 10.0, 0.05, "cubic.bounds.w");
-        assert_near(cubic_paths[0].bounds.size.height.as_f32(), 7.5, 0.05, "cubic.bounds.h");
+        assert_near(cubic_paths[0].bounds.origin.x.as_f32(), 0.0, 0.15, "cubic.bounds.x");
+        assert_near(cubic_paths[0].bounds.origin.y.as_f32(), 0.0, 0.15, "cubic.bounds.y");
+        assert_near(cubic_paths[0].bounds.size.width.as_f32(), 10.0, 0.15, "cubic.bounds.w");
+        assert_near(cubic_paths[0].bounds.size.height.as_f32(), 7.5, 0.15, "cubic.bounds.h");
 
         let quad_arch = SvgBuilder::new("svg").child(
             SvgBuilder::new("path").attr("d", "M 0 0 Q 5 10 10 0 L 0 0 Z"),
         );
         let quad_paths = quad_arch.tessellate_fill_paths().expect("quad tessellation");
-        assert_near(quad_paths[0].bounds.origin.x.as_f32(), 0.0, 0.05, "quad.bounds.x");
-        assert_near(quad_paths[0].bounds.origin.y.as_f32(), 0.0, 0.05, "quad.bounds.y");
-        assert_near(quad_paths[0].bounds.size.width.as_f32(), 10.0, 0.05, "quad.bounds.w");
-        assert_near(quad_paths[0].bounds.size.height.as_f32(), 5.0, 0.05, "quad.bounds.h");
+        assert_near(quad_paths[0].bounds.origin.x.as_f32(), 0.0, 0.15, "quad.bounds.x");
+        assert_near(quad_paths[0].bounds.origin.y.as_f32(), 0.0, 0.15, "quad.bounds.y");
+        assert_near(quad_paths[0].bounds.size.width.as_f32(), 10.0, 0.15, "quad.bounds.w");
+        assert_near(quad_paths[0].bounds.size.height.as_f32(), 5.0, 0.15, "quad.bounds.h");
     }
 }

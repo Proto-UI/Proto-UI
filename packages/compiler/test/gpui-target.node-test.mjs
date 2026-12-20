@@ -156,7 +156,22 @@ function svgGeometryConsumerProbe(dynamic) {
     ]),
   ];
   if (dynamic) {
-    const selector = text('curve');
+    const selector = `svg_${index++}`;
+    ir.behaviors.push({
+      binding: { id: selector, name: selector, type: 'text', source },
+      phase: 'pure',
+      dependencies: ['connected'],
+      params: [],
+      body: [
+        {
+          kind: 'if',
+          test: { kind: 'prop', id: 'connected' },
+          then: [{ kind: 'return', value: svgText('curve'), source }],
+          else: [{ kind: 'return', value: svgText('line'), source }],
+          source,
+        },
+      ],
+    });
     children.splice(0, children.length, {
       kind: 'geometry-choice',
       selector,
