@@ -182,6 +182,11 @@
       "file": "packages/compiler/test/c45-app-toolchain.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for #2519 Stage 4 C45 application toolchain: same-source Context/owned-async Tabs and List/Detail/Edit with typed loader/saver, failure recovery, leave cancellation, incremental build/watch/package, shared-rule propagation across React and GPUI, and real Cargo GPUI execution/packaging when PROTO_UI_REQUIRE_RUST_TOOLS=1."
+    },
+    {
+      "file": "packages/compiler/test/c59-version-compat-migration.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard for #2519 Stage 5 C59: real multi-component 0.3-to-0.4 project migration parity across React Adapter and 4 compiled Web targets, IR version envelope and legacy-authoring fail-closed checks, CLI output preservation, 5-target emitted ABI compatibility lock, and compatibility-doc consistency."
     }
   ],
   "prGates": [
