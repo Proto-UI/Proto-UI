@@ -479,3 +479,106 @@ fn detached_geometry_lease_clears_pending_requests_before_remount(cx: &mut TestA
         (2.0, 2.0, 2.0, "acknowledged", true, 160.0, 60.0)
     );
 }
+
+#[gpui::test]
+fn rapid_detach_and_remount_before_executor_flush_clears_pending_and_advances_generation(
+    cx: &mut TestAppContext,
+) {
+    struct SlottedSurface {
+        views: Vec<AnyView>,
+        slot: &'static str,
+    }
+
+    impl Render for SlottedSurface {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().size_full().flex().flex_col().items_start().child(
+                div()
+                    .id(self.slot)
+                    .flex()
+                    .flex_col()
+                    .items_start()
+                    .children(self.views.clone()),
+            )
+        }
+    }
+
+    let exact = cx.new(|_| {
+        Exact::new(ExactProps::default()).with_appearance(|_, style: &mut StyleRefinement| {
+            style.size.width = Some(px(160.0).into());
+            style.size.height = Some(px(60.0).into());
+        })
+    });
+    let samples = Rc::new(RefCell::new(Vec::<ExactData0>::new()));
+    let log = samples.clone();
+    let _sub = cx.update(|app| {
+        app.subscribe(&exact, move |_, event: &ExactSignal, _| {
+            let ExactSignal::sampled(sample) = event;
+            log.borrow_mut().push(sample.clone());
+        })
+    });
+
+    let window = cx.add_window(|_, _| SlottedSurface {
+        views: vec![exact.clone().into()],
+        slot: "left",
+    });
+    cx.run_until_parked();
+    assert_eq!(samples.borrow().len(), 1);
+    assert_eq!(
+        exact_facts(&samples.borrow()[0]),
+        (1.0, 0.0, 0.0, "acknowledged", true, 160.0, 60.0)
+    );
+
+    // Same-frame physical move across slots preserves generation 1 without detaching.
+    cx.update(|app| {
+        exact.update(app, |view, cx| {
+            assert_eq!(view.actions(cx).advance(), ActionOutcome::Committed);
+        });
+        window
+            .update(app, |surface, _, cx| {
+                surface.slot = "right";
+                cx.notify();
+            })
+            .unwrap();
+    });
+    cx.run_until_parked();
+    assert_eq!(samples.borrow().len(), 2);
+    assert_eq!(
+        exact_facts(&samples.borrow()[1]),
+        (1.0, 1.0, 1.0, "acknowledged", true, 160.0, 60.0)
+    );
+
+    // Queue revisions (1 -> 2 -> 3) and detach, then immediately remount in the next
+    // update WITHOUT flushing foreground executor tasks in between.
+    cx.update(|app| {
+        exact.update(app, |view, cx| {
+            assert_eq!(view.actions(cx).advance(), ActionOutcome::Committed);
+            assert_eq!(view.actions(cx).advance(), ActionOutcome::Queued);
+        });
+        window
+            .update(app, |surface, _, cx| {
+                surface.views.clear();
+                cx.notify();
+            })
+            .unwrap();
+    });
+    assert_eq!(
+        samples.borrow().len(),
+        2,
+        "detaching before draw must not emit stale samples"
+    );
+
+    window
+        .update(cx, |surface, _, cx| {
+            surface.views = vec![exact.clone().into()];
+            cx.notify();
+        })
+        .unwrap();
+    cx.run_until_parked();
+
+    let recorded = samples.borrow();
+    assert_eq!(recorded.len(), 3);
+    assert_eq!(
+        exact_facts(&recorded[2]),
+        (2.0, 3.0, 3.0, "acknowledged", true, 160.0, 60.0)
+    );
+}

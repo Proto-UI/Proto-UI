@@ -901,6 +901,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test view_geometry::no_duplicate_commit_on_unrelated_parent_rerender_or_window_refresh \.\.\. ok\r?$/m,
     /^test view_geometry::disposed_and_unmounted_owner_cancels_pending_geometry_requests_cleanly \.\.\. ok\r?$/m,
     /^test view_geometry::detached_geometry_lease_clears_pending_requests_before_remount \.\.\. ok\r?$/m,
+    /^test view_geometry::rapid_detach_and_remount_before_executor_flush_clears_pending_and_advances_generation \.\.\. ok\r?$/m,
   ]) {
     assert.match(result.stdout, passedCase);
   }

@@ -39,7 +39,6 @@ struct State {
     disposed: bool,
     detached: bool,
     attachments: usize,
-    lease_epoch: u64,
     published: Option<u64>,
     committed_revision: Option<u64>,
     last_queued_request: Option<u64>,
@@ -55,7 +54,6 @@ impl State {
             disposed: false,
             detached: false,
             attachments: 0,
-            lease_epoch: 0,
             published: None,
             committed_revision: None,
             last_queued_request: None,
@@ -136,7 +134,7 @@ pub struct ViewGeometryHandle(Rc<RefCell<State>>);
 impl ViewGeometryHandle {
     pub fn is_live(&self, generation: u64) -> bool {
         let state = self.0.borrow();
-        !state.disposed && state.generation == generation
+        !state.disposed && !state.detached && state.generation == generation
     }
 
     pub fn generation(&self) -> u64 {
@@ -246,39 +244,20 @@ impl ViewGeometryHandle {
 
 struct GeometryLease {
     geometry: ViewGeometryHandle,
-    lease_epoch: u64,
-    app: AsyncApp,
 }
 
 impl Drop for GeometryLease {
     fn drop(&mut self) {
-        let should_check = {
-            let mut state = self.geometry.0.borrow_mut();
-            state.attachments = state.attachments.saturating_sub(1);
-            !state.disposed && state.attachments == 0
-        };
-        if !should_check {
-            return;
+        let mut state = self.geometry.0.borrow_mut();
+        state.attachments = state.attachments.saturating_sub(1);
+        if !state.disposed && state.attachments == 0 {
+            state.detached = true;
+            state.committed_revision = None;
+            state.last_ack = None;
+            state.published = None;
+            state.last_queued_request = None;
+            state.pending.clear();
         }
-        let geometry = self.geometry.clone();
-        let lease_epoch = self.lease_epoch;
-        self.app
-            .foreground_executor()
-            .spawn(async move {
-                let mut state = geometry.0.borrow_mut();
-                if !state.disposed
-                    && state.attachments == 0
-                    && state.lease_epoch == lease_epoch
-                {
-                    state.detached = true;
-                    state.committed_revision = None;
-                    state.last_ack = None;
-                    state.published = None;
-                    state.last_queued_request = None;
-                    state.pending.clear();
-                }
-            })
-            .detach();
     }
 }
 
@@ -352,21 +331,16 @@ impl<T: 'static, E: Element> Element for Measured<T, E> {
                 let lease = lease.unwrap_or_else(|| {
                     let mut state = self.geometry.0.borrow_mut();
                     if !state.disposed {
-                        if state.attachments == 0 {
-                            if state.detached {
-                                state.generation += 1;
-                                state.detached = false;
-                                state.committed_revision = None;
-                                state.last_ack = None;
-                            }
-                            state.lease_epoch += 1;
+                        if state.attachments == 0 && state.detached {
+                            state.generation += 1;
+                            state.detached = false;
+                            state.committed_revision = None;
+                            state.last_ack = None;
                         }
                         state.attachments += 1;
                     }
                     GeometryLease {
                         geometry: self.geometry.clone(),
-                        lease_epoch: state.lease_epoch,
-                        app: app.to_async(),
                     }
                 });
                 let generation = self.geometry.generation();
