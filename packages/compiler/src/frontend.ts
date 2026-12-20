@@ -189,7 +189,7 @@ function mapsAuthoringModule(pattern: string): boolean {
 
 export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   const cwd = path.resolve(input.currentDirectory ?? process.cwd());
-  const abs = (file: string) => normalizeTsPath(path.resolve(cwd, file));
+  const abs = (file: string) => path.resolve(cwd, file);
   const roots = [...new Set(input.rootNames.map(abs))];
   const overrides = new Map<string, string>();
   for (const [key, text] of Object.entries(input.sourceOverrides ?? {})) {
@@ -267,9 +267,9 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
       recordProbe('file', name, overrides.has(abs(name)) || ts.sys.fileExists(abs(name))),
     directoryExists: (dir) => {
       const absDir = abs(dir),
-        prefix = absDir.endsWith('/') ? absDir : `${absDir}/`;
+        prefix = absDir.endsWith(path.sep) ? absDir : `${absDir}${path.sep}`;
       for (const key of overrides.keys())
-        if (normalizeTsPath(key).startsWith(prefix)) return recordProbe('directory', absDir, true);
+        if (key.startsWith(prefix)) return recordProbe('directory', absDir, true);
       return recordProbe('directory', absDir, ts.sys.directoryExists(absDir));
     },
   };
@@ -479,11 +479,11 @@ function getProtoSourceClosure(program: ts.Program): ProtoSourceClosure {
     throw new TypeError(
       'Use createProtoProgram before analyzeProtoProgram; ambient editor Programs are not trusted.'
     );
-  const loaded = new Set(program.getSourceFiles().map((file) => normalizeTsPath(file.fileName)));
+  const loaded = new Set(program.getSourceFiles().map((file) => path.resolve(file.fileName)));
   const stripText = ({ text: _, ...meta }: FileSnapshot) => meta;
   const files: ProtoClosureFile[] = [],
     missing = [...record.missing];
-  const preludeResolved = PRELUDE_PATH;
+  const preludeResolved = path.resolve(PRELUDE_PATH);
   for (const filePath of [...loaded].sort()) {
     const snap = record.files.get(filePath);
     if (!snap) missing.push({ path: filePath, reason: 'No snapshot.' });
