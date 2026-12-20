@@ -203,6 +203,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     const updated: ts.Statement[] = [];
     let portalSurfaceRef: string | undefined;
     let watchBindRoot = false;
+    let rootSvg = false;
     let portalOwnerRef: ts.Identifier | undefined;
     let usesWindowSlot = false;
     let refreshTickRef: ts.Identifier | undefined;
@@ -800,6 +801,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
               legacy ? property('on', object([property('click', raw)])) : property(key, raw)
             );
           } else if (key === 'ref') {
+            if (svg) rootSvg = true;
             if (!legacy) plain.push(property(key, raw));
             else if (portalSurfaceRef)
               plain.push(property(key, f.createStringLiteral(portalSurfaceRef)));
@@ -1024,7 +1026,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                   vue('shallowRef'),
                   [
                     f.createUnionTypeNode([
-                      f.createTypeReferenceNode('HTMLElement'),
+                      f.createTypeReferenceNode(rootSvg ? 'Element' : 'HTMLElement'),
                       f.createLiteralTypeNode(f.createNull()),
                     ]),
                   ],

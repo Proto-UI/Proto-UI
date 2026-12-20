@@ -1,4 +1,4 @@
-import { isPlaceholderColorTokenV0 } from './placeholder';
+import { isPlaceholderColorTokenV0 } from './placeholder.ts';
 /**
  * Core-owned Root role vocabulary. Internal effects resolve it before lowering;
  * author StyleHandle syntax and Template style remain token-only.

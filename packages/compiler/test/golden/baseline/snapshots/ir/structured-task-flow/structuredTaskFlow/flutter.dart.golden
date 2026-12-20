@@ -148,28 +148,25 @@ class StructuredTaskFlowState extends State<StructuredTaskFlow> {
           });
         }
         _actions.checkpoint<void>();
-        task.wait<String>(
-          () => extern0.fixtureCaptureStep(),
-          (_) {
-            var pending_first_3 = _first;
-            var pending_second_3 = _second;
-            pending_first_3 = a;
-            pending_second_3 = b;
-            pendingEffect_3 = (pending_first_3 + '/' + pending_second_3,);
-            _first = pending_first_3;
-            _second = pending_second_3;
-            final effectSnapshot_3 = pendingEffect_3;
-            pendingEffect_3 = null;
-            if (effectSnapshot_3 case (final prepared_3,)) {
-              _actions.effect(() {
-                widget.onSnapshot?.call(prepared_3);
-              });
-            }
-            _actions.checkpoint<void>();
-            task.complete();
-            return;
-          },
-        );
+        task.wait<String>(() => extern0.fixtureCaptureStep(), (_) {
+          var pending_first_3 = _first;
+          var pending_second_3 = _second;
+          pending_first_3 = a;
+          pending_second_3 = b;
+          pendingEffect_3 = (pending_first_3 + '/' + pending_second_3,);
+          _first = pending_first_3;
+          _second = pending_second_3;
+          final effectSnapshot_3 = pendingEffect_3;
+          pendingEffect_3 = null;
+          if (effectSnapshot_3 case (final prepared_3,)) {
+            _actions.effect(() {
+              widget.onSnapshot?.call(prepared_3);
+            });
+          }
+          _actions.checkpoint<void>();
+          task.complete();
+          return;
+        });
         return;
       }
 
@@ -183,17 +180,14 @@ class StructuredTaskFlowState extends State<StructuredTaskFlow> {
           });
         }
         _actions.checkpoint<void>();
-        task.wait<String>(
-          () => extern0.fixtureCaptureStep(),
-          (_) {
-            var pending_second_2 = _second;
-            var pending_first_2 = _first;
-            pending_second_2 = 'branch';
-            pendingEffect_2 = (pending_second_2,);
-            continueTask(pending_first_2, pending_second_2);
-            return;
-          },
-        );
+        task.wait<String>(() => extern0.fixtureCaptureStep(), (_) {
+          var pending_second_2 = _second;
+          var pending_first_2 = _first;
+          pending_second_2 = 'branch';
+          pendingEffect_2 = (pending_second_2,);
+          continueTask(pending_first_2, pending_second_2);
+          return;
+        });
         return;
       } else {
         continueTask(pending_first, pending_second);

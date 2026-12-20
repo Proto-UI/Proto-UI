@@ -38,9 +38,8 @@ class FlutterGlobalPointerProbeState extends State<FlutterGlobalPointerProbe> {
   bool _viewRetiring = false;
   late int _inputViewId;
   bool _inputsAttached = false;
-  late final FlutterGlobalPointerProbeHandle handle = FlutterGlobalPointerProbeHandle._(
-    this,
-  );
+  late final FlutterGlobalPointerProbeHandle handle =
+      FlutterGlobalPointerProbeHandle._(this);
   double _count = 0.0;
   final GlobalKey _viewKey = GlobalKey();
   bool _viewMounted = false;

@@ -1291,7 +1291,7 @@ export function localModuleBlocker(unit: LoweredUnit): string | undefined {
       return 'reached-effect';
     return undefined;
   }
-  if (ir.view.kind !== 'element') return 'root-element';
+  if (ir.view.kind !== 'element' && ir.view.kind !== 'svg') return 'root-element';
   if (
     !ir.tasks.every(({ fn }) => {
       const facts = info.behaviors.get(fn)!;
@@ -1622,6 +1622,8 @@ function supportsLocalBody(
       )
     );
   const admittedSlotRoot = slotRoot && ir.view.kind === 'slot' && !ir.connections?.length;
+  const admittedSvgRoot =
+    ir.view.kind === 'svg' && !ir.connections?.length && !ir.capabilities.length;
   const restrictedSlotRoot =
     ir.view.kind === 'slot' &&
     !ir.connections?.length &&
@@ -1629,7 +1631,7 @@ function supportsLocalBody(
     !ir.projections.length &&
     !ir.tasks.some(({ lifetime }) => lifetime === 'view');
   return (
-    (ir.view.kind === 'element' || admittedSlotRoot || restrictedSlotRoot) &&
+    (ir.view.kind === 'element' || admittedSvgRoot || admittedSlotRoot || restrictedSlotRoot) &&
     ir.tasks.every(({ fn }) => {
       const facts = info.behaviors.get(fn)!;
       return (

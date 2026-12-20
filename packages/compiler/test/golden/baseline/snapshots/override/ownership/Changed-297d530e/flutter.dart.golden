@@ -305,8 +305,10 @@ class ChangedState extends State<Changed> {
       if (observerChanged) {
         _observePair();
       }
-      final observerChanged_2 =
-          !sameChangedData1(beforeCommit_3, afterCommit_3);
+      final observerChanged_2 = !sameChangedData1(
+        beforeCommit_3,
+        afterCommit_3,
+      );
       if (observerChanged_2) {
         _observeShape();
       }
@@ -333,8 +335,10 @@ class ChangedState extends State<Changed> {
       if (observerChanged) {
         _observePair();
       }
-      final observerChanged_2 =
-          !sameChangedData1(beforeCommit_2, afterCommit_2);
+      final observerChanged_2 = !sameChangedData1(
+        beforeCommit_2,
+        afterCommit_2,
+      );
       if (observerChanged_2) {
         _observeShape();
       }

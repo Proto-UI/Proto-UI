@@ -694,8 +694,8 @@ test('runtime helper identifiers in generated native outputs resolve to each tar
       assert.equal(tsReferenced.get(target).has(helper), true, `${target} must reference ${helper}`);
     }
   }
-  assert.equal(tsReferenced.get('vue3').has('requireProvider'), true);
-  assert.equal(tsReferenced.get('vue2').has('missingProvider'), true);
+  assert.equal(tsReferenced.get('vue3').has('requireContextReader'), true);
+  assert.equal(tsReferenced.get('vue2').has('requireContextReader'), true);
   for (const helper of [
     'createElementContext',
     'requestContext',
