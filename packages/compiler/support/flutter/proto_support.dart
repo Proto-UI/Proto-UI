@@ -1,7 +1,7 @@
 /// Minimal Flutter runtime for Proto-UI widgets.
 library;
 
-import 'dart:ui' show PointerDeviceKind;
+import 'dart:ui' show Brightness, PointerDeviceKind;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -206,6 +206,8 @@ String protoPreference(BuildContext context, String key) {
     'preference.reducedMotion' =>
       media.disableAnimations ? 'reduce' : 'no-preference',
     'preference.contrast' => media.highContrast ? 'more' : 'no-preference',
+    'preference.colorScheme' =>
+      media.platformBrightness == Brightness.dark ? 'dark' : 'light',
     _ => 'unknown',
   };
 }

@@ -41,6 +41,7 @@ export function createDefaultWebMetaGetter(
   return (key: string) => {
     const view = doc ? doc.defaultView : getWindow();
     if (key === 'colorScheme') return resolveWebColorScheme(doc ?? null, view);
+    if (key === 'preference.colorScheme') return readWebPreference(doc, key);
 
     if (key === 'reducedMotion') {
       if (typeof view?.matchMedia === 'function') {

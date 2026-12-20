@@ -8,6 +8,12 @@ import { collectFamilyRuntimeTokensFromRoot } from './runtime-style-closure.js';
 export async function collectFamilyStyleClosure(familyRoot: string, baseRoot: string) {
   familyRoot = path.resolve(familyRoot);
   baseRoot = path.resolve(baseRoot);
+  const basePackageDir = path.dirname(baseRoot);
+  const baseManifest = JSON.parse(
+    await fs.readFile(path.join(basePackageDir, 'package.json'), 'utf8')
+  ) as {
+    exports?: Record<string, string | { proto?: string; import?: string; default?: string }>;
+  };
   const files = new Set<string>();
   const within = (file: string, root: string) => file === root || file.startsWith(root + path.sep);
   const resolve = async (candidate: string) => {
@@ -59,11 +65,23 @@ export async function collectFamilyStyleClosure(familyRoot: string, baseRoot: st
       if (specifier === '@proto.ui/prototypes-base') {
         throw new Error(`Unbounded Base root value import in family style graph: ${file}`);
       }
-      const candidate = specifier.startsWith('@proto.ui/prototypes-base/')
-        ? path.join(baseRoot, specifier.slice('@proto.ui/prototypes-base/'.length))
-        : specifier.startsWith('.')
-          ? path.resolve(path.dirname(file), specifier)
-          : null;
+      let candidate: string | null = null;
+      if (specifier.startsWith('@proto.ui/prototypes-base/')) {
+        const subpath = `./${specifier.slice('@proto.ui/prototypes-base/'.length)}`;
+        const exportEntry = baseManifest.exports?.[subpath];
+        const exportTarget =
+          typeof exportEntry === 'string'
+            ? exportEntry
+            : (exportEntry?.proto ?? exportEntry?.import ?? exportEntry?.default);
+        candidate = exportTarget
+          ? path.resolve(
+              basePackageDir,
+              exportTarget.replace(/^\.\/dist\//, './src/').replace(/\.js$/, '.ts')
+            )
+          : path.join(baseRoot, specifier.slice('@proto.ui/prototypes-base/'.length));
+      } else if (specifier.startsWith('.')) {
+        candidate = path.resolve(path.dirname(file), specifier);
+      }
       if (candidate && (within(candidate, familyRoot) || within(candidate, baseRoot)))
         await visit(await resolve(candidate));
     }

@@ -1,5 +1,23 @@
-import type { ShadcnStyleId } from '../style-scope';
-import type { ShadcnButtonSize } from './types';
+import type { ShadcnStyleId } from '../style-scope/ids';
+
+export type ShadcnButtonVariant =
+  | 'default'
+  | 'destructive'
+  | 'outline'
+  | 'secondary'
+  | 'ghost'
+  | 'link';
+
+export type ShadcnButtonSize =
+  | 'default'
+  | 'xs'
+  | 'sm'
+  | 'lg'
+  | 'icon'
+  | 'icon-xs'
+  | 'icon-sm'
+  | 'icon-lg'
+  | 'icon-compact';
 
 /** MIT shadcn-ui/ui source-only projection, never an upstream runtime import.
  * Eight modern recipes: 3d98900e9b73c45f035f8109e9d41ba6a51685e7,
