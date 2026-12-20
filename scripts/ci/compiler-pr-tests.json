@@ -167,6 +167,11 @@
       "file": "packages/compiler/test/c37-c38-native-baseline-and-support.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard for #2519 Stage 4 (C37-C38): independent handwritten native baselines across all 5 official targets (React, Vue 3, Vue 2, Web Components, GPUI) with live parity/bundle/timing measurements, minimal reachable support audit across empty/SVG/interactive components, positive/negative support closure proofs, and whole-tree source inventory/net-delta accounting."
+    },
+    {
+      "file": "packages/compiler/test/c55-cross-os-matrix.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard for #2519 Stage 5 C55: live locked framework/SDK version resolution (React 19/18, Vue 3/2, TypeScript, GPUI pin), LF/CRLF cross-OS emission determinism across all 5 official targets plus Flutter probe, fail-closed matrix reporter probe separation and anti-substitution checks, and CI workflow policy audit."
     }
   ],
   "prGates": [
