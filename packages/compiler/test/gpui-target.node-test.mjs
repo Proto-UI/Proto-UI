@@ -637,6 +637,21 @@ test('external Rust consumer renders and interacts with generated views in headl
   right.name = '__pui_c';
   const focused = readonlyBadge();
   focused.capabilities = [{ kind: 'focus', inputs: [], source: focused.source }];
+  const emptyBox = {
+    ...readonlyBadge(),
+    id: 'empty-box',
+    name: 'EmptyBox',
+    props: [],
+    projections: [],
+    behaviors: [],
+    view: { kind: 'element', tag: 'span', children: [], source: readonlyBadge().source },
+  };
+  const emptyGpui = emitGpui(emptyBox);
+  assert.doesNotMatch(
+    emptyGpui,
+    /proto_ui_gpui_support/,
+    'generated GPUI EmptyBox must emit zero proto_ui_gpui_support imports'
+  );
   // Native buttons from the corpus (NativeLocal is driven; the others compile) and a probe
   // with a failing press entry, two presses, tabIndex, focus and a nested disabled element.
   const corpus = async (id) => (await loadProgram(MANIFEST.find((e) => e.id === id))).component;
@@ -681,6 +696,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ],
     ['delivery_badge', readonlyBadge()],
     ['focused_badge', focused],
+    ['generated_empty', emptyBox],
     ['selection_control', controlledSelection()],
     ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
@@ -724,6 +740,19 @@ test('external Rust consumer renders and interacts with generated views in headl
   for (const [module, program, bindings] of programs) {
     const rust = emitGpui(program, bindings ? { bindings } : undefined);
     writeFileSync(join(crate, 'src', `${module}.rs`), rust, { flag: 'wx' });
+  }
+  for (const [module, fixture] of [
+    ['handwritten_empty', './benchmarks/handwritten-gpui-empty.rs.in'],
+    ['handwritten_toggle', './benchmarks/handwritten-gpui-toggle.rs.in'],
+    ['handwritten_badge', './benchmarks/handwritten-gpui-badge.rs.in'],
+  ]) {
+    const source = readFileSync(new URL(fixture, import.meta.url), 'utf8');
+    assert.doesNotMatch(
+      source,
+      /proto_ui_gpui_support/,
+      `${module} handwritten GPUI baseline must not import proto_ui_gpui_support`
+    );
+    writeFileSync(join(crate, 'src', `${module}.rs`), source, { flag: 'wx' });
   }
   // The other scoped corpus programs print natively and compile.
   const scoped = [];
@@ -853,6 +882,10 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test tabs_source::released_panel_cannot_submit_a_late_file_result_to_its_replacement \.\.\. ok\r?$/m,
     /^test svg_geometry::circle_ellipse_and_rounded_rect_record_exact_cubic_arguments_and_tessellate_in_gpui \.\.\. ok\r?$/m,
     /^test svg_geometry::generated_static_and_dynamic_svg_components_render_in_headless_gpui \.\.\. ok\r?$/m,
+    /^test handwritten_baseline::gpui_generated_and_handwritten_toggle_match_independent_uncontrolled_and_controlled_traces \.\.\. ok\r?$/m,
+    /^test handwritten_baseline::gpui_toggle_baseline_harness_rejects_broken_negative_control \.\.\. ok\r?$/m,
+    /^test handwritten_baseline::gpui_generated_and_handwritten_empty_views_mount_and_render_identically \.\.\. ok\r?$/m,
+    /^test handwritten_baseline::gpui_generated_and_handwritten_readonly_badge_match_independent_trace \.\.\. ok\r?$/m,
   ]) {
     assert.match(result.stdout, passedCase);
   }

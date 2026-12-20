@@ -1,0 +1,111 @@
+use ::gpui as g;
+
+#[derive(Clone, Debug)]
+pub struct AuthoringBadgeProps {
+    pub label: String,
+    pub tone: String,
+}
+
+impl AuthoringBadgeProps {
+    pub fn new() -> Self {
+        Self {
+            label: String::new(),
+            tone: String::from("offline"),
+        }
+    }
+}
+
+impl Default for AuthoringBadgeProps {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AuthoringBadgeProjection {
+    label: String,
+    tone: String,
+}
+
+impl AuthoringBadgeProjection {
+    pub fn label(&self) -> &str {
+        self.label.as_str()
+    }
+
+    pub fn tone(&self) -> &str {
+        self.tone.as_str()
+    }
+}
+
+pub struct AuthoringBadge {
+    props: AuthoringBadgeProps,
+    appearance: Option<Box<dyn Fn(&AuthoringBadgeProjection, &mut g::StyleRefinement)>>,
+    resolve_token: Box<dyn Fn(&str, &mut g::StyleRefinement)>,
+}
+
+impl AuthoringBadge {
+    pub fn new(
+        props: AuthoringBadgeProps,
+        resolve_token: impl Fn(&str, &mut g::StyleRefinement) + 'static,
+    ) -> Self {
+        Self {
+            props,
+            appearance: None,
+            resolve_token: Box::new(resolve_token),
+        }
+    }
+
+    pub fn with_appearance(
+        mut self,
+        appearance: impl Fn(&AuthoringBadgeProjection, &mut g::StyleRefinement) + 'static,
+    ) -> Self {
+        self.appearance = Some(Box::new(appearance));
+        self
+    }
+
+    pub fn projection(&self) -> AuthoringBadgeProjection {
+        AuthoringBadgeProjection {
+            label: self.props.label.clone(),
+            tone: self.props.tone.clone(),
+        }
+    }
+
+    pub fn set_props(&mut self, props: AuthoringBadgeProps, cx: &mut g::Context<Self>) {
+        let changed = self.props.label != props.label || self.props.tone != props.tone;
+        self.props = props;
+        if changed {
+            cx.notify();
+        }
+    }
+}
+
+impl g::Render for AuthoringBadge {
+    fn render(
+        &mut self,
+        _window: &mut g::Window,
+        cx: &mut g::Context<Self>,
+    ) -> impl g::IntoElement {
+        use g::ParentElement as _;
+        use g::Styled as _;
+        let mut root = g::div().flex().flex_row();
+        (self.resolve_token)("shenko-status-chip", root.style());
+        let tone_token = match self.props.tone.as_str() {
+            "online" => Some("shenko-status-online"),
+            "connecting" => Some("shenko-status-connecting"),
+            "reconnecting" => Some("shenko-status-reconnecting"),
+            "local" => Some("shenko-status-local"),
+            _ => None,
+        };
+        if let Some(token) = tone_token {
+            (self.resolve_token)(token, root.style());
+        }
+        if let Some(appearance) = &self.appearance {
+            appearance(&self.projection(), root.style());
+        }
+        let mut dot = g::div().flex().flex_row();
+        (self.resolve_token)("shenko-status-dot", dot.style());
+        let label = g::SharedString::from(self.props.label.clone());
+        let text = g::Text::new(("AuthoringBadge/2", cx.entity_id()).into(), label);
+        root.child(dot).child(text)
+    }
+}

@@ -1,0 +1,19 @@
+// Independent handwritten Web Components empty component baseline (no compiler support).
+export class EmptyBox extends HTMLElement {
+  #root: HTMLSpanElement | undefined;
+
+  connectedCallback(): void {
+    if (!this.isConnected || this.#root) return;
+    const root = this.ownerDocument.createElement('span');
+    this.#root = root;
+    this.append(root);
+  }
+
+  disconnectedCallback(): void {
+    const root = this.#root;
+    if (!root) return;
+    this.#root = undefined;
+    root.remove();
+  }
+}
+export default EmptyBox;

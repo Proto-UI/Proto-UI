@@ -102,6 +102,52 @@ const notify = stmt(rMethod(cx, 'notify'));
 const node = rPath('node');
 const setNode = (value: Expr) => assign(node, value);
 
+function gpuiSupportUse(items: readonly Item[], hasKeys: boolean): Item[] {
+  const hits = new Set<string>(hasKeys ? ['pc'] : []);
+  const visit = (value: unknown): void => {
+    if (!value || typeof value !== 'object') return;
+    if (Array.isArray(value)) {
+      for (const entry of value) visit(entry);
+      return;
+    }
+    if (
+      'segments' in value &&
+      Array.isArray(value.segments) &&
+      !('global' in value && value.global === true)
+    ) {
+      const first = value.segments[0];
+      if (first && typeof first === 'object' && 'name' in first && typeof first.name === 'string') {
+        if (
+          value.segments.length > 1 &&
+          (first.name === 'p' || first.name === 'pc' || first.name === 'ot')
+        )
+          hits.add(first.name);
+        if (first.name === 'ActionOutcome') hits.add('ActionOutcome');
+      }
+    }
+    for (const entry of Object.values(value)) visit(entry);
+  };
+  visit(items);
+  // rustfmt order: `self`, then lower-case names, then types.
+  const group: { path: string[]; alias?: string }[] = [
+    ...(hits.has('p') ? [{ path: ['self'], alias: 'p' }] : []),
+    ...(hits.has('pc') ? [{ path: ['context'], alias: 'pc' }] : []),
+    ...(hits.has('ot') ? [{ path: ['owned_tasks'], alias: 'ot' }] : []),
+    ...(hits.has('ActionOutcome') ? [{ path: ['ActionOutcome'] }] : []),
+  ];
+  if (!group.length) return [];
+  const tree =
+    group.length === 1
+      ? group[0]!.path[0] === 'self'
+        ? { path: ['proto_ui_gpui_support'], alias: 'p' }
+        : {
+            path: ['proto_ui_gpui_support', ...group[0]!.path],
+            ...(group[0]!.alias ? { alias: group[0]!.alias } : {}),
+          }
+      : { path: ['proto_ui_gpui_support'], group };
+  return [{ kind: 'use', global: true, tree }];
+}
+
 function scopeItems(mod: RustModule): Item[] {
   if (!mod.scoped) return [];
   const keys = mod.unit.ir.keys;
@@ -3936,20 +3982,7 @@ export const gpuiHost: RustHost = {
       name,
       items: [
         { kind: 'use', global: true, tree: { path: ['gpui'], alias: 'g' } },
-        {
-          kind: 'use',
-          global: true,
-          tree: {
-            path: ['proto_ui_gpui_support'],
-            // rustfmt order: `self`, then lower-case names, then types.
-            group: [
-              { path: ['self'], alias: 'p' },
-              ...(mod.unit.ir.keys.length ? [{ path: ['context'], alias: 'pc' }] : []),
-              ...(mod.hasTasks ? [{ path: ['owned_tasks'], alias: 'ot' }] : []),
-              { path: ['ActionOutcome'] },
-            ],
-          },
-        },
+        ...gpuiSupportUse(items, mod.unit.ir.keys.length > 0),
         {
           kind: 'type',
           name: 'Cx',

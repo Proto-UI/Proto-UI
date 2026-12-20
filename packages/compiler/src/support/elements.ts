@@ -166,7 +166,7 @@ export function bindPress(el: HTMLElement, sig: AbortSignal, hs: Handlers, ok = 
   }
 }
 
-const composed = new WeakSet<Element>();
+const composed = /* @__PURE__ */ new WeakSet<Element>();
 export class UnregisteredChildError extends Error {
   readonly code = 'unregistered-child'; override name = 'UnregisteredChildError';
   constructor(name: string) { super(`${name} must be defined before rendering.`); }
@@ -213,8 +213,7 @@ declare const provided: unique symbol;
 export interface ElementContext<T> { readonly debugName: string; readonly [provided]?: () => T }
 export const createElementContext = <T>(debugName: string): Ctx<T> => Object.freeze({ debugName });
 const CTX_REQ = 'context-request';
-const BaseEvent = Event;
-export class ContextRequestEvent<T> extends BaseEvent {
+export class ContextRequestEvent<T> extends Event {
   readonly context!: Ctx<T>;
   readonly contextTarget!: Element;
   readonly callback!: Receive<T>;
@@ -232,7 +231,7 @@ export function createContextRequestEvent<T>(
   subscribe = true
 ): ContextRequestEvent<T> {
   const ViewEvent = dispatcher.ownerDocument?.defaultView?.Event;
-  if (typeof ViewEvent === 'function' && ViewEvent !== BaseEvent) {
+  if (typeof ViewEvent === 'function' && ViewEvent !== Object.getPrototypeOf(ContextRequestEvent)) {
     return Object.assign(new ViewEvent(CTX_REQ, { bubbles: true, composed: true }), {
       context,
       contextTarget,

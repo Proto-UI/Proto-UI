@@ -8,6 +8,7 @@ mod context_source;
 mod controlled_source;
 mod direct_pair;
 mod equals_parity;
+mod handwritten_baseline;
 mod keyed_task_source;
 mod observer_probe;
 mod lifecycle_probe;
