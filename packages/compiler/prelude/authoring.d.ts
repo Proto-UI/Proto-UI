@@ -527,6 +527,92 @@ export type AccessibleHasPopupValue =
   | 'grid'
   | 'dialog';
 export type AccessibleLiveValue = 'off' | 'polite' | 'assertive';
+export type AccessibleOrientationValue = 'horizontal' | 'vertical';
+export type AccessibleRole =
+  | 'alert'
+  | 'alertdialog'
+  | 'application'
+  | 'article'
+  | 'banner'
+  | 'blockquote'
+  | 'button'
+  | 'caption'
+  | 'cell'
+  | 'checkbox'
+  | 'code'
+  | 'columnheader'
+  | 'combobox'
+  | 'complementary'
+  | 'contentinfo'
+  | 'definition'
+  | 'deletion'
+  | 'dialog'
+  | 'directory'
+  | 'document'
+  | 'emphasis'
+  | 'feed'
+  | 'figure'
+  | 'form'
+  | 'generic'
+  | 'grid'
+  | 'gridcell'
+  | 'group'
+  | 'heading'
+  | 'img'
+  | 'insertion'
+  | 'link'
+  | 'list'
+  | 'listbox'
+  | 'listitem'
+  | 'log'
+  | 'main'
+  | 'mark'
+  | 'marquee'
+  | 'math'
+  | 'menu'
+  | 'menubar'
+  | 'menuitem'
+  | 'menuitemcheckbox'
+  | 'menuitemradio'
+  | 'meter'
+  | 'navigation'
+  | 'none'
+  | 'note'
+  | 'option'
+  | 'paragraph'
+  | 'presentation'
+  | 'progressbar'
+  | 'radio'
+  | 'radiogroup'
+  | 'region'
+  | 'row'
+  | 'rowgroup'
+  | 'rowheader'
+  | 'scrollbar'
+  | 'search'
+  | 'searchbox'
+  | 'separator'
+  | 'slider'
+  | 'spinbutton'
+  | 'status'
+  | 'strong'
+  | 'subscript'
+  | 'superscript'
+  | 'switch'
+  | 'tab'
+  | 'table'
+  | 'tablist'
+  | 'tabpanel'
+  | 'term'
+  | 'textbox'
+  | 'time'
+  | 'timer'
+  | 'toolbar'
+  | 'tooltip'
+  | 'tree'
+  | 'treegrid'
+  | 'treeitem';
+export type AccessibleRoleValue = AccessibleRole | '';
 export type AccessibleStateValues = Ro<{
   pressed: boolean;
   disabled: boolean;
@@ -540,6 +626,11 @@ export type AccessibleStateValues = Ro<{
   busy: boolean;
   live: AccessibleLiveValue;
   atomic: boolean;
+  orientation: AccessibleOrientationValue;
+  valueMin: number;
+  valueMax: number;
+  valueNow: number;
+  valueText: string;
   rowCount: number;
   columnCount: number;
   rowIndex: number;
@@ -554,7 +645,7 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
     ? ReadHandle<boolean> | ReadHandle<AccessibleHasPopupValue>
     : ReadHandle<AccessibleStateValues[K]>;
 export interface Accessible {
-  role(role: string): void;
+  role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;
   nameFromContent(): void;
   name(name: StrIn): void;
   state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
@@ -563,7 +654,7 @@ export interface Accessible {
 export declare function asAccessible(): Accessible;
 export declare function asTrigger(): void;
 export interface ControlLabel {
-  label(options: { naming: boolean; activation: boolean }): void;
+  label(options: { naming: BoolIn; activation: BoolIn }): void;
   target(action: ActionHandle<[], void>): void;
 }
 export declare function asControlLabel(): ControlLabel;

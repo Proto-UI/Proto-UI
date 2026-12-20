@@ -829,6 +829,7 @@ export function lowerFlutterLibrary(
           const readOnly = capInput(cap, 'readOnly');
           const expanded = capInput(cap, 'expanded');
           const selected = capInput(cap, 'selected');
+          const valueText = capInput(cap, 'valueText');
           if (cap.meta?.role === 'button')
             args.push(named('button', { kind: 'bool', value: true }));
           if (label) args.push(named('label', label));
@@ -865,6 +866,15 @@ export function lowerFlutterLibrary(
           if (readOnly) args.push(named('readOnly', readOnly));
           if (expanded) args.push(named('expanded', expanded));
           if (selected) args.push(named('selected', selected));
+          if (valueText)
+            args.push(
+              named('value', {
+                kind: 'cond',
+                test: member(valueText, 'isEmpty'),
+                then: { kind: 'null' },
+                else: valueText,
+              })
+            );
           if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
           if (cap.callback)
             args.push(named('onTap', { kind: 'arrow', value: call(lowered.entry(cap.callback)) }));

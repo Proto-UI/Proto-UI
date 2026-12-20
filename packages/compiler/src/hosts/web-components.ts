@@ -1309,7 +1309,12 @@ export function webComponentsLocalBinding({
             key === 'aria-rowindex' ||
             key === 'aria-colindex' ||
             key === 'aria-rowspan' ||
-            key === 'aria-colspan'
+            key === 'aria-colspan' ||
+            key === 'aria-valuemin' ||
+            key === 'aria-valuemax' ||
+            key === 'aria-valuenow' ||
+            key === 'aria-valuetext' ||
+            (key === 'role' && !ts.isStringLiteral(value))
           ) {
             const tmp = names.take('$aria');
             patch.push(
@@ -1680,7 +1685,7 @@ export function webComponentsLocalBinding({
       if (!rootSlot) create(view, root);
       const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
       patch.unshift(...renderSetup, ...geometryBeforePaint);
-      if (hoistedRenderInputs.length)
+      if (syncs.length)
         patch.splice(
           renderSetup.length,
           0,
