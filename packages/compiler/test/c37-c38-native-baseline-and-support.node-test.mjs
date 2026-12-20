@@ -551,6 +551,17 @@ async function measureWebBundle(dir, entryFile, sourceText, { expectZeroSupport 
 // ---------------------------------------------------------------------------
 
 let wcTagCounter = 0;
+const wcRegisteredTags = new WeakMap();
+
+function ensureCustomElementTag(Component, prefix) {
+  let tag = wcRegisteredTags.get(Component);
+  if (!tag) {
+    tag = `${prefix}-${wcTagCounter++}`;
+    win.customElements.define(tag, Component);
+    wcRegisteredTags.set(Component, tag);
+  }
+  return tag;
+}
 
 function readHandle(read) {
   try {
@@ -606,8 +617,7 @@ async function mountEmptyHost(target, Component) {
       },
     };
   }
-  const tagName = `c37-empty-${wcTagCounter++}`;
-  win.customElements.define(tagName, Component);
+  const tagName = ensureCustomElementTag(Component, 'c37-empty');
   const el = win.document.createElement(tagName);
   host.append(el);
   await flush();
@@ -749,8 +759,7 @@ async function mountToggleHost(target, Component, initial) {
       },
     };
   }
-  const tagName = `c37-toggle-${wcTagCounter++}`;
-  win.customElements.define(tagName, Component);
+  const tagName = ensureCustomElementTag(Component, 'c37-toggle');
   const el = win.document.createElement(tagName);
   const { onActiveChange, ...rest } = initial;
   if (onActiveChange) {
