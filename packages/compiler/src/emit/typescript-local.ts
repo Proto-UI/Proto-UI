@@ -1351,6 +1351,12 @@ function supportsNativePreferences(
       (cap) =>
         cap.kind !== 'preferences' &&
         cap.kind !== 'focus' &&
+        cap.kind !== 'accessible' &&
+        cap.kind !== 'control-label' &&
+        cap.kind !== 'trigger' &&
+        cap.kind !== 'anatomy' &&
+        cap.kind !== 'hitParticipation' &&
+        cap.kind !== 'text-control' &&
         cap.kind !== 'material' &&
         cap.kind !== 'material-rule' &&
         cap.kind !== 'style-rule'
