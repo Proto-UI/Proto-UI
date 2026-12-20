@@ -57,23 +57,6 @@ const baseToggleSource = path.join(
   'packages/prototypes/base/src/toggle/toggle.proto.ts'
 );
 
-const React = require('react');
-const { createRoot } = require('react-dom/client');
-const Vue3 = require('vue');
-const Vue2 = require('vue2');
-
-// Preload compiler support ESM namespaces once for in-memory execution in happy-dom.
-const supportModules = {
-  '@proto.ui/compiler/support/actions': await import('../src/support/actions.ts'),
-  '@proto.ui/compiler/support/context': await import('../src/support/context.ts'),
-  '@proto.ui/compiler/support/elements': await import('../src/support/elements.ts'),
-  '@proto.ui/compiler/support/owned-tasks': await import('../src/support/owned-tasks.ts'),
-  '@proto.ui/compiler/support/react': await import('../src/support/react/index.ts'),
-  '@proto.ui/compiler/support/react/earlier': await import('../src/support/react/earlier.ts'),
-  '@proto.ui/compiler/support/react/retained': await import('../src/support/react/retained.ts'),
-  '@proto.ui/compiler/support/values': await import('../src/support/values.ts'),
-};
-
 const win = new Window({ url: 'http://localhost/' });
 const domGlobals = [
   'window',
@@ -121,6 +104,24 @@ test.after(async () => {
   if (previousAct) Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', previousAct);
   else delete globalThis.IS_REACT_ACT_ENVIRONMENT;
 });
+
+// Load framework runtimes AFTER installing happy-dom globals so @vue/runtime-dom binds `document`.
+const React = require('react');
+const { createRoot } = require('react-dom/client');
+const Vue3 = require('vue');
+const Vue2 = require('vue2');
+
+// Preload compiler support ESM namespaces once for in-memory execution in happy-dom.
+const supportModules = {
+  '@proto.ui/compiler/support/actions': await import('../src/support/actions.ts'),
+  '@proto.ui/compiler/support/context': await import('../src/support/context.ts'),
+  '@proto.ui/compiler/support/elements': await import('../src/support/elements.ts'),
+  '@proto.ui/compiler/support/owned-tasks': await import('../src/support/owned-tasks.ts'),
+  '@proto.ui/compiler/support/react': await import('../src/support/react/index.ts'),
+  '@proto.ui/compiler/support/react/earlier': await import('../src/support/react/earlier.ts'),
+  '@proto.ui/compiler/support/react/retained': await import('../src/support/react/retained.ts'),
+  '@proto.ui/compiler/support/values': await import('../src/support/values.ts'),
+};
 
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 const flush = () => new Promise((resolve) => setImmediate(resolve));
