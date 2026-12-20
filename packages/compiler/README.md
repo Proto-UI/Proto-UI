@@ -89,7 +89,7 @@ Public Web actions return `ActionDispatch<T>` for their declared result type. A 
 | `emitGpui` | Rust GPUI source; no generator executable is launched |
 | `emitFlutter` | Experimental Dart widget probe; unsupported reached semantics diagnose |
 
-These functions are exported from `@proto.ui/compiler/targets/<target>`. `ComponentIR` is available from `@proto.ui/compiler/ir` and `/targets/ir`; `validateComponent` and `ComponentIRDiagnostic` are exported from `/targets/validate`.
+These functions are exported from `@proto.ui/compiler/targets/<target>`. `ComponentIR` is available from `@proto.ui/compiler/ir`; `validateComponent` and `ComponentIRDiagnostic` are exported from `/targets/validate`.
 
 `CAPABILITY_REGISTRY` defines portable capability kinds and declaration keys. Each target in `TARGET_DESCRIPTIONS` declares the native, translated or emulated mechanism it uses for every supported kind and explains each unsupported kind. The registry exposes the supported bindings by target. The middle end checks every supplied option before printing. Unknown portable keys report invalid IR. A valid declaration outside a host's slice reports a located backend-missing diagnostic.
 
