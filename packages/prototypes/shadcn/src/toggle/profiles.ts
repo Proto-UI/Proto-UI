@@ -1,4 +1,4 @@
-import type { ShadcnStyleId } from '../style-scope';
+import type { ShadcnStyleId } from '../style-scope/ids';
 
 /** MIT shadcn-ui/ui 3d98900e9b73c45f035f8109e9d41ba6a51685e7:
  * apps/v4/registry/bases/base/ui/toggle.tsx and all eight retained

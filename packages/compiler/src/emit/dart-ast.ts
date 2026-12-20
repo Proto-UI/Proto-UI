@@ -363,6 +363,10 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
         const open = `${closureParams(last.params)} {`;
         if (col + prefix.length + open.length <= WIDTH)
           return `${prefix}${layout(last, indent, col + prefix.length, tail + 1)})`;
+        if (last.params?.length && col + prefix.length + 1 <= WIDTH) {
+          const params = `(\n${last.params.map((p) => `${pad(indent + 2)}${printParam(p)},\n`).join('')}${pad(indent)})`;
+          return `${prefix}${params} {\n${printStmts(last.body, indent + 2)}${pad(indent)}})`;
+        }
       }
       return `${head}\n${e.args.map((a) => `${pad(indent + 2)}${layoutArg(a, indent + 2)},\n`).join('')}${pad(indent)})`;
     }

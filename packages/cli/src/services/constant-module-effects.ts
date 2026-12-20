@@ -74,7 +74,8 @@ export function constantModuleHasUnmodeledEffects(source: ts.SourceFile): boolea
         imports++;
         canonical ||=
           ts.isStringLiteralLike(statement.moduleSpecifier) &&
-          statement.moduleSpecifier.text === '@proto.ui/core' &&
+          (statement.moduleSpecifier.text === '@proto.ui/core' ||
+            statement.moduleSpecifier.text === '@proto.ui/core/authoring') &&
           (element.propertyName ?? element.name).text === name;
       }
     }

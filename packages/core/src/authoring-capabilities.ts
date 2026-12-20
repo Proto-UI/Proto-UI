@@ -406,6 +406,7 @@ const PREFERENCE_ALLOWED: Readonly<Record<AuthoringPreferenceKey, readonly strin
   'preference.reducedTransparency': ['no-preference', 'reduce', 'unknown'],
   'preference.contrast': ['no-preference', 'less', 'more', 'custom', 'unknown'],
   'preference.forcedColors': ['none', 'active', 'unknown'],
+  'preference.colorScheme': ['light', 'dark', 'unknown'],
 };
 
 export function normalizePreferenceValue<K extends AuthoringPreferenceKey>(
