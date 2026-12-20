@@ -21,7 +21,6 @@ import {
   createRng,
   deepSame,
   protoStructuralEquals,
-  protoTextFold,
 } from './prng.mjs';
 
 const AUTH_SPECIFIER = '@proto.ui/core/authoring';
@@ -366,7 +365,6 @@ export function emitValuesBranchesSource(spec) {
   const needsEquals = opt.enableRecordCheck || opt.enableListCheck;
   const importVals = ['definePrototype'];
   if (needsEquals) importVals.push('equals');
-  if (opt.enableUnicodeCheck) importVals.push('text');
   const importTypes = opt.enableMatchStep ? ['Result'] : [];
   stmts.push(importAuthoring(importVals, importTypes));
 
@@ -598,7 +596,7 @@ export function emitValuesBranchesSource(spec) {
     );
   }
 
-  // Derived: foldedMatch (Unicode text.fold + text.contains)
+  // Derived: foldedMatch (Unicode UTF-16 exact scalar equality: composed vs decomposed vs astral vs CJK)
   if (opt.enableUnicodeCheck) {
     setupBody.push(
       constDecl(
@@ -610,10 +608,27 @@ export function emitValuesBranchesSource(spec) {
             strLit('foldedMatch'),
             arrow(
               [param('read')],
-              call(member(id('text'), 'contains'), [
-                call(member(id('text'), 'fold'), [getCall('read', ids.tag)]),
-                strLit(spec.queryFold),
-              ])
+              f.createBinaryExpression(
+                f.createBinaryExpression(
+                  f.createBinaryExpression(
+                    getCall('read', ids.tag),
+                    ts.SyntaxKind.EqualsEqualsEqualsToken,
+                    strLit('\u00e9')
+                  ),
+                  ts.SyntaxKind.BarBarToken,
+                  f.createBinaryExpression(
+                    getCall('read', ids.tag),
+                    ts.SyntaxKind.EqualsEqualsEqualsToken,
+                    strLit('\u{1F680}')
+                  )
+                ),
+                ts.SyntaxKind.BarBarToken,
+                f.createBinaryExpression(
+                  getCall('read', ids.tag),
+                  ts.SyntaxKind.EqualsEqualsEqualsToken,
+                  strLit('\u96ea')
+                )
+              )
             ),
           ]
         )
@@ -1125,7 +1140,7 @@ export function createValuesBranchesOracle(spec) {
       out.listSame = protoStructuralEquals([s.count, s.second], spec.listBaseline);
     }
     if (opt.enableUnicodeCheck) {
-      out.foldedMatch = protoTextFold(s.tag).includes(spec.queryFold);
+      out.foldedMatch = s.tag === '\u00e9' || s.tag === '\u{1F680}' || s.tag === '\u96ea';
     }
     if (opt.enableMatchStep) {
       out.matchTag =
@@ -2349,7 +2364,7 @@ export function generateCaptureConstraintSpec(seed, index = 0) {
 }
 
 export function emitCaptureConstraintSource(spec) {
-  const stmts = [importAuthoring(['definePrototype'])];
+  const stmts = [importAuthoring(['definePrototype', 'text'])];
 
   const setupBody = [
     constDecl(
@@ -2457,11 +2472,33 @@ export function emitCaptureConstraintSource(spec) {
         ]
       )
     ),
+    constDecl(
+      'foldedLive',
+      callWithTypes(
+        member(id('def'), 'derive'),
+        [BOOL_T()],
+        [
+          strLit('foldedLive'),
+          arrow(
+            [param('read')],
+            call(member(id('text'), 'contains'), [
+              call(member(id('text'), 'fold'), [
+                call(member(id('read'), 'get'), [member(id('props'), 'seedTag')]),
+              ]),
+              strLit('live'),
+            ])
+          ),
+        ]
+      )
+    ),
     exprStmt(
       call(member(member(id('def'), 'expose'), 'state'), [strLit('captured'), id('captured')])
     ),
     exprStmt(
       call(member(member(id('def'), 'expose'), 'state'), [strLit('liveTag'), id('liveTag')])
+    ),
+    exprStmt(
+      call(member(member(id('def'), 'expose'), 'state'), [strLit('foldedLive'), id('foldedLive')])
     ),
     exprStmt(call(member(member(id('def'), 'expose'), 'state'), [strLit('val'), id('val')])),
     exprStmt(

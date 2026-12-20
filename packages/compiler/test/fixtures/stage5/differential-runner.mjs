@@ -30,7 +30,7 @@ import { emitGpui } from '../../../src/targets/gpui.ts';
 import { emitFlutter } from '../../../src/targets/flutter.ts';
 import { createReferenceDomain } from '../../reference/execute.mjs';
 import { lowerReference } from '../../reference/lower.mjs';
-import { deepSame, formatCanonicalValue } from './prng.mjs';
+import { deepSame, formatCanonicalValue, protoTextFold } from './prng.mjs';
 import {
   augmentIrWithRollbackFail,
   createAsyncTasksOracle,
@@ -144,12 +144,25 @@ export function compileAuthoredSource(sourceText, publicName, { allowFailure = f
     'produced',
     `produceComponentIR(${publicName}) failed: ${JSON.stringify(produced.diagnostics)}`
   );
-  const validationErrors = validateComponent(produced.component);
-  assert.deepEqual(
-    validationErrors,
-    [],
-    `validateComponent(${publicName}) failed: ${JSON.stringify(validationErrors)}`
+  const reachableExterns = validateComponent(produced.component);
+  assert.ok(
+    Array.isArray(reachableExterns),
+    `validateComponent(${publicName}) must return reachable extern list`
   );
+  if (produced.component.externs.length === 0) {
+    assert.deepEqual(
+      reachableExterns,
+      [],
+      `validateComponent(${publicName}) returned unexpected externs: ${JSON.stringify(reachableExterns)}`
+    );
+  } else {
+    for (const hit of reachableExterns) {
+      assert.ok(
+        produced.component.externs.some((decl) => decl.name === hit.extern.name),
+        `validateComponent(${publicName}) reached undeclared extern ${hit.extern.name}`
+      );
+    }
+  }
   return produced.component;
 }
 
@@ -1250,6 +1263,7 @@ export async function runCaptureConstraintDifferential(
   const makeExpected = (rejected = false) => ({
     captured,
     liveTag,
+    foldedLive: protoTextFold(liveTag).includes('live'),
     val,
     companion,
     text: `${captured}::${liveTag}`,
@@ -1295,6 +1309,7 @@ export async function runCaptureConstraintDifferential(
     const snap = (rejected = false) => ({
       captured: unit.handle().captured,
       liveTag: unit.handle().liveTag,
+      foldedLive: unit.handle().foldedLive,
       val: unit.handle().val,
       companion: unit.handle().companion,
       text: unit.text(),
