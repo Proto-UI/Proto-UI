@@ -85,8 +85,40 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
 const classTokens = (el) => new Set((el?.className ?? '').split(/\s+/).filter(Boolean));
 const adapterTokens = (el) =>
   new Set((el?.getAttribute?.('data-pui-style') ?? '').split(/\s+/).filter(Boolean));
+// 0.3 rule-expose-state-web lowers exposed state rules into CSS attribute variants
+// (`data-[key]:token`, `not-[data-key]:token`, `data-[key=val]:token`) evaluated against
+// the root element's live `data-*` attributes, whereas 0.4 authoring emits direct utility tokens.
+function resolveAdapterEffectiveTokens(el) {
+  const effective = new Set();
+  for (const token of adapterTokens(el)) {
+    const colon = token.lastIndexOf(':');
+    if (colon < 0) {
+      effective.add(token);
+      continue;
+    }
+    const prefix = token.slice(0, colon);
+    const utility = token.slice(colon + 1);
+    const eqMatch = /^data-\[([a-zA-Z0-9-]+)=([a-zA-Z0-9_.-]+)\]$/.exec(prefix);
+    if (eqMatch) {
+      if (el?.getAttribute?.(`data-${eqMatch[1]}`) === eqMatch[2]) effective.add(utility);
+      continue;
+    }
+    const boolMatch = /^data-\[([a-zA-Z0-9-]+)\]$/.exec(prefix);
+    if (boolMatch) {
+      if (el?.hasAttribute?.(`data-${boolMatch[1]}`)) effective.add(utility);
+      continue;
+    }
+    const notMatch = /^not-\[data-([a-zA-Z0-9-]+)\]$/.exec(prefix);
+    if (notMatch) {
+      if (!el?.hasAttribute?.(`data-${notMatch[1]}`)) effective.add(utility);
+      continue;
+    }
+    effective.add(token);
+  }
+  return effective;
+}
 const pickTokens = (el, isAdapter, keys) => {
-  const set = isAdapter ? adapterTokens(el) : classTokens(el);
+  const set = isAdapter ? resolveAdapterEffectiveTokens(el) : classTokens(el);
   return Object.fromEntries(keys.map((key) => [key, set.has(key)]));
 };
 
@@ -1482,7 +1514,7 @@ export const AbiContractWidget = definePrototype({
   assert.match(vue3Code, /defineComponent\(/);
   assert.match(vue3Code, /name:\s*["']AbiContractWidget["']/);
   assert.match(vue3Code, /props:\s*\{/);
-  assert.match(vue3Code, /emits:\s*\[[^\]]*["']changed["']/);
+  assert.match(vue3Code, /emits:\s*\{[\s\S]*?\bchanged:\s*\(_v:\s*number\)\s*=>\s*true/);
   assert.match(vue3Code, /expose\(/);
   assert.match(vue3Code, /export interface AbiContractWidgetHandle\b/);
   assert.match(vue3Code, /export \{ AbiContractWidget \}/);
