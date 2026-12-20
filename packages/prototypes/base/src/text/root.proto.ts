@@ -1,48 +1,48 @@
-import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { defineAsHook, definePrototype } from '@proto.ui/core';
+import type { DefHandle, RenderFn } from '@proto.ui/core';
+import type { TextRootExposes, TextRootProps } from './types';
 
-export interface TextRootHookResult {}
+function setupTextRoot(def: DefHandle<TextRootProps, TextRootExposes>): RenderFn {
+  // P-BASE-TEXT-INPUTS: one reusable vocabulary, independent of document roles and pages.
+  def.props.define({
+    size: {
+      type: 'enum',
+      empty: 'fallback',
+      options: ['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl'],
+    },
+    tone: { type: 'enum', empty: 'fallback', options: ['default', 'muted', 'inherit'] },
+    weight: { type: 'enum', empty: 'fallback', options: ['normal', 'medium', 'semibold', 'bold'] },
+    font: { type: 'enum', empty: 'fallback', options: ['body', 'heading', 'mono'] },
+    leading: {
+      type: 'enum',
+      empty: 'fallback',
+      options: ['size', 'tighter', 'tight', 'snug', 'normal', 'relaxed'],
+    },
+    tracking: { type: 'enum', empty: 'fallback', options: ['normal', 'tight', 'tighter'] },
+    emphasis: { type: 'enum', empty: 'fallback', options: ['normal', 'italic'] },
+    decoration: { type: 'enum', empty: 'fallback', options: ['none', 'underline', 'line-through'] },
+  });
+  def.props.setDefaults({
+    size: 'base',
+    tone: 'default',
+    weight: 'normal',
+    font: 'body',
+    leading: 'normal',
+    tracking: 'normal',
+    emphasis: 'normal',
+    decoration: 'none',
+  });
+  // P-BASE-TEXT-CONTENT, P-BASE-TEXT-PASSIVE: preserve content; never synthesize host semantics.
+  return (renderer) => [renderer.r.slot()];
+}
 
-export const asTextRoot: AsHook<TextRootHookResult> = defineAsHook<TextRootHookResult>({
+export const asTextRoot = defineAsHook<TextRootProps, TextRootExposes>({
   name: 'as-text-root',
-  setup(def) {
-    // P-BASE-TEXT-INPUTS: one reusable vocabulary, independent of document roles and pages.
-    def.props.define({
-      size: {
-        type: 'enum',
-        options: ['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl'],
-        default: 'base',
-      },
-      tone: { type: 'enum', options: ['default', 'muted', 'inherit'], default: 'default' },
-      weight: {
-        type: 'enum',
-        options: ['normal', 'medium', 'semibold', 'bold'],
-        default: 'normal',
-      },
-      font: { type: 'enum', options: ['body', 'heading', 'mono'], default: 'body' },
-      leading: {
-        type: 'enum',
-        options: ['size', 'tighter', 'tight', 'snug', 'normal', 'relaxed'],
-        default: 'normal',
-      },
-      tracking: { type: 'enum', options: ['normal', 'tight', 'tighter'], default: 'normal' },
-      emphasis: { type: 'enum', options: ['normal', 'italic'], default: 'normal' },
-      decoration: {
-        type: 'enum',
-        options: ['none', 'underline', 'line-through'],
-        default: 'none',
-      },
-    });
-    return {};
-  },
+  setup: setupTextRoot,
 });
 
-const textRoot = definePrototype({
+const textRoot = definePrototype<TextRootProps, TextRootExposes>({
   name: 'base-text-root',
-  setup() {
-    asTextRoot();
-    // P-BASE-TEXT-CONTENT, P-BASE-TEXT-PASSIVE: preserve content slot without synthesizing host elements.
-    return (r) => r.slot();
-  },
+  setup: setupTextRoot,
 });
-
 export default textRoot;

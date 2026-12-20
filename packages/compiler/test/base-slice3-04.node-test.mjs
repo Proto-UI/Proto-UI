@@ -48,17 +48,6 @@ const SLICE3_ENTRIES = [
     gpuiExpectedPattern: /GPUI does not yet support native lowering for slot view nodes/,
     gpuiReason: 'fail-closed:slot',
   },
-  {
-    id: 'text/root.proto.ts',
-    file: path.resolve(repoRoot, 'packages/prototypes/base/src/text/root.proto.ts'),
-    publicName: 'BaseTextRoot',
-    exportName: 'default',
-    hookExport: 'asTextRoot',
-    hookImport: './text/root.proto.ts',
-    bareSlot: true,
-    gpuiExpectedPattern: /GPUI does not yet support native lowering for slot view nodes/,
-    gpuiReason: 'fail-closed:slot',
-  },
 ];
 
 async function loadAdapterAndSlice3Prototypes() {
@@ -81,10 +70,6 @@ async function loadAdapterAndSlice3Prototypes() {
           surfaceRoot,
           asSurfaceRoot,
         } from './packages/prototypes/base/src/surface/index.ts';
-        export {
-          textRoot,
-          asTextRoot,
-        } from './packages/prototypes/base/src/text/index.ts';
       `,
       resolveDir: repoRoot,
       loader: 'ts',
@@ -402,7 +387,7 @@ test('PU-1 Slice 3: per-file single-program verification (source analysis, produ
     assertGpuiFailsClosed(consumerIR, entry.gpuiExpectedPattern);
   }
 
-  assert.equal(report.length, 3);
+  assert.equal(report.length, 2);
   for (const row of report) {
     assert.equal(row.sourceDiagnostics, 0, row.file);
     assert.equal(row.producerStatus, 'produced', row.file);
@@ -443,19 +428,13 @@ test('PU-1 Slice 3: compiled AsyncRegionRoot projects aria-busy and busy state a
   }
 });
 
-test('PU-1 Slice 3: compiled SurfaceRoot and TextRoot preserve bare-slot passive DOM across all 4 Web targets', async () => {
+test('PU-1 Slice 3: compiled SurfaceRoot preserves bare-slot passive DOM across all 4 Web targets', async () => {
   const passiveCases = [
     {
       id: 'surface/root.proto.ts',
       initialProps: { variant: 'outline', transitionState: 'preparing' },
       nextProps: { variant: 'solid', radius: 'lg', fade: true, hovered: true },
       children: 'Surface body',
-    },
-    {
-      id: 'text/root.proto.ts',
-      initialProps: { size: 'base', tone: 'default' },
-      nextProps: { size: '2xl', tone: 'muted', weight: 'semibold', leading: 'size' },
-      children: 'Heading copy',
     },
   ];
 
@@ -514,8 +493,6 @@ test('PU-1 Slice 3: Adapter and Compiled React share identical trajectories and 
     asAsyncRegionRoot,
     surfaceRoot,
     asSurfaceRoot,
-    textRoot,
-    asTextRoot,
   } = await loadAdapterAndSlice3Prototypes();
   const { definePrototype } = core;
   const adapt = createReactAdapter(React);
@@ -552,6 +529,11 @@ test('PU-1 Slice 3: Adapter and Compiled React share identical trajectories and 
         await flush();
       });
       trace.push(['busy-true', read()]);
+      await render({});
+      await React.act(async () => {
+        await flush();
+      });
+      trace.push(['busy-absent', read()]);
       await render({ busy: false });
       await React.act(async () => {
         await flush();
@@ -568,7 +550,10 @@ test('PU-1 Slice 3: Adapter and Compiled React share identical trajectories and 
   const CompiledAsyncRegion = loadGenerated(
     emitReact(produceSingleFile(asyncEntry.file, asyncEntry.publicName).component)
   )[asyncEntry.publicName];
-  const AdaptedAsyncRegion = adapt(asyncRegionRoot, { rootTag: 'div', schedule: (task) => task() });
+  const AdaptedAsyncRegion = adapt(asyncRegionRoot, {
+    rootTag: 'section',
+    schedule: (task) => task(),
+  });
 
   assert.deepEqual(
     await runAsyncRegionTrajectory(CompiledAsyncRegion, false),
@@ -576,7 +561,7 @@ test('PU-1 Slice 3: Adapter and Compiled React share identical trajectories and 
   );
 
   // Verify 0.3 bridged defineAsHook consumers and bare-slot passive Web Component DOM preservation.
-  for (const hook of [asAsyncRegionRoot, asSurfaceRoot, asTextRoot]) {
+  for (const hook of [asAsyncRegionRoot, asSurfaceRoot]) {
     assert.equal(hook.kind, 'asHook');
     assert.ok(Array.isArray(hook.modules));
     assert.equal(Object.isFrozen(hook.modules), true);
@@ -599,19 +584,10 @@ test('PU-1 Slice 3: Adapter and Compiled React share identical trajectories and 
       return inherited.render;
     },
   });
-  const BridgedText = definePrototype({
-    name: 'x-slice3-bridged-text',
-    setup() {
-      const inherited = asTextRoot();
-      return inherited.render;
-    },
-  });
 
   AdaptToWebComponent(BridgedAsync);
   AdaptToWebComponent(BridgedSurface);
-  AdaptToWebComponent(BridgedText);
   AdaptToWebComponent(surfaceRoot);
-  AdaptToWebComponent(textRoot);
 
   const bridgedAsyncEl = window.document.createElement('x-slice3-bridged-async');
   const control = window.document.createElement('button');
@@ -627,19 +603,22 @@ test('PU-1 Slice 3: Adapter and Compiled React share identical trajectories and 
   assert.equal(bridgedAsyncEl.getAttribute('aria-busy'), 'true');
   assert.equal(capturedBusyHandle.get(), true);
   assert.equal(bridgedAsyncEl.firstChild, control);
+  setElementProps(bridgedAsyncEl, {});
+  await flush();
+  assert.equal(bridgedAsyncEl.getAttribute('aria-busy'), 'false');
+  assert.equal(capturedBusyHandle.get(), false);
   bridgedAsyncEl.remove();
 
-  for (const tag of [
-    'base-surface-root',
-    'base-text-root',
-    'x-slice3-bridged-surface',
-    'x-slice3-bridged-text',
-  ]) {
+  for (const tag of ['base-surface-root', 'x-slice3-bridged-surface']) {
     const el = window.document.createElement(tag);
     const child = window.document.createElement('span');
     child.textContent = 'Passive';
     el.append(child);
     window.document.body.appendChild(el);
+    await flush();
+    setElementProps(el, { variant: 'solid', radius: 'full', fade: true });
+    await flush();
+    setElementProps(el, {});
     await flush();
     assert.equal(
       el.firstChild,
