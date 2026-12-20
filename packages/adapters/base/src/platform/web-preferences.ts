@@ -41,6 +41,13 @@ export function createDefaultWebMetaGetter(
   return (key: string) => {
     const view = doc ? doc.defaultView : getWindow();
     if (key === 'colorScheme') return resolveWebColorScheme(doc ?? null, view);
+    if (key === 'preference.colorScheme') {
+      const root = doc?.documentElement ?? null;
+      const theme = root?.dataset?.theme;
+      if (theme === 'dark' || root?.classList?.contains('dark')) return 'dark';
+      if (theme === 'light' || root?.classList?.contains('light')) return 'light';
+      return readWebPreference(doc, key);
+    }
 
     if (key === 'reducedMotion') {
       if (typeof view?.matchMedia === 'function') {
