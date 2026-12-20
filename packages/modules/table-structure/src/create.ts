@@ -72,7 +72,7 @@ export class TableStructureModuleImpl extends ModuleBase {
     if (phase === 'unmounting' || phase === 'detached') {
       // Only a Table part has a projection of its own to clear. Any other
       // instance's relations are its Prototype's.
-      if (this.role) this.clearProjection();
+      if (this.role !== null) this.clearProjection();
       this.notifyRoot();
     }
   }
@@ -81,7 +81,7 @@ export class TableStructureModuleImpl extends ModuleBase {
     super.onProtoPhase(phase);
     if (
       phase === 'updated' &&
-      this.role &&
+      this.role !== null &&
       !Object.is(this.domainScope, this.anatomy.resolveDomainScope(TABLE_STRUCTURE_FAMILY))
     ) {
       // A retained renderer can reparent the logical owner without another
@@ -110,11 +110,11 @@ export class TableStructureModuleImpl extends ModuleBase {
     }
     if (this.instanceIdentity !== null) partsByInstance.delete(this.instanceIdentity);
     this.domainScope = null;
-    if (oldRoot && oldRoot !== this) oldRoot.recompute();
+    if (oldRoot !== null && oldRoot !== undefined && oldRoot !== this) oldRoot.recompute();
   }
 
   private declare(role: TablePartRole): TableStructureHandle {
-    if (this.role && this.role !== role) {
+    if (this.role !== null && this.role !== role) {
       throw new Error(
         `[TableStructure] part role already declared as ${this.role}; received ${role}.`
       );
@@ -124,12 +124,12 @@ export class TableStructureModuleImpl extends ModuleBase {
       partsByInstance.set(this.instanceIdentity, this);
     }
     this.role = role;
-    if (role === 'root' && !this.stopOrder) {
+    if (role === 'root' && this.stopOrder === null) {
       this.stopOrder = this.anatomy.subscribeOrder(TABLE_STRUCTURE_FAMILY, () => {
         if (this.mountPhase === 'mounted') this.notifyRoot();
       });
     }
-    if (role === 'root' && !this.stopTargets) {
+    if (role === 'root' && this.stopTargets === null) {
       this.stopTargets = this.anatomy.subscribeTargets(TABLE_STRUCTURE_FAMILY, () => {
         if (this.mountPhase === 'mounted') this.notifyRoot();
       });
@@ -147,14 +147,14 @@ export class TableStructureModuleImpl extends ModuleBase {
     this.config = Object.freeze({
       ...this.config,
       ...patch,
-      ...(patch.headers ? { headers: Object.freeze([...patch.headers]) } : {}),
+      ...(patch.headers !== undefined ? { headers: Object.freeze([...patch.headers]) } : {}),
     });
     this.bindDomain();
     this.notifyRoot();
   }
 
   private bindDomain(): void {
-    if (!this.role || partsByInstance.get(this.instanceIdentity) !== this) return;
+    if (this.role === null || partsByInstance.get(this.instanceIdentity) !== this) return;
     const next = this.anatomy.resolveDomainScope(TABLE_STRUCTURE_FAMILY);
     const previous = this.domainScope;
     const previousRoot = previous === null ? null : rootsByDomain.get(previous);
@@ -174,7 +174,12 @@ export class TableStructureModuleImpl extends ModuleBase {
         // A retained renderer may defer its next updated phase while a host
         // callback moves the part again. Re-read its actual logical ancestry.
         this.bindDomain();
-        if (previousRoot && previousRoot !== this) previousRoot.recompute();
+        if (
+          previousRoot !== null &&
+          previousRoot !== undefined &&
+          previousRoot !== this
+        )
+          previousRoot.recompute();
         return;
       }
     }
@@ -185,7 +190,12 @@ export class TableStructureModuleImpl extends ModuleBase {
       if (ownsRoot && !registered) rootsByDomain.set(next, this);
       else if (!ownsRoot && registered === this) rootsByDomain.delete(next);
     }
-    if (!Object.is(next, previous) && previousRoot && previousRoot !== this) {
+    if (
+      !Object.is(next, previous) &&
+      previousRoot !== null &&
+      previousRoot !== undefined &&
+      previousRoot !== this
+    ) {
       previousRoot.recompute();
     }
   }
@@ -328,7 +338,7 @@ export class TableStructureModuleImpl extends ModuleBase {
     if (this.projecting) return;
     this.projecting = true;
     try {
-      while (this.pendingProjection) {
+      while (this.pendingProjection !== null) {
         const next = this.pendingProjection;
         const revision = this.projectionRevision;
         this.pendingProjection = null;
@@ -358,7 +368,7 @@ export class TableStructureModuleImpl extends ModuleBase {
 
   private applyTable(snapshot: TableStructureSnapshot | null, live: () => boolean): void {
     const valid = snapshot?.valid === true;
-    const caption = valid && snapshot.caption ? [snapshot.caption] : [];
+    const caption = valid && snapshot.caption !== undefined ? [snapshot.caption] : [];
     this.project((set, setRel) => {
       set(this.states.a11yRole, valid ? 'table' : '');
       set(this.states.rowCount, valid ? snapshot.rowCount : 0);
@@ -391,14 +401,17 @@ export class TableStructureModuleImpl extends ModuleBase {
               : 'cell'
           : ''
       );
-      set(this.states.row, snapshot ? snapshot.row + 1 : 0);
-      set(this.states.column, snapshot ? snapshot.column + 1 : 0);
+      set(this.states.row, snapshot !== null ? snapshot.row + 1 : 0);
+      set(this.states.column, snapshot !== null ? snapshot.column + 1 : 0);
       set(this.states.rowSpan, snapshot?.rowSpan ?? 0);
       set(this.states.columnSpan, snapshot?.columnSpan ?? 0);
       setRel('columnHeaders', snapshot?.columnHeaders ?? []);
       setRel('rowHeaders', snapshot?.rowHeaders ?? []);
       const labels = snapshot?.orderedHeaders ?? [];
-      setRel('labelledBy', snapshot && labels.length > 0 ? [...labels, snapshot.ref] : []);
+      setRel(
+        'labelledBy',
+        snapshot !== null && labels.length > 0 ? [...labels, snapshot.ref] : []
+      );
     }, live);
   }
 }
