@@ -296,8 +296,14 @@ export function type(t: Type): string {
       return t.items.length === 1 ? `(${type(t.items[0]!)},)` : `(${join(t.items.map(type))})`;
     case 'slice':
       return `[${type(t.of)}]`;
-    case 'fn':
-      return `fn(${join(t.params.map(type))})${t.ret ? ` -> ${type(t.ret)}` : ''}`;
+    case 'fn': {
+      const params = t.params.map(type);
+      const signature =
+        params.length >= 4
+          ? `fn(\n${params.map((param) => `    ${param}`).join(',\n')},\n)`
+          : `fn(${join(params)})`;
+      return `${signature}${t.ret ? ` -> ${type(t.ret)}` : ''}`;
+    }
     case 'impl':
     case 'dyn':
       return `${t.kind} ${bounds(t.bounds)}`;
