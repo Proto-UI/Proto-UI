@@ -180,10 +180,10 @@ function emitAllTargets(ir, { reactOptions = { minimumReact: '19.2' }, webBindin
 
 function loadTsModule(sourceText, extraDeps = {}) {
   const { outputText } = ts.transpileModule(sourceText, {
+    fileName: 'module.ts',
     compilerOptions: {
       target: ts.ScriptTarget.ES2022,
       module: ts.ModuleKind.CommonJS,
-      jsx: ts.JsxEmit.React,
       esModuleInterop: true,
     },
   });
