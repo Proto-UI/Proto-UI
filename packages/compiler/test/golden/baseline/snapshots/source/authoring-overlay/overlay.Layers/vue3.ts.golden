@@ -255,7 +255,7 @@ const Panel = defineComponent({
                 });
             });
         }
-        let $suppressNativeUpdated = false;
+        let $needsNativeCommit = false;
         let $mountedRoot: HTMLElement | null = null;
         let $mountedOwner: HTMLElement | null = null;
         const $viewEpoch_3 = bindViewEpoch((_root_5, $signal_5) => {
@@ -310,7 +310,7 @@ const Panel = defineComponent({
         watch($bindView_3, ($el, $prev) => {
             if ($el && (!$prev || $el !== $prev)) {
                 if ($el && $portalOwner.value && ($el !== $mountedRoot || $portalOwner.value !== $mountedOwner)) {
-                    $suppressNativeUpdated = true;
+                    $needsNativeCommit = false;
                     $viewEpoch_3($el);
                     $commitView();
                     $mountedRoot = $el;
@@ -323,7 +323,7 @@ const Panel = defineComponent({
         watch($portalOwner, ($owner_8, $previousOwner) => {
             if ($owner_8 && $owner_8 !== $previousOwner) {
                 if ($bindView_3.value && $owner_8 && ($bindView_3.value !== $mountedRoot || $owner_8 !== $mountedOwner)) {
-                    $suppressNativeUpdated = true;
+                    $needsNativeCommit = false;
                     $viewEpoch_3($bindView_3.value);
                     $commitView();
                     $mountedRoot = $bindView_3.value;
@@ -337,21 +337,19 @@ const Panel = defineComponent({
             ;
         });
         onUpdated(() => {
-            if (!$suppressNativeUpdated)
+            if ($needsNativeCommit && $mountedRoot && $bindView_3.value === $mountedRoot && $mountedOwner && $portalOwner.value === $mountedOwner) {
+                $needsNativeCommit = false;
                 $commitView();
-            if ($suppressNativeUpdated) {
-                $suppressNativeUpdated = false;
             }
         });
         onActivated(() => {
             if ($bindView_3.value && $portalOwner.value && ($bindView_3.value !== $mountedRoot || $portalOwner.value !== $mountedOwner)) {
-                $suppressNativeUpdated = true;
+                $needsNativeCommit = false;
                 $viewEpoch_3($bindView_3.value);
                 $commitView();
                 $mountedRoot = $bindView_3.value;
                 $mountedOwner = $portalOwner.value;
             }
-            $commitView();
         });
         onDeactivated(() => {
             $viewEpoch_3(null);
@@ -366,6 +364,7 @@ const Panel = defineComponent({
         });
         return () => {
             void $refreshTick.value;
+            $needsNativeCommit = true;
             return (() => {
                 $renderInputs_5 = $owner_5.read();
                 return h("span", {
@@ -445,7 +444,7 @@ const Dialog = defineComponent({
                 });
             });
         }
-        let $suppressNativeUpdated_2 = false;
+        let $needsNativeCommit_2 = false;
         let $mountedRoot_2: HTMLElement | null = null;
         let $mountedOwner_2: HTMLElement | null = null;
         const $viewEpoch_4 = bindViewEpoch((_root_6, $signal_6) => {
@@ -489,7 +488,7 @@ const Dialog = defineComponent({
         watch($bindView_4, ($el, $prev) => {
             if ($el && (!$prev || $el !== $prev)) {
                 if ($el && $portalOwner_2.value && ($el !== $mountedRoot_2 || $portalOwner_2.value !== $mountedOwner_2)) {
-                    $suppressNativeUpdated_2 = true;
+                    $needsNativeCommit_2 = false;
                     $viewEpoch_4($el);
                     $commitView_2();
                     $mountedRoot_2 = $el;
@@ -502,7 +501,7 @@ const Dialog = defineComponent({
         watch($portalOwner_2, ($owner_8, $previousOwner) => {
             if ($owner_8 && $owner_8 !== $previousOwner) {
                 if ($bindView_4.value && $owner_8 && ($bindView_4.value !== $mountedRoot_2 || $owner_8 !== $mountedOwner_2)) {
-                    $suppressNativeUpdated_2 = true;
+                    $needsNativeCommit_2 = false;
                     $viewEpoch_4($bindView_4.value);
                     $commitView_2();
                     $mountedRoot_2 = $bindView_4.value;
@@ -516,21 +515,19 @@ const Dialog = defineComponent({
             ;
         });
         onUpdated(() => {
-            if (!$suppressNativeUpdated_2)
+            if ($needsNativeCommit_2 && $mountedRoot_2 && $bindView_4.value === $mountedRoot_2 && $mountedOwner_2 && $portalOwner_2.value === $mountedOwner_2) {
+                $needsNativeCommit_2 = false;
                 $commitView_2();
-            if ($suppressNativeUpdated_2) {
-                $suppressNativeUpdated_2 = false;
             }
         });
         onActivated(() => {
             if ($bindView_4.value && $portalOwner_2.value && ($bindView_4.value !== $mountedRoot_2 || $portalOwner_2.value !== $mountedOwner_2)) {
-                $suppressNativeUpdated_2 = true;
+                $needsNativeCommit_2 = false;
                 $viewEpoch_4($bindView_4.value);
                 $commitView_2();
                 $mountedRoot_2 = $bindView_4.value;
                 $mountedOwner_2 = $portalOwner_2.value;
             }
-            $commitView_2();
         });
         onDeactivated(() => {
             $viewEpoch_4(null);
@@ -545,6 +542,7 @@ const Dialog = defineComponent({
         });
         return () => {
             void $refreshTick_2.value;
+            $needsNativeCommit_2 = true;
             return (() => {
                 $renderInputs_6 = $owner_6.read();
                 return h("span", {

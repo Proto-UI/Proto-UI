@@ -98,7 +98,7 @@ const Panel = defineComponent({
                 });
             });
         }
-        let $suppressNativeUpdated = false;
+        let $needsNativeCommit = false;
         let $mountedRoot: HTMLElement | null = null;
         let $mountedOwner: HTMLElement | null = null;
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
@@ -153,7 +153,7 @@ const Panel = defineComponent({
         watch($bindView, ($el, $prev) => {
             if ($el && (!$prev || $el !== $prev)) {
                 if ($el && $portalOwner.value && ($el !== $mountedRoot || $portalOwner.value !== $mountedOwner)) {
-                    $suppressNativeUpdated = true;
+                    $needsNativeCommit = false;
                     $viewEpoch($el);
                     $commitView();
                     $mountedRoot = $el;
@@ -166,7 +166,7 @@ const Panel = defineComponent({
         watch($portalOwner, ($owner_3, $previousOwner) => {
             if ($owner_3 && $owner_3 !== $previousOwner) {
                 if ($bindView.value && $owner_3 && ($bindView.value !== $mountedRoot || $owner_3 !== $mountedOwner)) {
-                    $suppressNativeUpdated = true;
+                    $needsNativeCommit = false;
                     $viewEpoch($bindView.value);
                     $commitView();
                     $mountedRoot = $bindView.value;
@@ -180,21 +180,19 @@ const Panel = defineComponent({
             ;
         });
         onUpdated(() => {
-            if (!$suppressNativeUpdated)
+            if ($needsNativeCommit && $mountedRoot && $bindView.value === $mountedRoot && $mountedOwner && $portalOwner.value === $mountedOwner) {
+                $needsNativeCommit = false;
                 $commitView();
-            if ($suppressNativeUpdated) {
-                $suppressNativeUpdated = false;
             }
         });
         onActivated(() => {
             if ($bindView.value && $portalOwner.value && ($bindView.value !== $mountedRoot || $portalOwner.value !== $mountedOwner)) {
-                $suppressNativeUpdated = true;
+                $needsNativeCommit = false;
                 $viewEpoch($bindView.value);
                 $commitView();
                 $mountedRoot = $bindView.value;
                 $mountedOwner = $portalOwner.value;
             }
-            $commitView();
         });
         onDeactivated(() => {
             $viewEpoch(null);
@@ -209,6 +207,7 @@ const Panel = defineComponent({
         });
         return () => {
             void $refreshTick.value;
+            $needsNativeCommit = true;
             return (() => {
                 $renderInputs = $owner.read();
                 return h("span", {

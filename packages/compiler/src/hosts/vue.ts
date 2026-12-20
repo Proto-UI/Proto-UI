@@ -197,6 +197,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     const watchers: ts.Statement[] = [];
     const mountedGeometry: ts.Statement[] = [];
     const mountedNativeViews: ts.Statement[] = [];
+    const updatedNativeViews: ts.Statement[] = [];
     const activatedGeometry: ts.Statement[] = [];
     const beforeUpdateGeometry: ts.Statement[] = [];
     const updated: ts.Statement[] = [];
@@ -207,7 +208,6 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     let refreshTickRef: ts.Identifier | undefined;
     const hoistedRenderVars: { name: string; init: ts.Expression }[] = [];
     let commitViewActive = false;
-    let suppressNativeUpdated: ts.Identifier | undefined;
     const tracked = (track: readonly ts.Expression[] | undefined) =>
       track?.length
         ? track.reduce<ts.Expression>(
@@ -777,20 +777,13 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           const commitViewName = names.take('$commitView');
           const callCommit = () => stmt(call(id(commitViewName)));
           if (!legacy && watchBindRoot) {
-            suppressNativeUpdated ??= id(names.take('$suppressNativeUpdated'));
-            updated.push(
-              f.createIfStatement(
-                f.createPrefixUnaryExpression(
-                  ts.SyntaxKind.ExclamationToken,
-                  suppressNativeUpdated
-                ),
-                block([callCommit()])
-              )
-            );
-          } else updated.push(callCommit());
-          activatedGeometry.push(callCommit());
-          if (legacy || !watchBindRoot) mountedGeometry.push(callCommit());
-          else mountedNativeViews.push(callCommit());
+            updatedNativeViews.push(callCommit());
+            mountedNativeViews.push(callCommit());
+          } else {
+            updated.push(callCommit());
+            activatedGeometry.push(callCommit());
+            mountedGeometry.push(callCommit());
+          }
           return [variable(commitViewName, arrow([], block(commitSteps))), ...setupPublish];
         },
       },
@@ -867,6 +860,10 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           watchBindRoot && mountedNativeViews.length ? id(names.take('$mountedRoot')) : undefined;
         const mountedNativeOwner =
           watchBindRoot && mountedNativeViews.length ? id(names.take('$mountedOwner')) : undefined;
+        const needsNativeCommit =
+          mountedNativeRoot && mountedNativeOwner && epoch && bind && updatedNativeViews.length
+            ? id(names.take('$needsNativeCommit'))
+            : undefined;
         // A slot root owns no element; bind its view epoch to a stable token so
         // Vue 3 does not pass an unbound null ref and Vue 2 does not follow borrowed slot DOM.
         const rootToken = bind && rootSlot ? id(bind.name) : undefined;
@@ -909,8 +906,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                     )
                   ),
                   block([
-                    ...(suppressNativeUpdated
-                      ? [stmt(f.createAssignment(suppressNativeUpdated, f.createTrue()))]
+                    ...(needsNativeCommit
+                      ? [stmt(f.createAssignment(needsNativeCommit, f.createFalse()))]
                       : []),
                     stmt(call(epoch, [root])),
                     ...mountedNativeViews,
@@ -954,8 +951,8 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                       ),
                     ]
                   : []),
-                ...(suppressNativeUpdated
-                  ? [variable(suppressNativeUpdated.text, f.createFalse(), undefined, true)]
+                ...(needsNativeCommit
+                  ? [variable(needsNativeCommit.text, f.createFalse(), undefined, true)]
                   : []),
                 ...(mountedNativeRoot && mountedNativeOwner
                   ? [
@@ -1104,13 +1101,40 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           };
           hook('onMounted', mount);
           hook('onBeforeUpdate', beforeUpdateGeometry);
-          if (suppressNativeUpdated) {
+          if (
+            needsNativeCommit &&
+            mountedNativeRoot &&
+            mountedNativeOwner &&
+            bind &&
+            portalOwnerRef
+          ) {
             updated.push(
               f.createIfStatement(
-                suppressNativeUpdated,
-                block([stmt(f.createAssignment(suppressNativeUpdated, f.createFalse()))])
+                f.createBinaryExpression(
+                  f.createBinaryExpression(
+                    f.createBinaryExpression(
+                      f.createBinaryExpression(
+                        needsNativeCommit,
+                        ts.SyntaxKind.AmpersandAmpersandToken,
+                        mountedNativeRoot
+                      ),
+                      ts.SyntaxKind.AmpersandAmpersandToken,
+                      f.createStrictEquality(member(id(bind.name), 'value'), mountedNativeRoot)
+                    ),
+                    ts.SyntaxKind.AmpersandAmpersandToken,
+                    mountedNativeOwner
+                  ),
+                  ts.SyntaxKind.AmpersandAmpersandToken,
+                  f.createStrictEquality(member(portalOwnerRef, 'value'), mountedNativeOwner)
+                ),
+                block([
+                  stmt(f.createAssignment(needsNativeCommit, f.createFalse())),
+                  ...updatedNativeViews,
+                ])
               )
             );
+          } else if (updatedNativeViews.length) {
+            updated.push(...updatedNativeViews);
           }
           hook('onUpdated', updated);
           hook('onActivated', [
@@ -1122,7 +1146,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                     member(portalOwnerRef!, 'value')
                   ),
                 ]
-              : bindRoot(true)),
+              : [...bindRoot(true), ...mountedNativeViews]),
             ...activatedGeometry,
           ]);
           hook('onDeactivated', [
@@ -1144,18 +1168,15 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                 f.createObjectBindingPattern(bindings)
               )
             );
+          const renderPreamble: ts.Statement[] = [];
+          if (refreshTickRef) {
+            renderPreamble.push(stmt(f.createVoidExpression(member(refreshTickRef, 'value'))));
+          }
+          if (needsNativeCommit) {
+            renderPreamble.push(stmt(f.createAssignment(needsNativeCommit, f.createTrue())));
+          }
           setupBody.push(
-            ret(
-              arrow(
-                [],
-                refreshTickRef
-                  ? block([
-                      stmt(f.createVoidExpression(member(refreshTickRef, 'value'))),
-                      ret(view),
-                    ])
-                  : view
-              )
-            )
+            ret(arrow([], renderPreamble.length ? block([...renderPreamble, ret(view)]) : view))
           );
           entries.push(method('setup', params, setupBody));
           return [variable(localName, call(vue('defineComponent'), [object(entries)]))];
