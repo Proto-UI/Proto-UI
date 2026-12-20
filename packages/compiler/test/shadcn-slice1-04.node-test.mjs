@@ -34,6 +34,10 @@ async function loadAdapterAndShadcnPrototypes() {
     tsconfig: path.join(repoRoot, 'tsconfig.json'),
     stdin: {
       contents: `
+        export {
+          createDefaultWebMetaGetter,
+          createDefaultWebPreferenceSource,
+        } from './packages/adapters/base/src/index.ts';
         export { createReactAdapter } from './packages/adapters/react/src/index.ts';
         export { default as shadcnButton } from './packages/prototypes/shadcn/src/button/index.ts';
         export { default as shadcnToggle } from './packages/prototypes/shadcn/src/toggle/index.ts';
@@ -755,4 +759,45 @@ test('PU-3 Slice 1: Adapter React and Compiled React share identical ShadcnButto
     await runToggleTrajectory(CompiledToggle, false),
     await runToggleTrajectory(AdaptedToggle, true)
   );
+});
+
+test('createDefaultWebPreferenceSource invalidates preference.colorScheme on post-mount .dark class and data-theme toggles', async (t) => {
+  const window = new Window();
+  t.after(() => window.close());
+  const doc = window.document;
+  const { createDefaultWebMetaGetter, createDefaultWebPreferenceSource } =
+    await loadAdapterAndShadcnPrototypes();
+
+  const getter = createDefaultWebMetaGetter(doc);
+  const source = createDefaultWebPreferenceSource(getter, doc);
+  assert.ok(source, 'expected default web preference source for live document');
+
+  let invalidations = 0;
+  const off = source.subscribe(['preference.colorScheme'], () => {
+    invalidations += 1;
+  });
+  const initial = getter('preference.colorScheme');
+
+  doc.documentElement.classList.add('dark');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(getter('preference.colorScheme'), 'dark');
+  assert.equal(invalidations, initial === 'dark' ? 0 : 1);
+
+  const afterDark = invalidations;
+  doc.documentElement.classList.remove('dark');
+  doc.documentElement.setAttribute('data-theme', 'light');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(getter('preference.colorScheme'), 'light');
+  assert.equal(invalidations, afterDark + 1);
+
+  doc.documentElement.setAttribute('data-theme', 'dark');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(getter('preference.colorScheme'), 'dark');
+  assert.equal(invalidations, afterDark + 2);
+
+  off();
+  doc.documentElement.removeAttribute('data-theme');
+  doc.documentElement.classList.add('light');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(invalidations, afterDark + 2, 'observer must stop notifying after unsubscribe');
 });

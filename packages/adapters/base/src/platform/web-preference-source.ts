@@ -35,15 +35,34 @@ function sample(entries: readonly Query[]): string {
   }
   return match ?? 'unknown';
 }
+function readDocumentColorSchemeMarker(doc: Document): 'light' | 'dark' | undefined {
+  const root = doc.documentElement;
+  const theme = root?.dataset?.theme;
+  if (theme === 'dark' || root?.classList?.contains('dark')) return 'dark';
+  if (theme === 'light' || root?.classList?.contains('light')) return 'light';
+  return undefined;
+}
+function sampleKey(doc: Document, key: WebPreferenceKey, entries: readonly Query[]): string {
+  if (key === 'preference.colorScheme') {
+    const marker = readDocumentColorSchemeMarker(doc);
+    if (marker) return marker;
+  }
+  return sample(entries);
+}
 export function readWebPreference(doc: Document | undefined, key: string): string | undefined {
   if (!Object.prototype.hasOwnProperty.call(WEB_PREFERENCE_QUERIES, key)) return undefined;
   if (!doc) return 'unknown';
   const typedKey = key as WebPreferenceKey;
-  return sources.get(doc)?.read(typedKey) ?? sample(queries(doc, typedKey));
+  return sources.get(doc)?.read(typedKey) ?? sampleKey(doc, typedKey, queries(doc, typedKey));
 }
 function createDocumentSource(doc: Document) {
   type Listener = { keys: readonly WebPreferenceKey[]; invalidate: () => void };
-  type Observed = { entries: Query[]; value: string; onChange: () => void };
+  type Observed = {
+    entries: Query[];
+    observer?: MutationObserver;
+    value: string;
+    onChange: () => void;
+  };
   const listeners = new Set<Listener>();
   const observed = new Map<WebPreferenceKey, Observed>();
   let demand = new Set<WebPreferenceKey>();
@@ -55,6 +74,9 @@ function createDocumentSource(doc: Document) {
       if (needed.has(key)) continue;
       observed.delete(key);
       for (const { media } of state.entries) media.removeEventListener('change', state.onChange);
+      try {
+        state.observer?.disconnect();
+      } catch {}
     }
     for (const key of needed) {
       if (observed.has(key)) continue;
@@ -72,7 +94,7 @@ function createDocumentSource(doc: Document) {
         value: 'unknown',
         onChange: () => {},
       };
-      state.value = sample(state.entries);
+      state.value = sampleKey(doc, key, state.entries);
       const current = generation;
       state.onChange = () => {
         if (current !== generation || observed.get(key) !== state || pending) return;
@@ -82,7 +104,7 @@ function createDocumentSource(doc: Document) {
           pending = false;
           const changed = new Set<WebPreferenceKey>();
           for (const [activeKey, active] of observed) {
-            const next = sample(active.entries);
+            const next = sampleKey(doc, activeKey, active.entries);
             if (next !== active.value) {
               active.value = next;
               changed.add(activeKey);
@@ -115,14 +137,30 @@ function createDocumentSource(doc: Document) {
           } catch {}
         }
         state.entries = [];
-        state.value = 'unknown';
+        state.value = sampleKey(doc, key, state.entries);
+      }
+      if (key === 'preference.colorScheme' && doc.documentElement) {
+        const ObserverCtor =
+          (doc.defaultView as (Window & { MutationObserver?: typeof MutationObserver }) | null)
+            ?.MutationObserver ??
+          (typeof MutationObserver === 'function' ? MutationObserver : undefined);
+        if (typeof ObserverCtor === 'function') {
+          try {
+            const observer = new ObserverCtor(state.onChange);
+            observer.observe(doc.documentElement, {
+              attributes: true,
+              attributeFilter: ['class', 'data-theme'],
+            });
+            state.observer = observer;
+          } catch {}
+        }
       }
     }
   }
   return {
     read(key: WebPreferenceKey) {
       const state = observed.get(key);
-      return state ? sample(state.entries) : sample(queries(doc, key));
+      return state ? sampleKey(doc, key, state.entries) : sampleKey(doc, key, queries(doc, key));
     },
     subscribe(keys: readonly WebPreferenceKey[], invalidate: () => void) {
       const listener = {
