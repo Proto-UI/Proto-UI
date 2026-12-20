@@ -1344,7 +1344,7 @@ test('GPUI application compiles via @proto.ui/app, propagates shared rules.ts ed
         encoding: 'utf8',
       }
     );
-    assert.equal(fmt.status, 0, `rustfmt --check failed:\n${fmt.stderr}`);
+    assert.equal(fmt.status, 0, `rustfmt --check failed:\n${fmt.stdout}\n${fmt.stderr}`);
   }
 
   // Mutate ONLY src/rules.ts to v2 and rebuild via pui build.
