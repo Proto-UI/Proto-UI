@@ -5,6 +5,7 @@ import test from 'node:test';
 import ts from 'typescript';
 import { build } from 'esbuild';
 import { Window } from 'happy-dom';
+import * as core from '@proto.ui/core';
 import * as coreAuthoring from '@proto.ui/core/authoring';
 import * as coreInternal from '@proto.ui/core/internal';
 import {
@@ -61,7 +62,6 @@ async function loadAdapterAndSlice3Prototypes() {
     tsconfig: path.join(repoRoot, 'tsconfig.json'),
     stdin: {
       contents: `
-        export { definePrototype } from './packages/core/src/index.ts';
         export { createReactAdapter } from './packages/adapters/react/src/index.ts';
         export {
           AdaptToWebComponent,
@@ -87,11 +87,18 @@ async function loadAdapterAndSlice3Prototypes() {
     write: false,
     format: 'cjs',
     platform: 'node',
-    external: ['react', 'react-dom', '@proto.ui/core/authoring', '@proto.ui/core/internal'],
+    external: [
+      'react',
+      'react-dom',
+      '@proto.ui/core',
+      '@proto.ui/core/authoring',
+      '@proto.ui/core/internal',
+    ],
   });
   const mod = { exports: {} };
   const deps = {
     react: React,
+    '@proto.ui/core': core,
     '@proto.ui/core/authoring': coreAuthoring,
     '@proto.ui/core/internal': coreInternal,
   };
@@ -232,9 +239,16 @@ async function mountCompiled(target, code, exportName, initialProps = {}, childr
     const root = require('react-dom/client').createRoot(host);
     const ref = React.createRef();
     let currentProps = { ...initialProps };
+    const supportsRef = typeof Component === 'object' && Component !== null;
     const render = async () => {
       await React.act(async () => {
-        root.render(React.createElement(Component, { ref, ...currentProps }, children));
+        root.render(
+          React.createElement(
+            Component,
+            supportsRef ? { ref, ...currentProps } : { ...currentProps },
+            children
+          )
+        );
         await flush();
       });
     };
@@ -493,7 +507,6 @@ test('PU-1 Slice 3: Adapter and Compiled React share identical trajectories and 
   const React = require('react');
   const { createRoot } = require('react-dom/client');
   const {
-    definePrototype,
     createReactAdapter,
     AdaptToWebComponent,
     setElementProps,
@@ -504,6 +517,7 @@ test('PU-1 Slice 3: Adapter and Compiled React share identical trajectories and 
     textRoot,
     asTextRoot,
   } = await loadAdapterAndSlice3Prototypes();
+  const { definePrototype } = core;
   const adapt = createReactAdapter(React);
 
   async function runAsyncRegionTrajectory(Component, isAdapter) {
@@ -529,10 +543,19 @@ test('PU-1 Slice 3: Adapter and Compiled React share identical trajectories and 
     const trace = [];
     try {
       await render({});
+      await React.act(async () => {
+        await flush();
+      });
       trace.push(['default', read()]);
       await render({ busy: true });
+      await React.act(async () => {
+        await flush();
+      });
       trace.push(['busy-true', read()]);
       await render({ busy: false });
+      await React.act(async () => {
+        await flush();
+      });
       trace.push(['busy-false', read()]);
       return trace;
     } finally {
