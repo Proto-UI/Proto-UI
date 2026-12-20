@@ -34,6 +34,8 @@ const SLICE3_ENTRIES = [
     hookExport: 'asAsyncRegionRoot',
     hookImport: './async-region/root.proto.ts',
     bareSlot: false,
+    gpuiExpectedPattern: /gpui does not implement accessible input busy/,
+    gpuiReason: 'fail-closed:accessible-busy',
   },
   {
     id: 'surface/root.proto.ts',
@@ -43,6 +45,8 @@ const SLICE3_ENTRIES = [
     hookExport: 'asSurfaceRoot',
     hookImport: './surface/root.proto.ts',
     bareSlot: true,
+    gpuiExpectedPattern: /GPUI does not yet support native lowering for slot view nodes/,
+    gpuiReason: 'fail-closed:slot',
   },
   {
     id: 'text/root.proto.ts',
@@ -52,6 +56,8 @@ const SLICE3_ENTRIES = [
     hookExport: 'asTextRoot',
     hookImport: './text/root.proto.ts',
     bareSlot: true,
+    gpuiExpectedPattern: /GPUI does not yet support native lowering for slot view nodes/,
+    gpuiReason: 'fail-closed:slot',
   },
 ];
 
@@ -361,10 +367,7 @@ test('PU-1 Slice 3: per-file single-program verification (source analysis, produ
       typecheckNativeModule(code, target);
       webTargets[target] = 'lowered';
     }
-    assertGpuiFailsClosed(
-      component,
-      /GPUI does not yet support native lowering for slot view nodes/
-    );
+    assertGpuiFailsClosed(component, entry.gpuiExpectedPattern);
 
     report.push({
       file: entry.id,
@@ -372,7 +375,7 @@ test('PU-1 Slice 3: per-file single-program verification (source analysis, produ
       sourceDiagnostics: analysis.diagnostics.length,
       producerStatus: 'produced',
       webTargets,
-      gpui: 'fail-closed:slot',
+      gpui: entry.gpuiReason,
     });
 
     // Also verify the exported defineAsHook in an independent single-file consumer program.
@@ -396,10 +399,7 @@ test('PU-1 Slice 3: per-file single-program verification (source analysis, produ
       const code = emit(consumerIR);
       typecheckNativeModule(code, target);
     }
-    assertGpuiFailsClosed(
-      consumerIR,
-      /GPUI does not yet support native lowering for slot view nodes/
-    );
+    assertGpuiFailsClosed(consumerIR, entry.gpuiExpectedPattern);
   }
 
   assert.equal(report.length, 3);
