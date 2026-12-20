@@ -1130,7 +1130,7 @@
     "source/authoring-presentation/presentation.Axis/vue3.ts.golden",
     "source/authoring-presentation/presentation.Axis/web-components.ts.golden",
     "source/authoring-presentation/presentation.Exact/flutter.rejected.json.golden",
-    "source/authoring-presentation/presentation.Exact/gpui.rejected.json.golden",
+    "source/authoring-presentation/presentation.Exact/gpui.rs.golden",
     "source/authoring-presentation/presentation.Exact/ir.json.golden",
     "source/authoring-presentation/presentation.Exact/react.tsx.golden",
     "source/authoring-presentation/presentation.Exact/vue2.ts.golden",

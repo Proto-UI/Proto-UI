@@ -126,4 +126,31 @@ test('an admitted program reaches the GPUI printer', () => {
   const { entered, error } = rejected(nativeInputs());
   assert.equal(entered, true);
   assert.match(error.message, /GPUI printer entered/);
+  const exact = JSON.parse(
+    baseline.get('source/authoring-presentation/presentation.Exact/ir.json.golden')
+  );
+  const exactAdmitted = rejected(exact);
+  assert.equal(exactAdmitted.entered, true);
+  assert.match(exactAdmitted.error.message, /GPUI printer entered/);
+
+  const badArity = structuredClone(exact);
+  const measure = badArity.behaviors.find(
+    (b) => b.binding.id === badArity.capabilities[0].callback
+  );
+  measure.params.push({ ...measure.params[0], id: 'p_1_extra', name: 'extra' });
+  const badArityRejected = rejected(badArity);
+  assert.equal(badArityRejected.entered, false);
+  assert.equal(badArityRejected.error.code, 'host-lowering');
+  assert.match(badArityRejected.error.message, /geometry callback accepts at most one/);
+
+  const badRecord = structuredClone(exact);
+  badRecord.types[0].fields.push({
+    name: 'unknownField',
+    type: 'number',
+    source: badRecord.types[0].source,
+  });
+  const badRecordRejected = rejected(badRecord);
+  assert.equal(badRecordRejected.entered, false);
+  assert.equal(badRecordRejected.error.code, 'host-lowering');
+  assert.match(badRecordRejected.error.message, /GeometrySample record/);
 });

@@ -172,6 +172,11 @@
       "file": "packages/compiler/test/c55-cross-os-matrix.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard for #2519 Stage 5 C55: live locked framework/SDK version resolution (React 19/18, Vue 3/2, TypeScript, GPUI pin), LF/CRLF cross-OS emission determinism across all 5 official targets plus Flutter probe, fail-closed matrix reporter probe separation and anti-substitution checks, and CI workflow policy audit."
+    },
+    {
+      "file": "packages/compiler/test/gpui-geometry.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for C16 GPUI revision-bound geometry measurement lowering, mode/request/callback handling, scoped disposal, and admission fail-closed checks."
     }
   ],
   "prGates": [

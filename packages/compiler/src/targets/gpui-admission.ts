@@ -8,9 +8,11 @@
 import {
   capabilityOf,
   componentBodies,
+  lookupDataType,
   viewNodes,
   type CapabilityUse,
   type EventConnection,
+  type ValueType,
   type ViewNode,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
@@ -29,6 +31,15 @@ const LOCAL_EVENTS = new Set([
 ]);
 /** Expression capability operations with a native binding. */
 const CAP_OPS = new Set(['text.contains', 'clock.now']);
+const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
+  generation: 'number',
+  revision: 'number',
+  requested: 'number',
+  status: 'text',
+  measurable: 'bool',
+  width: 'number',
+  height: 'number',
+};
 
 export const hasButtonRole = (
   view: ViewNode,
@@ -79,6 +90,43 @@ export function admitGpui(unit: LoweredUnit): void {
         'GPUI: accessible pressed requires a root with a native button role.',
         [body.id, pressed.fn]
       );
+    const geometry = capabilityOf(body.capabilities, 'geometry');
+    if (geometry?.callback) {
+      const cb = body.behaviors.find((fn) => fn.binding.id === geometry.callback);
+      if (cb) {
+        if (cb.params.length > 1)
+          reject(
+            'host-lowering',
+            geometry.source,
+            'GPUI: geometry callback accepts at most one GeometrySample parameter.',
+            [body.id, geometry.callback]
+          );
+        if (cb.params.length === 1) {
+          const payload = lookupDataType(unit.ir.types, cb.params[0]!.type);
+          const valid =
+            payload?.kind === 'record' &&
+            payload.fields.every(
+              (field) =>
+                Object.hasOwn(GEOMETRY_SAMPLE_FIELDS, field.name) &&
+                field.type === GEOMETRY_SAMPLE_FIELDS[field.name]
+            );
+          if (!valid)
+            reject(
+              'host-lowering',
+              geometry.source,
+              'GPUI: geometry callback parameter must be a GeometrySample record.',
+              [body.id, geometry.callback]
+            );
+        }
+        if (unit.bodies.get(body.id)?.serialized && cb.binding.type !== 'unit')
+          reject(
+            'host-lowering',
+            geometry.source,
+            'GPUI: serialized geometry callback must return unit.',
+            [body.id, geometry.callback]
+          );
+      }
+    }
     for (const node of viewNodes(body.view)) {
       if (node.kind === 'slot' || (node.kind === 'element' && node.tag === 'native-control'))
         reject(

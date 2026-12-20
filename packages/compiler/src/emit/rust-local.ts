@@ -6,6 +6,8 @@ import {
   componentBodies,
   lookupDataType,
   viewNodes,
+  type Behavior,
+  type CapabilityUse,
   type ChildView,
   type ComponentBody,
   type ComponentIR,
@@ -51,8 +53,52 @@ const CAPABILITIES = new Set([
   'style-rule',
   'overlay',
   'boundary',
+  'geometry',
 ]);
 const OPERATIONS = new Set(['text.contains', 'clock.now']);
+const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
+  generation: 'number',
+  revision: 'number',
+  requested: 'number',
+  status: 'text',
+  measurable: 'bool',
+  width: 'number',
+  height: 'number',
+};
+
+function supportsRustGeometryCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
+  if (!fn) return false;
+  if (fn.params.length === 0) return true;
+  if (fn.params.length !== 1) return false;
+  const payload = lookupDataType(ir.types, fn.params[0]!.type);
+  return (
+    payload?.kind === 'record' &&
+    payload.fields.every(
+      (field) =>
+        Object.hasOwn(GEOMETRY_SAMPLE_FIELDS, field.name) &&
+        field.type === GEOMETRY_SAMPLE_FIELDS[field.name]
+    )
+  );
+}
+
+function supportsRustCapability(
+  ir: ComponentIR,
+  body: ComponentBody,
+  info: BodyAnalysis,
+  c: CapabilityUse,
+  scoped: boolean
+): boolean {
+  if (!CAPABILITIES.has(c.kind)) return false;
+  if (c.callback === undefined) return true;
+  const fn = body.behaviors.find((behavior) => behavior.binding.id === c.callback);
+  if (c.kind === 'boundary') return !scoped && fn !== undefined && fn.params.length === 0;
+  if (c.kind === 'geometry')
+    return (
+      supportsRustGeometryCallback(ir, fn) &&
+      !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
+    );
+  return false;
+}
 
 /** Local pointer events a native host binds through mouse listeners. */
 export const NATIVE_POINTER_EVENTS = new Set([
@@ -151,18 +197,12 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       ir.observers?.some((o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)) ||
       ![...ir.created, ...(ir.unmounted ?? [])].every(plainEntry) ||
       (rooted &&
-        (ir.capabilities.length ||
+        (ir.capabilities.some((c) => c.kind !== 'geometry') ||
           [...viewNodes(ir.view)].some((n) => n.kind === 'element' && n.style))) ||
       ir.connections?.some(
         (c) => !supportsRustConnection(ir, ir, c) || (info.serialized && valueEntry(c.fn))
       ) ||
-      ir.capabilities.some(
-        (c) =>
-          !CAPABILITIES.has(c.kind) ||
-          (c.callback !== undefined &&
-            (c.kind !== 'boundary' ||
-              ir.behaviors.some((fn) => fn.binding.id === c.callback && fn.params.length)))
-      )
+      ir.capabilities.some((c) => !supportsRustCapability(ir, ir, info, c, false))
     )
       return false;
     for (const node of viewNodes(ir.view)) {
@@ -200,7 +240,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       body.connections?.some(
         (c) => !supportsRustConnection(ir, body, c) || (info.serialized && valueEntry(c.fn))
       ) ||
-      body.capabilities.some((c) => !CAPABILITIES.has(c.kind) || c.callback)
+      body.capabilities.some((c) => !supportsRustCapability(ir, body, info, c, true))
     )
       return false;
     for (const node of viewNodes(body.view)) {
@@ -359,7 +399,7 @@ export interface RustHost {
   readonly storage: RustStorageBinding;
   /** Statements that publish a repaint after a commit; `publishes`: some provided context
    * value reads storage and is published with it. */
-  repaint(scoped: boolean, publishes: boolean): Stmt | Stmt[];
+  repaint(scoped: boolean, publishes: boolean, geometry?: boolean): Stmt | Stmt[];
   /** Statements opening and closing one delivered publication of a serialized body. */
   delivery(): [open: Stmt[], close: Stmt[]];
   /** Delivery of a committed signal value. */
@@ -684,10 +724,12 @@ function lowerBody(
         kind: 'expr',
         expr: { kind: 'if', cond, then: { stmts } },
       });
+      const hasGeometry = body.capabilities.some((c) => c.kind === 'geometry');
       const repaintStmts = (): Stmt[] => {
         const value = host.repaint(
           scoped,
-          body.provides.some((p) => reads(p.fn).length > 0)
+          body.provides.some((p) => reads(p.fn).length > 0),
+          hasGeometry
         );
         return Array.isArray(value) ? value : [value];
       };
