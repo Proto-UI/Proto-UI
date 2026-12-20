@@ -39,6 +39,14 @@ function irSvgNodeGeometry(ir, node) {
   return [node.tag, attrs];
 }
 
+function lucidePublicName(prototypeName) {
+  return prototypeName
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .join('');
+}
+
 function expectedUpstreamGeometry(iconName) {
   return upstreamIconNodes[iconName].map(([tag, attributes]) => [
     tag,
@@ -83,7 +91,11 @@ test('PU-2 full export inventory: all 1,696 Lucide identities pass source analys
 
   for (const entry of plan.entries) {
     const fileName = path.resolve(repoRoot, entry.entry);
-    const result = produceComponentIR(program, { fileName, exportName: entry.exportName });
+    const result = produceComponentIR(program, {
+      fileName,
+      exportName: entry.exportName,
+      publicName: lucidePublicName(entry.name),
+    });
     assert.equal(
       result.status,
       'produced',

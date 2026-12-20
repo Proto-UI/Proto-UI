@@ -1,0 +1,107 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug)]
+    pub struct FixedProps {
+        pub size: f64,
+        pub strokeWidth: f64,
+        pub stroke: String,
+        pub fill: String,
+    }
+
+    impl FixedProps {
+        pub fn new() -> Self {
+            Self {
+                size: 24.0,
+                strokeWidth: 2.0,
+                stroke: String::from("currentColor"),
+                fill: String::from("none"),
+            }
+        }
+    }
+
+    impl Default for FixedProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct FixedProjection {}
+
+    impl FixedProjection {}
+
+    pub struct Fixed {
+        props: FixedProps,
+        appearance: Option<Box<dyn Fn(&FixedProjection, &mut Sty)>>,
+    }
+
+    impl Fixed {
+        pub fn new(props: FixedProps) -> Self {
+            Self {
+                props,
+                appearance: None,
+            }
+        }
+
+        pub fn with_appearance(mut self, s: impl Fn(&FixedProjection, &mut Sty) + 'static) -> Self {
+            self.appearance = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> FixedProjection {
+            FixedProjection {}
+        }
+
+        pub fn set_props(&mut self, props: FixedProps, cx: &mut Cx<Self>) {
+            self.props = props;
+        }
+    }
+
+    impl g::Render for Fixed {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div();
+            if let Some(a) = &self.appearance {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(
+                p::SvgBuilder::new("svg")
+                    .attr("viewBox", "0 0 24 24")
+                    .attr("width", self.props.size)
+                    .attr("height", self.props.size)
+                    .attr("stroke-width", self.props.strokeWidth)
+                    .attr("stroke", self.props.stroke.as_str())
+                    .attr("fill", self.props.fill.as_str())
+                    .attr("stroke-linecap", "round")
+                    .attr("stroke-linejoin", "round")
+                    .child(p::SvgBuilder::new("path").attr("d", "M1 2L9 10"))
+                    .build(),
+            );
+            node
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

@@ -437,30 +437,35 @@ test('GPUI lowers static and dynamic SVG feedback views', () => {
 });
 
 test('GPUI structurally lowers nested geometry-choice and preserves SVG root wiring', () => {
-  const nested = checked('Fixed');
-  const dynamic = checked('Dynamic');
+  const nested = checked('Dynamic');
   nested.view = {
     kind: 'element',
     tag: 'div',
     source: nested.view.source,
-    children: [dynamic.view.children[0]],
+    children: [nested.view.children[0]],
   };
   assert.doesNotThrow(() => emitGpui(nested), 'nested geometry-choice');
 
-  const root = checked('Fixed');
-  root.connections = [
-    { event: 'press.commit', fn: root.behaviors[0].binding.id, source: root.source },
-  ];
+  const addPress = (unit) => {
+    const id = 'onPress';
+    unit.behaviors.push({
+      binding: { id, name: id, type: 'unit', source: unit.source },
+      phase: 'action',
+      dependencies: [],
+      params: [],
+      body: [{ kind: 'return', source: unit.source }],
+    });
+    unit.connections = [{ event: 'press.commit', fn: id, source: unit.source }];
+    return unit;
+  };
+
+  const root = addPress(checked('Fixed'));
   const rust = emitGpui(root);
   assert.match(rust, /on_click/);
   assert.match(rust, /\.child\(/);
   assert.doesNotMatch(rust, /text_color\(g::black\)/);
 
-  const choiceRoot = checked('Dynamic');
-  choiceRoot.view = choiceRoot.view.children[0];
-  choiceRoot.connections = [
-    { event: 'press.commit', fn: choiceRoot.behaviors[0].binding.id, source: choiceRoot.source },
-  ];
+  const choiceRoot = addPress(checked('Dynamic'));
   assert.match(emitGpui(choiceRoot), /on_click/);
 });
 
