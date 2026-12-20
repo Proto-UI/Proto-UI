@@ -262,7 +262,7 @@ export function moduleValueReader(ctx: DataContext, support: (name: string) => t
   return read;
 }
 
-/** Lower reachable data aliases, readers and value-equality helpers. */
+/** Lower the native TypeScript declarations for the data types used by the unit. */
 export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
   // Validation requires data references to point to earlier types; visit users before dependencies.
   for (let idx = ctx.ir.types.length - 1; idx >= 0; idx--) {

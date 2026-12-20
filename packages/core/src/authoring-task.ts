@@ -71,7 +71,7 @@ function registerExtern<A extends readonly unknown[], R>(
     throw new TypeError(`[Core] Invalid extern targets for ${decl.name}`);
   const handle = createHandle({}) as ExternHandle<A, R>;
   const declaration = Object.freeze({ ...decl, targets: Object.freeze([...decl.targets]) });
-  externs.set(handle, builtin ? { declaration, builtin } : { declaration });
+  externs.set(handle, builtin !== undefined ? { declaration, builtin } : { declaration });
   return handle;
 }
 
@@ -290,7 +290,7 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
     settled?: (o: TaskOutcome<R>) => void
   ): void {
     if (!eligible(epoch)) {
-      if (settled) queueMicrotask(() => settled(ownerEnded));
+      if (settled !== undefined) queueMicrotask(() => settled(ownerEnded));
       return;
     }
     let turn: IteratorTurn | undefined;
@@ -306,11 +306,12 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
         const request = waiting;
         waiting = undefined;
         request?.detach?.();
-        if (request) request.reject(outcome.status === 'failed' ? outcome.error : outcome);
+        if (request !== undefined)
+          request.reject(outcome.status === 'failed' ? outcome.error : outcome);
         request?.controller.abort(outcome.status === 'failed' ? outcome.error : outcome);
-        if (settled) queueMicrotask(() => settled(outcome));
+        if (settled !== undefined) queueMicrotask(() => settled(outcome));
         if (outcome.status === 'failed') queueMicrotask(() => host.report(outcome.error));
-        if (current) {
+        if (current !== undefined) {
           try {
             current.segment.discard();
           } finally {
@@ -332,7 +333,7 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
     }
 
     function active(): IteratorTurn {
-      if (!turn || !jobs.has(job) || !eligible(epoch))
+      if (turn === undefined || !jobs.has(job) || !eligible(epoch))
         throw new Error(`[Core] ${name} has no active task segment`);
       return turn;
     }
@@ -396,14 +397,14 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
         // exited. There is no continuation and no second writable segment.
         const returned = result.value;
         // A catch or finally can return a rejection after the owner has ended.
-        if (turn !== current || (waiting && waiting.promise !== returned)) {
+        if (turn !== current || (waiting !== undefined && waiting.promise !== returned)) {
           void Promise.resolve(returned).catch(() => undefined);
           if (turn === current)
             fail(new Error(`[Core] ${name} returned before its pending task command`));
           return;
         }
         if (
-          waiting ||
+          waiting !== undefined ||
           (returned !== null && (typeof returned === 'object' || typeof returned === 'function'))
         ) {
           const request = waiting ?? makePromiseRequest(returned);
@@ -459,7 +460,7 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
       builtin: Builtin<B, T> | undefined,
       values: B
     ): Promise<T> {
-      if (waiting)
+      if (waiting !== undefined)
         throw new Error(`[Core] ${name} created a second task command before yielding the first`);
       const controller = new AbortController();
       let resolve!: (value: unknown) => void;
@@ -478,7 +479,7 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
         resolve,
         reject,
         invoke: (signal: AbortSignal) => {
-          if (builtin) return builtin.invoke(host, signal, ...values);
+          if (builtin !== undefined) return builtin.invoke(host, signal, ...values);
           const invoke =
             host.target !== undefined &&
             declaration.targets.includes(host.target) &&
@@ -526,7 +527,7 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
     const execution: TaskExecution = {
       suspend(operand) {
         active();
-        if (waiting) {
+        if (waiting !== undefined) {
           if (waiting.promise !== operand)
             throw new Error(`[Core] ${name} suspended before its pending task command`);
           return waiting.yielded;
@@ -675,7 +676,7 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
     settled?: (o: TaskOutcome<R>) => void
   ): void {
     if (!eligible(epoch)) {
-      if (settled) queueMicrotask(() => settled(ownerEnded));
+      if (settled !== undefined) queueMicrotask(() => settled(ownerEnded));
       return;
     }
     let turn: AsyncTurn | undefined;
@@ -697,15 +698,15 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
         const request = waiting;
         waiting = undefined;
         request?.detach?.();
-        if (request) {
+        if (request !== undefined) {
           // Settle only the public observer promise; never resume the internal await continuation.
           request.rejectPublic(outcome.status === 'failed' ? outcome.error : outcome);
           request.controller.abort(outcome.status === 'failed' ? outcome.error : outcome);
         }
-        if (settled) queueMicrotask(() => settled(outcome));
+        if (settled !== undefined) queueMicrotask(() => settled(outcome));
         if (outcome.status === 'failed') queueMicrotask(() => host.report(outcome.error));
         const closing = heldTurn ?? activeTurn;
-        if (closing) {
+        if (closing !== undefined) {
           try {
             closing.segment?.discard();
           } finally {
@@ -727,7 +728,7 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
     }
 
     function active(): AsyncTurn {
-      if (!turn || !jobs.has(job) || !eligible(epoch))
+      if (turn === undefined || !jobs.has(job) || !eligible(epoch))
         throw new Error(`[Core] ${name} has no active task segment`);
       return turn;
     }
@@ -771,7 +772,7 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
       pendingTurn = undefined;
       turn = undefined;
       const settlePublic = () => {
-        if (!resumed) return;
+        if (resumed === undefined) return;
         if (resumed.throwing) resumed.request.rejectPublic(resumed.value);
         else resumed.request.resolvePublic(resumed.value);
       };
@@ -800,7 +801,7 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
         finish(ownerEnded);
         return;
       }
-      if (waiting) {
+      if (waiting !== undefined) {
         if (bodySettled) {
           fail(new Error(`[Core] ${name} returned before its pending task command`));
           return;
@@ -873,8 +874,8 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
             (value) => {
               bodySettled = true;
               bodyValue = value;
-              if (!jobs.has(job) || pendingTurn) return;
-              if (waiting) {
+              if (!jobs.has(job) || pendingTurn !== undefined) return;
+              if (waiting !== undefined) {
                 fail(new Error(`[Core] ${name} returned before its pending task command`));
                 return;
               }
@@ -884,12 +885,12 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
               bodySettled = true;
               bodyRejected = true;
               bodyError = error;
-              if (!jobs.has(job) || pendingTurn) return;
+              if (!jobs.has(job) || pendingTurn !== undefined) return;
               fail(error);
             }
           );
           if (pendingTurn !== current) return;
-          if (waiting) {
+          if (waiting !== undefined) {
             turn = undefined;
             pendingTurn = undefined;
             const request = waiting;
@@ -921,7 +922,7 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
       builtin: Builtin<B, T> | undefined,
       values: B
     ): Promise<T> {
-      if (waiting)
+      if (waiting !== undefined)
         throw new Error(`[Core] ${name} created a second task command before yielding the first`);
       const controller = new AbortController();
       let resolveInternal!: (value: unknown) => void;
@@ -962,7 +963,7 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
         resolvePublic,
         rejectPublic,
         invoke: (signal: AbortSignal) => {
-          if (builtin) return builtin.invoke(host, signal, ...values);
+          if (builtin !== undefined) return builtin.invoke(host, signal, ...values);
           const invoke =
             host.target !== undefined &&
             declaration.targets.includes(host.target) &&
