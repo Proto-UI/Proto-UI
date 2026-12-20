@@ -321,8 +321,10 @@ class OwnershipButtonState extends State<OwnershipButton> {
       if (observerChanged) {
         _observePair();
       }
-      final observerChanged_2 =
-          !sameOwnershipButtonData1(beforeCommit_3, afterCommit_3);
+      final observerChanged_2 = !sameOwnershipButtonData1(
+        beforeCommit_3,
+        afterCommit_3,
+      );
       if (observerChanged_2) {
         _observeShape();
       }
@@ -349,8 +351,10 @@ class OwnershipButtonState extends State<OwnershipButton> {
       if (observerChanged) {
         _observePair();
       }
-      final observerChanged_2 =
-          !sameOwnershipButtonData1(beforeCommit_2, afterCommit_2);
+      final observerChanged_2 = !sameOwnershipButtonData1(
+        beforeCommit_2,
+        afterCommit_2,
+      );
       if (observerChanged_2) {
         _observeShape();
       }

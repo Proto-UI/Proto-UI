@@ -367,16 +367,13 @@ class ConditionalTaskFlowState extends State<ConditionalTaskFlow> {
                 });
               }
               _actions.checkpoint<void>();
-              task.wait<String>(
-                () => extern0.fixtureCaptureStep(),
-                (reply_0) {
-                  var pending_first_2 = _first;
-                  var pending_second_2 = _second;
-                  pending_first_2 = reply_0 + ':0';
-                  continueTask_2(pending_first_2, pending_second_2);
-                  return;
-                },
-              );
+              task.wait<String>(() => extern0.fixtureCaptureStep(), (reply_0) {
+                var pending_first_2 = _first;
+                var pending_second_2 = _second;
+                pending_first_2 = reply_0 + ':0';
+                continueTask_2(pending_first_2, pending_second_2);
+                return;
+              });
               return;
             } else {
               pending_first = pending_first + ':0';

@@ -1428,12 +1428,12 @@ export function lowerDartBody(
     env.discarded = discarded;
     emitPendingHelpers(facts, env);
   };
-  const snapshotParams = (fn: Behavior, env: Env) => {
+  const snapshotParams = (fn: Behavior, env: Env, out: Stmt[] = env.out) => {
     for (const p of fn.params) {
       if (!data.listKind(p.type)) continue;
       const current = (env.locals.get(p.id)! as Extract<Expr, { kind: 'name' }>).name;
       const snapshot = env.names.take(`${current}Snapshot`);
-      env.out.push({
+      out.push({
         kind: 'final',
         name: snapshot,
         init: snapshotListExpr(name(current), p.type),
@@ -1468,8 +1468,9 @@ export function lowerDartBody(
         body: env.out,
       };
     }
+    const preamble: Stmt[] = [];
     if (mode === 'action') {
-      snapshotParams(fn, env);
+      snapshotParams(fn, env, queue ? preamble : env.out);
       env.action = ret;
       env.queued = !!queue;
       if (!queue) ret = host.completedType(ret);
@@ -1491,7 +1492,7 @@ export function lowerDartBody(
       ret: host.completedType(ret),
       name: methodName(fn.binding.id),
       params,
-      body: [{ kind: 'return', value: run }],
+      body: [...preamble, { kind: 'return', value: run }],
     };
   };
 
