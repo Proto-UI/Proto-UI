@@ -50,13 +50,13 @@ export const CrossOsCounter = definePrototype({
   name: 'cross-os-counter',
   setup(def) {
     const props = def.props.define({
-      prefix: { type: 'string', default: 'count' },
+      caption: { type: 'string', default: 'count' },
       step: { type: 'number', default: 1 },
     });
     const value = def.state.define<number>('value', { initialize: () => 0 });
     const summary = def.derive(
       'summary',
-      (read) => read.get(props.prefix) + ':' + (read.get(value) > 0 ? 'pos' : 'zero')
+      (read) => read.get(props.caption) + ':' + (read.get(value) > 0 ? 'pos' : 'zero')
     );
     const bump = def.action('bump', (run) => {
       run.set(value, run.get(value) + run.get(props.step));
