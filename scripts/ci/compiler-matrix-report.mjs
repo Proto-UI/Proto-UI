@@ -249,7 +249,8 @@ export function collectToolchainVersions(
 
   if (!probeExternal) return info;
 
-  const pnpmProbe = probeCommandShellSafe('corepack', ['pnpm@10.32.1', '--version'], { cwd: root });
+  const corepackBin = process.platform === 'win32' ? 'corepack.cmd' : 'corepack';
+  const pnpmProbe = probeCommandShellSafe(corepackBin, ['pnpm@10.32.1', '--version'], { cwd: root });
   if (pnpmProbe.available) info.pnpm = pnpmProbe.output;
 
   const chromePath = findChromiumExecutable(process.platform, env);

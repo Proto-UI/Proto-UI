@@ -18,7 +18,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { COMPILER_STATUS } from '../src/index.ts';
-import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
+import { AUTHORING_DECLARATIONS, PRELUDE_PATH, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -132,6 +132,11 @@ test('locked workspace exposes distinct real React current/previous, Vue 3, Vue 
 });
 
 test('all 5 official targets and Flutter probe emit byte-identical LF output across LF and CRLF sources', (t) => {
+  assert.ok(!PRELUDE_PATH.includes('\\'), `PRELUDE_PATH must use TypeScript POSIX slashes: ${PRELUDE_PATH}`);
+  assert.ok(
+    !AUTHORING_DECLARATIONS.includes('\\'),
+    `AUTHORING_DECLARATIONS must use TypeScript POSIX slashes: ${AUTHORING_DECLARATIONS}`
+  );
   const lfComponent = compileFromSource(t, CROSS_OS_SOURCE_LF, ['src', 'unix']);
   const crlfComponent = compileFromSource(
     t,

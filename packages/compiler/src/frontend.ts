@@ -13,9 +13,12 @@ export { PROTO_TARGETS, type ProtoTarget };
 const LANGUAGE_VERSION = '0.4' as const;
 const RULE_SET_VERSION = '0.4.0';
 const COMPILER_VERSION = '0.4.0';
-export const PRELUDE_PATH = fileURLToPath(new URL('../prelude/proto.d.ts', import.meta.url));
-export const AUTHORING_DECLARATIONS = fileURLToPath(
-  new URL('../prelude/authoring.d.ts', import.meta.url)
+const normalizeTsPath = (file: string): string => file.replaceAll('\\', '/');
+export const PRELUDE_PATH = normalizeTsPath(
+  fileURLToPath(new URL('../prelude/proto.d.ts', import.meta.url))
+);
+export const AUTHORING_DECLARATIONS = normalizeTsPath(
+  fileURLToPath(new URL('../prelude/authoring.d.ts', import.meta.url))
 );
 
 const AUTH_MODULE = '@proto.ui/core/authoring';
@@ -191,7 +194,7 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     if (!path.isAbsolute(key)) throw new TypeError('sourceOverrides keys must be absolute paths.');
     overrides.set(abs(key), text);
   }
-  if (overrides.has(PRELUDE_PATH)) throw new TypeError('Prelude cannot be overridden.');
+  if (overrides.has(abs(PRELUDE_PATH))) throw new TypeError('Prelude cannot be overridden.');
 
   const files = new Map<string, FileSnapshot>(),
     missing: ProtoMissingSource[] = [],
@@ -339,10 +342,12 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   if (options.baseUrl) options.baseUrl = abs(options.baseUrl);
   options = JSON.parse(canonicalJson(options)) as ts.CompilerOptions;
 
-  const stdlibDir = path.dirname(ts.getDefaultLibFilePath(options));
+  const stdlibDir = path.resolve(path.dirname(ts.getDefaultLibFilePath(options)));
   const isAmbient = (file: string): boolean => {
     const absPath = abs(file),
-      real = ts.sys.fileExists(absPath) ? (ts.sys.realpath?.(absPath) ?? absPath) : absPath;
+      real = path.resolve(
+        ts.sys.fileExists(absPath) ? (ts.sys.realpath?.(absPath) ?? absPath) : absPath
+      );
     return (
       (path.dirname(real) === stdlibDir && /^lib(?:\..*)?\.d\.ts$/.test(path.basename(real))) ||
       (real.includes(`${path.sep}node_modules${path.sep}`) &&
@@ -476,10 +481,11 @@ function getProtoSourceClosure(program: ts.Program): ProtoSourceClosure {
   const stripText = ({ text: _, ...meta }: FileSnapshot) => meta;
   const files: ProtoClosureFile[] = [],
     missing = [...record.missing];
+  const preludeResolved = path.resolve(PRELUDE_PATH);
   for (const filePath of [...loaded].sort()) {
     const snap = record.files.get(filePath);
     if (!snap) missing.push({ path: filePath, reason: 'No snapshot.' });
-    else files.push({ ...stripText(snap), role: filePath === PRELUDE_PATH ? 'prelude' : 'source' });
+    else files.push({ ...stripText(snap), role: filePath === preludeResolved ? 'prelude' : 'source' });
   }
   for (const res of record.resolutions)
     if (res.resolvedPath && !loaded.has(res.resolvedPath))
