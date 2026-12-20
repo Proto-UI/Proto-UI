@@ -1118,9 +1118,10 @@ test('Real TypeScript SDK (tsc) compile diagnostics resolve through emitted Sour
     .getPreEmitDiagnostics(ts.createProgram([genPath], tsOptions))
     .filter((d) => d.file && path.resolve(d.file.fileName) === path.resolve(genPath));
   const typeErrors = diagnostics.filter((d) => d.code === 2322);
-  assert.equal(typeErrors.length, 3, `expected 3 TS2322 errors, got ${typeErrors.length}`);
+  // 3 injected declaration type mismatches + 1 downstream return-type mismatch on `return doubled + step;`.
+  assert.equal(typeErrors.length, 4, `expected 4 TS2322 errors, got ${typeErrors.length}`);
 
-  const resolvedByFile = new Map();
+  const resolvedLocations = [];
   for (const diag of typeErrors) {
     assert.ok(diag.file && diag.start !== undefined);
     const { line, character } = diag.file.getLineAndCharacterOfPosition(diag.start);
@@ -1139,22 +1140,41 @@ test('Real TypeScript SDK (tsc) compile diagnostics resolve through emitted Sour
     assert.equal(fromOrigin.column, fromMap.column);
     assert.ok(fromOrigin.end > fromOrigin.start, 'expected non-empty authored byte span');
 
-    resolvedByFile.set(fromMap.source, fromMap);
+    resolvedLocations.push({
+      file: fromMap.source,
+      line: fromMap.line,
+      column: fromMap.column,
+    });
   }
 
   const expectedDoubled = lineAndColOf(fx.texts['helpers.ts'], 'doubled = count * 2');
+  const expectedReturn = lineAndColOf(fx.texts['helpers.ts'], 'return doubled + step;');
   const expectedNext = lineAndColOf(fx.texts['counter-hook.ts'], 'next = run.get(count) + delta');
   const expectedCurrentScaled = lineAndColOf(
     fx.texts['counter.proto.ts'],
     'currentScaled = run.get(scaled)'
   );
 
-  assert.equal(resolvedByFile.get('helpers.ts')?.line, expectedDoubled.line);
-  assert.equal(resolvedByFile.get('helpers.ts')?.column, expectedDoubled.column);
-  assert.equal(resolvedByFile.get('counter-hook.ts')?.line, expectedNext.line);
-  assert.equal(resolvedByFile.get('counter-hook.ts')?.column, expectedNext.column);
-  assert.equal(resolvedByFile.get('counter.proto.ts')?.line, expectedCurrentScaled.line);
-  assert.equal(resolvedByFile.get('counter.proto.ts')?.column, expectedCurrentScaled.column);
+  for (const expected of [
+    { file: 'helpers.ts', line: expectedDoubled.line, column: expectedDoubled.column },
+    { file: 'helpers.ts', line: expectedReturn.line, column: expectedReturn.column },
+    { file: 'counter-hook.ts', line: expectedNext.line, column: expectedNext.column },
+    {
+      file: 'counter.proto.ts',
+      line: expectedCurrentScaled.line,
+      column: expectedCurrentScaled.column,
+    },
+  ]) {
+    assert.ok(
+      resolvedLocations.some(
+        (loc) =>
+          loc.file === expected.file &&
+          loc.line === expected.line &&
+          loc.column === expected.column
+      ),
+      `expected resolved TS2322 at ${expected.file}:${expected.line}:${expected.column}, got ${JSON.stringify(resolvedLocations)}`
+    );
+  }
 });
 
 test('Real Node/V8 runtime exception stack frames resolve through emitted Source Map v3 across Web Components and React', async (t) => {
