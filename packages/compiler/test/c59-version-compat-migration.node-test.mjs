@@ -63,6 +63,7 @@ for (const name of [
   'CustomEvent',
   'Node',
   'navigator',
+  'customElements',
   'MutationObserver',
   'getComputedStyle',
 ]) {
@@ -1466,10 +1467,15 @@ export const AbiContractWidget = definePrototype({
       run.emit(changed, next);
       return next;
     });
+    const pressBump = def.action('pressBump', (run) => {
+      const next = run.get(count) + run.get(props.step);
+      run.set(count, next);
+      run.emit(changed, next);
+    });
     def.expose.state('count', count);
     def.expose.state('summary', summary);
     def.expose.action('bump', bump);
-    def.event.on('press.commit', bump);
+    def.event.on('press.commit', pressBump);
     return (r) => r.el('button', {}, [r.get(summary)]);
   },
 });
@@ -1584,10 +1590,11 @@ export default definePrototype({
   assert.match(gpuiCode, /pub enum AbiContractWidgetSignal\b/);
   assert.match(gpuiCode, /impl g::EventEmitter<AbiContractWidgetSignal> for AbiContractWidget/);
   assert.match(gpuiCode, /pub struct AbiContractWidgetActions<'a, 'app>/);
+  assert.match(gpuiCode, /pub fn bump\(&mut self\)/);
   assert.match(gpuiCode, /pub fn new\(/);
   assert.match(
     gpuiCode,
-    /pub fn set_props\(&mut self, props: AbiContractWidgetProps, cx: &mut Cx<Self>\)/
+    /pub fn set_props\(\s*&mut self,\s*props:\s*AbiContractWidgetProps,\s*cx:\s*&mut Cx<Self>,?\s*\)/
   );
   assert.match(gpuiCode, /pub fn actions<'a, 'app>\(/);
 
