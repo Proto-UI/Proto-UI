@@ -337,11 +337,10 @@ const Panel = defineComponent({
             ;
         });
         onUpdated(() => {
+            if (!$suppressNativeUpdated)
+                $commitView();
             if ($suppressNativeUpdated) {
                 $suppressNativeUpdated = false;
-            }
-            else {
-                $commitView();
             }
         });
         onActivated(() => {
@@ -517,11 +516,10 @@ const Dialog = defineComponent({
             ;
         });
         onUpdated(() => {
+            if (!$suppressNativeUpdated_2)
+                $commitView_2();
             if ($suppressNativeUpdated_2) {
                 $suppressNativeUpdated_2 = false;
-            }
-            else {
-                $commitView_2();
             }
         });
         onActivated(() => {

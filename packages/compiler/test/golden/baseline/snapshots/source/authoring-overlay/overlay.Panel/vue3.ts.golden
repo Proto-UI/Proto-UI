@@ -180,11 +180,10 @@ const Panel = defineComponent({
             ;
         });
         onUpdated(() => {
+            if (!$suppressNativeUpdated)
+                $commitView();
             if ($suppressNativeUpdated) {
                 $suppressNativeUpdated = false;
-            }
-            else {
-                $commitView();
             }
         });
         onActivated(() => {

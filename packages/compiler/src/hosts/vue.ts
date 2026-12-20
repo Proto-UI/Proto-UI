@@ -780,8 +780,10 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             suppressNativeUpdated ??= id(names.take('$suppressNativeUpdated'));
             updated.push(
               f.createIfStatement(
-                suppressNativeUpdated,
-                block([stmt(f.createAssignment(suppressNativeUpdated, f.createFalse()))]),
+                f.createPrefixUnaryExpression(
+                  ts.SyntaxKind.ExclamationToken,
+                  suppressNativeUpdated
+                ),
                 block([callCommit()])
               )
             );
@@ -898,11 +900,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             ? (root: ts.Expression, owner: ts.Expression) =>
                 f.createIfStatement(
                   f.createBinaryExpression(
-                    f.createBinaryExpression(
-                      root,
-                      ts.SyntaxKind.AmpersandAmpersandToken,
-                      owner
-                    ),
+                    f.createBinaryExpression(root, ts.SyntaxKind.AmpersandAmpersandToken, owner),
                     ts.SyntaxKind.AmpersandAmpersandToken,
                     f.createBinaryExpression(
                       f.createStrictInequality(root, mountedNativeRoot),
@@ -1089,12 +1087,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                           ),
                           block(
                             publishMountedNative
-                              ? [
-                                  publishMountedNative(
-                                    member(id(bind.name), 'value'),
-                                    owner
-                                  ),
-                                ]
+                              ? [publishMountedNative(member(id(bind.name), 'value'), owner)]
                               : []
                           )
                         ),
@@ -1111,11 +1104,24 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           };
           hook('onMounted', mount);
           hook('onBeforeUpdate', beforeUpdateGeometry);
+          if (suppressNativeUpdated) {
+            updated.push(
+              f.createIfStatement(
+                suppressNativeUpdated,
+                block([stmt(f.createAssignment(suppressNativeUpdated, f.createFalse()))])
+              )
+            );
+          }
           hook('onUpdated', updated);
           hook('onActivated', [
             ...activityStep(true),
             ...(publishMountedNative
-              ? [publishMountedNative(member(id(bind!.name), 'value'), member(portalOwnerRef!, 'value'))]
+              ? [
+                  publishMountedNative(
+                    member(id(bind!.name), 'value'),
+                    member(portalOwnerRef!, 'value')
+                  ),
+                ]
               : bindRoot(true)),
             ...activatedGeometry,
           ]);
