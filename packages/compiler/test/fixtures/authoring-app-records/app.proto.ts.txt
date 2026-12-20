@@ -2,7 +2,6 @@ import {
   createContextKey,
   declareExtern,
   definePrototype,
-  tw,
   type Option,
   type Result,
 } from '@proto.ui/core/authoring';
@@ -163,7 +162,7 @@ export const AsyncTabPanel = definePrototype({
     def.expose.action('cancel', cancel);
 
     return (renderer) =>
-      renderer.el('section', { style: tw('c45-tab-panel') }, [renderer.get(label)]);
+      renderer.el('section', {}, [renderer.get(label)]);
   },
 });
 
@@ -322,7 +321,7 @@ export const RecordEditor = definePrototype({
     def.expose.action('cancelPending', cancelPending);
 
     return (renderer) =>
-      renderer.el('section', { style: tw('c45-record-editor') }, [renderer.get(statusLabel)]);
+      renderer.el('section', {}, [renderer.get(statusLabel)]);
   },
 });
 
@@ -425,7 +424,7 @@ export default definePrototype({
     def.expose.action('selectTab', selectTab);
 
     return (renderer) =>
-      renderer.el('div', { style: tw('c45-workspace') }, [
+      renderer.el('div', {}, [
         renderer.get(workspaceSummary),
         renderer.child(AsyncTabPanel, { key: 'tabs', props: {} }),
         renderer.child(RecordEditor, {
