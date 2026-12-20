@@ -576,6 +576,7 @@ function multiFileFixture(t) {
       helperFn: lineNumberOf(helpersText, 'export function scaleCount'),
       helperDoubled: lineNumberOf(helpersText, 'const doubled = count * 2;'),
       helperReturn: lineNumberOf(helpersText, 'return doubled + step;'),
+      hookState: lineNumberOf(hookText, "const count = def.state.define<number>('count'"),
       hookBump: lineNumberOf(hookText, 'const bump = def.action'),
       hookNext: lineNumberOf(hookText, 'const next = run.get(count) + delta;'),
       hookSet: lineNumberOf(hookText, 'run.set(count, next);'),
@@ -646,7 +647,13 @@ test('TypeScript/Web targets emit valid Source Map v3 and round-trip multi-file 
     assert.equal(nextPos?.source, 'counter-hook.ts', target);
     assert.equal(nextPos?.line, fx.expectedLines.hookNext, target);
 
-    const writeLine = findGeneratedLine(artifact.code, /checkConstrainedNumber\(/);
+    const initLine = findGeneratedLine(artifact.code, /checkConstrainedNumber\(0\b/);
+    assert.ok(initLine, `${target}: missing constrained state initializer line`);
+    const initPos = resolveSourceMapPosition(sm, initLine.line, 1);
+    assert.equal(initPos?.source, 'counter-hook.ts', target);
+    assert.equal(initPos?.line, fx.expectedLines.hookState, target);
+
+    const writeLine = findGeneratedLine(artifact.code, /checkConstrainedNumber\(next\b/);
     assert.ok(writeLine, `${target}: missing constrained state write line`);
     const writePos = resolveSourceMapPosition(sm, writeLine.line, 1);
     assert.equal(writePos?.source, 'counter-hook.ts', target);
