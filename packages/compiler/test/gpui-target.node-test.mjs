@@ -6,8 +6,15 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { AUTHORING_DECLARATIONS, createProtoProgram } from '@proto.ui/compiler/frontend';
+import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { walkStmts } from '@proto.ui/compiler/ir';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
+import {
+  C45_RULES_V1,
+  C45_RULES_V2,
+  materializeC45AppSources,
+} from './fixtures/c45-app-fixture.mjs';
 import {
   controlledSelection,
   directPair,
@@ -585,6 +592,26 @@ test('external Rust consumer renders and interacts with generated views in headl
   const tabsFile = 'context-owned-async-tabs.proto.ts.txt';
   const tabsOwner = authoredSource(tabsFile, 'AsyncTabsOwner', 'default');
   const tabsPanel = authoredSource(tabsFile, 'AsyncTabPanel', 'AsyncTabPanel');
+  const compileC45 = (rules, publicName, exportName) => {
+    const dir = join(crate, `c45-src-${randomUUID()}`);
+    mkdirSync(dir, { recursive: true });
+    try {
+      const { appPath } = materializeC45AppSources(dir, { rules });
+      const program = createProtoProgram({
+        rootNames: [appPath],
+        currentDirectory: dir,
+        compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+      });
+      const produced = produceComponentIR(program, { fileName: appPath, exportName, publicName });
+      assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+      return produced.component;
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const c45Workspace = compileC45(C45_RULES_V1, 'RecordsWorkspace', 'default');
+  const c45EditorV1 = compileC45(C45_RULES_V1, 'RecordEditor', 'RecordEditor');
+  const c45EditorV2 = compileC45(C45_RULES_V2, 'RecordEditor', 'RecordEditor');
   for (const input of [tabsOwner, tabsPanel]) {
     assert.equal(input.status, 'produced', JSON.stringify(input.diagnostics));
     const unit = input.component;
@@ -731,6 +758,31 @@ test('external Rust consumer renders and interacts with generated views in headl
       'async_tab_panel',
       tabsPanel.component,
       { 'authoring.load-tab': { path: 'crate::tabs_loader::load_panel_tab' } },
+    ],
+    [
+      'records_workspace',
+      c45Workspace,
+      {
+        'app.load-tab': { path: 'crate::record_store::load_workspace_tab' },
+        'app.load-record': { path: 'crate::record_store::load_workspace_record' },
+        'app.save-record': { path: 'crate::record_store::save_workspace_record' },
+      },
+    ],
+    [
+      'record_editor',
+      c45EditorV1,
+      {
+        'app.load-record': { path: 'crate::record_store::load_editor_record' },
+        'app.save-record': { path: 'crate::record_store::save_editor_record' },
+      },
+    ],
+    [
+      'record_editor_v2',
+      c45EditorV2,
+      {
+        'app.load-record': { path: 'crate::record_store::load_editor_v2_record' },
+        'app.save-record': { path: 'crate::record_store::save_editor_v2_record' },
+      },
     ],
   ];
   const svgStatic = svgGeometryConsumerProbe(false);
@@ -902,9 +954,50 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test view_geometry::disposed_and_unmounted_owner_cancels_pending_geometry_requests_cleanly \.\.\. ok\r?$/m,
     /^test view_geometry::detached_geometry_lease_clears_pending_requests_before_remount \.\.\. ok\r?$/m,
     /^test view_geometry::rapid_detach_and_remount_before_executor_flush_clears_pending_and_advances_generation \.\.\. ok\r?$/m,
+    /^test list_detail_edit::workspace_list_detail_tabs_and_leave_during_pending_request \.\.\. ok\r?$/m,
+    /^test list_detail_edit::record_editor_validation_failure_recovery_retry_and_retire_cancel \.\.\. ok\r?$/m,
+    /^test list_detail_edit::shared_rule_edit_propagates_to_gpui_compiled_editor \.\.\. ok\r?$/m,
   ]) {
     assert.match(result.stdout, passedCase);
   }
+  // Real GPUI library packaging verification via Cargo (`cargo build --lib`).
+  const pkgBuild = spawnSync(
+    'cargo',
+    ['build', '--lib', '--manifest-path', cargoToml, '--message-format=json'],
+    {
+      cwd: crate,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'inherit'],
+    }
+  );
+  assert.ifError(pkgBuild.error);
+  assert.equal(
+    pkgBuild.status,
+    0,
+    `cargo build --lib failed (${pkgBuild.signal ?? pkgBuild.status}) in ${crate}`
+  );
+  const rlibArtifacts = pkgBuild.stdout
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line) => {
+      try {
+        return JSON.parse(line);
+      } catch {
+        return null;
+      }
+    })
+    .filter(
+      (msg) =>
+        msg?.reason === 'compiler-artifact' &&
+        msg.target?.name === 'generated_gpui_consumer' &&
+        Array.isArray(msg.filenames)
+    )
+    .flatMap((msg) => msg.filenames)
+    .filter((file) => file.endsWith('.rlib'));
+  assert.ok(
+    rlibArtifacts.length >= 1 && rlibArtifacts.every((file) => existsSync(file)),
+    `Expected compiled GPUI .rlib package artifact, got: ${JSON.stringify(rlibArtifacts)}`
+  );
   const resolved = packageTables(readFileSync(cargoLock, 'utf8'));
   assert.deepEqual(
     packageSources(resolved, packageName),

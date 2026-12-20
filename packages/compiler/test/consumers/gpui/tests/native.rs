@@ -10,6 +10,7 @@ mod direct_pair;
 mod equals_parity;
 mod handwritten_baseline;
 mod keyed_task_source;
+mod list_detail_edit;
 mod observer_probe;
 mod lifecycle_probe;
 mod native_button;

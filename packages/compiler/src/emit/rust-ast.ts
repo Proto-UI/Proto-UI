@@ -296,8 +296,14 @@ export function type(t: Type): string {
       return t.items.length === 1 ? `(${type(t.items[0]!)},)` : `(${join(t.items.map(type))})`;
     case 'slice':
       return `[${type(t.of)}]`;
-    case 'fn':
-      return `fn(${join(t.params.map(type))})${t.ret ? ` -> ${type(t.ret)}` : ''}`;
+    case 'fn': {
+      const params = t.params.map(type);
+      const signature =
+        params.length >= 4
+          ? `fn(\n${params.map((param) => `        ${param}`).join(',\n')},\n    )`
+          : `fn(${join(params)})`;
+      return `${signature}${t.ret ? ` -> ${type(t.ret)}` : ''}`;
+    }
     case 'impl':
     case 'dyn':
       return `${t.kind} ${bounds(t.bounds)}`;
@@ -470,7 +476,7 @@ function assign(lhs: string, e: Expr, c: Ctx, field = false): string {
     }
     return `${lhs} ${same}`;
   };
-  if (same !== undefined && fits(`${lhs} ${same}`, c)) return finishSame();
+  if (same !== undefined && (fits(`${lhs} ${same}`, c) || lhs.includes('\n'))) return finishSame();
   const nextCtx: Ctx = { ind: c.ind + 1, trail: c.trail };
   const next = expr(e, nextCtx)!;
   const nextMarks = takeMarks();

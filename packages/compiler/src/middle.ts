@@ -910,6 +910,11 @@ function selectBody(
               raw[key].add(item);
               changed = true;
             }
+        for (const site of callee.capOpSites)
+          if (!raw.capOpSites.includes(site)) {
+            raw.capOpSites.push(site);
+            changed = true;
+          }
         if (callee.mayFail && !raw.mayFail) {
           raw.mayFail = true;
           changed = true;
