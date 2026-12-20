@@ -474,6 +474,13 @@ export function createWebControlLabelParticipant() {
   let connect: ((ref: ControlLabelRef) => () => void) | undefined;
   let release: (() => void) | undefined;
   let detach: (() => void) | undefined;
+  let currentOptions: { naming: boolean; activation: boolean } = {
+    naming: false,
+    activation: false,
+  };
+  let synced = false;
+  let activeHost: { setActivation(enabled: boolean): void } | undefined;
+  let activeBinding: ControlLabelBinding | undefined;
   const owner = {};
   const semanticRef = createA11ySemanticObjectRef();
   const replace = () => {
@@ -489,6 +496,17 @@ export function createWebControlLabelParticipant() {
       ref = next;
       replace();
     },
+    sync(next: { naming: boolean; activation: boolean }) {
+      const changed =
+        !synced ||
+        currentOptions.naming !== next.naming ||
+        currentOptions.activation !== next.activation;
+      synced = true;
+      if (!changed) return;
+      currentOptions = { naming: next.naming, activation: next.activation };
+      activeHost?.setActivation(currentOptions.activation);
+      activeBinding?.refresh();
+    },
     attach(
       member: HTMLElement,
       signal: AbortSignal,
@@ -496,15 +514,17 @@ export function createWebControlLabelParticipant() {
       activate?: (current: () => boolean, source: 'pointer' | 'accessibility') => void,
       route?: WebControlLabelRoute
     ) {
+      if (!synced) currentOptions = { naming: options.naming, activation: options.activation };
       const kind = activate ? 'target' : 'label';
       function bind(root: HTMLElement, labelRef: ControlLabelRef) {
         let binding: ControlLabelBinding | undefined;
         const host = createWebControlLabelHost(() => root).attach({
           kind,
-          activation: options.activation,
+          activation: currentOptions.activation,
           onActivate: (source) => binding?.requestActivation(source),
           onViewChange: () => binding?.refresh(),
         });
+        activeHost = host;
         const project = createWebA11yProjector(root);
         const subject = { objectRef: semanticRef, states: {}, actions: {}, relations: {} };
         project(subject);
@@ -515,7 +535,7 @@ export function createWebControlLabelParticipant() {
             kind,
             semanticRef,
             view: host.view,
-            options: () => options,
+            options: () => currentOptions,
             activate: (current, source) => {
               if (current()) activate?.(current, source);
             },
@@ -545,12 +565,16 @@ export function createWebControlLabelParticipant() {
               else root.removeAttribute('data-pui-control-label-diagnostic');
             },
           });
+          activeBinding = binding;
         } catch (error) {
+          if (activeHost === host) activeHost = undefined;
           host.dispose();
           project.dispose?.();
           throw error;
         }
         return () => {
+          if (activeHost === host) activeHost = undefined;
+          if (activeBinding === binding) activeBinding = undefined;
           root.removeAttribute('data-pui-control-label-diagnostic');
           try {
             binding?.dispose();

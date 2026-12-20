@@ -167,7 +167,16 @@ const flutter = {
   focus: native,
   accessible: {
     ...native,
-    inputs: ['name', 'pressed', 'disabled', 'checked', 'readOnly', 'expanded', 'selected'],
+    inputs: [
+      'name',
+      'pressed',
+      'disabled',
+      'checked',
+      'readOnly',
+      'expanded',
+      'selected',
+      'valueText',
+    ],
     metadataValues: { role: ['button'] },
   },
   trigger: missing('There is no shared activation surface binding.'),
