@@ -653,12 +653,13 @@ fn run_reentrant_subscriber_trace<T: ToggleSubject>() -> ReentryTrace {
         m.click();
         let final_step = m.observe("after_reentry", &signals);
 
+        let recorded = signals.borrow().clone();
         ReentryTrace {
             subscriber_error: subscriber_error.get(),
             subscriber_queue_outcome: subscriber_queue_outcome.get(),
             snapshot_during_subscriber: snapshot_during_subscriber.get(),
             final_active: final_step.active,
-            signals: signals.borrow().clone(),
+            signals: recorded,
         }
     })
 }
