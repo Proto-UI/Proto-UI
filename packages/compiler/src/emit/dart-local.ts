@@ -368,6 +368,7 @@ export function lowerDartBody(
       ? { kind: 'unary', op: '-', expr: { kind: 'double', value: -v } }
       : { kind: 'double', value: v };
   const literal = (lit: LiteralValue): Expr => {
+    if (lit.kind === 'unit') return { kind: 'null' };
     if (lit.kind === 'bool') return { kind: 'bool', value: lit.value };
     if (lit.kind === 'text') return { kind: 'string', value: lit.value };
     if (lit.kind === 'tokens') return strings(lit.values);

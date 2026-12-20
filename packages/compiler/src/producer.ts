@@ -1397,6 +1397,8 @@ class ModuleProducer {
           sym.valueDeclaration?.getSourceFile().fileName === PRELUDE_PATH
         )
           return this.litOf(sym.name === 'NaN' ? NaN : Infinity)!;
+        if (expr.text === 'undefined' && expected === 'unit')
+          return typed({ kind: 'lit', value: { kind: 'unit' } }, 'unit');
         fail('producer/identifier', expr, `Unresolved ${expr.text}.`);
       }
       if (ts.isBinaryExpression(expr)) {
