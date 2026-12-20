@@ -967,8 +967,8 @@ function supportsNativeOverlay(
 /**
  * A composited overlay surface combines the portable overlay surface with its
  * optional positioning, focus-scope, boundary and presence companions on one
- * shared geometry. Keep this slice explicit: anything outside these kinds falls
- * back to the legacy emitter rather than inheriting an unbounded combination.
+ * shared geometry. Keep this slice explicit: anything outside these kinds is
+ * rejected explicitly rather than inheriting an unbounded combination.
  */
 function supportsNativeOverlaySurface(
   unit: LoweredUnit,
@@ -1399,17 +1399,15 @@ export function supportsLocalModule(
     );
   }
 
-  // Only React's native binding has keyed children today. Retire the legacy
-  // path for a root composing static, prop-free leaves (including leaves that
-  // declare public signals) and pure keys that read live parent bindings on
-  // React; direct keyed children may forward declared props (including pure
-  // dynamic keys through the host child binding), and anatomy composition
-  // admits family-owned child props while retaining keyed lifetime across
-  // recursively referenced children with cycle detection. A prop-free bare
-  // root-slot leaf and a child whose declared props are all defaulted without
-  // explicit forwarding are admitted. Static nested child graphs with declared
-  // props are admitted; prop-bearing child signals, non-defaulted omitted child
-  // props and window inheritance remain outside this admission.
+  // TypeScript hosts lower keyed children natively: roots composing static,
+  // prop-free leaves (including leaves that declare public signals), pure keys
+  // reading live parent bindings, direct keyed children forwarding declared
+  // props, and anatomy composition admitting family-owned child props with
+  // cycle detection. A prop-free bare root-slot leaf and a child whose declared
+  // props are all defaulted without explicit forwarding are admitted. Static
+  // nested child graphs with declared props are admitted; prop-bearing child
+  // signals, non-defaulted omitted child props and window inheritance remain
+  // outside this admission.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
   const richChild = anatomyEnabled && Boolean(ir.families?.length);
