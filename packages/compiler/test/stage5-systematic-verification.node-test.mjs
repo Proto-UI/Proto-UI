@@ -282,6 +282,14 @@ test('C48: multi-target differential execution matches independent expected mode
           `${tag} (${target}): async task diverged from reference: ${JSON.stringify(result.diffs.targetsVsReference[target])}`
         );
       }
+      for (const nativeTarget of ['gpui', 'flutter']) {
+        assert.equal(
+          result.nativeAudit[nativeTarget].status,
+          'emitted',
+          `${tag} (${nativeTarget}): expected async task archetype to emit natively, got ${JSON.stringify(result.nativeAudit[nativeTarget])}`
+        );
+        diffStats.nativeEmitted[nativeTarget] += 1;
+      }
       diffStats.programsExecuted += 1;
       diffStats.totalEventsChecked += result.expectedTrace.length;
     } else if (spec.archetype === 'composition-context-keys') {

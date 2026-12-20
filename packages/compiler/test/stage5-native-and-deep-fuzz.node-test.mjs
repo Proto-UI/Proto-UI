@@ -13,6 +13,7 @@ import { emitGpui } from '../src/targets/gpui.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { resolveRustTools } from './fixtures/rust-tools.mjs';
+import { externBindings } from './golden/harness.mjs';
 import { parseFuzzConfig } from './fixtures/stage5/prng.mjs';
 import { generateValidCorpus } from './fixtures/stage5/ast-program-generator.mjs';
 import {
@@ -93,9 +94,10 @@ test('Stage 5 native GPUI verification: emitted Rust source passes rustfmt --che
 
   for (const entry of corpus) {
     const ir = compileAuthoredSource(entry.sourceText, entry.spec.publicName);
+    const bindings = externBindings(ir, 'gpui');
     let rustCode;
     try {
-      rustCode = emitGpui(ir);
+      rustCode = emitGpui(ir, Object.keys(bindings).length > 0 ? { bindings } : {});
     } catch (err) {
       if (err instanceof ComponentIRDiagnostic && err.category === 'backend-missing') {
         failClosedCount += 1;
@@ -163,9 +165,10 @@ test('Stage 5 native Flutter verification: emitted Dart source passes dart forma
 
   for (const entry of corpus) {
     const ir = compileAuthoredSource(entry.sourceText, entry.spec.publicName);
+    const bindings = externBindings(ir, 'flutter');
     let dartCode;
     try {
-      dartCode = emitFlutter(ir);
+      dartCode = emitFlutter(ir, Object.keys(bindings).length > 0 ? { bindings } : {});
     } catch (err) {
       if (err instanceof ComponentIRDiagnostic && err.category === 'backend-missing') {
         failClosedCount += 1;
@@ -176,9 +179,13 @@ test('Stage 5 native Flutter verification: emitted Dart source passes dart forma
     emittedCount += 1;
     const outFile = path.join(dir, `${entry.spec.publicName}.dart`);
     writeFileSync(outFile, dartCode, 'utf8');
-    const fmt = spawnSync(dartBin, ['format', '--output=none', '--set-exit-if-changed', outFile], {
-      encoding: 'utf8',
-    });
+    const fmt = spawnSync(
+      dartBin,
+      ['format', '--language-version=latest', '--output=none', '--set-exit-if-changed', outFile],
+      {
+        encoding: 'utf8',
+      }
+    );
     assert.equal(
       fmt.status,
       0,

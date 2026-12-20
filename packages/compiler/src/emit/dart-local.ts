@@ -292,6 +292,8 @@ interface Env {
   promoted: Set<string>;
   /** Union locals a switch case has promoted to the case's subclass. */
   cases: Map<string, string>;
+  /** Staged boolean fields currently holding a known constant literal. */
+  knownBools: Map<string, boolean>;
   names: NameAllocator;
   labels: Map<string, string>;
   out: Stmt[];
@@ -712,6 +714,17 @@ export function lowerDartBody(
     if (ctx.task && s.effects.length && host.checkpoint) ctx.out.push(host.checkpoint());
   };
 
+  /** A constant boolean value Dart's flow analysis knows for a test expression. */
+  const constBool = (e: IrExpr, env: Env | undefined): boolean | undefined => {
+    if (e.kind === 'lit' && e.value.kind === 'bool') return e.value.value;
+    if (e.kind === 'state' && env?.staged.has(e.id)) return env.knownBools.get(e.id);
+    if (e.kind === 'unary' && e.op === 'not') {
+      const inner = constBool(e.value, env);
+      return inner === undefined ? undefined : !inner;
+    }
+    return undefined;
+  };
+
   const expr = (e: IrExpr, env: Env | undefined): Expr => {
     const sub = (x: IrExpr) => expr(x, env);
     switch (e.kind) {
@@ -836,8 +849,8 @@ export function lowerDartBody(
       }
       case 'cond': {
         // Dart reports the arm a constant test never takes as dead code.
-        if (e.test.kind === 'lit' && e.test.value.kind === 'bool')
-          return expr(e.test.value.value ? e.then : e.else, env);
+        const known = constBool(e.test, env);
+        if (known !== undefined) return expr(known ? e.then : e.else, env);
         const t = env ? narrow(e.test, true, env) : env;
         const f = env ? narrow(e.test, false, env) : env;
         return { kind: 'cond', test: sub(e.test), then: expr(e.then, t), else: expr(e.else, f) };
@@ -890,6 +903,7 @@ export function lowerDartBody(
     locals: new Map(env.locals),
     promoted: new Set(env.promoted),
     cases: new Map(env.cases),
+    knownBools: new Map(env.knownBools),
     helpers: new Map(env.helpers),
     slots: new Map(env.slots),
     prepared: new Map(env.prepared),
@@ -998,7 +1012,12 @@ export function lowerDartBody(
           const local = ctx.names.take(s.binding.name);
           ctx.locals.set(s.binding.id, name(local));
           localTypes.set(s.binding.id, s.binding.type);
-          ctx.out.push({ kind: 'final', name: local, init: value });
+          ctx.out.push({
+            kind: 'final',
+            ...(s.value.kind === 'tagged' ? { type: type(s.binding.type) } : {}),
+            name: local,
+            init: value,
+          });
         } else if (s.kind === 'exit') {
           ctx.out.push({ kind: 'break', label: ctx.labels.get(s.label)! });
         } else if (s.kind === 'set') {
@@ -1034,6 +1053,11 @@ export function lowerDartBody(
           }
           const target = ctx.staged.get(s.target) ?? memberName.get(s.target)!;
           ctx.out.push({ kind: 'expr', expr: bin('=', name(target), value) });
+          if (ctx.staged.has(s.target)) {
+            const known = constBool(s.value, ctx);
+            if (known !== undefined) ctx.knownBools.set(s.target, known);
+            else ctx.knownBools.delete(s.target);
+          }
         } else if (s.kind === 'effect-slot') {
           if (!usedLocals.has(s.id)) {
             ctx.slots.set(s.id, { operands: s.operands });
@@ -1103,6 +1127,7 @@ export function lowerDartBody(
         const label = ctx.names.take('scope');
         const out: Stmt[] = [];
         inner(s.body, fork(ctx, out, { labels: new Map(ctx.labels).set(s.label, label) }));
+        ctx.knownBools.clear();
         ctx.out.push({ kind: 'block', label, body: out });
         return false;
       },
@@ -1112,14 +1137,16 @@ export function lowerDartBody(
           const done = arm(stmts, fork(next, out));
           return [out, done] as const;
         };
-        if (s.kind === 'if' && s.test.kind === 'lit' && s.test.value.kind === 'bool')
-          return arm(s.test.value.value ? s.then : s.else, ctx);
         if (s.kind === 'if') {
+          const known = constBool(s.test, ctx);
+          if (known !== undefined) return arm(known ? s.then : s.else, ctx);
+          const cond = expr(s.test, ctx);
           const [then, left] = sub(s.then, narrow(s.test, true, ctx));
           const [other, right] = sub(s.else, narrow(s.test, false, ctx));
+          ctx.knownBools.clear();
           ctx.out.push({
             kind: 'if',
-            cond: expr(s.test, ctx),
+            cond,
             then,
             ...(other.length ? { else: other } : {}),
           });
@@ -1141,6 +1168,7 @@ export function lowerDartBody(
         if (s.value.kind === 'ref') inner.promoted.add(s.value.id);
         const [some, left] = sub(present?.body ?? [], inner);
         const [none, right] = sub(absent?.body ?? [], ctx);
+        ctx.knownBools.clear();
         ctx.out.push({
           kind: 'if',
           cond: bind ? subject : isNull(subject, true),
@@ -1166,7 +1194,11 @@ export function lowerDartBody(
                   return { name: paramName, type: type(field.binding.type) };
                 });
                 const joinOut: Stmt[] = [];
-                const joinEnv = fork(ctx, joinOut, { names: joinNames, staged: joinStaged });
+                const joinEnv = fork(ctx, joinOut, {
+                  names: joinNames,
+                  staged: joinStaged,
+                  knownBools: new Map(),
+                });
                 emitPendingHelpers(ctx.task!.facts, joinEnv);
                 emitBody(joinEnv);
                 ctx.out.push({
@@ -1200,7 +1232,10 @@ export function lowerDartBody(
                 const external = unit.ir.externs.find((entry) => entry.binding.id === s.extern)!;
                 const nextNames = ctx.names.scope();
                 const resumeOut: Stmt[] = [];
-                const nextEnv = fork(ctx, resumeOut, { names: nextNames });
+                const nextEnv = fork(ctx, resumeOut, {
+                  names: nextNames,
+                  knownBools: new Map(),
+                });
                 const hasBound = Boolean(
                   s.binding &&
                   (usedLocals.has(s.binding.id) || data.listKind(s.binding.type) !== null)
@@ -1255,7 +1290,12 @@ export function lowerDartBody(
     let subject = expr(s.value, ctx);
     if (s.value.kind !== 'ref') {
       const local = ctx.names.take('matched');
-      ctx.out.push({ kind: 'final', name: local, init: subject });
+      ctx.out.push({
+        kind: 'final',
+        ...(s.value.kind === 'tagged' ? { type: type(t) } : {}),
+        name: local,
+        init: subject,
+      });
       subject = name(local);
     }
     let done = true;
@@ -1282,6 +1322,7 @@ export function lowerDartBody(
       if (!inner.out.length) inner.out.push({ kind: 'break' });
       return { type: data.variant(t, c.tag), body: inner.out };
     });
+    ctx.knownBools.clear();
     ctx.out.push({ kind: 'switch', subject, cases });
     return done;
   };
@@ -1356,6 +1397,7 @@ export function lowerDartBody(
     prepared: new Map(),
     promoted: new Set(),
     cases: new Map(),
+    knownBools: new Map(),
     names,
     labels: new Map(),
     out: [],
@@ -1426,6 +1468,7 @@ export function lowerDartBody(
     }
     env.staged = staged;
     env.discarded = discarded;
+    env.knownBools = new Map();
     emitPendingHelpers(facts, env);
   };
   const snapshotParams = (fn: Behavior, env: Env, out: Stmt[] = env.out) => {

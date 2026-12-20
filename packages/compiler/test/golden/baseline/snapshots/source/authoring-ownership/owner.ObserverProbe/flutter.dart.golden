@@ -442,7 +442,7 @@ class ObserverProbeState extends State<ObserverProbe> {
     return _actions.run<void>(() {
       var pending_pressed = _pressed;
       pending_pressed = false;
-      final operand = pending_pressed ? 'still pressed' : 'clean';
+      final operand = 'clean';
       _pressed = pending_pressed;
       _actions.effect(() {
         widget.onEntry?.call(operand);
