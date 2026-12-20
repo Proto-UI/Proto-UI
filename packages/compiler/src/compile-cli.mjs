@@ -36,18 +36,51 @@ const SOURCEMAP_EMITTERS = {
   'web-components': 'emitWebComponentsWithSourceMap',
 };
 
-async function writeAtomicFile(dest, content) {
-  const tempPath = path.join(path.dirname(dest), `.proto-${randomUUID()}.tmp`);
-  const handle = await open(tempPath, 'wx');
+async function writeAtomicOutputs(outputs) {
+  const token = randomUUID();
+  const staged = outputs.map(({ dest, content }) => ({
+    dest,
+    content,
+    temp: path.join(path.dirname(dest), `.proto-${token}-${path.basename(dest)}.tmp`),
+    backup: path.join(path.dirname(dest), `.proto-${token}-${path.basename(dest)}.bak`),
+    hadOriginal: false,
+  }));
   try {
-    try {
-      await handle.writeFile(content, 'utf8');
-    } finally {
-      await handle.close();
+    for (const output of staged) {
+      const handle = await open(output.temp, 'wx');
+      try {
+        await handle.writeFile(output.content, 'utf8');
+      } finally {
+        await handle.close();
+      }
     }
-    await rename(tempPath, dest);
+    for (const output of staged) {
+      try {
+        await rename(output.dest, output.backup);
+        output.hadOriginal = true;
+      } catch (err) {
+        if (err.code !== 'ENOENT') throw err;
+      }
+    }
+    try {
+      for (const output of staged) await rename(output.temp, output.dest);
+    } catch (err) {
+      for (const output of staged) await rm(output.dest, { force: true });
+      for (const output of staged) {
+        if (output.hadOriginal) await rename(output.backup, output.dest);
+      }
+      throw err;
+    }
+    for (const output of staged) await rm(output.backup, { force: true });
   } catch (err) {
-    await rm(tempPath, { force: true });
+    for (const output of staged) await rm(output.temp, { force: true });
+    for (const output of staged) {
+      if (output.hadOriginal) {
+        await rm(output.dest, { force: true });
+        await rename(output.backup, output.dest).catch(() => {});
+      }
+      await rm(output.backup, { force: true });
+    }
     throw err;
   }
 }
@@ -244,10 +277,14 @@ export async function runCompileCli(args, io = process) {
 
     const writtenCode =
       artifact && isTsTarget ? `${code}//# sourceMappingURL=${path.basename(mapDest)}\n` : code;
-    await writeAtomicFile(dest, writtenCode);
+    const outputs = [{ dest, content: writtenCode }];
     if (artifact && mapDest) {
-      await writeAtomicFile(mapDest, `${JSON.stringify(artifact.sourceMap, null, 2)}\n`);
+      outputs.push({
+        dest: mapDest,
+        content: `${JSON.stringify(artifact.sourceMap, null, 2)}\n`,
+      });
     }
+    await writeAtomicOutputs(outputs);
     if (options.json) {
       io.stdout.write(
         `${JSON.stringify(

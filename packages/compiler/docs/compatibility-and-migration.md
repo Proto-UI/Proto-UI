@@ -64,7 +64,7 @@ Each official target in `TARGET_DESCRIPTIONS` (`packages/compiler/src/target-des
 - **React `minimumReact` floor**: `--minimum-react <major.minor>` accepts `18.3` or higher. Releases below `19.2` (the default when omitted) bind `@proto.ui/compiler/support/react/earlier`; `19.2` and newer bind `@proto.ui/compiler/support/react/retained`. Versions below `18.3` throw `RangeError`; malformed version strings throw `TypeError`.
 - **Vue 2 single-model limit**: Vue 2 allows at most one controlled pair per component and rejects additional controlled pairs with `host-lowering`.
 - **Web Components member safety**: Public props, projections, and actions cannot collide with `HTMLElement` members, lifecycle callbacks (`connectedCallback`, `disconnectedCallback`, `attributeChangedCallback`, `adoptedCallback`, `connectedMoveCallback`, `constructor`), or reserved host properties (`host-name`).
-- **CLI exit codes and atomic writes**: `proto-compiler compile` exits `0` on success, `1` on invalid source or IR, `2` on missing backend/compiler support or unbound externs, and `64` on CLI usage or project configuration errors. `--out` writes via temporary file and atomic rename only after emission succeeds; failed compilations never truncate or overwrite an existing output file, and overwriting any file in `sourceClosure` is rejected.
+- **CLI exit codes and atomic writes**: `proto-compiler compile` exits `0` on success, `1` on invalid source or IR, `2` on missing backend/compiler support or unbound externs, and `64` on CLI usage or project configuration errors. `--out` stages all requested outputs, including the optional sourcemap, before replacing existing files and restores the prior set if a replacement fails; failed compilations never leave a partially updated output set, and overwriting any file in `sourceClosure` is rejected.
 
 ## Supported Host, SDK, and Toolchain Version Matrix
 
@@ -138,9 +138,18 @@ export const LegacyToggle = definePrototype({
       if (run.props.isProvided('active')) active.set(Boolean(p.active));
       disabled.set(Boolean(p.disabled));
     });
-    def.rule({ when: (w) => w.state(active).eq(true), intent: (i) => i.feedback.style.use(tw('bg-primary')) });
-    def.rule({ when: (w) => w.state(active).eq(false), intent: (i) => i.feedback.style.use(tw('bg-muted')) });
-    def.rule({ when: (w) => w.state(disabled).eq(true), intent: (i) => i.feedback.style.use(tw('opacity-50')) });
+    def.rule({
+      when: (w) => w.state(active).eq(true),
+      intent: (i) => i.feedback.style.use(tw('bg-primary')),
+    });
+    def.rule({
+      when: (w) => w.state(active).eq(false),
+      intent: (i) => i.feedback.style.use(tw('bg-muted')),
+    });
+    def.rule({
+      when: (w) => w.state(disabled).eq(true),
+      intent: (i) => i.feedback.style.use(tw('opacity-50')),
+    });
     def.event.on('press.commit', (run) => {
       if (disabled.get()) return;
       const next = !active.get();
