@@ -152,4 +152,17 @@ test('GPUI admission rejects malformed geometry callbacks before lowering', () =
       return true;
     }
   );
+
+  const missingField = structuredClone(base);
+  missingField.types[0].fields.pop();
+  assert.throws(
+    () => emitGpui(missingField),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.equal(error.category, 'backend-missing');
+      assert.deepEqual(error.source, missingField.capabilities[0].source);
+      assert.match(error.message, /GeometrySample record/);
+      return true;
+    }
+  );
 });

@@ -187,7 +187,7 @@ impl ViewGeometryHandle {
             Some(bounds) => {
                 let width = bounds.size.width.as_f32() as f64;
                 let height = bounds.size.height.as_f32() as f64;
-                if width.is_finite() && height.is_finite() && (width > 0.0 || height > 0.0) {
+                if width.is_finite() && height.is_finite() {
                     (true, width, height)
                 } else {
                     (false, 0.0, 0.0)
@@ -273,10 +273,9 @@ impl Drop for GeometryLease {
                     state.detached = true;
                     state.committed_revision = None;
                     state.last_ack = None;
-                    if state.pending.is_empty() {
-                        state.published = None;
-                        state.last_queued_request = None;
-                    }
+                    state.published = None;
+                    state.last_queued_request = None;
+                    state.pending.clear();
                 }
             })
             .detach();

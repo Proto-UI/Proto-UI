@@ -18,7 +18,7 @@ mod __pui_generated {
     type Str = g::SharedString;
     type Sty = g::StyleRefinement;
 
-    #[derive(Clone, Debug)]
+    #[derive(Clone, Debug, PartialEq)]
     pub struct ExactData0 {
         pub generation: f64,
         pub height: f64,
@@ -115,10 +115,7 @@ mod __pui_generated {
             }
         }
 
-        pub fn with_appearance(
-            mut self,
-            s: impl Fn(&ExactProjection, &mut Sty) + 'static,
-        ) -> Self {
+        pub fn with_appearance(mut self, s: impl Fn(&ExactProjection, &mut Sty) + 'static) -> Self {
             self.appearance = Some(Box::new(s));
             self
         }
@@ -131,7 +128,10 @@ mod __pui_generated {
             self.__pui_submit(ExactCommand::Props(props), cx)
         }
 
-        pub fn actions<'a, 'app>(&'a mut self, cx: &'a mut Cx<'app, Self>) -> ExactActions<'a, 'app> {
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> ExactActions<'a, 'app> {
             ExactActions { owner: self, cx }
         }
 
@@ -211,16 +211,18 @@ mod __pui_generated {
                 true,
                 self,
                 cx,
-                move |__pui_v, __pui_c| __pui_v.__pui_submit(ExactCommand::Action2(sample), __pui_c),
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(ExactCommand::Action2(sample), __pui_c)
+                },
                 |_, _| {},
             );
         }
 
-        fn __pui_fn_5(field_0: f64) -> &'static str {
-            if field_0 == 1.0 {
-                "one"
+        fn __pui_fn_5(f0: f64) -> String {
+            if f0 == 1.0 {
+                String::from("one")
             } else {
-                "other"
+                String::from("other")
             }
         }
     }

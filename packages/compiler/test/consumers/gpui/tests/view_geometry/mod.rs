@@ -105,7 +105,24 @@ fn exact_revision_returns_real_laid_out_gpui_bounds_after_frame_commit(cx: &mut 
         );
     }
 
-    // Hiding the ancestor commits the revision as acknowledged with measurable = false.
+    // Zero-sized visible laid-out view remains measurable with 0x0 bounds (matching Web).
+    box_size.set((0.0, 0.0));
+    cx.update(|app| {
+        exact.update(app, |view, cx| {
+            assert_eq!(view.actions(cx).advance(), ActionOutcome::Committed);
+        });
+    });
+    cx.run_until_parked();
+    {
+        let recorded = samples.borrow();
+        assert_eq!(recorded.len(), 3);
+        assert_eq!(
+            exact_facts(&recorded[2]),
+            (1.0, 2.0, 2.0, "acknowledged", true, 0.0, 0.0)
+        );
+    }
+
+    // Hiding the ancestor skips prepaint/paint and commits with measurable = false.
     cx.update(|app| {
         window
             .update(app, |surface, _, cx| {
@@ -120,10 +137,10 @@ fn exact_revision_returns_real_laid_out_gpui_bounds_after_frame_commit(cx: &mut 
     cx.run_until_parked();
     {
         let recorded = samples.borrow();
-        assert_eq!(recorded.len(), 3);
+        assert_eq!(recorded.len(), 4);
         assert_eq!(
-            exact_facts(&recorded[2]),
-            (1.0, 2.0, 2.0, "acknowledged", false, 0.0, 0.0)
+            exact_facts(&recorded[3]),
+            (1.0, 3.0, 3.0, "acknowledged", false, 0.0, 0.0)
         );
     }
 }
@@ -181,10 +198,10 @@ fn exact_v1_is_superseded_while_at_least_resolves_with_v2_on_coalesced_commit(
             assert_eq!(view.actions(cx).advance(), ActionOutcome::Committed);
             assert_eq!(view.actions(cx).advance(), ActionOutcome::Queued);
         });
+        // State commit alone must not fabricate view commit samples before the frame draws.
+        assert_eq!(exact_samples.borrow().len(), 1);
+        assert_eq!(later_samples.borrow().len(), 1);
     });
-    // State commit alone must not fabricate view commit samples.
-    assert_eq!(exact_samples.borrow().len(), 1);
-    assert_eq!(later_samples.borrow().len(), 1);
 
     cx.run_until_parked();
 
@@ -393,5 +410,72 @@ fn disposed_and_unmounted_owner_cancels_pending_geometry_requests_cleanly(
     assert_eq!(
         exact_facts(&rep_recorded[0]),
         (1.0, 0.0, 0.0, "acknowledged", true, 160.0, 60.0)
+    );
+}
+
+#[gpui::test]
+fn detached_geometry_lease_clears_pending_requests_before_remount(cx: &mut TestAppContext) {
+    let exact = cx.new(|_| {
+        Exact::new(ExactProps::default()).with_appearance(|_, style: &mut StyleRefinement| {
+            style.size.width = Some(px(160.0).into());
+            style.size.height = Some(px(60.0).into());
+        })
+    });
+    let samples = Rc::new(RefCell::new(Vec::<ExactData0>::new()));
+    let log = samples.clone();
+    let _sub = cx.update(|app| {
+        app.subscribe(&exact, move |_, event: &ExactSignal, _| {
+            let ExactSignal::sampled(sample) = event;
+            log.borrow_mut().push(sample.clone());
+        })
+    });
+
+    let window = cx.add_window(|_, _| Surface {
+        views: vec![exact.clone().into()],
+        hidden: false,
+        noise: 0,
+    });
+    cx.run_until_parked();
+    assert_eq!(samples.borrow().len(), 1);
+    assert_eq!(
+        exact_facts(&samples.borrow()[0]),
+        (1.0, 0.0, 0.0, "acknowledged", true, 160.0, 60.0)
+    );
+
+    // Queue revisions (0 -> 1 -> 2) and detach from the surface before any frame draws.
+    cx.update(|app| {
+        exact.update(app, |view, cx| {
+            assert_eq!(view.actions(cx).advance(), ActionOutcome::Committed);
+            assert_eq!(view.actions(cx).advance(), ActionOutcome::Queued);
+        });
+        window
+            .update(app, |surface, _, cx| {
+                surface.views.clear();
+                cx.notify();
+            })
+            .unwrap();
+    });
+    cx.run_until_parked();
+    assert_eq!(
+        samples.borrow().len(),
+        1,
+        "detaching before draw must clear pending requests without firing callbacks"
+    );
+
+    // Remounting the retained owner starts generation 2 cleanly at revision 2 without
+    // replaying the stale v1 request from the detached attachment.
+    window
+        .update(cx, |surface, _, cx| {
+            surface.views = vec![exact.clone().into()];
+            cx.notify();
+        })
+        .unwrap();
+    cx.run_until_parked();
+
+    let recorded = samples.borrow();
+    assert_eq!(recorded.len(), 2);
+    assert_eq!(
+        exact_facts(&recorded[1]),
+        (2.0, 2.0, 2.0, "acknowledged", true, 160.0, 60.0)
     );
 }

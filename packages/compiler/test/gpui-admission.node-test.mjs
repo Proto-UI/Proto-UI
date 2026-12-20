@@ -153,4 +153,11 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.equal(badRecordRejected.entered, false);
   assert.equal(badRecordRejected.error.code, 'host-lowering');
   assert.match(badRecordRejected.error.message, /GeometrySample record/);
+
+  const missingField = structuredClone(exact);
+  missingField.types[0].fields.pop();
+  const missingFieldRejected = rejected(missingField);
+  assert.equal(missingFieldRejected.entered, false);
+  assert.equal(missingFieldRejected.error.code, 'host-lowering');
+  assert.match(missingFieldRejected.error.message, /GeometrySample record/);
 });

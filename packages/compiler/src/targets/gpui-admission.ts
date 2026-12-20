@@ -40,6 +40,7 @@ const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   width: 'number',
   height: 'number',
 };
+const GEOMETRY_SAMPLE_FIELD_COUNT = Object.keys(GEOMETRY_SAMPLE_FIELDS).length;
 
 export const hasButtonRole = (
   view: ViewNode,
@@ -105,6 +106,9 @@ export function admitGpui(unit: LoweredUnit): void {
           const payload = lookupDataType(unit.ir.types, cb.params[0]!.type);
           const valid =
             payload?.kind === 'record' &&
+            payload.fields.length === GEOMETRY_SAMPLE_FIELD_COUNT &&
+            new Set(payload.fields.map((field) => field.name)).size ===
+              GEOMETRY_SAMPLE_FIELD_COUNT &&
             payload.fields.every(
               (field) =>
                 Object.hasOwn(GEOMETRY_SAMPLE_FIELDS, field.name) &&

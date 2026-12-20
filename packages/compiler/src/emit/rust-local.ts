@@ -65,6 +65,7 @@ const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   width: 'number',
   height: 'number',
 };
+const GEOMETRY_SAMPLE_FIELD_COUNT = Object.keys(GEOMETRY_SAMPLE_FIELDS).length;
 
 function supportsRustGeometryCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
   if (!fn) return false;
@@ -73,6 +74,8 @@ function supportsRustGeometryCallback(ir: ComponentIR, fn: Behavior | undefined)
   const payload = lookupDataType(ir.types, fn.params[0]!.type);
   return (
     payload?.kind === 'record' &&
+    payload.fields.length === GEOMETRY_SAMPLE_FIELD_COUNT &&
+    new Set(payload.fields.map((field) => field.name)).size === GEOMETRY_SAMPLE_FIELD_COUNT &&
     payload.fields.every(
       (field) =>
         Object.hasOwn(GEOMETRY_SAMPLE_FIELDS, field.name) &&
