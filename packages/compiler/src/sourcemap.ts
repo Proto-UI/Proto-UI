@@ -387,12 +387,12 @@ export function resolveSourceMapPosition(
 ): ResolvedSourcePosition | undefined {
   const decoded = decodeSourceMapV3(map);
   const onLine = decoded.filter((entry) => entry.generatedLine === generatedLine);
-  if (!onLine.length) return undefined;
-  let best = onLine[0]!;
+  let best: DecodedMapping | undefined;
   for (const entry of onLine) {
     if (entry.generatedColumn <= generatedColumn) best = entry;
     else break;
   }
+  if (!best) return undefined;
   return {
     source: best.source,
     line: best.originalLine,
@@ -411,8 +411,7 @@ export function resolveOriginPosition(
   generatedColumn = 1
 ): SourceOriginEntry | undefined {
   const onLine = origins.filter((entry) => entry.generatedLine === generatedLine);
-  if (!onLine.length) return undefined;
-  let best = onLine[0]!;
+  let best: SourceOriginEntry | undefined;
   for (const entry of onLine) {
     if (entry.generatedColumn <= generatedColumn) best = entry;
     else break;

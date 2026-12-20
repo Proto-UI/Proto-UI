@@ -406,6 +406,9 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
       recordMissingLoc(absPath, ref.fileName, locationOf(sourceFile, ref.pos, ref.end - ref.pos));
       missing.push({ from: absPath, specifier: ref.fileName, reason: 'Lib reference disallowed.' });
     }
+    for (const ref of sourceFile.typeReferenceDirectives) {
+      recordMissingLoc(absPath, ref.fileName, locationOf(sourceFile, ref.pos, ref.end - ref.pos));
+    }
     return sourceFile;
   };
   host.resolveModuleNameLiterals = (literals, fromFile, redirected, opts, sourceFile) =>

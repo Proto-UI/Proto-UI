@@ -80,8 +80,9 @@ function lineAndColOf(text, needle) {
 function findGeneratedLine(code, matcher) {
   const lines = code.split('\n');
   for (let i = 0; i < lines.length; i++) {
-    const ok = typeof matcher === 'string' ? lines[i].includes(matcher) : matcher.test(lines[i]);
-    if (ok) return { line: i + 1, text: lines[i] };
+    const idx =
+      typeof matcher === 'string' ? lines[i].indexOf(matcher) : lines[i].search(matcher);
+    if (idx !== -1) return { line: i + 1, column: idx + 1, text: lines[i] };
   }
   return undefined;
 }
@@ -202,6 +203,21 @@ test('Phase 1 (frontend): transitive imported violations keep exact span, cross-
   assert.equal(closureDiag.location?.file, missingWs.file('broken.proto.ts'));
   assert.equal(closureDiag.location?.line, 1);
   assert.ok(closureDiag.location?.column > 0 && closureDiag.location?.length > 0);
+
+  // Ambient type-reference directives (`/// <reference types="..." />`) must also carry exact source location
+  const ambientRefWs = tempWorkspace(t, {
+    'ambient-ref.proto.ts': '/// <reference types="node" />\nexport const value = 1;\n',
+  });
+  const ambientLint = ambientRefWs.runCli(['lint', 'ambient-ref.proto.ts', '--json']);
+  assert.equal(ambientLint.status, 2);
+  const ambientReport = JSON.parse(ambientLint.stdout);
+  const ambientDiag = ambientReport.diagnostics.find(
+    (d) => d.ruleId === 'proto/source-closure' && /Ambient types disallowed/.test(d.message)
+  );
+  assert.ok(ambientDiag, JSON.stringify(ambientReport.diagnostics));
+  assert.equal(ambientDiag.location?.file, ambientRefWs.file('ambient-ref.proto.ts'));
+  assert.equal(ambientDiag.location?.line, 1);
+  assert.ok(ambientDiag.location?.column > 0 && ambientDiag.location?.length > 0);
 });
 
 test('Phase 2 (producer): bad authoring calls and unsupported value domains report exact authored spans in CLI text and JSON', (t) => {
@@ -636,40 +652,51 @@ test('TypeScript/Web targets emit valid Source Map v3 and round-trip multi-file 
     // 1. Multi-file imported helper (helpers.ts)
     const doubledLine = findGeneratedLine(artifact.code, /const doubled =/);
     assert.ok(doubledLine, `${target}: missing helper doubled statement`);
-    const doubledPos = resolveSourceMapPosition(sm, doubledLine.line, 1);
+    assert.ok(doubledLine.column > 1, `${target}: expected indented helper statement`);
+    assert.equal(
+      resolveSourceMapPosition(sm, doubledLine.line, 1),
+      undefined,
+      `${target}: column before first segment must return undefined`
+    );
+    assert.equal(
+      resolveOriginPosition(artifact.origins, doubledLine.line, 1),
+      undefined,
+      `${target}: origin column before first segment must return undefined`
+    );
+    const doubledPos = resolveSourceMapPosition(sm, doubledLine.line, doubledLine.column);
     assert.equal(doubledPos?.source, 'helpers.ts', target);
     assert.equal(doubledPos?.line, fx.expectedLines.helperDoubled, target);
 
     // 2. Imported hook action + local + state write (counter-hook.ts)
     const nextLine = findGeneratedLine(artifact.code, /const next =/);
     assert.ok(nextLine, `${target}: missing hook next statement`);
-    const nextPos = resolveSourceMapPosition(sm, nextLine.line, 1);
+    const nextPos = resolveSourceMapPosition(sm, nextLine.line, nextLine.column);
     assert.equal(nextPos?.source, 'counter-hook.ts', target);
     assert.equal(nextPos?.line, fx.expectedLines.hookNext, target);
 
     const initLine = findGeneratedLine(artifact.code, /checkConstrainedNumber\(0\b/);
     assert.ok(initLine, `${target}: missing constrained state initializer line`);
-    const initPos = resolveSourceMapPosition(sm, initLine.line, 1);
+    const initPos = resolveSourceMapPosition(sm, initLine.line, initLine.column);
     assert.equal(initPos?.source, 'counter-hook.ts', target);
     assert.equal(initPos?.line, fx.expectedLines.hookState, target);
 
     const writeLine = findGeneratedLine(artifact.code, /checkConstrainedNumber\(next\b/);
     assert.ok(writeLine, `${target}: missing constrained state write line`);
-    const writePos = resolveSourceMapPosition(sm, writeLine.line, 1);
+    const writePos = resolveSourceMapPosition(sm, writeLine.line, writeLine.column);
     assert.equal(writePos?.source, 'counter-hook.ts', target);
     assert.equal(writePos?.line, fx.expectedLines.hookSet, target);
 
     // 3. Derived computation (counter.proto.ts)
     const derivedLine = findGeneratedLine(artifact.code, /function scaled\(/);
     assert.ok(derivedLine, `${target}: missing derived function`);
-    const derivedPos = resolveSourceMapPosition(sm, derivedLine.line, 1);
+    const derivedPos = resolveSourceMapPosition(sm, derivedLine.line, derivedLine.column);
     assert.equal(derivedPos?.source, 'counter.proto.ts', target);
     assert.equal(derivedPos?.line, fx.expectedLines.entryScaled, target);
 
     // 4. Observer reservation (counter.proto.ts)
     const obsLine = findGeneratedLine(artifact.code, /observeCallback\(/);
     assert.ok(obsLine, `${target}: missing observer callback reservation`);
-    const obsPos = resolveSourceMapPosition(sm, obsLine.line, 1);
+    const obsPos = resolveSourceMapPosition(sm, obsLine.line, obsLine.column);
     assert.equal(obsPos?.source, 'counter.proto.ts', target);
     assert.equal(obsPos?.line, fx.expectedLines.entryObserve, target);
 
@@ -726,7 +753,12 @@ test('GPUI Rust emits Source Map v3 and structured origins with zero golden muta
   // 2. Imported hook action state write & constraint check (counter-hook.ts)
   const constraintLine = findGeneratedLine(artifact.code, /constraint-violation/);
   assert.ok(constraintLine, 'GPUI missing constrained state write check');
-  const constraintOrigin = resolveOriginPosition(artifact.origins, constraintLine.line, 1);
+  assert.equal(resolveOriginPosition(artifact.origins, constraintLine.line, 1), undefined);
+  const constraintOrigin = resolveOriginPosition(
+    artifact.origins,
+    constraintLine.line,
+    constraintLine.column
+  );
   assert.ok(constraintOrigin, 'GPUI missing origin for constraint-violation line');
   assert.equal(constraintOrigin.file, 'counter-hook.ts');
   assert.equal(constraintOrigin.line, fx.expectedLines.hookSet);
@@ -734,14 +766,14 @@ test('GPUI Rust emits Source Map v3 and structured origins with zero golden muta
 
   const stateWriteLine = findGeneratedLine(artifact.code, /pending_0\.write\(|self\.field_0 =/);
   assert.ok(stateWriteLine, 'GPUI missing state write statement');
-  const writeViaMap = resolveSourceMapPosition(sm, stateWriteLine.line, 1);
+  const writeViaMap = resolveSourceMapPosition(sm, stateWriteLine.line, stateWriteLine.column);
   assert.equal(writeViaMap?.source, 'counter-hook.ts');
   assert.equal(writeViaMap?.line, fx.expectedLines.hookSet);
 
   // 3. Observer scheduling (counter.proto.ts)
   const obsLine = findGeneratedLine(artifact.code, /if observer_changed_0/);
   assert.ok(obsLine, 'GPUI missing observer_changed_0 scheduling check');
-  const obsViaMap = resolveSourceMapPosition(sm, obsLine.line, 1);
+  const obsViaMap = resolveSourceMapPosition(sm, obsLine.line, obsLine.column);
   assert.equal(obsViaMap?.source, 'counter.proto.ts');
   assert.equal(obsViaMap?.line, fx.expectedLines.entryObserve);
 
@@ -917,7 +949,11 @@ test('Negative control: deliberate failure statement in generated TS and Rust ma
     const failureLine = findGeneratedLine(artifact.code, /c57-deliberate-failure/);
     assert.ok(failureLine, `${target}: missing deliberate failure line in generated output`);
 
-    const resolvedMap = resolveSourceMapPosition(artifact.sourceMap, failureLine.line, 1);
+    const resolvedMap = resolveSourceMapPosition(
+      artifact.sourceMap,
+      failureLine.line,
+      failureLine.column
+    );
     assert.ok(resolvedMap, `${target}: failure line ${failureLine.line} was unmapped`);
     assert.notEqual(resolvedMap.source, '<unknown>', target);
     assert.notEqual(resolvedMap.line, 1, `${target}: mapped to line 1 instead of authored handler`);
@@ -925,7 +961,11 @@ test('Negative control: deliberate failure statement in generated TS and Rust ma
     assert.equal(resolvedMap.line, expected.line, target);
     assert.equal(resolvedMap.column, expected.column, target);
 
-    const resolvedOrigin = resolveOriginPosition(artifact.origins, failureLine.line, 1);
+    const resolvedOrigin = resolveOriginPosition(
+      artifact.origins,
+      failureLine.line,
+      failureLine.column
+    );
     assert.ok(resolvedOrigin, `${target}: missing structured origin for failure line`);
     assert.equal(resolvedOrigin.file, 'guarded.proto.ts', target);
     assert.equal(resolvedOrigin.line, expected.line, target);

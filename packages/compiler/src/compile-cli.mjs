@@ -291,7 +291,10 @@ export async function runCompileCli(args, io = process) {
                 {
                   code: err.code,
                   category: err.category,
-                  severity: err.category === 'source-invalid' ? 'error' : 'info',
+                  severity:
+                    err.category === 'source-invalid' || err.category === 'invalid-ir'
+                      ? 'error'
+                      : 'info',
                   message,
                   ...(located ? { location: located } : {}),
                   ...(span ? { span } : {}),
