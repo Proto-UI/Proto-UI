@@ -114,7 +114,7 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
     (_, child) =>
       reject(
         'host-lowering',
-        child.source ?? body.source,
+        body.source,
         `Web Components cannot compose ${JSON.stringify(child.component)} under two host elements.`,
         [body.id]
       ),
