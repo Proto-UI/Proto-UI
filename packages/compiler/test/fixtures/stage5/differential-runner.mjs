@@ -30,6 +30,7 @@ import { emitGpui } from '../../../src/targets/gpui.ts';
 import { emitFlutter } from '../../../src/targets/flutter.ts';
 import { createReferenceDomain } from '../../reference/execute.mjs';
 import { lowerReference } from '../../reference/lower.mjs';
+import { externBindings as goldenExternBindings } from '../../golden/harness.mjs';
 import { deepSame, formatCanonicalValue } from './prng.mjs';
 import {
   augmentIrWithRollbackFail,
@@ -430,7 +431,8 @@ export async function mountWebTarget(
 export function auditNativeEmissions(ir, { externBindings = {} } = {}) {
   const results = {};
   for (const [target, emit] of Object.entries(NATIVE_EMITTERS)) {
-    const options = externBindings[target] ? { bindings: externBindings[target] } : {};
+    const resolved = externBindings[target] ?? goldenExternBindings(ir, target);
+    const options = Object.keys(resolved).length > 0 ? { bindings: resolved } : {};
     try {
       const code = emit(ir, options);
       assert.equal(typeof code, 'string', `${target} emission must return string`);
@@ -808,6 +810,7 @@ export async function runAsyncTasksDifferential(
   schedule,
   {
     includeReactAdapter = true,
+    includeNativeAudit = true,
     targets = ['react', 'vue3', 'vue2', 'web-components'],
     mutateTargetCode = null,
   } = {}
@@ -1026,7 +1029,9 @@ export async function runAsyncTasksDifferential(
     );
   }
 
-  return { ir, expectedTrace, referenceTrace, targetTraces, adapterTrace, diffs };
+  const nativeAudit = includeNativeAudit ? auditNativeEmissions(ir) : {};
+
+  return { ir, expectedTrace, referenceTrace, targetTraces, adapterTrace, nativeAudit, diffs };
 }
 
 // ============================================================================
