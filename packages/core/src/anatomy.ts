@@ -1,4 +1,4 @@
-import { createHandle } from './handle';
+import { createHandle } from './handle.ts';
 
 export type AnatomyFamily = {
   readonly __brand: 'AnatomyFamily';

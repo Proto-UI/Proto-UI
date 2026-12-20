@@ -87,19 +87,16 @@ class LabelState extends State<Label> {
 
   ProtoTaskInvocation<void> _load() {
     return _tasks.start((task) {
-      task.wait<String>(
-        () => extern0.labelsBrowser('main'),
-        (value) {
-          var pending_label = _label;
-          pending_label = value;
-          _label = pending_label;
-          if (!_viewRetiring) {
-            setState(() {});
-          }
-          task.complete();
-          return;
-        },
-      );
+      task.wait<String>(() => extern0.labelsBrowser('main'), (value) {
+        var pending_label = _label;
+        pending_label = value;
+        _label = pending_label;
+        if (!_viewRetiring) {
+          setState(() {});
+        }
+        task.complete();
+        return;
+      });
       return;
     });
   }

@@ -15,6 +15,7 @@ import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from '
 import {
   capabilityOf,
   componentBodies,
+  lookupDataType,
   rootBehaviorIds,
   viewNodes,
   walkStmts,
@@ -25,10 +26,12 @@ import {
   type ComponentBody,
   type ComponentIR,
   type ControlledPair,
+  type DataType,
   type Expr,
   type ProtoTarget,
   type SourceSpan,
   type Stmt,
+  type ValueType,
 } from './ir.ts';
 import { reject } from './targets/validate.ts';
 
@@ -426,6 +429,40 @@ function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
   };
   scanStmts(stmts, new Set());
   return lastUses;
+}
+
+/** Authoritative control-flow termination check over checked HIR statements. */
+export function statementsTerminate(
+  stmts: readonly Stmt[],
+  types: readonly DataType[],
+  typeOf: (expr: Expr) => ValueType | undefined,
+  innerScopes: ReadonlySet<string> = new Set()
+): boolean {
+  for (const s of stmts) {
+    if (s.kind === 'return' || s.kind === 'fail') return true;
+    if (s.kind === 'exit') return !innerScopes.has(s.label);
+    if (s.kind === 'scope') {
+      if (statementsTerminate(s.body, types, typeOf, new Set(innerScopes).add(s.label)))
+        return true;
+    } else if (s.kind === 'if') {
+      if (
+        statementsTerminate(s.then, types, typeOf, innerScopes) &&
+        statementsTerminate(s.else, types, typeOf, innerScopes)
+      )
+        return true;
+    } else if (s.kind === 'match') {
+      const valueType = typeOf(s.value);
+      const dt = valueType ? lookupDataType(types, valueType) : undefined;
+      const total = s.mode === 'presence' ? 2 : dt?.kind === 'tagged' ? dt.cases.length : undefined;
+      if (
+        total !== undefined &&
+        s.cases.length === total &&
+        s.cases.every((arm) => statementsTerminate(arm.body, types, typeOf, innerScopes))
+      )
+        return true;
+    }
+  }
+  return false;
 }
 
 /** Plan where a task body suspends: the branches that split at an await and the locals each continuation carries. */

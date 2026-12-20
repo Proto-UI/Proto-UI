@@ -7,10 +7,11 @@ final class FlutterViewTaskProbeContext0 {
   const FlutterViewTaskProbeContext0._();
 }
 
-const flutterTaskContext = ProtoContextKey<FlutterViewTaskProbeContext0, double>(
-  'FlutterTaskContext',
-  sameNumber,
-);
+const flutterTaskContext =
+    ProtoContextKey<FlutterViewTaskProbeContext0, double>(
+      'FlutterTaskContext',
+      sameNumber,
+    );
 
 class FlutterViewTaskProbe extends StatefulWidget {
   const FlutterViewTaskProbe({super.key, this.present = true, this.onChanged});
@@ -385,16 +386,13 @@ class FlutterViewTaskProbeState extends State<FlutterViewTaskProbe> {
   ProtoTaskInvocation<void> _instanceWork(String label) {
     return _tasks_2.start((task) {
       final operand = 'instance:' + label;
-      task.wait<String>(
-        () => extern0.fixtureFlutterRead(operand),
-        (answer) {
-          var pending_instanceValue = _instanceValue;
-          pending_instanceValue = answer;
-          _instanceValue = pending_instanceValue;
-          task.complete();
-          return;
-        },
-      );
+      task.wait<String>(() => extern0.fixtureFlutterRead(operand), (answer) {
+        var pending_instanceValue = _instanceValue;
+        pending_instanceValue = answer;
+        _instanceValue = pending_instanceValue;
+        task.complete();
+        return;
+      });
       return;
     });
   }

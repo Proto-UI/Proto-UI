@@ -1,4 +1,4 @@
-import { isPlaceholderColorTokenV0 } from './placeholder';
+import { isPlaceholderColorTokenV0 } from './placeholder.ts';
 
 // Arbitrary values may legitimately contain punctuation (calc, var, quoted
 // content, colors). Only unescaped structure outside those values is a selector.

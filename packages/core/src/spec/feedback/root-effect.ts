@@ -2,9 +2,9 @@ import type { StyleHandle } from './style';
 import {
   classifyTwTokenApplicationRoleV0,
   type TwTokenApplicationRoleResolution,
-} from './application-role';
-import { mergeTwTokensV0 } from './semantic-merge';
-import { assertTwTokenV0 } from './tokens';
+} from './application-role.ts';
+import { mergeTwTokensV0 } from './semantic-merge.ts';
+import { assertTwTokenV0 } from './tokens.ts';
 
 export type RootStyleOrigin = 'setup' | 'rule' | 'runtime';
 
