@@ -300,7 +300,7 @@ export function type(t: Type): string {
       const params = t.params.map(type);
       const signature =
         params.length >= 4
-          ? `fn(\n${params.map((param) => `    ${param}`).join(',\n')},\n)`
+          ? `fn(\n${params.map((param) => `        ${param}`).join(',\n')},\n    )`
           : `fn(${join(params)})`;
       return `${signature}${t.ret ? ` -> ${type(t.ret)}` : ''}`;
     }
