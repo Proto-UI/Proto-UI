@@ -267,7 +267,7 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
       recordProbe('file', name, overrides.has(abs(name)) || ts.sys.fileExists(abs(name))),
     directoryExists: (dir) => {
       const absDir = abs(dir),
-        prefix = absDir.endsWith(path.sep) ? absDir : `${absDir}${path.sep}`;
+        prefix = absDir.endsWith('/') ? absDir : `${absDir}/`;
       for (const key of overrides.keys())
         if (key.startsWith(prefix)) return recordProbe('directory', absDir, true);
       return recordProbe('directory', absDir, ts.sys.directoryExists(absDir));
@@ -391,7 +391,7 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     const absPath = abs(name),
       sourceFile = ts.createSourceFile(normalizeTsPath(absPath), text, languageVersion, true);
     for (const ref of sourceFile.referencedFiles) {
-      const target = path.resolve(path.dirname(absPath), ref.fileName),
+      const target = normalizeTsPath(path.resolve(path.dirname(absPath), ref.fileName)),
         exists = host.fileExists(target);
       record.resolutions.push({
         from: absPath,
@@ -479,11 +479,13 @@ function getProtoSourceClosure(program: ts.Program): ProtoSourceClosure {
     throw new TypeError(
       'Use createProtoProgram before analyzeProtoProgram; ambient editor Programs are not trusted.'
     );
-  const loaded = new Set(program.getSourceFiles().map((file) => path.resolve(file.fileName)));
+  const loaded = new Set(
+    program.getSourceFiles().map((file) => normalizeTsPath(path.resolve(file.fileName)))
+  );
   const stripText = ({ text: _, ...meta }: FileSnapshot) => meta;
   const files: ProtoClosureFile[] = [],
     missing = [...record.missing];
-  const preludeResolved = path.resolve(PRELUDE_PATH);
+  const preludeResolved = normalizeTsPath(path.resolve(PRELUDE_PATH));
   for (const filePath of [...loaded].sort()) {
     const snap = record.files.get(filePath);
     if (!snap) missing.push({ path: filePath, reason: 'No snapshot.' });
