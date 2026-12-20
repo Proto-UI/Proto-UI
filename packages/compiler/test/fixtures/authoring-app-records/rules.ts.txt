@@ -1,0 +1,161 @@
+import { text, type Option } from '@proto.ui/core/authoring';
+
+export type RecordItem = {
+  readonly id: string;
+  readonly title: string;
+  readonly priority: number;
+  readonly status: string;
+};
+
+export type AppFailure = {
+  readonly code: string;
+  readonly message: string;
+};
+
+export type DraftValidation =
+  | { readonly kind: 'valid' }
+  | { readonly kind: 'invalid'; readonly code: string; readonly message: string };
+
+export type RowEntry = {
+  readonly id: string;
+  readonly label: string;
+};
+
+export type RowSlots = {
+  readonly slot0: Option<RowEntry>;
+  readonly slot1: Option<RowEntry>;
+  readonly slot2: Option<RowEntry>;
+};
+
+// Shared business rules imported by the single authored application source.
+// Mutating these constants must update both React and GPUI compiled apps identically.
+export const REQUIRED_TITLE_TAG = '[spec]';
+export const MIN_PRIORITY = 1;
+export const MAX_PRIORITY = 5;
+
+export function validateRecordDraft(
+  title: string,
+  priority: number,
+  status: string
+): DraftValidation {
+  if (title === '') {
+    return { kind: 'invalid', code: 'empty-title', message: 'Title is required' };
+  }
+  if (!text.contains(title, REQUIRED_TITLE_TAG)) {
+    return {
+      kind: 'invalid',
+      code: 'missing-tag',
+      message: 'Title must contain ' + REQUIRED_TITLE_TAG,
+    };
+  }
+  if (priority < MIN_PRIORITY || priority > MAX_PRIORITY) {
+    return {
+      kind: 'invalid',
+      code: 'priority-range',
+      message: 'Priority out of range',
+    };
+  }
+  if (status === 'archived') {
+    return {
+      kind: 'invalid',
+      code: 'archived-locked',
+      message: 'Archived records cannot be edited',
+    };
+  }
+  if (status !== 'draft' && status !== 'active') {
+    return {
+      kind: 'invalid',
+      code: 'invalid-status',
+      message: 'Status must be draft or active',
+    };
+  }
+  return { kind: 'valid' };
+}
+
+export function priorityText(priority: number): string {
+  if (priority === 1) return 'P1';
+  if (priority === 2) return 'P2';
+  if (priority === 3) return 'P3';
+  if (priority === 4) return 'P4';
+  if (priority === 5) return 'P5';
+  return 'P?';
+}
+
+export function formatRecordBanner(
+  id: string,
+  title: string,
+  priority: number,
+  status: string
+): string {
+  return id + ':' + title + '[' + priorityText(priority) + '/' + status + ']';
+}
+
+export function hasRow(slots: RowSlots, id: string): boolean {
+  const s0 = slots.slot0;
+  if (s0.kind === 'some') {
+    if (s0.value.id === id) return true;
+  }
+  const s1 = slots.slot1;
+  if (s1.kind === 'some') {
+    if (s1.value.id === id) return true;
+  }
+  const s2 = slots.slot2;
+  if (s2.kind === 'some') {
+    if (s2.value.id === id) return true;
+  }
+  return false;
+}
+
+export function countRows(slots: RowSlots): number {
+  const c0 = slots.slot0.kind === 'some' ? 1 : 0;
+  const c1 = slots.slot1.kind === 'some' ? 1 : 0;
+  const c2 = slots.slot2.kind === 'some' ? 1 : 0;
+  return c0 + c1 + c2;
+}
+
+export function firstRowId(slots: RowSlots): string {
+  const s0 = slots.slot0;
+  if (s0.kind === 'some') return s0.value.id;
+  const s1 = slots.slot1;
+  if (s1.kind === 'some') return s1.value.id;
+  const s2 = slots.slot2;
+  if (s2.kind === 'some') return s2.value.id;
+  return '';
+}
+
+export function addRowToSlots(slots: RowSlots, id: string, label: string): RowSlots {
+  if (id === '' || hasRow(slots, id)) return slots;
+  const entry: Option<RowEntry> = { kind: 'some', value: { id, label } };
+  if (slots.slot0.kind === 'none') {
+    return { slot0: entry, slot1: slots.slot1, slot2: slots.slot2 };
+  }
+  if (slots.slot1.kind === 'none') {
+    return { slot0: slots.slot0, slot1: entry, slot2: slots.slot2 };
+  }
+  if (slots.slot2.kind === 'none') {
+    return { slot0: slots.slot0, slot1: slots.slot1, slot2: entry };
+  }
+  return slots;
+}
+
+export function removeRowFromSlots(slots: RowSlots, id: string): RowSlots {
+  const none: Option<RowEntry> = { kind: 'none' };
+  const s0 = slots.slot0;
+  const next0: Option<RowEntry> = s0.kind === 'some' && s0.value.id === id ? none : s0;
+  const s1 = slots.slot1;
+  const next1: Option<RowEntry> = s1.kind === 'some' && s1.value.id === id ? none : s1;
+  const s2 = slots.slot2;
+  const next2: Option<RowEntry> = s2.kind === 'some' && s2.value.id === id ? none : s2;
+  return { slot0: next0, slot1: next1, slot2: next2 };
+}
+
+export function formatRowIds(slots: RowSlots): string {
+  const s0 = slots.slot0;
+  const s1 = slots.slot1;
+  const s2 = slots.slot2;
+  const p0 = s0.kind === 'some' ? s0.value.id : '';
+  const p1 = s1.kind === 'some' ? s1.value.id : '';
+  const p2 = s2.kind === 'some' ? s2.value.id : '';
+  const first = p0 === '' ? p1 : p1 === '' ? p0 : p0 + ',' + p1;
+  return first === '' ? p2 : p2 === '' ? first : first + ',' + p2;
+}

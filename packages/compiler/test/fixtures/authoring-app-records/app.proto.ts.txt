@@ -1,0 +1,437 @@
+import {
+  createContextKey,
+  declareExtern,
+  definePrototype,
+  tw,
+  type Option,
+  type Result,
+} from '@proto.ui/core/authoring';
+import {
+  addRowToSlots,
+  countRows,
+  firstRowId,
+  formatRecordBanner,
+  formatRowIds,
+  hasRow,
+  removeRowFromSlots,
+  validateRecordDraft,
+  type AppFailure,
+  type DraftValidation,
+  type RecordItem,
+  type RowSlots,
+} from './rules';
+
+export type WorkspaceContext = {
+  readonly activeTab: string;
+  readonly rowCount: number;
+  readonly screen: string;
+  readonly selectedId: string;
+};
+
+export const WORKSPACE_CTX = createContextKey<WorkspaceContext>('c45-workspace-context');
+
+type TabPanelState =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'loading'; readonly requested: string }
+  | { readonly kind: 'ready'; readonly selected: string; readonly text: string }
+  | { readonly kind: 'failed'; readonly selected: string; readonly failure: AppFailure }
+  | { readonly kind: 'stale'; readonly requested: string; readonly current: string }
+  | { readonly kind: 'cancelled' };
+
+type EditorFeedback =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'validation_error'; readonly code: string; readonly message: string }
+  | { readonly kind: 'save_error'; readonly code: string; readonly message: string }
+  | { readonly kind: 'load_error'; readonly code: string; readonly message: string }
+  | { readonly kind: 'saved'; readonly summary: string }
+  | { readonly kind: 'cancelled' };
+
+const loadTab = declareExtern<[selected: string], Result<string, AppFailure>>({
+  name: 'app.load-tab',
+  effect: 'after-state-commit',
+  lifetime: 'task',
+  async: true,
+  targets: ['react', 'gpui'],
+});
+
+const loadRecord = declareExtern<[recordId: string], Result<RecordItem, AppFailure>>({
+  name: 'app.load-record',
+  effect: 'after-state-commit',
+  lifetime: 'task',
+  async: true,
+  targets: ['react', 'gpui'],
+});
+
+const saveRecord = declareExtern<
+  [recordId: string, title: string, priority: number, status: string],
+  Result<RecordItem, AppFailure>
+>({
+  name: 'app.save-record',
+  effect: 'after-state-commit',
+  lifetime: 'task',
+  async: true,
+  targets: ['react', 'gpui'],
+});
+
+function tabLabel(state: TabPanelState): string {
+  switch (state.kind) {
+    case 'idle':
+      return 'Tab:Idle';
+    case 'loading':
+      return 'Tab:Loading:' + state.requested;
+    case 'ready':
+      return 'Tab:' + state.selected + ':' + state.text;
+    case 'failed':
+      return 'Tab:Error:' + state.failure.message;
+    case 'stale':
+      return 'Tab:Stale:' + state.requested + '>' + state.current;
+    case 'cancelled':
+      return 'Tab:Cancelled';
+  }
+}
+
+function editorLabel(
+  recordId: string,
+  mode: string,
+  committed: Option<RecordItem>,
+  feedback: EditorFeedback
+): string {
+  if (mode === 'idle') return 'Editor:Idle';
+  if (mode === 'loading') return 'Editor:Loading:' + recordId;
+  if (mode === 'saving') return 'Editor:Saving:' + recordId;
+  switch (feedback.kind) {
+    case 'validation_error':
+      return 'Editor:Invalid:' + feedback.code + ':' + feedback.message;
+    case 'save_error':
+      return 'Editor:SaveError:' + feedback.code + ':' + feedback.message;
+    case 'load_error':
+      return 'Editor:LoadError:' + feedback.code + ':' + feedback.message;
+    case 'saved':
+      return 'Editor:Saved:' + feedback.summary;
+    case 'cancelled':
+      return 'Editor:Cancelled:' + recordId;
+    case 'none':
+      if (committed.kind === 'some') {
+        const rec = committed.value;
+        return (
+          'Editor:' +
+          mode +
+          ':' +
+          formatRecordBanner(rec.id, rec.title, rec.priority, rec.status)
+        );
+      }
+      return 'Editor:' + mode + ':' + recordId;
+  }
+}
+
+export const AsyncTabPanel = definePrototype({
+  name: 'c45-async-tab-panel',
+  setup(def) {
+    const workspace = def.context.consume(WORKSPACE_CTX);
+    const panel = def.state.define<TabPanelState>('panel', {
+      initialize: () => ({ kind: 'idle' }),
+    });
+    const label = def.derive('label', (read) => tabLabel(read.get(panel)));
+
+    const load = def.task('load', { policy: 'latest' }, async (task) => {
+      const requested = task.get(workspace).activeTab;
+      task.set(panel, { kind: 'loading', requested });
+      const result = await task.await(loadTab, requested);
+      const current = task.get(workspace).activeTab;
+      if (current !== requested) {
+        task.set(panel, { kind: 'stale', requested, current });
+        return;
+      }
+      if (result.kind === 'err') {
+        task.set(panel, { kind: 'failed', selected: current, failure: result.error });
+        return;
+      }
+      task.set(panel, { kind: 'ready', selected: current, text: result.value });
+    });
+
+    const reload = def.action('reload', (run) => {
+      run.start(load);
+    });
+    const cancel = def.action('cancel', (run) => {
+      run.cancel(load);
+      run.set(panel, { kind: 'cancelled' });
+    });
+    def.lifecycle.onCreated(reload);
+    def.expose.state('panel', panel);
+    def.expose.state('label', label);
+    def.expose.action('reload', reload);
+    def.expose.action('cancel', cancel);
+
+    return (renderer) =>
+      renderer.el('section', { style: tw('c45-tab-panel') }, [renderer.get(label)]);
+  },
+});
+
+export const RecordEditor = definePrototype({
+  name: 'c45-record-editor',
+  setup(def) {
+    const props = def.props.define({
+      recordId: { type: 'string', default: '' },
+    });
+    const workspace = def.context.consume(WORKSPACE_CTX);
+    const mode = def.state.define<string>('mode', { initialize: () => 'idle' });
+    const committed = def.state.define<Option<RecordItem>>('committed', {
+      initialize: () => ({ kind: 'none' }),
+    });
+    const draftTitle = def.state.define<string>('draftTitle', { initialize: () => '' });
+    const draftPriority = def.state.define<number>('draftPriority', { initialize: () => 1 });
+    const draftStatus = def.state.define<string>('draftStatus', { initialize: () => 'draft' });
+    const feedback = def.state.define<EditorFeedback>('feedback', {
+      initialize: () => ({ kind: 'none' }),
+    });
+
+    const draftValidation = def.derive<DraftValidation>('draftValidation', (read) =>
+      validateRecordDraft(read.get(draftTitle), read.get(draftPriority), read.get(draftStatus))
+    );
+    const canSave = def.derive<boolean>(
+      'canSave',
+      (read) =>
+        read.get(draftValidation).kind === 'valid' &&
+        read.get(mode) !== 'loading' &&
+        read.get(mode) !== 'saving'
+    );
+    const workspaceSelected = def.derive<string>(
+      'workspaceSelected',
+      (read) => read.get(workspace).selectedId
+    );
+    const statusLabel = def.derive<string>('statusLabel', (read) =>
+      editorLabel(
+        read.get(props.recordId),
+        read.get(mode),
+        read.get(committed),
+        read.get(feedback)
+      )
+    );
+
+    const load = def.task('load', { policy: 'latest' }, async (task) => {
+      const id = task.get(props.recordId);
+      task.set(mode, 'loading');
+      task.set(feedback, { kind: 'none' });
+      const result = await task.await(loadRecord, id);
+      if (result.kind === 'err') {
+        task.set(mode, 'failed');
+        task.set(feedback, {
+          kind: 'load_error',
+          code: result.error.code,
+          message: result.error.message,
+        });
+        return;
+      }
+      task.set(committed, { kind: 'some', value: result.value });
+      task.set(draftTitle, result.value.title);
+      task.set(draftPriority, result.value.priority);
+      task.set(draftStatus, result.value.status);
+      task.set(mode, 'detail');
+      task.set(feedback, { kind: 'none' });
+    });
+
+    const save = def.task<
+      [recordId: string, title: string, priority: number, status: string],
+      void
+    >('save', { policy: 'serial' }, async (task, recordId, title, priority, status) => {
+      task.set(mode, 'saving');
+      task.set(feedback, { kind: 'none' });
+      const result = await task.await(saveRecord, recordId, title, priority, status);
+      if (result.kind === 'err') {
+        // Business failure keeps the user's draft intact so retry can succeed immediately.
+        task.set(mode, 'editing');
+        task.set(feedback, {
+          kind: 'save_error',
+          code: result.error.code,
+          message: result.error.message,
+        });
+        return;
+      }
+      const saved = result.value;
+      task.set(committed, { kind: 'some', value: saved });
+      task.set(draftTitle, saved.title);
+      task.set(draftPriority, saved.priority);
+      task.set(draftStatus, saved.status);
+      task.set(mode, 'detail');
+      task.set(feedback, {
+        kind: 'saved',
+        summary: formatRecordBanner(saved.id, saved.title, saved.priority, saved.status),
+      });
+    });
+
+    const reload = def.action('reload', (run) => {
+      if (run.get(props.recordId) === '') {
+        run.set(mode, 'idle');
+        run.set(feedback, { kind: 'none' });
+        return;
+      }
+      run.start(load);
+    });
+    const beginEdit = def.action('beginEdit', (run) => {
+      run.set(mode, 'editing');
+      run.set(feedback, { kind: 'none' });
+    });
+    const updateDraft = def.action(
+      'updateDraft',
+      (run, title: string, priority: number, status: string) => {
+        run.set(draftTitle, title);
+        run.set(draftPriority, priority);
+        run.set(draftStatus, status);
+        run.set(mode, 'editing');
+        run.set(feedback, { kind: 'none' });
+      }
+    );
+    const submitSave = def.action('submitSave', (run) => {
+      const title = run.get(draftTitle);
+      const priority = run.get(draftPriority);
+      const status = run.get(draftStatus);
+      const check = validateRecordDraft(title, priority, status);
+      if (check.kind === 'invalid') {
+        run.set(mode, 'editing');
+        run.set(feedback, {
+          kind: 'validation_error',
+          code: check.code,
+          message: check.message,
+        });
+        return;
+      }
+      run.start(save, run.get(props.recordId), title, priority, status);
+    });
+    const cancelPending = def.action('cancelPending', (run) => {
+      run.cancel(load);
+      run.cancel(save);
+      run.set(mode, 'cancelled');
+      run.set(feedback, { kind: 'cancelled' });
+    });
+
+    def.lifecycle.onCreated(reload);
+    def.expose.state('mode', mode);
+    def.expose.state('committed', committed);
+    def.expose.state('draftTitle', draftTitle);
+    def.expose.state('draftPriority', draftPriority);
+    def.expose.state('draftStatus', draftStatus);
+    def.expose.state('feedback', feedback);
+    def.expose.state('draftValidation', draftValidation);
+    def.expose.state('canSave', canSave);
+    def.expose.state('workspaceSelected', workspaceSelected);
+    def.expose.state('statusLabel', statusLabel);
+    def.expose.action('reload', reload);
+    def.expose.action('beginEdit', beginEdit);
+    def.expose.action('updateDraft', updateDraft);
+    def.expose.action('submitSave', submitSave);
+    def.expose.action('cancelPending', cancelPending);
+
+    return (renderer) =>
+      renderer.el('section', { style: tw('c45-record-editor') }, [renderer.get(statusLabel)]);
+  },
+});
+
+export default definePrototype({
+  name: 'c45-records-workspace',
+  setup(def) {
+    const props = def.props.define({
+      initialSelected: { type: 'string', default: 'rec-1' },
+      initialTab: { type: 'string', default: 'overview' },
+    });
+    const rows = def.state.define<RowSlots>('rows', {
+      initialize: () => ({
+        slot0: { kind: 'some', value: { id: 'rec-1', label: '[spec] Alpha' } },
+        slot1: { kind: 'some', value: { id: 'rec-2', label: '[spec] Beta' } },
+        slot2: { kind: 'none' },
+      }),
+    });
+    const selectedId = def.state.define<string>('selectedId', {
+      initialize: (read) => read.get(props.initialSelected),
+    });
+    const screen = def.state.define<string>('screen', {
+      initialize: () => 'list',
+    });
+    const activeTab = def.state.define<string>('activeTab', {
+      initialize: (read) => read.get(props.initialTab),
+    });
+
+    const rowCount = def.derive<number>('rowCount', (read) => countRows(read.get(rows)));
+    const rowIds = def.derive<string>('rowIds', (read) => formatRowIds(read.get(rows)));
+    const editorRecordId = def.derive<string>('editorRecordId', (read) =>
+      read.get(screen) === 'detail' ? read.get(selectedId) : ''
+    );
+    const editorKey = def.derive<string>('editorKey', (read) =>
+      read.get(screen) === 'detail' ? 'detail:' + read.get(selectedId) : 'list-idle'
+    );
+    const workspaceSummary = def.derive<string>(
+      'workspaceSummary',
+      (read) =>
+        read.get(screen) +
+        '|' +
+        read.get(selectedId) +
+        '|' +
+        read.get(activeTab) +
+        '|' +
+        read.get(rowIds)
+    );
+
+    def.context.provide(WORKSPACE_CTX, (read) => ({
+      activeTab: read.get(activeTab),
+      rowCount: read.get(rowCount),
+      screen: read.get(screen),
+      selectedId: read.get(selectedId),
+    }));
+
+    const selectRow = def.action('selectRow', (run, id: string) => {
+      if (hasRow(run.get(rows), id)) {
+        run.set(selectedId, id);
+      }
+    });
+    const addRow = def.action('addRow', (run, id: string, label: string) => {
+      const next = addRowToSlots(run.get(rows), id, label);
+      run.set(rows, next);
+      if (hasRow(next, id)) {
+        run.set(selectedId, id);
+      }
+    });
+    const removeRow = def.action('removeRow', (run, id: string) => {
+      const next = removeRowFromSlots(run.get(rows), id);
+      run.set(rows, next);
+      if (run.get(selectedId) === id) {
+        run.set(selectedId, firstRowId(next));
+        run.set(screen, 'list');
+      }
+    });
+    const openDetail = def.action('openDetail', (run, id: string) => {
+      if (hasRow(run.get(rows), id)) {
+        run.set(selectedId, id);
+        run.set(screen, 'detail');
+      }
+    });
+    const backToList = def.action('backToList', (run) => {
+      run.set(screen, 'list');
+    });
+    const selectTab = def.action('selectTab', (run, tab: string) => {
+      run.set(activeTab, tab);
+    });
+
+    def.expose.state('rows', rows);
+    def.expose.state('selectedId', selectedId);
+    def.expose.state('screen', screen);
+    def.expose.state('activeTab', activeTab);
+    def.expose.state('rowCount', rowCount);
+    def.expose.state('rowIds', rowIds);
+    def.expose.state('workspaceSummary', workspaceSummary);
+    def.expose.action('selectRow', selectRow);
+    def.expose.action('addRow', addRow);
+    def.expose.action('removeRow', removeRow);
+    def.expose.action('openDetail', openDetail);
+    def.expose.action('backToList', backToList);
+    def.expose.action('selectTab', selectTab);
+
+    return (renderer) =>
+      renderer.el('div', { style: tw('c45-workspace') }, [
+        renderer.get(workspaceSummary),
+        renderer.child(AsyncTabPanel, { key: 'tabs', props: {} }),
+        renderer.child(RecordEditor, {
+          key: renderer.get(editorKey),
+          props: { recordId: renderer.get(editorRecordId) },
+        }),
+      ]);
+  },
+});
