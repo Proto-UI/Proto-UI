@@ -4,7 +4,7 @@
 import { promiseHooks } from 'node:v8';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { AUTHORING_DECLARATIONS, unwrap } from './frontend.ts';
+import { AUTHORING_DECLARATIONS, isCanonicalTsPath, unwrap } from './frontend.ts';
 
 const f = ts.factory;
 /** The name JavaScript gives a function where it is written, which the hook around it would hide; null when a computed key gives it. */
@@ -333,7 +333,7 @@ export class SetupRun {
       if (
         dep &&
         !dep.isDeclarationFile &&
-        dep.fileName !== AUTHORING_DECLARATIONS &&
+        !isCanonicalTsPath(dep.fileName, AUTHORING_DECLARATIONS) &&
         !seen.has(dep)
       ) {
         this.compileModule(dep, seen);
@@ -354,7 +354,8 @@ export class SetupRun {
     const require = this.fn((spec: string) => {
       const ms = specifiers.get(spec);
       const dep = ms && this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
-      if (dep?.fileName === AUTHORING_DECLARATIONS) return this.library;
+      if (dep?.fileName !== undefined && isCanonicalTsPath(dep.fileName, AUTHORING_DECLARATIONS))
+        return this.library;
       if (!dep || dep.isDeclarationFile)
         throw this.raise('Error', `The compiler cannot run module ${spec}.`);
       const out = this.exportsOf(dep),

@@ -32,6 +32,7 @@ import {
 import {
   analyzeProtoProgram,
   AUTHORING_DECLARATIONS,
+  isCanonicalTsPath,
   getAuthoringExports,
   getAuthoringName,
   isAuthHandle,
@@ -1395,7 +1396,7 @@ class ModuleProducer {
         }
         if (
           (sym?.name === 'NaN' || sym?.name === 'Infinity') &&
-          sym.valueDeclaration?.getSourceFile().fileName === PRELUDE_PATH
+          isCanonicalTsPath(sym.valueDeclaration?.getSourceFile().fileName ?? '', PRELUDE_PATH)
         )
           return this.litOf(sym.name === 'NaN' ? NaN : Infinity)!;
         if (expr.text === 'undefined' && expected === 'unit')
@@ -4778,7 +4779,10 @@ export function produceComponentIR(
         : undefined;
     if (
       callee?.name === 'definePrototype' &&
-      callee.declarations?.[0]?.getSourceFile().fileName !== AUTHORING_DECLARATIONS
+      !isCanonicalTsPath(
+        callee.declarations?.[0]?.getSourceFile().fileName ?? '',
+        AUTHORING_DECLARATIONS
+      )
     )
       fail(
         'producer/authoring-origin',

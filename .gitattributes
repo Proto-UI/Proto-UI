@@ -3,3 +3,6 @@
 packages/compiler/test/golden/baseline/** -text diff
 # The removed v1 archive was a deflated binary; keep its deletion diff binary.
 packages/compiler/test/golden/baseline/snapshots.archive.golden binary linguist-generated
+# Compiler source fixtures have exact byte-offset assertions against golden spans; keep LF across OSes.
+packages/compiler/test/fixtures/** text eol=lf
+internal/compiler/examples/** text eol=lf

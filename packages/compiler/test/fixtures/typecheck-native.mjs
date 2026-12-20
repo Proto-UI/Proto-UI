@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const require = createRequire(import.meta.url);
+const toTsPath = (file) => file.replaceAll('\\', '/');
 
 /** Check the generated modules and consumer expressions against the installed SDK. */
 export function typecheckNativeModule(generated, target, declarations = {}) {
@@ -11,12 +12,12 @@ export function typecheckNativeModule(generated, target, declarations = {}) {
     [generated]
       .flat()
       .map((source, i) => [
-        fileURLToPath(new URL(`../native-${target}-${i}.generated.ts`, import.meta.url)),
+        toTsPath(fileURLToPath(new URL(`../native-${target}-${i}.generated.ts`, import.meta.url))),
         source,
       ])
   );
   for (const [module, source] of Object.entries(declarations))
-    files.set(fileURLToPath(new URL(`../${module}.d.ts`, import.meta.url)), source);
+    files.set(toTsPath(fileURLToPath(new URL(`../${module}.d.ts`, import.meta.url))), source);
   const options = {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,
@@ -25,16 +26,20 @@ export function typecheckNativeModule(generated, target, declarations = {}) {
     strict: true,
     noEmit: true,
     allowImportingTsExtensions: true,
-    ...(target === 'vue2' && { paths: { vue: [require.resolve('vue2/types/index.d.ts')] } }),
+    ...(target === 'vue2' && {
+      paths: { vue: [toTsPath(require.resolve('vue2/types/index.d.ts'))] },
+    }),
   };
   const host = ts.createCompilerHost(options),
     getSourceFile = host.getSourceFile,
     fileExists = host.fileExists;
-  host.fileExists = (name) => files.has(name) || fileExists(name);
-  host.getSourceFile = (name, ...args) =>
-    files.has(name)
-      ? ts.createSourceFile(name, files.get(name), args[0], true)
+  host.fileExists = (name) => files.has(toTsPath(name)) || fileExists(name);
+  host.getSourceFile = (name, ...args) => {
+    const key = toTsPath(name);
+    return files.has(key)
+      ? ts.createSourceFile(name, files.get(key), args[0], true)
       : getSourceFile(name, ...args);
+  };
   const diagnostics = ts.getPreEmitDiagnostics(ts.createProgram([...files.keys()], options, host));
   assert.deepEqual(
     diagnostics.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n')),
