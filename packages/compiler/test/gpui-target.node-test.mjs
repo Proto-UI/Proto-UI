@@ -836,6 +836,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test tabs_source::pending_panel_reads_the_current_provider_after_an_equal_rebind \.\.\. ok\r?$/m,
     /^test tabs_source::latest_reload_and_explicit_cancel_have_distinct_terminal_outcomes \.\.\. ok\r?$/m,
     /^test tabs_source::released_panel_cannot_submit_a_late_file_result_to_its_replacement \.\.\. ok\r?$/m,
+    /^test svg_geometry::circle_ellipse_and_rounded_rect_record_exact_cubic_arguments_and_tessellate_in_gpui \.\.\. ok\r?$/m,
+    /^test svg_geometry::generated_static_and_dynamic_svg_components_render_in_headless_gpui \.\.\. ok\r?$/m,
   ]) {
     assert.match(result.stdout, passedCase);
   }

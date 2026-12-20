@@ -20,6 +20,7 @@ mod scoped_mount;
 mod staged_failure;
 mod support;
 mod structured_flow;
+mod svg_geometry;
 mod sync_retirement;
 mod tabs_source;
 mod task_policy_source;
