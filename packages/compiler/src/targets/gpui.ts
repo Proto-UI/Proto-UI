@@ -54,7 +54,32 @@ function lowerGpuiItems(authored: ComponentIR, options: EmitGpuiOptions) {
               .map((node) => node.component),
             behaviorCapOps: body.behaviors.map((behavior) => {
               const facts = unit.bodies.get(body.id)?.behaviors.get(behavior.binding.id);
-              return { id: behavior.binding.id, capOps: facts ? [...facts.capOps] : [] };
+              const capOps = facts ? [...facts.capOps] : [];
+              const capOpSites = facts?.capOpSites ?? [];
+              const sites = new Set(capOpSites.map((site) => `${site.cap}.${site.op}`));
+              const valueEntry = behavior.binding.type !== 'unit';
+              const paramsOf = behavior.params.length > 0;
+              const plainEntry = !paramsOf && !(unit.bodies.get(body.id)?.serialized && valueEntry);
+              const operationSites = Object.fromEntries(
+                capOps.map((operation) => [operation, sites.has(operation)])
+              );
+              const behaviorPredicate =
+                capOps.every((operation) => OPERATIONS.has(operation)) &&
+                (behavior.phase === 'pure' ||
+                  behavior.phase === 'init' ||
+                  ((behavior.phase === 'action' || behavior.phase === 'task') &&
+                    capOps.every((operation) => sites.has(operation))));
+              return {
+                id: behavior.binding.id,
+                phase: behavior.phase,
+                capOps,
+                capOpSites,
+                operationSites,
+                valueEntry,
+                paramsOf,
+                plainEntry,
+                behaviorPredicate,
+              };
             }),
           })),
         })
