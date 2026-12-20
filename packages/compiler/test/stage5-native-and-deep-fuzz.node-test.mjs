@@ -5,7 +5,7 @@
 // budgets are unconstrained.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -123,12 +123,31 @@ test('Stage 5 native GPUI verification: emitted Rust source passes rustfmt --che
 });
 
 test('Stage 5 native Flutter verification: emitted Dart source passes dart format --output=none --set-exit-if-changed for admitted generated programs', (t) => {
-  const flutterBin = process.env.PUI_FLUTTER || 'flutter';
-  const probe = spawnSync('dart', ['--version'], { encoding: 'utf8' });
-  if (probe.error || probe.status !== 0) {
-    if (process.env.PUI_FLUTTER) {
+  const flutterEnv = process.env.PUI_FLUTTER?.trim();
+  const dartCandidates = [];
+  if (flutterEnv) {
+    const siblingDart = path.join(
+      path.dirname(flutterEnv),
+      process.platform === 'win32' ? 'dart.bat' : 'dart'
+    );
+    if (existsSync(siblingDart)) dartCandidates.push(siblingDart);
+  }
+  dartCandidates.push('dart');
+
+  let dartBin = null;
+  let lastProbe = null;
+  for (const candidate of dartCandidates) {
+    const probe = spawnSync(candidate, ['--version'], { encoding: 'utf8' });
+    lastProbe = probe;
+    if (!probe.error && probe.status === 0) {
+      dartBin = candidate;
+      break;
+    }
+  }
+  if (!dartBin) {
+    if (flutterEnv) {
       assert.fail(
-        `PUI_FLUTTER=${flutterBin} set but dart CLI failed: ${probe.stderr || probe.error}`
+        `PUI_FLUTTER=${flutterEnv} set but dart CLI failed (tried ${dartCandidates.join(', ')}): ${lastProbe?.stderr || lastProbe?.error}`
       );
     }
     t.skip('Dart/Flutter SDK unavailable in this environment');
@@ -157,7 +176,7 @@ test('Stage 5 native Flutter verification: emitted Dart source passes dart forma
     emittedCount += 1;
     const outFile = path.join(dir, `${entry.spec.publicName}.dart`);
     writeFileSync(outFile, dartCode, 'utf8');
-    const fmt = spawnSync('dart', ['format', '--output=none', '--set-exit-if-changed', outFile], {
+    const fmt = spawnSync(dartBin, ['format', '--output=none', '--set-exit-if-changed', outFile], {
       encoding: 'utf8',
     });
     assert.equal(

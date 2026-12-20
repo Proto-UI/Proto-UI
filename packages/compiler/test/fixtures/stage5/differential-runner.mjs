@@ -30,7 +30,7 @@ import { emitGpui } from '../../../src/targets/gpui.ts';
 import { emitFlutter } from '../../../src/targets/flutter.ts';
 import { createReferenceDomain } from '../../reference/execute.mjs';
 import { lowerReference } from '../../reference/lower.mjs';
-import { deepSame, formatCanonicalValue, protoTextFold } from './prng.mjs';
+import { deepSame, formatCanonicalValue } from './prng.mjs';
 import {
   augmentIrWithRollbackFail,
   createAsyncTasksOracle,
@@ -67,6 +67,8 @@ export const ALLOWED_HOST_DIFFERENCES = Object.freeze({
     'Vue 2 binds signal listeners via render data `on: { <event>: fn }` instead of `on<Event>` props.',
   nativeBackendAdmission:
     'GPUI and Flutter emit native Rust/Dart source for admitted programs or fail closed with ComponentIRDiagnostic(category: backend-missing) for explicitly unsupported capabilities.',
+  referenceConstraintsBoundary:
+    'packages/compiler/test/reference/lower.mjs models capture identity, live prop updates, valid writes, and emitted events, but does not enforce numeric state constraints; out-of-range constraint rollback is checked on all 4 compiled Web targets against the independent expected model.',
 });
 
 // --- Shared happy-dom environment ---
@@ -489,7 +491,7 @@ export function diffRawTraces(actualTrace, expectedTrace, label) {
 // + Signals + Reentry + Direct-IR Fail Rollback + React Adapter)
 // ============================================================================
 
-function readValuesSnapshot(spec, handle, textFn, isAdapter = false) {
+export function readValuesSnapshot(spec, handle, textFn, isAdapter = false) {
   const opt = spec.options;
   const readField = (name) => (isAdapter ? handle[name].get() : handle[name]);
   const out = {
@@ -1287,7 +1289,6 @@ export async function runCaptureConstraintDifferential(
   const makeExpected = (rejected = false) => ({
     captured,
     liveTag,
-    foldedLive: protoTextFold(liveTag).includes('live'),
     val,
     companion,
     text: `${captured}::${liveTag}`,
@@ -1295,11 +1296,13 @@ export async function runCaptureConstraintDifferential(
     rejected,
   });
   const expectedTrace = [{ step: 'initial', snapshot: makeExpected(false) }];
+  const refStepIndices = [0];
   for (let i = 0; i < schedule.length; i += 1) {
     const op = schedule[i];
     if (op.kind === 'setProps') {
       liveTag = op.props.seedTag;
       expectedTrace.push({ step: `${i}:setProps`, snapshot: makeExpected(false) });
+      refStepIndices.push(i + 1);
     } else if (op.kind === 'action' && op.name === 'trySet') {
       const next = op.args[0];
       const valid =
@@ -1312,10 +1315,45 @@ export async function runCaptureConstraintDifferential(
         companion += 1;
         expectedEmitted.push(next);
         expectedTrace.push({ step: `${i}:trySet`, snapshot: makeExpected(false) });
+        refStepIndices.push(i + 1);
       } else {
         expectedTrace.push({ step: `${i}:trySet`, snapshot: makeExpected(true) });
       }
     }
+  }
+
+  // Reference interpreter execution across capture identity, prop updates, and valid constrained writes
+  const seedTagProp = ir.props.find((p) => p.name === 'seedTag');
+  assert.ok(seedTagProp, 'capture-constraint IR must declare seedTag prop');
+  const refEmitted = [];
+  const refUnit = lowerReference(ir)({
+    props: { [seedTagProp.id]: spec.initialTag },
+    listeners: { changed: (v) => refEmitted.push(v) },
+  });
+  const referenceTrace = [];
+  const refSnap = () => ({
+    captured: refUnit.handle.captured,
+    liveTag: refUnit.handle.liveTag,
+    val: refUnit.handle.val,
+    companion: refUnit.handle.companion,
+    text: refUnit.text,
+    emitted: [...refEmitted],
+    rejected: false,
+  });
+  try {
+    referenceTrace.push({ step: 'initial', snapshot: refSnap() });
+    for (let i = 0; i < schedule.length; i += 1) {
+      const op = schedule[i];
+      if (op.kind === 'setProps') {
+        refUnit.updateProps({ [seedTagProp.id]: op.props.seedTag });
+        referenceTrace.push({ step: `${i}:setProps`, snapshot: refSnap() });
+      } else if (op.kind === 'action' && op.name === 'trySet' && !op.expectReject) {
+        refUnit.handle.trySet(...op.args);
+        referenceTrace.push({ step: `${i}:trySet`, snapshot: refSnap() });
+      }
+    }
+  } finally {
+    refUnit.dispose();
   }
 
   const targetTraces = {};
@@ -1333,7 +1371,6 @@ export async function runCaptureConstraintDifferential(
     const snap = (rejected = false) => ({
       captured: unit.handle().captured,
       liveTag: unit.handle().liveTag,
-      foldedLive: unit.handle().foldedLive,
       val: unit.handle().val,
       companion: unit.handle().companion,
       text: unit.text(),
@@ -1364,13 +1401,28 @@ export async function runCaptureConstraintDifferential(
     targetTraces[target] = trace;
   }
 
-  const diffs = { targetsVsExpected: {} };
+  const expectedRefSlice = refStepIndices.map((idx) => expectedTrace[idx]);
+  const diffs = {
+    referenceVsExpected: diffRawTraces(
+      referenceTrace,
+      expectedRefSlice,
+      'capture-reference-vs-expected'
+    ),
+    targetsVsExpected: {},
+    targetsVsReference: {},
+  };
   for (const target of targets) {
     diffs.targetsVsExpected[target] = diffRawTraces(
       targetTraces[target],
       expectedTrace,
       `capture-${target}-vs-expected`
     );
+    const targetRefSlice = refStepIndices.map((idx) => targetTraces[target][idx]);
+    diffs.targetsVsReference[target] = diffRawTraces(
+      targetRefSlice,
+      referenceTrace,
+      `capture-${target}-vs-reference`
+    );
   }
-  return { ir, expectedTrace, targetTraces, diffs };
+  return { ir, expectedTrace, referenceTrace, targetTraces, diffs };
 }

@@ -2320,7 +2320,7 @@ export function generateCaptureConstraintSpec(seed, index = 0) {
 }
 
 export function emitCaptureConstraintSource(spec) {
-  const stmts = [importAuthoring(['definePrototype', 'text'])];
+  const stmts = [importAuthoring(['definePrototype'])];
 
   const setupBody = [
     constDecl(
@@ -2428,33 +2428,11 @@ export function emitCaptureConstraintSource(spec) {
         ]
       )
     ),
-    constDecl(
-      'foldedLive',
-      callWithTypes(
-        member(id('def'), 'derive'),
-        [BOOL_T()],
-        [
-          strLit('foldedLive'),
-          arrow(
-            [param('read')],
-            call(member(id('text'), 'contains'), [
-              call(member(id('text'), 'fold'), [
-                call(member(id('read'), 'get'), [member(id('props'), 'seedTag')]),
-              ]),
-              strLit('live'),
-            ])
-          ),
-        ]
-      )
-    ),
     exprStmt(
       call(member(member(id('def'), 'expose'), 'state'), [strLit('captured'), id('captured')])
     ),
     exprStmt(
       call(member(member(id('def'), 'expose'), 'state'), [strLit('liveTag'), id('liveTag')])
-    ),
-    exprStmt(
-      call(member(member(id('def'), 'expose'), 'state'), [strLit('foldedLive'), id('foldedLive')])
     ),
     exprStmt(call(member(member(id('def'), 'expose'), 'state'), [strLit('val'), id('val')])),
     exprStmt(

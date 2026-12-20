@@ -23,7 +23,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { lowerReference } from './reference/lower.mjs';
-import { parseFuzzConfig, stripIrSpans } from './fixtures/stage5/prng.mjs';
+import { deepSame, parseFuzzConfig, stripIrSpans } from './fixtures/stage5/prng.mjs';
 import {
   emitProgramSource,
   generateAsyncTasksSpec,
@@ -39,6 +39,7 @@ import {
   closeHappyDom,
   compileAuthoredSource,
   mountWebTarget,
+  readValuesSnapshot,
   runAsyncTasksDifferential,
   runCaptureConstraintDifferential,
   runCompositionContextDifferential,
@@ -76,6 +77,22 @@ const WEB_TARGETS = ['react', 'vue3', 'vue2', 'web-components'];
 // ============================================================================
 
 test('C47: deterministic seeded AST generator produces valid typed programs with replay records and separate negative corpus', async (t) => {
+  // Reject malformed/non-finite fuzz config values before any clamping or bit coercion.
+  for (const badSeeds of ['-Infinity', 'Infinity', 'NaN', '0', '-3', '1.5', 'not-a-number']) {
+    assert.throws(
+      () => parseFuzzConfig({ PUI_FUZZ_SEEDS: badSeeds }),
+      /Invalid PUI_FUZZ_SEEDS/,
+      `parseFuzzConfig must reject PUI_FUZZ_SEEDS=${badSeeds}`
+    );
+  }
+  for (const badBase of ['not-a-number', 'Infinity', '-Infinity', '-1', '1.5']) {
+    assert.throws(
+      () => parseFuzzConfig({ PUI_FUZZ_BASE_SEED: badBase }),
+      /Invalid PUI_FUZZ_BASE_SEED/,
+      `parseFuzzConfig must reject PUI_FUZZ_BASE_SEED=${badBase}`
+    );
+  }
+
   const corpusA = generateValidCorpus(FUZZ_CONFIG);
   const corpusB = generateValidCorpus(FUZZ_CONFIG);
   assert.equal(corpusA.length, FUZZ_CONFIG.seedCount * 5, '5 archetypes per seed');
@@ -323,11 +340,21 @@ test('C48: multi-target differential execution matches independent expected mode
       const result = await runCaptureConstraintDifferential(spec, sourceText, schedule, {
         targets: WEB_TARGETS,
       });
+      assert.deepEqual(
+        result.diffs.referenceVsExpected,
+        [],
+        `${tag}: capture reference diverged from expected model: ${JSON.stringify(result.diffs.referenceVsExpected)}`
+      );
       for (const target of WEB_TARGETS) {
         assert.deepEqual(
           result.diffs.targetsVsExpected[target],
           [],
-          `${tag} (${target}): capture/constraints diverged: ${JSON.stringify(result.diffs.targetsVsExpected[target])}`
+          `${tag} (${target}): capture/constraints diverged from model: ${JSON.stringify(result.diffs.targetsVsExpected[target])}`
+        );
+        assert.deepEqual(
+          result.diffs.targetsVsReference[target],
+          [],
+          `${tag} (${target}): capture diverged from reference: ${JSON.stringify(result.diffs.targetsVsReference[target])}`
         );
       }
       diffStats.programsExecuted += 1;
@@ -403,6 +430,23 @@ test('C49: semantics-preserving metamorphic transforms match across Reference an
   const compBase = await runCompositionContextDifferential(compSpec, compBaseSource, compSchedule, {
     targets: WEB_TARGETS,
   });
+  assert.deepEqual(
+    compBase.diffs.referenceVsExpected,
+    [],
+    'composition baseline reference must match independent expected model'
+  );
+  for (const target of WEB_TARGETS) {
+    assert.deepEqual(
+      compBase.diffs.targetsVsExpected[target],
+      [],
+      `composition baseline (${target}) must match independent expected model`
+    );
+    assert.deepEqual(
+      compBase.diffs.targetsVsReference[target],
+      [],
+      `composition baseline (${target}) must match reference`
+    );
+  }
   const compVariant = buildCompositionMetamorphicVariant(compSpec, baseSeed + 8);
   assert.notEqual(compVariant.sourceText, compBaseSource);
   const compVarRes = await runCompositionContextDifferential(
@@ -416,8 +460,11 @@ test('C49: semantics-preserving metamorphic transforms match across Reference an
     JSON.stringify(stripIrSpans(compBase.ir)),
     'composition wrapper variant must alter span-stripped IR'
   );
+  assert.deepEqual(compVarRes.diffs.referenceVsExpected, []);
   assert.deepEqual(compVarRes.referenceTrace, compBase.referenceTrace);
   for (const target of WEB_TARGETS) {
+    assert.deepEqual(compVarRes.diffs.targetsVsExpected[target], []);
+    assert.deepEqual(compVarRes.diffs.targetsVsReference[target], []);
     assert.deepEqual(compVarRes.targetTraces[target], compBase.targetTraces[target]);
   }
 
@@ -464,10 +511,14 @@ test('C49: semantics-preserving metamorphic transforms match across Reference an
       targets: WEB_TARGETS,
     }
   );
+  assert.deepEqual(controlBaseline.diffs.referenceVsExpected, []);
+  for (const target of WEB_TARGETS) {
+    assert.deepEqual(controlBaseline.diffs.targetsVsExpected[target], []);
+  }
 
   const controls = buildInequivalentControls(controlSpec, baseSeed + 99);
   for (const ctrl of controls) {
-    // Compare mutated source execution against the CLEAN baseline expected oracle!
+    // Compare full exposed state + derived + text snapshot against the CLEAN baseline expected oracle!
     const ctrlPublicName = `${ctrl.spec.publicName}_${ctrl.name.replaceAll('-', '_')}`;
     const ctrlIr = compileAuthoredSource(ctrl.sourceText, ctrlPublicName);
     const refUnit = lowerReference(ctrlIr)({});
@@ -477,7 +528,8 @@ test('C49: semantics-preserving metamorphic transforms match across Reference an
         const op = controlSchedule[i];
         refUnit.handle[op.name](...op.args);
         const expected = controlBaseline.expectedTrace[i + 1].snapshot;
-        if (refUnit.text !== expected.text || !Object.is(refUnit.handle.count, expected.count)) {
+        const actual = readValuesSnapshot(controlSpec, refUnit.handle, () => refUnit.text);
+        if (!deepSame(actual, expected)) {
           refMismatch = true;
           break;
         }
@@ -496,7 +548,8 @@ test('C49: semantics-preserving metamorphic transforms match across Reference an
           const op = controlSchedule[i];
           await unit.act(() => unit.handle()[op.name](...op.args));
           const expected = controlBaseline.expectedTrace[i + 1].snapshot;
-          if (unit.text() !== expected.text || !Object.is(unit.handle().count, expected.count)) {
+          const actual = readValuesSnapshot(controlSpec, unit.handle(), () => unit.text());
+          if (!deepSame(actual, expected)) {
             targetMismatch = true;
             break;
           }

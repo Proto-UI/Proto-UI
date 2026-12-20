@@ -7,18 +7,27 @@ export const DEFAULT_PR_SEED_COUNT = 6;
 
 export function parseFuzzConfig(env = process.env) {
   const rawCount = env.PUI_FUZZ_SEEDS;
-  const seedCount =
-    rawCount !== undefined && rawCount !== ''
-      ? Math.max(1, Math.floor(Number(rawCount)))
-      : DEFAULT_PR_SEED_COUNT;
-  if (!Number.isFinite(seedCount) || seedCount < 1) {
-    throw new Error(`Invalid PUI_FUZZ_SEEDS value: ${JSON.stringify(rawCount)}`);
+  let seedCount = DEFAULT_PR_SEED_COUNT;
+  if (rawCount !== undefined && rawCount !== '') {
+    const parsedCount = Number(rawCount);
+    if (!Number.isFinite(parsedCount) || !Number.isInteger(parsedCount) || parsedCount < 1) {
+      throw new Error(`Invalid PUI_FUZZ_SEEDS value: ${JSON.stringify(rawCount)}`);
+    }
+    seedCount = parsedCount;
   }
   const rawBase = env.PUI_FUZZ_BASE_SEED;
-  const baseSeed =
-    rawBase !== undefined && rawBase !== '' ? Number(rawBase) >>> 0 : DEFAULT_BASE_SEED;
-  if (!Number.isFinite(baseSeed)) {
-    throw new Error(`Invalid PUI_FUZZ_BASE_SEED value: ${JSON.stringify(rawBase)}`);
+  let baseSeed = DEFAULT_BASE_SEED;
+  if (rawBase !== undefined && rawBase !== '') {
+    const parsedBase = Number(rawBase);
+    if (
+      !Number.isFinite(parsedBase) ||
+      !Number.isInteger(parsedBase) ||
+      parsedBase < 0 ||
+      parsedBase > 0xffffffff
+    ) {
+      throw new Error(`Invalid PUI_FUZZ_BASE_SEED value: ${JSON.stringify(rawBase)}`);
+    }
+    baseSeed = parsedBase >>> 0;
   }
   return Object.freeze({
     suiteVersion: STAGE5_SUITE_VERSION,
