@@ -3,18 +3,14 @@ import { randomUUID } from 'node:crypto';
 import { lstatSync, readlinkSync } from 'node:fs';
 import { open, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
-import {
-  createProtoProgram,
-  locationOf,
-  PROTO_TARGETS,
-  ProtoProjectError,
-} from './frontend.ts';
+import { createProtoProgram, locationOf, PROTO_TARGETS, ProtoProjectError } from './frontend.ts';
 import { produceComponentIR } from './producer.ts';
+import { canonicalSpanFileName, sourceTextsFromProgram } from './sourcemap.ts';
 import { selectExternBindings } from './targets/extern-bindings.ts';
 import { ComponentIRDiagnostic } from './targets/validate.ts';
 import { TARGET_DESCRIPTIONS } from './target-description.ts';
 
-const USAGE = `Usage: proto-compiler compile <file> --target T [--project F] [--bindings F] [--trusted-host-types] [--minimum-react V] [--export N] [--name N] [--out F]\nTargets: ${PROTO_TARGETS.join(', ')}\n`;
+const USAGE = `Usage: proto-compiler compile <file> --target T [--project F] [--bindings F] [--trusted-host-types] [--minimum-react V] [--export N] [--name N] [--out F] [--sourcemap] [--json]\nTargets: ${PROTO_TARGETS.join(', ')}\n`;
 const VALUE_FLAGS = new Set([
   '--target',
   '--project',
@@ -32,6 +28,66 @@ const EMITTERS = {
   'web-components': 'emitWebComponents',
   flutter: 'emitFlutter',
 };
+const SOURCEMAP_EMITTERS = {
+  react: 'emitReactWithSourceMap',
+  gpui: 'emitGpuiWithSourceMap',
+  vue2: 'emitVue2WithSourceMap',
+  vue3: 'emitVue3WithSourceMap',
+  'web-components': 'emitWebComponentsWithSourceMap',
+};
+
+async function writeAtomicFile(dest, content) {
+  const tempPath = path.join(path.dirname(dest), `.proto-${randomUUID()}.tmp`);
+  const handle = await open(tempPath, 'wx');
+  try {
+    try {
+      await handle.writeFile(content, 'utf8');
+    } finally {
+      await handle.close();
+    }
+    await rename(tempPath, dest);
+  } catch (err) {
+    await rm(tempPath, { force: true });
+    throw err;
+  }
+}
+
+function assertNotOverwritingInput(dest, inputs) {
+  const statOpts = { bigint: true, throwIfNoEntry: false };
+  const collectTraversed = (target, inodes) => {
+    let built = path.parse(path.resolve(target)).root;
+    const queue = path.resolve(target).slice(built.length).split(/[\\/]/).filter(Boolean);
+    for (let hops = 0; queue.length > 0 && hops < 40; ) {
+      const seg = queue.shift();
+      if (seg === '.') continue;
+      if (seg === '..') {
+        built = path.dirname(built);
+        continue;
+      }
+      built = path.join(built, seg);
+      const st = lstatSync(built, statOpts);
+      if (!st) continue;
+      inodes.add(`${st.dev}:${st.ino}`);
+      if (st.isSymbolicLink()) {
+        hops++;
+        const linkTarget = readlinkSync(built);
+        const linkSegs = linkTarget.split(/[\\/]/).filter(Boolean);
+        built = path.isAbsolute(linkTarget) ? path.parse(linkTarget).root : path.dirname(built);
+        queue.unshift(...linkSegs);
+      }
+    }
+  };
+  const destStat = lstatSync(dest, statOpts);
+  if (!destStat) return;
+  const destKey = `${destStat.dev}:${destStat.ino}`;
+  for (const inp of inputs) {
+    const visited = new Set();
+    collectTraversed(inp, visited);
+    if (visited.has(destKey)) {
+      throw new Error(`Compilation output would overwrite input file: ${inp}`);
+    }
+  }
+}
 
 export async function runCompileCli(args, io = process) {
   if (args.length === 1 && (args[0] === '-h' || args[0] === '--help')) {
@@ -47,6 +103,12 @@ export async function runCompileCli(args, io = process) {
       if (arg === '--trusted-host-types') {
         if (options.trustedHostTypes) throw new Error(`Duplicate ${arg}`);
         options.trustedHostTypes = true;
+      } else if (arg === '--sourcemap') {
+        if (options.sourcemap) throw new Error(`Duplicate ${arg}`);
+        options.sourcemap = true;
+      } else if (arg === '--json') {
+        if (options.json) throw new Error(`Duplicate ${arg}`);
+        options.json = true;
       } else if (VALUE_FLAGS.has(arg)) {
         const key = arg.slice(2),
           val = args[++i];
@@ -63,6 +125,8 @@ export async function runCompileCli(args, io = process) {
       throw new Error('--trusted-host-types requires a TS target.');
     if (options['minimum-react'] !== undefined && options.target !== 'react')
       throw new Error('--minimum-react requires the react target.');
+    if (options.sourcemap && !Object.hasOwn(SOURCEMAP_EMITTERS, options.target))
+      throw new Error(`--sourcemap is not supported for target ${options.target}.`);
     if (options.bindings !== undefined) {
       let doc;
       try {
@@ -77,7 +141,14 @@ export async function runCompileCli(args, io = process) {
       bindings = selectExternBindings(doc, options.target, '--bindings');
     }
   } catch (err) {
-    io.stderr.write(`${err instanceof Error ? err.message : err}\n${USAGE}`);
+    const message = err instanceof Error ? err.message : String(err);
+    if (options.json) {
+      io.stderr.write(
+        `${JSON.stringify({ status: 'error', diagnostics: [{ code: 'PUI_CLI_USAGE', category: 'source-invalid', severity: 'error', message }] }, null, 2)}\n`
+      );
+    } else {
+      io.stderr.write(`${message}\n${USAGE}`);
+    }
     return 64;
   }
 
@@ -94,112 +165,168 @@ export async function runCompileCli(args, io = process) {
       publicName: options.name,
     });
     if (result.status === 'unavailable') {
-      for (const diag of result.diagnostics) {
-        const loc = diag.location
-          ? `${diag.location.file}:${diag.location.line}:${diag.location.column}: `
-          : '';
-        const cap = diag.capabilityKey ? `: ${diag.capabilityKey}` : '';
-        io.stderr.write(`${loc}[${diag.code}] (${diag.category}${cap}) ${diag.message}\n`);
+      if (options.json) {
+        io.stderr.write(
+          `${JSON.stringify({ status: 'error', diagnostics: result.diagnostics }, null, 2)}\n`
+        );
+      } else {
+        for (const diag of result.diagnostics) {
+          const loc = diag.location
+            ? `${diag.location.file}:${diag.location.line}:${diag.location.column}: `
+            : '';
+          const cap = diag.capabilityKey ? `: ${diag.capabilityKey}` : '';
+          io.stderr.write(`${loc}[${diag.code}] (${diag.category}${cap}) ${diag.message}\n`);
+        }
       }
       return result.diagnostics.some((diag) => diag.category === 'source-invalid') ? 1 : 2;
     }
-    const output = (await import(`./targets/${options.target}.ts`))[EMITTERS[options.target]](
-      result.component,
-      {
+
+    const targetMod = await import(`./targets/${options.target}.ts`);
+    const isTsTarget = TARGET_DESCRIPTIONS[options.target].language === 'typescript';
+    let code;
+    let artifact;
+    if (options.sourcemap) {
+      artifact = targetMod[SOURCEMAP_EMITTERS[options.target]](result.component, {
         bindings,
         trustedHostTypes: options.trustedHostTypes,
         minimumReact: options['minimum-react'],
-      }
-    );
+        file: options.out ? path.basename(options.out) : undefined,
+        sources: sourceTextsFromProgram(program, cwd),
+      });
+      code = artifact.code;
+    } else {
+      code = targetMod[EMITTERS[options.target]](result.component, {
+        bindings,
+        trustedHostTypes: options.trustedHostTypes,
+        minimumReact: options['minimum-react'],
+      });
+    }
+
     if (!options.out) {
-      io.stdout.write(output);
+      if (options.json) {
+        io.stdout.write(
+          `${JSON.stringify(
+            {
+              status: 'ok',
+              target: options.target,
+              code,
+              ...(artifact ? { sourceMap: artifact.sourceMap, origins: artifact.origins } : {}),
+            },
+            null,
+            2
+          )}\n`
+        );
+      } else if (artifact && isTsTarget) {
+        const inlineMap = Buffer.from(JSON.stringify(artifact.sourceMap), 'utf8').toString(
+          'base64'
+        );
+        io.stdout.write(
+          `${code}//# sourceMappingURL=data:application/json;charset=utf-8;base64,${inlineMap}\n`
+        );
+      } else {
+        io.stdout.write(code);
+      }
       return 0;
     }
 
     const dest = path.resolve(cwd, options.out);
-    const statOpts = { bigint: true, throwIfNoEntry: false };
-    const collectTraversed = (target, inodes) => {
-      let built = path.parse(path.resolve(target)).root;
-      const queue = path.resolve(target).slice(built.length).split(/[\\/]/).filter(Boolean);
-      for (let hops = 0; queue.length > 0 && hops < 40; ) {
-        const seg = queue.shift();
-        if (seg === '.') continue;
-        if (seg === '..') {
-          built = path.dirname(built);
-          continue;
-        }
-        built = path.join(built, seg);
-        const st = lstatSync(built, statOpts);
-        if (!st) continue;
-        inodes.add(`${st.dev}:${st.ino}`);
-        if (st.isSymbolicLink()) {
-          hops++;
-          const linkTarget = readlinkSync(built);
-          const linkSegs = linkTarget.split(/[\\/]/).filter(Boolean);
-          built = path.isAbsolute(linkTarget) ? path.parse(linkTarget).root : path.dirname(built);
-          queue.unshift(...linkSegs);
-        }
-      }
-    };
-    const destStat = lstatSync(dest, statOpts);
-    if (destStat) {
-      const destKey = `${destStat.dev}:${destStat.ino}`;
-      const cl = result.sourceClosure;
-      const inputs = new Set([
-        ...cl.rootNames,
-        ...cl.files.map((f) => f.path),
-        ...cl.resolutionFiles.map((f) => f.path),
-        ...(cl.projectFile ? [cl.projectFile] : []),
-        ...(options.bindings ? [path.resolve(cwd, options.bindings)] : []),
-      ]);
-      for (const inp of inputs) {
-        const visited = new Set();
-        collectTraversed(inp, visited);
-        if (visited.has(destKey)) {
-          throw new Error(`Compilation output would overwrite input file: ${inp}`);
-        }
-      }
+    const mapDest = artifact ? `${dest}.map` : undefined;
+    const cl = result.sourceClosure;
+    const inputs = new Set([
+      ...cl.rootNames,
+      ...cl.files.map((f) => f.path),
+      ...cl.resolutionFiles.map((f) => f.path),
+      ...(cl.projectFile ? [cl.projectFile] : []),
+      ...(options.bindings ? [path.resolve(cwd, options.bindings)] : []),
+    ]);
+    assertNotOverwritingInput(dest, inputs);
+    if (mapDest) assertNotOverwritingInput(mapDest, inputs);
+
+    const writtenCode =
+      artifact && isTsTarget ? `${code}//# sourceMappingURL=${path.basename(mapDest)}\n` : code;
+    await writeAtomicFile(dest, writtenCode);
+    if (artifact && mapDest) {
+      await writeAtomicFile(mapDest, `${JSON.stringify(artifact.sourceMap, null, 2)}\n`);
     }
-    const tempPath = path.join(path.dirname(dest), `.proto-${randomUUID()}.tmp`);
-    const handle = await open(tempPath, 'wx');
-    try {
-      try {
-        await handle.writeFile(output, 'utf8');
-      } finally {
-        await handle.close();
-      }
-      await rename(tempPath, dest);
-    } catch (err) {
-      await rm(tempPath, { force: true });
-      throw err;
+    if (options.json) {
+      io.stdout.write(
+        `${JSON.stringify(
+          {
+            status: 'ok',
+            target: options.target,
+            out: dest,
+            ...(mapDest ? { mapOut: mapDest, originsCount: artifact.origins.length } : {}),
+          },
+          null,
+          2
+        )}\n`
+      );
     }
     return 0;
   } catch (err) {
     if (err instanceof ProtoProjectError) {
-      io.stderr.write(`${err.message}\n${USAGE}`);
+      if (options.json) {
+        io.stderr.write(
+          `${JSON.stringify({ status: 'error', diagnostics: [{ code: 'PUI_PROJECT_ERROR', category: 'source-invalid', severity: 'error', message: err.message }] }, null, 2)}\n`
+        );
+      } else {
+        io.stderr.write(`${err.message}\n${USAGE}`);
+      }
       return 64;
     }
     if (err instanceof ComponentIRDiagnostic) {
       const span = err.source;
       const sourceFile = span && program ? findSpanSourceFile(program, cwd, span.file) : undefined;
-      const located = span && sourceFile
-        ? locationOf(sourceFile, span.start, span.end - span.start)
-        : undefined;
+      const located =
+        span && sourceFile ? locationOf(sourceFile, span.start, span.end - span.start) : undefined;
       const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
       const message =
-        located && err.message.startsWith(prefix)
-          ? err.message.slice(prefix.length)
-          : err.message;
-      const at = located ? `${located.file}:${located.line}:${located.column}: ` : '';
-      io.stderr.write(`${at}[${err.code}] (${err.category}) ${message}\n`);
-      if (err.category === 'extern-unbound') {
-        if (err.bindings.length)
+        located && err.message.startsWith(prefix) ? err.message.slice(prefix.length) : err.message;
+      if (options.json) {
+        io.stderr.write(
+          `${JSON.stringify(
+            {
+              status: 'error',
+              diagnostics: [
+                {
+                  code: err.code,
+                  category: err.category,
+                  severity: err.category === 'source-invalid' ? 'error' : 'info',
+                  message,
+                  ...(located ? { location: located } : {}),
+                  ...(span ? { span } : {}),
+                  ...(err.bindings.length ? { callChain: [...err.bindings] } : {}),
+                },
+              ],
+            },
+            null,
+            2
+          )}\n`
+        );
+      } else {
+        const at = located ? `${located.file}:${located.line}:${located.column}: ` : '';
+        io.stderr.write(`${at}[${err.code}] (${err.category}) ${message}\n`);
+        if (err.category === 'extern-unbound' && err.bindings.length) {
           io.stderr.write(`  ${err.bindings.map((x) => JSON.stringify(x)).join(' -> ')}\n`);
+        }
+      }
+      if (
+        err.category === 'extern-unbound' ||
+        err.category === 'backend-missing' ||
+        err.category === 'compiler-missing'
+      ) {
         return 2;
       }
-      return err.category === 'backend-missing' ? 2 : 1;
+      return 1;
     }
-    io.stderr.write(`${err instanceof Error ? err.message : err}\n`);
+    const message = err instanceof Error ? err.message : String(err);
+    if (options.json) {
+      io.stderr.write(
+        `${JSON.stringify({ status: 'error', diagnostics: [{ code: 'PUI_COMPILE_ERROR', category: 'compiler-missing', severity: 'error', message }] }, null, 2)}\n`
+      );
+    } else {
+      io.stderr.write(`${message}\n`);
+    }
     return 1;
   }
 }
@@ -214,13 +341,6 @@ function findSpanSourceFile(program, cwd, name) {
   if (!name) return undefined;
   const matches = program
     .getSourceFiles()
-    .filter((file) => {
-      const relative = path.relative(cwd, file.fileName);
-      const recorded =
-        relative && !relative.startsWith('..') && !path.isAbsolute(relative)
-          ? relative.split(path.sep).join('/')
-          : path.basename(file.fileName);
-      return recorded === name;
-    });
+    .filter((file) => canonicalSpanFileName(file.fileName, cwd) === name);
   return matches.length === 1 ? matches[0] : undefined;
 }

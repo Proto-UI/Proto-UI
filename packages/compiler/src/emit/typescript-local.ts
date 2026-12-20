@@ -124,6 +124,8 @@ import {
   literalNode,
   plainNode,
   textType,
+  withOrigin,
+  withOriginAll,
 } from './typescript-ast.ts';
 import {
   allocDataUsage,
@@ -2661,16 +2663,20 @@ function lowerLocalBody({
       parameters.push(param(name, typeOf(binding.type)));
     }
     declarations.push(
-      f.createFunctionDeclaration(
-        undefined,
-        undefined,
-        fnNames.get(fn.binding.id)!,
-        undefined,
-        parameters,
-        typeOf(fn.binding.type),
-        block(
-          statements(fn.body, environment, locals, scope, new Map(), undefined, {}, helperParts)
-        )
+      withOrigin(
+        f.createFunctionDeclaration(
+          undefined,
+          undefined,
+          fnNames.get(fn.binding.id)!,
+          undefined,
+          parameters,
+          typeOf(fn.binding.type),
+          block(
+            statements(fn.body, environment, locals, scope, new Map(), undefined, {}, helperParts)
+          )
+        ),
+        fn.binding.source,
+        fn.binding.name
       )
     );
   }
@@ -2746,8 +2752,12 @@ function lowerLocalBody({
   }
   for (const field of fields.values())
     body.push(
-      ...field.storage.initialize(
-        checkFieldWrite(field.field.binding.id, invoke(field.field.init, [], live))
+      ...withOriginAll(
+        field.storage.initialize(
+          checkFieldWrite(field.field.binding.id, invoke(field.field.init, [], live))
+        ),
+        field.field.binding.source,
+        field.field.binding.name
       )
     );
   // Initializers above see only preceding fields. Once they have run, replace
@@ -2813,14 +2823,18 @@ function lowerLocalBody({
         previous.set(field, id(name));
       }
     body.push(
-      f.createFunctionDeclaration(
-        undefined,
-        undefined,
-        fnNames.get(fn.binding.id)!,
-        undefined,
-        [],
-        typeOf(fn.binding.type),
-        block([...captures, ...statements(fn.body, live, locals, scope, previous)])
+      withOrigin(
+        f.createFunctionDeclaration(
+          undefined,
+          undefined,
+          fnNames.get(fn.binding.id)!,
+          undefined,
+          [],
+          typeOf(fn.binding.type),
+          block([...captures, ...statements(fn.body, live, locals, scope, previous)])
+        ),
+        fn.binding.source,
+        fn.binding.name
       )
     );
   }
@@ -3017,26 +3031,47 @@ function lowerLocalBody({
       const nodes: ts.Statement[] = [];
       const reserve = lowerObserverDiff(observed, (key) => {
         const previous = scope.take('previous');
-        nodes.push(variable(previous, invoke(key, [], before)));
+        const watchedFn = functions.get(key)!;
+        nodes.push(
+          withOrigin(
+            variable(previous, invoke(key, [], before)),
+            watchedFn.binding.source,
+            watchedFn.binding.name
+          )
+        );
         return () => {
           const changed = scope.take('changed');
           const same = lowerEquality(
             data,
-            functions.get(key)!.binding.type,
+            watchedFn.binding.type,
             id(previous),
             invoke(key, [], after),
             true
           );
-          nodes.push(variable(changed, f.createLogicalNot(same)));
+          nodes.push(
+            withOrigin(
+              variable(changed, f.createLogicalNot(same)),
+              watchedFn.binding.source,
+              watchedFn.binding.name
+            )
+          );
           return id(changed);
         };
       });
       nodes.push(...commit);
-      reserve((fn, changed) =>
+      reserve((fn, changed, observer) =>
         nodes.push(
-          f.createIfStatement(
-            changed,
-            exprStmt(call(actions('observeCallback'), [invoke(fn, [], live)]))
+          withOrigin(
+            f.createIfStatement(
+              changed,
+              withOrigin(
+                exprStmt(call(actions('observeCallback'), [invoke(fn, [], live)])),
+                observer.source,
+                functions.get(fn)?.binding.name
+              )
+            ),
+            observer.source,
+            functions.get(fn)?.binding.name
           )
         )
       );
@@ -3999,14 +4034,18 @@ function lowerLocalBody({
         }
       );
       body.push(
-        f.createFunctionDeclaration(
-          undefined,
-          undefined,
-          fnNames.get(task.fn)!,
-          undefined,
-          [...params, ...args],
-          exitType,
-          block(taskBody)
+        withOrigin(
+          f.createFunctionDeclaration(
+            undefined,
+            undefined,
+            fnNames.get(task.fn)!,
+            undefined,
+            [...params, ...args],
+            exitType,
+            block(taskBody)
+          ),
+          fn.binding.source,
+          fn.binding.name
         )
       );
       const commitSegment = functionArrow(
@@ -4879,19 +4918,28 @@ function lowerLocalBody({
       );
     }
     const projectionFields = ir.projections.map(({ name, fn }) => {
-      const type = typeOf(functions.get(fn)!.binding.type);
+      const projBinding = functions.get(fn)!.binding;
+      const type = typeOf(projBinding.type);
       properties.push(
-        f.createGetAccessorDeclaration(
-          undefined,
-          propertyName(name),
-          [],
-          type,
-          block([
-            info.behaviors.get(fn)!.readsInputs
-              ? variable(current, readOwner())
-              : exprStmt(readOwner()),
-            f.createReturnStatement(invoke(fn, [], snapshot)),
-          ])
+        withOrigin(
+          f.createGetAccessorDeclaration(
+            undefined,
+            propertyName(name),
+            [],
+            type,
+            block([
+              info.behaviors.get(fn)!.readsInputs
+                ? variable(current, readOwner())
+                : exprStmt(readOwner()),
+              withOrigin(
+                f.createReturnStatement(invoke(fn, [], snapshot)),
+                projBinding.source,
+                name
+              ),
+            ])
+          ),
+          projBinding.source,
+          name
         )
       );
       return readonlyField(name, type);
@@ -5081,14 +5129,18 @@ function lowerLocalBody({
         );
       }
       body.push(
-        f.createFunctionDeclaration(
-          undefined,
-          undefined,
-          fnNames.get(key)!,
-          undefined,
-          implementationParams,
-          dispatchType,
-          block(prefix)
+        withOrigin(
+          f.createFunctionDeclaration(
+            undefined,
+            undefined,
+            fnNames.get(key)!,
+            undefined,
+            implementationParams,
+            dispatchType,
+            block(prefix)
+          ),
+          fn.binding.source,
+          fn.binding.name
         )
       );
     }
@@ -5481,7 +5533,13 @@ function lowerLocalBody({
       })
     );
   }
-  const view = (node: ViewNode): ts.Expression => {
+  const view = (node: ViewNode): ts.Expression =>
+    withOrigin(
+      lowerViewNode(node),
+      node.source,
+      node.kind === 'element' || node.kind === 'svg' ? node.tag : node.kind
+    );
+  const lowerViewNode = (node: ViewNode): ts.Expression => {
     if (node.kind === 'text') return read(node.value);
     if (node.kind === 'slot') return host.slot();
     if (node.kind === 'child') {
@@ -5794,7 +5852,11 @@ function lowerLocalBody({
         }
         const dispatch = invoke(action, [], live);
         steps.push(
-          exprStmt(publicOwner ? call(actions('observeNativeAction'), [dispatch]) : dispatch)
+          withOrigin(
+            exprStmt(publicOwner ? call(actions('observeNativeAction'), [dispatch]) : dispatch),
+            node.source,
+            functions.get(action)?.binding.name
+          )
         );
         attributes.push(['onClick', arrow(block(steps))]);
       }
@@ -5995,6 +6057,7 @@ function lowerLocalBody({
     : (host.render?.(renderSetup, wrappedView) ??
       call(arrow(block([...renderSetup, f.createReturnStatement(wrappedView)]))));
   const components = host.module(body, result, ir.view.kind === 'slot', publicHandle, lifecycle);
+  if (components.length > 0) withOrigin(components[0]!, ir.source, publicName);
   const exports = f.createExportDeclaration(
     undefined,
     false,

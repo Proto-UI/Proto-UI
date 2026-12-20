@@ -157,6 +157,11 @@
       "file": "packages/compiler/test/shadcn-slice1-04.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for PU-3 Shadcn Slice 1: per-file independent source/producer/host-lowering verification, strict 4-Web typecheck, live execution with preference.colorScheme and style profiles, GPUI fail-closed check, and Adapter vs Compiled parity for Shadcn Button and Toggle."
+    },
+    {
+      "file": "packages/compiler/test/c57-diagnostics-and-sourcemaps.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard for #2519 Stage 5 C57: full-pipeline diagnostic fidelity across all 4 compiler phases, disabling-config resistance, Source Map v3 VLQ round-trip across React/Vue 3/Vue 2/Web Components, GPUI Rust source-origin mapping with zero golden drift, and failure-line negative controls."
     }
   ],
   "prGates": [

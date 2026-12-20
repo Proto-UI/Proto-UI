@@ -6,7 +6,15 @@ import type { TaskPlan } from '../middle.ts';
 import { reject } from '../targets/validate.ts';
 import type { NameAllocator } from './names.ts';
 import { emitFlow, type FlowAwait, type FlowLeaf } from './flow.ts';
-import { call, factory as f, identifier as id, member, plainNode } from './typescript-ast.ts';
+import {
+  call,
+  factory as f,
+  identifier as id,
+  member,
+  plainNode,
+  withOrigin,
+  withOriginAll,
+} from './typescript-ast.ts';
 
 export const tsBlock = (statements: readonly ts.Statement[]) => f.createBlock(statements, true);
 export const tsVariable = (
@@ -90,13 +98,15 @@ export function lowerObserverDiff(
 ) {
   const keys = [...new Set(observers.flatMap((observer) => observer.watched))];
   const comparisons = keys.map(capture);
-  return (reserve: (fn: string, changed: ts.Expression) => void) => {
+  return (reserve: (fn: string, changed: ts.Expression, observer: ChangeObserver) => void) => {
     const flags = new Map(keys.map((key, i) => [key, comparisons[i]!()] as const));
-    for (const { fn, watched } of observers) {
+    for (const observer of observers) {
+      const { fn, watched } = observer;
       const conditions = watched.map((key): ts.Expression => flags.get(key)!);
       reserve(
         fn,
-        conditions.reduce((left, right) => f.createLogicalOr(left, right))
+        conditions.reduce((left, right) => f.createLogicalOr(left, right)),
+        observer
       );
     }
   };
@@ -136,7 +146,8 @@ function lowerTsDelivery(
   const callbacks = effects.map((effect) => {
     const params = effect.kind === 'emit' && binding.input ? [binding.input] : [];
     const guard = effect.guard;
-    if (guard === undefined) return arrow(params, [statement(operation(effect))]);
+    if (guard === undefined)
+      return arrow(params, [withOrigin(statement(operation(effect)), effect.source)]);
     const slot = locals.get(guard);
     if (!slot) reject('ir-shape', effect.source, 'Committed effect has no local slot.');
     const capture =
@@ -152,7 +163,7 @@ function lowerTsDelivery(
     }
     try {
       if (resumable) body.push(assign(id(slot), id('undefined')));
-      body.push(statement(operation(effect)));
+      body.push(withOrigin(statement(operation(effect)), effect.source));
     } finally {
       if (capture) locals.set(guard, slot);
     }
@@ -211,7 +222,7 @@ export function lowerTsStatements(
   const bind = (ctx: Context, binding: Binding, value: ts.Expression, type?: ts.TypeNode) => {
     const name = ctx.scope.take(binding.name);
     bindings.bind(binding, name);
-    ctx.nodes.push(tsVariable(name, value, type));
+    ctx.nodes.push(withOrigin(tsVariable(name, value, type), binding.source, binding.name));
   };
   const rebind = (ctx: Context) => {
     if (task!.rebind)
@@ -242,21 +253,28 @@ export function lowerTsStatements(
           const name = ctx.scope.take(s.name);
           bindings.bind(s, name);
           ctx.nodes.push(
-            tsVariable(
-              name,
-              undefined,
-              f.createUnionTypeNode([
-                f.createTupleTypeNode(s.operands.map(bindings.typeOf)),
-                f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
-              ]),
-              true
+            withOrigin(
+              tsVariable(
+                name,
+                undefined,
+                f.createUnionTypeNode([
+                  f.createTupleTypeNode(s.operands.map(bindings.typeOf)),
+                  f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+                ]),
+                true
+              ),
+              s.source,
+              s.name
             )
           );
         } else if (s.kind === 'prepare') {
           ctx.nodes.push(
-            assign(
-              id(bindings.locals.get(s.slot)!),
-              f.createArrayLiteralExpression(s.values.map(ex))
+            withOrigin(
+              assign(
+                id(bindings.locals.get(s.slot)!),
+                f.createArrayLiteralExpression(s.values.map(ex))
+              ),
+              s.source
             )
           );
         } else if (s.kind === 'commit' && bindings.commit) {
@@ -267,30 +285,42 @@ export function lowerTsStatements(
             if (index === undefined)
               reject('ir-shape', s.source, 'Task commit has no middle-end publication plan.');
             if (result === 'deferred' && task.plan.publications.length > 1)
-              ctx.nodes.push(assign(member(view!, '$publication'), f.createNumericLiteral(index)));
+              ctx.nodes.push(
+                withOrigin(
+                  assign(member(view!, '$publication'), f.createNumericLiteral(index)),
+                  s.source
+                )
+              );
           }
-          if (publish && s.fields.length) ctx.nodes.push(...publish(s.fields, ctx.scope));
+          if (publish && s.fields.length)
+            ctx.nodes.push(...withOriginAll(publish(s.fields, ctx.scope), s.source));
           const outcome = s.effects.length
             ? lowerTsDelivery(s.effects, delivery, ctx.scope, bindings.locals, ex, !!task)
             : undefined;
           if (result === 'deferred') {
             if (outcome)
               ctx.nodes.push(
-                assign(
-                  member(view!, '$deliver'),
-                  f.createArrowFunction(undefined, undefined, [], undefined, undefined, outcome)
+                withOrigin(
+                  assign(
+                    member(view!, '$deliver'),
+                    f.createArrowFunction(undefined, undefined, [], undefined, undefined, outcome)
+                  ),
+                  s.source
                 )
               );
           } else if (typeof result === 'object') {
-            if (outcome) ctx.nodes.push(assign(result.outcome!, outcome));
+            if (outcome) ctx.nodes.push(withOrigin(assign(result.outcome!, outcome), s.source));
           } else ctx.outcome = outcome;
         } else if (s.kind === 'return') {
           if (task)
             ctx.nodes.push(
-              f.createReturnStatement(
-                call(member(id(task!.control), 'complete'), [
-                  s.value ? ex(s.value) : id('undefined'),
-                ])
+              withOrigin(
+                f.createReturnStatement(
+                  call(member(id(task!.control), 'complete'), [
+                    s.value ? ex(s.value) : id('undefined'),
+                  ])
+                ),
+                s.source
               )
             );
           else if (bindings.commit) {
@@ -299,18 +329,27 @@ export function lowerTsStatements(
             const outcome =
               ctx.outcome ?? (result === 'void' ? undefined : delivery.support('committed'));
             ctx.nodes.push(
-              f.createReturnStatement(
-                result === 'value'
-                  ? call(delivery.support('actionValue'), [outcome!, ex(s.value!)])
-                  : outcome
+              withOrigin(
+                f.createReturnStatement(
+                  result === 'value'
+                    ? call(delivery.support('actionValue'), [outcome!, ex(s.value!)])
+                    : outcome
+                ),
+                s.source
               )
             );
-          } else ctx.nodes.push(f.createReturnStatement(s.value ? ex(s.value) : undefined));
+          } else
+            ctx.nodes.push(
+              withOrigin(f.createReturnStatement(s.value ? ex(s.value) : undefined), s.source)
+            );
         } else if (s.kind === 'exit') {
           const label = labels.get(s.label);
           if (!label) reject('ir-shape', s.source, 'Helper exit has no local label.');
-          ctx.nodes.push(f.createBreakStatement(id(label)));
-        } else ctx.nodes.push(...bindings.leaf(s, ctx.scope));
+          ctx.nodes.push(withOrigin(f.createBreakStatement(id(label)), s.source));
+        } else {
+          const emitted = bindings.leaf(s, ctx.scope);
+          ctx.nodes.push(...withOriginAll(emitted, s.source));
+        }
       },
       scope: (s, ctx, body) => {
         const label = ctx.scope.take(bindings.labelHint?.(s.label) ?? 'helper');
@@ -321,7 +360,9 @@ export function lowerTsStatements(
         } finally {
           labels.delete(s.label);
         }
-        ctx.nodes.push(f.createLabeledStatement(id(label), tsBlock(inner.nodes)));
+        ctx.nodes.push(
+          withOrigin(f.createLabeledStatement(id(label), tsBlock(inner.nodes)), s.source)
+        );
         return false;
       },
       branch: (s, ctx, split, join, arm) => {
@@ -332,16 +373,19 @@ export function lowerTsStatements(
           arm(s.then, left);
           if (s.else.length || split) arm(s.else, right);
           ctx.nodes.push(
-            f.createIfStatement(
-              test,
-              tsBlock(left.nodes),
-              s.else.length || split ? tsBlock(right.nodes) : undefined
+            withOrigin(
+              f.createIfStatement(
+                test,
+                tsBlock(left.nodes),
+                s.else.length || split ? tsBlock(right.nodes) : undefined
+              ),
+              s.source
             )
           );
         } else {
           const name = s.value.kind === 'ref' ? undefined : ctx.scope.take('matched');
           const subject = name ? id(name) : ex(s.value);
-          if (name) ctx.nodes.push(tsVariable(name, ex(s.value)));
+          if (name) ctx.nodes.push(withOrigin(tsVariable(name, ex(s.value)), s.source));
           if (s.mode === 'presence') {
             const present = s.cases.find((c) => c.tag === 'present'),
               omitted = s.cases.find((c) => c.tag === 'omitted');
@@ -351,14 +395,17 @@ export function lowerTsStatements(
             arm(present?.body ?? [], left);
             if (omitted?.body.length || split) arm(omitted?.body ?? [], right);
             ctx.nodes.push(
-              f.createIfStatement(
-                f.createBinaryExpression(
-                  member(subject, 'kind'),
-                  ts.SyntaxKind.EqualsEqualsEqualsToken,
-                  f.createStringLiteral('present')
+              withOrigin(
+                f.createIfStatement(
+                  f.createBinaryExpression(
+                    member(subject, 'kind'),
+                    ts.SyntaxKind.EqualsEqualsEqualsToken,
+                    f.createStringLiteral('present')
+                  ),
+                  tsBlock(left.nodes),
+                  omitted?.body.length || split ? tsBlock(right.nodes) : undefined
                 ),
-                tsBlock(left.nodes),
-                omitted?.body.length || split ? tsBlock(right.nodes) : undefined
+                s.source
               )
             );
           } else {
@@ -369,9 +416,12 @@ export function lowerTsStatements(
               return f.createCaseClause(f.createStringLiteral(entry.tag), [tsBlock(inner.nodes)]);
             });
             ctx.nodes.push(
-              f.createSwitchStatement(
-                member(subject, s.discriminant ?? 'kind'),
-                f.createCaseBlock(cases)
+              withOrigin(
+                f.createSwitchStatement(
+                  member(subject, s.discriminant ?? 'kind'),
+                  f.createCaseBlock(cases)
+                ),
+                s.source
               )
             );
             if (split) finish(ctx, join);
@@ -394,7 +444,7 @@ export function lowerTsStatements(
               },
               suspend: (s, _next, ctx, _join, body) => {
                 const { before, operation } = task.command(s, ctx.scope, ex);
-                ctx.nodes.push(...before);
+                ctx.nodes.push(...withOriginAll(before, s.source, s.binding?.name));
                 const params = (task.rebind ? ['$nv', '$nt'] : [task.view, task.control]).map((n) =>
                   tsParam(n)
                 );
@@ -407,11 +457,15 @@ export function lowerTsStatements(
                 rebind(inner);
                 body(inner);
                 ctx.nodes.push(
-                  f.createReturnStatement(
-                    call(member(id(task!.control), 'await'), [
-                      operation,
-                      arrow(params, inner.nodes),
-                    ])
+                  withOrigin(
+                    f.createReturnStatement(
+                      call(member(id(task!.control), 'await'), [
+                        operation,
+                        arrow(params, inner.nodes),
+                      ])
+                    ),
+                    s.source,
+                    s.binding?.name
                   )
                 );
               },

@@ -148,6 +148,7 @@ interface ProgramRecord {
   projectFile: string | null;
   files: Map<string, FileSnapshot>;
   missing: ProtoMissingSource[];
+  missingLocations: Map<string, ProtoSourceLocation>;
   resolutions: ProtoSourceClosure['resolutions'];
   probes: Map<string, ProtoResolutionProbe>;
   options: ts.CompilerOptions;
@@ -193,7 +194,16 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
   if (overrides.has(PRELUDE_PATH)) throw new TypeError('Prelude cannot be overridden.');
 
   const files = new Map<string, FileSnapshot>(),
-    missing: ProtoMissingSource[] = [];
+    missing: ProtoMissingSource[] = [],
+    missingLocations = new Map<string, ProtoSourceLocation>();
+  const recordMissingLoc = (
+    from: string | undefined,
+    specifier: string | undefined,
+    loc: ProtoSourceLocation
+  ) => {
+    const key = `${from ?? ''}\0${specifier ?? ''}`;
+    if (!missingLocations.has(key)) missingLocations.set(key, loc);
+  };
   const probes = new Map<string, ProtoResolutionProbe>(),
     failed = new Set<string>();
   const recordProbe = (kind: 'file' | 'directory', name: string, exists: boolean): boolean => {
@@ -346,6 +356,7 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
     projectFile,
     files,
     missing,
+    missingLocations,
     resolutions: [],
     probes,
   };
@@ -381,16 +392,20 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
         resolutionMode: null,
         resolvedPath: exists ? target : null,
       });
-      if (!exists)
+      if (!exists) {
+        recordMissingLoc(absPath, ref.fileName, locationOf(sourceFile, ref.pos, ref.end - ref.pos));
         missing.push({
           from: absPath,
           specifier: ref.fileName,
           path: target,
           reason: 'Referenced file missing.',
         });
+      }
     }
-    for (const ref of sourceFile.libReferenceDirectives)
+    for (const ref of sourceFile.libReferenceDirectives) {
+      recordMissingLoc(absPath, ref.fileName, locationOf(sourceFile, ref.pos, ref.end - ref.pos));
       missing.push({ from: absPath, specifier: ref.fileName, reason: 'Lib reference disallowed.' });
+    }
     return sourceFile;
   };
   host.resolveModuleNameLiterals = (literals, fromFile, redirected, opts, sourceFile) =>
@@ -417,12 +432,18 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
               : null,
         resolvedPath: resolved ? abs(resolved.resolvedFileName) : null,
       });
-      if (!resolved)
+      if (!resolved) {
+        recordMissingLoc(
+          abs(fromFile),
+          literal.text,
+          locationOf(sourceFile, literal.getStart(sourceFile), literal.getWidth(sourceFile))
+        );
         missing.push({
           from: abs(fromFile),
           specifier: literal.text,
           reason: 'Unresolved module.',
         });
+      }
       return result;
     });
   host.resolveTypeReferenceDirectives = (names, fromFile) =>
@@ -1276,10 +1297,32 @@ function checkPureCallable(
   decl: ts.Node | undefined,
   site: ts.Node,
   isResp: boolean,
-  report: (node: ts.Node, msg: string) => void
+  report: (node: ts.Node, msg: string, chain: readonly string[], sites: readonly ts.Node[]) => void
 ): void {
   const visited = new Set<ts.Node>();
-  const check = (fn: ts.Node | undefined, at: ts.Node) => {
+  const labelOf = (fn: ts.Node | undefined, fallback: ts.Node): string => {
+    if (fn && ts.isFunctionLike(fn)) {
+      const own = fn.name;
+      if (own && (ts.isIdentifier(own) || ts.isStringLiteralLike(own))) return own.text;
+      const parent = fn.parent;
+      if (
+        parent &&
+        (ts.isVariableDeclaration(parent) || ts.isPropertyAssignment(parent)) &&
+        parent.initializer === fn &&
+        (ts.isIdentifier(parent.name) || ts.isStringLiteralLike(parent.name))
+      ) {
+        return parent.name.text;
+      }
+    }
+    if (ts.isCallExpression(fallback)) return fallback.expression.getText();
+    return fallback.getText().slice(0, 40);
+  };
+  const check = (
+    fn: ts.Node | undefined,
+    at: ts.Node,
+    chain: readonly string[],
+    sites: readonly ts.Node[]
+  ) => {
     if (
       !fn ||
       !ts.isFunctionLike(fn) ||
@@ -1287,20 +1330,29 @@ function checkPureCallable(
       !fn.body ||
       fn.getSourceFile().isDeclarationFile
     ) {
-      if (isResp) report(at, 'Input response may only call checked pure code.');
+      if (isResp) report(at, 'Input response may only call checked pure code.', chain, sites);
       return;
     }
     if (visited.has(fn)) return;
     visited.add(fn);
+    const nextChain = [...chain, labelOf(fn, at)];
+    const nextSites = [...sites, at];
     if (hasMod(fn, SK.AsyncKeyword))
       report(
         fn,
-        isResp ? 'Input response must be synchronous.' : 'Derivation must be synchronous.'
+        isResp ? 'Input response must be synchronous.' : 'Derivation must be synchronous.',
+        nextChain,
+        nextSites
       );
     const walk = (node: ts.Node) => {
       if (ts.isFunctionLike(node)) return;
       if (ts.isAwaitExpression(node))
-        report(node, isResp ? 'Input response cannot await.' : 'Pure derivation cannot await.');
+        report(
+          node,
+          isResp ? 'Input response cannot await.' : 'Pure derivation cannot await.',
+          nextChain,
+          nextSites
+        );
       if (ts.isCallExpression(node)) {
         const callee = sourceBinding(checker, node.expression);
         if (callee?.getSourceFile().fileName === AUTHORING_DECLARATIONS) {
@@ -1313,20 +1365,31 @@ function checkPureCallable(
             ((iface === 'InputReadContext' || iface === 'ReadContext') && method === 'get') ||
             iface === 'TextOperations' ||
             (ts.isFunctionDeclaration(callee) && /^(equals|tw)$/.test(callee.name?.text ?? ''));
-          if (!ok) report(node, 'Pure function cannot perform side effects.');
+          if (!ok)
+            report(
+              node,
+              'Pure function cannot perform side effects.',
+              [...nextChain, method || node.expression.getText()],
+              nextSites
+            );
         } else if (
           !callee &&
           ts.isPropertyAccessExpression(node.expression) &&
           /^(set|emit|start|cancel)$/.test(node.expression.name.text)
         )
-          report(node, 'Pure function cannot perform side effects.');
-        else check(callee, node);
+          report(
+            node,
+            'Pure function cannot perform side effects.',
+            [...nextChain, node.expression.name.text],
+            nextSites
+          );
+        else check(callee, node, nextChain, nextSites);
       }
       ts.forEachChild(node, walk);
     };
     walk(fn.body);
   };
-  check(decl, site);
+  check(decl, site, [], []);
 }
 
 const DIAGNOSTIC_RULES = {
@@ -1395,9 +1458,24 @@ export function analyzeProtoProgram(
   const reportInvalid = (
     ruleKey: keyof typeof DIAGNOSTIC_RULES,
     message: string,
-    node: ts.Node
+    node: ts.Node,
+    extra?: { callChain?: readonly string[]; relatedNodes?: readonly ts.Node[] }
   ) => {
     const [code, ruleId, criteria] = DIAGNOSTIC_RULES[ruleKey];
+    const ctx = contextOf(node);
+    const rawRelated = extra?.relatedNodes?.length
+      ? [
+          ...extra.relatedNodes
+            .filter((n) => n.getSourceFile().fileName !== PRELUDE_PATH)
+            .map(nodeLoc),
+          ...(ctx.relatedLocations ?? []),
+        ]
+      : ctx.relatedLocations;
+    const related =
+      rawRelated === undefined
+        ? undefined
+        : [...new Map(rawRelated.map((loc) => [JSON.stringify(loc), loc])).values()];
+    const callChain = extra?.callChain?.length ? [...extra.callChain] : ctx.callChain;
     diagnostics.push({
       code,
       ruleId,
@@ -1406,7 +1484,8 @@ export function analyzeProtoProgram(
       severity: 'error',
       message,
       location: nodeLoc(node),
-      ...contextOf(node),
+      ...(related !== undefined ? { relatedLocations: related } : {}),
+      ...(callChain !== undefined ? { callChain } : {}),
     });
   };
   const reportMissing = (
@@ -1476,7 +1555,8 @@ export function analyzeProtoProgram(
               sourceBinding(checker, response, 'preventDefault'),
               response,
               true,
-              (site, msg) => reportInvalid('resp', msg, site)
+              (site, msg, chain, sites) =>
+                reportInvalid('resp', msg, site, { callChain: chain, relatedNodes: sites })
             );
         } else if (
           ((iface === 'Definition' && method === 'derive') ||
@@ -1489,7 +1569,8 @@ export function analyzeProtoProgram(
             sourceBinding(checker, callback),
             callback,
             false,
-            (site, msg) => reportInvalid('pure', msg, site)
+            (site, msg, chain, sites) =>
+              reportInvalid('pure', msg, site, { callChain: chain, relatedNodes: sites })
           );
         }
       }
@@ -1712,14 +1793,23 @@ export function analyzeProtoProgram(
       ...(!isErr ? { capabilityKey: `frontend/typescript-${diag.code}`, trackingRef: null } : {}),
     });
   }
-  for (const miss of closure.missing)
-    reportMissing(
-      'frontend/source-closure',
-      `${miss.reason} ${miss.path ?? miss.specifier ?? ''}`.trim(),
-      undefined,
-      'proto/source-closure',
-      [fnd('LANGUAGE'), fnd('COMPLETE')]
+  const programRecord = programRecords.get(program);
+  for (const miss of closure.missing) {
+    const loc = programRecord?.missingLocations.get(
+      `${miss.from ?? ''}\0${miss.specifier ?? miss.path ?? ''}`
     );
+    diagnostics.push({
+      code: 'PUI_COMPILER_MISSING',
+      ruleId: 'proto/source-closure',
+      criterion: [fnd('LANGUAGE'), fnd('COMPLETE')],
+      category: 'compiler-missing',
+      severity: 'info',
+      message: `${miss.reason} ${miss.path ?? miss.specifier ?? ''}`.trim(),
+      ...(loc ? { location: loc } : {}),
+      capabilityKey: 'frontend/source-closure',
+      trackingRef: null,
+    });
+  }
 
   const unique = [...new Map(diagnostics.map((d) => [JSON.stringify(d), d])).values()].sort(
     (a, b) =>

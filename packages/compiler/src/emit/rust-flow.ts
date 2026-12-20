@@ -11,7 +11,17 @@ import {
   type ValueType,
 } from '../ir.ts';
 import { statementsTerminate, type BehaviorFacts } from '../middle.ts';
-import { path, type Arm, type Block, type Expr, type Stmt, type Type } from './rust-ast.ts';
+import {
+  copyRustOrigin,
+  path,
+  withRustOrigin,
+  withRustOriginAll,
+  type Arm,
+  type Block,
+  type Expr,
+  type Stmt,
+  type Type,
+} from './rust-ast.ts';
 import { emitFlow, type FlowBranch } from './flow.ts';
 import {
   rNumber,
@@ -193,8 +203,10 @@ function rustNumberListInvalid(list: Expr, spec: NumberListConstraints): Expr {
 /** A trailing `return v;` becomes the block's value. */
 export function finishBlock(stmts: Stmt[], tail?: Expr): Block {
   const last = stmts.at(-1);
-  if (!tail && last?.kind === 'expr' && last.expr.kind === 'return' && last.expr.value)
+  if (!tail && last?.kind === 'expr' && last.expr.kind === 'return' && last.expr.value) {
+    copyRustOrigin(last, last.expr.value);
     return { stmts: stmts.slice(0, -1), tail: last.expr.value };
+  }
   return { stmts, tail };
 }
 
@@ -312,7 +324,7 @@ export function rustFlow(
       if (e.effect === 'cancel' && host.cancelTask) return [host.cancelTask(e.fn)];
       throw new Error(`${e.effect} effects are not admitted to Rust lowering`);
     };
-    if (!e.guard) return deliver(ctx);
+    if (!e.guard) return [...withRustOriginAll(deliver(ctx), e.source)];
     const slot = ctx.slots.get(e.guard)!;
     const held = `prepared_${++ctx.seq.n}`;
     const prepared = new Map(ctx.prepared).set(e.guard, {
@@ -320,15 +332,18 @@ export function rustFlow(
       operands: slot.operands,
     });
     return [
-      exprStmt({
-        kind: 'if',
-        cond: {
-          kind: 'let',
-          pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent(held)] },
-          expr: { kind: 'method', on: rPath(slot.name), name: 'take', args: [] },
-        },
-        then: { stmts: deliver({ ...ctx, prepared }) },
-      }),
+      withRustOrigin(
+        exprStmt({
+          kind: 'if',
+          cond: {
+            kind: 'let',
+            pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent(held)] },
+            expr: { kind: 'method', on: rPath(slot.name), name: 'take', args: [] },
+          },
+          then: { stmts: [...withRustOriginAll(deliver({ ...ctx, prepared }), e.source)] },
+        }),
+        e.source
+      ),
     ];
   };
   const narrowAfterBranch = (
@@ -438,6 +453,7 @@ export function rustFlow(
   const run = (stmts: readonly IrStmt[], initial: RustFlowContext): boolean =>
     emitFlow<RustFlowContext, RustTaskJoin>(stmts, initial, {
       leaf: (s, ctx) => {
+        const startOut = ctx.out.length;
         const locals = ctx.locals as Map<string, Val>;
         if (s.kind === 'let') {
           const name = `local_${++ctx.seq.n}`;
@@ -494,8 +510,11 @@ export function rustFlow(
                   : rustNumberInvalid(rPath(tmp), constrained.constraints),
                 then: {
                   stmts: [
-                    returnStmt(
-                      outcome(ctx.mode, host.failure('constraint-violation', s.source), true)
+                    withRustOrigin(
+                      returnStmt(
+                        outcome(ctx.mode, host.failure('constraint-violation', s.source), true)
+                      ),
+                      s.source
                     ),
                   ],
                 },
@@ -525,6 +544,11 @@ export function rustFlow(
         } else {
           throw new Error(`${s.kind} statements are not admitted to Rust lowering`);
         }
+        const leafName =
+          s.kind === 'let' ? s.binding.name : s.kind === 'effect-slot' ? s.name : undefined;
+        for (let i = startOut; i < ctx.out.length; i++) {
+          withRustOrigin(ctx.out[i]!, s.source, leafName);
+        }
       },
       scope: (s, ctx, body) => {
         const label = `scope_${++ctx.seq.n}`;
@@ -538,7 +562,9 @@ export function rustFlow(
         } finally {
           scopeExits.delete(s.label);
         }
-        ctx.out.push(exprStmt({ kind: 'block', label, block: { stmts: out } }));
+        ctx.out.push(
+          withRustOrigin(exprStmt({ kind: 'block', label, block: { stmts: out } }), s.source)
+        );
         const live = [...exits, ...(done ? [] : [inner])];
         if (live.length) mergeLive(ctx, live);
         return !live.length;
@@ -558,12 +584,15 @@ export function rustFlow(
           const left = arm(s.then, thenCtx);
           const right = arm(s.else, elseCtx);
           ctx.out.push(
-            exprStmt({
-              kind: 'if',
-              cond: x.expr(s.test, ctx).e,
-              then: { stmts: thenCtx.out },
-              ...(split || s.else.length ? { else: { stmts: elseCtx.out } } : {}),
-            })
+            withRustOrigin(
+              exprStmt({
+                kind: 'if',
+                cond: x.expr(s.test, ctx).e,
+                then: { stmts: thenCtx.out },
+                ...(split || s.else.length ? { else: { stmts: elseCtx.out } } : {}),
+              }),
+              s.source
+            )
           );
           const live = [...(left ? [] : [thenCtx]), ...(right ? [] : [elseCtx])];
           if (live.length) mergeLive(ctx, live);
@@ -602,24 +631,27 @@ export function rustFlow(
           const left = arm(present?.body ?? [], someCtx);
           const right = arm(absent?.body ?? [], noneCtx);
           ctx.out.push(
-            exprStmt({
-              kind: 'match',
-              on,
-              arms: [
-                {
-                  pat: {
-                    kind: 'tupleStruct',
-                    path: path('Some'),
-                    items: [name ? rIdent(name) : { kind: 'wild' }],
+            withRustOrigin(
+              exprStmt({
+                kind: 'match',
+                on,
+                arms: [
+                  {
+                    pat: {
+                      kind: 'tupleStruct',
+                      path: path('Some'),
+                      items: [name ? rIdent(name) : { kind: 'wild' }],
+                    },
+                    body: { kind: 'block', block: { stmts: someCtx.out } },
                   },
-                  body: { kind: 'block', block: { stmts: someCtx.out } },
-                },
-                {
-                  pat: { kind: 'path', path: path('None') },
-                  body: { kind: 'block', block: { stmts: noneCtx.out } },
-                },
-              ],
-            })
+                  {
+                    pat: { kind: 'path', path: path('None') },
+                    body: { kind: 'block', block: { stmts: noneCtx.out } },
+                  },
+                ],
+              }),
+              s.source
+            )
           );
           const live = [...(left ? [] : [someCtx]), ...(right ? [] : [noneCtx])];
           if (live.length) mergeLive(ctx, live);
@@ -666,7 +698,7 @@ export function rustFlow(
             body: { kind: 'block', block: { stmts: wildCtx.out } },
           });
         }
-        ctx.out.push(exprStmt({ kind: 'match', on, arms }));
+        ctx.out.push(withRustOrigin(exprStmt({ kind: 'match', on, arms }), s.source));
         if (live.length) mergeLive(ctx, live);
         return !live.length;
       },
@@ -762,14 +794,18 @@ export function rustFlow(
                   ? { id: s.binding.id, name: `aw_${sid}`, type: s.binding.type }
                   : undefined;
                 ctx.out.push(
-                  returnStmt(
-                    task.awaiting(
-                      s.extern,
-                      argPaths,
-                      sm,
-                      carries.map((c) => c.varName),
-                      awaited?.name
-                    )
+                  withRustOrigin(
+                    returnStmt(
+                      task.awaiting(
+                        s.extern,
+                        argPaths,
+                        sm,
+                        carries.map((c) => c.varName),
+                        awaited?.name
+                      )
+                    ),
+                    s.source,
+                    s.binding?.name
                   )
                 );
                 emitTaskSeg(
