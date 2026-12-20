@@ -1369,7 +1369,7 @@ function checkPureCallable(
         );
       if (ts.isCallExpression(node)) {
         const callee = sourceBinding(checker, node.expression);
-        if (isCanonicalTsPath(callee?.getSourceFile().fileName ?? '', AUTHORING_DECLARATIONS)) {
+        if (callee && isCanonicalTsPath(callee.getSourceFile().fileName, AUTHORING_DECLARATIONS)) {
           const iface =
             ts.isMethodSignature(callee) && ts.isInterfaceDeclaration(callee.parent)
               ? callee.parent.name.text
@@ -1557,7 +1557,8 @@ export function analyzeProtoProgram(
     if (ts.isCallExpression(node)) {
       const decl = sourceBinding(checker, node.expression);
       if (
-        isCanonicalTsPath(decl?.getSourceFile().fileName ?? '', AUTHORING_DECLARATIONS) &&
+        decl &&
+        isCanonicalTsPath(decl.getSourceFile().fileName, AUTHORING_DECLARATIONS) &&
         ts.isMethodSignature(decl) &&
         ts.isInterfaceDeclaration(decl.parent)
       ) {
