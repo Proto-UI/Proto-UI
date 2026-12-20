@@ -160,7 +160,7 @@ class ConditionalTaskFlowState extends State<ConditionalTaskFlow> {
       var pending_second = _second;
       (String,)? pendingEffect;
       (String,)? pendingEffect_2;
-      final choice = ConditionalTaskFlowData1_ready(
+      final ConditionalTaskFlowData1 choice = ConditionalTaskFlowData1_ready(
         ConditionalTaskFlowData0(label: 'inner'),
       );
       switch (choice) {

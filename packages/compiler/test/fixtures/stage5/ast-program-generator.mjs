@@ -1309,7 +1309,7 @@ export function generateAsyncTasksSpec(seed, index = 0) {
     primaryPolicy,
     secondaryPolicy,
     primaryLifetime: primaryPolicy === 'serial' ? 'view' : 'instance',
-    targets: ['react', 'vue3', 'vue2', 'web-components'],
+    targets: ['react', 'vue3', 'vue2', 'web-components', 'gpui', 'flutter'],
   };
 
   // Schedule interleaving start, supersede/queue, resolve, cancel, late resolve, dispose + replacement

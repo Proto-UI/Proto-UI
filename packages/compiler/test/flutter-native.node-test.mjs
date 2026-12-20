@@ -459,13 +459,47 @@ test('every native Flutter golden is dart format output and dart analyze clean',
   const env = sdk(t);
   if (!env) return;
   const native = await cohort();
+  const dartStubType = (type) =>
+    type === 'unit'
+      ? 'void'
+      : type === 'bool'
+        ? 'bool'
+        : type === 'number'
+          ? 'double'
+          : type === 'tokens'
+            ? 'List<String>'
+            : type === 'text'
+              ? 'String'
+              : 'dynamic';
   const files = [];
-  for (const [name] of native) {
+  const externStubs = new Map();
+  for (const [name, ir] of native) {
     const text = baseline.get(`${name}/flutter.dart.golden`);
     if (!text) continue; // rejected by name
     const file = `lib/g${files.length}.dart`;
     writeFileSync(path.join(env.dir, file), text);
     files.push(file);
+    const bindings = externBindings(ir, 'flutter');
+    for (const extern of ir.externs ?? []) {
+      if (extern.intrinsic) continue;
+      const binding = bindings[extern.name];
+      if (!binding || binding.import !== 'proto_externs.dart' || externStubs.has(binding.name))
+        continue;
+      const params = (extern.params ?? [])
+        .map((param, index) => `${dartStubType(param.type)} p${index}`)
+        .join(', ');
+      const ret = dartStubType(extern.binding.type);
+      externStubs.set(
+        binding.name,
+        `${extern.async ? `Future<${ret}>` : ret} ${binding.name}(${params}) => throw UnimplementedError();`
+      );
+    }
+  }
+  if (externStubs.size) {
+    writeFileSync(
+      path.join(env.dir, 'lib/proto_externs.dart'),
+      `${[...externStubs.values()].join('\n')}\n`
+    );
   }
   // Control: an unformatted file is not format-stable, so the check can fail.
   mkdirSync(path.join(env.dir, 'control'));

@@ -419,7 +419,7 @@ class CompositeProbeState extends State<CompositeProbe> {
     final a = _inputs.ok
         ? CompositeProbeData8_ok(CompositeProbeData6(value: _inputs.leftNum))
         : CompositeProbeData8_err(CompositeProbeData7(error: _inputs.leftText));
-    final b = CompositeProbeData8_ok(
+    final CompositeProbeData8 b = CompositeProbeData8_ok(
       CompositeProbeData6(value: _inputs.rightNum),
     );
     return a == b;
