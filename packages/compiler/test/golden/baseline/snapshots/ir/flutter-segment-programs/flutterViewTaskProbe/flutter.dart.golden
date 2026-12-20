@@ -278,47 +278,46 @@ class FlutterViewTaskProbeState extends State<FlutterViewTaskProbe> {
           });
         }
         _actions.checkpoint<void>();
-        task.wait<String>(
-          () => extern0.fixtureFlutterRead(operand),
-          (secondValue) {
-            var pending_value_3 = _value;
-            var pending_phase_3 = _phase;
-            var pending_captured = _captured;
-            var pending_fresh = _fresh;
-            if (secondValue == 'fail') {
-              pending_value_3 = 'unpublished';
-              throw const ProtoActionFailure('rejected-segment');
-            }
-            pending_value_3 = prefix + ':' + secondValue;
-            pending_phase_3 = 'complete';
-            pending_captured = initialEnvironment;
-            pending_fresh = _ctx_environment.read();
-            pendingEffect_3 = ('done:' + prefix,);
-            final beforeCommit_2 = _value;
-            _value = pending_value_3;
-            _phase = pending_phase_3;
-            _captured = pending_captured;
-            _fresh = pending_fresh;
-            if (!_viewRetiring) {
-              setState(() {});
-            }
-            final afterCommit_2 = _value;
-            final observerChanged_2 = !sameValue(beforeCommit_2, afterCommit_2);
-            if (observerChanged_2) {
-              _observe();
-            }
-            final effectSnapshot_3 = pendingEffect_3;
-            pendingEffect_3 = null;
-            if (effectSnapshot_3 case (final prepared_3,)) {
-              _actions.effect(() {
-                widget.onChanged?.call(prepared_3);
-              });
-            }
-            _actions.checkpoint<void>();
-            task.complete();
-            return;
-          },
-        );
+        task.wait<String>(() => extern0.fixtureFlutterRead(operand), (
+          secondValue,
+        ) {
+          var pending_value_3 = _value;
+          var pending_phase_3 = _phase;
+          var pending_captured = _captured;
+          var pending_fresh = _fresh;
+          if (secondValue == 'fail') {
+            pending_value_3 = 'unpublished';
+            throw const ProtoActionFailure('rejected-segment');
+          }
+          pending_value_3 = prefix + ':' + secondValue;
+          pending_phase_3 = 'complete';
+          pending_captured = initialEnvironment;
+          pending_fresh = _ctx_environment.read();
+          pendingEffect_3 = ('done:' + prefix,);
+          final beforeCommit_2 = _value;
+          _value = pending_value_3;
+          _phase = pending_phase_3;
+          _captured = pending_captured;
+          _fresh = pending_fresh;
+          if (!_viewRetiring) {
+            setState(() {});
+          }
+          final afterCommit_2 = _value;
+          final observerChanged_2 = !sameValue(beforeCommit_2, afterCommit_2);
+          if (observerChanged_2) {
+            _observe();
+          }
+          final effectSnapshot_3 = pendingEffect_3;
+          pendingEffect_3 = null;
+          if (effectSnapshot_3 case (final prepared_3,)) {
+            _actions.effect(() {
+              widget.onChanged?.call(prepared_3);
+            });
+          }
+          _actions.checkpoint<void>();
+          task.complete();
+          return;
+        });
         return;
       }
 
@@ -337,16 +336,15 @@ class FlutterViewTaskProbeState extends State<FlutterViewTaskProbe> {
           });
         }
         _actions.checkpoint<void>();
-        task.wait<String>(
-          () => extern0.fixtureFlutterRead(operand),
-          (firstValue) {
-            var pending_value_2 = _value;
-            var pending_phase_2 = _phase;
-            pending_value_2 = firstValue;
-            continueTask(pending_phase_2, pending_value_2);
-            return;
-          },
-        );
+        task.wait<String>(() => extern0.fixtureFlutterRead(operand), (
+          firstValue,
+        ) {
+          var pending_value_2 = _value;
+          var pending_phase_2 = _phase;
+          pending_value_2 = firstValue;
+          continueTask(pending_phase_2, pending_value_2);
+          return;
+        });
         return;
       }
     });

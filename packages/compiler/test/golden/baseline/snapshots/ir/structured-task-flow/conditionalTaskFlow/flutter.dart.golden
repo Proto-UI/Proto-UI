@@ -234,16 +234,15 @@ class ConditionalTaskFlowState extends State<ConditionalTaskFlow> {
                       });
                     }
                     _actions.checkpoint<void>();
-                    task.wait<String>(
-                      () => extern0.fixtureCaptureStep(),
-                      (reply_3) {
-                        var pending_first_5 = _first;
-                        var pending_second_5 = _second;
-                        pending_first_5 = reply_3 + ':3';
-                        continueTask_5(pending_first_5, pending_second_5);
-                        return;
-                      },
-                    );
+                    task.wait<String>(() => extern0.fixtureCaptureStep(), (
+                      reply_3,
+                    ) {
+                      var pending_first_5 = _first;
+                      var pending_second_5 = _second;
+                      pending_first_5 = reply_3 + ':3';
+                      continueTask_5(pending_first_5, pending_second_5);
+                      return;
+                    });
                     return;
                   } else {
                     pending_first_4 = pending_first_4 + ':3';
@@ -279,16 +278,15 @@ class ConditionalTaskFlowState extends State<ConditionalTaskFlow> {
                     });
                   }
                   _actions.checkpoint<void>();
-                  task.wait<String>(
-                    () => extern0.fixtureCaptureStep(),
-                    (reply_2) {
-                      var pending_first_4 = _first;
-                      var pending_second_4 = _second;
-                      pending_first_4 = reply_2 + ':2';
-                      continueTask_4(pending_first_4, pending_second_4);
-                      return;
-                    },
-                  );
+                  task.wait<String>(() => extern0.fixtureCaptureStep(), (
+                    reply_2,
+                  ) {
+                    var pending_first_4 = _first;
+                    var pending_second_4 = _second;
+                    pending_first_4 = reply_2 + ':2';
+                    continueTask_4(pending_first_4, pending_second_4);
+                    return;
+                  });
                   return;
                 } else {
                   pending_first_3 = pending_first_3 + ':2';
@@ -324,16 +322,15 @@ class ConditionalTaskFlowState extends State<ConditionalTaskFlow> {
                   });
                 }
                 _actions.checkpoint<void>();
-                task.wait<String>(
-                  () => extern0.fixtureCaptureStep(),
-                  (reply_1) {
-                    var pending_first_3 = _first;
-                    var pending_second_3 = _second;
-                    pending_first_3 = reply_1 + ':1';
-                    continueTask_3(pending_first_3, pending_second_3);
-                    return;
-                  },
-                );
+                task.wait<String>(() => extern0.fixtureCaptureStep(), (
+                  reply_1,
+                ) {
+                  var pending_first_3 = _first;
+                  var pending_second_3 = _second;
+                  pending_first_3 = reply_1 + ':1';
+                  continueTask_3(pending_first_3, pending_second_3);
+                  return;
+                });
                 return;
               } else {
                 pending_first_2 = pending_first_2 + ':1';
