@@ -4,6 +4,7 @@ export const WEB_PREFERENCE_QUERIES = {
   'preference.reducedTransparency': ['prefers-reduced-transparency', ['no-preference', 'reduce']],
   'preference.contrast': ['prefers-contrast', ['no-preference', 'less', 'more', 'custom']],
   'preference.forcedColors': ['forced-colors', ['none', 'active']],
+  'preference.colorScheme': ['prefers-color-scheme', ['light', 'dark']],
 } as const;
 type WebPreferenceKey = keyof typeof WEB_PREFERENCE_QUERIES;
 type Query = { value: string; media: MediaQueryList };

@@ -137,6 +137,11 @@
       "file": "packages/compiler/test/base-button-toggle-04.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for PU-1 Slice 1: real Base Button, Toggle, and FocusRetainedVisibility 0.4 compilation, strict typecheck, live 4-Web-target execution, Adapter parity, GPUI fail-closed diagnostics, and unit void-event negative guard."
+    },
+    {
+      "file": "packages/compiler/test/shadcn-slice1-04.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for PU-3 Shadcn Slice 1: per-file independent source/producer/host-lowering verification, strict 4-Web typecheck, live execution with preference.colorScheme and style profiles, GPUI fail-closed check, and Adapter vs Compiled parity for Shadcn Button and Toggle."
     }
   ],
   "prGates": [

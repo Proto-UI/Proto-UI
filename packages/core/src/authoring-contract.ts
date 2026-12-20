@@ -8,6 +8,7 @@ export const AUTHORING_PREFERENCE_KEYS = [
   'preference.reducedTransparency',
   'preference.contrast',
   'preference.forcedColors',
+  'preference.colorScheme',
 ] as const;
 
 export type AuthoringPreferenceKey = (typeof AUTHORING_PREFERENCE_KEYS)[number];

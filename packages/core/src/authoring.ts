@@ -360,9 +360,14 @@ export function defineAsHook<T>(declaration: {
   function install(): T {
     if (installation) {
       const owner = installation;
-      if (owner.hooks.has(install)) return owner.hooks.get(install) as T;
+      const ctx = tryGetActiveAsHookContext();
+      if (owner.hooks.has(install)) {
+        ctx?.rt?.register?.(declaration.name, { privileged: false, mode: 'once' });
+        return owner.hooks.get(install) as T;
+      }
       if (owner.active.has(install))
         throw new Error(`[Authoring] recursive hook ${declaration.name}`);
+      ctx?.rt?.register?.(declaration.name, { privileged: false, mode: 'once' });
       owner.active.add(install);
       const prevSource = owner.sourceName;
       owner.sourceName = declaration.name;
@@ -599,6 +604,9 @@ function createAuthoringOwner(
         ): () => void;
       }
     | undefined;
+  const rulePort = (activeContext?.ports as Record<string, unknown> | undefined)?.rule as
+    | { registerExtension?(ext: { beforePlan?: (ctx: unknown) => unknown }): void }
+    | undefined;
   const inputs = new Map<string, { spec: Field; key: object }>();
   const cells: Changes = new Map();
   const initializers = new Map<object, (read: ReadContext) => unknown>();
@@ -642,6 +650,20 @@ function createAuthoringOwner(
 
   function ensureSetup(op: string): void {
     if (!declaring) throw new Error(`[Authoring] ${op} requires setup`);
+  }
+  function readPreferenceValue(
+    key: AuthoringPreferenceKey,
+    run?: RunHandle<PropsBaseType>
+  ): PreferenceValues[AuthoringPreferenceKey] {
+    const ruleMeta = facades['rule-meta'] as RuleMetaRuntimeFacade | undefined;
+    const direct = normalizePreferenceValue(key, run?.meta?.get(key) ?? ruleMeta?.get(key));
+    if (key === 'preference.colorScheme' && direct === 'unknown') {
+      return normalizePreferenceValue(
+        key,
+        run?.meta?.get('colorScheme') ?? ruleMeta?.get('colorScheme')
+      );
+    }
+    return direct;
   }
   function make<T>(): T {
     ensureSetup('declarations');
@@ -1638,11 +1660,9 @@ function createAuthoringOwner(
           disposers.push(
             def.meta.subscribe([key], () => {
               if (!alive || !runtime) return;
-              const ruleMeta = facades['rule-meta'] as RuleMetaRuntimeFacade | undefined;
-              const raw = runtime.meta?.get(key) ?? ruleMeta?.get(key);
               observeDelivery(
                 dispatch(() =>
-                  publish(new Map([[handle as object, normalizePreferenceValue(key, raw)]]), [])
+                  publish(new Map([[handle as object, readPreferenceValue(key, runtime)]]), [])
                 )
               );
             })
@@ -1982,10 +2002,8 @@ function createAuthoringOwner(
           field,
           entry.optional ? consumeOptionalValue(entry.key, run) : consumeRequired(entry.key, run)
         );
-      const ruleMeta = facades['rule-meta'] as RuleMetaRuntimeFacade | undefined;
       for (const [key, handle] of preferences) {
-        const raw = run.meta?.get(key) ?? ruleMeta?.get(key);
-        writes.set(handle, normalizePreferenceValue(key, raw));
+        writes.set(handle, readPreferenceValue(key, run));
       }
       for (const fact of focusFacts) writes.set(fact.handle, fact.read());
       let initializing = true;
@@ -2019,6 +2037,27 @@ function createAuthoringOwner(
       epoch = undefined;
       if (alive) for (const signal of cleanup) observeDelivery(submit(signal));
     });
+    if (preferences.size > 0 && typeof rulePort?.registerExtension === 'function') {
+      let samplingPreferences = false;
+      rulePort.registerExtension({
+        beforePlan() {
+          if (!alive || !runtime || samplingPreferences) return undefined;
+          const writes: Changes = new Map();
+          for (const [key, handle] of preferences) {
+            const next = readPreferenceValue(key, runtime);
+            if (cells.get(handle) !== next) writes.set(handle, next);
+          }
+          if (!writes.size) return undefined;
+          samplingPreferences = true;
+          try {
+            observeDelivery(dispatch(() => publish(writes, [])));
+          } finally {
+            samplingPreferences = false;
+          }
+          return undefined;
+        },
+      });
+    }
     def.lifecycle.onBeforeDispose(() => {
       alive = false;
       const effects: Effect[] = [...disposers];
