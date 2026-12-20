@@ -1,0 +1,155 @@
+use ::gpui as g;
+
+#[derive(Clone, Debug)]
+pub struct ControlledToggleProps {
+    pub active: Option<bool>,
+    pub default_active: bool,
+    pub disabled: bool,
+}
+
+impl ControlledToggleProps {
+    pub fn new() -> Self {
+        Self {
+            active: None,
+            default_active: false,
+            disabled: false,
+        }
+    }
+}
+
+impl Default for ControlledToggleProps {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ControlledToggleProjection {
+    active: bool,
+    disabled: bool,
+}
+
+impl ControlledToggleProjection {
+    pub fn active(&self) -> bool {
+        self.active
+    }
+
+    pub fn disabled(&self) -> bool {
+        self.disabled
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ControlledToggleSignal {
+    ActiveChange { active: bool },
+}
+
+impl g::EventEmitter<ControlledToggleSignal> for ControlledToggle {}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ControlledToggleInputError {
+    pub field: &'static str,
+    pub was_present: bool,
+    pub requested_present: bool,
+}
+
+pub struct ControlledToggle {
+    props: ControlledToggleProps,
+    appearance: Option<Box<dyn Fn(&ControlledToggleProjection, &mut g::StyleRefinement)>>,
+    local_active: bool,
+    resolve_token: Box<dyn Fn(&str, &mut g::StyleRefinement)>,
+}
+
+impl ControlledToggle {
+    pub fn new(
+        props: ControlledToggleProps,
+        resolve_token: impl Fn(&str, &mut g::StyleRefinement) + 'static,
+    ) -> Self {
+        let local_active = props.default_active;
+        Self {
+            props,
+            appearance: None,
+            local_active,
+            resolve_token: Box::new(resolve_token),
+        }
+    }
+
+    pub fn with_appearance(
+        mut self,
+        appearance: impl Fn(&ControlledToggleProjection, &mut g::StyleRefinement) + 'static,
+    ) -> Self {
+        self.appearance = Some(Box::new(appearance));
+        self
+    }
+
+    fn is_active(&self) -> bool {
+        self.props.active.unwrap_or(self.local_active)
+    }
+
+    pub fn projection(&self) -> ControlledToggleProjection {
+        ControlledToggleProjection {
+            active: self.is_active(),
+            disabled: self.props.disabled,
+        }
+    }
+
+    pub fn set_props(
+        &mut self,
+        props: ControlledToggleProps,
+        cx: &mut g::Context<Self>,
+    ) -> Result<(), ControlledToggleInputError> {
+        if self.props.active.is_some() != props.active.is_some() {
+            return Err(ControlledToggleInputError {
+                field: "active",
+                was_present: self.props.active.is_some(),
+                requested_present: props.active.is_some(),
+            });
+        }
+        let changed = self.props.active != props.active || self.props.disabled != props.disabled;
+        self.props = props;
+        if changed {
+            cx.notify();
+        }
+        Ok(())
+    }
+
+    pub fn activate(&mut self, cx: &mut g::Context<Self>) {
+        if self.props.disabled {
+            return;
+        }
+        let next = !self.is_active();
+        if self.props.active.is_none() && self.local_active != next {
+            self.local_active = next;
+            cx.notify();
+        }
+        cx.emit(ControlledToggleSignal::ActiveChange { active: next });
+    }
+}
+
+impl g::Render for ControlledToggle {
+    fn render(
+        &mut self,
+        _window: &mut g::Window,
+        cx: &mut g::Context<Self>,
+    ) -> impl g::IntoElement {
+        use g::InteractiveElement as _;
+        use g::IntoElement as _;
+        use g::ParentElement as _;
+        use g::StatefulInteractiveElement as _;
+        use g::Styled as _;
+        let label = g::SharedString::new_static(if self.is_active() { "On" } else { "Off" });
+        let mut node = g::div()
+            .id(("ControlledToggle", cx.entity_id()))
+            .role(g::Role::Button)
+            .aria_label(label.clone())
+            .tab_index(0);
+        (self.resolve_token)("authoring-toggle", node.style());
+        if let Some(appearance) = &self.appearance {
+            appearance(&self.projection(), node.style());
+        }
+        node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
+            view.activate(cx);
+        }));
+        node.child(label)
+    }
+}

@@ -102,6 +102,77 @@ const notify = stmt(rMethod(cx, 'notify'));
 const node = rPath('node');
 const setNode = (value: Expr) => assign(node, value);
 
+function collectSupportUses(items: readonly Item[], hasKeys: boolean) {
+  let usesP = false,
+    usesPc = hasKeys,
+    usesOt = false,
+    usesOutcome = false;
+  const visit = (value: unknown): void => {
+    if (!value || typeof value !== 'object') return;
+    if (Array.isArray(value)) {
+      for (const entry of value) visit(entry);
+      return;
+    }
+    if ('segments' in value && Array.isArray(value.segments) && value.segments.length > 0) {
+      const global = 'global' in value && value.global === true;
+      const head: unknown = value.segments[0];
+      const first =
+        head && typeof head === 'object' && 'name' in head && typeof head.name === 'string'
+          ? head.name
+          : undefined;
+      if (!global && first !== undefined) {
+        if (value.segments.length > 1) {
+          if (first === 'p') usesP = true;
+          else if (first === 'pc') usesPc = true;
+          else if (first === 'ot') usesOt = true;
+        }
+        if (first === 'ActionOutcome') usesOutcome = true;
+      }
+    }
+    for (const entry of Object.values(value)) visit(entry);
+  };
+  visit(items);
+  return { usesP, usesPc, usesOt, usesOutcome };
+}
+
+function gpuiSupportUse(items: readonly Item[], hasKeys: boolean): Item[] {
+  const { usesP, usesPc, usesOt, usesOutcome } = collectSupportUses(items, hasKeys);
+  const group: { path: string[]; alias?: string }[] = [
+    ...(usesP ? [{ path: ['self'], alias: 'p' }] : []),
+    ...(usesPc ? [{ path: ['context'], alias: 'pc' }] : []),
+    ...(usesOt ? [{ path: ['owned_tasks'], alias: 'ot' }] : []),
+    ...(usesOutcome ? [{ path: ['ActionOutcome'] }] : []),
+  ];
+  if (!group.length) return [];
+  if (group.length === 1) {
+    const only = group[0]!;
+    return [
+      {
+        kind: 'use',
+        global: true,
+        tree:
+          only.path[0] === 'self'
+            ? { path: ['proto_ui_gpui_support'], alias: only.alias }
+            : {
+                path: ['proto_ui_gpui_support', ...only.path],
+                ...(only.alias ? { alias: only.alias } : {}),
+              },
+      },
+    ];
+  }
+  return [
+    {
+      kind: 'use',
+      global: true,
+      tree: {
+        path: ['proto_ui_gpui_support'],
+        // rustfmt order: `self`, then lower-case names, then types.
+        group,
+      },
+    },
+  ];
+}
+
 function scopeItems(mod: RustModule): Item[] {
   if (!mod.scoped) return [];
   const keys = mod.unit.ir.keys;
@@ -3936,20 +4007,7 @@ export const gpuiHost: RustHost = {
       name,
       items: [
         { kind: 'use', global: true, tree: { path: ['gpui'], alias: 'g' } },
-        {
-          kind: 'use',
-          global: true,
-          tree: {
-            path: ['proto_ui_gpui_support'],
-            // rustfmt order: `self`, then lower-case names, then types.
-            group: [
-              { path: ['self'], alias: 'p' },
-              ...(mod.unit.ir.keys.length ? [{ path: ['context'], alias: 'pc' }] : []),
-              ...(mod.hasTasks ? [{ path: ['owned_tasks'], alias: 'ot' }] : []),
-              { path: ['ActionOutcome'] },
-            ],
-          },
-        },
+        ...gpuiSupportUse(items, mod.unit.ir.keys.length > 0),
         {
           kind: 'type',
           name: 'Cx',

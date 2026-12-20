@@ -196,7 +196,7 @@ export function createNativeContext<T, Id extends symbol>(
   });
 }
 
-const OPTION_NONE = Object.freeze({ kind: 'none' as const });
+const OPTION_NONE = /* @__PURE__ */ Object.freeze({ kind: 'none' as const });
 
 export type OptionalContextSource<T> = {
   readonly [SN]: () => { readonly kind: 'none' } | { readonly kind: 'some'; readonly value: T };

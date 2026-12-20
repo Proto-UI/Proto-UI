@@ -406,8 +406,11 @@ function parseGpuiSupportImports(code) {
     const classified = classifyRustSupportPath('gpui', segments);
     if (alias) aliases.set(alias, classified);
   };
-  for (const match of code.matchAll(/use\s+(?:::)?proto_ui_gpui_support::([^;]+);/g)) {
-    for (const item of splitRustUseList(match[1])) visit(item, '');
+  for (const match of code.matchAll(
+    /use\s+(?:::)?proto_ui_gpui_support(?:::([^;]+)|\s+as\s+([A-Za-z_][A-Za-z0-9_]*));/g
+  )) {
+    if (match[2]) aliases.set(match[2], { kind: 'root' });
+    else for (const item of splitRustUseList(match[1])) visit(item, '');
   }
   return aliases;
 }
