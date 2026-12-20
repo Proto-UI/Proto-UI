@@ -1120,7 +1120,7 @@ test('native Flutter defines lifecycle calls and context reads used only by inpu
   );
   assert.match(
     obsDart,
-    /final observerChanged =\s*!sameFlutterRecordObserverProbeData0\(beforeCommit, afterCommit\);/
+    /final observerChanged =\s*!sameFlutterRecordObserverProbeData0\(\s*beforeCommit,\s*afterCommit,?\s*\);/
   );
 });
 
