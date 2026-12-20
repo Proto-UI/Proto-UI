@@ -5,9 +5,7 @@ import { ImportBag, NameAllocator } from '../../src/emit/names.ts';
 import {
   call,
   factory as f,
-  hostExpression,
   identifier,
-  literalNode,
   lowerExpression,
   printFile,
   sourceFile,
@@ -57,13 +55,10 @@ export function emitBehavior(ctx, fn) {
     lowerExpression(expr, {
       reference: (e) => {
         if (e.kind === 'ref') return identifier(ctx.localNames.get(e.id) ?? e.id);
-        if (e.kind === 'prop') return hostExpression(ctx.hooks.readProp(ctx.propsById.get(e.id)));
-        if (e.kind === 'state')
-          return hostExpression(ctx.hooks.readState(ctx.fieldsById.get(e.id)));
-        if (e.kind === 'capture')
-          return hostExpression(ctx.hooks.readCapture(ctx.fieldsById.get(e.id)));
-        if (e.kind === 'context')
-          return hostExpression(ctx.hooks.readContext(ctx.contextsById.get(e.id)));
+        if (e.kind === 'prop') return ctx.hooks.readProp(ctx.propsById.get(e.id));
+        if (e.kind === 'state') return ctx.hooks.readState(ctx.fieldsById.get(e.id));
+        if (e.kind === 'capture') return ctx.hooks.readCapture(ctx.fieldsById.get(e.id));
+        if (e.kind === 'context') return ctx.hooks.readContext(ctx.contextsById.get(e.id));
         if (e.kind === 'derived') return call(identifier(ctx.fnNames.get(e.id) ?? e.id));
         throw new Error(`Unsupported reference kind ${e.kind}`);
       },
@@ -146,12 +141,6 @@ export function emitView(node, bindings) {
       return bindings.renderElement(node, attrs, children);
     }
   }
-}
-
-export function emitLiteralText(value) {
-  return printFile(sourceFile([f.createExpressionStatement(literalNode(value))], 'lit.ts'))
-    .trim()
-    .replace(/;$/, '');
 }
 
 export function printStmts(stmts) {

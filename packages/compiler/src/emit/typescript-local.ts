@@ -55,7 +55,7 @@ type RootA11yFact = {
   name: string;
   text?: string;
   fn?: string;
-  mode?: 'text' | 'bool' | 'table-count' | 'positive-int';
+  mode?: 'text' | 'nonempty-text' | 'bool' | 'finite-number' | 'table-count' | 'positive-int';
 };
 
 function rootA11yFacts(
@@ -64,7 +64,12 @@ function rootA11yFacts(
 ): RootA11yFact[] {
   if (!acc) return [];
   const out: RootA11yFact[] = [];
-  if (acc.meta?.role !== undefined) out.push({ name: 'role', text: acc.meta.role });
+  if (acc.meta?.role !== undefined) {
+    out.push({ name: 'role', text: acc.meta.role });
+  } else {
+    const roleFn = capInputFn(acc, 'role');
+    if (roleFn) out.push({ name: 'role', fn: roleFn, mode: 'nonempty-text' });
+  }
   const nameFn = capInputFn(acc, 'name');
   if (nameFn) out.push({ name: 'aria-label', fn: nameFn, mode: 'text' });
   for (const [key, spec] of Object.entries(AUTHORING_ACCESSIBLE_STATE_SPECS) as [
@@ -80,6 +85,10 @@ function rootA11yFacts(
       out.push({ name: spec.aria, fn, mode: fnType === 'bool' ? 'bool' : 'text' });
     } else if (spec.kind === 'enum') {
       out.push({ name: spec.aria, fn, mode: 'text' });
+    } else if (spec.kind === 'text') {
+      out.push({ name: spec.aria, fn, mode: 'nonempty-text' });
+    } else if (spec.kind === 'finite-number') {
+      out.push({ name: spec.aria, fn, mode: 'finite-number' });
     } else if (spec.kind === 'table-count') {
       out.push({ name: spec.aria, fn, mode: 'table-count' });
     } else {
@@ -349,7 +358,11 @@ export interface LocalHost {
   portal?(): NativePortalView;
   viewCommit?: NativeViewCommit;
   /** Run `effect` before the first view binding and again after a dependency changes. */
-  sync(dependencies: readonly ts.Expression[], effect: ts.Expression): readonly ts.Statement[];
+  sync(
+    dependencies: readonly ts.Expression[],
+    effect: ts.Expression,
+    onRender?: boolean
+  ): readonly ts.Statement[];
   /** Publish view inputs and commit a host view revision after layout updates. */
   commitView?(spec: {
     renderRevision: () => ts.Expression;
@@ -967,8 +980,8 @@ function supportsNativeOverlay(
 /**
  * A composited overlay surface combines the portable overlay surface with its
  * optional positioning, focus-scope, boundary and presence companions on one
- * shared geometry. Keep this slice explicit: anything outside these kinds falls
- * back to the legacy emitter rather than inheriting an unbounded combination.
+ * shared geometry. Keep this slice explicit: anything outside these kinds is
+ * rejected explicitly rather than inheriting an unbounded combination.
  */
 function supportsNativeOverlaySurface(
   unit: LoweredUnit,
@@ -1405,17 +1418,15 @@ export function supportsLocalModule(
     );
   }
 
-  // Only React's native binding has keyed children today. Retire the legacy
-  // path for a root composing static, prop-free leaves (including leaves that
-  // declare public signals) and pure keys that read live parent bindings on
-  // React; direct keyed children may forward declared props (including pure
-  // dynamic keys through the host child binding), and anatomy composition
-  // admits family-owned child props while retaining keyed lifetime across
-  // recursively referenced children with cycle detection. A prop-free bare
-  // root-slot leaf and a child whose declared props are all defaulted without
-  // explicit forwarding are admitted. Static nested child graphs with declared
-  // props are admitted; prop-bearing child signals, non-defaulted omitted child
-  // props and window inheritance remain outside this admission.
+  // TypeScript hosts lower keyed children natively: roots composing static,
+  // prop-free leaves (including leaves that declare public signals), pure keys
+  // reading live parent bindings, direct keyed children forwarding declared
+  // props, and anatomy composition admitting family-owned child props with
+  // cycle detection. A prop-free bare root-slot leaf and a child whose declared
+  // props are all defaulted without explicit forwarding are admitted. Static
+  // nested child graphs with declared props are admitted; prop-bearing child
+  // signals, non-defaulted omitted child props and window inheritance remain
+  // outside this admission.
   const children = new Map(ir.components.map((body) => [body.id, body]));
   if (children.size && !keyedChildren) return false;
   const richChild = anatomyEnabled && Boolean(ir.families?.length);
@@ -5198,7 +5209,19 @@ function lowerLocalBody({
         ),
         optional: true,
       }),
-      naming = label.meta?.kind === 'label';
+      isLabel = label.meta?.kind === 'label',
+      namingInput = capInputFn(label, 'naming'),
+      activationInput = capInputFn(label, 'activation'),
+      hasDynamicLabelOptions = isLabel && Boolean(namingInput || activationInput);
+    const flag = (on: boolean | undefined) => (isLabel && on ? f.createTrue() : f.createFalse());
+    const labelNaming = (env: Environment) =>
+      isLabel ? (namingInput ? read(namingInput, env) : flag(label.meta?.naming)) : f.createFalse();
+    const labelActivation = (env: Environment) =>
+      isLabel
+        ? activationInput
+          ? read(activationInput, env)
+          : flag(label.meta?.activation)
+        : f.createFalse();
     body.push(
       host.stable(participant.text, call(id(imports.add(module, 'createLabelParticipant')))),
       ...host.sync(
@@ -5213,7 +5236,33 @@ function lowerLocalBody({
         arrow(call(member(participant, 'update'), [associations]))
       )
     );
-    const flag = (on: boolean | undefined) => (naming && on ? f.createTrue() : f.createFalse());
+    if (hasDynamicLabelOptions) {
+      const labelSyncEnv =
+        captureInRender || (host.reactiveInputSync && publicOwner) ? new Map(rendered) : rendered;
+      if (captureInRender || (host.reactiveInputSync && publicOwner)) {
+        for (const input of ir.props) {
+          const value = inputReads.get(input.id);
+          if (value) labelSyncEnv.set(input.id, value);
+        }
+      }
+      const labelSyncOnRender = label.inputs.some((input) =>
+        [...info.behaviors.get(input.fn)!.reads].some((dep) => info.writtenFields.has(dep))
+      );
+      body.push(
+        ...host.sync(
+          [labelNaming(labelSyncEnv), labelActivation(labelSyncEnv)],
+          arrow(
+            call(member(participant, 'sync'), [
+              f.createObjectLiteralExpression([
+                property('naming', labelNaming(labelSyncEnv)),
+                property('activation', labelActivation(labelSyncEnv)),
+              ]),
+            ])
+          ),
+          labelSyncOnRender
+        )
+      );
+    }
     const activation = label.callback
       ? (() => {
           const curScope = names.scope();
@@ -5300,12 +5349,25 @@ function lowerLocalBody({
           );
         })()
       : undefined;
+    const labelAttachEnv = hasDynamicLabelOptions && captureInRender ? new Map(live) : live;
+    if (hasDynamicLabelOptions && captureInRender) {
+      for (const input of ir.props) {
+        const value = inputReads.get(input.id);
+        if (value) labelAttachEnv.set(input.id, value);
+      }
+    }
     const attachArgs: ts.Expression[] = [
       id(root),
       id(signal),
       f.createObjectLiteralExpression([
-        property('naming', flag(label.meta?.naming)),
-        property('activation', flag(label.meta?.activation)),
+        property(
+          'naming',
+          hasDynamicLabelOptions ? labelNaming(labelAttachEnv) : flag(label.meta?.naming)
+        ),
+        property(
+          'activation',
+          hasDynamicLabelOptions ? labelActivation(labelAttachEnv) : flag(label.meta?.activation)
+        ),
       ]),
     ];
     if (activation) attachArgs.push(activation);
@@ -5614,6 +5676,52 @@ function lowerLocalBody({
               f.createStringLiteral('true'),
               undefined,
               f.createStringLiteral('false')
+            );
+          } else if (mode === 'nonempty-text') {
+            const v = id('v');
+            expr = call(
+              f.createParenthesizedExpression(
+                f.createArrowFunction(
+                  undefined,
+                  undefined,
+                  [param('v', f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))],
+                  undefined,
+                  undefined,
+                  f.createConditionalExpression(
+                    f.createBinaryExpression(
+                      v,
+                      ts.SyntaxKind.ExclamationEqualsEqualsToken,
+                      f.createStringLiteral('')
+                    ),
+                    undefined,
+                    v,
+                    undefined,
+                    id('undefined')
+                  )
+                )
+              ),
+              [read(fn)]
+            );
+          } else if (mode === 'finite-number') {
+            const v = id('v');
+            expr = call(
+              f.createParenthesizedExpression(
+                f.createArrowFunction(
+                  undefined,
+                  undefined,
+                  [param('v', f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword))],
+                  undefined,
+                  undefined,
+                  f.createConditionalExpression(
+                    call(member(id('Number'), 'isFinite'), [v]),
+                    undefined,
+                    v,
+                    undefined,
+                    id('undefined')
+                  )
+                )
+              ),
+              [read(fn)]
             );
           } else if (mode === 'table-count' || mode === 'positive-int') {
             const v = id('v');

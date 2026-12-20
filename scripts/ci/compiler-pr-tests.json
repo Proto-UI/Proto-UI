@@ -114,6 +114,16 @@
       "reason": "Fixed PR core guard: typed accessible state projection (FR-1) across Button/Toggle, Checkbox, Tabs, Dialog, Form, and Data Table on Web, GPUI, and Flutter targets plus negative diagnostics."
     },
     {
+      "file": "packages/compiler/test/c18-c20-architecture-convergence.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard: C18 middle-end ownership, C19 language-backend/host separation over shared emitFlow, and C20 zero-CodeWriter/zero-reparse AST guarantees."
+    },
+    {
+      "file": "packages/compiler/test/accessible-range-role-label.node-test.mjs",
+      "required": true,
+      "reason": "Fixed PR core guard: 0.4 authoring expansion for typed range/orientation accessible states, dynamic reactive ARIA roles, and dynamic BoolIn control-label across React, Vue 3, Vue 2, Web Components, GPUI, and Flutter plus negative diagnostics."
+    },
+    {
       "file": "packages/compiler/test/optional-context.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for FR-2 optional context: IR/validation, reference interpreter, live React/Vue/Web Components execution, GPUI/Flutter lowering, and required vs optional negative tests."

@@ -27,9 +27,11 @@ import {
   validateNumberListConstraintsSpec,
 } from './authoring-constraints.ts';
 import {
+  AUTHORING_ACCESSIBLE_ROLES,
   AUTHORING_ACCESSIBLE_STATE_SPECS,
   AUTHORING_HIT_PARTICIPATION_MODES,
   AUTHORING_PREFERENCE_KEYS,
+  type AuthoringAccessibleRoleValue,
   type AuthoringAccessibleStateKey,
   type AuthoringHitParticipationMode,
   type AuthoringPreferenceKey,
@@ -50,6 +52,9 @@ import type {
   AccessibleCheckedValue,
   AccessibleHasPopupValue,
   AccessibleLiveValue,
+  AccessibleOrientationValue,
+  AccessibleRole,
+  AccessibleRoleValue,
   AccessibleStateKey,
   AccessibleStateValues,
   ActionContext,
@@ -182,6 +187,9 @@ export type {
   AccessibleCheckedValue,
   AccessibleHasPopupValue,
   AccessibleLiveValue,
+  AccessibleOrientationValue,
+  AccessibleRole,
+  AccessibleRoleValue,
   AccessibleStateKey,
   AccessibleStateValues,
   ActionContext,
@@ -635,6 +643,8 @@ function createAuthoringOwner(
   const claimedRoles = new Map<object, string>();
   const declaredCaps = new Set<string>();
   const declaredAccessibleStates = new Set<AuthoringAccessibleStateKey>();
+  let declaredAccessibleRole = false;
+  let declaredControlLabel = false;
   const disposers: Effect[] = [];
   let nativeControlKind: 'text-control' | 'image-view' | 'file-picker' | undefined;
   let textControlMultiline = false;
@@ -744,6 +754,22 @@ function createAuthoringOwner(
       throw new TypeError(
         `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires a boolean or one of: ${spec.values.join(', ')}`
       );
+    }
+    if (spec.kind === 'text') {
+      if (typeof raw !== 'string') {
+        throw new TypeError(
+          `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires a string value`
+        );
+      }
+      return raw;
+    }
+    if (spec.kind === 'finite-number') {
+      if (typeof raw !== 'number') {
+        throw new TypeError(
+          `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires a number value`
+        );
+      }
+      return Number.isFinite(raw) ? String(raw) : '';
     }
     if (typeof raw !== 'number') {
       throw new TypeError(
@@ -1206,12 +1232,47 @@ function createAuthoringOwner(
   function installAccessible(): Accessible {
     ensureSetup('asAccessible');
     const a11y = facades.a11y as AccessibleHandle | undefined;
+    const validateRole = (raw: unknown, allowEmpty: boolean): AuthoringAccessibleRoleValue => {
+      if (
+        typeof raw !== 'string' ||
+        ((!allowEmpty || raw !== '') &&
+          !(AUTHORING_ACCESSIBLE_ROLES as readonly string[]).includes(raw))
+      ) {
+        throw new TypeError(
+          `[Authoring] asAccessible().role requires a valid WAI-ARIA role: ${String(raw)}`
+        );
+      }
+      return raw as AuthoringAccessibleRoleValue;
+    };
     return Object.freeze({
-      role(role: string) {
+      role(value: AccessibleRole | ReadHandle<AccessibleRoleValue>) {
         ensureSetup('asAccessible.role');
-        if (typeof role !== 'string')
-          throw new TypeError('[Authoring] asAccessible().role requires a string');
-        a11y?.role(role);
+        if (declaredAccessibleRole) {
+          throw new Error('[Authoring] duplicate asAccessible().role declaration');
+        }
+        if (typeof value === 'string') {
+          const valid = validateRole(value, false);
+          declaredAccessibleRole = true;
+          a11y?.role(valid);
+          return;
+        }
+        if (!isOwnedReadHandle(value)) {
+          throw new TypeError(
+            '[Authoring] asAccessible().role requires a valid WAI-ARIA role or owned read handle'
+          );
+        }
+        declaredAccessibleRole = true;
+        const compute = (read: ReadContext) => validateRole(read.get(value), true);
+        if (a11y && def.state?.string) {
+          const bridge = def.state.string(`__authoring_a11y_role_${bridgeSeq++}`, '');
+          a11y.role(bridge);
+          addSync(compute, (next) => {
+            if (typeof statePort?.set === 'function') statePort.set(bridge, next);
+            else bridge.set(next as string);
+          });
+          return;
+        }
+        addSync(compute, () => undefined);
       },
       nameFromContent() {
         ensureSetup('asAccessible.nameFromContent');
@@ -1275,6 +1336,16 @@ function createAuthoringOwner(
             });
             return;
           }
+        } else if (spec.kind === 'text' || spec.kind === 'finite-number') {
+          if (a11y && def.state?.string) {
+            const bridge = def.state.string(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, '');
+            a11y.state(stateKey, bridge);
+            addSync(compute, (next) => {
+              if (typeof statePort?.set === 'function') statePort.set(bridge, next);
+              else bridge.set(next as string);
+            });
+            return;
+          }
         } else if (a11y && def.state?.numberDiscrete) {
           const bridge = def.state.numberDiscrete(`__authoring_a11y_${stateKey}_${bridgeSeq++}`, 0);
           a11y.state(stateKey, bridge);
@@ -1307,22 +1378,43 @@ function createAuthoringOwner(
     ensureSetup('asControlLabel');
     const facade = facades['control-label'] as ControlLabelFacade | undefined;
     return Object.freeze({
-      label(options: { naming: boolean; activation: boolean }) {
+      label(options: {
+        naming: boolean | ReadHandle<boolean>;
+        activation: boolean | ReadHandle<boolean>;
+      }) {
         ensureSetup('asControlLabel.label');
+        if (declaredControlLabel) {
+          throw new Error('[Authoring] duplicate asControlLabel().label declaration');
+        }
         if (
           !options ||
-          typeof options.naming !== 'boolean' ||
-          typeof options.activation !== 'boolean'
+          (typeof options.naming !== 'boolean' && !isOwnedReadHandle(options.naming)) ||
+          (typeof options.activation !== 'boolean' && !isOwnedReadHandle(options.activation))
         )
           throw new TypeError(
-            '[Authoring] asControlLabel().label requires boolean naming and activation'
+            '[Authoring] asControlLabel().label requires boolean or owned read handle naming and activation'
           );
+        declaredControlLabel = true;
+        const validateBool = (field: 'naming' | 'activation', raw: unknown): boolean => {
+          if (typeof raw !== 'boolean') {
+            throw new TypeError(
+              `[Authoring] asControlLabel().label ${field} requires a boolean value`
+            );
+          }
+          return raw;
+        };
+        const compute = (read: ReadContext) => ({
+          naming: validateBool('naming', resolveInput(read, options.naming)),
+          activation: validateBool('activation', resolveInput(read, options.activation)),
+        });
         const handle = facade?.label();
         if (handle) {
-          addSync(
-            () => options,
-            () => handle.sync({ naming: options.naming, activation: options.activation })
-          );
+          addSync(compute, (next) => {
+            const resolved = next as { naming: boolean; activation: boolean };
+            handle.sync({ naming: resolved.naming, activation: resolved.activation });
+          });
+        } else {
+          addSync(compute, () => undefined);
         }
       },
       target(actionHandle: ActionHandle<[], void>) {

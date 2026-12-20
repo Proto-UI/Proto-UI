@@ -94,6 +94,7 @@ export {
   type NumberListSortOrder,
 } from './authoring-constraints.ts';
 export {
+  AUTHORING_ACCESSIBLE_ROLES,
   AUTHORING_ACCESSIBLE_STATE_KEYS,
   AUTHORING_ACCESSIBLE_STATE_SPECS,
   AUTHORING_DEF_METHODS,
@@ -107,6 +108,8 @@ export {
   AUTHORING_PORTABLE_VALUE_EXPORTS,
   AUTHORING_PREFERENCE_KEYS,
   AUTHORING_TRAIT_EXPORTS,
+  type AuthoringAccessibleRole,
+  type AuthoringAccessibleRoleValue,
   type AuthoringAccessibleStateKey,
   type AuthoringAccessibleStateSpec,
   type AuthoringHitParticipationMode,

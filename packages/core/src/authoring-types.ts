@@ -1,6 +1,11 @@
 import type { ContextKey as HostKey, JsonObject } from '@proto.ui/types';
 import type { AnatomyFamily as CoreAnatomyFamily } from './anatomy';
-import type { AuthoringHitParticipationMode, AuthoringPreferenceKey } from './authoring-contract';
+import type {
+  AuthoringAccessibleRole,
+  AuthoringAccessibleRoleValue,
+  AuthoringHitParticipationMode,
+  AuthoringPreferenceKey,
+} from './authoring-contract';
 import type {
   NumberConstraints,
   NumberListConstraints,
@@ -484,6 +489,9 @@ export type AccessibleHasPopupValue =
   | 'grid'
   | 'dialog';
 export type AccessibleLiveValue = 'off' | 'polite' | 'assertive';
+export type AccessibleOrientationValue = 'horizontal' | 'vertical';
+export type AccessibleRole = AuthoringAccessibleRole;
+export type AccessibleRoleValue = AuthoringAccessibleRoleValue;
 export type AccessibleStateValues = Readonly<{
   pressed: boolean;
   disabled: boolean;
@@ -497,6 +505,11 @@ export type AccessibleStateValues = Readonly<{
   busy: boolean;
   live: AccessibleLiveValue;
   atomic: boolean;
+  orientation: AccessibleOrientationValue;
+  valueMin: number;
+  valueMax: number;
+  valueNow: number;
+  valueText: string;
   rowCount: number;
   columnCount: number;
   rowIndex: number;
@@ -513,7 +526,7 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
     : ReadHandle<AccessibleStateValues[K]>;
 
 export interface Accessible {
-  role(role: string): void;
+  role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;
   nameFromContent(): void;
   name(name: StrIn): void;
   state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
@@ -521,7 +534,7 @@ export interface Accessible {
 }
 
 export interface ControlLabel {
-  label(options: { naming: boolean; activation: boolean }): void;
+  label(options: { naming: BoolIn; activation: BoolIn }): void;
   target(action: ActionHandle<[], void>): void;
 }
 

@@ -38,7 +38,7 @@ const ACCESSIBLE_STATE_INPUTS = Object.fromEntries(
     key,
     spec.kind === 'boolean'
       ? 'bool'
-      : spec.kind === 'enum'
+      : spec.kind === 'enum' || spec.kind === 'text'
         ? 'text'
         : spec.kind === 'bool-or-enum'
           ? 'bool-or-text'
@@ -190,7 +190,7 @@ const CAPABILITY_ROWS = {
   },
   accessible: {
     category: 'trait',
-    inputs: { name: 'text', ...ACCESSIBLE_STATE_INPUTS },
+    inputs: { name: 'text', role: 'text', ...ACCESSIBLE_STATE_INPUTS },
     callbackKey: 'activate',
     metadata: { role: 'text', nameFromContent: [true] },
   },
@@ -200,7 +200,7 @@ const CAPABILITY_ROWS = {
   },
   'control-label': {
     category: 'trait',
-    inputs: {},
+    inputs: { naming: 'bool', activation: 'bool' },
     callbackKey: 'activate',
     metadata: { kind: ['label'], naming: 'bool', activation: 'bool' },
   },

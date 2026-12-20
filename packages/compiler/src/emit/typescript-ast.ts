@@ -12,7 +12,6 @@ import {
 export const factory = ts.factory;
 const f = factory;
 const printer = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed });
-const scanner = ts.createScanner(ts.ScriptTarget.Latest, true);
 const empty = f.createSourceFile(
   [],
   f.createToken(ts.SyntaxKind.EndOfFileToken),
@@ -260,94 +259,7 @@ export function lowerExpression(expr: Expr, ops: ExpressionLowering): ts.Express
   }
 }
 
-/** Bridge only an existing host leaf expression while its surrounding shell is migrated. */
-export function hostExpression(text: string): ts.Expression {
-  if (/^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*$/.test(text)) {
-    scanner.setText(text);
-    const token = scanner.scan();
-    if (
-      token === ts.SyntaxKind.Identifier ||
-      token === ts.SyntaxKind.ThisKeyword ||
-      token === ts.SyntaxKind.TrueKeyword ||
-      token === ts.SyntaxKind.FalseKeyword ||
-      token === ts.SyntaxKind.NullKeyword
-    ) {
-      const [head, ...tail] = text.split('.');
-      const first =
-        head === 'this'
-          ? f.createThis()
-          : head === 'true'
-            ? f.createTrue()
-            : head === 'false'
-              ? f.createFalse()
-              : head === 'null'
-                ? f.createNull()
-                : identifier(head!);
-      return tail.reduce<ts.Expression>((base, name) => member(base, name), first);
-    }
-  }
-  const file = ts.createSourceFile(
-    'host-expression.ts',
-    `const value = (${text});`,
-    ts.ScriptTarget.Latest,
-    true
-  );
-  const diagnostics = (file as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] })
-    .parseDiagnostics;
-  const declaration = file.statements[0];
-  if (
-    diagnostics.length ||
-    file.statements.length !== 1 ||
-    !declaration ||
-    !ts.isVariableStatement(declaration)
-  )
-    throw new TypeError(`Invalid target expression: ${text}`);
-  const value = declaration.declarationList.declarations[0]?.initializer;
-  if (!value || !ts.isParenthesizedExpression(value))
-    throw new TypeError('Missing target expression.');
-  return detachedNode(value.expression);
-}
-
-function detachedNode<T extends ts.Node>(node: T): T {
-  const visit = (child: ts.Node): void => {
-    ts.setTextRange(child, { pos: -1, end: -1 });
-    ts.forEachChild(child, visit);
-  };
-  visit(node);
-  return node;
-}
-
-/** Transitional bridge for isolated host-local statements, not authored control flow or modules. */
-export function hostStatements(text: string): readonly ts.Statement[] {
-  const file = ts.createSourceFile('host-statements.ts', text, ts.ScriptTarget.Latest, true);
-  const diagnostics = (file as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] })
-    .parseDiagnostics;
-  if (diagnostics.length) throw new TypeError(`Invalid host statements: ${text}`);
-  return file.statements.map(detachedNode);
-}
-
-/** Host-declared type spelling (generic SDK types, not Proto behavior). */
-export function hostType(text: string): ts.TypeNode {
-  const file = ts.createSourceFile(
-    'host-type.ts',
-    `type T = ${text};`,
-    ts.ScriptTarget.Latest,
-    true
-  );
-  const diagnostics = (file as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] })
-    .parseDiagnostics;
-  const decl = file.statements[0];
-  if (
-    diagnostics.length ||
-    file.statements.length !== 1 ||
-    !decl ||
-    !ts.isTypeAliasDeclaration(decl)
-  )
-    throw new TypeError(`Invalid host type: ${text}`);
-  return detachedNode(decl.type);
-}
-
-/** Shells interpolate an atomic expression until they too own TypeScript nodes. */
+/** Print an atomic expression node for unit-test inspection. */
 export function printExpression(node: ts.Expression): string {
   const atomic =
     ts.isIdentifier(node) ||

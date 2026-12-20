@@ -1,10 +1,16 @@
 /**
- * Rust statements over the shared checked traversal (`emitFlow`) for synchronous behaviors:
- * pure helpers and directly committed actions. Owned tasks keep their own continuation printer.
+ * Rust statements over the shared checked traversal (`emitFlow`) for pure helpers,
+ * directly committed actions and owned tasks.
  */
 import type { NumberConstraints, NumberListConstraints } from '@proto.ui/core/internal';
-import { numberBits, type CommitEffect, type Stmt as IrStmt, type ValueType } from '../ir.ts';
-import type { BehaviorFacts } from '../middle.ts';
+import {
+  numberBits,
+  type CommitEffect,
+  type Expr as IrExpr,
+  type Stmt as IrStmt,
+  type ValueType,
+} from '../ir.ts';
+import { statementsTerminate, type BehaviorFacts } from '../middle.ts';
 import { path, type Arm, type Block, type Expr, type Stmt, type Type } from './rust-ast.ts';
 import { emitFlow, type FlowBranch } from './flow.ts';
 import {
@@ -325,44 +331,16 @@ export function rustFlow(
       }),
     ];
   };
-  const stmtTerminates = (
-    stmts: readonly IrStmt[],
-    locals: ReadonlyMap<string, Val>,
-    innerScopes: ReadonlySet<string> = new Set()
-  ): boolean => {
-    for (const s of stmts) {
-      if (s.kind === 'return' || s.kind === 'fail') return true;
-      if (s.kind === 'exit') return !innerScopes.has(s.label);
-      if (s.kind === 'scope') {
-        if (stmtTerminates(s.body, locals, new Set(innerScopes).add(s.label))) return true;
-      } else if (s.kind === 'if') {
-        if (
-          stmtTerminates(s.then, locals, innerScopes) &&
-          stmtTerminates(s.else, locals, innerScopes)
-        )
-          return true;
-      } else if (s.kind === 'match') {
-        const localType = s.value.kind === 'ref' ? locals.get(s.value.id)?.t : undefined;
-        const dt = localType ? types.data(localType) : undefined;
-        const total =
-          s.mode === 'presence' ? 2 : dt?.kind === 'tagged' ? dt.cases.length : undefined;
-        if (
-          total !== undefined &&
-          s.cases.length === total &&
-          s.cases.every((arm) => stmtTerminates(arm.body, locals, innerScopes))
-        )
-          return true;
-      }
-    }
-    return false;
-  };
   const narrowAfterBranch = (
     s: FlowBranch,
     ctx: RustFlowContext
   ): { narrowed: RustEnv['narrowed']; tags?: RustEnv['tags'] } => {
+    const typeOf = (expr: IrExpr) => (expr.kind === 'ref' ? ctx.locals.get(expr.id)?.t : undefined);
+    const terminates = (stmts: readonly IrStmt[]) =>
+      statementsTerminate(stmts, types.ir.types, typeOf);
     if (s.kind === 'if') {
-      const leftEnds = stmtTerminates(s.then, ctx.locals);
-      const rightEnds = stmtTerminates(s.else, ctx.locals);
+      const leftEnds = terminates(s.then);
+      const rightEnds = terminates(s.else);
       if (leftEnds && !rightEnds) return x.narrow(s.test, false, ctx);
       if (!leftEnds && rightEnds) return x.narrow(s.test, true, ctx);
       return { narrowed: ctx.narrowed, tags: ctx.tags };
@@ -371,9 +349,7 @@ export function rustFlow(
       const target = x.pathOf(s.value, ctx);
       const dt = target ? types.data(target.type) : undefined;
       if (target && dt?.kind === 'tagged') {
-        const ended = new Set(
-          s.cases.filter((arm) => stmtTerminates(arm.body, ctx.locals)).map((arm) => arm.tag)
-        );
+        const ended = new Set(s.cases.filter((arm) => terminates(arm.body)).map((arm) => arm.tag));
         const surviving = dt.cases.map((c) => c.tag).filter((tag) => !ended.has(tag));
         if (surviving.length === 1) {
           const tags = new Map<string, NarrowedTags>(ctx.tags);

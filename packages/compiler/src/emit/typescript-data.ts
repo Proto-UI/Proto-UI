@@ -262,7 +262,7 @@ export function moduleValueReader(ctx: DataContext, support: (name: string) => t
   return read;
 }
 
-/** The legacy text shell prints these same native declarations. */
+/** Lower reachable data aliases, readers and value-equality helpers. */
 export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
   // Validation requires data references to point to earlier types; visit users before dependencies.
   for (let idx = ctx.ir.types.length - 1; idx >= 0; idx--) {
