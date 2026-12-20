@@ -1163,7 +1163,12 @@ function checkComposedRootInput(
 }
 
 /** Every rewrite crosses a checked boundary before the next pass or any printer. */
+const analyzedUnits = new WeakMap<ComponentIR, Map<ProtoTarget, LoweredUnit>>();
+
 export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react'): LoweredUnit {
+  const cachedUnits = analyzedUnits.get(ir);
+  const cached = cachedUnits?.get(target);
+  if (cached) return cached;
   const description = TARGET_DESCRIPTIONS[target];
   const bodies = new Map<string, BodyAnalysis>();
   const result = runComponentPasses(ir, [
@@ -1237,13 +1242,16 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
       },
     },
   ]);
-  return {
+  const unit = {
     ...result,
     target,
     description,
     bodies,
     contextRequirements: contextRequirements(result.ir),
   };
+  if (cachedUnits) cachedUnits.set(target, unit);
+  else analyzedUnits.set(ir, new Map([[target, unit]]));
+  return unit;
 }
 
 const PURE_LEAF_EXPR = /^(lit|ref|prop|state|capture|prepared)$/;
