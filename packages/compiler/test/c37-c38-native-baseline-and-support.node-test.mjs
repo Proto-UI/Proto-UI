@@ -347,6 +347,12 @@ function readGpuiSupportExports() {
       if (name && src?.has(name)) rootExports.add(name);
     }
   }
+  for (const m of libText.matchAll(
+    /^pub\s+use\s+([A-Za-z_][A-Za-z0-9_]*)::([A-Za-z_][A-Za-z0-9_]*)(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?\s*;/gm
+  )) {
+    const src = fileExports.get(m[1]);
+    if (src?.has(m[2])) rootExports.add(m[3] ?? m[2]);
+  }
   return { rootExports, modules };
 }
 
@@ -1358,6 +1364,18 @@ test('C38: empty, static SVG/readonly, and minimal interactive components emit o
         `C38 svg/${iconName}/${target}: min=${bundled.minifiedBytes}B gzip=${bundled.gzipBytes}B support=${bundled.retainedSupportBytes}B (${bundled.retainedSupport.map((s) => `${path.basename(s.file)}:${s.bytes}B`).join(', ')})`
       );
     }
+  }
+
+  // GPUI Lucide fixed SVG icons (unlocked by #2886) emit ONLY `self as p` (SvgBuilder) — ZERO ActionOutcome/context/tasks.
+  const gpuiModelForSvg = readGpuiSupportExports();
+  for (const [iconName, iconFile] of [
+    ['LucideActivity', lucideActivitySource],
+    ['LucideZoomOut', lucideZoomOutSource],
+  ]) {
+    const iconGpui = emitGpui(produceAuthored(iconFile, iconName));
+    const checked = validateGpuiSupportAgainstModel(iconGpui, gpuiModelForSvg, `${iconName}/gpui`);
+    assert.deepEqual(checked.imports, ['self as p'], `${iconName}/gpui must import only self as p`);
+    assert.deepEqual([...checked.referenced], ['SvgBuilder'], `${iconName}/gpui must reference only SvgBuilder`);
   }
 
   // GPUI readonly StatusBadge must also emit ZERO proto_ui_gpui_support imports!
