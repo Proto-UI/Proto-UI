@@ -1141,12 +1141,12 @@ export async function runViewInputDifferential(
     listeners: { entry: (v) => refEntries.push(v) },
   });
   const referenceTrace = [];
-  const refSnap = (defaultPrevented = null) => ({
+  const refSnap = (defaultPrevented = null, postDisposeStatus = null) => ({
     guarded: refUnit.handle.guarded,
-    visible: refUnit.handle.visible,
     keys: refUnit.handle.keys,
     entries: [...refEntries],
     defaultPrevented,
+    postDisposeStatus,
   });
   try {
     referenceTrace.push({ step: 'initial', snapshot: refSnap(null) });
@@ -1177,7 +1177,11 @@ export async function runViewInputDifferential(
   } finally {
     refUnit.dispose();
   }
-  referenceTrace.push({ step: 'disposed', snapshot: refSnap(null) });
+  const refRetired = refUnit.handle.setGuarded(false);
+  referenceTrace.push({
+    step: 'disposed',
+    snapshot: refSnap(null, refRetired?.status ?? null),
+  });
 
   // Compiled Web targets
   const win = ensureHappyDom();
@@ -1191,14 +1195,16 @@ export async function runViewInputDifferential(
       listeners: { entry: (v) => entries.push(v) },
     });
     const trace = [];
-    const snap = (defaultPrevented = null) => ({
+    const snap = (defaultPrevented = null, postDisposeStatus = null) => ({
       guarded: unit.handle().guarded,
-      visible: unit.handle().visible,
       keys: unit.handle().keys,
       entries: [...entries],
       defaultPrevented,
+      postDisposeStatus,
     });
+    let savedHandle = null;
     try {
+      savedHandle = unit.handle();
       trace.push({ step: 'initial', snapshot: snap(null) });
       for (let i = 0; i < schedule.length; i += 1) {
         const op = schedule[i];
@@ -1225,14 +1231,15 @@ export async function runViewInputDifferential(
     } finally {
       await unit.dispose();
     }
+    const postDispose = savedHandle?.setGuarded?.(false);
     trace.push({
       step: 'disposed',
       snapshot: {
         guarded: trace[trace.length - 1].snapshot.guarded,
-        visible: trace[trace.length - 1].snapshot.visible,
         keys: trace[trace.length - 1].snapshot.keys,
         entries: [...entries],
         defaultPrevented: null,
+        postDisposeStatus: postDispose?.status ?? null,
       },
     });
     targetTraces[target] = trace;

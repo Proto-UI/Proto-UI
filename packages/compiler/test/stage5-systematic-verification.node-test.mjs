@@ -468,7 +468,8 @@ test('C49: semantics-preserving metamorphic transforms match across Reference an
   const controls = buildInequivalentControls(controlSpec, baseSeed + 99);
   for (const ctrl of controls) {
     // Compare mutated source execution against the CLEAN baseline expected oracle!
-    const ctrlIr = compileAuthoredSource(ctrl.sourceText, `${ctrl.spec.publicName}_${ctrl.name}`);
+    const ctrlPublicName = `${ctrl.spec.publicName}_${ctrl.name.replaceAll('-', '_')}`;
+    const ctrlIr = compileAuthoredSource(ctrl.sourceText, ctrlPublicName);
     const refUnit = lowerReference(ctrlIr)({});
     let refMismatch = false;
     try {
@@ -488,7 +489,7 @@ test('C49: semantics-preserving metamorphic transforms match across Reference an
 
     for (const target of WEB_TARGETS) {
       const code = WEB_EMITTERS[target](ctrlIr);
-      const unit = await mountWebTarget(target, code, `${ctrl.spec.publicName}_${ctrl.name}`);
+      const unit = await mountWebTarget(target, code, ctrlPublicName);
       let targetMismatch = false;
       try {
         for (let i = 0; i < controlSchedule.length; i += 1) {

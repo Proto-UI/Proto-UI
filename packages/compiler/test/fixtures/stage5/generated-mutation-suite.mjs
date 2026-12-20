@@ -220,33 +220,51 @@ export function mutateStaleOwnerEpoch(code, target) {
  * `get captured()` with `get liveTag()`'s body so mount-latched capture identity tracks live prop updates.
  */
 export function mutateCaptureIdentity(code, target) {
-  return transformTsCode(code, target, (context, state, rootNode) => {
-    let liveBody = null;
-    const findLive = (n) => {
-      if (liveBody) return;
-      if (ts.isGetAccessorDeclaration(n) && getPropertyNameText(n.name) === 'liveTag' && n.body) {
-        liveBody = n.body;
-        return;
-      }
-      ts.forEachChild(n, findLive);
+  return transformTsCode(code, target, (context, state) => {
+    const rewriteContainer = (members) => {
+      const liveGetter = members.find(
+        (m) => ts.isGetAccessorDeclaration(m) && getPropertyNameText(m.name) === 'liveTag' && m.body
+      );
+      if (!liveGetter) return null;
+      let changed = false;
+      const updated = members.map((m) => {
+        if (ts.isGetAccessorDeclaration(m) && getPropertyNameText(m.name) === 'captured' && m.body) {
+          changed = true;
+          state.applied += 1;
+          return f.createGetAccessorDeclaration(
+            m.modifiers,
+            m.name,
+            m.parameters,
+            m.type,
+            liveGetter.body
+          );
+        }
+        return m;
+      });
+      return changed ? updated : null;
     };
-    findLive(rootNode);
 
     const visit = (node) => {
-      if (
-        liveBody &&
-        ts.isGetAccessorDeclaration(node) &&
-        getPropertyNameText(node.name) === 'captured' &&
-        node.body
-      ) {
-        state.applied += 1;
-        return f.createGetAccessorDeclaration(
-          node.modifiers,
-          node.name,
-          node.parameters,
-          node.type,
-          liveBody
-        );
+      if (ts.isObjectLiteralExpression(node)) {
+        const nextProps = rewriteContainer(node.properties);
+        if (nextProps) {
+          return f.createObjectLiteralExpression(
+            nextProps.map((p) => ts.visitNode(p, visit)),
+            true
+          );
+        }
+      }
+      if (ts.isClassDeclaration(node)) {
+        const nextMembers = rewriteContainer(node.members);
+        if (nextMembers) {
+          return f.createClassDeclaration(
+            node.modifiers,
+            node.name,
+            node.typeParameters,
+            node.heritageClauses,
+            nextMembers.map((m) => ts.visitNode(m, visit))
+          );
+        }
       }
       return ts.visitEachChild(node, visit, context);
     };

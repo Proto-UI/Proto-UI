@@ -2098,8 +2098,6 @@ export function generateViewInputSpec(seed, index = 0) {
     { kind: 'keydown', key: allowKey, code: `Key${allowKey.toUpperCase()}` },
     { kind: 'action', name: 'setGuarded', args: [false] },
     { kind: 'keydown', key: blockKey, code: blockKey === ' ' ? 'Space' : blockKey },
-    { kind: 'action', name: 'setVisible', args: [false] },
-    { kind: 'action', name: 'setVisible', args: [true] },
     { kind: 'action', name: 'setGuarded', args: [true] },
     { kind: 'keydown', key: blockKey, code: blockKey === ' ' ? 'Space' : blockKey },
   ];
@@ -2117,17 +2115,6 @@ export function emitViewInputSource(spec) {
         [BOOL_T()],
         [
           strLit('guarded'),
-          f.createObjectLiteralExpression([property('initialize', arrow([], boolLit(true)))]),
-        ]
-      )
-    ),
-    constDecl(
-      'visible',
-      callWithTypes(
-        member(member(id('def'), 'state'), 'define'),
-        [BOOL_T()],
-        [
-          strLit('visible'),
           f.createObjectLiteralExpression([property('initialize', arrow([], boolLit(true)))]),
         ]
       )
@@ -2202,24 +2189,6 @@ export function emitViewInputSource(spec) {
         ),
       ])
     ),
-    constDecl(
-      'setVisible',
-      call(member(id('def'), 'action'), [
-        strLit('setVisible'),
-        arrow(
-          [param('run'), param('next', BOOL_T())],
-          block([exprStmt(call(member(id('run'), 'set'), [id('visible'), id('next')]))])
-        ),
-      ])
-    ),
-    exprStmt(
-      call(member(member(id('def'), 'view'), 'presence'), [
-        f.createObjectLiteralExpression([
-          property('present', id('visible')),
-          property('mode', strLit('immediate')),
-        ]),
-      ])
-    ),
     exprStmt(call(member(member(id('def'), 'lifecycle'), 'onCreated'), [id('onCreate')])),
     exprStmt(call(member(member(id('def'), 'lifecycle'), 'onUnmounted'), [id('onUnmount')])),
     exprStmt(
@@ -2248,15 +2217,9 @@ export function emitViewInputSource(spec) {
     exprStmt(
       call(member(member(id('def'), 'expose'), 'state'), [strLit('guarded'), id('guarded')])
     ),
-    exprStmt(
-      call(member(member(id('def'), 'expose'), 'state'), [strLit('visible'), id('visible')])
-    ),
     exprStmt(call(member(member(id('def'), 'expose'), 'state'), [strLit('keys'), id('keys')])),
     exprStmt(
       call(member(member(id('def'), 'expose'), 'action'), [strLit('setGuarded'), id('setGuarded')])
-    ),
-    exprStmt(
-      call(member(member(id('def'), 'expose'), 'action'), [strLit('setVisible'), id('setVisible')])
     ),
     f.createReturnStatement(
       arrow(
@@ -2288,16 +2251,15 @@ export function emitViewInputSource(spec) {
 
 export function createViewInputOracle(spec) {
   let guarded = true;
-  let visible = true;
   let keys = '';
   const entries = ['created'];
 
-  const snap = (defaultPrevented = null) => ({
+  const snap = (defaultPrevented = null, postDisposeStatus = null) => ({
     guarded,
-    visible,
     keys,
     entries: [...entries],
     defaultPrevented,
+    postDisposeStatus,
   });
 
   return {
@@ -2312,17 +2274,11 @@ export function createViewInputOracle(spec) {
         guarded = op.args[0];
         return snap(null);
       }
-      if (op.kind === 'action' && op.name === 'setVisible') {
-        const wasVisible = visible;
-        visible = op.args[0];
-        if (wasVisible && !visible) entries.push('unmounted');
-        return snap(null);
-      }
       throw new Error(`Unknown Archetype D op: ${JSON.stringify(op)}`);
     },
     onDispose() {
-      if (visible) entries.push('unmounted');
-      return snap(null);
+      entries.push('unmounted');
+      return snap(null, 'disposed');
     },
   };
 }
