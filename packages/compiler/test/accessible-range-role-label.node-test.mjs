@@ -258,7 +258,7 @@ const ARCHETYPES = {
           indeterminate: { type: 'boolean', default: false },
         });
         const valueNow = def.derive<number>('valueNow', (read) =>
-          read.get(props.indeterminate) ? Number.NaN : read.get(props.value)
+          read.get(props.indeterminate) ? NaN : read.get(props.value)
         );
         const text = def.derive<string>('text', (read) =>
           read.get(props.indeterminate) ? '' : read.get(props.valueText)
@@ -312,7 +312,7 @@ const ARCHETYPES = {
           unbounded: { type: 'boolean', default: false },
         });
         const valueNow = def.derive<number>('valueNow', (read) =>
-          read.get(props.unbounded) ? Number.NaN : read.get(props.value)
+          read.get(props.unbounded) ? NaN : read.get(props.value)
         );
         const text = def.derive<string>('text', (read) =>
           read.get(props.unbounded) ? '' : read.get(props.valueText)

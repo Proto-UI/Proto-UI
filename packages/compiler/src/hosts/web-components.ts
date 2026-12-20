@@ -673,6 +673,7 @@ export function webComponentsLocalBinding({
     syncs: ts.Identifier[] = [],
     scheduler = priv('#invalidate'),
     synchronizer = priv('#sync');
+  let syncOnRender = false;
   const values = (name: string) => id(imports.add('@proto.ui/compiler/support/values', name));
   const elements_ = (name: string) => id(imports.add('@proto.ui/compiler/support/elements', name));
   // Storage is written inside function declarations, where only the captured host is the element.
@@ -967,8 +968,9 @@ export function webComponentsLocalBinding({
       geometryAfterLayout.push(commit(id(revision)));
       return { setup: [] };
     },
-    sync(dependencies, effect) {
+    sync(dependencies, effect, onRender) {
       if (!dependencies.length) return [stmt(call(effect))];
+      if (onRender) syncOnRender = true;
       const read = id(names.take('$syncDeps')),
         apply = id(names.take('$syncEffect')),
         previous = id(names.take('$prevDeps')),
@@ -1685,7 +1687,7 @@ export function webComponentsLocalBinding({
       if (!rootSlot) create(view, root);
       const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
       patch.unshift(...renderSetup, ...geometryBeforePaint);
-      if (syncs.length)
+      if (hoistedRenderInputs.length || syncOnRender)
         patch.splice(
           renderSetup.length,
           0,

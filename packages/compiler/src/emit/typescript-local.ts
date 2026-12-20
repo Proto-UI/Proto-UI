@@ -358,7 +358,11 @@ export interface LocalHost {
   portal?(): NativePortalView;
   viewCommit?: NativeViewCommit;
   /** Run `effect` before the first view binding and again after a dependency changes. */
-  sync(dependencies: readonly ts.Expression[], effect: ts.Expression): readonly ts.Statement[];
+  sync(
+    dependencies: readonly ts.Expression[],
+    effect: ts.Expression,
+    onRender?: boolean
+  ): readonly ts.Statement[];
   /** Publish view inputs and commit a host view revision after layout updates. */
   commitView?(spec: {
     renderRevision: () => ts.Expression;
@@ -5235,6 +5239,9 @@ function lowerLocalBody({
           if (value) labelSyncEnv.set(input.id, value);
         }
       }
+      const labelSyncOnRender = label.inputs.some((input) =>
+        [...info.behaviors.get(input.fn)!.reads].some((dep) => info.writtenFields.has(dep))
+      );
       body.push(
         ...host.sync(
           [labelNaming(labelSyncEnv), labelActivation(labelSyncEnv)],
@@ -5245,7 +5252,8 @@ function lowerLocalBody({
                 property('activation', labelActivation(labelSyncEnv)),
               ]),
             ])
-          )
+          ),
+          labelSyncOnRender
         )
       );
     }
