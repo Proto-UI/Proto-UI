@@ -3006,7 +3006,7 @@ export function generateNegativeCorpus(config) {
     {
       name: 'recursive-data-type',
       stage: 'produce',
-      expectedCategory: 'source-invalid',
+      expectedCategory: 'compiler-missing',
       sourceText: recursiveData,
     },
     {

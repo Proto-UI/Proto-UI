@@ -378,7 +378,17 @@ export async function mountWebTarget(
     };
   }
 
-  // Web Components
+  // Web Components: register any composed child HTMLElement exports before mounting root.
+  for (const [key, exported] of Object.entries(exportsObj)) {
+    if (key === exportName) continue;
+    if (
+      typeof exported === 'function' &&
+      exported.prototype instanceof win.HTMLElement &&
+      !win.customElements.getName?.(exported)
+    ) {
+      win.customElements.define(`pui-stage5-sub-${wcTagCounter++}`, exported);
+    }
+  }
   const tag = `pui-stage5-${wcTagCounter++}`;
   win.customElements.define(tag, Component);
   const el = win.document.createElement(tag);
@@ -860,11 +870,18 @@ export async function runAsyncTasksDifferential(
 
   // 2. Reference Model Driver
   const instantiate = lowerReference(ir);
+  const externBindingId = ir.externs[0]?.binding?.id ?? 'load';
   const referenceTrace = await executeDriver({
     name: 'reference',
     async mount(loader) {
       const domain = createReferenceDomain();
-      const root = instantiate({ domain, externs: { [spec.externName]: loader.load } });
+      const root = instantiate({
+        domain,
+        externs: {
+          [externBindingId]: loader.load,
+          [spec.externName]: loader.load,
+        },
+      });
       return {
         call: (action, ...args) => root.handle[action](...args),
         log: () => root.handle.log,

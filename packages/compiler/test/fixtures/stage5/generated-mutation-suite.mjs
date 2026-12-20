@@ -35,10 +35,20 @@ function transformTsCode(code, target, visitorFactory) {
   return { code: printed, applied: state.applied };
 }
 
-function containsCallTo(node, fnName) {
+function isFunctionBoundary(node) {
+  return (
+    ts.isArrowFunction(node) ||
+    ts.isFunctionExpression(node) ||
+    ts.isFunctionDeclaration(node) ||
+    ts.isMethodDeclaration(node)
+  );
+}
+
+function containsCallTo(node, fnName, { stopAtFunctions = false } = {}) {
   let found = false;
   const walk = (n) => {
     if (found) return;
+    if (stopAtFunctions && n !== node && isFunctionBoundary(n)) return;
     if (ts.isCallExpression(n)) {
       if (ts.isIdentifier(n.expression) && n.expression.text === fnName) {
         found = true;
@@ -55,10 +65,11 @@ function containsCallTo(node, fnName) {
   return found;
 }
 
-function findCallTo(node, fnName) {
+function findCallTo(node, fnName, { stopAtFunctions = false } = {}) {
   let found = null;
   const walk = (n) => {
     if (found) return;
+    if (stopAtFunctions && n !== node && isFunctionBoundary(n)) return;
     if (ts.isCallExpression(n)) {
       if (ts.isIdentifier(n.expression) && n.expression.text === fnName) {
         found = n;
@@ -89,7 +100,7 @@ export function mutateCommitOrder(code, target) {
     const isCommitStart = (stmt) => {
       if (ts.isVariableStatement(stmt)) {
         return stmt.declarationList.declarations.some(
-          (decl) => ts.isIdentifier(decl.name) && /^previous\d*$/.test(decl.name.text)
+          (decl) => ts.isIdentifier(decl.name) && /^previous(_\d+|\d*)$/.test(decl.name.text)
         );
       }
       return false;
@@ -100,9 +111,9 @@ export function mutateCommitOrder(code, target) {
         if (
           ts.isReturnStatement(last) &&
           last.expression &&
-          containsCallTo(last.expression, 'sendSignals')
+          containsCallTo(last.expression, 'sendSignals', { stopAtFunctions: true })
         ) {
-          const sendCall = findCallTo(last.expression, 'sendSignals');
+          const sendCall = findCallTo(last.expression, 'sendSignals', { stopAtFunctions: true });
           if (sendCall) {
             let insertAt = node.statements.findIndex(isCommitStart);
             if (insertAt < 0) {
