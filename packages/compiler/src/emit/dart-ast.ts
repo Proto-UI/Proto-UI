@@ -340,6 +340,8 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
   switch (e.kind) {
     case 'paren':
       return `(${layout(e.expr, indent, col + 1, tail + 1)})`;
+    case 'unary':
+      return `${e.op}${layout(e.expr, indent, col + e.op.length, tail)}`;
     case 'call': {
       const head = `${e.const ? 'const ' : ''}${callHead(e)}(`;
       const only = e.args.length === 1 ? e.args[0]! : undefined;
@@ -350,6 +352,22 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
       )
         return `${head}${layout(only, indent, col + head.length, tail + 1)})`;
       if (!e.args.length) return text;
+      const last = e.args[e.args.length - 1]!;
+      if (
+        e.args.length >= 2 &&
+        last.kind === 'closure' &&
+        Array.isArray(last.body) &&
+        e.args.slice(0, -1).every((a) => !hasBlock(argValue(a)))
+      ) {
+        const prefix = `${head}${e.args.slice(0, -1).map(flatArg).join(', ')}, `;
+        const open = `${closureParams(last.params)} {`;
+        if (col + prefix.length + open.length <= WIDTH)
+          return `${prefix}${layout(last, indent, col + prefix.length, tail + 1)})`;
+        if (last.params?.length && col + prefix.length + 1 <= WIDTH) {
+          const params = `(\n${last.params.map((p) => `${pad(indent + 2)}${printParam(p)},\n`).join('')}${pad(indent)})`;
+          return `${prefix}${params} {\n${printStmts(last.body, indent + 2)}${pad(indent)}})`;
+        }
+      }
       return `${head}\n${e.args.map((a) => `${pad(indent + 2)}${layoutArg(a, indent + 2)},\n`).join('')}${pad(indent)})`;
     }
     case 'record':
@@ -456,7 +474,7 @@ function hasBlock(e: Expr): boolean {
     case 'spread':
       return hasBlock(e.expr);
     case 'ifItem':
-      return hasBlock(e.cond) || hasBlock(e.item);
+      return true;
     case 'member':
       return hasBlock(e.on);
     case 'switchExpr':
@@ -482,8 +500,18 @@ function exprLine(prefix: string, e: Expr, suffix: string, indent: number): stri
 function assigned(e: Expr, indent: number, col: number, tail: number): string {
   const text = flat(e);
   if (fits(col, text, tail) && !hasBlock(e)) return ` ${text}`;
-  // A call with arguments keeps its head after `=`, splitting the arguments when needed.
-  if ((e.kind === 'call' && e.args.length > 0) || /^(cond|list|closure|record)$/.test(e.kind))
+  // A call with arguments keeps its head after `=`, splitting the arguments when needed,
+  // provided the call head itself still fits within the line width.
+  if (
+    (e.kind === 'call' &&
+      e.args.length > 0 &&
+      col + (e.const ? 6 : 0) + callHead(e).length + 1 <= WIDTH) ||
+    (e.kind === 'unary' &&
+      e.expr.kind === 'call' &&
+      e.expr.args.length > 0 &&
+      col + e.op.length + (e.expr.const ? 6 : 0) + callHead(e.expr).length + 1 <= WIDTH) ||
+    /^(cond|list|closure|record)$/.test(e.kind)
+  )
     return ` ${layout(e, indent, col, tail)}`;
   const next = e.kind === 'call' ? indent + 4 : indent;
   return `\n${pad(indent + 4)}${layout(e, next, indent + 4, tail)}`;

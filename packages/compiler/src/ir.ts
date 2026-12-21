@@ -66,6 +66,7 @@ export interface Binding extends WithSource {
   type: ValueType;
 }
 export type LiteralValue =
+  | { kind: 'unit' }
   | { kind: 'bool'; value: boolean }
   | { kind: 'number'; bits: string }
   | { kind: 'text'; value: string }

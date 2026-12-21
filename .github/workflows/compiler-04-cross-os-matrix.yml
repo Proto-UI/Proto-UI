@@ -1,0 +1,637 @@
+name: Compiler 0.4 cross-OS & version matrix (C55)
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: Optional 40-char commit SHA to validate (defaults to dispatched ref HEAD)
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compiler-04-cross-os-matrix-${{ github.ref }}-${{ inputs.candidate_sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  official-web-matrix:
+    name: Official Web targets (${{ matrix.os }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-24.04
+          - os: macos
+            runner: macos-latest
+          - os: windows
+            runner: windows-latest
+    steps:
+      - name: Validate optional candidate SHA
+        shell: bash
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+        run: |
+          set -euo pipefail
+          if [ -n "${CANDIDATE_SHA}" ] && ! [[ "${CANDIDATE_SHA}" =~ ^[a-f0-9]{40}$ ]]; then
+            echo "candidate_sha must be a 40-character lowercase hex SHA" >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha || github.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          activate-corepack: 'false'
+          ignore-scripts: 'true'
+
+      - name: Build compiler workspace dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/ci/compiler-matrix-report.mjs prepare-deps
+
+      - name: Resolve locked previous React (18.x) and Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/c55-cells"
+          node scripts/ci/compiler-matrix-report.mjs resolve-env
+
+      - name: Run official core Node + TypeScript determinism & cross-OS tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/ci/compiler-matrix-report.mjs run-cell \
+            --cell-id "${{ matrix.os }}-node-ts-core" \
+            --category official \
+            --os "${{ matrix.os }}" \
+            --os-label "${{ matrix.runner }}" \
+            --target node-ts-core \
+            --sdk "Node + TypeScript (core determinism & cross-OS)" \
+            --sdk-version-from "node,typescript" \
+            --parser tap \
+            --allow-fail \
+            --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-node-ts-core.json" \
+            -- NODE --test --test-reporter=tap \
+              packages/compiler/test/c55-cross-os-matrix.node-test.mjs \
+              packages/compiler/test/canonical-order-property.node-test.mjs \
+              packages/compiler/test/reference-lowering.node-test.mjs \
+              packages/compiler/test/fresh-process-order-independence.node-test.mjs \
+              packages/compiler/test/native-no-legacy-guard.node-test.mjs
+
+      - name: Run official React current (19.x) matrix cell
+        shell: bash
+        run: |
+          set -euo pipefail
+          TESTS=(
+            packages/compiler/test/observer-derived-small-model.node-test.mjs
+            packages/compiler/test/base-button-toggle-04.node-test.mjs
+            packages/compiler/test/native-material-react.node-test.mjs
+            packages/compiler/test/slot-child-react.node-test.mjs
+          )
+          if [ -n "${PUI_CHROMIUM_EXECUTABLE:-}" ]; then
+            TESTS+=(packages/compiler/test/react-target.node-test.mjs)
+          fi
+          node scripts/ci/compiler-matrix-report.mjs run-cell \
+            --cell-id "${{ matrix.os }}-react-current" \
+            --category official \
+            --os "${{ matrix.os }}" \
+            --os-label "${{ matrix.runner }}" \
+            --target react \
+            --sdk "React current (locked workspace)" \
+            --sdk-version-from "reactCurrent,chromium" \
+            --parser tap \
+            --allow-fail \
+            --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-react-current.json" \
+            -- NODE --test --test-reporter=tap "${TESTS[@]}"
+
+      - name: Run official React previous (18.x) locked peer matrix cell
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${PUI_CHROMIUM_EXECUTABLE:-}" ]; then
+            node scripts/ci/compiler-matrix-report.mjs run-cell \
+              --cell-id "${{ matrix.os }}-react-previous" \
+              --category official \
+              --os "${{ matrix.os }}" \
+              --os-label "${{ matrix.runner }}" \
+              --target react \
+              --sdk "React previous (locked workspace peer)" \
+              --sdk-version-from "reactPrevious,chromium" \
+              --parser tap \
+              --allow-fail \
+              --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-react-previous.json" \
+              -- NODE --test --test-reporter=tap \
+                packages/compiler/test/react-previous-peer.node-test.mjs \
+                packages/compiler/test/react-previous-peer-hydration.node-test.mjs
+          else
+            node scripts/ci/compiler-matrix-report.mjs record-cell \
+              --cell-id "${{ matrix.os }}-react-previous" \
+              --category official \
+              --os "${{ matrix.os }}" \
+              --os-label "${{ matrix.runner }}" \
+              --target react \
+              --sdk "React previous (locked workspace peer)" \
+              --sdk-version-from "reactPrevious" \
+              --status skipped \
+              --reason "System Chromium executable not found on ${{ matrix.runner }}; React previous peer browser consumer requires Playwright Chromium" \
+              --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-react-previous.json"
+          fi
+
+      - name: Run official Vue 3 matrix cell
+        shell: bash
+        run: |
+          set -euo pipefail
+          TESTS=(
+            packages/compiler/test/vue-overlay-native.node-test.mjs
+            packages/compiler/test/native-axis-vue.node-test.mjs
+          )
+          if [ -n "${PUI_CHROMIUM_EXECUTABLE:-}" ]; then
+            TESTS+=(packages/compiler/test/host-state-vue3.node-test.mjs)
+          fi
+          node scripts/ci/compiler-matrix-report.mjs run-cell \
+            --cell-id "${{ matrix.os }}-vue3" \
+            --category official \
+            --os "${{ matrix.os }}" \
+            --os-label "${{ matrix.runner }}" \
+            --target vue3 \
+            --sdk "Vue 3 (locked workspace)" \
+            --sdk-version-from "vue3,chromium" \
+            --parser tap \
+            --allow-fail \
+            --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-vue3.json" \
+            -- NODE --test --test-reporter=tap "${TESTS[@]}"
+
+      - name: Run official Vue 2 matrix cell
+        shell: bash
+        run: |
+          set -euo pipefail
+          TESTS=(
+            packages/compiler/test/vue2-signal-events.node-test.mjs
+            packages/compiler/test/vue2-text-key-property.node-test.mjs
+          )
+          if [ -n "${PUI_CHROMIUM_EXECUTABLE:-}" ]; then
+            TESTS+=(packages/compiler/test/host-state-vue2.node-test.mjs)
+          fi
+          node scripts/ci/compiler-matrix-report.mjs run-cell \
+            --cell-id "${{ matrix.os }}-vue2" \
+            --category official \
+            --os "${{ matrix.os }}" \
+            --os-label "${{ matrix.runner }}" \
+            --target vue2 \
+            --sdk "Vue 2 (locked workspace)" \
+            --sdk-version-from "vue2,chromium" \
+            --parser tap \
+            --allow-fail \
+            --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-vue2.json" \
+            -- NODE --test --test-reporter=tap "${TESTS[@]}"
+
+      - name: Run official Web Components matrix cell
+        shell: bash
+        run: |
+          set -euo pipefail
+          TESTS=(
+            packages/compiler/test/wc-native-preferences-focus-scroll.node-test.mjs
+            packages/compiler/test/wc-native-no-legacy.node-test.mjs
+          )
+          if [ -n "${PUI_CHROMIUM_EXECUTABLE:-}" ]; then
+            TESTS+=(packages/compiler/test/host-state-web-components.node-test.mjs)
+          fi
+          node scripts/ci/compiler-matrix-report.mjs run-cell \
+            --cell-id "${{ matrix.os }}-web-components" \
+            --category official \
+            --os "${{ matrix.os }}" \
+            --os-label "${{ matrix.runner }}" \
+            --target web-components \
+            --sdk "Web Components (Custom Elements / Shadow DOM)" \
+            --sdk-version-from "chromium,happyDom" \
+            --parser tap \
+            --allow-fail \
+            --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-web-components.json" \
+            -- NODE --test --test-reporter=tap "${TESTS[@]}"
+
+      - name: Upload official Web matrix cell receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c55-cells-web-${{ matrix.os }}
+          path: ${{ runner.temp }}/c55-cells/*.json
+          if-no-files-found: error
+          retention-days: 14
+
+  official-native-gpui:
+    name: Official Native GPUI / Rust (${{ matrix.os }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-24.04
+          - os: macos
+            runner: macos-latest
+          - os: windows
+            runner: windows-latest
+    env:
+      RUSTUP_TOOLCHAIN: 1.98.1
+      PROTO_UI_REQUIRE_RUST_TOOLS: '1'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha || github.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          activate-corepack: 'false'
+          ignore-scripts: 'true'
+
+      - name: Prepare Rust toolchain and Linux native build headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/c55-cells"
+          if [ "${{ matrix.os }}" = "linux" ]; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y build-essential pkg-config libssl-dev
+          fi
+          rustup toolchain install "${RUSTUP_TOOLCHAIN}" --profile minimal --component rustfmt
+          rustc --version --verbose
+          rustfmt --version
+          cargo --version
+          node -e "const fs = require('node:fs'); const path = require('node:path'); fs.appendFileSync(process.env.GITHUB_ENV, 'CARGO_TARGET_DIR=' + path.join(process.env.RUNNER_TEMP, 'c55-cargo-target') + '\n');"
+
+      - name: Cache Cargo registry and build target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/c55-cargo-target
+          key: c55-gpui-${{ matrix.os }}-rust-1.98.1-${{ hashFiles('packages/compiler/support/gpui/Cargo.toml', 'native/gpui/Cargo.lock') }}
+          restore-keys: c55-gpui-${{ matrix.os }}-rust-1.98.1-
+
+      - name: Build compiler workspace dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/ci/compiler-matrix-report.mjs prepare-deps
+
+      - name: Run GPUI Rust emission, admission & rustfmt/rustc hygiene
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/ci/compiler-matrix-report.mjs run-cell \
+            --cell-id "${{ matrix.os }}-gpui-rust-hygiene" \
+            --category official \
+            --os "${{ matrix.os }}" \
+            --os-label "${{ matrix.runner }}" \
+            --target gpui \
+            --sdk "Rust / rustc / rustfmt (GPUI admission & hygiene)" \
+            --sdk-version-from "rustc,rustfmt,gpuiPin" \
+            --parser tap \
+            --allow-fail \
+            --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-gpui-rust-hygiene.json" \
+            -- NODE --test --test-reporter=tap \
+              packages/compiler/test/gpui-admission.node-test.mjs \
+              packages/compiler/test/gpui-rust-hygiene.node-test.mjs
+
+      - name: Run native/gpui Cargo workspace crates
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.os }}" = "macos" ]; then
+            node scripts/ci/compiler-matrix-report.mjs run-cell \
+              --cell-id "macos-gpui-workspace" \
+              --category official \
+              --os macos \
+              --os-label "${{ matrix.runner }}" \
+              --target gpui \
+              --sdk "Cargo native/gpui full workspace (proto-ui-gpui + protocol + style)" \
+              --sdk-version-from "rustc,cargo,gpuiPin" \
+              --cwd native/gpui \
+              --parser cargo \
+              --allow-fail \
+              --out "${RUNNER_TEMP}/c55-cells/macos-gpui-workspace.json" \
+              -- cargo test --workspace
+          else
+            node scripts/ci/compiler-matrix-report.mjs run-cell \
+              --cell-id "${{ matrix.os }}-gpui-protocol-style" \
+              --category official \
+              --os "${{ matrix.os }}" \
+              --os-label "${{ matrix.runner }}" \
+              --target gpui \
+              --sdk "Cargo native/gpui portable crates (proto-ui-host-protocol + proto-ui-style)" \
+              --sdk-version-from "rustc,cargo" \
+              --cwd native/gpui \
+              --parser cargo \
+              --allow-fail \
+              --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-gpui-protocol-style.json" \
+              -- cargo test -p proto-ui-host-protocol -p proto-ui-style
+            node scripts/ci/compiler-matrix-report.mjs record-cell \
+              --cell-id "${{ matrix.os }}-gpui-adapter-window" \
+              --category official \
+              --os "${{ matrix.os }}" \
+              --os-label "${{ matrix.runner }}" \
+              --target gpui \
+              --sdk "Cargo proto-ui-gpui real-window adapter crate" \
+              --sdk-version-from "rustc,gpuiPin" \
+              --status not-applicable \
+              --reason "Real-window proto-ui-gpui adapter crate is pinned to macOS (ci.yml rust-macos & internal/records/2026-09-22-gpui-adapter-architecture-decision.md)" \
+              --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-gpui-adapter-window.json"
+          fi
+
+      - name: Run headless GPUI TestAppContext compiler consumer
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/ci/compiler-matrix-report.mjs run-cell \
+            --cell-id "${{ matrix.os }}-gpui-headless-consumer" \
+            --category official \
+            --os "${{ matrix.os }}" \
+            --os-label "${{ matrix.runner }}" \
+            --target gpui \
+            --sdk "Headless GPUI TestAppContext (gpui-target.node-test)" \
+            --sdk-version-from "rustc,cargo,gpuiPin" \
+            --parser tap \
+            --allow-fail \
+            --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-gpui-headless-consumer.json" \
+            -- NODE --test --test-reporter=tap packages/compiler/test/gpui-target.node-test.mjs
+
+      - name: Upload official Native GPUI cell receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c55-cells-gpui-${{ matrix.os }}
+          path: ${{ runner.temp }}/c55-cells/*.json
+          if-no-files-found: error
+          retention-days: 14
+
+  probe-flutter-dart:
+    name: Probe · Flutter / Dart (${{ matrix.os }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-24.04
+          - os: macos
+            runner: macos-latest
+          - os: windows
+            runner: windows-latest
+    env:
+      BOT: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha || github.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          activate-corepack: 'false'
+          ignore-scripts: 'true'
+
+      - name: Install Flutter SDK (probe lane)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.9'
+          cache: true
+
+      - name: Build compiler workspace dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/c55-cells"
+          node scripts/ci/compiler-matrix-report.mjs prepare-deps
+
+      - name: Run Flutter / Dart probe verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.os }}" = "windows" ]; then
+            FLUTTER_BIN="$(where.exe flutter.bat | head -n 1 | tr -d '\r')"
+          else
+            FLUTTER_BIN="$(command -v flutter)"
+          fi
+          export PUI_FLUTTER="${FLUTTER_BIN}"
+          node scripts/ci/compiler-matrix-report.mjs run-cell \
+            --cell-id "${{ matrix.os }}-probe-flutter-admission" \
+            --category probe \
+            --os "${{ matrix.os }}" \
+            --os-label "${{ matrix.runner }}" \
+            --target flutter \
+            --sdk "Flutter / Dart probe (admission & emission)" \
+            --sdk-version-from "flutter,dart" \
+            --parser tap \
+            --allow-fail \
+            --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-probe-flutter-admission.json" \
+            -- NODE --test --test-reporter=tap packages/compiler/test/flutter-admission.node-test.mjs
+
+          if [ "${{ matrix.os }}" = "windows" ]; then
+            node scripts/ci/compiler-matrix-report.mjs record-cell \
+              --cell-id "windows-probe-flutter-sdk" \
+              --category probe \
+              --os windows \
+              --os-label "${{ matrix.runner }}" \
+              --target flutter \
+              --sdk "Flutter / Dart probe (dart format + dart analyze + flutter test)" \
+              --sdk-version-from "flutter,dart" \
+              --status skipped \
+              --reason "flutter-target/flutter-segments spawn PUI_FLUTTER directly without Windows .bat shell wrapping; full Flutter SDK probe runs on linux and macos" \
+              --out "${RUNNER_TEMP}/c55-cells/windows-probe-flutter-sdk.json"
+          else
+            node scripts/ci/compiler-matrix-report.mjs run-cell \
+              --cell-id "${{ matrix.os }}-probe-flutter-sdk" \
+              --category probe \
+              --os "${{ matrix.os }}" \
+              --os-label "${{ matrix.runner }}" \
+              --target flutter \
+              --sdk "Flutter / Dart probe (dart format + dart analyze + flutter test)" \
+              --sdk-version-from "flutter,dart" \
+              --parser tap \
+              --allow-fail \
+              --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-probe-flutter-sdk.json" \
+              -- NODE --test --test-reporter=tap \
+                packages/compiler/test/flutter-target.node-test.mjs \
+                packages/compiler/test/flutter-segments.node-test.mjs
+          fi
+
+      - name: Upload Flutter probe cell receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c55-cells-probe-flutter-${{ matrix.os }}
+          path: ${{ runner.temp }}/c55-cells/*.json
+          if-no-files-found: error
+          retention-days: 14
+
+  probe-qt-cpp:
+    name: Probe · Qt6 / C++ (${{ matrix.os }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-24.04
+          - os: macos
+            runner: macos-latest
+          - os: windows
+            runner: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha || github.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          activate-corepack: 'false'
+          ignore-scripts: 'true'
+
+      - name: Build compiler workspace dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/c55-cells"
+          node scripts/ci/compiler-matrix-report.mjs prepare-deps
+
+      - name: Run Qt6 / C++ probe verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.os }}" = "linux" ]; then
+            if ! pkg-config --exists Qt6Widgets 2>/dev/null; then
+              sudo apt-get update
+              sudo apt-get install --no-install-recommends -y qt6-base-dev g++ pkg-config
+            fi
+            export PUI_QT_CXX=1
+            node scripts/ci/compiler-matrix-report.mjs run-cell \
+              --cell-id "linux-probe-qt-cpp" \
+              --category probe \
+              --os linux \
+              --os-label "${{ matrix.runner }}" \
+              --target qt-cpp \
+              --sdk "Qt6Widgets / C++17 probe (emit + offscreen native replay)" \
+              --sdk-version-from "qt6,cxx" \
+              --parser tap \
+              --allow-fail \
+              --out "${RUNNER_TEMP}/c55-cells/linux-probe-qt-cpp.json" \
+              -- NODE --test --test-reporter=tap packages/compiler/test/qt-cpp-probe.node-test.mjs
+          else
+            node scripts/ci/compiler-matrix-report.mjs run-cell \
+              --cell-id "${{ matrix.os }}-probe-qt-emit" \
+              --category probe \
+              --os "${{ matrix.os }}" \
+              --os-label "${{ matrix.runner }}" \
+              --target qt-cpp \
+              --sdk "Qt / C++ probe (HIR/TaskPlan emission & rejection)" \
+              --sdk-version-from "node,typescript" \
+              --parser tap \
+              --allow-fail \
+              --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-probe-qt-emit.json" \
+              -- NODE --test --test-reporter=tap packages/compiler/test/qt-cpp-probe.node-test.mjs
+
+            if command -v pkg-config >/dev/null 2>&1 && pkg-config --exists Qt6Widgets 2>/dev/null; then
+              export PUI_QT_CXX=1
+              node scripts/ci/compiler-matrix-report.mjs run-cell \
+                --cell-id "${{ matrix.os }}-probe-qt-native" \
+                --category probe \
+                --os "${{ matrix.os }}" \
+                --os-label "${{ matrix.runner }}" \
+                --target qt-cpp \
+                --sdk "Qt6Widgets / C++17 probe (offscreen native replay)" \
+                --sdk-version-from "qt6,cxx" \
+                --parser tap \
+                --allow-fail \
+                --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-probe-qt-native.json" \
+                -- NODE --test --test-reporter=tap packages/compiler/test/qt-cpp-probe.node-test.mjs
+            else
+              node scripts/ci/compiler-matrix-report.mjs record-cell \
+                --cell-id "${{ matrix.os }}-probe-qt-native" \
+                --category probe \
+                --os "${{ matrix.os }}" \
+                --os-label "${{ matrix.runner }}" \
+                --target qt-cpp \
+                --sdk "Qt6Widgets / C++17 probe (offscreen native replay)" \
+                --status skipped \
+                --reason "Qt6Widgets SDK not installed on GitHub-hosted ${{ matrix.runner }} runner; Qt6 native compile/replay is executed on ubuntu-24.04" \
+                --out "${RUNNER_TEMP}/c55-cells/${{ matrix.os }}-probe-qt-native.json"
+            fi
+          fi
+
+      - name: Upload Qt C++ probe cell receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c55-cells-probe-qt-${{ matrix.os }}
+          path: ${{ runner.temp }}/c55-cells/*.json
+          if-no-files-found: error
+          retention-days: 14
+
+  matrix-report:
+    name: Aggregate C55 Cross-OS Version Matrix
+    needs: [official-web-matrix, official-native-gpui, probe-flutter-dart, probe-qt-cpp]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.candidate_sha || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Download all per-OS cell receipts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: c55-cells-*
+          merge-multiple: false
+          path: ${{ runner.temp }}/c55-cells
+
+      - name: Aggregate JSON & Markdown version matrix and enforce strict official gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/c55-report"
+          node scripts/ci/compiler-matrix-report.mjs aggregate \
+            --input-dir "${RUNNER_TEMP}/c55-cells" \
+            --out-json "${RUNNER_TEMP}/c55-report/compiler-c55-matrix-report.json" \
+            --out-md "${RUNNER_TEMP}/c55-report/compiler-c55-matrix-report.md" \
+            --summary-file "${GITHUB_STEP_SUMMARY}" \
+            --source-sha "${{ inputs.candidate_sha || github.sha }}" \
+            --source-ref "${{ github.ref }}" \
+            --run-id "${{ github.run_id }}" \
+            --strict
+
+      - name: Upload structured C55 matrix report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiler-c55-matrix-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/c55-report/
+            ${{ runner.temp }}/c55-cells/
+          if-no-files-found: error
+          retention-days: 30

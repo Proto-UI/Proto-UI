@@ -215,7 +215,7 @@ test('GPUI and Flutter extern binding names cannot rename generated public types
   });
   assert.match(gpui, /\bpub struct CapturedPair\s*\{/);
   assert.ok(gpui.includes('const __pui_ext_0: fn('), 'GPUI external pointer type');
-  assert.ok(gpui.includes('= crate::CapturedPair::load;'));
+  assert.match(gpui, /=\s+crate::CapturedPair::load;/);
   assert.ok(gpui.includes('__pui_ext_0('));
   assert.throws(
     () =>

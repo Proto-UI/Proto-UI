@@ -1,13 +1,19 @@
 import type { ContextKey as HostKey, JsonObject } from '@proto.ui/types';
 import type { AnatomyFamily as CoreAnatomyFamily } from './anatomy';
-import type { AuthoringHitParticipationMode, AuthoringPreferenceKey } from './authoring-contract';
+import type {
+  AuthoringAccessibleRole,
+  AuthoringAccessibleRoleValue,
+  AuthoringHitParticipationMode,
+  AuthoringPreferenceKey,
+} from './authoring-contract';
 import type {
   NumberConstraints,
   NumberListConstraints,
   NumberListSortOrder,
 } from './authoring-constraints';
 import type { TaskContext, TaskHandle } from './authoring-task.ts';
-import type { Prototype } from './prototype';
+import type { Prototype, PrototypeModuleDeclaration, RenderFn } from './prototype';
+import type { BorrowedStateHandle, ObservedStateHandle } from './state';
 import type { StyleHandle } from './spec/feedback/style';
 import type {
   SvgFactories,
@@ -43,7 +49,7 @@ export type PreferenceValues = Readonly<{
   'preference.reducedTransparency': MotionPref;
   'preference.contrast': 'no-preference' | 'less' | 'more' | 'custom' | 'unknown';
   'preference.forcedColors': 'none' | 'active' | 'unknown';
-  colorScheme: 'light' | 'dark' | 'unknown';
+  'preference.colorScheme': 'light' | 'dark' | 'unknown';
 }>;
 export interface PreferenceHandle<K extends PreferenceKey = PreferenceKey> extends TypedHandle<
   'preference-fact',
@@ -483,6 +489,9 @@ export type AccessibleHasPopupValue =
   | 'grid'
   | 'dialog';
 export type AccessibleLiveValue = 'off' | 'polite' | 'assertive';
+export type AccessibleOrientationValue = 'horizontal' | 'vertical';
+export type AccessibleRole = AuthoringAccessibleRole;
+export type AccessibleRoleValue = AuthoringAccessibleRoleValue;
 export type AccessibleStateValues = Readonly<{
   pressed: boolean;
   disabled: boolean;
@@ -496,6 +505,11 @@ export type AccessibleStateValues = Readonly<{
   busy: boolean;
   live: AccessibleLiveValue;
   atomic: boolean;
+  orientation: AccessibleOrientationValue;
+  valueMin: number;
+  valueMax: number;
+  valueNow: number;
+  valueText: string;
   rowCount: number;
   columnCount: number;
   rowIndex: number;
@@ -512,7 +526,7 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
     : ReadHandle<AccessibleStateValues[K]>;
 
 export interface Accessible {
-  role(role: string): void;
+  role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;
   nameFromContent(): void;
   name(name: StrIn): void;
   state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
@@ -520,14 +534,35 @@ export interface Accessible {
 }
 
 export interface ControlLabel {
-  label(options: { naming: boolean; activation: boolean }): void;
+  label(options: { naming: BoolIn; activation: BoolIn }): void;
   target(action: ActionHandle<[], void>): void;
 }
 
+type AuthoringHookStateHandles<T> = {
+  readonly [K in keyof T as T[K] extends ReadHandle<any> ? K : never]: T[K] extends StateHandle<
+    infer V
+  >
+    ? BorrowedStateHandle<V, any>
+    : T[K] extends ReadHandle<infer V>
+      ? ObservedStateHandle<V, any>
+      : never;
+};
+
+type AuthoringHookBridgeResult<T> = T extends object
+  ? T & {
+      readonly stateHandles?: AuthoringHookStateHandles<T>;
+      readonly getState?: <K extends keyof AuthoringHookStateHandles<T>>(
+        key: K
+      ) => AuthoringHookStateHandles<T>[K] | undefined;
+      readonly render?: RenderFn;
+    }
+  : T;
+
 export interface AsHook<T> extends Handle<'as-hook'> {
-  (): T;
+  (): AuthoringHookBridgeResult<T>;
   readonly kind: 'asHook';
   readonly definition: Readonly<{ name: string }>;
+  readonly modules?: readonly PrototypeModuleDeclaration[];
 }
 
 export interface ExposeDefinition {

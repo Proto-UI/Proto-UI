@@ -8,6 +8,7 @@ import ts from 'typescript';
 import {
   AUTHORING_DECLARATIONS,
   CORE_RUNTIME_SOURCE_ROOT,
+  isCanonicalTsPath,
   isTrustedRuntimeImplementationSource,
   unwrap,
 } from './frontend.ts';
@@ -96,8 +97,7 @@ export class SetupRun {
   private readonly free: ts.Symbol[][] = [];
   private readonly fns = new WeakMap<object, { id: number; reads: (() => unknown)[] }>();
   private readonly objs = new WeakMap<object, ts.ObjectLiteralExpression>();
-  /** A recorded object: where the compiler saw it, and the shape it read, or null before the compiler read it. */
-  private readonly shots = new Map<object, { at?: ts.Node; was: unknown[] | null }>();
+  private readonly shots = new Map<object, { at?: ts.Node; was: unknown[] }>();
   private moved?: ts.Node | null;
   private readonly mods = new Map<
     ts.SourceFile,
@@ -283,10 +283,7 @@ export class SetupRun {
     const shot = this.shots.get(v);
     if (shot && !check) return;
     seen?.add(v);
-    if (!shot) this.shots.set(v, { at, was: null });
-    // A literal registers where it is written, before the calls that consume it run, so its shape is read the first
-    // time the compiler reads the value: a seal the author applies then lands in the baseline, not in a change.
-    else if (shot.was === null) shot.was = this.shape(v);
+    if (!shot) this.shots.set(v, { at, was: this.shape(v) });
     else if (this.differs(v, shot.was)) this.moved ??= at ?? shot.at ?? null;
     for (const d of Object.values(Object.getOwnPropertyDescriptors(v) as PropertyDescriptorMap))
       this.watch(d.value, at, check, seen);
@@ -294,13 +291,7 @@ export class SetupRun {
   }
   changed(): ts.Node | null | undefined {
     if (this.moved !== undefined) return this.moved;
-    for (const [v, s] of this.shots) {
-      if (s.was === null) {
-        s.was = this.shape(v);
-        continue;
-      }
-      if (this.differs(v, s.was)) return s.at ?? null;
-    }
+    for (const [v, s] of this.shots) if (this.differs(v, s.was)) return s.at ?? null;
   }
   private differs(v: object, was: unknown[]): boolean {
     const now = this.shape(v);
@@ -358,7 +349,7 @@ export class SetupRun {
       if (
         dep &&
         !dep.isDeclarationFile &&
-        dep.fileName !== AUTHORING_DECLARATIONS &&
+        !isCanonicalTsPath(dep.fileName, AUTHORING_DECLARATIONS) &&
         !seen.has(dep)
       ) {
         this.compileModule(dep, seen);
@@ -380,8 +371,9 @@ export class SetupRun {
       const ms = specifiers.get(spec);
       const dep = ms && this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
       if (
-        dep?.fileName === AUTHORING_DECLARATIONS ||
-        dep?.fileName === path.join(CORE_RUNTIME_SOURCE_ROOT, 'index.ts')
+        dep?.fileName !== undefined &&
+        (isCanonicalTsPath(dep.fileName, AUTHORING_DECLARATIONS) ||
+          isCanonicalTsPath(dep.fileName, path.join(CORE_RUNTIME_SOURCE_ROOT, 'index.ts')))
       )
         return this.library;
       if (!dep || dep.isDeclarationFile)

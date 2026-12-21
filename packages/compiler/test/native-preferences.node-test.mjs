@@ -159,11 +159,11 @@ test('a root focus and preference domain pair composes through one native module
 
   const siblingUnit = analyzeComponent(ir, 'react');
   const siblingIR = structuredClone(unit.ir);
-  siblingIR.capabilities.push({ kind: 'accessible', inputs: [], source: ir.source });
+  siblingIR.capabilities.push({ kind: 'scroll', inputs: [], source: ir.source });
   assert.equal(
     supportsLocalModule({ ...siblingUnit, ir: siblingIR }),
     false,
-    'focus+preferences composition must not admit another sibling capability'
+    'focus+preferences composition must not admit an unadmitted sibling capability'
   );
 });
 

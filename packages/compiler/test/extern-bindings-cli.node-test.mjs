@@ -178,6 +178,13 @@ test('selectExternBindings and requireExternBinding support all 6 targets includ
 });
 
 test('selectExternBindings rejects invalid flutter and ESM tables', () => {
+  const inheritedRequired = Object.create({ import: 'package:a/b.dart', name: 'loader' });
+  assert.throws(() =>
+    selectExternBindings({ flutter: { inherited: inheritedRequired } }, 'flutter', '--bindings')
+  );
+  assert.throws(() =>
+    selectExternBindings({ flutter: { extra: { import: 'package:a/b.dart', name: 'loader', unexpected: 'x' } } }, 'flutter', '--bindings')
+  );
   assert.throws(() =>
     selectExternBindings({ flutter: { a: { import: 'x' } } }, 'flutter', '--bindings')
   );

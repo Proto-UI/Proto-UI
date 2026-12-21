@@ -599,10 +599,8 @@ const LONG_CONTEXT_KEY = ProtoContextKey<ContextProviderContext0, String>(
   sameValue,
 );
 
-const VERY_LONG_CONTEXT_KEY_NAME = ProtoContextKey<VeryLongProviderNameContext0, String>(
-  'v',
-  sameValue,
-);
+const VERY_LONG_CONTEXT_KEY_NAME =
+    ProtoContextKey<VeryLongProviderNameContext0, String>('v', sameValue);
 
 class Host {
   Widget build(BuildContext context) {

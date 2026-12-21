@@ -72,8 +72,8 @@ function validateRoleSpec(roleName: string, raw: unknown): PartRole {
   if (raw.focusSelf !== undefined && raw.focusSelf !== true)
     throw new TypeError(`[Authoring] anatomy role ${roleName}.focusSelf must be true when present`);
   return Object.freeze({
-    ...(states ? { states } : {}),
-    ...(actions ? { actions } : {}),
+    ...(states !== undefined ? { states } : {}),
+    ...(actions !== undefined ? { actions } : {}),
     ...(raw.focusSelf === true ? { focusSelf: true as const } : {}),
   });
 }
@@ -82,7 +82,7 @@ export function createAnatomyFamily<const R extends PartRoles>(
   debugName: string,
   spec: { roles: R }
 ): AnatomyFamily<R> {
-  if (typeof debugName !== 'string' || debugName.length === 0)
+  if (typeof debugName !== 'string' || debugName === '')
     throw new TypeError('[Authoring] anatomy family debugName must be a non-empty string');
   if (!isPlainRecord(spec) || !isPlainRecord(spec.roles))
     throw new TypeError('[Authoring] createAnatomyFamily requires a { roles } specification');
@@ -118,7 +118,7 @@ const fallbackPartIds = new WeakMap<object, string>();
 let nextFallbackPartId = 1;
 
 export function partIdOf(part: AnatomyPartView): string {
-  if (typeof part.id === 'string' && part.id.length > 0) return part.id;
+  if (typeof part.id === 'string' && part.id !== '') return part.id;
   let id = fallbackPartIds.get(part);
   if (!id) {
     id = `pui-part-${nextFallbackPartId++}`;
@@ -155,7 +155,7 @@ export function matchOrderedPrefix(
     throw new RangeError('[Authoring] OrderedParts.matchPrefix requires an integer fromIndex');
   if (length <= 0) return -1;
   const needle = foldText(query);
-  if (!needle) return -1;
+  if (needle === '') return -1;
   const start = ((fromIndex % length) + length) % length;
   for (let offset = 0; offset < length; offset++) {
     const idx = (start + offset) % length;
@@ -379,7 +379,7 @@ export function wrapOrderedParts<R extends PartRole>(
       },
       indexOfId(id: string) {
         check();
-        if (typeof id !== 'string' || !id) return -1;
+        if (typeof id !== 'string' || id === '') return -1;
         return views.findIndex((view) => view.id() === id);
       },
       step(fromIndex: number, delta: number, wrap = false) {
@@ -406,7 +406,7 @@ const PREFERENCE_ALLOWED: Readonly<Record<AuthoringPreferenceKey, readonly strin
   'preference.reducedTransparency': ['no-preference', 'reduce', 'unknown'],
   'preference.contrast': ['no-preference', 'less', 'more', 'custom', 'unknown'],
   'preference.forcedColors': ['none', 'active', 'unknown'],
-  colorScheme: ['light', 'dark', 'unknown'],
+  'preference.colorScheme': ['light', 'dark', 'unknown'],
 };
 
 export function normalizePreferenceValue<K extends AuthoringPreferenceKey>(

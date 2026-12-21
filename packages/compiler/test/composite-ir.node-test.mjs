@@ -7,7 +7,7 @@ import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { lookupDataType } from '@proto.ui/compiler/targets/ir';
+import { lookupDataType } from '@proto.ui/compiler/ir';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 
 const source = { file: 'packages/compiler/test/composite-ir.node-test.mjs', start: 0, end: 0 };

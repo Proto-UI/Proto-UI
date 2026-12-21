@@ -1,4 +1,5 @@
 import type { DefHandle, RunHandle } from '@proto.ui/core';
+import { SHADCN_STYLE_SCOPE_04 } from './authoring';
 import {
   SHADCN_STYLE_IDS,
   SHADCN_STYLE_SCOPE,
@@ -74,6 +75,7 @@ export function setupShadcnStyleScope<
 >(def: DefHandle<Props, Exposes>) {
   declareChoice(def);
   def.context.provide(SHADCN_STYLE_SCOPE, { style: null });
+  def.context.provide(SHADCN_STYLE_SCOPE_04, { value: 'inherit' });
   const sync = (run: RunHandle<Props>) => {
     const next =
       normalizeShadcnStyle(run.props.getRaw().styleProfile) ??
@@ -82,6 +84,7 @@ export function setupShadcnStyleScope<
     // Avoid publishing equivalent JSON and creating redundant callback cascades.
     if (run.context.tryRead(SHADCN_STYLE_SCOPE)?.style !== next) {
       run.context.update(SHADCN_STYLE_SCOPE, { style: next });
+      run.context.update(SHADCN_STYLE_SCOPE_04, { value: next ?? 'inherit' });
     }
   };
   // Self read is required for equality above; ancestor read is required for inheritance.

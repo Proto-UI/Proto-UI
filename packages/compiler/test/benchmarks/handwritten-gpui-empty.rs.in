@@ -1,0 +1,26 @@
+use ::gpui as g;
+
+pub struct EmptyBox;
+
+impl EmptyBox {
+    pub fn new() -> Self {
+        Self
+    }
+}
+
+impl Default for EmptyBox {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl g::Render for EmptyBox {
+    fn render(
+        &mut self,
+        _window: &mut g::Window,
+        _cx: &mut g::Context<Self>,
+    ) -> impl g::IntoElement {
+        use g::Styled as _;
+        g::div().flex().flex_row()
+    }
+}

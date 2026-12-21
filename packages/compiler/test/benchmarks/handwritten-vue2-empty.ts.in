@@ -1,0 +1,11 @@
+import Vue from 'vue';
+import type { CreateElement, VNode } from 'vue';
+
+// Independent handwritten Vue 2 empty component baseline (no compiler support).
+export const EmptyBox = Vue.extend({
+  name: 'EmptyBox',
+  render(h: CreateElement): VNode {
+    return h('span', {}, []);
+  },
+});
+export default EmptyBox;

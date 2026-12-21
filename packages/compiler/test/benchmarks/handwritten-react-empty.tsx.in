@@ -1,0 +1,7 @@
+import { createElement } from 'react';
+
+// Independent handwritten React empty component baseline (no compiler support).
+export function EmptyBox() {
+  return createElement('span', null);
+}
+export default EmptyBox;

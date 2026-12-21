@@ -102,6 +102,12 @@ export type TextControlSelection = Readonly<{
   direction: 'forward' | 'backward' | 'none';
 }>;
 
+function utf16CodeUnitLength(value: string): number {
+  let units = 0;
+  for (const codePoint of value) units += codePoint.codePointAt(0)! > 0xffff ? 2 : 1;
+  return units;
+}
+
 /** Validate source offsets and normalize them with the same value transform. */
 export function canonicalizeTextControlSelection(
   selection: unknown,
@@ -116,13 +122,13 @@ export function canonicalizeTextControlSelection(
       !Number.isInteger(end) ||
       start < 0 ||
       end < start ||
-      end > value.length ||
+      end > utf16CodeUnitLength(value) ||
       (direction !== 'forward' && direction !== 'backward' && direction !== 'none')
     )
       return null;
     return Object.freeze({
-      start: canonicalizeTextControlValue(value.slice(0, start), lineMode).length,
-      end: canonicalizeTextControlValue(value.slice(0, end), lineMode).length,
+      start: utf16CodeUnitLength(canonicalizeTextControlValue(value.slice(0, start), lineMode)),
+      end: utf16CodeUnitLength(canonicalizeTextControlValue(value.slice(0, end), lineMode)),
       direction,
     });
   } catch {

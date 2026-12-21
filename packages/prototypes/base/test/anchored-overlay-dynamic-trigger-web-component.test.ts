@@ -170,7 +170,7 @@ const CASES = [
   },
 ] as const;
 
-describe('wave16: anchored overlay contents track dynamic trigger anchor registration', () => {
+describe('anchored overlay contents track dynamic trigger anchor registration', () => {
   it.each(CASES)(
     '$label Content positions and protects Boundary when Trigger mounts after Content or swaps',
     async ({

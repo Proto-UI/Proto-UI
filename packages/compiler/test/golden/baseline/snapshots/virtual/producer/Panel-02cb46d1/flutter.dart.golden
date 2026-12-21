@@ -118,7 +118,7 @@ class PanelState extends State<Panel> {
     final a = widget.ok
         ? PanelData4_ok(PanelData2(value: widget.leftNum))
         : PanelData4_err(PanelData3(error: widget.leftText));
-    final b = PanelData4_ok(PanelData2(value: widget.rightNum));
+    final PanelData4 b = PanelData4_ok(PanelData2(value: widget.rightNum));
     return a == b ? '1' : '0';
   }
 

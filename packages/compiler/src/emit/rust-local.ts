@@ -6,6 +6,8 @@ import {
   componentBodies,
   lookupDataType,
   viewNodes,
+  type Behavior,
+  type CapabilityUse,
   type ChildView,
   type ComponentBody,
   type ComponentIR,
@@ -23,6 +25,7 @@ import {
 } from '../middle.ts';
 import {
   path,
+  withRustOrigin,
   type Block,
   type Expr,
   type Item,
@@ -50,8 +53,55 @@ const CAPABILITIES = new Set([
   'style-rule',
   'overlay',
   'boundary',
+  'geometry',
 ]);
 const OPERATIONS = new Set(['text.contains', 'clock.now']);
+const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
+  generation: 'number',
+  revision: 'number',
+  requested: 'number',
+  status: 'text',
+  measurable: 'bool',
+  width: 'number',
+  height: 'number',
+};
+const GEOMETRY_SAMPLE_FIELD_COUNT = Object.keys(GEOMETRY_SAMPLE_FIELDS).length;
+
+function supportsRustGeometryCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
+  if (!fn) return false;
+  if (fn.params.length === 0) return true;
+  if (fn.params.length !== 1) return false;
+  const payload = lookupDataType(ir.types, fn.params[0]!.type);
+  return (
+    payload?.kind === 'record' &&
+    payload.fields.length === GEOMETRY_SAMPLE_FIELD_COUNT &&
+    new Set(payload.fields.map((field) => field.name)).size === GEOMETRY_SAMPLE_FIELD_COUNT &&
+    payload.fields.every(
+      (field) =>
+        Object.hasOwn(GEOMETRY_SAMPLE_FIELDS, field.name) &&
+        field.type === GEOMETRY_SAMPLE_FIELDS[field.name]
+    )
+  );
+}
+
+function supportsRustCapability(
+  ir: ComponentIR,
+  body: ComponentBody,
+  info: BodyAnalysis,
+  c: CapabilityUse,
+  scoped: boolean
+): boolean {
+  if (!CAPABILITIES.has(c.kind)) return false;
+  if (c.callback === undefined) return true;
+  const fn = body.behaviors.find((behavior) => behavior.binding.id === c.callback);
+  if (c.kind === 'boundary') return !scoped && fn !== undefined && fn.params.length === 0;
+  if (c.kind === 'geometry')
+    return (
+      supportsRustGeometryCallback(ir, fn) &&
+      !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
+    );
+  return false;
+}
 
 /** Local pointer events a native host binds through mouse listeners. */
 export const NATIVE_POINTER_EVENTS = new Set([
@@ -150,22 +200,17 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       ir.observers?.some((o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)) ||
       ![...ir.created, ...(ir.unmounted ?? [])].every(plainEntry) ||
       (rooted &&
-        (ir.capabilities.length ||
+        (ir.capabilities.some((c) => c.kind !== 'geometry') ||
           [...viewNodes(ir.view)].some((n) => n.kind === 'element' && n.style))) ||
       ir.connections?.some(
         (c) => !supportsRustConnection(ir, ir, c) || (info.serialized && valueEntry(c.fn))
       ) ||
-      ir.capabilities.some(
-        (c) =>
-          !CAPABILITIES.has(c.kind) ||
-          (c.callback !== undefined &&
-            (c.kind !== 'boundary' ||
-              ir.behaviors.some((fn) => fn.binding.id === c.callback && fn.params.length)))
-      )
+      ir.capabilities.some((c) => !supportsRustCapability(ir, ir, info, c, false))
     )
       return false;
     for (const node of viewNodes(ir.view)) {
       if (node.kind === 'text') continue;
+      if (node.kind === 'svg' || node.kind === 'geometry-choice') continue;
       if (node.kind !== 'element') return false;
       if (node.activate && !plainEntry(node.activate)) return false;
     }
@@ -198,7 +243,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
       body.connections?.some(
         (c) => !supportsRustConnection(ir, body, c) || (info.serialized && valueEntry(c.fn))
       ) ||
-      body.capabilities.some((c) => !CAPABILITIES.has(c.kind) || c.callback)
+      body.capabilities.some((c) => !supportsRustCapability(ir, body, info, c, true))
     )
       return false;
     for (const node of viewNodes(body.view)) {
@@ -217,6 +262,7 @@ export function supportsRustModule(unit: LoweredUnit): boolean {
         }
         continue;
       }
+      if (node.kind === 'svg' || node.kind === 'geometry-choice') continue;
       if (node.kind !== 'element') return false;
       if (node.activate && !plainEntry(node.activate)) return false;
     }
@@ -356,7 +402,7 @@ export interface RustHost {
   readonly storage: RustStorageBinding;
   /** Statements that publish a repaint after a commit; `publishes`: some provided context
    * value reads storage and is published with it. */
-  repaint(scoped: boolean, publishes: boolean): Stmt | Stmt[];
+  repaint(scoped: boolean, publishes: boolean, geometry?: boolean): Stmt | Stmt[];
   /** Statements opening and closing one delivered publication of a serialized body. */
   delivery(): [open: Stmt[], close: Stmt[]];
   /** Delivery of a committed signal value. */
@@ -457,14 +503,22 @@ function lowerBody(
   const call = (id: string, args: Expr[], env: RustEnv): Val => {
     const fn = beh(id);
     const leaf = args.length ? undefined : trivialPureValue(fn);
-    if (leaf) return x.expr(leaf, env);
+    if (leaf) {
+      const val = x.expr(leaf, env);
+      withRustOrigin(val.e, fn.binding.source, fn.binding.name);
+      return val;
+    }
     requested.add(behIdx.get(id)!);
     return {
-      e: {
-        kind: 'call',
-        fn: rPath(`Self::__pui_fn_${behIdx.get(id)!}`),
-        args: [...args, ...reads(id).map((r) => x.bor(env.read(r)))],
-      },
+      e: withRustOrigin(
+        {
+          kind: 'call',
+          fn: rPath(`Self::__pui_fn_${behIdx.get(id)!}`),
+          args: [...args, ...reads(id).map((r) => x.bor(env.read(r)))],
+        },
+        fn.binding.source,
+        fn.binding.name
+      ),
       t: fn.binding.type,
       owned: true,
     };
@@ -566,34 +620,53 @@ function lowerBody(
       const pos = watchedIdx.get(id)!;
       const slot = rField(rPath('self'), `observer_value_${pos}`);
       const next = rPath('next');
-      return {
-        kind: 'let',
-        pat: rIdent(`observer_changed_${pos}`),
-        init: {
-          kind: 'block',
-          block: {
-            stmts: [
-              { kind: 'let', pat: rIdent('next'), init: observerValue(id, 'self') },
-              {
-                kind: 'let',
-                pat: rIdent('changed'),
-                init: types.differs(beh(id).binding.type, slot, next),
-              },
-              { kind: 'expr', expr: { kind: 'binary', op: '=', left: slot, right: next } },
-            ],
-            tail: rPath('changed'),
+      const watchedFn = beh(id);
+      return withRustOrigin(
+        {
+          kind: 'let',
+          pat: rIdent(`observer_changed_${pos}`),
+          init: {
+            kind: 'block',
+            block: {
+              stmts: [
+                { kind: 'let', pat: rIdent('next'), init: observerValue(id, 'self') },
+                {
+                  kind: 'let',
+                  pat: rIdent('changed'),
+                  init: types.differs(watchedFn.binding.type, slot, next),
+                },
+                { kind: 'expr', expr: { kind: 'binary', op: '=', left: slot, right: next } },
+              ],
+              tail: rPath('changed'),
+            },
           },
         },
-      };
+        watchedFn.binding.source,
+        watchedFn.binding.name
+      );
     });
-    const schedule: Stmt[] = matched.map((obs) => ({
-      kind: 'expr',
-      expr: {
-        kind: 'if',
-        cond: orExprs([...new Set(obs.watched)].map(flag)),
-        then: { stmts: [host.reserve(name, behIdx.get(obs.fn)!)] },
-      },
-    }));
+    const schedule: Stmt[] = matched.map((obs) =>
+      withRustOrigin(
+        {
+          kind: 'expr',
+          expr: {
+            kind: 'if',
+            cond: orExprs([...new Set(obs.watched)].map(flag)),
+            then: {
+              stmts: [
+                withRustOrigin(
+                  host.reserve(name, behIdx.get(obs.fn)!),
+                  obs.source,
+                  beh(obs.fn).binding.name
+                ),
+              ],
+            },
+          },
+        },
+        obs.source,
+        beh(obs.fn).binding.name
+      )
+    );
     const flags = affected.map(flag);
     return { checks, schedule, flags };
   };
@@ -654,10 +727,12 @@ function lowerBody(
         kind: 'expr',
         expr: { kind: 'if', cond, then: { stmts } },
       });
+      const hasGeometry = body.capabilities.some((c) => c.kind === 'geometry');
       const repaintStmts = (): Stmt[] => {
         const value = host.repaint(
           scoped,
-          body.provides.some((p) => reads(p.fn).length > 0)
+          body.provides.some((p) => reads(p.fn).length > 0),
+          hasGeometry
         );
         return Array.isArray(value) ? value : [value];
       };
@@ -695,7 +770,15 @@ function lowerBody(
     committed: () => host.committed(),
     failed: (reason) => host.failed(reason),
     failure: (reason, source) =>
-      host.failure(x.text(reason), x.text(source.file), source.start, source.end),
+      withRustOrigin(
+        host.failure(
+          withRustOrigin(x.text(reason), source),
+          x.text(source.file),
+          source.start,
+          source.end
+        ),
+        source
+      ),
     fieldConstraints: (fieldId) => {
       const f = body.fields.find((item) => item.binding.id === fieldId);
       if (!f?.constraints) return undefined;
@@ -851,24 +934,28 @@ function lowerBody(
       lastUse: facts(id).lastUse,
     };
     const { stmts } = lowerFlow(id, 'pure', new Set(), base);
-    return {
-      kind: 'fn',
-      name: `__pui_fn_${i}`,
-      params: [
-        ...fn.params.map((p, j) => ({
-          kind: 'param' as const,
-          pat: rIdent(argument(j)),
-          type: input(p.type),
-        })),
-        ...readParams.map((p) => ({
-          kind: 'param' as const,
-          pat: rIdent(p.name),
-          type: input(p.type),
-        })),
-      ],
-      ret: ty(fn.binding.type),
-      body: finishBlock(stmts),
-    };
+    return withRustOrigin(
+      {
+        kind: 'fn',
+        name: `__pui_fn_${i}`,
+        params: [
+          ...fn.params.map((p, j) => ({
+            kind: 'param' as const,
+            pat: rIdent(argument(j)),
+            type: input(p.type),
+          })),
+          ...readParams.map((p) => ({
+            kind: 'param' as const,
+            pat: rIdent(p.name),
+            type: input(p.type),
+          })),
+        ],
+        ret: ty(fn.binding.type),
+        body: finishBlock(stmts),
+      },
+      fn.binding.source,
+      fn.binding.name
+    );
   };
 
   const reactiveChildren = childSites.some((site) =>
@@ -914,17 +1001,29 @@ function lowerBody(
     ty,
     value,
     fieldInits: () =>
-      body.fields.map((f, i) => ({
-        kind: 'let',
-        pat: rIdent(`field_${i}`),
-        init: x.own(value(f.init, 'new')),
-      })),
+      body.fields.map((f, i) =>
+        withRustOrigin(
+          {
+            kind: 'let',
+            pat: rIdent(`field_${i}`),
+            init: x.own(value(f.init, 'new')),
+          },
+          f.binding.source,
+          f.binding.name
+        )
+      ),
     observerInits: () =>
-      watched.map((id, i) => ({
-        kind: 'let',
-        pat: rIdent(`observer_value_${i}`),
-        init: observerValue(id, 'new'),
-      })),
+      watched.map((id, i) =>
+        withRustOrigin(
+          {
+            kind: 'let',
+            pat: rIdent(`observer_value_${i}`),
+            init: observerValue(id, 'new'),
+          },
+          beh(id).binding.source,
+          beh(id).binding.name
+        )
+      ),
     propsChanged: () => {
       const tests = body.props.flatMap((p, i) =>
         info.viewReads.has(p.id)
@@ -943,28 +1042,31 @@ function lowerBody(
       info.inputPublication.controlled.map((pair): Stmt => {
         const v = rPath('value');
         const local = places.get(pair.local)!;
-        return {
-          kind: 'expr',
-          expr: {
-            kind: 'if',
-            cond: {
-              kind: 'let',
-              pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('value')] },
-              expr: rBorrow(storage(pair.prop, 'self')),
-            },
-            then: {
-              stmts: [
-                {
-                  kind: 'expr',
-                  expr: host.storage.writeField(
-                    local.index,
-                    copy(local.type) ? { kind: 'unary', op: '*', expr: v } : rMethod(v, 'clone')
-                  ),
-                },
-              ],
+        return withRustOrigin(
+          {
+            kind: 'expr',
+            expr: {
+              kind: 'if',
+              cond: {
+                kind: 'let',
+                pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('value')] },
+                expr: rBorrow(storage(pair.prop, 'self')),
+              },
+              then: {
+                stmts: [
+                  {
+                    kind: 'expr',
+                    expr: host.storage.writeField(
+                      local.index,
+                      copy(local.type) ? { kind: 'unary', op: '*', expr: v } : rMethod(v, 'clone')
+                    ),
+                  },
+                ],
+              },
             },
           },
-        };
+          pair.source
+        );
       }),
     observeInputs: () => {
       const obs = prepareObservers(info.inputPublication.bindings);
@@ -1068,5 +1170,7 @@ export function lowerRustModule(
     ...(host.scope?.(moduleInfo) ?? []),
     ...loweredBodies.flatMap((b) => host.component(b, moduleInfo)),
   ];
-  return host.module(mod, items, moduleInfo);
+  const emitted = host.module(mod, items, moduleInfo);
+  if (emitted.length > 0) withRustOrigin(emitted[0]!, unit.ir.source, rootName);
+  return emitted;
 }

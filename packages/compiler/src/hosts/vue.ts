@@ -197,11 +197,13 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     const watchers: ts.Statement[] = [];
     const mountedGeometry: ts.Statement[] = [];
     const mountedNativeViews: ts.Statement[] = [];
+    const updatedNativeViews: ts.Statement[] = [];
     const activatedGeometry: ts.Statement[] = [];
     const beforeUpdateGeometry: ts.Statement[] = [];
     const updated: ts.Statement[] = [];
     let portalSurfaceRef: string | undefined;
     let watchBindRoot = false;
+    let rootSvg = false;
     let portalOwnerRef: ts.Identifier | undefined;
     let usesWindowSlot = false;
     let refreshTickRef: ts.Identifier | undefined;
@@ -775,10 +777,14 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             : [...layout];
           const commitViewName = names.take('$commitView');
           const callCommit = () => stmt(call(id(commitViewName)));
-          updated.push(callCommit());
-          activatedGeometry.push(callCommit());
-          if (legacy || !watchBindRoot) mountedGeometry.push(callCommit());
-          else mountedNativeViews.push(callCommit());
+          if (!legacy && watchBindRoot) {
+            updatedNativeViews.push(callCommit());
+            mountedNativeViews.push(callCommit());
+          } else {
+            updated.push(callCommit());
+            activatedGeometry.push(callCommit());
+            mountedGeometry.push(callCommit());
+          }
           return [variable(commitViewName, arrow([], block(commitSteps))), ...setupPublish];
         },
       },
@@ -795,6 +801,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
               legacy ? property('on', object([property('click', raw)])) : property(key, raw)
             );
           } else if (key === 'ref') {
+            if (svg) rootSvg = true;
             if (!legacy) plain.push(property(key, raw));
             else if (portalSurfaceRef)
               plain.push(property(key, f.createStringLiteral(portalSurfaceRef)));
@@ -851,6 +858,14 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         }
         const { bind, created, retire } = lifetime ?? { created: [], retire: [] };
         const epoch = bind && id(names.take('$viewEpoch'));
+        const mountedNativeRoot =
+          watchBindRoot && mountedNativeViews.length ? id(names.take('$mountedRoot')) : undefined;
+        const mountedNativeOwner =
+          watchBindRoot && mountedNativeViews.length ? id(names.take('$mountedOwner')) : undefined;
+        const needsNativeCommit =
+          mountedNativeRoot && mountedNativeOwner && epoch && bind && updatedNativeViews.length
+            ? id(names.take('$needsNativeCommit'))
+            : undefined;
         // A slot root owns no element; bind its view epoch to a stable token so
         // Vue 3 does not pass an unbound null ref and Vue 2 does not follow borrowed slot DOM.
         const rootToken = bind && rootSlot ? id(bind.name) : undefined;
@@ -879,8 +894,39 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                 })(),
               ]
             : [];
+        const publishMountedNative =
+          mountedNativeRoot && mountedNativeOwner && epoch && bind
+            ? (root: ts.Expression, owner: ts.Expression) =>
+                f.createIfStatement(
+                  f.createBinaryExpression(
+                    f.createBinaryExpression(root, ts.SyntaxKind.AmpersandAmpersandToken, owner),
+                    ts.SyntaxKind.AmpersandAmpersandToken,
+                    f.createBinaryExpression(
+                      f.createStrictInequality(root, mountedNativeRoot),
+                      ts.SyntaxKind.BarBarToken,
+                      f.createStrictInequality(owner, mountedNativeOwner)
+                    )
+                  ),
+                  block([
+                    ...(needsNativeCommit
+                      ? [stmt(f.createAssignment(needsNativeCommit, f.createFalse()))]
+                      : []),
+                    stmt(call(epoch, [root])),
+                    ...mountedNativeViews,
+                    stmt(f.createAssignment(mountedNativeRoot, root)),
+                    stmt(f.createAssignment(mountedNativeOwner, owner)),
+                  ])
+                )
+            : undefined;
+        const clearMountedNative =
+          mountedNativeRoot && mountedNativeOwner
+            ? [
+                stmt(f.createAssignment(mountedNativeRoot, f.createNull())),
+                stmt(f.createAssignment(mountedNativeOwner, f.createNull())),
+              ]
+            : [];
         const mount = [
-          ...(watchBindRoot ? [f.createEmptyStatement()] : bindRoot(true)),
+          ...(publishMountedNative ? [f.createEmptyStatement()] : bindRoot(true)),
           ...created,
           ...mountedGeometry,
         ];
@@ -904,6 +950,31 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                           ),
                           f.createTypeReferenceNode('HTMLElement')
                         )
+                      ),
+                    ]
+                  : []),
+                ...(needsNativeCommit
+                  ? [variable(needsNativeCommit.text, f.createFalse(), undefined, true)]
+                  : []),
+                ...(mountedNativeRoot && mountedNativeOwner
+                  ? [
+                      variable(
+                        mountedNativeRoot.text,
+                        f.createNull(),
+                        f.createUnionTypeNode([
+                          f.createTypeReferenceNode('HTMLElement'),
+                          f.createLiteralTypeNode(f.createNull()),
+                        ]),
+                        true
+                      ),
+                      variable(
+                        mountedNativeOwner.text,
+                        f.createNull(),
+                        f.createUnionTypeNode([
+                          f.createTypeReferenceNode('HTMLElement'),
+                          f.createLiteralTypeNode(f.createNull()),
+                        ]),
+                        true
                       ),
                     ]
                   : []),
@@ -955,7 +1026,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                   vue('shallowRef'),
                   [
                     f.createUnionTypeNode([
-                      f.createTypeReferenceNode('HTMLElement'),
+                      f.createTypeReferenceNode(rootSvg ? 'Element' : 'HTMLElement'),
                       f.createLiteralTypeNode(f.createNull()),
                     ]),
                   ],
@@ -976,11 +1047,19 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                     block([
                       f.createIfStatement(
                         f.createBinaryExpression(
-                          f.createBinaryExpression(el, ts.SyntaxKind.AmpersandAmpersandToken, prev),
+                          el,
                           ts.SyntaxKind.AmpersandAmpersandToken,
-                          f.createStrictInequality(el, prev)
+                          f.createBinaryExpression(
+                            f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, prev),
+                            ts.SyntaxKind.BarBarToken,
+                            f.createStrictInequality(el, prev)
+                          )
                         ),
-                        block([stmt(call(epoch!, [el])), ...mountedNativeViews])
+                        block(
+                          publishMountedNative
+                            ? [publishMountedNative(el, member(portalOwnerRef!, 'value'))]
+                            : []
+                        )
                       ),
                     ])
                   ),
@@ -1005,10 +1084,11 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                             ts.SyntaxKind.AmpersandAmpersandToken,
                             f.createStrictInequality(owner, previousOwner)
                           ),
-                          block([
-                            stmt(call(epoch!, [member(id(bind.name), 'value')])),
-                            ...mountedNativeViews,
-                          ])
+                          block(
+                            publishMountedNative
+                              ? [publishMountedNative(member(id(bind.name), 'value'), owner)]
+                              : []
+                          )
                         ),
                       ])
                     ),
@@ -1023,10 +1103,60 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           };
           hook('onMounted', mount);
           hook('onBeforeUpdate', beforeUpdateGeometry);
+          if (
+            needsNativeCommit &&
+            mountedNativeRoot &&
+            mountedNativeOwner &&
+            bind &&
+            portalOwnerRef
+          ) {
+            updated.push(
+              f.createIfStatement(
+                f.createBinaryExpression(
+                  f.createBinaryExpression(
+                    f.createBinaryExpression(
+                      f.createBinaryExpression(
+                        needsNativeCommit,
+                        ts.SyntaxKind.AmpersandAmpersandToken,
+                        mountedNativeRoot
+                      ),
+                      ts.SyntaxKind.AmpersandAmpersandToken,
+                      f.createStrictEquality(member(id(bind.name), 'value'), mountedNativeRoot)
+                    ),
+                    ts.SyntaxKind.AmpersandAmpersandToken,
+                    mountedNativeOwner
+                  ),
+                  ts.SyntaxKind.AmpersandAmpersandToken,
+                  f.createStrictEquality(member(portalOwnerRef, 'value'), mountedNativeOwner)
+                ),
+                block([
+                  stmt(f.createAssignment(needsNativeCommit, f.createFalse())),
+                  ...updatedNativeViews,
+                ])
+              )
+            );
+          } else if (updatedNativeViews.length) {
+            updated.push(...updatedNativeViews);
+          }
           hook('onUpdated', updated);
-          hook('onActivated', [...activityStep(true), ...bindRoot(true), ...activatedGeometry]);
-          hook('onDeactivated', [...activityStep(false), ...bindRoot(false)]);
-          hook('onBeforeUnmount', [...activityStep(false), ...dispose]);
+          hook('onActivated', [
+            ...activityStep(true),
+            ...(publishMountedNative
+              ? [
+                  publishMountedNative(
+                    member(id(bind!.name), 'value'),
+                    member(portalOwnerRef!, 'value')
+                  ),
+                ]
+              : [...bindRoot(true), ...mountedNativeViews]),
+            ...activatedGeometry,
+          ]);
+          hook('onDeactivated', [
+            ...activityStep(false),
+            ...bindRoot(false),
+            ...clearMountedNative,
+          ]);
+          hook('onBeforeUnmount', [...activityStep(false), ...dispose, ...clearMountedNative]);
           if (handle) {
             const expose = id(names.take('$expose'));
             bindings.push(f.createBindingElement(undefined, 'expose', expose));
@@ -1040,18 +1170,15 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
                 f.createObjectBindingPattern(bindings)
               )
             );
+          const renderPreamble: ts.Statement[] = [];
+          if (refreshTickRef) {
+            renderPreamble.push(stmt(f.createVoidExpression(member(refreshTickRef, 'value'))));
+          }
+          if (needsNativeCommit) {
+            renderPreamble.push(stmt(f.createAssignment(needsNativeCommit, f.createTrue())));
+          }
           setupBody.push(
-            ret(
-              arrow(
-                [],
-                refreshTickRef
-                  ? block([
-                      stmt(f.createVoidExpression(member(refreshTickRef, 'value'))),
-                      ret(view),
-                    ])
-                  : view
-              )
-            )
+            ret(arrow([], renderPreamble.length ? block([...renderPreamble, ret(view)]) : view))
           );
           entries.push(method('setup', params, setupBody));
           return [variable(localName, call(vue('defineComponent'), [object(entries)]))];
