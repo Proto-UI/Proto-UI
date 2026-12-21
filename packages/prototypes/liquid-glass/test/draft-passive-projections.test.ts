@@ -80,7 +80,7 @@ describe('liquid-glass draft Async Region projection', () => {
     el.update();
     await flush();
     expect(el.getAttribute('aria-busy')).toBe('true');
-    expect(el.getExposes().busy.get()).toBe(true);
+    expect((el.getExposes() as { busy: { get(): boolean } }).busy.get()).toBe(true);
     expect(el.textContent).toBe('Retry');
     expect(el.querySelector('button')).toBe(child);
     expect(document.activeElement).toBe(child);
@@ -89,7 +89,7 @@ describe('liquid-glass draft Async Region projection', () => {
     el.update();
     await flush();
     expect(el.getAttribute('aria-busy')).toBe('false');
-    expect(el.getExposes().busy.get()).toBe(false);
+    expect((el.getExposes() as { busy: { get(): boolean } }).busy.get()).toBe(false);
     expect(el.querySelector('button')).toBe(child);
     expect(document.activeElement).toBe(child);
   });
