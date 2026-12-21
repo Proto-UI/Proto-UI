@@ -3,7 +3,8 @@ import { waitForServerReadiness } from '../../../../scripts/test/server-readines
 // Extracted so a third suite does not need a third inline copy; the two existing
 // suites still carry their own and can migrate once their PRs land.
 
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { access } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import {
@@ -25,6 +26,34 @@ const RUNTIME_OPTION_LABELS: Readonly<Record<RuntimeId, string>> = {
 
 export const COLOR_SCHEMES = ['light', 'dark'] as const;
 export type ColorScheme = (typeof COLOR_SCHEMES)[number];
+
+export type CheckoutEvidenceCandidate = {
+  revision: string;
+  tree: string;
+  cleanExactCommit: boolean;
+  trackedChanges: string[];
+  untrackedChanges: string[];
+  trackedPatchSha256: string;
+};
+
+export function readCheckoutEvidenceCandidate(): CheckoutEvidenceCandidate {
+  const revision = execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();
+  const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}']).toString().trim();
+  const trackedChanges = execFileSync('git', ['diff', '--name-only', 'HEAD']).toString().trim();
+  const untrackedChanges = execFileSync('git', ['ls-files', '--others', '--exclude-standard'])
+    .toString()
+    .trim();
+  return {
+    revision,
+    tree,
+    cleanExactCommit: !trackedChanges && !untrackedChanges,
+    trackedChanges: trackedChanges ? trackedChanges.split('\n') : [],
+    untrackedChanges: untrackedChanges ? untrackedChanges.split('\n') : [],
+    trackedPatchSha256: createHash('sha256')
+      .update(execFileSync('git', ['diff', '--binary', 'HEAD']))
+      .digest('hex'),
+  };
+}
 
 let devServer: ChildProcess | null = null;
 let serverOutput = '';

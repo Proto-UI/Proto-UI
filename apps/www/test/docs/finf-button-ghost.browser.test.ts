@@ -1,7 +1,6 @@
 // @vitest-environment node
 // Public consumer evidence for P-SHADCN-BUTTON-GHOST-MODERN-PAINT, not full Button parity.
 import { integrationExecutor } from '../helpers/integration-executor';
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -21,6 +20,7 @@ import {
   startServer,
   stopServer,
   applyColorScheme,
+  readCheckoutEvidenceCandidate,
 } from '../helpers/browser-harness';
 import { revealHeaderPreferences } from './site-header-browser';
 import { rheaGhostPaintFailures } from './ghost-paint-oracle';
@@ -28,22 +28,8 @@ import { rheaGhostPaintFailures } from './ghost-paint-oracle';
 const route = '/zh-cn/ui-libraries/shadcn/button/';
 const demoId = 'demo-button-ghost';
 const output = process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-button-ghost');
-const revision = execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();
-const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}']).toString().trim();
-const trackedChanges = execFileSync('git', ['diff', '--name-only', 'HEAD']).toString().trim();
-const untrackedChanges = execFileSync('git', ['ls-files', '--others', '--exclude-standard'])
-  .toString()
-  .trim();
-const candidate = {
-  revision,
-  tree,
-  cleanExactCommit: !trackedChanges && !untrackedChanges,
-  trackedChanges: trackedChanges ? trackedChanges.split('\n') : [],
-  untrackedChanges: untrackedChanges ? untrackedChanges.split('\n') : [],
-  trackedPatchSha256: createHash('sha256')
-    .update(execFileSync('git', ['diff', '--binary', 'HEAD']))
-    .digest('hex'),
-};
+const candidate = readCheckoutEvidenceCandidate();
+const { revision, tree } = candidate;
 const references = {
   productBase: 'f9a1240ade95a58ccb03864a17ba1b9753e37073',
   publicDemo: '2cecc0e013bcb90da94861805589ec8f5a008559',

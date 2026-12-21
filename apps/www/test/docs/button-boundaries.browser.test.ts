@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -14,7 +13,11 @@ import {
   startServer,
   stopServer,
 } from '../helpers/browser-harness';
-import { copySourceBindingIssues, type CopySourceBinding } from './copy-command-evidence';
+import {
+  copySourceBinding,
+  copySourceBindingIssues,
+  type CopySourceBinding,
+} from './copy-command-evidence';
 
 // P-SHADCN-BUTTON-NEW-YORK-PAINT / ICON-COMPACT / WRAP-PROP.
 // Independent fixed 02cad611 oracle; do not derive expected sizes/paint from Prototype tables.
@@ -42,12 +45,7 @@ beforeAll(async () => {
     : await mkdtemp(join(tmpdir(), 'pui-b1160-'));
   await mkdir(directory, { recursive: true });
   console.info('[button-boundary-evidence] ' + directory);
-  source = {
-    exactSHA: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-    dirty: Boolean(execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim()),
-    expectedSHA: process.env.CANDIDATE_SHA ?? process.env.PROTO_UI_EXPECTED_REVISION ?? null,
-    eventSHA: process.env.GITHUB_SHA ?? null,
-  };
+  source = copySourceBinding();
   expect(copySourceBindingIssues(source, Boolean(process.env.CI))).toEqual([]);
   const sourceHashes: Record<string, string> = {};
   for (const file of [
