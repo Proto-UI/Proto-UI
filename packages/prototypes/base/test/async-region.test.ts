@@ -68,6 +68,28 @@ describe('prototypes/base: async-region', () => {
     el.remove();
   });
 
+  it('falls back through the previous valid value and then the declared default', async () => {
+    const el = document.createElement('base-async-region-root') as HTMLElement & {
+      getExposes(): { busy: { get(): boolean } };
+    };
+    setElementProps(el, { busy: true });
+    document.body.appendChild(el);
+    await Promise.resolve();
+
+    setElementProps(el, { busy: null } as any);
+    expect(el.getExposes().busy.get()).toBe(true);
+    expect(el.getAttribute('aria-busy')).toBe('true');
+
+    setElementProps(el, { busy: 'invalid' } as any);
+    expect(el.getExposes().busy.get()).toBe(true);
+    expect(el.getAttribute('aria-busy')).toBe('true');
+
+    setElementProps(el, {});
+    expect(el.getExposes().busy.get()).toBe(false);
+    expect(el.getAttribute('aria-busy')).toBe('false');
+    el.remove();
+  });
+
   it('preserves authored descendants and focus on prop-only transitions', async () => {
     // T-BASE-ASYNC-REGION-0001-CASE-CONTENT-PRESERVATION
     const el = document.createElement('base-async-region-root');
