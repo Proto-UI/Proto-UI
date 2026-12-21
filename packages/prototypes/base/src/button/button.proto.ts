@@ -1,38 +1,48 @@
-import type { DefHandle, RunHandle } from '@proto.ui/core';
-import { defineAsHook, definePrototype, tw } from '@proto.ui/core';
-import { asAccessible, asControlLabel, asFocusable, asTrigger } from '@proto.ui/hooks';
-import type { ButtonAsHookContract, ButtonExposes, ButtonProps, ButtonStateHandles } from './types';
+import {
+  asAccessible,
+  asControlLabel,
+  asFocusable,
+  asTrigger,
+  defineAsHook,
+  definePrototype,
+  tw,
+  type Definition,
+  type Renderer,
+} from '@proto.ui/core/authoring';
+export type {
+  ButtonProps,
+  ButtonExposes,
+  ButtonStateHandles,
+  ButtonAsHookContract,
+} from './types';
 
-export type { ButtonProps, ButtonExposes, ButtonStateHandles, ButtonAsHookContract } from './types';
-
-function setupButton(def: DefHandle<ButtonProps, ButtonExposes>): void {
+function setupButton(def: Definition) {
   // P-BASE-BUTTON-CONTENT-SELECTION: action-subject affordance, not visual paint.
   // C-CONTENT-SELECTION-AFFORDANCE-0001 preserves explicit select-text restoration,
   // host range/copy behavior and useful neighboring content. No event cancellation.
-  def.feedback.style.use(tw('select-none'));
+  def.rule({ when: () => true, style: tw('select-none') });
   const accessible = asAccessible();
   // P-BASE-BUTTON-TRIGGER-SEMANTICS, P-BASE-BUTTON-NESTED-TRIGGER-ROUTE
   asTrigger();
 
   // P-BASE-BUTTON-PROP-DISABLED
-  def.props.define({
-    disabled: { type: 'boolean', empty: 'fallback' },
-  });
-  def.props.setDefaults({
-    disabled: false,
+  const props = def.props.define({
+    disabled: { type: 'boolean', default: false },
   });
 
   // P-BASE-BUTTON-DISABLED-EXPOSE
-  const disabled = def.state.bool('disabled', false);
+  const disabled = def.state.define('disabled', {
+    initialize: (read) => read.get(props.disabled),
+  });
   def.expose.state('disabled', disabled);
   accessible.state('disabled', disabled);
 
   // P-BASE-BUTTON-POINTER-HOVER
-  const hovered = def.state.bool('hovered', false);
+  const hovered = def.state.define('hovered', { initialize: () => false });
   def.expose.state('hovered', hovered);
 
   // P-BASE-BUTTON-FOCUSABLE, P-BASE-BUTTON-DISABLED-REJECT-FOCUS
-  const focusable = asFocusable<ButtonProps>();
+  const focusable = asFocusable();
   focusable.configure({ disabled: false });
 
   const focused = focusable.focused;
@@ -43,44 +53,39 @@ function setupButton(def: DefHandle<ButtonProps, ButtonExposes>): void {
   def.expose.state('focusVisible', focusVisible);
 
   // P-BASE-BUTTON-REQUEST-FOCUS, P-BASE-BUTTON-DISABLED-REJECT-FOCUS
-  def.expose.method('focusSelf', (options) => {
-    if (disabled.get()) return;
-    focusable.focusSelf(options);
-  });
+  def.expose.method('focusSelf', focusable.focusSelf);
 
   // P-BASE-BUTTON-PRESS-LIFECYCLE
-  const pressed = def.state.bool('pressed', false);
+  const pressed = def.state.define('pressed', { initialize: () => false });
   def.expose.state('pressed', pressed);
 
-  const clearTransientInteraction = (reason: string) => {
-    hovered.set(false, reason);
-    pressed.set(false, reason);
-  };
+  const clearTransientInteraction = def.action(
+    'clearTransientInteraction',
+    (run) => {
+      run.set(hovered, false);
+      run.set(pressed, false);
+    },
+  );
 
   // P-BASE-BUTTON-PRESS-LIFECYCLE, P-BASE-BUTTON-POINTER-HOVER
-  def.lifecycle.onUnmounted(() => {
-    clearTransientInteraction('reason: button view unmounted => reset transient interaction');
-  });
+  def.lifecycle.onUnmounted(clearTransientInteraction);
 
   // P-BASE-BUTTON-PROP-DISABLED-CONTROLLED, P-BASE-BUTTON-DISABLED-CLEAR-TRANSIENT
-  const syncDisabled = (nextDisabled: boolean) => {
-    disabled.set(nextDisabled, 'reason: sync disabled');
-    focusable.setDisabled(nextDisabled);
+  const syncDisabled = def.action('syncDisabled', (run) => {
+    const nextDisabled = run.get(props.disabled);
+    run.set(disabled, nextDisabled);
+    focusable.configure({ disabled: nextDisabled });
     if (nextDisabled) {
-      clearTransientInteraction('reason: button disabled => reset transient interaction');
+      run.set(hovered, false);
+      run.set(pressed, false);
     }
-  };
-  def.lifecycle.onCreated((run) => {
-    syncDisabled(run.props.get().disabled);
   });
-  def.props.watch(['disabled'], (_run, next) => {
-    syncDisabled(next.disabled);
-  });
+  def.lifecycle.onCreated(syncDisabled);
+  def.observe(props.disabled, syncDisabled);
 
   // P-BASE-BUTTON-CLICK-SIGNAL, P-BASE-BUTTON-CLICK-PROTOCOL-NAME
-  def.expose.event('click', { payload: 'void' });
+  const click = def.expose.event('click');
   // P-BASE-BUTTON-ROLE-COMMAND
-  accessible.action('activate', { event: 'click' });
 
   // P-BASE-BUTTON-ACCESSIBLE-ROLE
   accessible.role('button');
@@ -88,67 +93,75 @@ function setupButton(def: DefHandle<ButtonProps, ButtonExposes>): void {
   // P-BASE-BUTTON-ACCESSIBLE-NAME, P-BASE-BUTTON-CONTENT-LABEL-SOURCE
   accessible.nameFromContent();
 
-  const activate = (run: RunHandle<ButtonProps>, isCurrent: () => boolean = () => true) => {
-    if (disabled.get() || !isCurrent()) return;
-    pressed.set(false, 'reason: button activation => pressed');
-    if (disabled.get() || !isCurrent()) return;
-    run.expose.emit('click');
-  };
-  asControlLabel().target<ButtonProps>((run, request) => {
-    const isCurrent = () => !disabled.get() && request.isCurrent();
-    if (!isCurrent()) return;
-    focusable.focusSelf({ reason: request.source === 'pointer' ? 'pointer' : 'programmatic' });
-    if (isCurrent()) activate(run, isCurrent);
+  const activate = def.action('activate', (run) => {
+    if (run.get(disabled)) return;
+    run.set(pressed, false);
+    run.emit(click, undefined);
   });
+  asControlLabel().target(activate);
+  accessible.action('activate', activate);
 
   // P-BASE-BUTTON-KEYBOARD-ACTIVATION, P-BASE-BUTTON-KEYBOARD-SPACE-PREVENT-DEFAULT,
   // HC-DEFAULT-ACTION-0001: prevention is requested through the portable
   // control facade, never through a raw host preventDefault function.
-  def.event.onGlobal('key.down', (_run, event) => {
-    if (disabled.get() || !focused.get() || event.key !== ' ') return;
-    event.control.requestDefaultActionPrevention({
-      reason: 'button.space-activation',
-      source: 'base-button',
-    });
-  });
+  def.event.onGlobal(
+    'key.down',
+    def.action('preventSpace', (_run) => undefined),
+    {
+      preventDefault: (read, event) =>
+        !read.get(disabled) && read.get(focused) && event.key === ' ',
+    },
+  );
 
   // P-BASE-BUTTON-POINTER-HOVER
-  def.event.on('pointer.enter', () => {
-    if (disabled.get()) return;
-    hovered.set(true, 'reason: button pointer.enter => hovered');
-  });
-  def.event.on('pointer.leave', () => {
-    hovered.set(false, 'reason: button pointer.leave => hovered');
-    pressed.set(false, 'reason: button pointer.leave => pressed');
-  });
-  def.event.on('pointer.cancel', () => {
-    hovered.set(false, 'reason: button pointer.cancel => hovered');
-    pressed.set(false, 'reason: button pointer.cancel => pressed');
-  });
-
-  def.event.on('press.cancel', () => {
-    clearTransientInteraction('reason: button press.cancel => reset transient interaction');
-  });
+  def.event.on(
+    'pointer.enter',
+    def.action('pointerEnter', (run) => {
+      if (!run.get(disabled)) run.set(hovered, true);
+    }),
+  );
+  def.event.on(
+    'pointer.leave',
+    def.action('pointerLeave', (run) => {
+      run.set(hovered, false);
+      run.set(pressed, false);
+    }),
+  );
+  def.event.on(
+    'pointer.cancel',
+    def.action('pointerCancel', (run) => {
+      run.set(hovered, false);
+      run.set(pressed, false);
+    }),
+  );
+  def.event.on('press.cancel', clearTransientInteraction);
 
   // P-BASE-BUTTON-PRESS-LIFECYCLE
-  def.event.on('pointer.down', () => {
-    if (disabled.get()) return;
-    pressed.set(true, 'reason: button pointer.down => pressed');
-  });
-  def.event.on('pointer.up', () => {
-    pressed.set(false, 'reason: button pointer.up => pressed');
-  });
+  def.event.on(
+    'pointer.down',
+    def.action('pointerDown', (run) => {
+      if (!run.get(disabled)) run.set(pressed, true);
+    }),
+  );
+  def.event.on(
+    'pointer.up',
+    def.action('pointerUp', (run) => run.set(pressed, false)),
+  );
 
   // P-BASE-BUTTON-ROLE-COMMAND, P-BASE-BUTTON-DISABLED-SUPPRESS-ACTIVATION
-  def.event.on('press.commit', (run) => {
-    pressed.set(false, 'reason: button press.commit => pressed');
-    activate(run);
-  });
+  def.event.on(
+    'press.commit',
+    def.action('pressCommit', (run) => {
+      run.set(pressed, false);
+      if (!run.get(disabled)) run.emit(click, undefined);
+    }),
+  );
 
   /*
    * P-BASE-BUTTON-PROP-LABEL-DEFERRED: independent naming uses InstanceAssociations.controlLabel.
    * TODO(P-BASE-BUTTON-A11Y-ENHANCEMENT): practice optional a11y enhancements through the future a11y syntax.
    */
+  return (renderer: Renderer) => renderer.slot();
 }
 
 /*
@@ -162,14 +175,17 @@ function setupButton(def: DefHandle<ButtonProps, ButtonExposes>): void {
  */
 
 // P-BASE-BUTTON-AUTHORING-ENTRIES
-export const asButton = defineAsHook<ButtonProps, ButtonExposes, ButtonAsHookContract>({
+export const asButton = defineAsHook({
   name: 'as-button',
   setup: setupButton,
 });
 
 const button = definePrototype({
   name: 'base-button',
-  setup: setupButton,
+  setup() {
+    asButton();
+    return (renderer: Renderer) => renderer.slot();
+  },
 });
 
 export default button;
