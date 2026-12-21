@@ -1,0 +1,7 @@
+interface:
+  display_name: 'Proto UI Worktrees'
+  short_description: 'Create low-I/O worktrees on any development machine'
+  default_prompt: 'Use $pui-worktree to create or hand off a sparse Proto UI worktree safely.'
+
+policy:
+  allow_implicit_invocation: false
