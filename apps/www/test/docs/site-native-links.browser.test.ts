@@ -3,18 +3,17 @@ import { revealHeaderPreferences } from './site-header-browser';
 import { chromium, type Browser, type Locator, type Page } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import type { Socket } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { TLSSocket, createSecureContext } from 'node:tls';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   chromeExecutable,
   launchBrowser,
   RUNTIMES,
   startServer,
+  startTlsConnectProxy,
   stopServer,
+  type TlsConnectProxy,
 } from '../helpers/browser-harness';
 import { nativeLinkEvidenceIssues } from './site-native-link-evidence';
 import {
@@ -273,19 +272,7 @@ const NATIVE_DESTINATION_TLS_CERT_BASE64 =
 const nativeDestinationPem = (label: 'PRIVATE KEY' | 'CERTIFICATE', base64: string) =>
   `-----BEGIN ${label}-----\n${base64.replace(/(.{64})/g, '$1\n').trimEnd()}\n-----END ${label}-----\n`;
 
-type NativeDestinationRecord = {
-  host: string;
-  method: string;
-  path: string;
-  destination: string | null;
-};
-
-type NativeDestinationIsolation = {
-  proxyServer: string;
-  documents: NativeDestinationRecord[];
-  refusedHosts: string[];
-  close: () => Promise<void>;
-};
+type NativeDestinationIsolation = TlsConnectProxy;
 
 /**
  * Trusted Ctrl/middle activation is issued by the browser before any
@@ -299,95 +286,12 @@ type NativeDestinationIsolation = {
  * the admitted host.
  */
 async function startNativeDestinationIsolation(): Promise<NativeDestinationIsolation> {
-  const documents: NativeDestinationRecord[] = [];
-  const refusedHosts: string[] = [];
-  const secureContext = createSecureContext({
+  return startTlsConnectProxy({
+    hosts: NATIVE_DESTINATION_HOSTS,
+    html: NATIVE_DESTINATION_HTML,
     key: nativeDestinationPem('PRIVATE KEY', NATIVE_DESTINATION_TLS_KEY_BASE64),
     cert: nativeDestinationPem('CERTIFICATE', NATIVE_DESTINATION_TLS_CERT_BASE64),
   });
-  const server = createServer((_request, response) => {
-    response.writeHead(405, { 'content-type': 'text/plain' });
-    response.end('CONNECT required');
-  });
-  // A leaked listener must never keep the test process alive.
-  server.unref();
-  const sockets = new Set<Socket>();
-  server.on('connection', (socket) => {
-    sockets.add(socket);
-    socket.unref();
-    socket.on('close', () => sockets.delete(socket));
-    socket.on('error', () => {});
-  });
-  server.on('connect', (request, socket, head) => {
-    const tunnel = socket as Socket;
-    tunnel.on('error', () => {});
-    const target = request.url ?? '';
-    const host = target.startsWith('[')
-      ? target.slice(1, target.indexOf(']'))
-      : (target.split(':')[0] ?? '');
-    if (!NATIVE_DESTINATION_HOSTS.includes(host)) {
-      refusedHosts.push(host);
-      tunnel.end('HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n');
-      return;
-    }
-    tunnel.write('HTTP/1.1 200 Connection Established\r\n\r\n');
-    if (head.length) tunnel.unshift(head);
-    const secure = new TLSSocket(tunnel, {
-      isServer: true,
-      secureContext,
-      ALPNProtocols: ['http/1.1'],
-    });
-    secure.on('error', () => {});
-    let pending = '';
-    secure.on('data', (chunk) => {
-      pending += chunk.toString('latin1');
-      const headerEnd = pending.indexOf('\r\n\r\n');
-      if (headerEnd === -1) return;
-      const [requestLine = '', ...headerLines] = pending.slice(0, headerEnd).split('\r\n');
-      const [method = '', requestPath = ''] = requestLine.split(' ');
-      const destination =
-        headerLines
-          .find((line) => line.toLowerCase().startsWith('sec-fetch-dest:'))
-          ?.slice('sec-fetch-dest:'.length)
-          .trim() ?? null;
-      documents.push({ host, method, path: requestPath, destination });
-      secure.end(
-        [
-          'HTTP/1.1 200 OK',
-          'Content-Type: text/html; charset=utf-8',
-          `Content-Length: ${Buffer.byteLength(NATIVE_DESTINATION_HTML)}`,
-          'Cache-Control: no-store',
-          'Connection: close',
-          '',
-          NATIVE_DESTINATION_HTML,
-        ].join('\r\n')
-      );
-    });
-  });
-  const listening = Promise.withResolvers<number>();
-  server.once('error', listening.reject);
-  server.listen(0, '127.0.0.1', () => {
-    server.off('error', listening.reject);
-    const address = server.address();
-    if (!address || typeof address === 'string') {
-      listening.reject(new Error('Native destination isolation did not bind a loopback port'));
-      return;
-    }
-    listening.resolve(address.port);
-  });
-  const port = await listening.promise;
-  return {
-    proxyServer: `http://127.0.0.1:${port}`,
-    documents,
-    refusedHosts,
-    close: () => {
-      const closed = Promise.withResolvers<void>();
-      for (const socket of sockets) socket.destroy();
-      server.closeAllConnections();
-      server.close((error) => (error ? closed.reject(error) : closed.resolve()));
-      return closed.promise;
-    },
-  };
 }
 
 /**
