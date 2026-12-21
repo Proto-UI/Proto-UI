@@ -10,9 +10,20 @@ import { lowerReference } from './reference/lower.mjs';
 import {
   analyzeProtoFiles,
   analyzeProtoProgram,
+  A11Y_RUNTIME_SOURCE_ROOT,
+  ANATOMY_RUNTIME_SOURCE_ROOT,
+  BASE_RUNTIME_SOURCE_ROOT,
+  COLLECTION_RUNTIME_SOURCE_ROOT,
+  CORE_RUNTIME_SOURCE_ROOT,
   createProtoProgram,
+  EXPOSE_RUNTIME_SOURCE_ROOT,
+  HOOKS_RUNTIME_SOURCE_ROOT,
+  isTrustedRuntimeImplementationSource,
+  AUTHORING_DECLARATIONS,
   PRELUDE_PATH,
   PROTO_TARGETS,
+  STATE_RUNTIME_SOURCE_ROOT,
+  TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT,
 } from '../src/frontend.ts';
 
 function fixture(t, files = { 'entry.ts': 'export const value = 1;' }) {
@@ -35,6 +46,614 @@ const errors = (result, rule) =>
   result.diagnostics.filter(
     (item) => item.category === 'source-invalid' && (!rule || item.ruleId === rule)
   );
+
+test('Core, hooks, a11y, anatomy, base, collection, and expose runtime implementations are trusted while authored composite operations remain invalid', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `
+      import '@core-task';
+      import '@hooks-accessible';
+      import '@a11y-create';
+      import '@anatomy-error';
+      import '@anatomy-impl';
+      import '@base-runtime';
+      import '@collection-runtime';
+      import '@expose-runtime';
+      import { definePrototype } from '@proto.ui/core/authoring';
+      const value = { count: 0 };
+      value.count = 1;
+      if (value === value) {}
+      export default definePrototype({ name: 'owner', setup() {
+        return view => view.el('div', {}, []);
+      } });
+    `,
+  });
+  const taskSource = path.join(CORE_RUNTIME_SOURCE_ROOT, 'authoring-task.ts');
+  const hookSource = path.join(HOOKS_RUNTIME_SOURCE_ROOT, 'as-accessible.ts');
+  const a11ySource = path.join(A11Y_RUNTIME_SOURCE_ROOT, 'create.ts');
+  const anatomyErrorSource = path.join(ANATOMY_RUNTIME_SOURCE_ROOT, 'error.ts');
+  const anatomyImplSource = path.join(ANATOMY_RUNTIME_SOURCE_ROOT, 'impl.ts');
+  const baseIndexSource = path.join(BASE_RUNTIME_SOURCE_ROOT, 'index.ts');
+  const collectionIndexSource = path.join(COLLECTION_RUNTIME_SOURCE_ROOT, 'index.ts');
+  const collectionCreateSource = path.join(COLLECTION_RUNTIME_SOURCE_ROOT, 'create.ts');
+  const collectionTypesSource = path.join(COLLECTION_RUNTIME_SOURCE_ROOT, 'types.ts');
+  const exposeIndexSource = path.join(EXPOSE_RUNTIME_SOURCE_ROOT, 'index.ts');
+  const exposeCreateSource = path.join(EXPOSE_RUNTIME_SOURCE_ROOT, 'create.ts');
+  const exposeErrorSource = path.join(EXPOSE_RUNTIME_SOURCE_ROOT, 'error.ts');
+  const exposeImplSource = path.join(EXPOSE_RUNTIME_SOURCE_ROOT, 'impl.ts');
+  const exposeKernelSource = path.join(EXPOSE_RUNTIME_SOURCE_ROOT, 'kernel.ts');
+  const exposeTypesSource = path.join(EXPOSE_RUNTIME_SOURCE_ROOT, 'types.ts');
+  const result = f.analyze({
+    compilerOptions: {
+      baseUrl: f.directory,
+      paths: {
+        '@core-task': [taskSource],
+        '@hooks-accessible': [hookSource],
+        '@a11y-create': [a11ySource],
+        '@anatomy-error': [anatomyErrorSource],
+        '@anatomy-impl': [anatomyImplSource],
+        '@base-runtime': [baseIndexSource],
+        '@collection-runtime': [collectionIndexSource],
+        '@expose-runtime': [exposeIndexSource],
+        '@proto.ui/core': [path.resolve(import.meta.dirname, '../../core/src/index.ts')],
+        '@proto.ui/module-base': [
+          path.resolve(import.meta.dirname, '../../modules/base/src/index.ts'),
+        ],
+        '@proto.ui/module-expose': [
+          path.resolve(import.meta.dirname, '../../modules/expose/src/index.ts'),
+        ],
+        '@proto.ui/module-state': [
+          path.resolve(import.meta.dirname, '../../modules/state/src/index.ts'),
+        ],
+        '@proto.ui/module-anatomy': [
+          path.resolve(import.meta.dirname, '../../modules/anatomy/src/index.ts'),
+        ],
+      },
+    },
+  });
+  assert.equal(result.sourceClosure.complete, true, JSON.stringify(result.sourceClosure.missing));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === taskSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === hookSource));
+  assert.equal(isTrustedRuntimeImplementationSource(taskSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(hookSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(a11ySource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(anatomyErrorSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(anatomyImplSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(baseIndexSource), true);
+  assert.ok(result.sourceClosure.files.some((file) => file.path === collectionIndexSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === collectionCreateSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === collectionTypesSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === exposeIndexSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === exposeCreateSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === exposeErrorSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === exposeImplSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === exposeKernelSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === exposeTypesSource));
+  assert.equal(isTrustedRuntimeImplementationSource(collectionIndexSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(collectionCreateSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(collectionTypesSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(exposeIndexSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(exposeCreateSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(exposeErrorSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(exposeImplSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(exposeKernelSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(exposeTypesSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(CORE_RUNTIME_SOURCE_ROOT), false);
+  assert.equal(isTrustedRuntimeImplementationSource(HOOKS_RUNTIME_SOURCE_ROOT), false);
+  assert.equal(isTrustedRuntimeImplementationSource(A11Y_RUNTIME_SOURCE_ROOT), false);
+  assert.equal(isTrustedRuntimeImplementationSource(ANATOMY_RUNTIME_SOURCE_ROOT), false);
+  assert.equal(isTrustedRuntimeImplementationSource(BASE_RUNTIME_SOURCE_ROOT), false);
+  assert.equal(isTrustedRuntimeImplementationSource(COLLECTION_RUNTIME_SOURCE_ROOT), false);
+  assert.equal(isTrustedRuntimeImplementationSource(EXPOSE_RUNTIME_SOURCE_ROOT), false);
+  assert.equal(
+    isTrustedRuntimeImplementationSource(path.join(CORE_RUNTIME_SOURCE_ROOT, '..', 'outside.ts')),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(path.join(HOOKS_RUNTIME_SOURCE_ROOT, '..', 'outside.ts')),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(path.join(A11Y_RUNTIME_SOURCE_ROOT, '..', 'outside.ts')),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(
+      path.join(ANATOMY_RUNTIME_SOURCE_ROOT, '..', 'outside.ts')
+    ),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(path.join(BASE_RUNTIME_SOURCE_ROOT, '..', 'outside.ts')),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(
+      path.join(COLLECTION_RUNTIME_SOURCE_ROOT, '..', 'outside.ts')
+    ),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(
+      path.join(EXPOSE_RUNTIME_SOURCE_ROOT, '..', 'outside.ts')
+    ),
+    false
+  );
+  assert.equal(isTrustedRuntimeImplementationSource(f.file('helper.ts')), false);
+  assert.equal(
+    isTrustedRuntimeImplementationSource(`${CORE_RUNTIME_SOURCE_ROOT}-adjacent.ts`),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(`${HOOKS_RUNTIME_SOURCE_ROOT}-adjacent.ts`),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(`${A11Y_RUNTIME_SOURCE_ROOT}-adjacent.ts`),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(`${ANATOMY_RUNTIME_SOURCE_ROOT}-adjacent.ts`),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(`${BASE_RUNTIME_SOURCE_ROOT}-adjacent.ts`),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(`${COLLECTION_RUNTIME_SOURCE_ROOT}-adjacent.ts`),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(`${EXPOSE_RUNTIME_SOURCE_ROOT}-adjacent.ts`),
+    false
+  );
+  assert.deepEqual(
+    errors(result).filter((item) =>
+      [
+        CORE_RUNTIME_SOURCE_ROOT,
+        HOOKS_RUNTIME_SOURCE_ROOT,
+        A11Y_RUNTIME_SOURCE_ROOT,
+        ANATOMY_RUNTIME_SOURCE_ROOT,
+        BASE_RUNTIME_SOURCE_ROOT,
+        COLLECTION_RUNTIME_SOURCE_ROOT,
+        EXPOSE_RUNTIME_SOURCE_ROOT,
+      ].some((root) => item.location?.file.startsWith(`${root}${path.sep}`))
+    ),
+    []
+  );
+  assert.deepEqual(
+    errors(result)
+      .filter((item) => item.location?.file === f.file())
+      .map((item) => item.code)
+      .sort(),
+    ['PUI_COMPOSITE_MUTATION', 'PUI_COMPOSITE_OPERATOR_EQUALITY']
+  );
+});
+
+test('Anatomy runtime implementations are admitted while authored equivalents remain invalid', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `
+      import '@anatomy-error';
+      import '@anatomy-impl';
+      import { definePrototype } from '@proto.ui/core/authoring';
+      const value = { count: 0 };
+      value.count = 1;
+      if (value === value) {}
+      if (1) {}
+      export default definePrototype({ name: 'owner', setup() {
+        return view => view.el('div', {}, []);
+      } });
+    `,
+  });
+  const anatomyErrorSource = path.join(ANATOMY_RUNTIME_SOURCE_ROOT, 'error.ts');
+  const anatomyImplSource = path.join(ANATOMY_RUNTIME_SOURCE_ROOT, 'impl.ts');
+  const result = f.analyze({
+    compilerOptions: {
+      baseUrl: f.directory,
+      paths: {
+        '@anatomy-error': [anatomyErrorSource],
+        '@anatomy-impl': [anatomyImplSource],
+        '@proto.ui/core': [path.resolve(import.meta.dirname, '../../core/src/index.ts')],
+        '@proto.ui/module-base': [
+          path.resolve(import.meta.dirname, '../../modules/base/src/index.ts'),
+        ],
+        '@proto.ui/module-expose': [
+          path.resolve(import.meta.dirname, '../../modules/expose/src/index.ts'),
+        ],
+      },
+    },
+  });
+  assert.equal(result.sourceClosure.complete, true, JSON.stringify(result.sourceClosure.missing));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === anatomyErrorSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === anatomyImplSource));
+  assert.equal(isTrustedRuntimeImplementationSource(anatomyErrorSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(anatomyImplSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(ANATOMY_RUNTIME_SOURCE_ROOT), false);
+  assert.deepEqual(
+    errors(result).filter((item) =>
+      item.location?.file.startsWith(`${ANATOMY_RUNTIME_SOURCE_ROOT}${path.sep}`)
+    ),
+    []
+  );
+  assert.deepEqual(
+    errors(result)
+      .filter((item) => item.location?.file === f.file())
+      .map((item) => item.code)
+      .sort(),
+    ['PUI_BOOL_CONDITION', 'PUI_COMPOSITE_MUTATION', 'PUI_COMPOSITE_OPERATOR_EQUALITY']
+  );
+});
+
+test('Base runtime implementations are admitted while authored equivalents remain invalid', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `
+      import '@base-runtime';
+      import { definePrototype } from '@proto.ui/core/authoring';
+      const value = { count: 0 };
+      value.count = 1;
+      if (value === value) {}
+      if (1) {}
+      export default definePrototype({ name: 'owner', setup() {
+        return view => view.el('div', {}, []);
+      } });
+    `,
+  });
+  const baseIndexSource = path.join(BASE_RUNTIME_SOURCE_ROOT, 'index.ts');
+  const baseModuleSource = path.join(BASE_RUNTIME_SOURCE_ROOT, 'module-base.ts');
+  const baseVaultSource = path.join(BASE_RUNTIME_SOURCE_ROOT, 'caps-vault', 'vault.ts');
+  const baseJsonSource = path.join(BASE_RUNTIME_SOURCE_ROOT, 'json-value.ts');
+  const result = f.analyze({
+    compilerOptions: {
+      baseUrl: f.directory,
+      paths: {
+        '@base-runtime': [baseIndexSource],
+        '@proto.ui/core': [path.resolve(import.meta.dirname, '../../core/src/index.ts')],
+      },
+    },
+  });
+  assert.equal(result.sourceClosure.complete, true, JSON.stringify(result.sourceClosure.missing));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === baseIndexSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === baseModuleSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === baseVaultSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === baseJsonSource));
+  assert.equal(isTrustedRuntimeImplementationSource(baseIndexSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(baseModuleSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(baseVaultSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(baseJsonSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(BASE_RUNTIME_SOURCE_ROOT), false);
+  assert.equal(
+    isTrustedRuntimeImplementationSource(path.join(BASE_RUNTIME_SOURCE_ROOT, '..', 'outside.ts')),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(`${BASE_RUNTIME_SOURCE_ROOT}-adjacent.ts`),
+    false
+  );
+  assert.deepEqual(
+    errors(result).filter((item) =>
+      item.location?.file.startsWith(`${BASE_RUNTIME_SOURCE_ROOT}${path.sep}`)
+    ),
+    []
+  );
+  assert.deepEqual(
+    errors(result)
+      .filter((item) => item.location?.file === f.file())
+      .map((item) => item.code)
+      .sort(),
+    ['PUI_BOOL_CONDITION', 'PUI_COMPOSITE_MUTATION', 'PUI_COMPOSITE_OPERATOR_EQUALITY']
+  );
+});
+
+test('Collection runtime implementations are admitted while authored equivalents remain invalid', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `
+      import '@collection-runtime';
+      import { definePrototype } from '@proto.ui/core/authoring';
+      const value = { count: 0 };
+      value.count = 1;
+      if (value === value) {}
+      if (1) {}
+      export default definePrototype({ name: 'owner', setup() {
+        return view => view.el('div', {}, []);
+      } });
+    `,
+  });
+  const collectionIndexSource = path.join(COLLECTION_RUNTIME_SOURCE_ROOT, 'index.ts');
+  const collectionCreateSource = path.join(COLLECTION_RUNTIME_SOURCE_ROOT, 'create.ts');
+  const collectionTypesSource = path.join(COLLECTION_RUNTIME_SOURCE_ROOT, 'types.ts');
+  const result = f.analyze({
+    compilerOptions: {
+      baseUrl: f.directory,
+      paths: {
+        '@collection-runtime': [collectionIndexSource],
+        '@proto.ui/core': [path.resolve(import.meta.dirname, '../../core/src/index.ts')],
+        '@proto.ui/module-base': [
+          path.resolve(import.meta.dirname, '../../modules/base/src/index.ts'),
+        ],
+        '@proto.ui/module-anatomy': [
+          path.resolve(import.meta.dirname, '../../modules/anatomy/src/index.ts'),
+        ],
+        '@proto.ui/module-expose': [
+          path.resolve(import.meta.dirname, '../../modules/expose/src/index.ts'),
+        ],
+      },
+    },
+  });
+  assert.equal(result.sourceClosure.complete, true, JSON.stringify(result.sourceClosure.missing));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === collectionIndexSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === collectionCreateSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === collectionTypesSource));
+  assert.equal(isTrustedRuntimeImplementationSource(collectionIndexSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(collectionCreateSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(collectionTypesSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(COLLECTION_RUNTIME_SOURCE_ROOT), false);
+  assert.equal(
+    isTrustedRuntimeImplementationSource(
+      path.join(COLLECTION_RUNTIME_SOURCE_ROOT, '..', 'outside.ts')
+    ),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(`${COLLECTION_RUNTIME_SOURCE_ROOT}-adjacent.ts`),
+    false
+  );
+  assert.deepEqual(
+    errors(result).filter((item) =>
+      item.location?.file.startsWith(`${COLLECTION_RUNTIME_SOURCE_ROOT}${path.sep}`)
+    ),
+    []
+  );
+  assert.deepEqual(
+    errors(result)
+      .filter((item) => item.location?.file === f.file())
+      .map((item) => item.code)
+      .sort(),
+    ['PUI_BOOL_CONDITION', 'PUI_COMPOSITE_MUTATION', 'PUI_COMPOSITE_OPERATOR_EQUALITY']
+  );
+});
+
+test('Expose runtime implementations are admitted while authored equivalents remain invalid', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `
+      import '@expose-runtime';
+      import { definePrototype } from '@proto.ui/core/authoring';
+      const value = { count: 0 };
+      value.count = 1;
+      if (value === value) {}
+      if (1) {}
+      export default definePrototype({ name: 'owner', setup() {
+        return view => view.el('div', {}, []);
+      } });
+    `,
+  });
+  const exposeIndexSource = path.join(EXPOSE_RUNTIME_SOURCE_ROOT, 'index.ts');
+  const exposeCreateSource = path.join(EXPOSE_RUNTIME_SOURCE_ROOT, 'create.ts');
+  const exposeErrorSource = path.join(EXPOSE_RUNTIME_SOURCE_ROOT, 'error.ts');
+  const exposeImplSource = path.join(EXPOSE_RUNTIME_SOURCE_ROOT, 'impl.ts');
+  const exposeKernelSource = path.join(EXPOSE_RUNTIME_SOURCE_ROOT, 'kernel.ts');
+  const exposeTypesSource = path.join(EXPOSE_RUNTIME_SOURCE_ROOT, 'types.ts');
+  const result = f.analyze({
+    compilerOptions: {
+      baseUrl: f.directory,
+      paths: {
+        '@expose-runtime': [exposeIndexSource],
+        '@proto.ui/core': [path.resolve(import.meta.dirname, '../../core/src/index.ts')],
+        '@proto.ui/module-base': [
+          path.resolve(import.meta.dirname, '../../modules/base/src/index.ts'),
+        ],
+      },
+    },
+  });
+  assert.equal(result.sourceClosure.complete, true, JSON.stringify(result.sourceClosure.missing));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === exposeIndexSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === exposeCreateSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === exposeErrorSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === exposeImplSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === exposeKernelSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === exposeTypesSource));
+  assert.equal(isTrustedRuntimeImplementationSource(exposeIndexSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(exposeCreateSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(exposeErrorSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(exposeImplSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(exposeKernelSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(exposeTypesSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(EXPOSE_RUNTIME_SOURCE_ROOT), false);
+  assert.equal(
+    isTrustedRuntimeImplementationSource(path.join(EXPOSE_RUNTIME_SOURCE_ROOT, '..', 'outside.ts')),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(`${EXPOSE_RUNTIME_SOURCE_ROOT}-adjacent.ts`),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(path.join(EXPOSE_RUNTIME_SOURCE_ROOT, '..', 'expose.ts')),
+    false
+  );
+  assert.deepEqual(
+    errors(result).filter((item) =>
+      item.location?.file.startsWith(`${EXPOSE_RUNTIME_SOURCE_ROOT}${path.sep}`)
+    ),
+    []
+  );
+  assert.deepEqual(
+    errors(result)
+      .filter((item) => item.location?.file === f.file())
+      .map((item) => item.code)
+      .sort(),
+    ['PUI_BOOL_CONDITION', 'PUI_COMPOSITE_MUTATION', 'PUI_COMPOSITE_OPERATOR_EQUALITY']
+  );
+});
+
+test('State runtime implementations are admitted while authored equivalents remain invalid', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `
+      import '@state-runtime';
+      import { definePrototype } from '@proto.ui/core/authoring';
+      const value = { count: 0 };
+      value.count = 1;
+      if (value === value) {}
+      if (1) {}
+      export default definePrototype({ name: 'owner', setup() {
+        return view => view.el('div', {}, []);
+      } });
+    `,
+  });
+  const stateIndexSource = path.join(STATE_RUNTIME_SOURCE_ROOT, 'index.ts');
+  const stateCreateSource = path.join(STATE_RUNTIME_SOURCE_ROOT, 'create.ts');
+  const stateImplSource = path.join(STATE_RUNTIME_SOURCE_ROOT, 'impl.ts');
+  const stateKernelSource = path.join(STATE_RUNTIME_SOURCE_ROOT, 'kernel.ts');
+  const stateTypesSource = path.join(STATE_RUNTIME_SOURCE_ROOT, 'types.ts');
+  const stateValidateSource = path.join(STATE_RUNTIME_SOURCE_ROOT, 'validate.ts');
+  const result = f.analyze({
+    compilerOptions: {
+      baseUrl: f.directory,
+      paths: {
+        '@state-runtime': [stateIndexSource],
+        '@proto.ui/core': [path.resolve(import.meta.dirname, '../../core/src/index.ts')],
+        '@proto.ui/module-base': [
+          path.resolve(import.meta.dirname, '../../modules/base/src/index.ts'),
+        ],
+        '@proto.ui/types': [path.resolve(import.meta.dirname, '../../types/src/index.ts')],
+      },
+    },
+  });
+  assert.equal(result.sourceClosure.complete, true, JSON.stringify(result.sourceClosure.missing));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === stateIndexSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === stateCreateSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === stateImplSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === stateKernelSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === stateTypesSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === stateValidateSource));
+  assert.equal(isTrustedRuntimeImplementationSource(stateIndexSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(stateCreateSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(stateImplSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(stateKernelSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(stateTypesSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(stateValidateSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(STATE_RUNTIME_SOURCE_ROOT), false);
+  assert.equal(
+    isTrustedRuntimeImplementationSource(path.dirname(STATE_RUNTIME_SOURCE_ROOT)),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(path.join(STATE_RUNTIME_SOURCE_ROOT, '..', 'outside.ts')),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(`${STATE_RUNTIME_SOURCE_ROOT}-adjacent.ts`),
+    false
+  );
+  assert.deepEqual(
+    errors(result).filter((item) =>
+      item.location?.file.startsWith(`${STATE_RUNTIME_SOURCE_ROOT}${path.sep}`)
+    ),
+    []
+  );
+  assert.deepEqual(
+    errors(result)
+      .filter((item) => item.location?.file === f.file())
+      .map((item) => item.code)
+      .sort(),
+    ['PUI_BOOL_CONDITION', 'PUI_COMPOSITE_MUTATION', 'PUI_COMPOSITE_OPERATOR_EQUALITY']
+  );
+});
+
+test('Table-structure runtime implementations are admitted while authored equivalents remain invalid', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `
+      import '@table-structure-runtime';
+      import { definePrototype } from '@proto.ui/core/authoring';
+      const value = { count: 0 };
+      value.count = 1;
+      if (value === value) {}
+      if (1) {}
+      export default definePrototype({ name: 'owner', setup() {
+        return view => view.el('div', {}, []);
+      } });
+    `,
+  });
+  const tableStructureIndexSource = path.join(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT, 'index.ts');
+  const tableStructureCreateSource = path.join(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT, 'create.ts');
+  const tableStructureFamilySource = path.join(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT, 'family.ts');
+  const tableStructureProjectionSource = path.join(
+    TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT,
+    'projection.ts'
+  );
+  const tableStructureTypesSource = path.join(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT, 'types.ts');
+  const result = f.analyze({
+    compilerOptions: {
+      baseUrl: f.directory,
+      paths: {
+        '@table-structure-runtime': [tableStructureIndexSource],
+        '@proto.ui/core': [path.resolve(import.meta.dirname, '../../core/src/index.ts')],
+        '@proto.ui/module-a11y': [
+          path.resolve(import.meta.dirname, '../../modules/a11y/src/index.ts'),
+        ],
+        '@proto.ui/module-anatomy': [
+          path.resolve(import.meta.dirname, '../../modules/anatomy/src/index.ts'),
+        ],
+        '@proto.ui/module-base': [
+          path.resolve(import.meta.dirname, '../../modules/base/src/index.ts'),
+        ],
+        '@proto.ui/module-expose': [
+          path.resolve(import.meta.dirname, '../../modules/expose/src/index.ts'),
+        ],
+        '@proto.ui/module-state': [
+          path.resolve(import.meta.dirname, '../../modules/state/src/index.ts'),
+        ],
+        '@proto.ui/types': [path.resolve(import.meta.dirname, '../../types/src/index.ts')],
+      },
+    },
+  });
+  assert.equal(result.sourceClosure.complete, true, JSON.stringify(result.sourceClosure.missing));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === tableStructureIndexSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === tableStructureCreateSource));
+  assert.ok(result.sourceClosure.files.some((file) => file.path === tableStructureFamilySource));
+  assert.ok(
+    result.sourceClosure.files.some((file) => file.path === tableStructureProjectionSource)
+  );
+  assert.ok(result.sourceClosure.files.some((file) => file.path === tableStructureTypesSource));
+  assert.equal(isTrustedRuntimeImplementationSource(tableStructureIndexSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(tableStructureCreateSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(tableStructureFamilySource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(tableStructureProjectionSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(tableStructureTypesSource), true);
+  assert.equal(isTrustedRuntimeImplementationSource(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT), false);
+  assert.equal(
+    isTrustedRuntimeImplementationSource(path.dirname(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT)),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(
+      path.join(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT, '..', 'outside.ts')
+    ),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(
+      path.join(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT, '..', 'table-structure.ts')
+    ),
+    false
+  );
+  assert.equal(
+    isTrustedRuntimeImplementationSource(`${TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT}-adjacent.ts`),
+    false
+  );
+  assert.deepEqual(
+    errors(result).filter((item) =>
+      item.location?.file.startsWith(`${TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT}${path.sep}`)
+    ),
+    []
+  );
+  assert.deepEqual(
+    errors(result)
+      .filter((item) => item.location?.file === f.file())
+      .map((item) => item.code)
+      .sort(),
+    ['PUI_BOOL_CONDITION', 'PUI_COMPOSITE_MUTATION', 'PUI_COMPOSITE_OPERATOR_EQUALITY']
+  );
+});
 
 test('Base Tabs uses the production selection helper for controlled and pending inputs', (t) => {
   const file = path.resolve(import.meta.dirname, '../../prototypes/base/src/tabs/selection.ts');
@@ -164,7 +783,7 @@ test('real cross-file aliases and reexports bind a transitive helper and invalid
       .filter((item) => item.role === 'source')
       .map((item) => path.basename(item.path))
       .sort(),
-    ['entry.ts', 'helper.ts', 'public.ts']
+    [path.basename(AUTHORING_DECLARATIONS), 'entry.ts', 'helper.ts', 'public.ts', 'target-ids.ts']
   );
   const second = f.analyze({
     sourceOverrides: { [f.file('helper.ts')]: 'export const ready: number = 1;' },
@@ -622,7 +1241,7 @@ test('client options cannot inject ambient Node or DOM declarations', (t) => {
       .getSourceFiles()
       .map((file) => file.fileName)
       .sort(),
-    [PRELUDE_PATH, f.file()].sort()
+    [PRELUDE_PATH, AUTHORING_DECLARATIONS, path.join(CORE_RUNTIME_SOURCE_ROOT, 'target-ids.ts'), f.file()].sort()
   );
   const result = analyzeProtoProgram(program);
   assert.deepEqual(errors(result), []);
