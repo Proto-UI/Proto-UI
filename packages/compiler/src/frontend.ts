@@ -22,6 +22,64 @@ export const PRELUDE_PATH = normalizeTsPath(
 export const AUTHORING_DECLARATIONS = normalizeTsPath(
   fileURLToPath(new URL('../prelude/authoring.d.ts', import.meta.url))
 );
+export const CORE_RUNTIME_SOURCE_ROOT = path.resolve(path.dirname(PRELUDE_PATH), '../../core/src');
+export const HOOKS_RUNTIME_SOURCE_ROOT = path.resolve(
+  path.dirname(PRELUDE_PATH),
+  '../../hooks/src'
+);
+export const A11Y_RUNTIME_SOURCE_ROOT = path.resolve(
+  path.dirname(PRELUDE_PATH),
+  '../../modules/a11y/src'
+);
+export const ANATOMY_RUNTIME_SOURCE_ROOT = path.resolve(
+  path.dirname(PRELUDE_PATH),
+  '../../modules/anatomy/src'
+);
+export const BASE_RUNTIME_SOURCE_ROOT = path.resolve(
+  path.dirname(PRELUDE_PATH),
+  '../../modules/base/src'
+);
+export const COLLECTION_RUNTIME_SOURCE_ROOT = path.resolve(
+  path.dirname(PRELUDE_PATH),
+  '../../modules/collection/src'
+);
+export const EXPOSE_RUNTIME_SOURCE_ROOT = path.resolve(
+  path.dirname(PRELUDE_PATH),
+  '../../modules/expose/src'
+);
+export const STATE_RUNTIME_SOURCE_ROOT = path.resolve(
+  path.dirname(PRELUDE_PATH),
+  '../../modules/state/src'
+);
+export const TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT = path.resolve(
+  path.dirname(PRELUDE_PATH),
+  '../../modules/table-structure/src'
+);
+
+const isRuntimeSourceDescendant = (root: string, resolved: string): boolean => {
+  const relative = path.relative(root, resolved);
+  return (
+    relative !== '' &&
+    relative !== '..' &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
+};
+
+export function isTrustedRuntimeImplementationSource(fileName: string): boolean {
+  const resolved = path.resolve(ts.sys.realpath?.(fileName) ?? fileName);
+  return (
+    isRuntimeSourceDescendant(CORE_RUNTIME_SOURCE_ROOT, resolved) ||
+    isRuntimeSourceDescendant(HOOKS_RUNTIME_SOURCE_ROOT, resolved) ||
+    isRuntimeSourceDescendant(A11Y_RUNTIME_SOURCE_ROOT, resolved) ||
+    isRuntimeSourceDescendant(ANATOMY_RUNTIME_SOURCE_ROOT, resolved) ||
+    isRuntimeSourceDescendant(BASE_RUNTIME_SOURCE_ROOT, resolved) ||
+    isRuntimeSourceDescendant(COLLECTION_RUNTIME_SOURCE_ROOT, resolved) ||
+    isRuntimeSourceDescendant(EXPOSE_RUNTIME_SOURCE_ROOT, resolved) ||
+    isRuntimeSourceDescendant(STATE_RUNTIME_SOURCE_ROOT, resolved) ||
+    isRuntimeSourceDescendant(TABLE_STRUCTURE_RUNTIME_SOURCE_ROOT, resolved)
+  );
+}
 
 const AUTH_MODULE = '@proto.ui/core/authoring';
 const SK = ts.SyntaxKind;
@@ -466,7 +524,11 @@ export function createProtoProgram(input: ProtoProgramOptions): ts.Program {
       return undefined;
     });
 
-  const program = ts.createProgram({ rootNames: [PRELUDE_PATH, ...roots], options, host });
+  const program = ts.createProgram({
+    rootNames: [PRELUDE_PATH, AUTHORING_DECLARATIONS, ...roots],
+    options,
+    host,
+  });
   for (const root of roots)
     if (!program.getSourceFile(root)) missing.push({ path: root, reason: 'Root missing.' });
   programRecords.set(program, record);
@@ -571,16 +633,32 @@ export const unalias = (checker: ts.TypeChecker, sym?: ts.Symbol) =>
   !sym ? undefined : sym.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(sym) : sym;
 const hasMod = (node: ts.Node, kind: ts.SyntaxKind) =>
   ts.canHaveModifiers(node) && (ts.getModifiers(node)?.some((mod) => mod.kind === kind) ?? false);
-export const isAuthHandle = (type: ts.Type, checker: ts.TypeChecker) =>
-  checker
-    .getPropertiesOfType(type)
-    .some(
+const isRuntimeHandleType = (type: ts.Type, checker: ts.TypeChecker): boolean => {
+  const symbol = type.aliasSymbol ?? type.getSymbol();
+  return (
+    /(?:Handle|Handles)(?:<|$)/.test(checker.typeToString(type)) &&
+    symbol?.declarations?.some((decl) =>
+      isTrustedRuntimeImplementationSource(decl.getSourceFile().fileName)
+    ) === true
+  );
+};
+export const isAuthHandle = (type: ts.Type, checker: ts.TypeChecker) => {
+  const parts = type.isUnion()
+    ? type.types.filter((part) => !(part.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void)))
+    : [type];
+  if (parts.length > 0 && parts.every((part) => isRuntimeHandleType(part, checker))) return true;
+  return parts.some((part) =>
+    checker.getPropertiesOfType(part).some(
       (prop) =>
         String(prop.escapedName).startsWith('__@kind@') &&
-        prop.declarations?.some((decl) =>
-          isCanonicalTsPath(decl.getSourceFile().fileName, AUTHORING_DECLARATIONS)
+        prop.declarations?.some(
+          (decl) =>
+            isCanonicalTsPath(decl.getSourceFile().fileName, AUTHORING_DECLARATIONS) ||
+            isTrustedRuntimeImplementationSource(decl.getSourceFile().fileName)
         ) === true
-    );
+    )
+  );
+};
 
 export const locationOf = (
   file: ts.SourceFile,
@@ -725,15 +803,19 @@ export function getAuthoringName(
   expr: ts.Expression
 ): string | undefined {
   const d = sourceBinding(checker, expr);
-  if (
-    !d ||
-    !isCanonicalTsPath(d.getSourceFile().fileName, AUTHORING_DECLARATIONS) ||
-    !(ts.isFunctionDeclaration(d) || ts.isVariableDeclaration(d)) ||
-    !d.name
-  )
+  if (!d || !(ts.isFunctionDeclaration(d) || ts.isVariableDeclaration(d)) || !d.name)
     return undefined;
   const symbol = checker.getSymbolAtLocation(d.name);
-  return symbol && authExports.get(symbol);
+  if (isCanonicalTsPath(d.getSourceFile().fileName, AUTHORING_DECLARATIONS))
+    return symbol && authExports.get(symbol);
+  const name = ts.isIdentifier(d.name) ? d.name.text : undefined;
+  if (
+    !isTrustedRuntimeImplementationSource(d.getSourceFile().fileName) ||
+    name === undefined ||
+    ![...authExports.values()].includes(name)
+  )
+    return undefined;
+  return name;
 }
 
 // --- Write targets & persistent capture analysis ---
@@ -1162,7 +1244,9 @@ function collectSetupFunctions(
     }
     ts.forEachChild(node, visit);
   };
-  for (const file of program.getSourceFiles()) if (!file.isDeclarationFile) visit(file);
+  for (const file of program.getSourceFiles())
+    if (!file.isDeclarationFile && !isTrustedRuntimeImplementationSource(file.fileName))
+      visit(file);
   return setups;
 }
 
@@ -1475,6 +1559,7 @@ export function analyzeProtoProgram(
     node: ts.Node,
     extra?: { callChain?: readonly string[]; relatedNodes?: readonly ts.Node[] }
   ) => {
+    if (isTrustedRuntimeImplementationSource(node.getSourceFile().fileName)) return;
     const [code, ruleId, criteria] = DIAGNOSTIC_RULES[ruleKey];
     const ctx = contextOf(node);
     const rawRelated = extra?.relatedNodes?.length
@@ -1509,6 +1594,7 @@ export function analyzeProtoProgram(
     ruleId = 'proto/complete-analysis',
     criterion = [fnd('COMPLETE')]
   ) => {
+    if (node && isTrustedRuntimeImplementationSource(node.getSourceFile().fileName)) return;
     diagnostics.push({
       code: 'PUI_COMPILER_MISSING',
       ruleId,
@@ -1777,6 +1863,7 @@ export function analyzeProtoProgram(
     const file = diag.file,
       targetNode = file && diag.start !== undefined ? nodeAt(file, diag.start) : undefined,
       access = targetNode ? accessAt(targetNode) : undefined;
+    if (file && isTrustedRuntimeImplementationSource(file.fileName)) continue;
     if (access && handledAccess.has(access)) continue;
     let isErr = syntactic.has(diag) || DEFINITE_TS_ERRORS.has(diag.code);
     if ((diag.code === 2339 || diag.code === 2551) && access) {

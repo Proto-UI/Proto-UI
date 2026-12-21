@@ -82,7 +82,7 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
     const revision = ++syncRevision;
     run = current;
     const parentContext = readContext(current);
-    if (parentContext) rejectFieldDuplicates(current, 'control');
+    if (parentContext !== null) rejectFieldDuplicates(current, 'control');
     const ctx = parentContext ?? {
         disabled: false,
         readOnly: false,
@@ -114,10 +114,10 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
     return revision === syncRevision;
   };
   const notify = (reason: string) => {
-    if (!run) return;
+    if (run === null) return;
     if (optional) {
       try {
-        if (!run.context.tryRead(FIELD_CONTEXT)) return;
+        if (run.context.tryRead(FIELD_CONTEXT) === null) return;
       } catch (error) {
         if (
           ['CONTEXT_DISCONNECTED', 'CONTEXT_SUBSCRIPTION_REQUIRED'].includes(
@@ -135,21 +135,24 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
     (): FieldControlSnapshot => ({
       value: copyFieldValue(report.value),
       initialValue: copyFieldValue(report.initialValue ?? null),
-      focused: !!report.focused,
-      composing: !!report.composing,
-      disabled: !!run?.props.get().disabled || controlPolicy.disabled,
-      readOnly: !!run?.props.get().readOnly || controlPolicy.readOnly,
-      required: !!run?.props.get().required || controlPolicy.required,
+      focused: report.focused === true,
+      composing: report.composing === true,
+      disabled:
+        (run !== null ? run.props.get().disabled === true : false) || controlPolicy.disabled,
+      readOnly:
+        (run !== null ? run.props.get().readOnly === true : false) || controlPolicy.readOnly,
+      required:
+        (run !== null ? run.props.get().required === true : false) || controlPolicy.required,
       active,
     })
   );
   def.expose.method('reportField', (next: FieldControlReport): boolean => {
-    if (!run) return false;
+    if (run === null) return false;
     const previousReport = report;
     const normalized = normalizeFieldControlReport(next);
     // An invalid/throwing payload leaves both current value and initial baseline
     // untouched. A reentrant newer report must not be overwritten by this one.
-    if (!normalized || !run || report !== previousReport) return false;
+    if (normalized === undefined || run === null || report !== previousReport) return false;
     const reason = normalized.reason ?? 'sync';
     if (
       (fieldDisabled.get() || fieldReadOnly.get()) &&
@@ -158,7 +161,11 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
       // Editing policy does not extend a composition that has already ended.
       // Retire only that lifecycle fact; keep the canonical value/baseline and
       // do not turn a rejected edit into automatic onChange validation.
-      if (reason === 'compositionend' && normalized.composing === false && report.composing) {
+      if (
+        reason === 'compositionend' &&
+        normalized.composing === false &&
+        report.composing === true
+      ) {
         report = { ...report, composing: false };
         notify('sync');
       }
@@ -183,7 +190,7 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
   def.expose.method(
     '__fieldSetPolicy',
     (next: { disabled?: boolean; readOnly?: boolean; required?: boolean }) => {
-      if (!run || !next || typeof next !== 'object') return false;
+      if (run === null || next === null || typeof next !== 'object') return false;
       const disabled = next.disabled ?? false,
         readOnly = next.readOnly ?? false,
         required = next.required ?? false;

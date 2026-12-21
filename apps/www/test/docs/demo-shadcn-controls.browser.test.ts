@@ -1,8 +1,7 @@
 // @vitest-environment node
 
-import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { copySourceBindingIssues } from './copy-command-evidence';
+import { copySourceBinding, copySourceBindingIssues } from './copy-command-evidence';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Browser, Locator, Page } from 'playwright-core';
@@ -615,12 +614,7 @@ describe.sequential('shadcn control documentation browser regressions', () => {
   }, 180_000);
 
   it('gives each Checkbox one focusable control and keeps the glyph unnamed', async () => {
-    const source = {
-      exactSHA: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-      dirty: Boolean(execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim()),
-      expectedSHA: process.env.CANDIDATE_SHA ?? process.env.PROTO_UI_EXPECTED_REVISION ?? null,
-      eventSHA: process.env.GITHUB_SHA ?? null,
-    };
+    const source = copySourceBinding();
     expect(copySourceBindingIssues(source, Boolean(process.env.CI))).toEqual([]);
     const commit = source.exactSHA;
     const evidence = path.join(

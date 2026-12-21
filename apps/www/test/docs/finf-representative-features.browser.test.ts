@@ -5,14 +5,9 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
-import { chromium, type Browser, type Page, type Locator, type JSHandle } from 'playwright-core';
+import { type Browser, type Page, type Locator, type JSHandle } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  chromeExecutable,
-  startServer,
-  stopServer,
-  type RuntimeId,
-} from '../helpers/browser-harness';
+import { launchBrowser, startServer, stopServer, type RuntimeId } from '../helpers/browser-harness';
 import {
   collectLiquidMaterialObservation,
   liquidMaterialSubjectSelector,
@@ -1336,18 +1331,11 @@ async function runCase(testCase: Case) {
   const capture: Journey['capture'] = async (state, observation = {}, crop) => {
     const file = `${testCase.id}-${state}.png`;
     await page.evaluate(() => document.fonts.ready);
-    if (crop)
-      await crop.screenshot({
-        path: path.join(output, file),
-        animations: ['popover', 'calendar'].includes(testCase.component) ? 'allow' : 'disabled',
-        timeout: 10_000,
-      });
-    else
-      await page.screenshot({
-        path: path.join(output, file),
-        animations: ['popover', 'calendar'].includes(testCase.component) ? 'allow' : 'disabled',
-        timeout: 10_000,
-      });
+    await (crop ?? page).screenshot({
+      path: path.join(output, file),
+      animations: ['popover', 'calendar'].includes(testCase.component) ? 'allow' : 'disabled',
+      timeout: 10_000,
+    });
     let capturedObservation = observation;
     if (
       testCase.family === 'liquid-glass' &&
@@ -2536,24 +2524,29 @@ async function runtimeTabsJourney({ page, previewer, family, capture }: Journey)
   }
 }
 
+type CaseDefinition = readonly [string, string, (journey: Journey) => Promise<void>];
+const FAMILY_FORM_CASES = [
+  ['form', 'forms', formJourney],
+  ['fieldset', 'forms', fieldsetJourney],
+  ['checkbox-group', 'forms', checkboxGroupJourney],
+] as const;
+const FAMILY_OVERLAY_CASES = [
+  ['accordion', 'disclosure-overlays', accordionJourney],
+  ['popover', 'disclosure-overlays', popoverJourney],
+  ['alert-dialog', 'modal-overlays', alertDialogJourney],
+  ['runtime-tabs', 'runtime-tabs', runtimeTabsJourney],
+] as const;
+const familyCases = (family: Family, definitions: readonly CaseDefinition[]): Case[] =>
+  definitions.map(([component, group, run]) => ({
+    id: `${family}-${component}`,
+    group,
+    family,
+    component,
+    run,
+  }));
+
 const cases: Case[] = [
-  ...FAMILIES.flatMap((family) => [
-    { id: `${family}-form`, group: 'forms', family, component: 'form', run: formJourney },
-    {
-      id: `${family}-fieldset`,
-      group: 'forms',
-      family,
-      component: 'fieldset',
-      run: fieldsetJourney,
-    },
-    {
-      id: `${family}-checkbox-group`,
-      group: 'forms',
-      family,
-      component: 'checkbox-group',
-      run: checkboxGroupJourney,
-    },
-  ]),
+  ...FAMILIES.flatMap((family) => familyCases(family, FAMILY_FORM_CASES)),
   ...CALENDAR_STATES.map((state) => ({
     id: `shadcn-calendar-${state}`,
     group: 'calendar',
@@ -2576,36 +2569,7 @@ const cases: Case[] = [
     component: 'drawer',
     run: drawerJourney,
   },
-  ...FAMILIES.flatMap((family) => [
-    {
-      id: `${family}-accordion`,
-      group: 'disclosure-overlays',
-      family,
-      component: 'accordion',
-      run: accordionJourney,
-    },
-    {
-      id: `${family}-popover`,
-      group: 'disclosure-overlays',
-      family,
-      component: 'popover',
-      run: popoverJourney,
-    },
-    {
-      id: `${family}-alert-dialog`,
-      group: 'modal-overlays',
-      family,
-      component: 'alert-dialog',
-      run: alertDialogJourney,
-    },
-    {
-      id: `${family}-runtime-tabs`,
-      group: 'runtime-tabs',
-      family,
-      component: 'runtime-tabs',
-      run: runtimeTabsJourney,
-    },
-  ]),
+  ...FAMILIES.flatMap((family) => familyCases(family, FAMILY_OVERLAY_CASES)),
   ...(['wc', 'react', 'vue', 'vue2'] as const).map((runtime) => ({
     id: `liquid-glass-accordion-${runtime}-reservation`,
     group: 'liquid-reservation',
@@ -2645,12 +2609,7 @@ beforeAll(async () => {
     baseUrl = await startServer('/');
     if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(baseUrl).hostname))
       throw new Error('Evidence may visit only this job’s own loopback documentation server.');
-    browser = await chromium.launch({
-      executablePath: await chromeExecutable(),
-      headless: true,
-      chromiumSandbox: true,
-      args: ['--disable-dev-shm-usage'],
-    });
+    browser = await launchBrowser();
   } catch (error) {
     for (const testCase of selectedCases)
       await writeJson(`${testCase.id}.json`, {

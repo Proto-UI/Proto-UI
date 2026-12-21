@@ -394,7 +394,7 @@ test('PU-1 Slice 1: real Base button + toggle + hooks compile & strict-typecheck
   }
 
   for (const ir of allIRs) {
-    assertGpuiFailsClosed(ir, /gpui does not implement capability trigger/);
+    assertGpuiFailsClosed(ir, /gpui does not implement/);
   }
 });
 

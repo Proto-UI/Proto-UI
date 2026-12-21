@@ -88,7 +88,7 @@ function setupCommandCore<P extends CommandSubstrateProps>(
   };
   def.expose.method('focusSelf', focusSelf);
 
-  if (accessible) {
+  if (accessible !== null) {
     accessible.role('button');
     accessible.nameFromContent();
     accessible.state('disabled', disabled);
@@ -106,7 +106,7 @@ function setupCommandCore<P extends CommandSubstrateProps>(
   };
   const resetInteraction = (reason: string, resetOptions?: { blur?: boolean }) => {
     clearTransient(reason);
-    if (resetOptions?.blur) focusable.blur();
+    if (resetOptions?.blur === true) focusable.blur();
   };
 
   const onSpaceKeyDown = commandSpaceHandler(
@@ -175,6 +175,6 @@ export function setupInteractiveCommand(
   return setupCommandCore(def, reasonPrefix, {
     accessibleButton: false,
     globalSpaceKey: false,
-    focusableWhenDisabled: !!options?.focusableWhenDisabled,
+    focusableWhenDisabled: options?.focusableWhenDisabled === true,
   });
 }

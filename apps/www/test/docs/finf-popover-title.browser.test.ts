@@ -23,28 +23,15 @@ import {
   stopServer,
   selectRuntime,
   applyColorScheme,
+  readCheckoutEvidenceCandidate,
 } from '../helpers/browser-harness';
 
 const route = '/en/ui-libraries/shadcn/popover/';
 const demoId = 'demo-shadcn-popover';
 const output =
   process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-popover-title');
-const revision = execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();
-const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}']).toString().trim();
-const trackedChanges = execFileSync('git', ['diff', '--name-only', 'HEAD']).toString().trim();
-const untrackedChanges = execFileSync('git', ['ls-files', '--others', '--exclude-standard'])
-  .toString()
-  .trim();
-const candidate = {
-  revision,
-  tree,
-  cleanExactCommit: !trackedChanges && !untrackedChanges,
-  trackedChanges: trackedChanges ? trackedChanges.split('\n') : [],
-  untrackedChanges: untrackedChanges ? untrackedChanges.split('\n') : [],
-  trackedPatchSha256: createHash('sha256')
-    .update(execFileSync('git', ['diff', '--binary', 'HEAD']))
-    .digest('hex'),
-};
+const candidate = readCheckoutEvidenceCandidate();
+const { revision, tree } = candidate;
 const references = {
   proposal: 'internal/contracts/overlay/shadcn-popover-title.presentation.v0.md',
   upstream: 'c2a67849be260701852b0977ba15eb5f3a0ce2a4',

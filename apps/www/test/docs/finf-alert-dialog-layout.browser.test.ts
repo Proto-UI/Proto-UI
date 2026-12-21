@@ -1,7 +1,6 @@
 // @vitest-environment node
 // Planned native evidence for issue.1097.002. Execution belongs to the official runner.
 import { integrationExecutor } from '../helpers/integration-executor';
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -25,6 +24,7 @@ import {
   RUNTIMES,
   applyColorScheme,
   chromeExecutable,
+  readCheckoutEvidenceCandidate,
   selectRuntime,
   startServer,
   stopServer,
@@ -121,22 +121,8 @@ const caseIds = RUNTIMES.flatMap((runtime) =>
     scenarios.map((scenario) => `alert-layout-new-york-v4-${runtime}-${scheme}-${scenario.id}`)
   )
 );
-const revision = execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();
-const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}']).toString().trim();
-const trackedChanges = execFileSync('git', ['diff', '--name-only', 'HEAD']).toString().trim();
-const untrackedChanges = execFileSync('git', ['ls-files', '--others', '--exclude-standard'])
-  .toString()
-  .trim();
-const candidate = {
-  revision,
-  tree,
-  cleanExactCommit: !trackedChanges && !untrackedChanges,
-  trackedChanges: trackedChanges ? trackedChanges.split('\n') : [],
-  untrackedChanges: untrackedChanges ? untrackedChanges.split('\n') : [],
-  trackedPatchSha256: createHash('sha256')
-    .update(execFileSync('git', ['diff', '--binary', 'HEAD']))
-    .digest('hex'),
-};
+const candidate = readCheckoutEvidenceCandidate();
+const { revision, tree } = candidate;
 const sourcePaths = [
   reference.contract,
   'spec/prototypes/P-SHADCN-ALERT-DIALOG-HEADER.yaml',

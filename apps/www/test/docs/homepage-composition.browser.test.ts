@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -8,7 +7,11 @@ import type { Browser, BrowserContext, Locator, Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchBrowser, startServer, stopServer, RUNTIMES } from '../helpers/browser-harness';
 import { revealHeaderPreferences } from './site-header-browser';
-import { copySourceBindingIssues, type CopySourceBinding } from './copy-command-evidence';
+import {
+  copySourceBinding,
+  copySourceBindingIssues,
+  type CopySourceBinding,
+} from './copy-command-evidence';
 
 // Eight fresh, credential-free homepage contexts; six layout samples reuse each page.
 // Four separate width-fixture contexts isolate intrinsic input sizing.
@@ -132,12 +135,7 @@ it('passive evidence rejects invalid and incomplete generations', () => {
 
 beforeAll(async () => {
   await mkdir(directory, { recursive: true });
-  source = {
-    exactSHA: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-    dirty: Boolean(execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim()),
-    expectedSHA: process.env.CANDIDATE_SHA ?? process.env.PROTO_UI_EXPECTED_REVISION ?? null,
-    eventSHA: process.env.GITHUB_SHA ?? null,
-  };
+  source = copySourceBinding();
   testSha256 = createHash('sha256')
     .update(await readFile(new URL('./homepage-composition.browser.test.ts', import.meta.url)))
     .digest('hex');

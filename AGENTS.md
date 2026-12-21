@@ -9,6 +9,8 @@ Entry point for coding agents working in this repository. Keep instructions shor
 3. Use `internal/contracts/**` only as a transitional fallback when no `spec/**` entity owns the subject yet.
 4. For a snapshot-centered overview, run `corepack pnpm@10.32.1 spec:docs:agent` and read the Git-ignored `internal/agent/PROJECT-UNDERSTANDING.zh-CN.md`.
 
+When work is performed by several machines or agents, read `.agents/skills/pui-worktree/SKILL.md` before creating a checkout. A path on another machine is never a source contract. Use a remote branch, commit, checksum-bound patch, or published artifact for handoff.
+
 ## Engineering principles
 
 - **Definition-first:** `spec/**` is the machine-governed source of truth. Follow [prototype upstream conformance](internal/governance/prototype-upstream-conformance.md). Define missing portable semantics before inventing host-specific workarounds or Web-only bypasses.
@@ -59,6 +61,7 @@ Optional focused engineering guides under `.agents/skills/`:
 | `pui-test`         | Focused unit, conformance, browser, and docs tests                         |
 | `pui-review`       | Independent PR/diff review                                                 |
 | `pui-release-prep` | Global exact-version release preparation and rehearsal                     |
+| `pui-worktree`     | Low-I/O local clones, sparse worktrees, cross-machine handoff, and cleanup  |
 
 ## Repository map
 

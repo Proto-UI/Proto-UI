@@ -4,15 +4,27 @@ import {
   SHADCN_STYLE_IDS,
   SHADCN_STYLE_SCOPE,
   normalizeShadcnStyle,
+  type ShadcnStyleChoice,
   type ShadcnStyleId,
   type ShadcnStyleProps,
 } from './context';
 
+type ShadcnStylePropsDeclaration = {
+  define(spec: {
+    styleProfile: {
+      type: 'enum';
+      options: readonly string[];
+      empty: 'fallback';
+    };
+  }): void;
+  setDefaults(defaults: { styleProfile: ShadcnStyleChoice }): void;
+};
+
 function declareChoice<Props extends ShadcnStyleProps, Exposes = Record<string, unknown>>(
   def: DefHandle<Props, Exposes>
 ) {
-  const cdef = def as unknown as DefHandle<ShadcnStyleProps>;
-  cdef.props.define({
+  const props = def.props as ShadcnStylePropsDeclaration;
+  props.define({
     styleProfile: {
       type: 'enum',
       options: [...SHADCN_STYLE_IDS, 'new-york', 'inherit'],
@@ -20,7 +32,7 @@ function declareChoice<Props extends ShadcnStyleProps, Exposes = Record<string, 
     },
   });
   // Only a non-selecting sentinel may default: a concrete default would mask inheritance.
-  cdef.props.setDefaults({ styleProfile: 'inherit' });
+  props.setDefaults({ styleProfile: 'inherit' });
 }
 
 /** Derives paint only. Does not own Base state or mutate host/editor instances. */
@@ -41,7 +53,7 @@ export function setupShadcnStyleSelection<
     const explicit = normalizeShadcnStyle(run.props.getRaw().styleProfile);
     const inherited = run.context.tryRead(SHADCN_STYLE_SCOPE)?.style ?? null;
     const next = explicit ?? inherited ?? compatibilityStyle;
-    if (options.supportedStyles && !options.supportedStyles.includes(next)) {
+    if (options.supportedStyles !== undefined && !options.supportedStyles.includes(next)) {
       throw new Error(`[shadcn-style-scope] Unsupported style for this consumer: ${next}`);
     }
     selected.set(next, 'reason: shadcn style selection');

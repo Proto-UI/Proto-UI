@@ -24,6 +24,27 @@ corepack enable
 corepack pnpm@10.32.1 install --frozen-lockfile
 ```
 
+### Independent development machines
+
+Each development machine owns its checkout, worktree registrations, package directories, build outputs and caches. Do not assume that another contributor can access a local path or a shared mount.
+
+Use a machine-local clone when the canonical checkout is elsewhere or unavailable. For a large repository, materialize only the paths needed for the task:
+
+```sh
+git clone --filter=blob:none --no-checkout <remote-url> <repo>
+git -C <repo> fetch origin main
+git -C <repo> worktree add --no-checkout <worktree> -b <task-branch> origin/main
+git -C <worktree> sparse-checkout init --cone
+git -C <worktree> sparse-checkout set packages/<area> apps/www/test/<area>
+git -C <worktree> checkout
+```
+
+Keep a canonical checkout free of task edits when it is used as an object and ref source. Git worktrees share repository objects automatically. Reflinks and copy-on-write are optional filesystem capabilities, so probe them before relying on them. A shared pnpm store can reduce dependency copies when pnpm supports that layout. Do not share writable source files, `node_modules`, build targets or generated output directories between active tasks.
+
+Before materializing a large worktree, check free space, inode headroom, quota, the current branch and the base SHA. Keep full checkouts and build outputs out of `/tmp`. When another machine owns unfinished work, fetch its branch or apply a checksum-bound patch into a local worktree. Never clean, reset or remove a worktree by guessing a path on that machine.
+
+After publication, verify the remote branch head and move required evidence to its designated repository. Remove a worktree only when no process uses its cwd or file descriptors and no unrelated changes remain. Then run `git worktree prune` from the owning clone.
+
 Create a short-lived branch from `main`. Never edit generated files by hand; update their source and run the generator instead.
 
 Common local commands:
@@ -89,7 +110,7 @@ Before opening a PR, read the [contribution provenance policy](./internal/govern
 
 ## Coding agents
 
-Coding agents start from [AGENTS.md](./AGENTS.md) and the focused skills under `.agents/skills/` (`pui-spec`, `pui-module`, `pui-adapter`, `pui-prototype`, `pui-test`, `pui-review`, `pui-release-prep`). Privileged or irreversible actions (publication, releases, access, secrets, rulesets) and genuinely unresolved product choices always require human approval.
+Coding agents start from [AGENTS.md](./AGENTS.md) and the focused skills under `.agents/skills/` (`pui-spec`, `pui-module`, `pui-adapter`, `pui-prototype`, `pui-test`, `pui-review`, `pui-release-prep`, `pui-worktree`). Privileged or irreversible actions (publication, releases, access, secrets, rulesets) and genuinely unresolved product choices always require human approval.
 
 ## Communication
 

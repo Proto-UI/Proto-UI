@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   copyPaintIssues,
   copyShadowLayers,
+  copySourceBinding,
   copySourceBindingIssues,
   type CopyPaint,
 } from './copy-command-evidence';
@@ -323,5 +324,39 @@ describe('checkout evidence identity', () => {
       'checkout has uncommitted changes'
     );
     expect(copySourceBindingIssues({ ...binding, dirty: true }, false)).toEqual([]);
+  });
+});
+
+describe('copy source binding factory', () => {
+  const savedEnv = {
+    CANDIDATE_SHA: process.env.CANDIDATE_SHA,
+    PROTO_UI_EXPECTED_REVISION: process.env.PROTO_UI_EXPECTED_REVISION,
+    GITHUB_SHA: process.env.GITHUB_SHA,
+  };
+  afterEach(() => {
+    for (const [key, value] of Object.entries(savedEnv))
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+  });
+  it('binds the real checkout and keeps candidate/event identities separate', () => {
+    delete process.env.CANDIDATE_SHA;
+    delete process.env.PROTO_UI_EXPECTED_REVISION;
+    delete process.env.GITHUB_SHA;
+    const binding = copySourceBinding();
+    expect(binding.exactSHA).toMatch(/^[a-f\d]{40}$/);
+    expect(typeof binding.dirty).toBe('boolean');
+    expect(binding.expectedSHA).toBeNull();
+    expect(binding.eventSHA).toBeNull();
+    expect(copySourceBindingIssues(binding, false)).toEqual([]);
+
+    process.env.PROTO_UI_EXPECTED_REVISION = 'a'.repeat(40);
+    expect(copySourceBinding().expectedSHA).toBe('a'.repeat(40));
+    process.env.CANDIDATE_SHA = 'b'.repeat(40);
+    expect(copySourceBinding().expectedSHA).toBe('b'.repeat(40));
+    process.env.GITHUB_SHA = 'c'.repeat(40);
+    const bound = copySourceBinding();
+    expect(bound.expectedSHA).toBe('b'.repeat(40));
+    expect(bound.eventSHA).toBe('c'.repeat(40));
+    expect(bound.exactSHA).toBe(binding.exactSHA);
   });
 });
