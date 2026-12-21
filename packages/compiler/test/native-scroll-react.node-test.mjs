@@ -321,14 +321,13 @@ test('admission follows target realizations and preserves bounded fallback', () 
   for (const [target, emit] of [
     ['vue2', emitVue2],
     ['vue3', emitVue3],
+    ['web-components', emitWebComponents],
   ]) {
     assert.equal(supportsLocalModule(analyzeComponent(ir, target)), false, target);
     assert.match(emit(ir), /\bViewGeometry\b/, target);
     assert.match(emit(ir), /\bbindScroll\b/, target);
     assert.doesNotMatch(emit(ir), /\bbindInputView\b/, target);
   }
-  assert.equal(supportsLocalModule(analyzeComponent(ir, 'web-components')), false, 'web-components');
-  assert.match(emitWebComponents(ir), /\bbindInputView\b/, 'web-components');
 });
 
 async function bundleReactHarness(modules) {

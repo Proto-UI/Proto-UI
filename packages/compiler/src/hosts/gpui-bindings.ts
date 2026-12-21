@@ -95,6 +95,14 @@ export interface GpuiCapabilities {
   readonly positioning: { readonly x?: string; readonly y?: string } | undefined;
   readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
   readonly boundary: { readonly callback?: string; readonly closeOnEscape?: string } | undefined;
+  readonly geometry:
+    | {
+        readonly revision: string;
+        readonly request?: string;
+        readonly mode: 'exact' | 'at-least';
+        readonly callback?: string;
+      }
+    | undefined;
 }
 
 export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis): GpuiCapabilities {
@@ -102,6 +110,8 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
   const positioning = capabilityOf(body.capabilities, 'positioning');
   const overlay = capabilityOf(body.capabilities, 'overlay');
   const boundary = capabilityOf(body.capabilities, 'boundary');
+  const geometry = capabilityOf(body.capabilities, 'geometry');
+  const geometryRevision = capInput(geometry, 'revision');
   const styleRules = body.capabilities.flatMap((cap) => {
     if (cap.kind !== 'style-rule') return [];
     const when = capInput(cap, 'when');
@@ -130,7 +140,47 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     boundary: boundary
       ? { callback: boundary.callback, closeOnEscape: capInput(boundary, 'closeOnEscape') }
       : undefined,
+    geometry:
+      geometry && geometryRevision
+        ? {
+            revision: geometryRevision,
+            request: capInput(geometry, 'request'),
+            mode: geometry.mode === 'exact' ? 'exact' : 'at-least',
+            callback: geometry.callback,
+          }
+        : undefined,
   };
+}
+
+export function gpuiGeometryInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt[] {
+  if (!caps.geometry) return [];
+  const rev = b.value(caps.geometry.revision, 'new').e;
+  const req = caps.geometry.request ? b.value(caps.geometry.request, 'new').e : undefined;
+  const mode =
+    caps.geometry.mode === 'exact'
+      ? 'p::view_geometry::GeometryMode::Exact'
+      : 'p::view_geometry::GeometryMode::AtLeast';
+  const init: Stmt = {
+    kind: 'let',
+    pat: rIdent('view_geometry'),
+    init: rCall('p::view_geometry::ViewGeometry::new', [rPath(mode)]),
+  };
+  if (req) {
+    return [init, gpuiStmt(rMethod(rPath('view_geometry'), 'publish', [rev, req]))];
+  }
+  if (rev.kind === 'path' || rev.kind === 'field') {
+    return [init, gpuiStmt(rMethod(rPath('view_geometry'), 'publish', [rev, rev]))];
+  }
+  return [
+    init,
+    { kind: 'let', pat: rIdent('__pui_geometry_revision'), init: rev },
+    gpuiStmt(
+      rMethod(rPath('view_geometry'), 'publish', [
+        rPath('__pui_geometry_revision'),
+        rPath('__pui_geometry_revision'),
+      ])
+    ),
+  ];
 }
 
 /** Entity struct fields and constructor bindings for GPUI storage and capabilities. */
@@ -155,6 +205,9 @@ export function gpuiEntityStorage(
       ? [{ name: 'publication', type: rType('p::PublicationQueue', [rType(`${N}Command`)]) }]
       : []),
     ...(caps.focus ? [{ name: 'focus_handle', type: rType('g::FocusHandle') }] : []),
+    ...(caps.geometry
+      ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
+      : []),
     ...(caps.styled
       ? [
           {
@@ -191,6 +244,7 @@ export function gpuiEntityStorage(
     ...b.observerFields.map(({ name }) => ({ name })),
     ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
     ...(caps.focus ? [{ name: 'focus_handle', value: rMethod(gpuiCx, 'focus_handle') }] : []),
+    ...(caps.geometry ? [{ name: 'view_geometry' }] : []),
     ...(caps.styled
       ? [{ name: 'resolve_token', value: rCall('Box::new', [rPath('resolve_token')]) }]
       : []),

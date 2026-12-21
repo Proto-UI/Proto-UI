@@ -6,8 +6,12 @@ import {
   defineAsHook,
   definePrototype,
   tw,
+  type AsHook,
   type Definition,
+  type EventHandle,
+  type Focusable,
   type Renderer,
+  type StateHandle,
 } from '@proto.ui/core/authoring';
 export type {
   ButtonProps,
@@ -43,7 +47,7 @@ function setupButton(def: Definition) {
 
   // P-BASE-BUTTON-FOCUSABLE, P-BASE-BUTTON-DISABLED-REJECT-FOCUS
   const focusable = asFocusable();
-  focusable.configure({ disabled: false });
+  focusable.configure({ disabled: props.disabled });
 
   const focused = focusable.focused;
   const focusVisible = focusable.focusVisible;
@@ -74,7 +78,6 @@ function setupButton(def: Definition) {
   const syncDisabled = def.action('syncDisabled', (run) => {
     const nextDisabled = run.get(props.disabled);
     run.set(disabled, nextDisabled);
-    focusable.configure({ disabled: nextDisabled });
     if (nextDisabled) {
       run.set(hovered, false);
       run.set(pressed, false);
@@ -84,7 +87,7 @@ function setupButton(def: Definition) {
   def.observe(props.disabled, syncDisabled);
 
   // P-BASE-BUTTON-CLICK-SIGNAL, P-BASE-BUTTON-CLICK-PROTOCOL-NAME
-  const click = def.expose.event('click');
+  const click = def.expose.event<void>('click');
   // P-BASE-BUTTON-ROLE-COMMAND
 
   // P-BASE-BUTTON-ACCESSIBLE-ROLE
@@ -100,6 +103,7 @@ function setupButton(def: Definition) {
   });
   asControlLabel().target(activate);
   accessible.action('activate', activate);
+  def.event.on('press.commit', activate);
 
   // P-BASE-BUTTON-KEYBOARD-ACTIVATION, P-BASE-BUTTON-KEYBOARD-SPACE-PREVENT-DEFAULT,
   // HC-DEFAULT-ACTION-0001: prevention is requested through the portable
@@ -148,21 +152,30 @@ function setupButton(def: Definition) {
     def.action('pointerUp', (run) => run.set(pressed, false)),
   );
 
-  // P-BASE-BUTTON-ROLE-COMMAND, P-BASE-BUTTON-DISABLED-SUPPRESS-ACTIVATION
-  def.event.on(
-    'press.commit',
-    def.action('pressCommit', (run) => {
-      run.set(pressed, false);
-      if (!run.get(disabled)) run.emit(click, undefined);
-    }),
-  );
-
   /*
    * P-BASE-BUTTON-PROP-LABEL-DEFERRED: independent naming uses InstanceAssociations.controlLabel.
    * TODO(P-BASE-BUTTON-A11Y-ENHANCEMENT): practice optional a11y enhancements through the future a11y syntax.
    */
-  return (renderer: Renderer) => renderer.slot();
+  return {
+    disabled,
+    hovered,
+    focused,
+    focusVisible,
+    pressed,
+    focusSelf: focusable.focusSelf,
+    click,
+  };
 }
+
+type ButtonHookResult = {
+  readonly disabled: StateHandle<boolean>;
+  readonly hovered: StateHandle<boolean>;
+  readonly focused: Focusable['focused'];
+  readonly focusVisible: Focusable['focusVisible'];
+  readonly pressed: StateHandle<boolean>;
+  readonly focusSelf: Focusable['focusSelf'];
+  readonly click: EventHandle<void>;
+};
 
 /*
  * P-BASE-BUTTON criteria outside Button-internal prototype syntax:
@@ -175,7 +188,7 @@ function setupButton(def: Definition) {
  */
 
 // P-BASE-BUTTON-AUTHORING-ENTRIES
-export const asButton = defineAsHook({
+export const asButton: AsHook<ButtonHookResult> = defineAsHook({
   name: 'as-button',
   setup: setupButton,
 });
@@ -184,7 +197,7 @@ const button = definePrototype({
   name: 'base-button',
   setup() {
     asButton();
-    return (renderer: Renderer) => renderer.slot();
+    return (renderer: Renderer) => renderer.el('div', {}, [renderer.slot()]);
   },
 });
 

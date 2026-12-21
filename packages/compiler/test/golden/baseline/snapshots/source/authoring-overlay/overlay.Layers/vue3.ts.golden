@@ -255,6 +255,9 @@ const Panel = defineComponent({
                 });
             });
         }
+        let $needsNativeCommit = false;
+        let $mountedRoot: HTMLElement | null = null;
+        let $mountedOwner: HTMLElement | null = null;
         const $viewEpoch_3 = bindViewEpoch((_root_5, $signal_5) => {
             $geometry.attach(_root_5, $signal_5, undefined);
             $overlay.attach($geometry, _root_5, $portalOwner.value as HTMLElement, $signal_5, () => {
@@ -305,17 +308,27 @@ const Panel = defineComponent({
         });
         const $bindView_3 = shallowRef<HTMLElement | null>(null);
         watch($bindView_3, ($el, $prev) => {
-            if ($el && $prev && $el !== $prev) {
-                $viewEpoch_3($el);
-                $commitView();
+            if ($el && (!$prev || $el !== $prev)) {
+                if ($el && $portalOwner.value && ($el !== $mountedRoot || $portalOwner.value !== $mountedOwner)) {
+                    $needsNativeCommit = false;
+                    $viewEpoch_3($el);
+                    $commitView();
+                    $mountedRoot = $el;
+                    $mountedOwner = $portalOwner.value;
+                }
             }
         }, {
             flush: "post"
         });
         watch($portalOwner, ($owner_8, $previousOwner) => {
             if ($owner_8 && $owner_8 !== $previousOwner) {
-                $viewEpoch_3($bindView_3.value);
-                $commitView();
+                if ($bindView_3.value && $owner_8 && ($bindView_3.value !== $mountedRoot || $owner_8 !== $mountedOwner)) {
+                    $needsNativeCommit = false;
+                    $viewEpoch_3($bindView_3.value);
+                    $commitView();
+                    $mountedRoot = $bindView_3.value;
+                    $mountedOwner = $owner_8;
+                }
             }
         }, {
             flush: "post"
@@ -324,22 +337,34 @@ const Panel = defineComponent({
             ;
         });
         onUpdated(() => {
-            $commitView();
+            if ($needsNativeCommit && $mountedRoot && $bindView_3.value === $mountedRoot && $mountedOwner && $portalOwner.value === $mountedOwner) {
+                $needsNativeCommit = false;
+                $commitView();
+            }
         });
         onActivated(() => {
-            if ($portalOwner.value)
+            if ($bindView_3.value && $portalOwner.value && ($bindView_3.value !== $mountedRoot || $portalOwner.value !== $mountedOwner)) {
+                $needsNativeCommit = false;
                 $viewEpoch_3($bindView_3.value);
-            $commitView();
+                $commitView();
+                $mountedRoot = $bindView_3.value;
+                $mountedOwner = $portalOwner.value;
+            }
         });
         onDeactivated(() => {
             $viewEpoch_3(null);
+            $mountedRoot = null;
+            $mountedOwner = null;
         });
         onBeforeUnmount(() => {
             $viewEpoch_3(null);
             $owner_5.release();
+            $mountedRoot = null;
+            $mountedOwner = null;
         });
         return () => {
             void $refreshTick.value;
+            $needsNativeCommit = true;
             return (() => {
                 $renderInputs_5 = $owner_5.read();
                 return h("span", {
@@ -419,6 +444,9 @@ const Dialog = defineComponent({
                 });
             });
         }
+        let $needsNativeCommit_2 = false;
+        let $mountedRoot_2: HTMLElement | null = null;
+        let $mountedOwner_2: HTMLElement | null = null;
         const $viewEpoch_4 = bindViewEpoch((_root_6, $signal_6) => {
             $geometry_2.attach(_root_6, $signal_6, undefined);
             $overlay_2.attach($geometry_2, _root_6, $portalOwner_2.value as HTMLElement, $signal_6, () => {
@@ -458,17 +486,27 @@ const Dialog = defineComponent({
         });
         const $bindView_4 = shallowRef<HTMLElement | null>(null);
         watch($bindView_4, ($el, $prev) => {
-            if ($el && $prev && $el !== $prev) {
-                $viewEpoch_4($el);
-                $commitView_2();
+            if ($el && (!$prev || $el !== $prev)) {
+                if ($el && $portalOwner_2.value && ($el !== $mountedRoot_2 || $portalOwner_2.value !== $mountedOwner_2)) {
+                    $needsNativeCommit_2 = false;
+                    $viewEpoch_4($el);
+                    $commitView_2();
+                    $mountedRoot_2 = $el;
+                    $mountedOwner_2 = $portalOwner_2.value;
+                }
             }
         }, {
             flush: "post"
         });
         watch($portalOwner_2, ($owner_8, $previousOwner) => {
             if ($owner_8 && $owner_8 !== $previousOwner) {
-                $viewEpoch_4($bindView_4.value);
-                $commitView_2();
+                if ($bindView_4.value && $owner_8 && ($bindView_4.value !== $mountedRoot_2 || $owner_8 !== $mountedOwner_2)) {
+                    $needsNativeCommit_2 = false;
+                    $viewEpoch_4($bindView_4.value);
+                    $commitView_2();
+                    $mountedRoot_2 = $bindView_4.value;
+                    $mountedOwner_2 = $owner_8;
+                }
             }
         }, {
             flush: "post"
@@ -477,22 +515,34 @@ const Dialog = defineComponent({
             ;
         });
         onUpdated(() => {
-            $commitView_2();
+            if ($needsNativeCommit_2 && $mountedRoot_2 && $bindView_4.value === $mountedRoot_2 && $mountedOwner_2 && $portalOwner_2.value === $mountedOwner_2) {
+                $needsNativeCommit_2 = false;
+                $commitView_2();
+            }
         });
         onActivated(() => {
-            if ($portalOwner_2.value)
+            if ($bindView_4.value && $portalOwner_2.value && ($bindView_4.value !== $mountedRoot_2 || $portalOwner_2.value !== $mountedOwner_2)) {
+                $needsNativeCommit_2 = false;
                 $viewEpoch_4($bindView_4.value);
-            $commitView_2();
+                $commitView_2();
+                $mountedRoot_2 = $bindView_4.value;
+                $mountedOwner_2 = $portalOwner_2.value;
+            }
         });
         onDeactivated(() => {
             $viewEpoch_4(null);
+            $mountedRoot_2 = null;
+            $mountedOwner_2 = null;
         });
         onBeforeUnmount(() => {
             $viewEpoch_4(null);
             $owner_6.release();
+            $mountedRoot_2 = null;
+            $mountedOwner_2 = null;
         });
         return () => {
             void $refreshTick_2.value;
+            $needsNativeCommit_2 = true;
             return (() => {
                 $renderInputs_6 = $owner_6.read();
                 return h("span", {

@@ -111,6 +111,7 @@ export { __VUE2_PROTO_INSTANCE } from './platform/instance-tree';
 export type Vue2AdapterProps<Props extends PropsBaseType> = Props &
   PropsBaseType & {
     instanceAssociations?: InstanceAssociations;
+    dir?: 'ltr' | 'rtl' | 'auto';
     class?: string | string[] | Record<string, boolean>;
     hostClass?: string | string[] | Record<string, boolean>;
     surfaceClass?: string | string[] | Record<string, boolean>;

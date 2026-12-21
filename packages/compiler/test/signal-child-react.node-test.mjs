@@ -616,17 +616,22 @@ test('signal-declaring prop-free keyed React leaves lower natively while preserv
     assert.match(output, /readonly onEmpty\?:/);
   }
 
-  for (const [label, source] of [
-    ['child props', signalChildWithPropSource],
-    ['dynamic child key', signalChildDynamicKeySource],
-  ]) {
-    const rejected = await authored(t, source, 'RejectedOwner');
-    assert.equal(
-      supportsLocalModule(analyzeComponent(rejected, 'react'), { keyedChildren: true }),
-      false,
-      `${label} remains outside the static prop-free signal-leaf slice`
-    );
-  }
+  const defaultedPropChild = await authored(t, signalChildWithPropSource, 'RejectedOwner');
+  assert.equal(
+    supportsLocalModule(analyzeComponent(defaultedPropChild, 'react'), { keyedChildren: true }),
+    true,
+    'defaulted omitted child props are admitted natively with signals'
+  );
+  assert.doesNotThrow(
+    () => emitReact(defaultedPropChild),
+    'defaulted omitted child prop signal leaf emits natively'
+  );
+  const dynamicKeyRejected = await authored(t, signalChildDynamicKeySource, 'RejectedOwner');
+  assert.equal(
+    supportsLocalModule(analyzeComponent(dynamicKeyRejected, 'react'), { keyedChildren: true }),
+    false,
+    'dynamic child key remains outside the static keyedChildren slice without dynamicChildKeys'
+  );
   const slotChild = await authored(t, signalChildWithSlotSource, 'RejectedOwner');
   assert.equal(
     supportsLocalModule(analyzeComponent(slotChild, 'react'), true),

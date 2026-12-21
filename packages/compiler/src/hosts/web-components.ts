@@ -18,9 +18,11 @@ import {
 import {
   call,
   factory as f,
+  getOrigin,
   identifier as id,
   member,
   propertyName,
+  withOrigin,
 } from '../emit/typescript-ast.ts';
 import {
   tsVariable as variable,
@@ -673,6 +675,7 @@ export function webComponentsLocalBinding({
     syncs: ts.Identifier[] = [],
     scheduler = priv('#invalidate'),
     synchronizer = priv('#sync');
+  let syncOnRender = false;
   const values = (name: string) => id(imports.add('@proto.ui/compiler/support/values', name));
   const elements_ = (name: string) => id(imports.add('@proto.ui/compiler/support/elements', name));
   // Storage is written inside function declarations, where only the captured host is the element.
@@ -967,8 +970,9 @@ export function webComponentsLocalBinding({
       geometryAfterLayout.push(commit(id(revision)));
       return { setup: [] };
     },
-    sync(dependencies, effect) {
+    sync(dependencies, effect, onRender) {
       if (!dependencies.length) return [stmt(call(effect))];
+      if (onRender) syncOnRender = true;
       const read = id(names.take('$syncDeps')),
         apply = id(names.take('$syncEffect')),
         previous = id(names.take('$prevDeps')),
@@ -1214,9 +1218,10 @@ export function webComponentsLocalBinding({
               if (!shape) return ts.visitEachChild(node, visit, context);
               if (!shape.svg) refuse('an HTML element inside a geometry choice');
               const local = names.take('g');
+              const origin = getOrigin(node);
               return call(
                 arrow([
-                  variable(local, make(shape.tag, true)),
+                  withOrigin(variable(local, make(shape.tag, true)), origin?.source, origin?.name),
                   ...shape.attributes.map(([key, value]) =>
                     key === 'ref'
                       ? refuse('a reference inside SVG')
@@ -1262,7 +1267,10 @@ export function webComponentsLocalBinding({
               ]),
             ])
           : undefined;
-        build.push(variable(name, make(tag, svg), nodeType));
+        const origin = getOrigin(handle);
+        build.push(
+          withOrigin(variable(name, make(tag, svg), nodeType), origin?.source, origin?.name)
+        );
         for (const [key, value] of attributes)
           if (key === 'ref') continue;
           else if (svg) patch.push(setAttribute(node, key, value));
@@ -1309,7 +1317,12 @@ export function webComponentsLocalBinding({
             key === 'aria-rowindex' ||
             key === 'aria-colindex' ||
             key === 'aria-rowspan' ||
-            key === 'aria-colspan'
+            key === 'aria-colspan' ||
+            key === 'aria-valuemin' ||
+            key === 'aria-valuemax' ||
+            key === 'aria-valuenow' ||
+            key === 'aria-valuetext' ||
+            (key === 'role' && !ts.isStringLiteral(value))
           ) {
             const tmp = names.take('$aria');
             patch.push(
@@ -1680,7 +1693,7 @@ export function webComponentsLocalBinding({
       if (!rootSlot) create(view, root);
       const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
       patch.unshift(...renderSetup, ...geometryBeforePaint);
-      if (hoistedRenderInputs.length)
+      if (hoistedRenderInputs.length || syncOnRender)
         patch.splice(
           renderSetup.length,
           0,

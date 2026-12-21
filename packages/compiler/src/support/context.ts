@@ -2,7 +2,7 @@ import { MissingProviderError } from '@proto.ui/module-context/web';
 
 export * from '@proto.ui/module-context/web';
 
-const OPTION_NONE = Object.freeze({ kind: 'none' as const });
+const OPTION_NONE = /* @__PURE__ */ Object.freeze({ kind: 'none' as const });
 
 export type ContextOption<T> =
   | { readonly kind: 'none' }

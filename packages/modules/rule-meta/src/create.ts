@@ -45,10 +45,14 @@ class RuleMetaModuleImpl extends ModuleBase {
       unkeyed
     );
   }
-  private readonly colorSchemeLease = this.makeLease<'colorScheme'>(true);
-  private readonly preferenceLease = this.makeLease<PreferenceKey>(false, () => {
+  private notifyPreferenceSubscribers(filter?: (keys: readonly PreferenceKey[]) => boolean): void {
     for (const subscriber of [...this.preferenceSubscribers]) {
-      if (!this.preferenceSubscribers.has(subscriber) || this.disposed) continue;
+      if (
+        !this.preferenceSubscribers.has(subscriber) ||
+        this.disposed ||
+        (filter && !filter(subscriber.keys))
+      )
+        continue;
       try {
         subscriber.onInvalidate();
       } catch (error) {
@@ -57,6 +61,12 @@ class RuleMetaModuleImpl extends ModuleBase {
         });
       }
     }
+  }
+  private readonly colorSchemeLease = this.makeLease<'colorScheme'>(true, () => {
+    this.notifyPreferenceSubscribers((keys) => keys.includes('preference.colorScheme'));
+  });
+  private readonly preferenceLease = this.makeLease<PreferenceKey>(false, () => {
+    this.notifyPreferenceSubscribers();
   });
   private readonly styleSupportLease = this.makeLease<StyleSupportKey>();
   private readonly viewportLease = this.makeLease<ViewportKey>();
@@ -154,7 +164,10 @@ class RuleMetaModuleImpl extends ModuleBase {
     const extraKeys =
       lease === (this.preferenceLease as unknown)
         ? [...this.preferenceSubscribers].flatMap((sub) => sub.keys as readonly Key[])
-        : [];
+        : lease === (this.colorSchemeLease as unknown) &&
+            [...this.preferenceSubscribers].some((sub) => sub.keys.includes('preference.colorScheme'))
+          ? (['colorScheme'] as unknown as readonly Key[])
+          : [];
     const keys = [...new Set([...ruleKeys, ...extraKeys])].sort();
     const getter = this.readCap(RULE_META_GET_CAP);
     lease.reconcile(keys, getter, this.readCap(sourceCap));
@@ -170,6 +183,13 @@ class RuleMetaModuleImpl extends ModuleBase {
       isPreferenceKey,
       RULE_META_PREFERENCE_SOURCE_CAP
     );
+    if (valid.includes('preference.colorScheme')) {
+      this.reconcileKeyedLease(
+        this.colorSchemeLease,
+        (k): k is 'colorScheme' => k === 'colorScheme',
+        RULE_META_COLOR_SCHEME_SOURCE_CAP
+      );
+    }
     return () => {
       if (!this.preferenceSubscribers.delete(entry)) return;
       this.reconcileKeyedLease(
@@ -177,6 +197,13 @@ class RuleMetaModuleImpl extends ModuleBase {
         isPreferenceKey,
         RULE_META_PREFERENCE_SOURCE_CAP
       );
+      if (valid.includes('preference.colorScheme')) {
+        this.reconcileKeyedLease(
+          this.colorSchemeLease,
+          (k): k is 'colorScheme' => k === 'colorScheme',
+          RULE_META_COLOR_SCHEME_SOURCE_CAP
+        );
+      }
     };
   }
 

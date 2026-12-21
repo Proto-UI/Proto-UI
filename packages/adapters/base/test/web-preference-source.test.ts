@@ -211,4 +211,98 @@ describe('bounded Web preference source', () => {
     expect(f.getter(KEY)).toBe('unknown');
     expect(h.count()).toBe(0);
   });
+  it('invalidates preference.colorScheme on post-mount .dark/.light class and data-theme toggles and cleans up observer', async () => {
+    const h = host();
+    h.initial('prefers-color-scheme', 'light');
+    const classes = new Set<string>();
+    const dataset: Record<string, string | undefined> = {};
+    const observers: Array<{
+      cb: () => void;
+      target: unknown;
+      options: unknown;
+      disconnect: ReturnType<typeof vi.fn>;
+    }> = [];
+    class FakeMutationObserver {
+      cb: () => void;
+      target: unknown;
+      options: unknown;
+      disconnect = vi.fn();
+      constructor(cb: () => void) {
+        this.cb = cb;
+      }
+      observe(target: unknown, options: unknown) {
+        this.target = target;
+        this.options = options;
+        observers.push(this);
+      }
+    }
+    const documentElement = {
+      dataset,
+      classList: {
+        contains: (name: string) => classes.has(name),
+      },
+    };
+    const doc = {
+      defaultView: {
+        ...h.view,
+        MutationObserver: FakeMutationObserver,
+      },
+      documentElement,
+    } as unknown as Document;
+
+    const getter = createDefaultWebMetaGetter(doc);
+    const source = createDefaultWebPreferenceSource(getter, doc)!;
+    const listener = vi.fn();
+    const off = source.subscribe(['preference.colorScheme'], listener);
+    cleanups.push(off);
+
+    expect(getter('preference.colorScheme')).toBe('light');
+    expect(observers).toHaveLength(1);
+    expect(observers[0]!.target).toBe(documentElement);
+    expect(observers[0]!.options).toEqual({
+      attributes: true,
+      attributeFilter: ['class', 'data-theme'],
+    });
+
+    // Unrelated class mutation does not invalidate when resolved colorScheme is unchanged.
+    classes.add('unrelated');
+    observers[0]!.cb();
+    await Promise.resolve();
+    expect(listener).not.toHaveBeenCalled();
+
+    // Toggling .dark class after mount invalidates and resolves to 'dark'.
+    classes.add('dark');
+    observers[0]!.cb();
+    await Promise.resolve();
+    expect(getter('preference.colorScheme')).toBe('dark');
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    // Media query change while explicit .dark marker wins does not spuriously invalidate.
+    h.set('prefers-color-scheme', 'dark');
+    await Promise.resolve();
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    // Switching via data-theme="light" after removing .dark invalidates to 'light'.
+    classes.delete('dark');
+    dataset.theme = 'light';
+    observers[0]!.cb();
+    await Promise.resolve();
+    expect(getter('preference.colorScheme')).toBe('light');
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    // Removing explicit markers falls back to current media query ('dark') and invalidates.
+    delete dataset.theme;
+    observers[0]!.cb();
+    await Promise.resolve();
+    expect(getter('preference.colorScheme')).toBe('dark');
+    expect(listener).toHaveBeenCalledTimes(3);
+
+    // Unsubscribing disconnects the MutationObserver and ignores stale callbacks.
+    off();
+    expect(observers[0]!.disconnect).toHaveBeenCalledTimes(1);
+    classes.add('light');
+    observers[0]!.cb();
+    await Promise.resolve();
+    expect(listener).toHaveBeenCalledTimes(3);
+  });
 });

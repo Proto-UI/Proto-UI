@@ -1,7 +1,7 @@
 /// Minimal Flutter runtime for Proto-UI widgets.
 library;
 
-import 'dart:ui' show PointerDeviceKind;
+import 'dart:ui' show Brightness, PointerDeviceKind;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -79,6 +79,17 @@ bool sameOptNumber(double? a, double? b) =>
     a == null ? b == null : (b != null && sameNumber(a, b));
 
 bool sameValue(Object? a, Object? b) => a == b;
+
+bool protoStepInvalid(double value, double base, double step) {
+  final nearest = ((value - base) / step).roundToDouble();
+  final aligned = base + nearest * step;
+  final tolA = 1e-9 * step.abs();
+  final maxVb = value.abs() > base.abs() ? value.abs() : base.abs();
+  final scale = maxVb > 1.0 ? maxVb : 1.0;
+  final tolB = 1e-12 * scale;
+  final tol = tolA > tolB ? tolA : tolB;
+  return (value - aligned).abs() > tol;
+}
 
 typedef ProtoContextSource<T> = ({T snapshot, T Function() read});
 
@@ -206,6 +217,8 @@ String protoPreference(BuildContext context, String key) {
     'preference.reducedMotion' =>
       media.disableAnimations ? 'reduce' : 'no-preference',
     'preference.contrast' => media.highContrast ? 'more' : 'no-preference',
+    'preference.colorScheme' =>
+      media.platformBrightness == Brightness.dark ? 'dark' : 'light',
     _ => 'unknown',
   };
 }

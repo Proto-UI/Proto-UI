@@ -15,6 +15,7 @@ The catalog owns semantics. The foundation and authoring contracts remain draft 
 | [Lint contract](../../spec/contracts/C-COMPILER-LINT-0001.yaml) | Source validity, completeness and target diagnostic boundaries |
 | [Foundation traces](../../spec/tests/T-COMPILER-FOUNDATION-0001.yaml) | Independent expected observations |
 | [Package README](../../packages/compiler/README.md) | Current API, CLI, target limits and verification commands |
+| [Compatibility and migration](../../packages/compiler/docs/compatibility-and-migration.md) | Supported authoring API, 5-target ABI guarantees, toolchain version matrix, rejection policy, and 0.3-to-0.4 migration guide |
 | [Middle end](middle-end.md) | Implemented checked passes, commit representation and shared analyses |
 | [Simplification plan](slim-90-plan.md) | Current architecture debt and outcome-based measurements |
 | [Authoring surface](authoring-surface.md) | Setup recording and runtime-function lowering boundaries |

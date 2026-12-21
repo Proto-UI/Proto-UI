@@ -8,7 +8,9 @@ mod context_source;
 mod controlled_source;
 mod direct_pair;
 mod equals_parity;
+mod handwritten_baseline;
 mod keyed_task_source;
+mod list_detail_edit;
 mod observer_probe;
 mod lifecycle_probe;
 mod native_button;
@@ -20,10 +22,12 @@ mod scoped_mount;
 mod staged_failure;
 mod support;
 mod structured_flow;
+mod svg_geometry;
 mod sync_retirement;
 mod tabs_source;
 mod task_policy_source;
 mod utf16_order;
+mod view_geometry;
 
 use generated_gpui_consumer::{
     delivery_badge::{DeliveryBadge, DeliveryBadgeProps},

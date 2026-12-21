@@ -584,7 +584,11 @@ export function createHookSourceMetadataCreationGuard(
       // Core's internal entry is the same trusted package ABI as its public
       // metadata factories. This is not a blanket exemption for hooks or any
       // authored module, whose real initialization remains part of the graph.
-      if (specifier.text === '@proto.ui/core' || specifier.text === '@proto.ui/core/internal')
+      if (
+        specifier.text === '@proto.ui/core' ||
+        specifier.text === '@proto.ui/core/authoring' ||
+        specifier.text === '@proto.ui/core/internal'
+      )
         return true;
       const dependency = moduleContext.resolveModule(module.file, specifier.text);
       return !!dependency && moduleClosed(dependency);

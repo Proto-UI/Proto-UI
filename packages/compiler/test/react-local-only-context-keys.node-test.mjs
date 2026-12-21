@@ -278,7 +278,7 @@ test('localOnly Context-key admission is opt-in, synthetic, fail-closed, and tra
   );
   for (const target of ['vue3', 'vue2', 'web-components'])
     assert.equal(supportsLocalModule(analyzeComponent(ir, target)), false, target);
-  assert.equal(supportsWebComponentsLocal(analyzeComponent(ir, 'web-components')), false);
+  assert.equal(supportsWebComponentsLocal(analyzeComponent(ir, 'web-components')), true);
 
   // Negative controls stay fail-closed even with both options enabled.
   const withPreferences = {
@@ -342,7 +342,7 @@ test('standalone localOnly modules emit exported Context keys, prune unused priv
   assert.equal(supportsLocalModule(exportedUnit, { localOnlyContextKeys: true }), true);
   assert.equal(
     supportsWebComponentsLocal(analyzeComponent(exportedRecord, 'web-components')),
-    false
+    true
   );
 
   const unusedPrivate = localCounterWithKeys({ exported: false, record: true });

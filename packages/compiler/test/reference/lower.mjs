@@ -16,11 +16,13 @@ const number = (bits) => {
   return view.getFloat64(0);
 };
 const literal = (value) =>
-  value.kind === 'number'
-    ? number(value.bits)
-    : value.kind === 'tokens'
-      ? Object.freeze([...value.values])
-      : value.value;
+  value.kind === 'unit'
+    ? undefined
+    : value.kind === 'number'
+      ? number(value.bits)
+      : value.kind === 'tokens'
+        ? Object.freeze([...value.values])
+        : value.value;
 const equal = (left, right) => compare(left, right, (a, b) => a === b);
 
 export function lowerReference(ir) {

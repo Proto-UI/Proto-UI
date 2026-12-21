@@ -6,13 +6,50 @@ import {
   type BinOp,
   type Expr,
   type LiteralValue,
+  type SourceSpan,
   type ValueType,
 } from '../ir.ts';
+import {
+  buildEmittedArtifact,
+  type EmittedArtifact,
+  type GeneratedSpanMark,
+  type NodeOrigin,
+  type SourceMapEmitOptions,
+} from '../sourcemap.ts';
+
+const nodeOrigins = new WeakMap<ts.Node, NodeOrigin>();
+
+/** Attach an authored SourceSpan provenance record to an emitted TypeScript AST node. */
+export function withOrigin<T extends ts.Node>(
+  node: T,
+  source: SourceSpan | undefined,
+  name?: string
+): T {
+  if (source && !nodeOrigins.has(node)) {
+    nodeOrigins.set(node, name ? { source, name } : { source });
+  }
+  return node;
+}
+
+/** Attach an authored SourceSpan to every node in `nodes` that does not already carry one. */
+export function withOriginAll<T extends ts.Node>(
+  nodes: readonly T[],
+  source: SourceSpan | undefined,
+  name?: string
+): readonly T[] {
+  if (source) {
+    for (const node of nodes) withOrigin(node, source, name);
+  }
+  return nodes;
+}
+
+export function getOrigin(node: ts.Node): NodeOrigin | undefined {
+  return nodeOrigins.get(node);
+}
 
 export const factory = ts.factory;
 const f = factory;
 const printer = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed });
-const scanner = ts.createScanner(ts.ScriptTarget.Latest, true);
 const empty = f.createSourceFile(
   [],
   f.createToken(ts.SyntaxKind.EndOfFileToken),
@@ -29,6 +66,110 @@ export function sourceFile(statements: readonly ts.Statement[], fileName: string
   return file;
 }
 export const printFile = (file: ts.SourceFile): string => printer.printFile(file);
+
+/**
+ * Print a synthetic TypeScript SourceFile and emit a standard Source Map v3
+ * plus structured authored-origin table without mutating default `printFile` output.
+ */
+export function printFileWithSourceMap(
+  file: ts.SourceFile,
+  options: SourceMapEmitOptions = {}
+): EmittedArtifact {
+  const code = printer.printFile(file);
+  const tagged: {
+    node: ts.Node;
+    origin: NodeOrigin;
+    prev: ts.SynthesizedComment[] | undefined;
+  }[] = [];
+  const seen = new Set<ts.Node>();
+  const walk = (node: ts.Node): void => {
+    if (!seen.has(node)) {
+      seen.add(node);
+      const origin = nodeOrigins.get(node);
+      if (origin) {
+        tagged.push({ node, origin, prev: ts.getSyntheticLeadingComments(node) });
+      }
+    }
+    ts.forEachChild(node, walk);
+  };
+  walk(file);
+
+  if (!tagged.length) {
+    return buildEmittedArtifact(code, [], {
+      file: options.file ?? file.fileName,
+      sources: options.sources,
+    });
+  }
+
+  let prefix = '__PUI_SM_';
+  while (code.includes(prefix)) prefix += '_';
+
+  let marked: string;
+  try {
+    for (let i = 0; i < tagged.length; i++) {
+      const entry = tagged[i]!;
+      const comment: ts.SynthesizedComment = {
+        kind: ts.SyntaxKind.MultiLineCommentTrivia,
+        text: `${prefix}${i}__`,
+        pos: -1,
+        end: -1,
+        hasTrailingNewLine: false,
+      };
+      ts.setSyntheticLeadingComments(entry.node, entry.prev ? [...entry.prev, comment] : [comment]);
+    }
+    marked = printer.printFile(file);
+  } finally {
+    for (const entry of tagged) {
+      ts.setSyntheticLeadingComments(entry.node, entry.prev);
+    }
+  }
+
+  const pattern = new RegExp(`/\\*${prefix}(\\d+)__\\*/ `, 'g');
+  const marks: GeneratedSpanMark[] = [];
+  let line = 0;
+  let column = 0;
+  let lastIndex = 0;
+  let stripped = '';
+
+  const advance = (chunk: string): void => {
+    for (let i = 0; i < chunk.length; i++) {
+      if (chunk.charCodeAt(i) === 10 /* \n */) {
+        line++;
+        column = 0;
+      } else {
+        column++;
+      }
+    }
+  };
+
+  for (let match = pattern.exec(marked); match !== null; match = pattern.exec(marked)) {
+    const chunk = marked.slice(lastIndex, match.index);
+    stripped += chunk;
+    advance(chunk);
+    const idx = Number(match[1]!);
+    const entry = tagged[idx];
+    if (entry) {
+      marks.push({
+        generatedLine: line,
+        generatedColumn: column,
+        source: entry.origin.source,
+        ...(entry.origin.name ? { name: entry.origin.name } : {}),
+      });
+    }
+    lastIndex = match.index + match[0].length;
+  }
+  stripped += marked.slice(lastIndex);
+  if (stripped !== code) {
+    throw new Error(
+      `Source map printer drift detected while printing ${options.file ?? file.fileName}.`
+    );
+  }
+
+  return buildEmittedArtifact(code, marks, {
+    file: options.file ?? file.fileName,
+    sources: options.sources,
+  });
+}
 export const printNode = (node: ts.Node): string =>
   printer.printNode(ts.EmitHint.Unspecified, node, empty);
 export const identifier = (name: string): ts.Identifier => f.createIdentifier(name);
@@ -78,6 +219,7 @@ export function scalarType(value: ValueType): ts.TypeNode {
 const freeze = (value: ts.Expression) => call(member(identifier('Object'), 'freeze'), [value]);
 
 export function literalNode(value: LiteralValue): ts.Expression {
+  if (value.kind === 'unit') return identifier('undefined');
   if (value.kind === 'bool') return value.value ? f.createTrue() : f.createFalse();
   if (value.kind === 'text') return f.createStringLiteral(value.value);
   if (value.kind === 'tokens')
@@ -259,94 +401,7 @@ export function lowerExpression(expr: Expr, ops: ExpressionLowering): ts.Express
   }
 }
 
-/** Bridge only an existing host leaf expression while its surrounding shell is migrated. */
-export function hostExpression(text: string): ts.Expression {
-  if (/^[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*$/.test(text)) {
-    scanner.setText(text);
-    const token = scanner.scan();
-    if (
-      token === ts.SyntaxKind.Identifier ||
-      token === ts.SyntaxKind.ThisKeyword ||
-      token === ts.SyntaxKind.TrueKeyword ||
-      token === ts.SyntaxKind.FalseKeyword ||
-      token === ts.SyntaxKind.NullKeyword
-    ) {
-      const [head, ...tail] = text.split('.');
-      const first =
-        head === 'this'
-          ? f.createThis()
-          : head === 'true'
-            ? f.createTrue()
-            : head === 'false'
-              ? f.createFalse()
-              : head === 'null'
-                ? f.createNull()
-                : identifier(head!);
-      return tail.reduce<ts.Expression>((base, name) => member(base, name), first);
-    }
-  }
-  const file = ts.createSourceFile(
-    'host-expression.ts',
-    `const value = (${text});`,
-    ts.ScriptTarget.Latest,
-    true
-  );
-  const diagnostics = (file as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] })
-    .parseDiagnostics;
-  const declaration = file.statements[0];
-  if (
-    diagnostics.length ||
-    file.statements.length !== 1 ||
-    !declaration ||
-    !ts.isVariableStatement(declaration)
-  )
-    throw new TypeError(`Invalid target expression: ${text}`);
-  const value = declaration.declarationList.declarations[0]?.initializer;
-  if (!value || !ts.isParenthesizedExpression(value))
-    throw new TypeError('Missing target expression.');
-  return detachedNode(value.expression);
-}
-
-function detachedNode<T extends ts.Node>(node: T): T {
-  const visit = (child: ts.Node): void => {
-    ts.setTextRange(child, { pos: -1, end: -1 });
-    ts.forEachChild(child, visit);
-  };
-  visit(node);
-  return node;
-}
-
-/** Transitional bridge for isolated host-local statements, not authored control flow or modules. */
-export function hostStatements(text: string): readonly ts.Statement[] {
-  const file = ts.createSourceFile('host-statements.ts', text, ts.ScriptTarget.Latest, true);
-  const diagnostics = (file as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] })
-    .parseDiagnostics;
-  if (diagnostics.length) throw new TypeError(`Invalid host statements: ${text}`);
-  return file.statements.map(detachedNode);
-}
-
-/** Host-declared type spelling (generic SDK types, not Proto behavior). */
-export function hostType(text: string): ts.TypeNode {
-  const file = ts.createSourceFile(
-    'host-type.ts',
-    `type T = ${text};`,
-    ts.ScriptTarget.Latest,
-    true
-  );
-  const diagnostics = (file as ts.SourceFile & { parseDiagnostics: readonly ts.Diagnostic[] })
-    .parseDiagnostics;
-  const decl = file.statements[0];
-  if (
-    diagnostics.length ||
-    file.statements.length !== 1 ||
-    !decl ||
-    !ts.isTypeAliasDeclaration(decl)
-  )
-    throw new TypeError(`Invalid host type: ${text}`);
-  return detachedNode(decl.type);
-}
-
-/** Shells interpolate an atomic expression until they too own TypeScript nodes. */
+/** Print an atomic expression node for unit-test inspection. */
 export function printExpression(node: ts.Expression): string {
   const atomic =
     ts.isIdentifier(node) ||

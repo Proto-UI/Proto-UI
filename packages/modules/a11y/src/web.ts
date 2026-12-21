@@ -99,7 +99,7 @@ export function createWebA11yProjectionRegistry(
     { projectors: number; supersededId?: string | null }
   >();
   const releaseLogicalIdentity = (ref: A11ySemanticObjectRef | null) => {
-    if (!ref) return;
+    if (ref === null) return;
     const identity = logicalIdentities.get(ref);
     if (identity && --identity.projectors === 0) logicalIdentities.delete(ref);
   };
@@ -346,7 +346,7 @@ export function createWebA11yProjectionRegistry(
   let nextId = 1;
 
   const unindex = (record: WebProjectorRecord) => {
-    if (!record.objectRef) return;
+    if (record.objectRef === null) return;
     const indexed = recordsByRef.get(record.objectRef);
     if (!indexed) return;
     indexed.delete(record);
@@ -366,7 +366,12 @@ export function createWebA11yProjectionRegistry(
   const releaseReservation = (record: WebProjectorRecord) => {
     releaseOwnedId(record);
     const { objectRef, reservedDocument, reservedId } = record;
-    if (objectRef && reservedDocument && reservedId) {
+    if (
+      objectRef !== null &&
+      reservedDocument !== null &&
+      reservedId !== null &&
+      reservedId !== ''
+    ) {
       const documentReservations = reservedIdsByDocument.get(reservedDocument);
       const reservation = documentReservations?.get(reservedId);
       if (reservation?.objectRef === objectRef && --reservation.count === 0) {
@@ -411,13 +416,13 @@ export function createWebA11yProjectionRegistry(
       // A native clearance can synchronously publish a newer snapshot while
       // this relation is temporarily absent, even when its refs are unchanged.
       const previousRevision = record.relationClearRevision;
-      const revision = previousRevision || 1;
+      const revision = previousRevision !== 0 ? previousRevision : 1;
       record.relationClearRevision = revision;
       try {
         writeRelationAttribute(ownership, target, attr, value ?? tokenListValue(visible));
         return record.relationClearRevision !== revision;
       } finally {
-        if (!previousRevision) record.relationClearRevision = 0;
+        if (previousRevision === 0) record.relationClearRevision = 0;
       }
     } else {
       // A host rewrite supersedes the recorded projection, so the complete
@@ -527,7 +532,7 @@ export function createWebA11yProjectionRegistry(
 
   const reserveId = (record: WebProjectorRecord, id: string) => {
     const { objectRef, target } = record;
-    if (!objectRef || !target) return;
+    if (objectRef === null || target === null) return;
     const document = target.ownerDocument;
     const documentReservations = reservedIdsByDocument.get(document) ?? new Map();
     const reservation = documentReservations.get(id) ?? { id, objectRef, count: 0 };
@@ -570,12 +575,12 @@ export function createWebA11yProjectionRegistry(
 
   const ensureTargetId = (record: WebProjectorRecord): string | null => {
     const { target, objectRef } = record;
-    if (!target || !objectRef) return null;
+    if (target === null || objectRef === null) return null;
     const document = target.ownerDocument;
     if (record.reservedDocument && record.reservedDocument !== document) {
       releaseReservation(record);
     }
-    if (!record.reservedId) {
+    if (record.reservedId === null || record.reservedId === '') {
       const reservation = reservedIdsByRef.get(objectRef)?.get(document);
       if (reservation) {
         reservation.count += 1;
@@ -584,7 +589,7 @@ export function createWebA11yProjectionRegistry(
       }
     }
 
-    if (record.reservedId) {
+    if (record.reservedId !== null && record.reservedId !== '') {
       if (target.id && target.id !== record.reservedId) return null;
       if (!idIsAvailable(document, record.reservedId, target, objectRef)) return null;
       if (!target.id) {
@@ -650,7 +655,7 @@ export function createWebA11yProjectionRegistry(
       }
       if (matches !== 1) return null;
       const id = ensureTargetId(candidate!);
-      if (!id) return null;
+      if (id === null || id === '') return null;
       ids.push(id);
     }
     return ids;
@@ -678,11 +683,11 @@ export function createWebA11yProjectionRegistry(
     const snapshot = record.snapshot;
     const superseded = clearProjection(record, key);
     if (
-      superseded ||
+      superseded === true ||
       record.snapshot !== snapshot ||
       record.detached ||
       !record.target ||
-      !tokens ||
+      tokens === null ||
       (tokens.length === 0 && (value === undefined || append))
     )
       return;
@@ -755,13 +760,13 @@ export function createWebA11yProjectionRegistry(
     for (const ref of refs) {
       for (const source of dependentSourcesByRef.get(ref) ?? []) affected.add(source);
     }
-    if (alreadyReconciled) affected.delete(alreadyReconciled);
+    if (alreadyReconciled !== undefined) affected.delete(alreadyReconciled);
     for (const source of affected) reconcileSource(source);
   };
 
   const reconcileHostId = (record: WebProjectorRecord) => {
     const { target, objectRef, snapshot } = record;
-    if (!target || !objectRef || !snapshot) return;
+    if (target === null || objectRef === null || snapshot === null) return;
     // An observed host write is not a new semantic declaration. Withdraw the
     // old lease before adopting the author value, without replaying cached scalars.
     for (const source of dependentSourcesByRef.get(objectRef) ?? []) {
@@ -862,7 +867,10 @@ export function createWebA11yProjectionRegistry(
       if (documentChanged || refChanged) releaseReservation(record);
     } else {
       for (const key of [...record.projections.keys()]) {
-        if (!Array.isArray(snapshot.relations[key]) && (clearProjection(record, key) || !current()))
+        if (
+          !Array.isArray(snapshot.relations[key]) &&
+          (clearProjection(record, key) === true || !current())
+        )
           return;
       }
     }
@@ -940,8 +948,9 @@ export function createWebA11yProjectionRegistry(
     if (
       !targetChanged &&
       !reactivating &&
-      record.reservedId &&
-      nextTarget &&
+      record.reservedId !== null &&
+      record.reservedId !== '' &&
+      nextTarget !== null &&
       currentTargetId !== previousTargetId &&
       currentTargetId !== record.reservedId
     ) {
@@ -976,7 +985,7 @@ export function createWebA11yProjectionRegistry(
       if (currentIdRefs && currentIdRefs !== releasedIdRefs) {
         for (const ref of currentIdRefs) affectedRefs.add(ref);
       }
-      if (previousRef) affectedRefs.add(previousRef);
+      if (previousRef !== null) affectedRefs.add(previousRef);
       affectedRefs.add(snapshot.objectRef);
       reconcileDependents(affectedRefs, reconcileRelations ? record : undefined);
     }
@@ -1006,7 +1015,7 @@ export function createWebA11yProjectionRegistry(
         disposed: false,
       };
       const onTargetChange = () => {
-        if (record.snapshot) update(record, record.snapshot);
+        if (record.snapshot !== null) update(record, record.snapshot);
       };
       let unsubscribe = subscribeTargetChange?.(onTargetChange);
       let needsReplay = false;
@@ -1028,9 +1037,9 @@ export function createWebA11yProjectionRegistry(
         releaseOwnedId(record);
         for (const dispose of [...controlLabelSources]) dispose();
         record.lastTargetId = record.target?.id || null;
-        if (affectedRef || releasedIdRefs) {
+        if (affectedRef !== null || releasedIdRefs !== undefined) {
           const affectedRefs = new Set(releasedIdRefs);
-          if (affectedRef) affectedRefs.add(affectedRef);
+          if (affectedRef !== null) affectedRefs.add(affectedRef);
           reconcileDependents(affectedRefs);
         }
       };
@@ -1039,7 +1048,8 @@ export function createWebA11yProjectionRegistry(
         const replay = needsReplay;
         needsReplay = false;
         update(record, snapshot, replay, replay);
-        if (!unsubscribe && !record.detached) unsubscribe = subscribeTargetChange?.(onTargetChange);
+        if (unsubscribe === undefined && !record.detached)
+          unsubscribe = subscribeTargetChange?.(onTargetChange);
       };
       projector.detach = detach;
       projector.isBound = () => !record.disposed && !record.detached && record.target !== null;
@@ -1141,7 +1151,7 @@ export function createWebA11yProjectionRegistry(
         needsReplay = true;
       };
       projector.clearHeadingLevel = () => {
-        if (record.snapshot && hasProjectedHeadingLevel(record.snapshot)) {
+        if (record.snapshot !== null && hasProjectedHeadingLevel(record.snapshot)) {
           releaseScalarAttribute(record, 'aria-level');
           // Target notifications may replay only the still-valid cached projection.
           record.snapshot = { ...record.snapshot, level: undefined };
@@ -1198,6 +1208,6 @@ function writeRelationAttribute(
 ): void {
   // A synchronous attribute callback can replace the projection or author its
   // own value. Publish the expected write before that callback runs.
-  ownership.projectedValue = value || null;
+  ownership.projectedValue = value !== '' ? value : null;
   setOptionalAttr(target, attr, value);
 }

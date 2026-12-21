@@ -359,6 +359,8 @@ test('standalone root overlay lowers natively on Vue 3 and Vue 2 without legacy 
         assert.match(code, /\bTeleport\b/, ir.name);
         assert.match(code, /\$overlay\.target\(\$portalOwner\.value\)/, ir.name);
         assert.match(code, /flush: "post"/, ir.name);
+        assert.match(code, /watch\(\$portalOwner,[\s\S]*\$commitView\(\);/, ir.name);
+        assert.match(code, /watch\(\$bindView,[\s\S]*\$viewEpoch\(\$el\);[\s\S]*\$commitView\(\);/, ir.name);
         assert.match(code, /\bonMounted\(/, ir.name);
         assert.match(code, /\bonUpdated\(/, ir.name);
         assert.match(code, /\bonActivated\(/, ir.name);
@@ -596,7 +598,11 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
           };
         }
 
-        assert.ok(mountedCommits > 0, 'portal mount must commit its first physical geometry frame');
+        assert.equal(
+          mountedCommits,
+          1,
+          'portal mount must commit one first physical geometry frame'
+        );
         assert.equal(handle.isOpen, false);
         assert.equal(directSurface(win.document.body), null);
         assert.equal(directSurface(destination), null);
@@ -651,6 +657,16 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
 
       // Case B: state-driven actions across KeepAlive deactivate/reactivate epochs.
       await t.test('state-driven overlay across KeepAlive epochs', async (t) => {
+        const { ViewGeometry } = require('@proto.ui/module-positioning/web');
+        const originalCommit = ViewGeometry.prototype.commit;
+        let commits = 0;
+        ViewGeometry.prototype.commit = function (...args) {
+          commits++;
+          return originalCommit.apply(this, args);
+        };
+        t.after(() => {
+          ViewGeometry.prototype.commit = originalCommit;
+        });
         const { StateOverlay } = loadModule(emit(stateIr), Vue);
         const host = win.document.createElement('main');
         win.document.body.append(host);
@@ -702,6 +718,13 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
         }
         t.after(unmount);
 
+        if (target === 'vue3') {
+          assert.equal(
+            commits,
+            1,
+            'KeepAlive portal initial mount must commit one physical geometry frame'
+          );
+        }
         const initial = host.querySelector('section.layer');
         assert.ok(initial);
         assert.equal(initial.hidden, true);
@@ -731,17 +754,68 @@ test('native Vue 3 and Vue 2 overlay components execute portal, KeepAlive, Conte
         await flush();
         assert.equal(directSurface(win.document.body), null);
 
+        const beforeReactivate = commits;
         await setVisible(true);
+        if (target === 'vue3') {
+          assert.equal(
+            commits - beforeReactivate,
+            1,
+            'KeepAlive reactivation must commit one physical geometry frame'
+          );
+        } else {
+          assert.ok(
+            commits > beforeReactivate,
+            'KeepAlive reactivation must commit physical geometry'
+          );
+        }
         assert.equal(handle.open, false);
         assert.equal(directSurface(win.document.body), null);
         assert.equal(host.querySelector('section.layer'), initial);
         assert.equal(initial.hidden, true);
 
+        const beforeReopen = commits;
         assert.equal(handle.setOpen(true).status, 'committed');
         await flush();
+        assert.equal(
+          commits - beforeReopen,
+          1,
+          'state update after KeepAlive reactivation must commit once'
+        );
         assert.equal(directSurface(win.document.body), initial);
         assert.equal(initial.hidden, false);
         assert.equal(initial.querySelector('em')?.textContent, 'kept');
+
+        await setVisible(false);
+        assert.equal(directSurface(win.document.body), null);
+
+        const beforeUnchangedReactivate = commits;
+        await setVisible(true);
+        if (target === 'vue3') {
+          assert.equal(
+            commits - beforeUnchangedReactivate,
+            1,
+            'unchanged KeepAlive reactivation must commit one physical geometry frame'
+          );
+        } else {
+          assert.ok(
+            commits > beforeUnchangedReactivate,
+            'unchanged KeepAlive reactivation must commit physical geometry'
+          );
+        }
+        assert.equal(directSurface(win.document.body), initial);
+        assert.equal(initial.hidden, false);
+
+        const beforeClose = commits;
+        assert.equal(handle.setOpen(false).status, 'committed');
+        await flush();
+        assert.equal(
+          commits - beforeClose,
+          1,
+          'state update after unchanged KeepAlive reactivation must commit once'
+        );
+        assert.equal(directSurface(win.document.body), null);
+        assert.equal(host.querySelector('section.layer'), initial);
+        assert.equal(initial.hidden, true);
       });
 
       // Case C: Context-driven open and container updates on provider change.

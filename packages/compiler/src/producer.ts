@@ -6,6 +6,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import { equalValues } from '@proto.ui/core/value-equality';
 import {
+  AUTHORING_ACCESSIBLE_ROLES,
   AUTHORING_ACCESSIBLE_STATE_KEYS,
   AUTHORING_ACCESSIBLE_STATE_SPECS,
   AUTHORING_DEF_METHODS,
@@ -31,6 +32,7 @@ import {
 import {
   analyzeProtoProgram,
   AUTHORING_DECLARATIONS,
+  isCanonicalTsPath,
   getAuthoringExports,
   getAuthoringName,
   isAuthHandle,
@@ -1394,9 +1396,11 @@ class ModuleProducer {
         }
         if (
           (sym?.name === 'NaN' || sym?.name === 'Infinity') &&
-          sym.valueDeclaration?.getSourceFile().fileName === PRELUDE_PATH
+          isCanonicalTsPath(sym.valueDeclaration?.getSourceFile().fileName ?? '', PRELUDE_PATH)
         )
           return this.litOf(sym.name === 'NaN' ? NaN : Infinity)!;
+        if (expr.text === 'undefined' && expected === 'unit')
+          return typed({ kind: 'lit', value: { kind: 'unit' } }, 'unit');
         fail('producer/identifier', expr, `Unresolved ${expr.text}.`);
       }
       if (ts.isBinaryExpression(expr)) {
@@ -3115,14 +3119,56 @@ class ModuleProducer {
       const ins = cap.inputs as IR.CapabilityProp[];
       return this.run.obj({
         role: m('role', 1, (s, r) => {
-          if (typeof r !== 'string')
+          const at = s.arguments[0] ?? s;
+          if (cap.meta?.role !== undefined || ins.some((entry) => entry.name === 'role'))
             rejectSource(
               'PUI_TRAIT_ARGUMENT',
               'trait-argument',
-              s.arguments[0] ?? s,
-              'accessible.role requires text.'
+              at,
+              'Duplicate accessible.role declaration.'
             );
-          (cap.meta ??= {}).role = r;
+          if (typeof r === 'string') {
+            if (!(AUTHORING_ACCESSIBLE_ROLES as readonly string[]).includes(r))
+              rejectSource(
+                'PUI_TRAIT_ARGUMENT',
+                'trait-argument',
+                at,
+                `accessible.role requires a valid WAI-ARIA role: ${JSON.stringify(r)}.`
+              );
+            (cap.meta ??= {}).role = r;
+            return;
+          }
+          const h = this.asHandle(r);
+          if (!reads(h))
+            rejectSource(
+              'PUI_TRAIT_ARGUMENT',
+              'trait-argument',
+              at,
+              'accessible.role requires a valid WAI-ARIA role or bounded role read handle.'
+            );
+          const dt = lookupDataType(this.types, h.type);
+          const isTextHandle = h.type === 'text' || dt?.kind === 'text-literal';
+          const textLiterals = dt?.kind === 'text-literal' ? [dt.value] : h.literals;
+          if (
+            !isTextHandle ||
+            !textLiterals ||
+            !textLiterals.length ||
+            textLiterals.some(
+              (val) =>
+                val !== '' && !(AUTHORING_ACCESSIBLE_ROLES as readonly string[]).includes(val)
+            )
+          )
+            rejectSource(
+              'PUI_TRAIT_ARGUMENT',
+              'trait-argument',
+              at,
+              'accessible.role requires a bounded WAI-ARIA role read handle.'
+            );
+          ins.push({
+            name: 'role',
+            fn: this.readOf(comp, 'acc_role', h, 'text', at),
+            source: this.spanOf(s),
+          });
         }),
         nameFromContent: m('nameFromContent', 0, () => {
           (cap.meta ??= {}).nameFromContent = true;
@@ -3189,7 +3235,11 @@ class ModuleProducer {
                 `accessible.state(${stateKey}) requires a boolean read handle.`
               );
             expected = 'bool';
-          } else if (spec.kind === 'table-count' || spec.kind === 'positive-int') {
+          } else if (
+            spec.kind === 'finite-number' ||
+            spec.kind === 'table-count' ||
+            spec.kind === 'positive-int'
+          ) {
             if (h.type !== 'number')
               rejectSource(
                 'PUI_TRAIT_ARGUMENT',
@@ -3198,6 +3248,15 @@ class ModuleProducer {
                 `accessible.state(${stateKey}) requires a numeric read handle.`
               );
             expected = 'number';
+          } else if (spec.kind === 'text') {
+            if (!isTextHandle)
+              rejectSource(
+                'PUI_TRAIT_ARGUMENT',
+                'trait-argument',
+                at,
+                `accessible.state(${stateKey}) requires a string read handle.`
+              );
+            expected = 'text';
           } else if (spec.kind === 'enum') {
             if (!isTextHandle)
               rejectSource(
@@ -3256,19 +3315,46 @@ class ModuleProducer {
             'control-label.label',
             false
           );
-          const naming = pick(cfg, 'naming');
-          const activation = pick(cfg, 'activation');
-          if (typeof naming !== 'boolean' || typeof activation !== 'boolean')
+          if (cap.meta?.kind === 'label')
             rejectSource(
               'PUI_TRAIT_ARGUMENT',
               'trait-argument',
-              init(this.at(cfg, typeof naming !== 'boolean' ? 'naming' : 'activation', s)),
-              'control-label.label requires boolean naming and activation options.'
+              s,
+              'Duplicate control-label.label declaration.'
             );
+          const naming = pick(cfg, 'naming');
+          const activation = pick(cfg, 'activation');
+          const namingAt = init(this.at(cfg, 'naming', s));
+          const activationAt = init(this.at(cfg, 'activation', s));
+          const namingInput =
+            typeof naming === 'boolean'
+              ? undefined
+              : input(naming, 'bool', namingAt, 'control-label.label');
+          const activationInput =
+            typeof activation === 'boolean'
+              ? undefined
+              : input(activation, 'bool', activationAt, 'control-label.label');
           const meta = (cap.meta ??= {});
+          const ins = cap.inputs as IR.CapabilityProp[];
           meta.kind = 'label';
-          meta.naming = naming;
-          meta.activation = activation;
+          if (typeof naming === 'boolean') {
+            meta.naming = naming;
+          } else if (namingInput) {
+            ins.push({
+              name: 'naming',
+              fn: this.readOf(comp, 'label_naming', namingInput, 'bool', namingAt),
+              source: this.spanOf(namingAt),
+            });
+          }
+          if (typeof activation === 'boolean') {
+            meta.activation = activation;
+          } else if (activationInput) {
+            ins.push({
+              name: 'activation',
+              fn: this.readOf(comp, 'label_activation', activationInput, 'bool', activationAt),
+              source: this.spanOf(activationAt),
+            });
+          }
         }),
       });
     }
@@ -4693,7 +4779,10 @@ export function produceComponentIR(
         : undefined;
     if (
       callee?.name === 'definePrototype' &&
-      callee.declarations?.[0]?.getSourceFile().fileName !== AUTHORING_DECLARATIONS
+      !isCanonicalTsPath(
+        callee.declarations?.[0]?.getSourceFile().fileName ?? '',
+        AUTHORING_DECLARATIONS
+      )
     )
       fail(
         'producer/authoring-origin',

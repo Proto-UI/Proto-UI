@@ -1,9 +1,10 @@
 import type { ComponentIR } from '../ir.ts';
+import type { EmittedArtifact, SourceMapEmitOptions } from '../sourcemap.ts';
 import type { ReactExternBindings } from './extern-bindings.ts';
 
 import { analyzeComponent } from '../middle.ts';
 import { localModuleBlocker, lowerLocalModule } from '../emit/typescript-local.ts';
-import { printFile } from '../emit/typescript-ast.ts';
+import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
 import { validateReactProps } from './host-props.ts';
 import { reactLocalBinding } from '../hosts/react.ts';
 import { checkChildParentTopology } from './host-props.ts';
@@ -19,6 +20,7 @@ export interface ReactEmitOptions {
 }
 
 export type EmitReactOptions = ReactEmitOptions;
+export type EmitReactSourceMapOptions = EmitReactOptions & SourceMapEmitOptions;
 
 /** Return true when the target React floor still needs React 18.3-19.1 lifecycle shims. */
 export function supportsEarlierReact(minimum?: string): boolean {
@@ -37,8 +39,7 @@ export function supportsEarlierReact(minimum?: string): boolean {
   return maj < 19 || (maj === 19 && min < 2);
 }
 
-/** Emit a typed React module directly from Structured HIR v6. */
-export function emitReact(authored: ComponentIR, options: EmitReactOptions = {}): string {
+function lowerReactFile(authored: ComponentIR, options: EmitReactOptions) {
   const earlier = supportsEarlierReact(options.minimumReact);
   const unit = analyzeComponent(authored, 'react');
   checkChildParentTopology(
@@ -86,5 +87,21 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
       `The React target has no legacy fallback for this component (${localModuleBlocker(unit) ?? 'unsupported component'}).`
     );
   }
-  return printFile(native);
+  return native;
+}
+
+/** Emit a typed React module directly from Structured HIR v6. */
+export function emitReact(authored: ComponentIR, options: EmitReactOptions = {}): string {
+  return printFile(lowerReactFile(authored, options));
+}
+
+/** Emit a typed React module alongside its Source Map v3 and authored origin table. */
+export function emitReactWithSourceMap(
+  authored: ComponentIR,
+  options: EmitReactSourceMapOptions = {}
+): EmittedArtifact {
+  return printFileWithSourceMap(lowerReactFile(authored, options), {
+    file: options.file,
+    sources: options.sources,
+  });
 }

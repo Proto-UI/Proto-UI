@@ -1,4 +1,4 @@
-import { createHandle } from './handle';
+import { createHandle } from './handle.ts';
 
 export type AnatomyFamily = {
   readonly __brand: 'AnatomyFamily';
@@ -105,13 +105,13 @@ export type AnatomyQueryOrderView = {
 };
 
 function freezeFamilyDecl(decl: AnatomyFamilyDecl): AnatomyFamilyDecl {
-  if (!decl || typeof decl !== 'object') {
+  if (decl === null || decl === undefined || typeof decl !== 'object') {
     throw new Error(`[Anatomy] family declaration is required.`);
   }
-  if (!decl.roles || typeof decl.roles !== 'object') {
+  if (decl.roles === null || decl.roles === undefined || typeof decl.roles !== 'object') {
     throw new Error(`[Anatomy] family declaration must define roles.`);
   }
-  if (!decl.roles.root) {
+  if (decl.roles.root === null || decl.roles.root === undefined) {
     throw new Error(`[Anatomy] family declaration must define a root role.`);
   }
 
@@ -122,55 +122,66 @@ function freezeFamilyDecl(decl: AnatomyFamilyDecl): AnatomyFamilyDecl {
         Object.freeze({
           ...roleDecl,
           cardinality: Object.freeze({ ...roleDecl.cardinality }),
-          requires: roleDecl.requires ? Object.freeze([...roleDecl.requires]) : undefined,
+          requires:
+            roleDecl.requires !== null && roleDecl.requires !== undefined
+              ? Object.freeze([...roleDecl.requires])
+              : undefined,
         }),
       ])
     )
   );
 
-  const profiles = decl.profiles
-    ? Object.freeze(
-        Object.fromEntries(
-          Object.entries(decl.profiles).map(([name, profileDecl]) => [
-            name,
-            Object.freeze({
-              ...profileDecl,
-              roles: profileDecl.roles
-                ? Object.freeze(
-                    Object.fromEntries(
-                      Object.entries(profileDecl.roles).map(([role, roleDecl]) => [
-                        role,
-                        Object.freeze({
-                          ...roleDecl,
-                          cardinality: roleDecl.cardinality
-                            ? Object.freeze({ ...roleDecl.cardinality })
-                            : undefined,
-                          requires: roleDecl.requires
-                            ? Object.freeze([...roleDecl.requires])
-                            : undefined,
-                        }),
-                      ])
-                    )
-                  )
-                : undefined,
-              relations: profileDecl.relations
-                ? Object.freeze([...profileDecl.relations])
-                : undefined,
-            }),
-          ])
+  const profiles =
+    decl.profiles !== null && decl.profiles !== undefined
+      ? Object.freeze(
+          Object.fromEntries(
+            Object.entries(decl.profiles).map(([name, profileDecl]) => [
+              name,
+              Object.freeze({
+                ...profileDecl,
+                roles:
+                  profileDecl.roles !== null && profileDecl.roles !== undefined
+                    ? Object.freeze(
+                        Object.fromEntries(
+                          Object.entries(profileDecl.roles).map(([role, roleDecl]) => [
+                            role,
+                            Object.freeze({
+                              ...roleDecl,
+                              cardinality:
+                                roleDecl.cardinality !== null && roleDecl.cardinality !== undefined
+                                  ? Object.freeze({ ...roleDecl.cardinality })
+                                  : undefined,
+                              requires:
+                                roleDecl.requires !== null && roleDecl.requires !== undefined
+                                  ? Object.freeze([...roleDecl.requires])
+                                  : undefined,
+                            }),
+                          ])
+                        )
+                      )
+                    : undefined,
+                relations:
+                  profileDecl.relations !== null && profileDecl.relations !== undefined
+                    ? Object.freeze([...profileDecl.relations])
+                    : undefined,
+              }),
+            ])
+          )
         )
-      )
-    : undefined;
+      : undefined;
 
   return Object.freeze({
     roles,
-    relations: decl.relations ? Object.freeze([...decl.relations]) : undefined,
+    relations:
+      decl.relations !== null && decl.relations !== undefined
+        ? Object.freeze([...decl.relations])
+        : undefined,
     profiles,
   });
 }
 
 export function createAnatomyFamily(debugName: string, decl: AnatomyFamilyDecl): AnatomyFamily {
-  if (typeof debugName !== 'string' || debugName.length === 0) {
+  if (typeof debugName !== 'string' || debugName === '') {
     throw new Error(`[Anatomy] debugName must be a non-empty string.`);
   }
 

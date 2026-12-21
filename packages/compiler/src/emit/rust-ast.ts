@@ -4,6 +4,67 @@
  * line-width heuristics (edition 2021). Strings carry identifiers, lifetimes, labels and literal
  * or doc text only, never Rust syntax.
  */
+import type { SourceSpan } from '../ir.ts';
+import {
+  buildEmittedArtifact,
+  computeLineStarts,
+  offsetToLineCol,
+  type EmittedArtifact,
+  type GeneratedSpanMark,
+  type NodeOrigin,
+  type SourceMapEmitOptions,
+} from '../sourcemap.ts';
+
+type RelativeMark = { offset: number; origin: NodeOrigin };
+const rustOrigins = new WeakMap<object, NodeOrigin>();
+
+/** Attach an authored SourceSpan provenance record to an emitted Rust AST node. */
+export function withRustOrigin<T extends object>(
+  node: T,
+  source: SourceSpan | undefined,
+  name?: string
+): T {
+  if (source && !rustOrigins.has(node)) {
+    rustOrigins.set(node, name ? { source, name } : { source });
+  }
+  return node;
+}
+
+/** Attach an authored SourceSpan to every Rust AST node in `nodes` without one. */
+export function withRustOriginAll<T extends object>(
+  nodes: readonly T[],
+  source: SourceSpan | undefined,
+  name?: string
+): readonly T[] {
+  if (source) {
+    for (const node of nodes) withRustOrigin(node, source, name);
+  }
+  return nodes;
+}
+
+export function getRustOrigin(node: object): NodeOrigin | undefined {
+  return rustOrigins.get(node);
+}
+
+export function copyRustOrigin(from: object, to: object): void {
+  const origin = rustOrigins.get(from);
+  if (origin && !rustOrigins.has(to)) rustOrigins.set(to, origin);
+}
+
+let tracking = false;
+let lastMarks: RelativeMark[] = [];
+
+function takeMarks(): RelativeMark[] {
+  if (!tracking) return [];
+  const marks = lastMarks;
+  lastMarks = [];
+  return marks;
+}
+
+function shiftMarks(marks: readonly RelativeMark[], delta: number, into: RelativeMark[]): void {
+  if (!tracking || !marks.length) return;
+  for (const m of marks) into.push({ offset: m.offset + delta, origin: m.origin });
+}
 
 export type Lifetime = { kind: 'lifetime'; name: string };
 export type Path = { global?: boolean; segments: Segment[] };
@@ -235,8 +296,14 @@ export function type(t: Type): string {
       return t.items.length === 1 ? `(${type(t.items[0]!)},)` : `(${join(t.items.map(type))})`;
     case 'slice':
       return `[${type(t.of)}]`;
-    case 'fn':
-      return `fn(${join(t.params.map(type))})${t.ret ? ` -> ${type(t.ret)}` : ''}`;
+    case 'fn': {
+      const params = t.params.map(type);
+      const signature =
+        params.length >= 4
+          ? `fn(\n${params.map((param) => `        ${param}`).join(',\n')},\n    )`
+          : `fn(${join(params)})`;
+      return `${signature}${t.ret ? ` -> ${type(t.ret)}` : ''}`;
+    }
     case 'impl':
     case 'dyn':
       return `${t.kind} ${bounds(t.bounds)}`;
@@ -379,7 +446,16 @@ function operand(e: Expr, min: number, c: Ctx, leading = false): Out {
     used: (c.used ?? 0) + 1,
     trail: (c.trail ?? 0) + 1,
   });
-  return inner === undefined ? undefined : `(${inner})`;
+  if (inner === undefined) {
+    if (tracking) lastMarks = [];
+    return undefined;
+  }
+  if (tracking) {
+    const shifted: RelativeMark[] = [];
+    shiftMarks(takeMarks(), 1, shifted);
+    lastMarks = shifted;
+  }
+  return `(${inner})`;
 }
 
 function stmtExpr(e: Expr, ind: number, trail = 0, used = 0): string {
@@ -391,14 +467,33 @@ function stmtExpr(e: Expr, ind: number, trail = 0, used = 0): string {
  * (`field`) moves its value to the next line only when the same line cannot hold it. */
 function assign(lhs: string, e: Expr, c: Ctx, field = false): string {
   const same = expr(e, after({ ...c, stmt: false, lead: false }, `${lhs} `));
-  if (same !== undefined && fits(`${lhs} ${same}`, c)) return `${lhs} ${same}`;
+  const sameMarks = takeMarks();
+  const finishSame = () => {
+    if (tracking) {
+      const merged: RelativeMark[] = [];
+      shiftMarks(sameMarks, lhs.length + 1, merged);
+      lastMarks = merged;
+    }
+    return `${lhs} ${same}`;
+  };
+  if (same !== undefined && (fits(`${lhs} ${same}`, c) || lhs.includes('\n'))) return finishSame();
   const nextCtx: Ctx = { ind: c.ind + 1, trail: c.trail };
   const next = expr(e, nextCtx)!;
-  const broken = `${lhs}\n${pad(c.ind + 1)}${next}`;
-  if (same === undefined || !same.includes('\n') || !firstFits(`${lhs} ${same}`, c)) return broken;
-  if (field) return `${lhs} ${same}`;
-  if (fits(next, nextCtx) || lineCount(same) > lineCount(next) + 1) return broken;
-  return `${lhs} ${same}`;
+  const nextMarks = takeMarks();
+  const brokenPrefix = `${lhs}\n${pad(c.ind + 1)}`;
+  const finishBroken = () => {
+    if (tracking) {
+      const merged: RelativeMark[] = [];
+      shiftMarks(nextMarks, brokenPrefix.length, merged);
+      lastMarks = merged;
+    }
+    return `${brokenPrefix}${next}`;
+  };
+  if (same === undefined || !same.includes('\n') || !firstFits(`${lhs} ${same}`, c))
+    return finishBroken();
+  if (field) return finishSame();
+  if (fits(next, nextCtx) || lineCount(same) > lineCount(next) + 1) return finishBroken();
+  return finishSame();
 }
 
 /** Closure and arm bodies may span lines only as these expressions; others take a block. */
@@ -413,17 +508,39 @@ function multiLineBody(e: Expr): boolean {
 /** Call-like argument list: one line within `limit`, else overflow a trailing block-like
  * argument, else one argument per line with a trailing comma. */
 function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL): Out {
-  if (!items.length) return `${open}${close}`;
-  const flat = items.map((a) => expr(a, { ind: c.ind, flat: true }));
+  if (!items.length) {
+    if (tracking) lastMarks = [];
+    return `${open}${close}`;
+  }
+  const flatMarks: RelativeMark[][] = [];
+  const flat = items.map((a) => {
+    const out = expr(a, { ind: c.ind, flat: true });
+    flatMarks.push(takeMarks());
+    return out;
+  });
   if (!c.brk && flat.every((a) => a !== undefined)) {
     const text = join(flat as string[]);
     if (
       ((items.length === 1 && items[0]!.kind === 'binary') || text.length <= limit) &&
       (c.flat || fits(`${open}${text}${close}`, c))
-    )
+    ) {
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        let cursor = open.length;
+        for (let i = 0; i < flat.length; i++) {
+          if (i > 0) cursor += 2;
+          shiftMarks(flatMarks[i]!, cursor, merged);
+          cursor += flat[i]!.length;
+        }
+        lastMarks = merged;
+      }
       return `${open}${text}${close}`;
+    }
   }
-  if (c.flat) return undefined;
+  if (c.flat) {
+    if (tracking) lastMarks = [];
+    return undefined;
+  }
   const last = items.at(-1)!;
   const head = flat.slice(0, -1);
   // rustfmt overflows a trailing closure or block-like argument, and the only argument when
@@ -441,7 +558,14 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
   // beyond the argument width.
   if (items.length === 1 && inner.kind === 'closure' && flat[0] !== undefined) {
     const text = `${open}${flat[0]}${close}`;
-    if (!c.brk && fits(text, c)) return text;
+    if (!c.brk && fits(text, c)) {
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        shiftMarks(flatMarks[0]!, open.length, merged);
+        lastMarks = merged;
+      }
+      return text;
+    }
   }
   if (overflow && head.every((a) => a !== undefined)) {
     const lead = `${open}${head.length ? `${join(head as string[])}, ` : ''}`;
@@ -449,15 +573,32 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
     if (
       inner.kind === 'method' &&
       (chainLength(inner) > 1 || expr(inner.on, { ind: c.ind, flat: true }) === undefined)
-    )
+    ) {
+      takeMarks();
       return vertical(items, c, open, close);
+    }
+    takeMarks();
     const tail = expr(last, {
       ...after({ ind: c.ind, used: c.used }, lead, (c.trail ?? 0) + close.length),
       brk: true,
     })!;
+    const tailMarks = takeMarks();
     const text = `${lead}${tail}${close}`;
     const reserve = (c.trail ?? 0) + close.length + (inner.kind === 'closure' ? 1 : 0);
-    if (tail.includes('\n') && start(c) + text.split('\n')[0]!.length + reserve <= MAX) return text;
+    if (tail.includes('\n') && start(c) + text.split('\n')[0]!.length + reserve <= MAX) {
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        let cursor = open.length;
+        for (let i = 0; i < head.length; i++) {
+          if (i > 0) cursor += 2;
+          shiftMarks(flatMarks[i]!, cursor, merged);
+          cursor += head[i]!.length;
+        }
+        shiftMarks(tailMarks, lead.length, merged);
+        lastMarks = merged;
+      }
+      return text;
+    }
   }
   return vertical(items, c, open, close);
 }
@@ -476,22 +617,50 @@ function vertical(items: Expr[], c: Ctx, open: string, close: string): string {
   if (simple) {
     const prefix = pad(c.ind + 1);
     const packedLines: string[] = [];
+    const merged: RelativeMark[] = [];
     let current = '';
+    let lineOffset = open.length + 1;
     for (const a of items) {
       const name = (a as Extract<Expr, { kind: 'path' }>).path.segments[0]!.name;
       const next = current ? `${current}, ${name}` : name;
       if (current && prefix.length + next.length + 2 > MAX) {
-        packedLines.push(`${prefix}${current},`);
+        const lineText = `${prefix}${current},`;
+        packedLines.push(lineText);
+        lineOffset += lineText.length + 1;
         current = name;
+        if (tracking) {
+          const o = rustOrigins.get(a);
+          if (o) merged.push({ offset: lineOffset + prefix.length, origin: o });
+        }
       } else {
+        if (tracking) {
+          const o = rustOrigins.get(a);
+          if (o) {
+            merged.push({
+              offset: lineOffset + prefix.length + (current ? current.length + 2 : 0),
+              origin: o,
+            });
+          }
+        }
         current = next;
       }
     }
     if (current) packedLines.push(`${prefix}${current},`);
+    if (tracking) lastMarks = merged;
     return `${open}\n${packedLines.join('\n')}\n${pad(c.ind)}${close}`;
   }
-  const lines = items.map((a) => `${pad(c.ind + 1)}${expr(a, { ind: c.ind + 1, trail: 1 })!},`);
-  return `${open}\n${lines.join('\n')}\n${pad(c.ind)}${close}`;
+  const merged: RelativeMark[] = [];
+  const indent = pad(c.ind + 1);
+  let out = `${open}\n`;
+  for (let i = 0; i < items.length; i++) {
+    if (i > 0) out += '\n';
+    const itemText = expr(items[i]!, { ind: c.ind + 1, trail: 1 })!;
+    shiftMarks(takeMarks(), out.length + indent.length, merged);
+    out += `${indent}${itemText},`;
+  }
+  out += `\n${pad(c.ind)}${close}`;
+  if (tracking) lastMarks = merged;
+  return out;
 }
 
 function block(
@@ -502,66 +671,171 @@ function block(
   move?: boolean
 ): string {
   const head = `${asyncBlock ? (move ? 'async move ' : 'async ') : ''}${label ? `${lifetime(label)}: ` : ''}`;
-  if (!b.stmts.length && !b.tail) return `${head}{}`;
-  const lines = b.stmts.map((s) => pad(ind + 1) + stmt(s, ind + 1));
-  if (b.tail) {
-    const diverges = b.tail.kind === 'return' || b.tail.kind === 'break';
-    lines.push(pad(ind + 1) + stmtExpr(b.tail, ind + 1, diverges ? 1 : 0) + (diverges ? ';' : ''));
+  if (!b.stmts.length && !b.tail) {
+    if (tracking) lastMarks = [];
+    return `${head}{}`;
   }
-  return `${head}{\n${lines.join('\n')}\n${pad(ind)}}`;
+  const merged: RelativeMark[] = [];
+  const indent = pad(ind + 1);
+  let out = `${head}{\n`;
+  for (let i = 0; i < b.stmts.length; i++) {
+    if (i > 0) out += '\n';
+    const text = stmt(b.stmts[i]!, ind + 1);
+    shiftMarks(takeMarks(), out.length + indent.length, merged);
+    out += indent + text;
+  }
+  if (b.tail) {
+    if (b.stmts.length) out += '\n';
+    const diverges = b.tail.kind === 'return' || b.tail.kind === 'break';
+    const text = stmtExpr(b.tail, ind + 1, diverges ? 1 : 0);
+    shiftMarks(takeMarks(), out.length + indent.length, merged);
+    out += indent + text + (diverges ? ';' : '');
+  }
+  out += `\n${pad(ind)}}`;
+  if (tracking) lastMarks = merged;
+  return out;
 }
 
 function cond(k: Cond, c: Ctx): Out {
   const head = { ind: c.ind, flat: c.flat, noStruct: true, used: c.used, trail: c.trail };
   if (k.kind !== 'let') return operand(k, 0, head);
   const value = operand(k.expr, 5, head);
-  return value === undefined ? undefined : `let ${pat(k.pat)} = ${value}`;
+  if (value === undefined) {
+    if (tracking) lastMarks = [];
+    return undefined;
+  }
+  const prefix = `let ${pat(k.pat)} = `;
+  if (tracking) {
+    const merged: RelativeMark[] = [];
+    shiftMarks(takeMarks(), prefix.length, merged);
+    lastMarks = merged;
+  }
+  return `${prefix}${value}`;
 }
 
 function ifExpr(e: If, c: Ctx): Out {
   const els = e.else;
   if (!c.stmt && els && !('kind' in els) && !e.then.stmts.length && !els.stmts.length) {
     const flat = { ind: c.ind, flat: true };
-    const tail = (b: Block) => (b.tail ? expr(b.tail, flat) : '');
-    const parts = [cond(e.cond, flat), tail(e.then), tail(els)];
-    if (parts.every((p) => p !== undefined)) {
-      const [k, a, b] = parts.map((p) => (p ? ` ${p} ` : ''));
+    const tail = (b: Block) => {
+      if (!b.tail) {
+        if (tracking) lastMarks = [];
+        return '';
+      }
+      return expr(b.tail, flat);
+    };
+    const kOut = cond(e.cond, flat);
+    const kMarks = takeMarks();
+    const aOut = tail(e.then);
+    const aMarks = takeMarks();
+    const bOut = tail(els);
+    const bMarks = takeMarks();
+    if (kOut !== undefined && aOut !== undefined && bOut !== undefined) {
+      const k = kOut ? ` ${kOut} ` : '';
+      const a = aOut ? ` ${aOut} ` : '';
+      const b = bOut ? ` ${bOut} ` : '';
       const text = `if${k}{${a}} else {${b}}`;
-      if (text.length <= SHORT_IF) return text;
+      if (text.length <= SHORT_IF) {
+        if (tracking) {
+          const merged: RelativeMark[] = [];
+          if (kOut) shiftMarks(kMarks, 3, merged);
+          if (aOut) shiftMarks(aMarks, 2 + k.length + 2, merged);
+          if (bOut) shiftMarks(bMarks, 2 + k.length + 1 + a.length + 8 + 1, merged);
+          lastMarks = merged;
+        }
+        return text;
+      }
     }
   }
-  if (c.flat) return undefined;
+  if (c.flat) {
+    if (tracking) lastMarks = [];
+    return undefined;
+  }
   // A condition that spans lines puts the opening brace on its own line, unless its last line
   // only closes brackets at the `if` indentation.
   const head = cond(e.cond, after({ ind: c.ind, used: c.used }, 'if ', 2))!;
+  const headMarks = takeMarks();
   const last = head.slice(head.lastIndexOf('\n') + 1);
   const own =
     head.includes('\n') &&
     (!/^\s*[)\]}?>]+$/.test(last) || /^\s*/.exec(last)![0].length > pad(c.ind).length);
   // Beside an else, rustfmt opens an empty block over two lines.
-  const arm = (b: Block) =>
-    els && !b.stmts.length && !b.tail ? `{\n${pad(c.ind)}}` : block(b, c.ind);
-  let text = `if ${head}${own ? `\n${pad(c.ind)}` : ' '}${arm(e.then)}`;
-  if (els)
-    text += ` else ${'kind' in els ? ifExpr(els, { ...after({ ind: c.ind, used: c.used }, `${text} else `), stmt: true })! : arm(els)}`;
+  const arm = (b: Block) => {
+    if (els && !b.stmts.length && !b.tail) {
+      if (tracking) lastMarks = [];
+      return `{\n${pad(c.ind)}}`;
+    }
+    return block(b, c.ind);
+  };
+  const merged: RelativeMark[] = [];
+  shiftMarks(headMarks, 3, merged);
+  const thenPrefix = `if ${head}${own ? `\n${pad(c.ind)}` : ' '}`;
+  const thenText = arm(e.then);
+  shiftMarks(takeMarks(), thenPrefix.length, merged);
+  let text = `${thenPrefix}${thenText}`;
+  if (els) {
+    const elsePrefix = `${text} else `;
+    const elseText =
+      'kind' in els
+        ? ifExpr(els, { ...after({ ind: c.ind, used: c.used }, elsePrefix), stmt: true })!
+        : arm(els);
+    const elseMarks = takeMarks();
+    if ('kind' in els) {
+      const o = rustOrigins.get(els);
+      if (o && tracking) merged.push({ offset: elsePrefix.length, origin: o });
+    }
+    shiftMarks(elseMarks, elsePrefix.length, merged);
+    text = `${elsePrefix}${elseText}`;
+  }
+  if (tracking) lastMarks = merged;
   return text;
 }
 
 /** One line when it fits, a broken call or struct body after `=>`, else a block body. */
 function arm(a: Arm, ind: number): string {
-  const head = `${pat(a.pat)}${a.guard ? ` if ${expr(a.guard, { ind })!}` : ''} =>`;
+  let guardText = '';
+  let guardMarks: RelativeMark[] = [];
+  if (a.guard) {
+    guardText = expr(a.guard, { ind })!;
+    guardMarks = takeMarks();
+  }
+  const patText = pat(a.pat);
+  const head = `${patText}${a.guard ? ` if ${guardText}` : ''} =>`;
+  const merged: RelativeMark[] = [];
+  if (a.guard) shiftMarks(guardMarks, patText.length + 4, merged);
   const body = a.body;
-  if (body.kind === 'block' && !body.label) return `${head} ${block(body.block, ind)}`;
+  if (body.kind === 'block' && !body.label) {
+    const bodyText = block(body.block, ind);
+    shiftMarks(takeMarks(), head.length + 1, merged);
+    if (tracking) {
+      const o = rustOrigins.get(body);
+      if (o) merged.push({ offset: head.length + 1, origin: o });
+      lastMarks = merged;
+    }
+    return `${head} ${bodyText}`;
+  }
   const diverges = body.kind === 'return' || body.kind === 'break';
   const text = stmtExpr(body, ind, 1, head.length + 1);
+  const textMarks = takeMarks();
   const next = stmtExpr(body, ind + 1, diverges ? 1 : 0);
-  const wrapped = `${head} {\n${pad(ind + 1)}${next}${diverges ? ';' : ''}\n${pad(ind)}}`;
-  if (body.kind === 'if') return wrapped;
-  if (fits(`${head} ${text},`, { ind })) return `${head} ${text},`;
-  if (!next.includes('\n')) return wrapped;
+  const nextMarks = takeMarks();
+  const wrapPrefix = `${head} {\n${pad(ind + 1)}`;
+  const finishWrapped = () => {
+    shiftMarks(nextMarks, wrapPrefix.length, merged);
+    if (tracking) lastMarks = merged;
+    return `${wrapPrefix}${next}${diverges ? ';' : ''}\n${pad(ind)}}`;
+  };
+  const finishInline = () => {
+    shiftMarks(textMarks, head.length + 1, merged);
+    if (tracking) lastMarks = merged;
+    return `${head} ${text},`;
+  };
+  if (body.kind === 'if') return finishWrapped();
+  if (fits(`${head} ${text},`, { ind })) return finishInline();
+  if (!next.includes('\n')) return finishWrapped();
   const open = ['struct', 'call', 'method', 'macro', 'match'].includes(body.kind);
-  if (open && fits(`${head} ${text.split('\n')[0]}`, { ind })) return `${head} ${text},`;
-  return wrapped;
+  if (open && fits(`${head} ${text.split('\n')[0]}`, { ind })) return finishInline();
+  return finishWrapped();
 }
 
 /** Chain items after the root: methods and fields both count, as in rustfmt's chains. */
@@ -578,31 +852,69 @@ const suffix = (e: Extract<Expr, { kind: 'method' }>) =>
 function method(e: Extract<Expr, { kind: 'method' }>, c: Ctx): Out {
   const chained = chainLength(e) > 1;
   const flatOn = operand(e.on, POSTFIX, { ...c, flat: true }, true);
+  const flatOnMarks = takeMarks();
   const flatArgs = flatOn === undefined ? undefined : list(e.args, { ...c, flat: true }, '(', ')');
+  const flatArgsMarks = flatOn === undefined ? [] : takeMarks();
   if (flatArgs !== undefined) {
-    const text = `${flatOn}${suffix(e)}${flatArgs}`;
-    if ((!chained || text.length <= CALL) && (c.flat || fits(text, c))) return text;
+    const suf = suffix(e);
+    const text = `${flatOn}${suf}${flatArgs}`;
+    if ((!chained || text.length <= CALL) && (c.flat || fits(text, c))) {
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        shiftMarks(flatOnMarks, 0, merged);
+        shiftMarks(flatArgsMarks, flatOn!.length + suf.length, merged);
+        lastMarks = merged;
+      }
+      return text;
+    }
   }
-  if (c.flat) return undefined;
+  if (c.flat) {
+    if (tracking) lastMarks = [];
+    return undefined;
+  }
   if (!chained) {
     const receiver = operand(e.on, POSTFIX, { ...c, trail: 0, brk: false }, true)!;
-    // After a receiver call that spans lines, the method starts the next line.
+    const recvMarks = takeMarks();
+    // After a multiline receiver call or match expression, the method starts the next line.
     const broken =
-      receiver.includes('\n') && ['call', 'method', 'macro', 'array'].includes(e.on.kind)
+      receiver.includes('\n') && ['call', 'method', 'macro', 'array', 'match'].includes(e.on.kind)
         ? `\n${pad(c.ind)}`
         : '';
     const on = `${receiver}${broken}${suffix(e)}`;
-    const over = `${on}${list(e.args, after(c, on), '(', ')')!}`;
+    const overArgs = list(e.args, after(c, on), '(', ')')!;
+    const overArgsMarks = takeMarks();
+    const over = `${on}${overArgs}`;
+    const finishOver = () => {
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        shiftMarks(recvMarks, 0, merged);
+        shiftMarks(overArgsMarks, on.length, merged);
+        lastMarks = merged;
+      }
+      return over;
+    };
     // rustfmt (`format_last_child`): a receiver wider than one indent starts a chain whose
     // one call overflows only when that spans five lines or the call alone on the next line
     // takes as many lines.
-    if (receiver.includes('\n') || receiver.length <= 4) return over;
+    if (receiver.includes('\n') || receiver.length <= 4) return finishOver();
     const lines = lineCount(over);
-    if (firstFits(over, c) && lines >= 5) return over;
+    if (firstFits(over, c) && lines >= 5) return finishOver();
     const name = suffix(e);
     const ind = c.ind + 1;
-    const own = `${name}${list(e.args, { ind, used: name.length, trail: c.trail }, '(', ')')!}`;
-    return !firstFits(over, c) || lineCount(own) < lines ? `${receiver}\n${pad(ind)}${own}` : over;
+    const ownArgs = list(e.args, { ind, used: name.length, trail: c.trail }, '(', ')')!;
+    const ownArgsMarks = takeMarks();
+    const own = `${name}${ownArgs}`;
+    if (!firstFits(over, c) || lineCount(own) < lines) {
+      const prefix = `${receiver}\n${pad(ind)}${name}`;
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        shiftMarks(recvMarks, 0, merged);
+        shiftMarks(ownArgsMarks, prefix.length, merged);
+        lastMarks = merged;
+      }
+      return `${receiver}\n${pad(ind)}${own}`;
+    }
+    return finishOver();
   }
   const parts: Extract<Expr, { kind: 'method' | 'field' | 'try' | 'await' }>[] = [];
   let root: Expr = e as Expr;
@@ -616,6 +928,8 @@ function method(e: Extract<Expr, { kind: 'method' }>, c: Ctx): Out {
     root = root.kind === 'try' || root.kind === 'await' ? root.expr : root.on;
   }
   let out = operand(root, POSTFIX, { ...c, trail: 0 }, true)!;
+  const merged: RelativeMark[] = [];
+  shiftMarks(takeMarks(), 0, merged);
   // A root no wider than one indent keeps the first item on its line; every other item,
   // field or method, starts its own line.
   const joined = !out.includes('\n') && out.length <= 4 && !c.used;
@@ -629,23 +943,47 @@ function method(e: Extract<Expr, { kind: 'method' }>, c: Ctx): Out {
     const lead = i === 0 && joined ? out : '';
     const used = (lead ? (c.used ?? 0) : 0) + lead.length + name.length;
     const ind = lead ? c.ind : c.ind + 1;
-    const text =
+    const argsText =
       part.kind === 'field' || part.kind === 'await'
-        ? name
-        : `${name}${list(part.args, { ind, used, trail: c.trail }, '(', ')')!}`;
+        ? ''
+        : list(part.args, { ind, used, trail: c.trail }, '(', ')')!;
+    const argsMarks = part.kind === 'field' || part.kind === 'await' ? [] : takeMarks();
+    const text = `${name}${argsText}`;
+    const partOffset = lead ? out.length : out.length + 1 + pad(c.ind + 1).length;
+    if (tracking && part !== e) {
+      const o = rustOrigins.get(part);
+      if (o) merged.push({ offset: partOffset, origin: o });
+    }
+    shiftMarks(argsMarks, partOffset + name.length, merged);
     out = lead ? `${out}${text}` : `${out}\n${pad(c.ind + 1)}${text}`;
   });
+  if (tracking) lastMarks = merged;
   return out;
 }
 
 function expr(e: Expr, c: Ctx): Out {
+  const out = exprInner(e, c);
+  if (tracking) {
+    if (out === undefined) {
+      lastMarks = [];
+    } else {
+      const o = rustOrigins.get(e);
+      if (o) lastMarks = [{ offset: 0, origin: o }, ...lastMarks];
+    }
+  }
+  return out;
+}
+
+function exprInner(e: Expr, c: Ctx): Out {
   switch (e.kind) {
     case 'bool':
     case 'int':
     case 'float':
     case 'str':
+      if (tracking) lastMarks = [];
       return literal(e);
     case 'path':
+      if (tracking) lastMarks = [];
       return pathText(e.path, true);
     case 'field': {
       const on = operand(e.on, POSTFIX, c, true);
@@ -664,9 +1002,13 @@ function expr(e: Expr, c: Ctx): Out {
     case 'await': {
       if (chainLength(e) > 1 && !c.flat) {
         const flat = operand(e.expr, POSTFIX, { ...c, flat: true }, true);
+        const flatMarks = takeMarks();
         if (flat !== undefined) {
           const text = `${flat}.await`;
-          if (text.length <= CALL && fits(text, c)) return text;
+          if (text.length <= CALL && fits(text, c)) {
+            if (tracking) lastMarks = flatMarks;
+            return text;
+          }
         }
         const parts: Extract<Expr, { kind: 'method' | 'field' | 'try' | 'await' }>[] = [];
         let root: Expr = e;
@@ -680,6 +1022,8 @@ function expr(e: Expr, c: Ctx): Out {
           root = root.kind === 'try' || root.kind === 'await' ? root.expr : root.on;
         }
         let out = operand(root, POSTFIX, { ...c, trail: 0 }, true)!;
+        const merged: RelativeMark[] = [];
+        shiftMarks(takeMarks(), 0, merged);
         const joined = !out.includes('\n') && out.length <= 4 && !c.used;
         parts.forEach((part, i) => {
           if (part.kind === 'try') {
@@ -695,12 +1039,21 @@ function expr(e: Expr, c: Ctx): Out {
           const lead = i === 0 && joined ? out : '';
           const used = (lead ? (c.used ?? 0) : 0) + lead.length + name.length;
           const ind = lead ? c.ind : c.ind + 1;
-          const text =
+          const argsText =
             part.kind === 'field' || part.kind === 'await'
-              ? name
-              : `${name}${list(part.args, { ind, used, trail: c.trail }, '(', ')')!}`;
+              ? ''
+              : list(part.args, { ind, used, trail: c.trail }, '(', ')')!;
+          const argsMarks = part.kind === 'field' || part.kind === 'await' ? [] : takeMarks();
+          const text = `${name}${argsText}`;
+          const partOffset = lead ? out.length : out.length + 1 + pad(c.ind + 1).length;
+          if (tracking && part !== e) {
+            const o = rustOrigins.get(part);
+            if (o) merged.push({ offset: partOffset, origin: o });
+          }
+          shiftMarks(argsMarks, partOffset + name.length, merged);
           out = lead ? `${out}${text}` : `${out}\n${pad(c.ind + 1)}${text}`;
         });
+        if (tracking) lastMarks = merged;
         return out;
       }
       const on = operand(e.expr, POSTFIX, c, true);
@@ -718,22 +1071,47 @@ function expr(e: Expr, c: Ctx): Out {
         { ...c, trail: 0, brk: false },
         true
       );
+      const calleeMarks = takeMarks();
       if (callee === undefined) return undefined;
       // rustfmt formats the only argument of a callee no wider than one indent as if the
       // callee were part of it.
       const [only] = e.args;
       if (e.args.length === 1 && callee.length <= 4 && !c.flat) {
         const arg = expr(only!, after(c, `${callee}(`, (c.trail ?? 0) + 1));
-        if (arg !== undefined) return `${callee}(${arg})`;
+        const argMarks = takeMarks();
+        if (arg !== undefined) {
+          if (tracking) {
+            const merged: RelativeMark[] = [];
+            shiftMarks(calleeMarks, 0, merged);
+            shiftMarks(argMarks, callee.length + 1, merged);
+            lastMarks = merged;
+          }
+          return `${callee}(${arg})`;
+        }
       }
       const args = list(e.args, after(c, callee), '(', ')');
-      return args === undefined ? undefined : `${callee}${args}`;
+      const argsMarks = takeMarks();
+      if (args === undefined) return undefined;
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        shiftMarks(calleeMarks, 0, merged);
+        shiftMarks(argsMarks, callee.length, merged);
+        lastMarks = merged;
+      }
+      return `${callee}${args}`;
     }
     case 'method':
       return method(e, c);
     case 'unary': {
       const inner = operand(e.expr, UNARY, c);
-      return inner === undefined ? undefined : `${e.op === '&mut' ? '&mut ' : e.op}${inner}`;
+      if (inner === undefined) return undefined;
+      const prefix = e.op === '&mut' ? '&mut ' : e.op;
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        shiftMarks(takeMarks(), prefix.length, merged);
+        lastMarks = merged;
+      }
+      return `${prefix}${inner}`;
     }
     case 'binary': {
       const p = BIN[e.op];
@@ -742,14 +1120,35 @@ function expr(e: Expr, c: Ctx): Out {
       // `a as T < b` (or `x + a as T < b`) would open generic arguments on `T`.
       const lm = endsWithCast(e.left) && (e.op === '<' || e.op === '<<') ? CAST + 1 : lmin;
       const l = operand(e.left, lm, flat, true);
+      const lMarks = takeMarks();
       const r = l === undefined ? undefined : operand(e.right, rmin, flat);
+      const rMarks = l === undefined ? [] : takeMarks();
       if (r !== undefined) {
         const text = `${l} ${e.op} ${r}`;
-        if (c.flat || fits(text, c)) return text;
+        if (c.flat || fits(text, c)) {
+          if (tracking) {
+            const merged: RelativeMark[] = [];
+            shiftMarks(lMarks, 0, merged);
+            shiftMarks(rMarks, l!.length + e.op.length + 2, merged);
+            lastMarks = merged;
+          }
+          return text;
+        }
       }
       if (c.flat) return undefined;
-      if (p === 1)
-        return assign(`${operand(e.left, lmin, { ...c, trail: 0 }, true)!} ${e.op}`, e.right, c);
+      if (p === 1) {
+        const lhs = operand(e.left, lmin, { ...c, trail: 0 }, true)!;
+        const lhsMarks = takeMarks();
+        const assigned = assign(`${lhs} ${e.op}`, e.right, c);
+        const assignMarks = takeMarks();
+        if (tracking) {
+          const merged: RelativeMark[] = [];
+          shiftMarks(lhsMarks, 0, merged);
+          shiftMarks(assignMarks, 0, merged);
+          lastMarks = merged;
+        }
+        return assigned;
+      }
       // Break before every operator of a same-precedence chain, as rustfmt does.
       const rest: [BinaryOp, Expr][] = [];
       let first: Expr = e;
@@ -765,6 +1164,8 @@ function expr(e: Expr, c: Ctx): Out {
       const firstMin =
         endsWithCast(first) && (firstOp === '<' || firstOp === '<<') ? CAST + 1 : lmin;
       let out = operand(first, firstMin, { ...c, trail: 0 }, true)!;
+      const merged: RelativeMark[] = [];
+      shiftMarks(takeMarks(), 0, merged);
       rest.forEach(([op, r], i) => {
         const trail = i === rest.length - 1 ? c.trail : 0;
         // rustfmt (`rewrite_pairs_multiline`) keeps an operand, possibly multi-line, on the
@@ -776,41 +1177,86 @@ function expr(e: Expr, c: Ctx): Out {
         const width = last.length + (broken ? 0 : (c.used ?? 0));
         if ((broken ? line.length : start(c) + line.length) <= pad(c.ind + 1).length) {
           const snug = operand(r, rmin, { ind: c.ind, used: width + op.length + 2, trail });
+          const snugMarks = takeMarks();
           if (snug !== undefined) {
+            shiftMarks(snugMarks, out.length + op.length + 2, merged);
             out += ` ${op} ${snug}`;
             return;
           }
         }
         const inner = { ind: c.ind + 1, used: op.length + 1, trail };
-        out += `\n${pad(c.ind + 1)}${op} ${operand(r, rmin, inner)!}`;
+        const rhs = operand(r, rmin, inner)!;
+        const sep = `\n${pad(c.ind + 1)}${op} `;
+        shiftMarks(takeMarks(), out.length + sep.length, merged);
+        out += `${sep}${rhs}`;
       });
+      if (tracking) lastMarks = merged;
       return out;
     }
     case 'struct': {
       const head = pathText(e.path, true);
-      if (!e.fields.length) return `${head} {}`;
+      if (!e.fields.length) {
+        if (tracking) lastMarks = [];
+        return `${head} {}`;
+      }
+      const fieldFlatMarks: RelativeMark[][] = [];
       const field = (f: { name: string; value?: Expr }, k: Ctx) => {
-        if (!f.value) return f.name;
+        if (!f.value) {
+          fieldFlatMarks.push([]);
+          return f.name;
+        }
         const v = expr(f.value, k);
+        const vMarks = takeMarks();
+        const shifted: RelativeMark[] = [];
+        shiftMarks(vMarks, f.name.length + 2, shifted);
+        fieldFlatMarks.push(shifted);
         return v === undefined ? undefined : `${f.name}: ${v}`;
       };
       const flat = e.fields.map((f) => field(f, { ind: c.ind, flat: true }));
       if (flat.every((f) => f !== undefined)) {
         const body = join(flat as string[]);
         const text = `${head} { ${body} }`;
-        if (body.length <= STRUCT_LIT && (c.flat || fits(text, c))) return text;
+        if (body.length <= STRUCT_LIT && (c.flat || fits(text, c))) {
+          if (tracking) {
+            const merged: RelativeMark[] = [];
+            let cursor = head.length + 3;
+            for (let i = 0; i < flat.length; i++) {
+              if (i > 0) cursor += 2;
+              shiftMarks(fieldFlatMarks[i]!, cursor, merged);
+              cursor += flat[i]!.length;
+            }
+            lastMarks = merged;
+          }
+          return text;
+        }
       }
       if (c.flat) return undefined;
-      const lines = e.fields.map((f) => {
+      const merged: RelativeMark[] = [];
+      const indent = pad(c.ind + 1);
+      let out = `${head} {\n`;
+      for (let i = 0; i < e.fields.length; i++) {
+        if (i > 0) out += '\n';
+        const f = e.fields[i]!;
         const k = { ind: c.ind + 1, trail: 1 };
-        return `${pad(c.ind + 1)}${f.value ? assign(`${f.name}:`, f.value, k, true) : f.name},`;
-      });
-      return `${head} {\n${lines.join('\n')}\n${pad(c.ind)}}`;
+        const entry = f.value ? assign(`${f.name}:`, f.value, k, true) : f.name;
+        const entryMarks = f.value ? takeMarks() : [];
+        shiftMarks(entryMarks, out.length + indent.length, merged);
+        out += `${indent}${entry},`;
+      }
+      out += `\n${pad(c.ind)}}`;
+      if (tracking) lastMarks = merged;
+      return out;
     }
     case 'tuple':
       if (e.items.length === 1) {
         const one = expr(e.items[0]!, { ind: c.ind, flat: c.flat });
-        return one === undefined ? undefined : `(${one},)`;
+        if (one === undefined) return undefined;
+        if (tracking) {
+          const merged: RelativeMark[] = [];
+          shiftMarks(takeMarks(), 1, merged);
+          lastMarks = merged;
+        }
+        return `(${one},)`;
       }
       return list(e.items, c, '(', ')');
     case 'array':
@@ -821,12 +1267,33 @@ function expr(e: Expr, c: Ctx): Out {
     }
     case 'for': {
       if (c.flat) return undefined;
+      const patText = pat(e.pat);
       const iter = operand(e.iter, 0, { ind: c.ind, noStruct: true })!;
-      return `for ${pat(e.pat)} in ${iter} ${block(e.body, c.ind)}`;
+      const iterMarks = takeMarks();
+      const bodyText = block(e.body, c.ind);
+      const bodyMarks = takeMarks();
+      const prefix = `for ${patText} in `;
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        shiftMarks(iterMarks, prefix.length, merged);
+        shiftMarks(bodyMarks, prefix.length + iter.length + 1, merged);
+        lastMarks = merged;
+      }
+      return `${prefix}${iter} ${bodyText}`;
     }
     case 'while': {
       if (c.flat) return undefined;
-      return `while ${cond(e.cond, { ind: c.ind })!} ${block(e.body, c.ind)}`;
+      const condText = cond(e.cond, { ind: c.ind })!;
+      const condMarks = takeMarks();
+      const bodyText = block(e.body, c.ind);
+      const bodyMarks = takeMarks();
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        shiftMarks(condMarks, 6, merged);
+        shiftMarks(bodyMarks, 6 + condText.length + 1, merged);
+        lastMarks = merged;
+      }
+      return `while ${condText} ${bodyText}`;
     }
     case 'block':
       return c.flat && (e.block.stmts.length || e.block.tail)
@@ -837,41 +1304,102 @@ function expr(e: Expr, c: Ctx): Out {
     case 'match': {
       if (c.flat) return undefined;
       const on = operand(e.on, 0, { ind: c.ind, noStruct: true })!;
-      if (!e.arms.length) return `match ${on} {}`;
-      const arms = e.arms.map((a) => pad(c.ind + 1) + arm(a, c.ind + 1));
-      return `match ${on} {\n${arms.join('\n')}\n${pad(c.ind)}}`;
+      const onMarks = takeMarks();
+      if (!e.arms.length) {
+        if (tracking) {
+          const merged: RelativeMark[] = [];
+          shiftMarks(onMarks, 6, merged);
+          lastMarks = merged;
+        }
+        return `match ${on} {}`;
+      }
+      const merged: RelativeMark[] = [];
+      shiftMarks(onMarks, 6, merged);
+      const indent = pad(c.ind + 1);
+      let out = `match ${on} {\n`;
+      for (let i = 0; i < e.arms.length; i++) {
+        if (i > 0) out += '\n';
+        const armText = arm(e.arms[i]!, c.ind + 1);
+        shiftMarks(takeMarks(), out.length + indent.length, merged);
+        out += indent + armText;
+      }
+      out += `\n${pad(c.ind)}}`;
+      if (tracking) lastMarks = merged;
+      return out;
     }
     case 'closure': {
       const params = e.params.map((p) => (p.type ? `${pat(p.pat)}: ${type(p.type)}` : pat(p.pat)));
       let head = `${e.move ? 'move ' : ''}|${join(params)}|`;
       let body: Out;
+      let bodyMarks: RelativeMark[] = [];
       if (e.ret) {
         head += ` -> ${type(e.ret)}`;
         const b = e.body.kind === 'block' ? e.body.block : { stmts: [], tail: e.body };
-        const tail = !b.stmts.length && b.tail && expr(b.tail, { ind: c.ind, flat: true });
-        if (tail) body = `{ ${tail} }`;
-        else body = c.flat && (b.stmts.length || b.tail) ? undefined : block(b, c.ind);
+        const tail =
+          !b.stmts.length && b.tail ? expr(b.tail, { ind: c.ind, flat: true }) : undefined;
+        const tailMarks = !b.stmts.length && b.tail ? takeMarks() : [];
+        if (tail) {
+          body = `{ ${tail} }`;
+          shiftMarks(tailMarks, 2, bodyMarks);
+        } else if (c.flat && (b.stmts.length || b.tail)) {
+          body = undefined;
+        } else {
+          body = block(b, c.ind);
+          bodyMarks = takeMarks();
+        }
       } else {
         body = operand(e.body, 0, { ...c, flat: true });
+        bodyMarks = takeMarks();
         if (body === undefined || (!c.flat && !fits(`${head} ${body}`, c))) {
           if (c.flat) return undefined;
-          const inline = multiLineBody(e.body) && operand(e.body, 0, after(c, `${head} `));
-          body = inline || block({ stmts: [], tail: e.body }, c.ind);
+          const inline = multiLineBody(e.body)
+            ? operand(e.body, 0, after(c, `${head} `))
+            : undefined;
+          const inlineMarks = multiLineBody(e.body) ? takeMarks() : [];
+          if (inline) {
+            body = inline;
+            bodyMarks = inlineMarks;
+          } else {
+            body = block({ stmts: [], tail: e.body }, c.ind);
+            bodyMarks = takeMarks();
+          }
         }
       }
-      return body === undefined ? undefined : `${head} ${body}`;
+      if (body === undefined) return undefined;
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        shiftMarks(bodyMarks, head.length + 1, merged);
+        lastMarks = merged;
+      }
+      return `${head} ${body}`;
     }
     case 'macro': {
+      const head = `${pathText(e.path, true)}!`;
       const args = e.brackets ? list(e.args, c, '[', ']') : list(e.args, c, '(', ')');
-      return args === undefined ? undefined : `${pathText(e.path, true)}!${args}`;
+      if (args === undefined) return undefined;
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        shiftMarks(takeMarks(), head.length, merged);
+        lastMarks = merged;
+      }
+      return `${head}${args}`;
     }
     case 'return':
     case 'break': {
       let head: string = e.kind;
       if (e.kind === 'break' && e.label) head += ` ${lifetime(e.label)}`;
-      if (!e.value) return head;
+      if (!e.value) {
+        if (tracking) lastMarks = [];
+        return head;
+      }
       const value = operand(e.value, 0, after(c, `${head} `));
-      return value === undefined ? undefined : `${head} ${value}`;
+      if (value === undefined) return undefined;
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        shiftMarks(takeMarks(), head.length + 1, merged);
+        lastMarks = merged;
+      }
+      return `${head} ${value}`;
     }
   }
 }
@@ -881,18 +1409,44 @@ function expr(e: Expr, c: Ctx): Out {
 // ---------------------------------------------------------------------------
 
 function stmt(s: Stmt, ind: number): string {
+  const out = stmtInner(s, ind);
+  if (tracking) {
+    const o = rustOrigins.get(s);
+    if (o) lastMarks = [{ offset: 0, origin: o }, ...lastMarks];
+  }
+  return out;
+}
+
+function stmtInner(s: Stmt, ind: number): string {
   if (s.kind === 'item') return item(s.item, ind);
   if (s.kind === 'expr')
     return blockLike(s.expr) ? stmtExpr(s.expr, ind) : `${stmtExpr(s.expr, ind, 1)};`;
   let text = `let ${pat(s.pat)}${s.type ? `: ${type(s.type)}` : ''}`;
-  if (!s.init) return `${text};`;
+  if (!s.init) {
+    if (tracking) lastMarks = [];
+    return `${text};`;
+  }
   if (!s.else) return `${assign(`${text} =`, s.init, { ind, trail: 1 })};`;
   const wrap = endsWithBrace(s.init) || (s.init.kind === 'binary' && BIN[s.init.op] <= 4);
-  const init = wrap ? `(${expr(s.init, { ind })!})` : expr(s.init, { ind })!;
+  const rawInit = expr(s.init, { ind })!;
+  const initMarks = takeMarks();
+  const init = wrap ? `(${rawInit})` : rawInit;
+  const initPrefix = `${text} = `;
+  const merged: RelativeMark[] = [];
+  shiftMarks(initMarks, initPrefix.length + (wrap ? 1 : 0), merged);
   text += ` = ${init} else `;
-  const tail = !s.else.stmts.length && s.else.tail && expr(s.else.tail, { ind, flat: true });
-  if (tail && `${text}{ ${tail} };`.length <= SHORT_IF) return `${text}{ ${tail} };`;
-  return `${text}${block(s.else, ind)};`;
+  const tail =
+    !s.else.stmts.length && s.else.tail ? expr(s.else.tail, { ind, flat: true }) : undefined;
+  const tailMarks = !s.else.stmts.length && s.else.tail ? takeMarks() : [];
+  if (tail && `${text}{ ${tail} };`.length <= SHORT_IF) {
+    shiftMarks(tailMarks, text.length + 2, merged);
+    if (tracking) lastMarks = merged;
+    return `${text}{ ${tail} };`;
+  }
+  const elseText = block(s.else, ind);
+  shiftMarks(takeMarks(), text.length, merged);
+  if (tracking) lastMarks = merged;
+  return `${text}${elseText};`;
 }
 
 function meta(m: Meta, ind: number, limit: number): string {
@@ -976,11 +1530,21 @@ function item(it: Item, ind: number): string {
   const deco = decorations(it, ind);
   const vis = it.vis ? `${it.vis} ` : '';
   const head = `${deco}${vis}`;
+  const finish = (out: string, childMarks: RelativeMark[] = [], childOffset = 0): string => {
+    if (tracking) {
+      const merged: RelativeMark[] = [];
+      const o = rustOrigins.get(it);
+      if (o) merged.push({ offset: deco.length, origin: o });
+      shiftMarks(childMarks, childOffset, merged);
+      lastMarks = merged;
+    }
+    return out;
+  };
   switch (it.kind) {
     case 'struct': {
       const sig = `${vis}struct ${it.name}${generics(it.generics)}`;
       const body = fields(it.fields, ind, 0, sig.length + 1);
-      return `${deco}${sig}${body}${it.fields.kind === 'named' ? '' : ';'}`;
+      return finish(`${deco}${sig}${body}${it.fields.kind === 'named' ? '' : ';'}`);
     }
     case 'enum': {
       // Like rustfmt: once any variant spans lines, every struct variant does.
@@ -992,16 +1556,21 @@ function item(it: Item, ind: number): string {
       let variants = layout(VARIANT);
       if (variants.some((v) => v.includes('\n'))) variants = layout(0);
       const body = variants.length ? `{\n${variants.join('\n')}\n${pad(ind)}}` : '{}';
-      return `${head}enum ${it.name}${generics(it.generics)} ${body}`;
+      return finish(`${head}enum ${it.name}${generics(it.generics)} ${body}`);
     }
     case 'type': {
       const bound = it.bounds?.length ? `: ${bounds(it.bounds)}` : '';
       const rhs = it.type ? ` = ${type(it.type)}` : '';
-      return `${head}type ${it.name}${generics(it.generics)}${bound}${rhs};`;
+      return finish(`${head}type ${it.name}${generics(it.generics)}${bound}${rhs};`);
     }
     case 'const':
-    case 'static':
-      return `${deco}${assign(`${vis}${it.kind} ${it.name}: ${type(it.type)} =`, it.value, { ind, trail: 1 })};`;
+    case 'static': {
+      const assigned = assign(`${vis}${it.kind} ${it.name}: ${type(it.type)} =`, it.value, {
+        ind,
+        trail: 1,
+      });
+      return finish(`${deco}${assigned};`, takeMarks(), deco.length);
+    }
     case 'fn': {
       const name = `${vis}${it.const ? 'const ' : ''}fn ${it.name}${generics(it.generics)}`;
       const ret = it.ret ? ` -> ${type(it.ret)}` : '';
@@ -1011,45 +1580,108 @@ function item(it: Item, ind: number): string {
       const tail = where ? '' : it.body ? ' {' : ';';
       if (params.length && pad(ind).length + sig.length + tail.length > MAX)
         sig = `${name}(\n${params.map((p) => `${pad(ind + 1)}${p},`).join('\n')}\n${pad(ind)})${ret}`;
-      if (!it.body) return `${deco}${sig}${where || ';'}`;
+      if (!it.body) return finish(`${deco}${sig}${where || ';'}`);
       const body = block(it.body, ind);
-      return `${deco}${sig}${where}${where ? body.replace(/^\{\}$/, `{\n${pad(ind)}}`) : ` ${body}`}`;
+      const bodyMarks = takeMarks();
+      const prefix = `${deco}${sig}${where}${where ? '' : ' '}`;
+      const formattedBody = where ? body.replace(/^\{\}$/, `{\n${pad(ind)}}`) : body;
+      return finish(`${prefix}${formattedBody}`, bodyMarks, prefix.length);
     }
     case 'trait': {
       const supers = it.supertraits?.length ? `: ${bounds(it.supertraits)}` : '';
       const where = whereClause(it.where, ind);
       const body = items(it.items, ind + 1);
-      return `${head}trait ${it.name}${generics(it.generics)}${supers}${where}${where ? '' : ' '}${body ? `{\n${body}\n${pad(ind)}}` : '{}'}`;
+      const bodyMarks = takeMarks();
+      const prefix = `${head}trait ${it.name}${generics(it.generics)}${supers}${where}${where ? '' : ' '}`;
+      return finish(
+        `${prefix}${body ? `{\n${body}\n${pad(ind)}}` : '{}'}`,
+        bodyMarks,
+        prefix.length + 2
+      );
     }
     case 'impl': {
       const target = `${it.trait ? `${pathText(it.trait)} for ` : ''}${type(it.self)}`;
       const where = whereClause(it.where, ind);
       const body = items(it.items, ind + 1);
-      return `${head}impl${generics(it.generics)} ${target}${where}${where ? '' : ' '}${body ? `{\n${body}\n${pad(ind)}}` : '{}'}`;
+      const bodyMarks = takeMarks();
+      const prefix = `${head}impl${generics(it.generics)} ${target}${where}${where ? '' : ' '}`;
+      return finish(
+        `${prefix}${body ? `{\n${body}\n${pad(ind)}}` : '{}'}`,
+        bodyMarks,
+        prefix.length + 2
+      );
     }
     case 'mod': {
-      if (!it.items) return `${head}mod ${it.name};`;
+      if (!it.items) return finish(`${head}mod ${it.name};`);
       const body = items(it.items, ind + 1);
-      return `${head}mod ${it.name} ${body ? `{\n${body}\n${pad(ind)}}` : '{}'}`;
+      const bodyMarks = takeMarks();
+      const prefix = `${head}mod ${it.name} `;
+      return finish(
+        `${prefix}${body ? `{\n${body}\n${pad(ind)}}` : '{}'}`,
+        bodyMarks,
+        prefix.length + 2
+      );
     }
     case 'use':
-      return `${head}use ${it.global ? '::' : ''}${useTree(it.tree)};`;
+      return finish(`${head}use ${it.global ? '::' : ''}${useTree(it.tree)};`);
   }
 }
 
 /** Items at one indentation level; a blank line separates them unless both are one-line items
  * of the same kind. */
 function items(list: Item[], ind: number): string {
-  const texts = list.map((it) => pad(ind) + item(it, ind));
-  const oneLine = (i: number) => !texts[i]!.includes('\n');
-  return texts
-    .map((text, i) => {
-      if (!i) return text;
+  const indent = pad(ind);
+  const entries = list.map((it) => {
+    const body = item(it, ind);
+    return { text: indent + body, marks: takeMarks() };
+  });
+  const oneLine = (i: number) => !entries[i]!.text.includes('\n');
+  let out = '';
+  const merged: RelativeMark[] = [];
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i]!;
+    if (i > 0) {
       const compact = list[i - 1]!.kind === list[i]!.kind && oneLine(i - 1) && oneLine(i);
-      return `${compact ? '\n' : '\n\n'}${text}`;
-    })
-    .join('');
+      out += compact ? '\n' : '\n\n';
+    }
+    shiftMarks(entry.marks, out.length + indent.length, merged);
+    out += entry.text;
+  }
+  if (tracking) lastMarks = merged;
+  return out;
 }
 
 export const printExpr = (e: Expr, ind = 0): string => expr(e, { ind })!;
 export const printItems = (list: Item[]): string => `${items(list, 0)}\n`;
+
+/**
+ * Print Rust AST items and emit both a standard Source Map v3 and structured
+ * authored-origin table without changing a single byte of `printItems` output.
+ */
+export function printItemsWithOrigins(
+  list: Item[],
+  options: SourceMapEmitOptions = {}
+): EmittedArtifact {
+  tracking = true;
+  lastMarks = [];
+  let code: string;
+  let rawMarks: RelativeMark[];
+  try {
+    code = `${items(list, 0)}\n`;
+    rawMarks = takeMarks();
+  } finally {
+    tracking = false;
+    lastMarks = [];
+  }
+  const lineStarts = computeLineStarts(code);
+  const marks: GeneratedSpanMark[] = rawMarks.map((mark) => {
+    const pos = offsetToLineCol(lineStarts, mark.offset);
+    return {
+      generatedLine: pos.line,
+      generatedColumn: pos.column,
+      source: mark.origin.source,
+      ...(mark.origin.name ? { name: mark.origin.name } : {}),
+    };
+  });
+  return buildEmittedArtifact(code, marks, options);
+}

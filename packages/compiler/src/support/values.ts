@@ -198,7 +198,7 @@ export const numberFromBits = (hi: number, lo: number): number => {
 export type InputPresence<T> =
   | { readonly kind: 'omitted' }
   | { readonly kind: 'present'; readonly value: T };
-export const omittedInput = Object.freeze({ kind: 'omitted' } as const);
+export const omittedInput = /* @__PURE__ */ Object.freeze({ kind: 'omitted' } as const);
 export const presentInput = <T>(value: T) => Object.freeze({ kind: 'present' as const, value });
 
 export function acceptedInputs<I>(

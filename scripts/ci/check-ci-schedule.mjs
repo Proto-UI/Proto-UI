@@ -75,7 +75,7 @@ export function collectViolations(dir = path.join(repoRoot, WORKFLOW_DIR), sourc
     .map((entry) => entry.name)
     .sort();
   for (const name of entries) {
-    const file = path.join(WORKFLOW_DIR, name);
+    const file = path.posix.join(WORKFLOW_DIR, name);
     const text = readFileSync(path.join(dir, name), 'utf8');
     const doc = parse(text);
     const on = doc?.on ?? {};
