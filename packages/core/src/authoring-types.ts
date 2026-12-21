@@ -43,6 +43,7 @@ export type PreferenceValues = Readonly<{
   'preference.reducedTransparency': MotionPref;
   'preference.contrast': 'no-preference' | 'less' | 'more' | 'custom' | 'unknown';
   'preference.forcedColors': 'none' | 'active' | 'unknown';
+  colorScheme: 'light' | 'dark' | 'unknown';
 }>;
 export interface PreferenceHandle<K extends PreferenceKey = PreferenceKey> extends TypedHandle<
   'preference-fact',
