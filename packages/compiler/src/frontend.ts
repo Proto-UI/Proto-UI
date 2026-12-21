@@ -15,7 +15,7 @@ const RULE_SET_VERSION = '0.4.0';
 const COMPILER_VERSION = '0.4.0';
 export const normalizeTsPath = (file: string): string => file.replaceAll('\\', '/');
 export const isCanonicalTsPath = (file: string, expected: string): boolean =>
-  normalizeTsPath(file) === expected;
+  normalizeTsPath(file) === normalizeTsPath(expected);
 export const PRELUDE_PATH = normalizeTsPath(
   fileURLToPath(new URL('../prelude/proto.d.ts', import.meta.url))
 );
