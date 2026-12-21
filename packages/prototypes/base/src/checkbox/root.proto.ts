@@ -84,11 +84,15 @@ export function setupCheckboxRoot(
   const isCurrent = (run: RunHandle<CheckboxRootProps>, view: number, operation: number) =>
     currentRun === run && viewEpoch === view && operationEpoch === operation;
   const reportField = (reason: 'sync' | 'change' | 'blur' = 'sync') => {
-    if (binding && currentRun)
+    if (binding !== null && currentRun !== null)
       binding.report({ value: checked.get(), focused: focused.get(), composing: false, reason });
   };
   const reports = createChoiceFieldReport(
-    () => !!binding && !!currentRun && mounted && !!currentRun.context.tryRead(FIELD_CONTEXT),
+    () =>
+      binding !== null &&
+      currentRun !== null &&
+      mounted === true &&
+      currentRun.context.tryRead(FIELD_CONTEXT) !== null,
     () => checked.get(),
     reportField
   );
@@ -111,8 +115,8 @@ export function setupCheckboxRoot(
   const syncPolicy = (run: RunHandle<CheckboxRootProps>) => {
     if (currentRun !== run) return;
     const p = run.props.get();
-    const nextDisabled = binding ? binding.state.fieldDisabled.get() : !!p.disabled;
-    const nextReadOnly = binding ? binding.state.fieldReadOnly.get() : !!p.readOnly;
+    const nextDisabled = binding !== null ? binding.state.fieldDisabled.get() : p.disabled === true;
+    const nextReadOnly = binding !== null ? binding.state.fieldReadOnly.get() : p.readOnly === true;
     if (nextDisabled !== disabled.get() || nextReadOnly !== readOnly.get()) {
       operationEpoch++;
       reports.cancel();
@@ -124,7 +128,7 @@ export function setupCheckboxRoot(
     readOnly.set(nextReadOnly, 'reason: checkbox effective readonly');
     if (!isCurrent(run, view, operation)) return;
     required.set(
-      binding ? binding.state.fieldRequired.get() : !!p.required,
+      binding !== null ? binding.state.fieldRequired.get() : p.required === true,
       'reason: checkbox effective required'
     );
     if (!isCurrent(run, view, operation)) return;
@@ -188,14 +192,14 @@ export function setupCheckboxRoot(
   def.lifecycle.onBeforeDispose(retire);
   def.props.watch(['checked', 'indeterminate'], syncOwner);
   def.props.watch(['disabled', 'readOnly', 'required'], syncPolicy);
-  if (binding) {
+  if (binding !== null) {
     for (const state of [
       binding.state.fieldDisabled,
       binding.state.fieldReadOnly,
       binding.state.fieldRequired,
     ])
       state.watch(() => {
-        if (currentRun) syncPolicy(currentRun);
+        if (currentRun !== null) syncPolicy(currentRun);
       });
     focused.watch((_run, event) => {
       if (event.type === 'next') reportField(event.next ? 'sync' : 'blur');
@@ -207,7 +211,7 @@ export function setupCheckboxRoot(
     ownerCurrent: () => boolean = () => true,
     key?: string
   ) => {
-    if (!mounted || currentRun !== run) return;
+    if (mounted === false || currentRun !== run) return;
     const view = viewEpoch,
       operation = ++operationEpoch;
     const live = () => isCurrent(run, view, operation) && ownerCurrent();
@@ -245,7 +249,7 @@ export function setupCheckboxRoot(
   def.event.on('press.commit', (run, event) => activate(run, undefined, event?.key));
   asControlLabel().target<CheckboxRootProps>(
     (run, request) => {
-      if (!mounted || currentRun !== run || disabled.get() || !request.isCurrent()) return;
+      if (mounted === false || currentRun !== run || disabled.get() || !request.isCurrent()) return;
       const view = viewEpoch,
         operation = operationEpoch;
       const live = () => isCurrent(run, view, operation) && request.isCurrent();
@@ -258,7 +262,7 @@ export function setupCheckboxRoot(
   );
   def.expose.method('resetValue', () => {
     const run = currentRun;
-    if (!run || !mounted) return false;
+    if (run === null || mounted === false) return false;
     const view = viewEpoch,
       operation = ++operationEpoch,
       owner = checkedOwnerEpoch;
@@ -295,7 +299,7 @@ export function setupCheckboxRoot(
   });
   const leave = () => {
     hovered.set(false, 'reason: checkbox pointer left');
-    if (currentRun) pressed.set(false, 'reason: checkbox pointer retired');
+    if (currentRun !== null) pressed.set(false, 'reason: checkbox pointer retired');
   };
   def.event.on('pointer.leave', leave);
   def.event.on('pointer.cancel', leave);

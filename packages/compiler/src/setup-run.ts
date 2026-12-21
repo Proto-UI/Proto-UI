@@ -3,8 +3,14 @@
  * compiler's own `Object`, `Function`, clock and randomness stay out of its reach. */
 import { promiseHooks } from 'node:v8';
 import vm from 'node:vm';
+import path from 'node:path';
 import ts from 'typescript';
-import { AUTHORING_DECLARATIONS, unwrap } from './frontend.ts';
+import {
+  AUTHORING_DECLARATIONS,
+  CORE_RUNTIME_SOURCE_ROOT,
+  isTrustedRuntimeImplementationSource,
+  unwrap,
+} from './frontend.ts';
 
 const f = ts.factory;
 /** The name JavaScript gives a function where it is written, which the hook around it would hide; null when a computed key gives it. */
@@ -56,14 +62,18 @@ const usesSuper = (n: ts.Node): boolean =>
 const LIMIT_MS = 2000;
 // What reads the clock, randomness, the machine's locale or the collector refuses, since the runtime would read its
 // own; `console` does nothing, so logging in setup changes nothing the compiler reads. No accessor is made, as none is
-// written: the compiler reads data at other times and other counts than the runtime does.
+// written: the compiler reads data at other times and other counts than the runtime does. An accessor of a trusted
+// runtime implementation is the exception, as it is that runtime's own and the runtime reads it when it reads it; an
+// accessor of author source is not, so only author source refuses one.
 const ACCESSOR = 'The compiler cannot run a getter, setter or Proxy: it would run outside setup.';
+const authoredAccessor = (n: ts.Node): boolean =>
+  !isTrustedRuntimeImplementationSource(n.getSourceFile().fileName);
 const PRELUDE = `{ const no = function () { __pui_x('Setup cannot read the machine: its clock, randomness, locale or collector.'); };
 Math.random = Date = WeakRef = FinalizationRegistry = no.now = no.parse = no.UTC = no;
 Object.defineProperty(globalThis, 'Intl', { get: no });
 for (const p of [Number.prototype, BigInt.prototype, Array.prototype, Object.getPrototypeOf(Int8Array.prototype), String.prototype]) for (const k of ['toLocaleString', 'localeCompare', 'toLocaleUpperCase', 'toLocaleLowerCase']) if (k in p) p[k] = no; }
 console = new Proxy({}, { get: () => () => undefined });
-{ const get = function () { __pui_x('${ACCESSOR}'); }, code = function () { __pui_x('Setup cannot run code from a string.'); }, one = (d) => (d?.get || d?.set ? get() : d), all = (ds) => (ds && Reflect.ownKeys(ds).map((k) => one(ds[k])), ds);
+{ const get = function () { __pui_x('${ACCESSOR}'); }, code = function () { __pui_x('Setup cannot run code from a string.'); }, one = (d) => (d?.get || d?.set ? (__pui_runtime() ? d : get()) : d), all = (ds) => (ds && Reflect.ownKeys(ds).map((k) => one(ds[k])), ds);
   const { defineProperty: D, defineProperties: P, create: C } = Object, R = Reflect.defineProperty, M = new WeakSet();
   __pui_m = (m = { exports: {} }) => (M.add(m.exports), m);
   Object.defineProperty = (o, k, d) => D(o, k, M.has(o) ? d : one(d)); Reflect.defineProperty = (o, k, d) => R(o, k, one(d)); Object.defineProperties = (o, ds) => P(o, all(ds)); Object.create = (p, ds) => C(p, all(ds));
@@ -86,7 +96,8 @@ export class SetupRun {
   private readonly free: ts.Symbol[][] = [];
   private readonly fns = new WeakMap<object, { id: number; reads: (() => unknown)[] }>();
   private readonly objs = new WeakMap<object, ts.ObjectLiteralExpression>();
-  private readonly shots = new Map<object, { at?: ts.Node; was: unknown[] }>();
+  /** A recorded object: where the compiler saw it, and the shape it read, or null before the compiler read it. */
+  private readonly shots = new Map<object, { at?: ts.Node; was: unknown[] | null }>();
   private moved?: ts.Node | null;
   private readonly mods = new Map<
     ts.SourceFile,
@@ -145,6 +156,11 @@ export class SetupRun {
         )
       ),
       __pui_x: this.fn((message: string) => this.refuse(this.site, message)),
+      // The code writing a descriptor, not the code calling it: a runtime facade such as `__asHooks` is written by
+      // its own module while author code installs a hook.
+      __pui_runtime: this.fn(
+        () => this.site !== undefined && !authoredAccessor(this.site)
+      ),
       __pui_e: this.fn(() => {
         this.ended = true;
       }),
@@ -267,7 +283,10 @@ export class SetupRun {
     const shot = this.shots.get(v);
     if (shot && !check) return;
     seen?.add(v);
-    if (!shot) this.shots.set(v, { at, was: this.shape(v) });
+    if (!shot) this.shots.set(v, { at, was: null });
+    // A literal registers where it is written, before the calls that consume it run, so its shape is read the first
+    // time the compiler reads the value: a seal the author applies then lands in the baseline, not in a change.
+    else if (shot.was === null) shot.was = this.shape(v);
     else if (this.differs(v, shot.was)) this.moved ??= at ?? shot.at ?? null;
     for (const d of Object.values(Object.getOwnPropertyDescriptors(v) as PropertyDescriptorMap))
       this.watch(d.value, at, check, seen);
@@ -275,7 +294,13 @@ export class SetupRun {
   }
   changed(): ts.Node | null | undefined {
     if (this.moved !== undefined) return this.moved;
-    for (const [v, s] of this.shots) if (this.differs(v, s.was)) return s.at ?? null;
+    for (const [v, s] of this.shots) {
+      if (s.was === null) {
+        s.was = this.shape(v);
+        continue;
+      }
+      if (this.differs(v, s.was)) return s.at ?? null;
+    }
   }
   private differs(v: object, was: unknown[]): boolean {
     const now = this.shape(v);
@@ -354,7 +379,11 @@ export class SetupRun {
     const require = this.fn((spec: string) => {
       const ms = specifiers.get(spec);
       const dep = ms && this.checker.getSymbolAtLocation(ms)?.declarations?.find(ts.isSourceFile);
-      if (dep?.fileName === AUTHORING_DECLARATIONS) return this.library;
+      if (
+        dep?.fileName === AUTHORING_DECLARATIONS ||
+        dep?.fileName === path.join(CORE_RUNTIME_SOURCE_ROOT, 'index.ts')
+      )
+        return this.library;
       if (!dep || dep.isDeclarationFile)
         throw this.raise('Error', `The compiler cannot run module ${spec}.`);
       const out = this.exportsOf(dep),
@@ -505,7 +534,10 @@ export class SetupRun {
       const each = <T extends ts.Node>(x: T) => ts.visitEachChild(x, visit, ctx, nodes)!,
         sub = (x: ts.Node) => ts.visitNode(x, visit) as ts.Expression;
       const visit = (n: ts.Node): ts.Node => {
-        if (ts.isGetAccessor(n) || ts.isSetAccessor(n) || ts.isAutoAccessorPropertyDeclaration(n))
+        if (
+          (ts.isGetAccessor(n) || ts.isSetAccessor(n) || ts.isAutoAccessorPropertyDeclaration(n)) &&
+          authoredAccessor(n)
+        )
           this.refuse(n, ACCESSOR);
         if (this.unsetRead(n)) return hook('__pui_u', this.id(n));
         if ((ts.isArrowFunction(n) || ts.isFunctionExpression(n)) && nameOf(n) !== null)

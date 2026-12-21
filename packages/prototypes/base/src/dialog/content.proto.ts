@@ -23,7 +23,7 @@ function projectDialogContentHandle(
   // stable child handle without flattening its state into Dialog Content.
   const open = result.getState?.('open');
   const asTransition = result.getAsHookHandle?.('asTransition');
-  if (!open || !asTransition) {
+  if (open === undefined || asTransition === undefined) {
     throw new Error('[as-dialog-content] missing captured Dialog or Transition handles.');
   }
   return { stateHandles: { open }, asTransition };
@@ -96,7 +96,7 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
   let contentEntry: { rootId: string } | null = null;
 
   const retireContentEntry = () => {
-    if (!contentEntry) return;
+    if (contentEntry === null) return;
     // Publish retirement before disabling: fact notifications and native blur
     // can synchronously close, replace or reactivate this logical owner.
     contentEntry = null;
@@ -130,7 +130,7 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
       'reason: dialog live description relation sync'
     );
 
-    if (!mountedRun || !ctx.alert || hasDescription) {
+    if (mountedRun === null || ctx.alert === false || hasDescription === true) {
       warnedMissingAlertDescription = false;
       return;
     }
@@ -142,10 +142,10 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
   };
 
   def.anatomy.subscribeParts(DIALOG_FAMILY, 'title', (run) => {
-    if (currentContext) syncA11yRelations(run, currentContext);
+    if (currentContext !== null) syncA11yRelations(run, currentContext);
   });
   def.anatomy.subscribeParts(DIALOG_FAMILY, 'description', (run) => {
-    if (currentContext) syncA11yRelations(run, currentContext);
+    if (currentContext !== null) syncA11yRelations(run, currentContext);
   });
 
   const updateOpen = (
@@ -156,7 +156,13 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
     // P-BASE-DIALOG-CONTENT-PRESENCE, P-BASE-DIALOG-CONTENT-FOCUS
     const syncRun = logicalRun;
     const syncRootId = currentContext?.rootId;
-    if (!syncRootId || currentContext?.open !== nextOpen) return;
+    if (
+      syncRootId === undefined ||
+      syncRootId === '' ||
+      currentContext === null ||
+      currentContext.open !== nextOpen
+    )
+      return;
     const prevOpen = open.get();
     if (prevOpen !== nextOpen || syncedRootId !== syncRootId) focusRevision++;
     syncedRootId = syncRootId;
@@ -177,12 +183,12 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
       overlay.close(reason ?? 'dialog.close');
       // Accepted close retires the logical scope even if zero-duration
       // Presence detached it; a newer activation owns its own restoration.
-      if (prevOpen && syncRun && isCurrent() && !overlay.isOpen())
+      if (prevOpen && syncRun !== null && isCurrent() && !overlay.isOpen())
         focusScope.deactivate({ reason: options?.focusReason ?? 'programmatic' });
       return;
     }
 
-    if (contentEntry && contentEntry.rootId !== syncRootId) {
+    if (contentEntry !== null && contentEntry.rootId !== syncRootId) {
       retireContentEntry();
       if (!isCurrent()) return;
       focusScope.deactivate({ reason: 'programmatic' });
@@ -191,14 +197,14 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
     overlay.openOverlay(reason ?? 'dialog.open');
     if (!isCurrent()) return;
     // Entry still needs the mounted physical view; do not consume it early.
-    if (!mountedRun) return;
+    if (mountedRun === null) return;
     if (!prevOpen || !focusScope.isActive()) {
       revision = ++focusRevision;
       const entryRun = mountedRun;
       const isCurrentEntry = () => isCurrent() && mountedRun === entryRun && overlay.isOpen();
       // A synchronous close/reopen can supersede the closing callback before
       // it reaches cleanup. Retire that old activation before capturing anew.
-      if (contentEntry) {
+      if (contentEntry !== null) {
         retireContentEntry();
         if (!isCurrentEntry()) return;
         focusScope.deactivate({ reason: 'programmatic' });
@@ -311,9 +317,16 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
     // A newer open, disposal or Context rebind must not consume the old close.
     const run = logicalRun;
     const expectedRootId = currentContext?.rootId;
-    if (!run || !expectedRootId || !open.get() || overlay.isOpen()) return;
+    if (
+      run === null ||
+      expectedRootId === undefined ||
+      expectedRootId === '' ||
+      open.get() === false ||
+      overlay.isOpen() === true
+    )
+      return;
     const ctx = readLiveContext(run);
-    if (!ctx?.open || ctx.rootId !== expectedRootId) return;
+    if (ctx === null || ctx.open === false || ctx.rootId !== expectedRootId) return;
     if (!requestDialogOpen(run, false, 'escape', 'keyboard', expectedRootId)) return;
     // Request delivery may synchronously replace the owner or its open input.
     if (logicalRun !== run) return;
@@ -327,10 +340,10 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
     if (!overlay.isOpen()) return;
     const returnFocusReason: DialogOpenFocusReason = 'pointer';
     const run = mountedRun;
-    if (!run) return;
+    if (run === null) return;
     const ctx = currentContext;
-    if (!ctx) return;
-    if (!ctx.open) return;
+    if (ctx === null) return;
+    if (ctx.open === false) return;
     if (alertProp.get()) return;
 
     requestDialogOpen(run, false, 'outside.press', returnFocusReason);
