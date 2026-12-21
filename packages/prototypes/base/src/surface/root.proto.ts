@@ -1,53 +1,62 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import type { SurfaceRootProps, SurfaceRootExposes, SurfaceRootAsHookContract } from './types';
+import {
+  defineAsHook,
+  definePrototype,
+  type AsHook,
+  type PropHandle,
+} from '@proto.ui/core/authoring';
 
-function setupSurfaceRoot(def: DefHandle<SurfaceRootProps, SurfaceRootExposes>) {
-  def.props.define({
-    variant: {
-      type: 'enum',
-      empty: 'fallback',
-      options: ['transparent', 'outline', 'secondary', 'muted', 'accent', 'solid', 'scrim'],
-    },
-    radius: {
-      type: 'enum',
-      empty: 'fallback',
-      options: ['default', 'none', 'sm', 'md', 'lg', 'xl', 'full'],
-    },
-    border: { type: 'enum', empty: 'fallback', options: ['all', 'bottom', 'none'] },
-    elevation: { type: 'enum', empty: 'fallback', options: ['none', 'raised'] },
-    transitionState: {
-      type: 'enum',
-      empty: 'fallback',
-      options: ['closed', 'preparing', 'entering', 'entered', 'leaving'],
-    },
-    fade: { type: 'boolean', empty: 'fallback' },
-    hovered: { type: 'boolean', empty: 'fallback' },
-    focusVisible: { type: 'boolean', empty: 'fallback' },
-    pressed: { type: 'boolean', empty: 'fallback' },
-    current: { type: 'boolean', empty: 'fallback' },
-  });
-  def.props.setDefaults({
-    variant: 'outline',
-    radius: 'default',
-    border: 'all',
-    elevation: 'none',
-    transitionState: 'entered',
-    fade: false,
-    hovered: false,
-    focusVisible: false,
-    pressed: false,
-    current: false,
-  });
-  // No semantic role, focus, activation, native property, or host event channel.
-  return (renderer: Parameters<import('@proto.ui/core').RenderFn>[0]) => renderer.r.slot();
+export interface SurfaceRootHookResult {
+  readonly variant: PropHandle<
+    'transparent' | 'outline' | 'secondary' | 'muted' | 'accent' | 'solid' | 'scrim'
+  >;
+  readonly radius: PropHandle<'default' | 'none' | 'sm' | 'md' | 'lg' | 'xl' | 'full'>;
+  readonly border: PropHandle<'all' | 'bottom' | 'none'>;
+  readonly elevation: PropHandle<'none' | 'raised'>;
+  readonly transitionState: PropHandle<'closed' | 'preparing' | 'entering' | 'entered' | 'leaving'>;
+  readonly fade: PropHandle<boolean>;
+  readonly hovered: PropHandle<boolean>;
+  readonly focusVisible: PropHandle<boolean>;
+  readonly pressed: PropHandle<boolean>;
+  readonly current: PropHandle<boolean>;
 }
-export const asSurfaceRoot = defineAsHook<
-  SurfaceRootProps,
-  SurfaceRootExposes,
-  SurfaceRootAsHookContract
->({ name: 'as-surface-root', setup: setupSurfaceRoot });
-export const surfaceRoot = definePrototype<SurfaceRootProps, SurfaceRootExposes>({
+
+export const asSurfaceRoot: AsHook<SurfaceRootHookResult> = defineAsHook<SurfaceRootHookResult>({
+  name: 'as-surface-root',
+  setup(def) {
+    const props = def.props.define({
+      variant: {
+        type: 'enum',
+        options: ['transparent', 'outline', 'secondary', 'muted', 'accent', 'solid', 'scrim'],
+        default: 'outline',
+      },
+      radius: {
+        type: 'enum',
+        options: ['default', 'none', 'sm', 'md', 'lg', 'xl', 'full'],
+        default: 'default',
+      },
+      border: { type: 'enum', options: ['all', 'bottom', 'none'], default: 'all' },
+      elevation: { type: 'enum', options: ['none', 'raised'], default: 'none' },
+      transitionState: {
+        type: 'enum',
+        options: ['closed', 'preparing', 'entering', 'entered', 'leaving'],
+        default: 'entered',
+      },
+      fade: { type: 'boolean', default: false },
+      hovered: { type: 'boolean', default: false },
+      focusVisible: { type: 'boolean', default: false },
+      pressed: { type: 'boolean', default: false },
+      current: { type: 'boolean', default: false },
+    });
+    return props;
+  },
+});
+
+export const surfaceRoot = definePrototype({
   name: 'base-surface-root',
-  setup: setupSurfaceRoot,
+  setup() {
+    asSurfaceRoot();
+    // P-BASE-SURFACE-PASSIVE: preserve authored content slot without synthesizing host elements.
+    return (r) => r.slot();
+  },
 });
 export default surfaceRoot;

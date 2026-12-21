@@ -1,4 +1,4 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asAsyncRegionRoot } from '@proto.ui/prototypes-base/async-region';
 import type { BrutalistAsyncRegionRootExposes, BrutalistAsyncRegionRootProps } from './types';
 
@@ -10,19 +10,15 @@ import type { BrutalistAsyncRegionRootExposes, BrutalistAsyncRegionRootProps } f
 // spinner, skeleton, progress, toast, timer, or second state machine is added.
 const ROOT_SURFACE_TOKENS = 'block min-w-0 max-w-full font-sans text-foreground';
 
-const asyncRegionRoot = definePrototype<
-  BrutalistAsyncRegionRootProps,
-  BrutalistAsyncRegionRootExposes
->({
+const asyncRegionRoot = definePrototype({
   name: 'brutalist-async-region-root',
-  modules: asAsyncRegionRoot.modules,
   setup(def) {
     // P-BRUTALIST-ASYNC-REGION-BASE-INHERITANCE: one inherited semantic owner;
     // no focus, event, command, announcement channel, accessible-name override,
     // or second busy state machine is added here.
-    const behavior = asAsyncRegionRoot();
-    def.feedback.style.use(tw(ROOT_SURFACE_TOKENS));
-    return behavior.render;
+    asAsyncRegionRoot();
+    def.rule({ when: () => true, style: tw(ROOT_SURFACE_TOKENS) });
+    return (renderer) => renderer.slot();
   },
 });
 
