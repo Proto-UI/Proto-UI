@@ -1050,18 +1050,7 @@ function createAuthoringOwner(
     const writes: Changes = new Map();
     for (const [name, input] of inputs) {
       const previous = cells.get(input.key);
-      let effectiveRaw = raw;
-      if (
-        bridged &&
-        resolved &&
-        (!Object.hasOwn(raw, name) || raw[name] === undefined) &&
-        Object.hasOwn(resolved, name) &&
-        resolved[name] !== undefined &&
-        resolved[name] !== null
-      ) {
-        effectiveRaw = { ...raw, [name]: resolved[name] };
-      }
-      const next = inputValue(name, input.spec, effectiveRaw, previous);
+      const next = inputValue(name, input.spec, raw, previous, resolved);
       writes.set(input.key, next);
       const pair = controlled.get(input.key);
       if (
@@ -1859,16 +1848,17 @@ function createAuthoringOwner(
           fields[name] = key;
           inputs.set(name, { spec: normalizedSpec, key });
           const defaults = 'default' in normalizedSpec ? { default: normalizedSpec.default } : {};
+          const empty = normalizedSpec.empty === undefined ? {} : { empty: normalizedSpec.empty };
           if (normalizedSpec.type === 'enum') {
             def.props.define({
-              [name]: { type: 'enum', options: normalizedSpec.options, ...defaults },
+              [name]: { type: 'enum', options: normalizedSpec.options, ...defaults, ...empty },
             });
           } else {
             const type =
               normalizedSpec.type === 'string-list' || normalizedSpec.type === 'number-list'
                 ? 'any'
                 : normalizedSpec.type;
-            def.props.define({ [name]: { type, ...defaults } });
+            def.props.define({ [name]: { type, ...defaults, ...empty } });
           }
         }
         return Object.freeze(fields) as Props<S>;
@@ -2077,7 +2067,7 @@ function createAuthoringOwner(
       if (!alive || !inputs.size) return;
       let next: Changes;
       try {
-        next = inputChanges(raw, bridged ? run?.props?.get?.() : undefined);
+        next = inputChanges(raw, run?.props?.get?.());
       } catch (error) {
         if (!(error instanceof InputRejection) || !host?.onInputRejection) throw error;
         host.onInputRejection(error);
@@ -2088,7 +2078,7 @@ function createAuthoringOwner(
     def.lifecycle.onCreated((run) => {
       declaring = false;
       runtime = run;
-      const writes = inputChanges(run.props.getRaw(), bridged ? run.props.get?.() : undefined);
+      const writes = inputChanges(run.props.getRaw(), run.props.get());
       for (const [field, entry] of consumed)
         writes.set(
           field,

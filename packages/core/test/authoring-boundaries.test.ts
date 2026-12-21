@@ -18,6 +18,23 @@ describe('authoring input and publication boundaries', () => {
     expect(read({ q: '東京' })).toEqual({ kind: 'present', value: '東京' });
   });
 
+  it('uses the runtime-resolved fallback for missing, empty, invalid, and own-undefined values', () => {
+    const field = { type: 'boolean', empty: 'fallback', default: false } as const;
+
+    expect(inputValue('busy', field, {}, true, { busy: false })).toBe(false);
+    expect(inputValue('busy', field, { busy: null }, true, { busy: true })).toBe(true);
+    expect(inputValue('busy', field, { busy: 'invalid' }, true, { busy: true })).toBe(true);
+    expect(inputValue('busy', field, { busy: undefined }, true, { busy: false })).toBe(false);
+    expect(inputValue('busy', field, { busy: 'invalid' })).toBe(false);
+  });
+
+  it('uses a non-empty resolved candidate for explicit empty:error values', () => {
+    const field = { type: 'boolean', empty: 'error', default: false } as const;
+
+    expect(inputValue('busy', field, { busy: null }, true, { busy: true })).toBe(true);
+    expect(inputValue('busy', field, { busy: 'invalid' }, true, { busy: true })).toBe(true);
+  });
+
   it('captures string-list getters once, freezes the snapshot, and rejects the captured invalid value', () => {
     const field = { type: 'string-list' } as const;
     let reads = 0;

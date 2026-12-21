@@ -26,26 +26,29 @@ export const asSurfaceRoot: AsHook<SurfaceRootHookResult> = defineAsHook<Surface
     const props = def.props.define({
       variant: {
         type: 'enum',
+        empty: 'fallback',
         options: ['transparent', 'outline', 'secondary', 'muted', 'accent', 'solid', 'scrim'],
         default: 'outline',
       },
       radius: {
         type: 'enum',
+        empty: 'fallback',
         options: ['default', 'none', 'sm', 'md', 'lg', 'xl', 'full'],
         default: 'default',
       },
-      border: { type: 'enum', options: ['all', 'bottom', 'none'], default: 'all' },
-      elevation: { type: 'enum', options: ['none', 'raised'], default: 'none' },
+      border: { type: 'enum', empty: 'fallback', options: ['all', 'bottom', 'none'], default: 'all' },
+      elevation: { type: 'enum', empty: 'fallback', options: ['none', 'raised'], default: 'none' },
       transitionState: {
         type: 'enum',
+        empty: 'fallback',
         options: ['closed', 'preparing', 'entering', 'entered', 'leaving'],
         default: 'entered',
       },
-      fade: { type: 'boolean', default: false },
-      hovered: { type: 'boolean', default: false },
-      focusVisible: { type: 'boolean', default: false },
-      pressed: { type: 'boolean', default: false },
-      current: { type: 'boolean', default: false },
+      fade: { type: 'boolean', empty: 'fallback', default: false },
+      hovered: { type: 'boolean', empty: 'fallback', default: false },
+      focusVisible: { type: 'boolean', empty: 'fallback', default: false },
+      pressed: { type: 'boolean', empty: 'fallback', default: false },
+      current: { type: 'boolean', empty: 'fallback', default: false },
     });
     return props;
   },

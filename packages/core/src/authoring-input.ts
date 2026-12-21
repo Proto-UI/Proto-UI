@@ -24,7 +24,8 @@ export function inputValue(
   key: string,
   spec: Field,
   raw: Readonly<Record<string, unknown>>,
-  previous?: unknown
+  previous?: unknown,
+  resolved?: Readonly<Record<string, unknown>>
 ): unknown {
   const present = Object.hasOwn(raw, key);
   const optional = 'optional' in spec && spec.optional;
@@ -35,42 +36,81 @@ export function inputValue(
     present !== ((previous as Presence<unknown>).kind === 'present')
   )
     throw new InputRejection(key, 'changing control mode requires a new instance');
-  if (optional && !present) return omitted;
-  const data = present ? raw[key] : 'default' in spec ? spec.default : undefined;
-  if (spec.type === 'string-list') {
-    if (!Array.isArray(data)) throw new InputRejection(key, 'expected a string list');
-    const captured: string[] = [];
-    for (const item of data) {
-      if (!validText(item)) throw new InputRejection(key, 'expected a string list');
-      captured.push(item);
+  const hasResolved = resolved !== undefined && Object.hasOwn(resolved, key);
+  const resolvedValue = hasResolved ? resolved[key] : undefined;
+  const fallbackEnabled = spec.empty === 'fallback' || spec.empty === 'accept';
+  const acceptsNull = fallbackEnabled;
+  const presentValue = (value: unknown): unknown =>
+    optional ? Object.freeze({ kind: 'present', value }) : value;
+  const decode = (data: unknown, sourcePresent: boolean): unknown => {
+    if (!sourcePresent) {
+      if (optional) return omitted;
+      data = 'default' in spec ? spec.default : undefined;
     }
-    return Object.freeze(captured);
-  }
-  if (spec.type === 'number-list') {
-    if (!Array.isArray(data)) throw new InputRejection(key, 'expected a number list');
-    const captured: number[] = [];
-    for (let i = 0, len = data.length; i < len; i++) {
-      const item: unknown = Object.hasOwn(data, i) ? data[i] : undefined;
-      if (typeof item !== 'number') throw new InputRejection(key, 'expected a number list');
-      captured.push(item);
+    const candidate = data;
+    if (candidate === null || candidate === undefined) {
+      if (candidate === null && acceptsNull) return presentValue(null);
+      throw new InputRejection(key, `expected ${spec.type}`);
     }
-    if (spec.constraints) {
-      const violation = numberListConstraintViolation(captured, spec.constraints);
+    if (spec.type === 'string-list') {
+      if (!Array.isArray(candidate)) throw new InputRejection(key, 'expected a string list');
+      const captured: string[] = [];
+      for (const item of candidate) {
+        if (!validText(item)) throw new InputRejection(key, 'expected a string list');
+        captured.push(item);
+      }
+      return Object.freeze(captured);
+    }
+    if (spec.type === 'number-list') {
+      if (!Array.isArray(candidate)) throw new InputRejection(key, 'expected a number list');
+      const captured: number[] = [];
+      for (let i = 0, len = candidate.length; i < len; i++) {
+        const item: unknown = Object.hasOwn(candidate, i) ? candidate[i] : undefined;
+        if (typeof item !== 'number') throw new InputRejection(key, 'expected a number list');
+        captured.push(item);
+      }
+      if (spec.constraints) {
+        const violation = numberListConstraintViolation(captured, spec.constraints);
+        if (violation) throw new InputRejection(key, violation);
+      }
+      const frozen = Object.freeze(captured);
+      return optional ? Object.freeze({ kind: 'present', value: frozen }) : frozen;
+    }
+    const valid =
+      spec.type === 'enum'
+        ? validText(candidate) && spec.options.includes(candidate)
+        : spec.type === 'string'
+          ? validText(candidate)
+          : typeof candidate === spec.type;
+    if (!valid) throw new InputRejection(key, `expected ${spec.type}`);
+    if (spec.type === 'number' && spec.constraints) {
+      const violation = numberConstraintViolation(candidate, spec.constraints);
       if (violation) throw new InputRejection(key, violation);
     }
-    const frozen = Object.freeze(captured);
-    return optional ? Object.freeze({ kind: 'present', value: frozen }) : frozen;
+    return presentValue(candidate);
+  };
+
+  const fallback = (missing: boolean): unknown => {
+    if (hasResolved && resolvedValue !== undefined) {
+      if (resolvedValue !== null || acceptsNull) return decode(resolvedValue, true);
+    }
+    if (missing && optional) return omitted;
+    if (fallbackEnabled && acceptsNull && !('default' in spec)) return presentValue(null);
+    return decode(undefined, false);
+  };
+
+  if (!present) return fallback(true);
+  const value = raw[key];
+  if (value === null || value === undefined) {
+    if (spec.empty === 'accept') return presentValue(null);
+    if (spec.empty !== undefined || (value === undefined && hasResolved)) return fallback(false);
+    throw new InputRejection(key, `expected ${spec.type}`);
   }
-  const valid =
-    spec.type === 'enum'
-      ? validText(data) && spec.options.includes(data)
-      : spec.type === 'string'
-        ? validText(data)
-        : typeof data === spec.type;
-  if (!valid) throw new InputRejection(key, `expected ${spec.type}`);
-  if (spec.type === 'number' && spec.constraints) {
-    const violation = numberConstraintViolation(data, spec.constraints);
-    if (violation) throw new InputRejection(key, violation);
+  try {
+    return decode(value, true);
+  } catch (error) {
+    if (!(error instanceof InputRejection)) throw error;
+    if (spec.empty !== undefined) return fallback(false);
+    throw error;
   }
-  return optional ? Object.freeze({ kind: 'present', value: data }) : data;
 }
