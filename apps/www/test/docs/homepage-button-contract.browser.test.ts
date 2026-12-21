@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -8,7 +7,11 @@ import { recordButtonMotion, buttonMotionIssues } from './button-motion-evidence
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchBrowser, startServer, stopServer, RUNTIMES } from '../helpers/browser-harness';
 import { revealHeaderPreferences } from './site-header-browser';
-import { copySourceBindingIssues, type CopySourceBinding } from './copy-command-evidence';
+import {
+  copySourceBinding,
+  copySourceBindingIssues,
+  type CopySourceBinding,
+} from './copy-command-evidence';
 
 let browser: Browser, baseUrl: string, source: CopySourceBinding;
 const directory = join(
@@ -17,12 +20,7 @@ const directory = join(
   'homepage-button-contract'
 );
 beforeAll(async () => {
-  source = {
-    exactSHA: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-    dirty: Boolean(execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim()),
-    expectedSHA: process.env.CANDIDATE_SHA ?? process.env.PROTO_UI_EXPECTED_REVISION ?? null,
-    eventSHA: process.env.GITHUB_SHA ?? null,
-  };
+  source = copySourceBinding();
   expect(copySourceBindingIssues(source, Boolean(process.env.CI))).toEqual([]);
   await mkdir(directory, { recursive: true });
   baseUrl = await startServer('/zh-cn/');

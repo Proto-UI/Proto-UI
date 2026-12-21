@@ -1,7 +1,6 @@
 // @vitest-environment node
 // Independent component evidence; the separate public Header journey remains required and unchanged.
 import { integrationExecutor } from '../helpers/integration-executor';
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -21,6 +20,7 @@ import {
   startServer,
   stopServer,
   applyColorScheme,
+  readCheckoutEvidenceCandidate,
 } from '../helpers/browser-harness';
 import { ghostPaintFailures, rheaGhostPaintFailures } from './ghost-paint-oracle';
 
@@ -30,22 +30,8 @@ const evidenceScope = 'independent-component';
 const demoId = 'demo-button-ghost';
 const output =
   process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-button-ghost-component');
-const revision = execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();
-const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}']).toString().trim();
-const trackedChanges = execFileSync('git', ['diff', '--name-only', 'HEAD']).toString().trim();
-const untrackedChanges = execFileSync('git', ['ls-files', '--others', '--exclude-standard'])
-  .toString()
-  .trim();
-const candidate = {
-  revision,
-  tree,
-  cleanExactCommit: !trackedChanges && !untrackedChanges,
-  trackedChanges: trackedChanges ? trackedChanges.split('\n') : [],
-  untrackedChanges: untrackedChanges ? untrackedChanges.split('\n') : [],
-  trackedPatchSha256: createHash('sha256')
-    .update(execFileSync('git', ['diff', '--binary', 'HEAD']))
-    .digest('hex'),
-};
+const candidate = readCheckoutEvidenceCandidate();
+const { revision, tree } = candidate;
 const legacyReferences = {
   productBase: '794b5eb0be5f5d4b7ee1db46085b4949cb57d2ec',
   preservedPublicFailureArtifact: '11866842609',

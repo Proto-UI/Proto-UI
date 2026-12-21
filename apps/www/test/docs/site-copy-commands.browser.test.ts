@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process';
 import {
   copyPaintIssues,
+  copySourceBinding,
   copySourceBindingIssues,
   type CopySourceBinding,
 } from './copy-command-evidence';
@@ -19,12 +19,7 @@ let baseUrl: string;
 let sourceBinding: CopySourceBinding;
 const directory = join(process.env.RUNNER_TEMP || tmpdir(), 'homepage-evidence', 'copy-commands');
 beforeAll(async () => {
-  sourceBinding = {
-    exactSHA: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-    dirty: Boolean(execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim()),
-    expectedSHA: process.env.CANDIDATE_SHA ?? process.env.PROTO_UI_EXPECTED_REVISION ?? null,
-    eventSHA: process.env.GITHUB_SHA ?? null,
-  };
+  sourceBinding = copySourceBinding();
   await mkdir(directory, { recursive: true });
   await writeFile(join(directory, 'source-binding.json'), JSON.stringify(sourceBinding, null, 2));
   expect(copySourceBindingIssues(sourceBinding, Boolean(process.env.CI))).toEqual([]);

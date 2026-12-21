@@ -1,4 +1,6 @@
 /** Test evidence only. Expectations are scoped to the actual Copy Button recipes. */
+import { execFileSync } from 'node:child_process';
+
 export type CopyPaint = {
   width: number;
   height: number;
@@ -206,6 +208,16 @@ export type CopySourceBinding = {
   expectedSHA: string | null;
   eventSHA: string | null;
 };
+
+/** Build the current checkout binding that `copySourceBindingIssues` validates. */
+export function copySourceBinding(): CopySourceBinding {
+  return {
+    exactSHA: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+    dirty: Boolean(execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim()),
+    expectedSHA: process.env.CANDIDATE_SHA ?? process.env.PROTO_UI_EXPECTED_REVISION ?? null,
+    eventSHA: process.env.GITHUB_SHA ?? null,
+  };
+}
 export function copySourceBindingIssues(
   binding: CopySourceBinding,
   requireClean: boolean

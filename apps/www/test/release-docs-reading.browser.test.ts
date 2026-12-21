@@ -1,7 +1,6 @@
 // @vitest-environment node
 
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -16,7 +15,11 @@ import {
   stopServer,
 } from './helpers/browser-harness';
 import { baseButtonFiles } from '../src/content/docs/demo_components/button/baseButtonCode';
-import { copySourceBindingIssues, type CopySourceBinding } from './docs/copy-command-evidence';
+import {
+  copySourceBinding,
+  copySourceBindingIssues,
+  type CopySourceBinding,
+} from './docs/copy-command-evidence';
 
 // Current-source regression cells for #1042/#1175. These are real public
 // documentation routes, not the missing historical Camoufox matrix or an
@@ -92,12 +95,7 @@ async function persist() {
 
 beforeAll(async () => {
   try {
-    binding = {
-      exactSHA: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-      dirty: Boolean(execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim()),
-      expectedSHA: process.env.CANDIDATE_SHA ?? process.env.PROTO_UI_EXPECTED_REVISION ?? null,
-      eventSHA: process.env.GITHUB_SHA ?? null,
-    };
+    binding = copySourceBinding();
     await persist();
     expect(copySourceBindingIssues(binding, Boolean(process.env.CI))).toEqual([]);
     const files = [

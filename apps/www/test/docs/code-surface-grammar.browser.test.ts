@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -13,7 +12,11 @@ import type {
 } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { launchBrowser, startServer, stopServer } from '../helpers/browser-harness';
-import { copySourceBindingIssues, type CopySourceBinding } from './copy-command-evidence';
+import {
+  copySourceBinding,
+  copySourceBindingIssues,
+  type CopySourceBinding,
+} from './copy-command-evidence';
 import {
   codeSurfaceOwnershipIssues,
   codeSurfaceSettled,
@@ -128,12 +131,7 @@ beforeEach(({ task }) => phase(task, 'case', 'start'));
 afterEach(({ task }) => phase(task, 'case', 'done', { result: task.result?.state ?? null }));
 beforeAll(async () => {
   phase(suiteSubject, 'setup', 'start');
-  sourceBinding = {
-    exactSHA: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
-    dirty: Boolean(execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim()),
-    expectedSHA: process.env.CANDIDATE_SHA ?? process.env.PROTO_UI_EXPECTED_REVISION ?? null,
-    eventSHA: process.env.GITHUB_SHA ?? null,
-  };
+  sourceBinding = copySourceBinding();
   await mkdir(directory, { recursive: true });
   await writeFile(join(directory, 'source-binding.json'), JSON.stringify(sourceBinding, null, 2));
   expect(copySourceBindingIssues(sourceBinding, Boolean(process.env.CI))).toEqual([]);
