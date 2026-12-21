@@ -1,4 +1,4 @@
-import type { ContextKey as HostKey, JsonObject } from '@proto.ui/types';
+import type { ContextKey as HostKey, EmptyBehavior, JsonObject } from '@proto.ui/types';
 import type { AnatomyFamily as CoreAnatomyFamily } from './anatomy';
 import type {
   AuthoringAccessibleRole,
@@ -174,55 +174,74 @@ export interface AnatomyDefinition {
 
 export type { NumberConstraints, NumberListConstraints, NumberListSortOrder };
 
+type AuthoringFieldOptions = { empty?: EmptyBehavior };
+
 export type Field =
-  | { type: 'string-list' }
-  | {
+  | ({ type: 'string-list' } & AuthoringFieldOptions)
+  | ({
       type: 'number-list';
       default?: readonly number[];
       optional?: false;
       controlMode?: never;
       constraints?: NumberListConstraints;
-    }
-  | {
+    } & AuthoringFieldOptions)
+  | ({
       type: 'number-list';
       optional: true;
       controlMode?: 'fixed-instance' | 'dynamic';
       default?: never;
       constraints?: NumberListConstraints;
-    }
-  | { type: 'enum'; options: readonly [string, ...string[]]; default?: string }
-  | {
+    } & AuthoringFieldOptions)
+  | ({ type: 'enum'; options: readonly [string, ...string[]]; default?: string } &
+      AuthoringFieldOptions)
+  | ({
       type: 'number';
       default?: number;
       optional?: false;
       controlMode?: never;
       constraints?: NumberConstraints;
-    }
-  | {
+    } & AuthoringFieldOptions)
+  | ({
       type: 'number';
       optional: true;
       controlMode?: 'fixed-instance' | 'dynamic';
       default?: never;
       constraints?: NumberConstraints;
-    }
-  | {
+    } & AuthoringFieldOptions)
+  | ({
       [K in Exclude<PartScalar, 'number'>]:
         | { type: K; default?: Scalar[K]; optional?: false; controlMode?: never }
         | { type: K; optional: true; controlMode?: 'fixed-instance' | 'dynamic'; default?: never };
-    }[Exclude<PartScalar, 'number'>];
+    }[Exclude<PartScalar, 'number'>] & AuthoringFieldOptions);
+
+type NullableFieldValue<T, F extends Field> = F extends { empty: 'accept' }
+  ? T | null
+  : F extends { empty: 'fallback' }
+    ? F extends { type: 'boolean'; default: boolean }
+      ? T
+      : F extends {
+            type: 'enum';
+            options: readonly (infer V extends string)[];
+            default: infer D;
+          }
+        ? D extends V
+          ? T
+          : T | null
+        : T | null
+    : T;
 
 type Input<F extends Field> = F extends { type: 'string-list' }
-  ? readonly string[]
+  ? NullableFieldValue<readonly string[], F>
   : F extends { type: 'number-list'; optional: true }
-    ? Presence<readonly number[]>
+    ? Presence<NullableFieldValue<readonly number[], F>>
     : F extends { type: 'number-list' }
-      ? readonly number[]
+      ? NullableFieldValue<readonly number[], F>
       : F extends { type: 'enum'; options: readonly (infer V extends string)[] }
-        ? V
+        ? NullableFieldValue<V, F>
         : F extends { type: PartScalar; optional: true }
-          ? Presence<Scalar[F['type']]>
+          ? Presence<NullableFieldValue<Scalar[F['type']], F>>
           : F extends { type: PartScalar }
-            ? Scalar[F['type']]
+            ? NullableFieldValue<Scalar[F['type']], F>
             : never;
 
 type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: never[]) => unknown)
