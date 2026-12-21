@@ -4556,7 +4556,7 @@ function lowerLocalBody({
     if (
       accessible?.callback &&
       !ir.connections?.some(
-        (connection) => connection.event === 'press.commit' && connection.fn === accessible.callback
+        (connection) => connection.event === 'press.commit'
       )
     )
       presses.push(

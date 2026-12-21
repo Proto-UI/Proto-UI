@@ -71,6 +71,26 @@ export default definePrototype({
   },
 });`;
 
+const distinctPressRouteSource = `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'accessible-distinct-press-button',
+  setup(def) {
+    const count = def.state.define<number>('count', { initialize: () => 0 });
+    const activate = def.action('activate', (run) => {
+      run.set(count, run.get(count) + 1);
+    });
+    const press = def.action('press', (run) => {
+      run.set(count, run.get(count) + 1);
+    });
+    const accessible = asAccessible();
+    accessible.role('button');
+    accessible.action('activate', activate);
+    def.event.on('press.commit', press);
+    def.expose.state('count', count);
+    return (view) => view.el('button', {}, ['Press']);
+  },
+});`;
+
 const pairedTargetSource = `import { asAccessible, asControlLabel, definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
   name: 'paired-accessible-target',
@@ -248,6 +268,10 @@ test('native React accessible activation and control-label target lowering', asy
   });
   const actionButtonIr = produce(accessibleActionSource, 'AccessibleActionButton');
   const dedupButtonIr = produce(deduplicatedPressSource, 'AccessiblePressButton');
+  const distinctPressRouteIr = produce(
+    distinctPressRouteSource,
+    'AccessibleDistinctPressButton'
+  );
   const pairedIr = produce(pairedTargetSource, 'PairedAccessibleTarget');
   const focusTargetIr = produce(siblingFocusSource, 'FocusAndTarget');
 
@@ -300,6 +324,13 @@ test('native React accessible activation and control-label target lowering', asy
       );
       assert.doesNotMatch(dedupReact, /\bonClick:/);
 
+      const distinctPressRouteReact = emitReact(distinctPressRouteIr);
+      assert.equal(
+        (distinctPressRouteReact.match(/\bcommit:/g) ?? []).length,
+        1,
+        'an explicit press.commit route must not create a duplicate commit property'
+      );
+
       assert.match(pairedReact, /role: "switch"/);
       assert.match(pairedReact, /"data-pui-a11y-actions": "activate"/);
       assert.match(pairedReact, /readonly instanceAssociations\?: InstanceAssociations;/);
@@ -312,7 +343,14 @@ test('native React accessible activation and control-label target lowering', asy
       assert.match(focusTargetReact, /bindPress\(_root, \$signal/);
       assert.doesNotMatch(focusTargetReact, /\bbindInputView\b/);
 
-      for (const ir of [targetIr, actionButtonIr, dedupButtonIr, pairedIr, focusTargetIr]) {
+      for (const ir of [
+        targetIr,
+        actionButtonIr,
+        dedupButtonIr,
+        distinctPressRouteIr,
+        pairedIr,
+        focusTargetIr,
+      ]) {
         const unit = analyzeComponent(ir, 'react');
         const ast = lowerLocalModule(unit, (ctx) => reactLocalBinding(ctx, true), {
           keyedChildren: true,
@@ -329,6 +367,7 @@ test('native React accessible activation and control-label target lowering', asy
           actionReact,
           actionReact19,
           dedupReact,
+          distinctPressRouteReact,
           pairedReact,
           pairedReact19,
           focusTargetReact,
