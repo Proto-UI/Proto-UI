@@ -211,6 +211,13 @@ final class ProtoParts<T extends Object> {
   /// The current parts in tree order. The tree has to be whole: a keyed reorder that is still
   /// building has moved the widgets, and not yet the elements.
   List<T> get ordered {
+    assert(
+      !_members.values.any(
+        (member) => (member.at as Element).owner?.debugBuilding ?? false,
+      ),
+      'Related parts were read during a build, before the tree is whole. '
+      'Read them from an event, or after the frame.',
+    );
     if (_members.length < 2) return _members.keys.toList();
     final parts = <Element, T>{};
     // The elements above the parts, each with its children on the way to one.

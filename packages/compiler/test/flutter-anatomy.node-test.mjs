@@ -366,6 +366,19 @@ void main() {
     expect(await controls(['b', '']), {id('b')});
     semantics.dispose();
   });
+  testWidgets('parts read by a callback that runs in a build are refused', (tester) async {
+    await tester.pumpWidget(picker(['a', 'b']));
+    final handle = root(tester);
+    var refused = false;
+    await tester.pumpWidget(
+      picker(['b', 'a'], nested: Builder(builder: (_) {
+        expect(handle.last, throwsAssertionError);
+        refused = true;
+        return const SizedBox.shrink();
+      })),
+    );
+    expect(refused, isTrue);
+  });
   testWidgets('a part that left refuses calls', (tester) async {
     await tester.pumpWidget(picker(['a']));
     final left = item(tester, 'a');
