@@ -7,7 +7,7 @@ import { type ContextOption, absentContext, someContext } from "@proto.ui/compil
 import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
 import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
-import { ownMember, readBool, readCallback, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
+import { readBool, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
     readonly root: {
         readonly value: () => string;
@@ -47,9 +47,6 @@ type Data0 = {
     readonly orientation: string;
     readonly value: string;
 };
-function readData0($v: unknown, $o: string): Data0 {
-    return (o => Object.freeze({ activationMode: readText(ownMember(o, "activationMode", $o), $o + ".activationMode"), activeValue: readText(ownMember(o, "activeValue", $o), $o + ".activeValue"), controlled: readBool(ownMember(o, "controlled", $o), $o + ".controlled"), orientation: readText(ownMember(o, "orientation", $o), $o + ".orientation"), value: readText(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
-}
 function sameData0(a: Data0, b: Data0): boolean {
     return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && a.value === b.value;
 }

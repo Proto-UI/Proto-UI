@@ -6,7 +6,7 @@ import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/ana
 import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { omittedInput, ownMember, presentInput, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+import { omittedInput, presentInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
     readonly root: {
         readonly open: () => boolean;
@@ -64,12 +64,6 @@ type Data2 = {
     readonly disabled: boolean;
     readonly open: boolean;
 };
-function readData2($v: unknown, $o: string): Data2 {
-    return (o => Object.freeze({ controlled: readBool(ownMember(o, "controlled", $o), $o + ".controlled"), disabled: readBool(ownMember(o, "disabled", $o), $o + ".disabled"), open: readBool(ownMember(o, "open", $o), $o + ".open") }))(readObject($v, $o));
-}
-function sameData2(a: Data2, b: Data2): boolean {
-    return a.controlled === b.controlled && a.disabled === b.disabled && a.open === b.open;
-}
 function init_open(open_3: Data0, defaultOpen_2: boolean): boolean {
     const controlled = open_3;
     return controlled.kind === "present" ? controlled.value : defaultOpen_2;

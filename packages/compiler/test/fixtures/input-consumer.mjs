@@ -100,8 +100,9 @@ const sdk = {
   ],
 };
 
-/** `component` is the export under test, or all the exports a trace mounts from one module. */
-export async function inputTraces(browser, target, component, modules, trace) {
+/** `component` is the export under test, or all the exports a trace mounts from one module.
+ * `imports` are modules that the traced ones reach as `generated:<name>`. */
+export async function inputTraces(browser, target, component, modules, trace, imports = {}) {
   const resolveDir = fileURLToPath(new URL('../../', import.meta.url));
   const exports = [
     ...(sdk[target] ?? []),
@@ -141,7 +142,7 @@ export async function inputTraces(browser, target, component, modules, trace) {
             namespace: 'generated',
           }));
           builder.onLoad({ filter: /.*/, namespace: 'generated' }, ({ path }) => ({
-            contents: modules[path],
+            contents: modules[path] ?? imports[path],
             loader: 'ts',
             resolveDir,
           }));

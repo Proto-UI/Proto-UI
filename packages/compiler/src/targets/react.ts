@@ -1,12 +1,13 @@
 import type { ComponentIR } from '../ir.ts';
 import type { EmittedArtifact, SourceMapEmitOptions } from '../sourcemap.ts';
+import type { SharedModules } from '../shared-declarations.ts';
 import type { ReactExternBindings } from './extern-bindings.ts';
 
 import { analyzeComponent } from '../middle.ts';
-import { lowerLocalModule } from '../emit/typescript-local.ts';
+import { lowerLocalModule, lowerSharedModule } from '../emit/typescript-local.ts';
 import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
 import { validateReactProps } from './host-props.ts';
-import { reactLocalBinding } from '../hosts/react.ts';
+import { reactDeclarations, reactLocalBinding } from '../hosts/react.ts';
 import { checkChildParentTopology } from './host-props.ts';
 
 export type { ReactExternBindings };
@@ -16,6 +17,8 @@ export interface ReactEmitOptions {
   readonly trustedHostTypes?: boolean;
   readonly componentName?: string;
   readonly minimumReact?: string;
+  /** Modules that declare a Context key or anatomy family of this component, by its id. */
+  readonly shared?: SharedModules;
 }
 
 export type EmitReactOptions = ReactEmitOptions;
@@ -50,6 +53,7 @@ function lowerReactFile(authored: ComponentIR, options: EmitReactOptions) {
     validate: validateReactProps,
     publicName: options.componentName,
     bindings: options.bindings,
+    shared: options.shared,
     identifierExports: true,
     trustedHostTypes: options.trustedHostTypes,
   });
@@ -58,6 +62,11 @@ function lowerReactFile(authored: ComponentIR, options: EmitReactOptions) {
 /** Emit a typed React module directly from Structured HIR v6. */
 export function emitReact(authored: ComponentIR, options: EmitReactOptions = {}): string {
   return printFile(lowerReactFile(authored, options));
+}
+
+/** Emit the module that declares one Context key or anatomy family of `authored`. */
+export function emitReactDeclaration(authored: ComponentIR, declaration: string): string {
+  return printFile(lowerSharedModule(authored, declaration, reactDeclarations, '.ts'));
 }
 
 /** Emit a typed React module alongside its Source Map v3 and authored origin table. */

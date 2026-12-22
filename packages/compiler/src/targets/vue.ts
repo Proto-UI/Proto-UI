@@ -3,7 +3,7 @@ import type { ComponentIR } from '../ir.ts';
 import type { EmittedArtifact, SourceMapEmitOptions } from '../sourcemap.ts';
 import { analyzeComponent } from '../middle.ts';
 import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
-import { lowerLocalModule } from '../emit/typescript-local.ts';
+import { lowerLocalModule, lowerSharedModule } from '../emit/typescript-local.ts';
 import type { TsEmitOptions } from '../emit/typescript-extern.ts';
 import { validateVueProps } from './host-props.ts';
 
@@ -18,6 +18,7 @@ function lowerVueFile(authored: ComponentIR, host: VueApi, options: EmitVueOptio
     validate: (body, analysis) => validateVueProps(body, analysis, host),
     localName: options.componentName,
     bindings: options.bindings,
+    shared: options.shared,
     trustedHostTypes: options.trustedHostTypes,
     reservedGlobals: VUE_RESERVED_GLOBALS,
   });
@@ -25,6 +26,16 @@ function lowerVueFile(authored: ComponentIR, host: VueApi, options: EmitVueOptio
 
 export function emitVue(authored: ComponentIR, host: VueApi, options: EmitVueOptions): string {
   return printFile(lowerVueFile(authored, host, options));
+}
+
+export function emitVueDeclaration(
+  authored: ComponentIR,
+  host: VueApi,
+  declaration: string
+): string {
+  return printFile(
+    lowerSharedModule(authored, declaration, host.declarations, '.ts', VUE_RESERVED_GLOBALS)
+  );
 }
 
 export function emitVueWithSourceMap(

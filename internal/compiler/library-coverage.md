@@ -94,7 +94,13 @@ GPUI implements clock sampling and owned delays in its native task path; editor,
 
 `def.view.axis` uses pointer capture and the starting dimensions to report movement. With `activation: 'directional'` it waits until the contact has moved along the axis, and that contact does not commit a press. `travelRole` measures the distance the named part can travel; the axis starts only when the root contains exactly one. [Chromium tests](../../packages/compiler/test/axis-travel-hosts.node-test.mjs)
 
-**Known gap:** parts work together only when compiled into one module. The project build prints one module per file, and each module declares its own copy of a shared Context key and anatomy family. A separately compiled Base Switch thumb therefore fails to mount: its required Context has no matching provider.
+### Parts in separate files
+
+The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs)
+
+**Known gap:** GPUI and Flutter still print a private copy of each key and family, so parts there have to be compiled into one module.
+
+### Scroll and other geometry
 
 `def.view.scroll` measures the viewport and applies a normalized position.
 

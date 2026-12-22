@@ -2441,7 +2441,12 @@ async function compositeTrace(mount = window.mountComposite) {
     styleProjection: () => ({ color: 'green' }),
   });
   const accepted = read();
-  await probe.update({ leftText: 'a', optA: 'x', optB: 'x', styleProjection: () => ({ color: 'red' }) });
+  await probe.update({
+    leftText: 'a',
+    optA: 'x',
+    optB: 'x',
+    styleProjection: () => ({ color: 'red' }),
+  });
   const rejected = read(),
     ready = await apply({ kind: 'ok', value: chip }),
     failed = await apply({ kind: 'err', error: 'boom' });
