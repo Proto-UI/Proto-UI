@@ -5,7 +5,7 @@ import type {
   CapabilityTargetBinding,
   NativeControlKind,
 } from './capabilities.ts';
-import type { InputEventType, ProtoTarget } from './ir.ts';
+import type { ProtoTarget } from './ir.ts';
 import type * as NativeControls from './support/native-controls.ts';
 import { GPUI_ROLES } from './targets/gpui-roles.ts';
 
@@ -240,8 +240,6 @@ export interface TargetDescription {
   readonly composedRootInput: 'verified-trigger' | 'declared-trigger' | 'isolated-press' | 'native';
   /** A component whose root is its slot can still own actions, tasks and a view lifetime. */
   readonly slotRootOwner?: true;
-  /** Events the host can never raise. A listener for one of them is dropped before printing. */
-  readonly absentEvents?: readonly InputEventType[];
   readonly realizations: Realizations;
 }
 
@@ -298,8 +296,6 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
   gpui: describe({
     name: 'gpui',
     composedRootInput: 'native',
-    // GPUI keeps every mouse press to its release and turns a touch into a finished tap.
-    absentEvents: ['pointer.cancel'],
     realizations: gpui,
     language: 'rust',
     publication: 'deferred',

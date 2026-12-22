@@ -115,7 +115,7 @@
     "ir/backend-programs/settledLedger/vue3.ts.golden",
     "ir/backend-programs/settledLedger/web-components.ts.golden",
     "ir/flutter-segment-programs/flutterGlobalPointerProbe/flutter.dart.golden",
-    "ir/flutter-segment-programs/flutterGlobalPointerProbe/gpui.rs.golden",
+    "ir/flutter-segment-programs/flutterGlobalPointerProbe/gpui.rejected.json.golden",
     "ir/flutter-segment-programs/flutterGlobalPointerProbe/ir.json.golden",
     "ir/flutter-segment-programs/flutterGlobalPointerProbe/react.tsx.golden",
     "ir/flutter-segment-programs/flutterGlobalPointerProbe/vue2.ts.golden",

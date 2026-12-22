@@ -155,7 +155,7 @@ Ordinary local-use facts are collected by the existing expression walk on every 
 
 `CAPABILITY_REGISTRY` declares the portable kinds, inputs, source option names and metadata keys. The IR's capability discriminator derives from these declarations. Each registered target binding states its supported input, policy, metadata and callback slice; the middle end checks the entire supplied declaration before invoking a printer.
 
-Host selection drops listeners for a target's `absentEvents`. A target rejects a missing input fact only when `factsRead` finds it.
+A target rejects a missing input fact only when `factsRead` finds it.
 
 ### Observer ordering and atomic host updates
 

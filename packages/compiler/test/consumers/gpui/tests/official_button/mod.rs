@@ -14,7 +14,7 @@ use std::{
     rc::Rc,
 };
 
-/// A window with the button and another focus target below it.
+/// A window with the button in a row that can be dragged, and another focus target below it.
 struct App {
     button: Option<Entity<Button>>,
     other: FocusHandle,
@@ -23,7 +23,12 @@ impl Render for App {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
             .size_full()
-            .children(self.button.clone())
+            .child(
+                div()
+                    .id("row")
+                    .children(self.button.clone())
+                    .on_drag((), |_, _, _, cx| cx.new(|_| gpui::Empty)),
+            )
             .child(div().size(px(40.)).track_focus(&self.other))
     }
 }
@@ -110,6 +115,14 @@ fn it_presses_by_pointer_and_key_and_prevents_only_its_own_space(cx: &mut TestAp
     assert!(t.state().2);
     t.ui.simulate_mouse_up(outside, MouseButton::Left, Modifiers::default());
     assert_eq!((t.clicks.get(), t.state().2), (1, false), "a release outside cancels the press");
+    t.ui.simulate_mouse_down(inside, MouseButton::Left, Modifiers::default());
+    assert!(t.state().2);
+    for x in [30., 35.] {
+        t.ui.simulate_mouse_move(point(px(x), px(20.)), MouseButton::Left, Modifiers::default());
+    }
+    assert!(!t.state().2, "a drag takes the pointer");
+    t.ui.simulate_mouse_up(outside, MouseButton::Left, Modifiers::default());
+    assert_eq!(t.clicks.get(), 1);
 
     assert!(t.key("enter"), "Enter keeps its default");
     assert_eq!(t.clicks.get(), 2);

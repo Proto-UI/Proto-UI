@@ -102,6 +102,7 @@ mod __pui_generated {
         Action8,
         Action9,
         Action10,
+        Action11,
         Action12,
     }
 
@@ -180,6 +181,7 @@ mod __pui_generated {
                 PressableCommand::Action8 => self.__pui_action_8(cx),
                 PressableCommand::Action9 => self.__pui_action_9(cx),
                 PressableCommand::Action10 => self.__pui_action_10(cx),
+                PressableCommand::Action11 => self.__pui_action_11(cx),
                 PressableCommand::Action12 => self.__pui_action_12(cx),
             }
         }
@@ -263,6 +265,19 @@ mod __pui_generated {
             let __prev_2 = self.field_2;
             self.field_2 = self.field_2 + 1.0;
             if p::diff_f64(__prev_2, self.field_2) {
+                p::begin_delivery(cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_11(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            let __prev_0 = self.field_0;
+            let __prev_1 = self.field_1;
+            self.field_0 = false;
+            self.field_1 = false;
+            if __prev_0 != self.field_0 || __prev_1 != self.field_1 {
                 p::begin_delivery(cx);
                 cx.notify();
                 self.publication.mark(cx, true, Self::__pui_resume);
@@ -373,36 +388,53 @@ mod __pui_generated {
                 },
             ));
             node = node.child(text_1);
-            p::input_boundary::pointer_boundary(
-                node,
+            p::input_boundary::press_interruption(
+                p::input_boundary::pointer_boundary(
+                    node,
+                    cx.listener(
+                        |view, ev: &p::input_boundary::PointerBoundaryEvent, window, cx| {
+                            if ev.entered {
+                                p::dispatch_action(
+                                    true,
+                                    view,
+                                    cx,
+                                    move |__pui_v, __pui_c| {
+                                        __pui_v.__pui_submit(PressableCommand::Action5, __pui_c)
+                                    },
+                                    |_, _| {},
+                                );
+                            } else {
+                                p::dispatch_action(
+                                    true,
+                                    view,
+                                    cx,
+                                    move |__pui_v, __pui_c| {
+                                        __pui_v.__pui_submit(PressableCommand::Action6, __pui_c)
+                                    },
+                                    |_, _| {},
+                                );
+                                p::dispatch_action(
+                                    true,
+                                    view,
+                                    cx,
+                                    move |__pui_v, __pui_c| {
+                                        __pui_v.__pui_submit(PressableCommand::Action7, __pui_c)
+                                    },
+                                    |_, _| {},
+                                );
+                            }
+                        },
+                    ),
+                ),
                 cx.listener(
-                    |view, ev: &p::input_boundary::PointerBoundaryEvent, window, cx| {
-                        if ev.entered {
+                    |view, ev: &p::input_boundary::Interruption, window, cx| {
+                        if *ev == p::input_boundary::Interruption::Dragged {
                             p::dispatch_action(
                                 true,
                                 view,
                                 cx,
                                 move |__pui_v, __pui_c| {
-                                    __pui_v.__pui_submit(PressableCommand::Action5, __pui_c)
-                                },
-                                |_, _| {},
-                            );
-                        } else {
-                            p::dispatch_action(
-                                true,
-                                view,
-                                cx,
-                                move |__pui_v, __pui_c| {
-                                    __pui_v.__pui_submit(PressableCommand::Action6, __pui_c)
-                                },
-                                |_, _| {},
-                            );
-                            p::dispatch_action(
-                                true,
-                                view,
-                                cx,
-                                move |__pui_v, __pui_c| {
-                                    __pui_v.__pui_submit(PressableCommand::Action7, __pui_c)
+                                    __pui_v.__pui_submit(PressableCommand::Action11, __pui_c)
                                 },
                                 |_, _| {},
                             );

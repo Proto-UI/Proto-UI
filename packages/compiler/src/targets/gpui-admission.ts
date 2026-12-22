@@ -34,6 +34,7 @@ const LOCAL_EVENTS = new Set([
   ...GPUI_GLOBAL_EVENTS,
   'pointer.enter',
   'pointer.leave',
+  'pointer.cancel',
 ]);
 /** Expression capability operations with a native binding. */
 const CAP_OPS = new Set(['text.contains', 'clock.now']);

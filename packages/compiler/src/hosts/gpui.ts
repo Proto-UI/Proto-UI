@@ -3087,7 +3087,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           }
         : event === 'pointer.down'
           ? rStr('active')
-          : event === 'pointer.up'
+          : event === 'pointer.up' || event === 'pointer.cancel'
             ? rStr('unknown')
             : rField(rPath('ev'), 'buttons');
   const pointerRecord = (event: string, payloadType: ValueType, global = false): Expr => {
@@ -3566,11 +3566,29 @@ function component(b: RustBody, mod: RustModule): Item[] {
           ],
         }),
       ]);
-    const cancels = rootConnections.filter((c) => c.event === 'press.cancel');
-    if (cancels.length)
-      tail = rCall('p::input_boundary::press_cancel', [
+    // A drag cancels the pointer and its press. A release outside cancels the press alone.
+    const cancels = rootConnections.filter((c) => !c.scope && c.event === 'press.cancel');
+    const pointerCancels = pointerConnections.filter((c) => c.event === 'pointer.cancel');
+    if (cancels.length || pointerCancels.length)
+      tail = rCall('p::input_boundary::press_interruption', [
         tail,
-        windowListener('_', { kind: 'tuple', items: [] }, eventStatements('press.cancel', cancels)),
+        windowListener('ev', rType('p::input_boundary::Interruption'), [
+          ...(pointerCancels.length
+            ? [
+                stmt({
+                  kind: 'if',
+                  cond: {
+                    kind: 'binary',
+                    op: '==',
+                    left: rDeref(rPath('ev')),
+                    right: rPath('p::input_boundary::Interruption::Dragged'),
+                  },
+                  then: { stmts: eventStatements('pointer.cancel', pointerCancels) },
+                }),
+              ]
+            : []),
+          ...eventStatements('press.cancel', cancels),
+        ]),
       ]);
     const globalKeys = rootConnections.filter((c) => c.scope && c.event === 'key.down');
     if (globalKeys.length)

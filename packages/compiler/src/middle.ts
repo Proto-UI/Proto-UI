@@ -1472,14 +1472,7 @@ export function analyzeComponent(ir: ComponentIR, target: ProtoTarget = 'react')
           // Set iteration visits appended ancestors once, independent of declaration order.
           for (const id of windows) for (const parent of parents.get(id) ?? []) windows.add(parent);
         }
-        const { absentEvents } = description;
-        const select = <T extends ComponentBody>(authored: T): T => {
-          const body = authored.connections?.some((c) => absentEvents?.includes(c.event))
-            ? {
-                ...authored,
-                connections: authored.connections.filter((c) => !absentEvents!.includes(c.event)),
-              }
-            : authored;
+        const select = <T extends ComponentBody>(body: T): T => {
           const analysis = selectBody(
             body,
             description,

@@ -119,6 +119,7 @@ export const NATIVE_POINTER_EVENTS = new Set([
   'pointer.up',
   'pointer.enter',
   'pointer.leave',
+  'pointer.cancel',
 ]);
 
 /** Window-scoped pointer events a native host binds through global pointer boundaries. */

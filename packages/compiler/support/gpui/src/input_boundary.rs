@@ -89,11 +89,18 @@ pub fn global_pointer_input<E: IntoElement>(
     })
 }
 
-/// Reports a primary press that began on the element and was released elsewhere, which is where
-/// GPUI drops its own pending click.
-pub fn press_cancel<E: IntoElement>(
+/// How a primary press that began on the element ends without a click.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Interruption {
+    /// It was released elsewhere, which is where GPUI drops its own pending click.
+    ReleasedOutside,
+    /// It became a drag, which takes the pointer away from the element.
+    Dragged,
+}
+
+pub fn press_interruption<E: IntoElement>(
     element: E,
-    listener: impl Fn(&(), &mut Window, &mut App) + 'static,
+    listener: impl Fn(&Interruption, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
     #[derive(Clone, Default)]
     struct Pressed(Rc<Cell<bool>>);
@@ -106,16 +113,24 @@ pub fn press_cancel<E: IntoElement>(
             },
         );
         let hitbox = hitbox.expect("press membership");
+        let listener = Rc::new(listener);
         let (at, began) = (hitbox.clone(), pressed.clone());
         window.on_mouse_event(move |event: &MouseDownEvent, phase, window, _| {
             if phase == DispatchPhase::Bubble && event.button == MouseButton::Left {
                 began.0.set(at.is_hovered(window));
             }
         });
+        let (dragged, notify) = (pressed.clone(), listener.clone());
+        window.on_mouse_event(move |_: &MouseMoveEvent, phase, window, app| {
+            let taken = phase == DispatchPhase::Capture && app.has_active_drag();
+            if taken && dragged.0.replace(false) {
+                notify(&Interruption::Dragged, window, app);
+            }
+        });
         window.on_mouse_event(move |event: &MouseUpEvent, phase, window, app| {
             let ended = phase == DispatchPhase::Capture && event.button == MouseButton::Left;
             if ended && pressed.0.replace(false) && !hitbox.is_hovered(window) {
-                listener(&(), window, app);
+                listener(&Interruption::ReleasedOutside, window, app);
             }
         });
     })
